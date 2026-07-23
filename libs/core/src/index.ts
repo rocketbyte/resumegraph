@@ -1,0 +1,22 @@
+// @cvgs/core — framework-free domain layer (zod only).
+export * from './lib/core.js';
+
+// Domain schemas + inferred types (single source of truth).
+export * from './lib/job.js';
+export * from './lib/gap.js';
+export * from './lib/resume.js';
+export * from './lib/tailoring.js';
+
+// 2026 recruiter/ATS knowledge base + the derived GUIDE digest.
+export * from './lib/knowledge-base.js';
+export * from './lib/build-guide.js';
+export * from './lib/guide.js';
+
+// PII convention + personal-data types.
+export * from './lib/pii.js';
+
+// Errors + parse helpers.
+export * from './lib/errors.js';
+
+// Ports (interfaces implemented by adapters).
+export * from './lib/ports/index.js';

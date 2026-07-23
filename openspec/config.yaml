@@ -1,0 +1,125 @@
+schema: spec-driven
+
+# Project context — shown to AI when creating artifacts (proposals, specs, tasks).
+context: |
+  ## Product
+
+  **cv-graph-stack** is a SaaS that tailors a candidate's resume to a specific job
+  posting — WITHOUT inventing experience — and exports it through ATS-safe templates.
+
+  The candidate uploads/pastes their resume and a target job description. The system:
+    1. Breaks the posting into the requirements a recruiter actually screens on.
+    2. Audits the resume against each requirement and finds where it falls short.
+    3. Asks the candidate about the gaps in ONE batched form (never guesses).
+    4. Rewrites the resume grounded ONLY in the source resume + confirmed answers.
+    5. Renders the result through a chosen template and exports it.
+
+  ### The defining constraint: never invent experience
+  The rewrite may use ONLY (a) what the source resume already states, or (b) what the
+  candidate confirmed in their answers. Anything that cannot be honestly grounded is
+  listed as `still_missing` rather than written into the resume. The interview step is
+  how the system acquires truth instead of hallucinating it.
+
+  ### Output standard — the knowledge base (2026 ATS/recruiter conventions)
+  The product is an AI HR assistant: it writes to the rules a 2026 recruiter and ATS
+  actually screen on. Those rules live in ONE documented, versioned **knowledge base**
+  (`libs/core`, framework-free) across seven dimensions — content/sections, format/ATS
+  safety, dates·tense·voice, length·language, skills·keywords, impact/quantification,
+  recruiter attractiveness — each rule carrying a rationale. The `GUIDE` string injected
+  into every agent is the compact digest RENDERED from that knowledge base (single source,
+  no separate copy): exact keyword surface forms plus expansions, single column, no
+  tables/graphics, quantified bullets, seniority shown through scope (team size, users,
+  latency, uptime) not adjectives, no AI-slop verbs, reverse chronological, YYYY-MM/Present
+  dates, tense-by-role. The web UI can also surface these rules (and their "why") to the
+  candidate. See the `resume-knowledge-base` change (order 3).
+
+  ## Agent pipeline (LangGraph.js — fixed order, not an open-ended loop)
+
+    job_analyst ──▶ gap_analyst ──▶ [batched interview form] ──▶ writer
+
+  - job_analyst: splits the posting into individually screenable requirements, each
+    tagged must_have/nice_to_have with exact ATS keyword strings.
+  - gap_analyst: scores the resume against each requirement (strong/partial/none) and
+    drafts ONE question per weak requirement. Never assumes the candidate lacks
+    something — only that the resume did not prove it.
+  - writer: rewrites grounded only in the resume + answers. Emits a STRUCTURED resume
+    object (not a text blob).
+
+  The graph is fixed because the steps are known in advance: exactly 3 LLM calls per
+  run — priceable, deterministic, typed contracts between nodes. Any future open-ended
+  capability (e.g. researching a company's tech stack) becomes ONE node inside this
+  graph, not a replacement for it.
+
+  ## Human-in-the-loop: batched backend, one-question-at-a-time UI
+  The backend returns ALL gap questions together in one response and removes the need for
+  LangGraph interrupt() + a durable checkpointer. The web UI then presents those questions
+  to the candidate ONE AT A TIME, each answered in their own words (natural narration), and
+  submits the collected answers back as a batch. So the UX is conversational and sequential
+  while the server stays a simple two-call, stateless-between-calls flow. State between the
+  two calls is a server-side row keyed by run_id — never round-tripped through the client,
+  since it holds the full resume (PII).
+
+    POST /runs              -> { run_id, match_score, questions[] }   # job_analyst + gap_analyst
+    POST /runs/:id/answers  -> { resume_object, changes, still_missing }   # writer
+
+  ## MVP screen (the flow to production)
+  A single screen: LEFT panel uploads the CV and takes the job details in a box; on
+  *Continue*, the RIGHT panel runs the interview one question at a time; when every question
+  is answered it generates and renders the fully formatted resume (corrected bullets, dates,
+  sections, keywords per the knowledge base). Realized in the `web-tailoring-flow` change.
+
+  ## Rendering / export (separate, stateless, NO LLM)
+  writer emits a structured resume object (name, contact, links, summary, skills,
+  experience[] with company/title/dates/bullets/tech, education[], certifications).
+  Each template is a renderer over that object, so "same resume, different template" is
+  a data operation, not a reparse. Template switching costs ZERO LLM tokens. The LaTeX
+  render path is a separately deployed service (needs a TeX toolchain); it sits inside
+  the PII boundary with a TTL on rendered artifacts.
+
+  ## Tech stack (DECIDED)
+  | Concern        | Choice                                             |
+  |----------------|----------------------------------------------------|
+  | Monorepo       | Nx (integrated, TypeScript), pnpm                  |
+  | Frontend       | apps/web — Vite + React SPA on Firebase Hosting    |
+  | API            | apps/api — Hono on Firebase Cloud Functions v2     |
+  |                |   (Node 20, long timeouts for the 60-120s writer)  |
+  | Agent pipeline | libs/agents — LangGraph.js (in-process, streaming) |
+  | Shared types   | libs/core — Zod schemas + TS types (single source) |
+  | LLM            | Claude Opus 4.8 (writer), Sonnet 5 (analysts);     |
+  |                |   API key supplied by the operator (BYO key)       |
+  | Database       | Firestore                                          |
+  | Auth           | Firebase Auth                                      |
+  | File storage   | Cloud Storage (private)                            |
+  | Billing        | Stripe (metered runs, plan limits)                 |
+  | LaTeX render   | Separate service (Tectonic / containerized TeX)    |
+
+  Platform rationale: infra optimized for lowest cost. Firebase pay-as-you-go scales to
+  $0 when idle; Cloud Functions v2 (Node) is the natural home for LangGraph.js and its
+  60-120s LLM calls (no Deno/edge timeout workarounds, no second compute service). LLM
+  token cost is borne by the operator, so infra is the only cost to minimize.
+
+  ## Cross-cutting requirements
+  - PII by default. Resumes and every interview answer are dense personal data. A
+    retention TTL and a delete path are designed in from the start — across Firestore,
+    Cloud Storage, and rendered artifacts. Not retrofitted.
+  - Meter before launch. Per-plan run limits are enforced in the SAME transaction that
+    creates a run. An unmetered Opus endpoint behind a signup form is the expensive
+    failure mode.
+
+  ## Conventions
+  - Clean architecture: domain/use-cases independent of frameworks; Firebase/Stripe/LLM
+    are adapters behind ports. libs/core holds framework-free domain types + Zod schemas.
+  - TypeScript everywhere; one shared type system spans graph + API + UI + render.
+  - Zod schemas are the single source of truth; infer TS types from them.
+  - Conventional commits.
+  - Nx module boundaries enforced via tags (scope:web, scope:api, scope:agents,
+    type:app/lib/util). No app imports another app; libs never import apps.
+
+# Per-artifact rules
+rules:
+  proposal:
+    - Always include a "Non-goals" section.
+    - State the cost/PII impact when a change touches LLM calls or personal data.
+  tasks:
+    - Break tasks into chunks of max ~2 hours.
+    - Each task names the Nx project it lives in (apps/web, apps/api, libs/agents, libs/core).

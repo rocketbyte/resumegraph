@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// Default posture: deny everything. Each collection is opened up by the change
+// that introduces it (e.g. `runs-api` for /runs), always owner-scoped via the
+// isOwner() helper below. No document is world-readable.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // True when the signed-in user owns the record (matches its owner_id field
+    // for reads, or the incoming owner_id for writes).
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    // Default deny — later changes add per-collection allow rules using isOwner().
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

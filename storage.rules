@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// Default deny. Resume blobs (added by `resume-ingestion`) live under an
+// owner-scoped prefix and are opened up there, never world-readable. The Admin
+// SDK (server side) bypasses these rules; they guard direct client access.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isOwner(ownerId) {
+      return request.auth != null && request.auth.uid == ownerId;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
