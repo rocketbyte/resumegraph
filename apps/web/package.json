@@ -8,5 +8,8 @@
       "scope:web",
       "type:app"
     ]
+  },
+  "dependencies": {
+    "firebase": "^12.16.0"
   }
 }

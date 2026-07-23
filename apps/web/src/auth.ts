@@ -1,0 +1,49 @@
+import { initializeApp, type FirebaseApp } from 'firebase/app';
+import {
+  connectAuthEmulator,
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  type Auth,
+} from 'firebase/auth';
+
+/**
+ * Thin, UI-free Firebase Auth client helper. `web-tailoring-flow` (#10) wires
+ * these into the screen. Emulator-aware in dev so the whole loop stays local.
+ * The ID token is attached to API calls as `Authorization: Bearer <token>`.
+ */
+let auth: Auth | undefined;
+
+function firebaseConfig() {
+  return {
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  };
+}
+
+export function getAuthClient(): Auth {
+  if (auth) return auth;
+  const app: FirebaseApp = initializeApp(firebaseConfig());
+  auth = getAuth(app);
+  const emulatorUrl = import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_URL;
+  if (emulatorUrl) {
+    connectAuthEmulator(auth, emulatorUrl, { disableWarnings: true });
+  }
+  return auth;
+}
+
+export async function signIn(): Promise<void> {
+  await signInWithPopup(getAuthClient(), new GoogleAuthProvider());
+}
+
+export async function signOut(): Promise<void> {
+  await firebaseSignOut(getAuthClient());
+}
+
+/** Current user's ID token, or null if signed out. */
+export async function getIdToken(): Promise<string | null> {
+  const user = getAuthClient().currentUser;
+  return user ? user.getIdToken() : null;
+}

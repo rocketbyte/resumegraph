@@ -28,6 +28,13 @@ export class LlmValidationExhaustedError extends DomainError {
   }
 }
 
+/** The caller is not authenticated (missing or invalid credentials). */
+export class UnauthorizedError extends DomainError {
+  constructor(message = 'unauthorized') {
+    super(message, 'unauthorized');
+  }
+}
+
 /** A discriminated result so callers can branch without try/catch. */
 export type ParseResult<T> =
   | { ok: true; value: T }

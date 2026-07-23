@@ -1,8 +1,10 @@
 import { createPipeline, type ModelRouting, type Pipeline } from '@cvgs/agents';
-import type { LlmPort, RunStore, UsageMeter } from '@cvgs/core';
+import type { LlmPort, ProfileStore, RunStore, UsageMeter } from '@cvgs/core';
 import { createAnthropicLlm } from './adapters/anthropic-llm.js';
 import { createFirestoreRunStore } from './adapters/firestore-run-store.js';
+import { createFirestoreProfileStore } from './adapters/firestore-profile-store.js';
 import { createAllowAllMeter } from './adapters/allow-all-meter.js';
+import { createFirebaseOwnerResolver } from './adapters/firebase-auth.js';
 import { devOwnerResolver, type OwnerResolver } from './auth.js';
 
 /** Per-node model routing from env (concrete ids resolved here, not in the graph). */
@@ -16,6 +18,7 @@ export function routingFromEnv(): ModelRouting {
 export interface RunsDeps {
   pipeline: Pipeline;
   runStore: RunStore;
+  profileStore: ProfileStore;
   meter: UsageMeter;
   owner: OwnerResolver;
 }
@@ -23,9 +26,17 @@ export interface RunsDeps {
 export interface DepOverrides {
   llm?: LlmPort;
   runStore?: RunStore;
+  profileStore?: ProfileStore;
   meter?: UsageMeter;
   owner?: OwnerResolver;
   routing?: ModelRouting;
+}
+
+/** The production owner resolver: Firebase token verification unless dev-auth. */
+function defaultOwnerResolver(): OwnerResolver {
+  return process.env['CVGS_AUTH'] === 'dev'
+    ? devOwnerResolver
+    : createFirebaseOwnerResolver();
 }
 
 /**
@@ -42,7 +53,8 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
       routing: overrides.routing ?? routingFromEnv(),
     }),
     runStore: overrides.runStore ?? createFirestoreRunStore(),
+    profileStore: overrides.profileStore ?? createFirestoreProfileStore(),
     meter: overrides.meter ?? createAllowAllMeter(),
-    owner: overrides.owner ?? devOwnerResolver,
+    owner: overrides.owner ?? defaultOwnerResolver(),
   };
 }

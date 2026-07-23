@@ -21,5 +21,8 @@ export * from './lib/errors.js';
 // HTTP contract for the runs API (shared by api + web).
 export * from './lib/runs-contract.js';
 
+// User account profile.
+export * from './lib/user.js';
+
 // Ports (interfaces implemented by adapters).
 export * from './lib/ports/index.js';
