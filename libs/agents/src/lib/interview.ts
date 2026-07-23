@@ -1,19 +1,11 @@
-import type { GapReport, JobSpec } from '@cvgs/core';
-
-/** One gap question, enriched with its requirement context, for the batched form. */
-export interface Question {
-  requirement_id: string;
-  requirement: string;
-  priority: 'must_have' | 'nice_to_have';
-  evidence: 'strong' | 'partial' | 'none';
-  question: string;
-}
+import type { GapReport, JobSpec, Question } from '@cvgs/core';
 
 /**
  * Pure (no LLM) derivation of the interview questions from a gap report — the
  * TypeScript equivalent of the prototype's `interviewer` node, minus the pause.
  * `runs-api` calls this to build the ONE batched form; the web UI presents the
  * questions one at a time. Only weak requirements (non-empty question) appear.
+ * `Question` is the shared contract type from `@cvgs/core`.
  */
 export function deriveQuestions(
   gapReport: GapReport,

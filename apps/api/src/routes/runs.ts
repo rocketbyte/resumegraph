@@ -1,0 +1,143 @@
+import { Hono } from 'hono';
+import { streamSSE } from 'hono/streaming';
+import {
+  CreateRunRequestSchema,
+  SubmitAnswersRequestSchema,
+  type InterviewAnswer,
+  type RunView,
+} from '@cvgs/core';
+import { deriveQuestions, type WriterAnswer } from '@cvgs/agents';
+import type { RunsDeps } from '../composition.js';
+
+/** The runs API routes, depending only on the injected interfaces. */
+export function runsRoutes(deps: RunsDeps): Hono {
+  const r = new Hono();
+
+  // POST /runs — analyze; returns the batched form. Metering gate lives here.
+  r.post('/runs', async (c) => {
+    const owner = await deps.owner(c);
+    const parsed = CreateRunRequestSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
+    }
+
+    const reservation = await deps.meter.reserve(owner);
+    if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
+
+    const run = await deps.runStore.create({
+      owner_id: owner,
+      resume_text: parsed.data.resume_text,
+      job_text: parsed.data.job_text,
+    });
+
+    try {
+      const { job_spec, gap_report } = await deps.pipeline.analyze(
+        parsed.data.resume_text,
+        parsed.data.job_text,
+      );
+      await deps.runStore.update(run.run_id, owner, {
+        job_spec,
+        gap_report,
+        status: 'awaiting_answers',
+      });
+      await deps.meter.commit(reservation);
+      return c.json({
+        run_id: run.run_id,
+        match_score: gap_report.match_score,
+        questions: deriveQuestions(gap_report, job_spec),
+      });
+    } catch {
+      await deps.meter.release(reservation);
+      await deps.runStore
+        .update(run.run_id, owner, { status: 'failed' })
+        .catch(() => undefined);
+      return c.json({ error: 'analyze_failed' }, 500);
+    }
+  });
+
+  // POST /runs/:id/answers — write; streams the writer over SSE.
+  r.post('/runs/:id/answers', async (c) => {
+    const owner = await deps.owner(c);
+    const run = await deps.runStore.get(c.req.param('id'), owner);
+    if (!run || !run.job_spec || !run.gap_report) {
+      return c.json({ error: 'not_found' }, 404);
+    }
+
+    const parsed = SubmitAnswersRequestSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
+    }
+
+    const jobSpec = run.job_spec;
+    const gapReport = run.gap_report;
+    const questionById = new Map(
+      deriveQuestions(gapReport, jobSpec).map((q) => [q.requirement_id, q]),
+    );
+    const writerAnswers: WriterAnswer[] = parsed.data.answers.map((a) => ({
+      requirement_id: a.requirement_id,
+      question: questionById.get(a.requirement_id)?.question ?? '',
+      answer: a.answer,
+    }));
+    const storedAnswers: InterviewAnswer[] = writerAnswers.map((a) => ({ ...a }));
+
+    await deps.runStore.update(run.run_id, owner, {
+      status: 'writing',
+      answers: storedAnswers,
+    });
+
+    return streamSSE(c, async (stream) => {
+      let tailored;
+      for await (const ev of deps.pipeline.write({
+        resume_text: run.resume_text,
+        job_spec: jobSpec,
+        gap_report: gapReport,
+        answers: writerAnswers,
+      })) {
+        if (ev.type === 'delta') {
+          await stream.writeSSE({ event: 'delta', data: ev.text });
+        } else {
+          tailored = ev.tailored;
+        }
+      }
+
+      if (tailored) {
+        await deps.runStore.update(run.run_id, owner, {
+          status: 'done',
+          result: tailored,
+        });
+        await stream.writeSSE({ event: 'result', data: JSON.stringify(tailored) });
+      } else {
+        await deps.runStore
+          .update(run.run_id, owner, { status: 'failed' })
+          .catch(() => undefined);
+        await stream.writeSSE({ event: 'error', data: 'no_result' });
+      }
+    });
+  });
+
+  // GET /runs/:id — owner-scoped status + result, never resume text.
+  r.get('/runs/:id', async (c) => {
+    const owner = await deps.owner(c);
+    const run = await deps.runStore.get(c.req.param('id'), owner);
+    if (!run) return c.json({ error: 'not_found' }, 404);
+    const view: RunView = {
+      run_id: run.run_id,
+      status: run.status,
+      match_score: run.gap_report?.match_score,
+      result: run.result,
+    };
+    return c.json(view);
+  });
+
+  return r;
+}

@@ -1,0 +1,42 @@
+import type { CreateRunInput, RunRecord, RunStore } from '@cvgs/core';
+
+/** In-memory owner-scoped `RunStore` for offline tests (no Firestore/emulator). */
+export function createInMemoryRunStore(): RunStore {
+  const store = new Map<string, RunRecord>();
+  let seq = 0;
+
+  return {
+    async create(input: CreateRunInput): Promise<RunRecord> {
+      const now = new Date().toISOString();
+      const record: RunRecord = {
+        run_id: `run-${++seq}`,
+        owner_id: input.owner_id,
+        resume_text: input.resume_text,
+        job_text: input.job_text,
+        status: 'analyzing',
+        created_at: now,
+        updated_at: now,
+      };
+      store.set(record.run_id, record);
+      return { ...record };
+    },
+    async get(run_id, owner_id): Promise<RunRecord | null> {
+      const r = store.get(run_id);
+      if (!r || r.owner_id !== owner_id) return null;
+      return { ...r };
+    },
+    async update(run_id, owner_id, patch): Promise<RunRecord> {
+      const r = store.get(run_id);
+      if (!r || r.owner_id !== owner_id) {
+        throw new Error(`run ${run_id} not found for owner`);
+      }
+      const updated: RunRecord = {
+        ...r,
+        ...patch,
+        updated_at: new Date().toISOString(),
+      };
+      store.set(run_id, updated);
+      return { ...updated };
+    },
+  };
+}

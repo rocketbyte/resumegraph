@@ -1,0 +1,53 @@
+import { randomUUID } from 'node:crypto';
+import type { CreateRunInput, RunRecord, RunStore } from '@cvgs/core';
+import { getDb } from '../firebase.js';
+
+const COLLECTION = 'runs';
+
+/**
+ * `RunStore` backed by Firestore (`runs/{run_id}`). Owner-scoped: `get`/`update`
+ * require the `owner_id` and yield nothing for a mismatch — defense in depth atop
+ * the security rules. The full server-side state (including resume PII) lives in
+ * the doc, so it never round-trips through the client.
+ */
+export function createFirestoreRunStore(): RunStore {
+  const collection = () => getDb().collection(COLLECTION);
+
+  return {
+    async create(input: CreateRunInput): Promise<RunRecord> {
+      const now = new Date().toISOString();
+      const record: RunRecord = {
+        run_id: randomUUID(),
+        owner_id: input.owner_id,
+        resume_text: input.resume_text,
+        job_text: input.job_text,
+        status: 'analyzing',
+        created_at: now,
+        updated_at: now,
+      };
+      await collection().doc(record.run_id).set(record);
+      return record;
+    },
+
+    async get(run_id, owner_id): Promise<RunRecord | null> {
+      const snap = await collection().doc(run_id).get();
+      if (!snap.exists) return null;
+      const data = snap.data() as RunRecord;
+      return data.owner_id === owner_id ? data : null;
+    },
+
+    async update(run_id, owner_id, patch): Promise<RunRecord> {
+      const ref = collection().doc(run_id);
+      const snap = await ref.get();
+      if (!snap.exists || (snap.data() as RunRecord).owner_id !== owner_id) {
+        throw new Error(`run ${run_id} not found for owner`);
+      }
+      await ref.set(
+        { ...patch, updated_at: new Date().toISOString() },
+        { merge: true },
+      );
+      const after = await ref.get();
+      return after.data() as RunRecord;
+    },
+  };
+}

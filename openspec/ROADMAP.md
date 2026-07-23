@@ -40,7 +40,7 @@ Legend: ✅ authored (proposal→design→specs→tasks, `--strict` valid) · �
 | #   | Change           | Capabilities         | Status |
 | --- | ---------------- | -------------------- | ------ |
 | 5   | `agent-pipeline` | `tailoring-pipeline` | ✅     |
-| 6   | `runs-api`       | `runs-api`           | ✍️     |
+| 6   | `runs-api`       | `runs-api`           | ✅     |
 
 The `job_analyst → gap_analyst → writer` LangGraph.js graph and the two-endpoint batched
 flow. `agent-pipeline` injects the `GUIDE` digest from `resume-knowledge-base` (#3). End of
