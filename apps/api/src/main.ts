@@ -3,6 +3,15 @@ import { onRequest } from 'firebase-functions/v2/https';
 import { createApp } from './app.js';
 import { buildDeps } from './composition.js';
 
+// Load a local `.env` for development (no-op in the Functions runtime / tests).
+if (!process.env['VITEST']) {
+  try {
+    process.loadEnvFile();
+  } catch {
+    // no .env present — rely on the process environment
+  }
+}
+
 /** Production wiring: Anthropic adapter + Firestore store (adapters are lazy). */
 export const app = createApp(buildDeps());
 

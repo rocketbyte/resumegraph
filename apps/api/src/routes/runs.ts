@@ -9,6 +9,13 @@ import {
 import { deriveQuestions, type WriterAnswer } from '@cvgs/agents';
 import type { RunsDeps } from '../composition.js';
 
+/** In dev, include the error message in the response to aid debugging. */
+function devDetail(err: unknown): { detail?: string } {
+  const dev =
+    process.env['CVGS_STORE'] === 'memory' || process.env['CVGS_AUTH'] === 'dev';
+  return dev ? { detail: err instanceof Error ? err.message : String(err) } : {};
+}
+
 /** The runs API routes, depending only on the injected interfaces. */
 export function runsRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
@@ -51,12 +58,13 @@ export function runsRoutes(deps: RunsDeps): Hono {
         match_score: gap_report.match_score,
         questions: deriveQuestions(gap_report, job_spec),
       });
-    } catch {
+    } catch (err) {
+      console.error('[runs] analyze failed:', err);
       await deps.meter.release(reservation);
       await deps.runStore
         .update(run.run_id, owner, { status: 'failed' })
         .catch(() => undefined);
-      return c.json({ error: 'analyze_failed' }, 500);
+      return c.json({ error: 'analyze_failed', ...devDetail(err) }, 500);
     }
   });
 
@@ -96,31 +104,42 @@ export function runsRoutes(deps: RunsDeps): Hono {
     });
 
     return streamSSE(c, async (stream) => {
-      let tailored;
-      for await (const ev of deps.pipeline.write({
-        resume_text: run.resume_text,
-        job_spec: jobSpec,
-        gap_report: gapReport,
-        answers: writerAnswers,
-      })) {
-        if (ev.type === 'delta') {
-          await stream.writeSSE({ event: 'delta', data: ev.text });
-        } else {
-          tailored = ev.tailored;
+      try {
+        let tailored;
+        for await (const ev of deps.pipeline.write({
+          resume_text: run.resume_text,
+          job_spec: jobSpec,
+          gap_report: gapReport,
+          answers: writerAnswers,
+        })) {
+          if (ev.type === 'delta') {
+            await stream.writeSSE({ event: 'delta', data: ev.text });
+          } else {
+            tailored = ev.tailored;
+          }
         }
-      }
 
-      if (tailored) {
-        await deps.runStore.update(run.run_id, owner, {
-          status: 'done',
-          result: tailored,
-        });
-        await stream.writeSSE({ event: 'result', data: JSON.stringify(tailored) });
-      } else {
+        if (tailored) {
+          await deps.runStore.update(run.run_id, owner, {
+            status: 'done',
+            result: tailored,
+          });
+          await stream.writeSSE({
+            event: 'result',
+            data: JSON.stringify(tailored),
+          });
+        } else {
+          await stream.writeSSE({ event: 'error', data: 'no_result' });
+        }
+      } catch (err) {
+        console.error('[runs] write failed:', err);
         await deps.runStore
           .update(run.run_id, owner, { status: 'failed' })
           .catch(() => undefined);
-        await stream.writeSSE({ event: 'error', data: 'no_result' });
+        await stream.writeSSE({
+          event: 'error',
+          data: devDetail(err).detail ?? 'write_failed',
+        });
       }
     });
   });

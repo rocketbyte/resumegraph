@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 import { UnauthorizedError } from '@cvgs/core';
 import { runsRoutes } from './routes/runs.js';
 import { meRoutes } from './routes/me.js';
@@ -13,6 +14,16 @@ import type { RunsDeps } from './composition.js';
  */
 export function createApp(deps: RunsDeps): Hono {
   const app = new Hono();
+
+  // Allow the SPA (different origin/port in dev) to call the API. Bearer-token
+  // auth means no cookies, so a permissive origin is safe; lock it down via env.
+  app.use(
+    '*',
+    cors({
+      origin: process.env['CVGS_CORS_ORIGIN'] ?? '*',
+      allowHeaders: ['content-type', 'authorization', 'x-owner-id'],
+    }),
+  );
 
   app.get('/health', (c) => c.json({ status: 'ok', service: 'cvgs-api' }));
   app.route('/', meRoutes(deps));

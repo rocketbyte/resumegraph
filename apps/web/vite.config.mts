@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig(() => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/web',
+  // Load VITE_* vars from the workspace-root .env so one file drives both apps.
+  envDir: '../../',
   server: {
     port: 4200,
     host: 'localhost',

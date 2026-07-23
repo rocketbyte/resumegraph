@@ -33,49 +33,50 @@ export function createAnthropicLlm(
       messages: LlmMessage[],
       opts: LlmCallOptions,
     ): Promise<LlmResult<T>> {
+      // NOTE: structured output is NOT streamed. Token streaming with
+      // `withStructuredOutput` yields an unreliable `parsed` (fails schema
+      // validation), so we run the structured call normally and emit a coarse
+      // progress ping (below) to keep the writer UX moving.
       const model = new ChatAnthropic({
         model: opts.model,
         apiKey,
         maxTokens: opts.maxTokens ?? 8000,
-        temperature: opts.temperature ?? 0,
-        streaming: Boolean(opts.stream),
-        callbacks:
-          opts.stream && opts.onDelta
-            ? [
-                {
-                  handleLLMNewToken(token: string) {
-                    opts.onDelta?.(token);
-                  },
-                },
-              ]
-            : undefined,
+        // Only send temperature when explicitly requested — newer Claude models
+        // reject it ("`temperature` is deprecated for this model.").
+        ...(opts.temperature !== undefined
+          ? { temperature: opts.temperature }
+          : {}),
       });
+
+      if (opts.stream) opts.onDelta?.('Generating…');
 
       const structured = model.withStructuredOutput(schema, {
         includeRaw: true,
       });
 
-      let raw: { usage_metadata?: { input_tokens?: number; output_tokens?: number } };
-      let parsed: unknown;
-      try {
-        const out = (await structured.invoke(toTuples(messages))) as {
-          raw: typeof raw;
-          parsed: unknown;
-        };
-        raw = out.raw;
-        parsed = out.parsed;
-      } catch (err) {
-        throw new ValidationError('LLM did not return usable structured output', [
-          {
-            code: 'custom',
-            path: [],
-            message: err instanceof Error ? err.message : String(err),
-          } as z.core.$ZodIssue,
-        ]);
-      }
+      // API/auth/network errors propagate as-is (NOT wrapped as ValidationError,
+      // so the repair loop doesn't retry an unrecoverable failure and the real
+      // cause — e.g. a bad key or model id — surfaces to the caller/logs).
+      const out = (await structured.invoke(toTuples(messages))) as {
+        raw: { usage_metadata?: { input_tokens?: number; output_tokens?: number } };
+        parsed: unknown;
+      };
+      const raw = out.raw;
 
-      const result = schema.safeParse(parsed);
+      // Only a genuine schema mismatch is a ValidationError (repair candidate).
+      const result = schema.safeParse(out.parsed);
       if (!result.success) {
+        if (
+          process.env['CVGS_STORE'] === 'memory' ||
+          process.env['CVGS_AUTH'] === 'dev'
+        ) {
+          console.error(
+            '[anthropic] output did not match schema:',
+            result.error.issues
+              .slice(0, 8)
+              .map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`),
+          );
+        }
         throw new ValidationError(
           'LLM output failed schema validation',
           result.error.issues,

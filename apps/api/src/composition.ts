@@ -18,6 +18,12 @@ import { createFirestoreUsageCounters } from './metering/counters.js';
 import { createMeter, makeUsageView } from './metering/policy.js';
 import { createStripeBilling, noopBilling } from './adapters/stripe-billing.js';
 import { devOwnerResolver, type OwnerResolver } from './auth.js';
+import {
+  createInMemoryFileStore,
+  createInMemoryProfileStore,
+  createInMemoryRunStore,
+  createInMemoryUsageCounters,
+} from './dev/memory.js';
 
 /** Per-node model routing from env (concrete ids resolved here, not in the graph). */
 export function routingFromEnv(): ModelRouting {
@@ -65,19 +71,30 @@ function defaultOwnerResolver(): OwnerResolver {
  */
 export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
   const llm = overrides.llm ?? createAnthropicLlm();
-  // The launch gate: default metering is the capped Firestore meter, not open.
-  const counters = createFirestoreUsageCounters();
-  const billing = process.env['STRIPE_SECRET_KEY']
-    ? createStripeBilling()
-    : noopBilling;
+  // `CVGS_STORE=memory` runs the whole stack with in-process stores — no Firebase
+  // (dev only). Otherwise the launch gate uses the capped Firestore meter.
+  const memory = process.env['CVGS_STORE'] === 'memory';
+  const counters = memory
+    ? createInMemoryUsageCounters()
+    : createFirestoreUsageCounters();
+  const billing =
+    !memory && process.env['STRIPE_SECRET_KEY']
+      ? createStripeBilling()
+      : noopBilling;
   return {
     pipeline: createPipeline({
       llm,
       routing: overrides.routing ?? routingFromEnv(),
     }),
-    runStore: overrides.runStore ?? createFirestoreRunStore(),
-    profileStore: overrides.profileStore ?? createFirestoreProfileStore(),
-    fileStore: overrides.fileStore ?? createCloudStorageFileStore(),
+    runStore:
+      overrides.runStore ??
+      (memory ? createInMemoryRunStore() : createFirestoreRunStore()),
+    profileStore:
+      overrides.profileStore ??
+      (memory ? createInMemoryProfileStore() : createFirestoreProfileStore()),
+    fileStore:
+      overrides.fileStore ??
+      (memory ? createInMemoryFileStore() : createCloudStorageFileStore()),
     extractor: overrides.extractor ?? createResumeExtractor(),
     meter: overrides.meter ?? createMeter(counters, billing),
     usageView: overrides.usageView ?? makeUsageView(counters),
