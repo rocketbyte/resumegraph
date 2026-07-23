@@ -1,10 +1,18 @@
 import { createPipeline, type ModelRouting, type Pipeline } from '@cvgs/agents';
-import type { LlmPort, ProfileStore, RunStore, UsageMeter } from '@cvgs/core';
+import type {
+  LlmPort,
+  ProfileStore,
+  RunStore,
+  UsageMeter,
+  UsageView,
+} from '@cvgs/core';
 import { createAnthropicLlm } from './adapters/anthropic-llm.js';
 import { createFirestoreRunStore } from './adapters/firestore-run-store.js';
 import { createFirestoreProfileStore } from './adapters/firestore-profile-store.js';
-import { createAllowAllMeter } from './adapters/allow-all-meter.js';
 import { createFirebaseOwnerResolver } from './adapters/firebase-auth.js';
+import { createFirestoreUsageCounters } from './metering/counters.js';
+import { createMeter, makeUsageView } from './metering/policy.js';
+import { createStripeBilling, noopBilling } from './adapters/stripe-billing.js';
 import { devOwnerResolver, type OwnerResolver } from './auth.js';
 
 /** Per-node model routing from env (concrete ids resolved here, not in the graph). */
@@ -20,6 +28,7 @@ export interface RunsDeps {
   runStore: RunStore;
   profileStore: ProfileStore;
   meter: UsageMeter;
+  usageView: (uid: string) => Promise<UsageView>;
   owner: OwnerResolver;
 }
 
@@ -28,6 +37,7 @@ export interface DepOverrides {
   runStore?: RunStore;
   profileStore?: ProfileStore;
   meter?: UsageMeter;
+  usageView?: (uid: string) => Promise<UsageView>;
   owner?: OwnerResolver;
   routing?: ModelRouting;
 }
@@ -47,6 +57,11 @@ function defaultOwnerResolver(): OwnerResolver {
  */
 export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
   const llm = overrides.llm ?? createAnthropicLlm();
+  // The launch gate: default metering is the capped Firestore meter, not open.
+  const counters = createFirestoreUsageCounters();
+  const billing = process.env['STRIPE_SECRET_KEY']
+    ? createStripeBilling()
+    : noopBilling;
   return {
     pipeline: createPipeline({
       llm,
@@ -54,7 +69,8 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     }),
     runStore: overrides.runStore ?? createFirestoreRunStore(),
     profileStore: overrides.profileStore ?? createFirestoreProfileStore(),
-    meter: overrides.meter ?? createAllowAllMeter(),
+    meter: overrides.meter ?? createMeter(counters, billing),
+    usageView: overrides.usageView ?? makeUsageView(counters),
     owner: overrides.owner ?? defaultOwnerResolver(),
   };
 }

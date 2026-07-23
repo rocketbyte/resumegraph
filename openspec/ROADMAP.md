@@ -52,7 +52,7 @@ behind auth + metering, not yet publicly launched.
 | #   | Change                   | Capabilities                      | Status |
 | --- | ------------------------ | --------------------------------- | ------ |
 | 7   | `auth-accounts`          | `authentication`, `user-profile`  | ✅     |
-| 8   | `usage-metering-billing` | `usage-metering`, `billing-plans` | ⬜     |
+| 8   | `usage-metering-billing` | `usage-metering`, `billing-plans` | ✅     |
 
 - `auth-accounts`: Firebase Auth on web + API, owner-scoped access, session verification.
 - `usage-metering-billing`: per-plan run caps enforced in the **same transaction** that

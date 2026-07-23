@@ -24,5 +24,8 @@ export * from './lib/runs-contract.js';
 // User account profile.
 export * from './lib/user.js';
 
+// Billing plans + usage.
+export * from './lib/plans.js';
+
 // Ports (interfaces implemented by adapters).
 export * from './lib/ports/index.js';

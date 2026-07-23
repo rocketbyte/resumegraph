@@ -1,6 +1,7 @@
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
+import { createTestMetering } from '../testing/in-memory-meter.js';
 import {
   FakeLlm,
   sampleGapReport,
@@ -30,7 +31,14 @@ function appWith(
       llm,
       runStore,
       routing,
-      meter: opts.meter,
+      meter: opts.meter ?? createTestMetering().meter,
+      usageView: async () => ({
+        plan: 'free',
+        limit: 3,
+        used: 0,
+        remaining: 3,
+        period: '2026-07',
+      }),
       owner: () => opts.owner ?? 'user-1',
     }),
   );
