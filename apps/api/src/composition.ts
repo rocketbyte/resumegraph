@@ -2,6 +2,8 @@ import { createPipeline, type ModelRouting, type Pipeline } from '@cvgs/agents';
 import type {
   LlmPort,
   ProfileStore,
+  ResumeExtractor,
+  ResumeFileStore,
   RunStore,
   UsageMeter,
   UsageView,
@@ -9,6 +11,8 @@ import type {
 import { createAnthropicLlm } from './adapters/anthropic-llm.js';
 import { createFirestoreRunStore } from './adapters/firestore-run-store.js';
 import { createFirestoreProfileStore } from './adapters/firestore-profile-store.js';
+import { createCloudStorageFileStore } from './adapters/cloud-storage-file-store.js';
+import { createResumeExtractor } from './adapters/resume-extractor.js';
 import { createFirebaseOwnerResolver } from './adapters/firebase-auth.js';
 import { createFirestoreUsageCounters } from './metering/counters.js';
 import { createMeter, makeUsageView } from './metering/policy.js';
@@ -27,6 +31,8 @@ export interface RunsDeps {
   pipeline: Pipeline;
   runStore: RunStore;
   profileStore: ProfileStore;
+  fileStore: ResumeFileStore;
+  extractor: ResumeExtractor;
   meter: UsageMeter;
   usageView: (uid: string) => Promise<UsageView>;
   owner: OwnerResolver;
@@ -36,6 +42,8 @@ export interface DepOverrides {
   llm?: LlmPort;
   runStore?: RunStore;
   profileStore?: ProfileStore;
+  fileStore?: ResumeFileStore;
+  extractor?: ResumeExtractor;
   meter?: UsageMeter;
   usageView?: (uid: string) => Promise<UsageView>;
   owner?: OwnerResolver;
@@ -69,6 +77,8 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     }),
     runStore: overrides.runStore ?? createFirestoreRunStore(),
     profileStore: overrides.profileStore ?? createFirestoreProfileStore(),
+    fileStore: overrides.fileStore ?? createCloudStorageFileStore(),
+    extractor: overrides.extractor ?? createResumeExtractor(),
     meter: overrides.meter ?? createMeter(counters, billing),
     usageView: overrides.usageView ?? makeUsageView(counters),
     owner: overrides.owner ?? defaultOwnerResolver(),

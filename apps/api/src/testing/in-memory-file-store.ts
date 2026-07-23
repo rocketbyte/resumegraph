@@ -1,0 +1,34 @@
+import type { ResumeExtractor, ResumeFileStore } from '@cvgs/core';
+
+/** In-memory `ResumeFileStore` for offline tests. */
+export function createInMemoryFileStore(): ResumeFileStore & {
+  keys(): string[];
+} {
+  const store = new Map<string, Uint8Array>();
+  return {
+    async put(key, data) {
+      store.set(key, data);
+      return { key };
+    },
+    async get(key) {
+      return store.get(key) ?? null;
+    },
+    async delete(key) {
+      store.delete(key);
+    },
+    keys() {
+      return [...store.keys()];
+    },
+  };
+}
+
+/** Fake extractor: passthrough for text, a fixed string for anything else. */
+export function createFakeExtractor(pdfText = 'EXTRACTED PDF TEXT'): ResumeExtractor {
+  return {
+    async extractText(data, contentType) {
+      return contentType === 'text/plain'
+        ? new TextDecoder().decode(data)
+        : pdfText;
+    },
+  };
+}

@@ -27,5 +27,8 @@ export * from './lib/user.js';
 // Billing plans + usage.
 export * from './lib/plans.js';
 
+// Resume/job intake contract.
+export * from './lib/intake.js';
+
 // Ports (interfaces implemented by adapters).
 export * from './lib/ports/index.js';

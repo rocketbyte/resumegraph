@@ -62,8 +62,8 @@ behind auth + metering, not yet publicly launched.
 
 | #   | Change                   | Capabilities                         | Status |
 | --- | ------------------------ | ------------------------------------ | ------ |
-| 9   | `resume-ingestion`       | `resume-intake`, `job-intake`        | ⬜     |
-| 10  | `web-tailoring-flow`     | `tailoring-ux`                       | ⬜     |
+| 9   | `resume-ingestion`       | `resume-intake`, `job-intake`        | ✅     |
+| 10  | `web-tailoring-flow`     | `tailoring-ux`                       | ✅     |
 | 11  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
 
 - `resume-ingestion`: upload/paste resume (PDF via Claude native document input), store the

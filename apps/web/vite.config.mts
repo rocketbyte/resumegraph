@@ -14,6 +14,10 @@ export default defineConfig(() => ({
     host: 'localhost',
   },
   plugins: [react()],
+  // Resolve workspace libs (@cvgs/*) to their TS source via the shared condition.
+  resolve: {
+    conditions: ['@cvgs/source', 'module', 'browser', 'development', 'default'],
+  },
   // Uncomment this if you are using workers.
   // worker: {
   //  plugins: [],

@@ -3,6 +3,7 @@ import { UnauthorizedError } from '@cvgs/core';
 import { runsRoutes } from './routes/runs.js';
 import { meRoutes } from './routes/me.js';
 import { usageRoutes } from './routes/usage.js';
+import { intakeRoutes } from './routes/intake.js';
 import type { RunsDeps } from './composition.js';
 
 /**
@@ -16,6 +17,7 @@ export function createApp(deps: RunsDeps): Hono {
   app.get('/health', (c) => c.json({ status: 'ok', service: 'cvgs-api' }));
   app.route('/', meRoutes(deps));
   app.route('/', usageRoutes(deps));
+  app.route('/', intakeRoutes(deps));
   app.route('/', runsRoutes(deps));
 
   // Map thrown domain errors to HTTP status codes in one place.

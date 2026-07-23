@@ -112,6 +112,7 @@
     "firebase-functions": "7.3.2-rc.0",
     "hono": "^4.12.31",
     "stripe": "^22.3.2",
+    "unpdf": "^1.6.2",
     "zod": "^4.4.3"
   }
 }

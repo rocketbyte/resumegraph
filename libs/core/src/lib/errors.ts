@@ -35,6 +35,13 @@ export class UnauthorizedError extends DomainError {
   }
 }
 
+/** An upload's content type is not supported for extraction. */
+export class UnsupportedMediaTypeError extends DomainError {
+  constructor(contentType: string) {
+    super(`unsupported media type: ${contentType}`, 'unsupported_media_type');
+  }
+}
+
 /** A discriminated result so callers can branch without try/catch. */
 export type ParseResult<T> =
   | { ok: true; value: T }
