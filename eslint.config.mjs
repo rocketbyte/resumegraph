@@ -46,6 +46,9 @@ export default [
                 'firebase-functions',
                 'firebase-functions/*',
                 'hono',
+                // graph logic must stay provider-agnostic: no LLM SDK here
+                '@langchain/anthropic',
+                '@anthropic-ai/*',
               ],
             },
             // libs/core -> nothing internal (framework-free domain layer, zod only)

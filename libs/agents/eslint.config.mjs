@@ -12,6 +12,9 @@ export default [
             '{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}',
             '{projectRoot}/vitest.config.{js,ts,mjs,mts}',
           ],
+          // Required peer dependency of @langchain/langgraph, provided here but
+          // not imported directly.
+          ignoredDependencies: ['@langchain/core'],
         },
       ],
     },

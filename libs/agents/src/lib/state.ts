@@ -1,0 +1,34 @@
+import { Annotation } from '@langchain/langgraph';
+import type { GapReport, JobSpec, LlmPort } from '@cvgs/core';
+import type { ModelRouting } from './routing.js';
+
+/** Token usage reported per node, for per-run cost attribution. */
+export interface NodeUsage {
+  node: 'job_analyst' | 'gap_analyst' | 'writer';
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/** Everything the graph nodes need, injected by the caller (no globals). */
+export interface PipelineDeps {
+  llm: LlmPort;
+  routing: ModelRouting;
+  /** bounded structured-output repair attempts per node (default 2) */
+  repairAttempts?: number;
+}
+
+/**
+ * State for the `analyze` segment (`job_analyst` → `gap_analyst`). Usage is
+ * accumulated across nodes via a concat reducer.
+ */
+export const AnalyzeState = Annotation.Root({
+  resume_text: Annotation<string>(),
+  job_text: Annotation<string>(),
+  job_spec: Annotation<JobSpec | undefined>(),
+  gap_report: Annotation<GapReport | undefined>(),
+  usage: Annotation<NodeUsage[]>({
+    reducer: (a, b) => a.concat(b),
+    default: () => [],
+  }),
+});
+export type AnalyzeStateType = typeof AnalyzeState.State;

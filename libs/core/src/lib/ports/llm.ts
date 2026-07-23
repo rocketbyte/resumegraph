@@ -15,6 +15,12 @@ export interface LlmCallOptions {
   model: string;
   /** stream tokens internally (writer); the resolved value is still returned */
   stream?: boolean;
+  /**
+   * Invoked with incremental text as it streams (only when `stream` is true), so
+   * a caller can relay progress during a long rewrite. The final validated value
+   * is still returned by `structured`.
+   */
+  onDelta?: (textDelta: string) => void;
   temperature?: number;
   maxTokens?: number;
 }
