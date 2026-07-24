@@ -78,6 +78,75 @@ origin and the SPA cannot reach it; the error names the variable in the function
 Point the SPA at the function's **direct URL** (`VITE_API_BASE_URL`), never a Hosting rewrite —
 Hosting caps proxied requests at 60s and the writer call runs 60–120s.
 
+### Continuous deployment (GitHub Actions)
+
+`.github/workflows/ci.yml` deploys automatically on every push to `main`, but **only after** the
+`main` job (lint/typecheck/test/build) is green. The `deploy` job builds the SPA, writes
+`apps/api/.env.deploy`, and runs `firebase deploy --project prod` (Hosting + Functions +
+Firestore/Storage rules). Concurrent prod deploys are serialized, and the job uses a
+`production` GitHub Environment, so you can require a manual approval or restrict it to `main` in
+repo settings.
+
+**One-time setup** — in **Settings → Secrets and variables → Actions**:
+
+| Kind     | Name                        | Value                                                         |
+| -------- | --------------------------- | ------------------------------------------------------------- |
+| Secret   | `FIREBASE_SERVICE_ACCOUNT`  | JSON key of a deploy service account (below)                  |
+| Variable | `VITE_API_BASE_URL`         | the function's direct URL (e.g. the Cloud Run URL)            |
+| Variable | `VITE_FIREBASE_API_KEY`     | Firebase web API key (public client value)                    |
+| Variable | `VITE_FIREBASE_AUTH_DOMAIN` | `<project>.firebaseapp.com`                                   |
+| Variable | `VITE_FIREBASE_PROJECT_ID`  | `resume-graph-stack`                                          |
+| Variable | `CVGS_CORS_ORIGIN`          | the Hosting origin, e.g. `https://resume-graph-stack.web.app` |
+
+And once, from a machine already authenticated to the project, set the runtime **secrets** (they
+live in Secret Manager, not in CI — CI never sees them):
+
+```sh
+firebase functions:secrets:set ANTHROPIC_API_KEY
+firebase functions:secrets:set STRIPE_SECRET_KEY   # only if billing is enabled
+```
+
+**Deploy service account.** Create one and download a JSON key into `FIREBASE_SERVICE_ACCOUNT`:
+
+```sh
+PROJECT=resume-graph-stack
+gcloud iam service-accounts create gh-deployer --project "$PROJECT" \
+  --display-name "GitHub Actions deployer"
+SA="gh-deployer@${PROJECT}.iam.gserviceaccount.com"
+for ROLE in \
+  roles/firebasehosting.admin \
+  roles/cloudfunctions.admin \
+  roles/run.admin \
+  roles/cloudbuild.builds.editor \
+  roles/artifactregistry.admin \
+  roles/datastore.owner \
+  roles/firebaserules.admin \
+  roles/serviceusage.serviceUsageConsumer \
+  roles/iam.serviceAccountUser \
+  roles/secretmanager.admin ; do
+  gcloud projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:${SA}" --role "$ROLE"
+done
+gcloud iam service-accounts keys create key.json --iam-account "$SA"   # paste key.json into the secret, then delete it
+```
+
+The `iam.serviceAccountUser` role lets the deployer act as the Functions runtime service account;
+`secretmanager.admin` lets `firebase deploy` grant that runtime account access to the bound
+secrets. (For a keyless setup, use Workload Identity Federation with
+`google-github-actions/auth` instead of a JSON key — same roles.)
+
+**Pull-request previews.** The `preview` job deploys the SPA to an ephemeral Firebase Hosting
+**preview channel** (`pr-<number>`, auto-expiring after 7 days) and comments the temporary URL on
+the PR — reusing the same `FIREBASE_SERVICE_ACCOUNT` secret and `VITE_*` variables. It runs only
+on same-repo PRs, since fork PRs cannot read repository secrets. Previews are **hosting only**:
+the API is not redeployed, so they are for _visual_ review of the UI. API/auth-dependent flows
+need the production origin — the deployed API pins CORS to `CVGS_CORS_ORIGIN`, and Firebase Auth
+only trusts its authorized domains (add a preview domain under **Authentication → Settings →
+Authorized domains** if you need sign-in to work from a preview URL).
+
+> **Note.** Deploying stores resume text and interview answers with **no retention TTL and no
+> delete path** until `pii-retention-deletion` (#19) ships. The metering gate (#8) is what stands
+> between the deployed billable endpoints and unbounded spend.
+
 ### Emulator and Java
 
 `firebase-tools` 15.x requires **JDK 21+**. If `java -version` reports older, point the emulator

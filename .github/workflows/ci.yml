@@ -36,3 +36,154 @@ jobs:
 
       - run: pnpm nx format:check
       - run: pnpm nx affected -t lint typecheck test build
+
+  # ---------------------------------------------------------------------------
+  # Deploy to Firebase (prod) — Hosting (apps/web), the API function
+  # (apps/api), and Firestore/Storage rules + indexes. Runs ONLY after `main`
+  # (lint/typecheck/test/build) is green, and only on a push to `main`.
+  #
+  # One-time setup (see apps/api/README.md → "Continuous deployment"):
+  #   Repo → Settings → Secrets and variables → Actions
+  #     Secret   FIREBASE_SERVICE_ACCOUNT   JSON key of a deploy service account
+  #     Variable VITE_API_BASE_URL          deployed function's direct URL
+  #     Variable VITE_FIREBASE_API_KEY      Firebase web API key (public)
+  #     Variable VITE_FIREBASE_AUTH_DOMAIN  <project>.firebaseapp.com
+  #     Variable VITE_FIREBASE_PROJECT_ID   <project id>
+  #     Variable CVGS_CORS_ORIGIN           Hosting origin, e.g. https://<project>.web.app
+  #   And once, from a machine with access:
+  #     firebase functions:secrets:set ANTHROPIC_API_KEY   (+ STRIPE_SECRET_KEY if billing)
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy to Firebase (prod)
+    needs: main
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: tree:0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+
+      # Build-time env for the SPA. Vite reads the workspace-root `.env`
+      # (apps/web/vite.config.mts sets envDir: '../../'), baking these into the
+      # bundle. The Firebase web API key is a public client value, not a secret.
+      - name: Write web build-time env
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+        run: |
+          {
+            echo "VITE_API_BASE_URL=${VITE_API_BASE_URL}"
+            echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
+            echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
+            echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"
+          } > .env
+
+      # Non-secret runtime config for the deployed function. `nx run api:package`
+      # (the firebase predeploy hook) copies this into the artifact as dist/.env.
+      # CVGS_CORS_ORIGIN is REQUIRED — the deployed API refuses a wildcard origin.
+      - name: Write API deploy config
+        env:
+          CVGS_CORS_ORIGIN: ${{ vars.CVGS_CORS_ORIGIN }}
+        run: echo "CVGS_CORS_ORIGIN=${CVGS_CORS_ORIGIN}" > apps/api/.env.deploy
+
+      - name: Build web
+        run: pnpm nx build web
+
+      # Firebase CLI honors GOOGLE_APPLICATION_CREDENTIALS. The service account
+      # needs deploy roles for Hosting, Functions v2 (Cloud Run + Cloud Build +
+      # Artifact Registry), and Firestore/Storage rules — see the README.
+      - name: Write service account credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "${RUNNER_TEMP}/gcp-key.json"
+
+      # Deploys Hosting + Functions + Firestore + Storage. The functions
+      # predeploy hook (`pnpm nx run api:package`) builds/prunes/packages the
+      # artifact. ANTHROPIC_API_KEY (and STRIPE_SECRET_KEY) come from Secret
+      # Manager, bound via `secrets:` in apps/api/src/main.ts — not from here.
+      - name: Deploy
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-key.json
+        run: pnpm exec firebase deploy --project prod --non-interactive --force
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/gcp-key.json"
+
+  # ---------------------------------------------------------------------------
+  # PR preview — deploys the SPA to an ephemeral Firebase Hosting **preview
+  # channel** (a temporary URL) and comments it on the pull request. Hosting
+  # only: the API is not redeployed, so this is for VISUAL review of the UI.
+  # API/auth-dependent flows need the prod origin (the deployed API pins CORS to
+  # `CVGS_CORS_ORIGIN`, and Firebase Auth only trusts its authorized domains).
+  #
+  # Runs only on same-repo PRs — fork PRs can't read secrets, by design.
+  # Reuses the same `FIREBASE_SERVICE_ACCOUNT` secret and VITE_* variables.
+  # ---------------------------------------------------------------------------
+  preview:
+    name: Preview channel (PR)
+    needs: main
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: tree:0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Write web build-time env
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+        run: |
+          {
+            echo "VITE_API_BASE_URL=${VITE_API_BASE_URL}"
+            echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
+            echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
+            echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"
+          } > .env
+
+      - name: Build web
+        run: pnpm nx build web
+
+      # Deploys apps/web/dist (firebase.json hosting.public) to a per-PR channel,
+      # auto-expiring after 7 days, and comments the preview URL on the PR.
+      - name: Deploy preview channel
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: resume-graph-stack
+          channelId: pr-${{ github.event.pull_request.number }}
+          expires: 7d
