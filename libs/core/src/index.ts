@@ -21,6 +21,12 @@ export * from './lib/errors.js';
 // HTTP contract for the runs API (shared by api + web).
 export * from './lib/runs-contract.js';
 
+// Run → summary projection (PII-free), used by RunStore adapters.
+export * from './lib/run-summary.js';
+
+// Cover letter contract (structured, grounded).
+export * from './lib/cover-letter.js';
+
 // User account profile.
 export * from './lib/user.js';
 

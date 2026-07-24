@@ -169,6 +169,12 @@ export function runsRoutes(deps: RunsDeps): Hono {
     });
   });
 
+  // GET /runs — owner-scoped list of the caller's runs, summaries only.
+  r.get('/runs', async (c) => {
+    const owner = await deps.owner(c);
+    return c.json(await deps.runStore.listByOwner(owner));
+  });
+
   // GET /runs/:id — owner-scoped status + result, never resume text.
   r.get('/runs/:id', async (c) => {
     const owner = await deps.owner(c);

@@ -1,0 +1,199 @@
+/* App shell (web-app-shell, #16). Token-only. */
+
+.app-loading {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Top bar --- */
+.shell__topbar {
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.shell__topbar-left,
+.shell__topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.shell__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+.shell__nav-toggle {
+  display: none;
+  font-size: var(--text-lg);
+}
+
+/* --- Body: sidebar + main --- */
+.shell__body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr;
+  align-items: start;
+}
+.shell__sidebar {
+  position: sticky;
+  top: var(--topbar-h);
+  height: calc(100vh - var(--topbar-h));
+  padding: var(--space-4);
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.shell__nav {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+}
+.shell__nav-link {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+}
+.shell__nav-link:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+.shell__nav-link--active {
+  background: var(--color-accent-weak);
+  color: var(--color-accent);
+}
+.shell__plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.shell__main {
+  padding: var(--space-6);
+  max-width: var(--container-max);
+  width: 100%;
+}
+
+/* --- Account menu --- */
+.shell__account {
+  position: relative;
+}
+.shell__account-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+}
+.shell__account-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-2));
+  min-width: 12rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  z-index: 50;
+}
+.shell__account-email {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs);
+}
+.shell__account-item {
+  display: block;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.shell__account-item:hover {
+  background: var(--color-surface-2);
+}
+
+/* --- Sections --- */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.section__head h1 {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+}
+.section h2 {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  margin-bottom: var(--space-2);
+}
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-4);
+}
+.dash-cta .ui-btn {
+  margin-top: var(--space-3);
+}
+.danger-zone {
+  border-color: var(--color-danger);
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* --- Responsive: sidebar becomes a drawer --- */
+@media (max-width: 820px) {
+  .shell__body {
+    grid-template-columns: 1fr;
+  }
+  .shell__nav-toggle {
+    display: inline-flex;
+  }
+  .shell__sidebar {
+    position: fixed;
+    left: 0;
+    top: var(--topbar-h);
+    width: var(--sidebar-w);
+    background: var(--color-surface);
+    transform: translateX(-100%);
+    transition: transform var(--dur-base) var(--ease-out);
+    z-index: 45;
+  }
+  .shell__sidebar--open {
+    transform: translateX(0);
+    box-shadow: var(--shadow-lg);
+  }
+}

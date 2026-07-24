@@ -1,0 +1,61 @@
+import { randomUUID } from 'node:crypto';
+import type { CoverLetterStore, CoverLetterView } from '@cvgs/core';
+import { getDb } from '../firebase.js';
+
+const COLLECTION = 'cover_letters';
+
+/** Stored shape: the owner-scoped view plus the `owner_id` for scoping. */
+interface StoredCoverLetter extends CoverLetterView {
+  owner_id: string;
+}
+
+/**
+ * `CoverLetterStore` backed by Firestore (`cover_letters/{id}`). Owner-scoped:
+ * reads require the `owner_id` and yield nothing for a mismatch. The letter body
+ * is PII; retention/deletion of this collection is owned by #19.
+ */
+export function createFirestoreCoverLetterStore(): CoverLetterStore {
+  const collection = () => getDb().collection(COLLECTION);
+  const toView = (d: StoredCoverLetter): CoverLetterView => ({
+    id: d.id,
+    run_id: d.run_id,
+    created_at: d.created_at,
+    target_role: d.target_role,
+    letter: d.letter,
+  });
+
+  return {
+    async save(input) {
+      const record: StoredCoverLetter = {
+        id: randomUUID(),
+        owner_id: input.owner_id,
+        run_id: input.run_id,
+        created_at: new Date().toISOString(),
+        target_role: input.target_role,
+        letter: input.letter,
+      };
+      await collection().doc(record.id).set(record);
+      return toView(record);
+    },
+
+    async getById(owner_id, id) {
+      const snap = await collection().doc(id).get();
+      if (!snap.exists) return null;
+      const data = snap.data() as StoredCoverLetter;
+      return data.owner_id === owner_id ? toView(data) : null;
+    },
+
+    async listByOwner(owner_id) {
+      const snap = await collection().where('owner_id', '==', owner_id).get();
+      return snap.docs
+        .map((d) => d.data() as StoredCoverLetter)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map((d) => ({
+          id: d.id,
+          run_id: d.run_id,
+          created_at: d.created_at,
+          target_role: d.target_role,
+        }));
+    },
+  };
+}

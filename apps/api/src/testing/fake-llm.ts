@@ -1,5 +1,6 @@
 import {
   ValidationError,
+  type CoverLetter,
   type GapReport,
   type JobSpec,
   type LlmCallOptions,
@@ -98,5 +99,17 @@ export const sampleTailored: TailoredResume = {
     certifications: [],
   },
   changes: ['surfaced Kubernetes keyword'],
+  still_missing: ['terraform'],
+};
+
+export const sampleCoverLetter: CoverLetter = {
+  recipient: 'Hiring Team',
+  greeting: 'Dear Hiring Team,',
+  paragraphs: [
+    'I operated production Kubernetes clusters at Acme and would bring that ' +
+      'experience to your SRE role.',
+  ],
+  closing: 'Sincerely,',
+  signature: 'Ada Lovelace',
   still_missing: ['terraform'],
 };

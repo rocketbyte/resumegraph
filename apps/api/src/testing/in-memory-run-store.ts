@@ -1,4 +1,9 @@
-import type { CreateRunInput, RunRecord, RunStore } from '@cvgs/core';
+import {
+  toRunSummary,
+  type CreateRunInput,
+  type RunRecord,
+  type RunStore,
+} from '@cvgs/core';
 
 /** In-memory owner-scoped `RunStore` for offline tests (no Firestore/emulator). */
 export function createInMemoryRunStore(): RunStore {
@@ -37,6 +42,12 @@ export function createInMemoryRunStore(): RunStore {
       };
       store.set(run_id, updated);
       return { ...updated };
+    },
+    async listByOwner(owner_id) {
+      return [...store.values()]
+        .filter((r) => r.owner_id === owner_id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map(toRunSummary);
     },
   };
 }

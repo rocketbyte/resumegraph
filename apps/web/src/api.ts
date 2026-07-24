@@ -1,14 +1,19 @@
 import {
   UnauthorizedError,
+  type CoverLetterSummary,
+  type CoverLetterView,
   type CreateRunRequest,
   type CreateRunResponse,
   type JobIntakeRequest,
   type JobIntakeResponse,
   type ResumeIntakeRequest,
   type ResumeIntakeResponse,
+  type RunSummary,
   type RunView,
   type SubmitAnswersRequest,
   type TailoredResume,
+  type UsageView,
+  type UserProfile,
 } from '@cvgs/core';
 import { getIdToken } from './auth.js';
 import { parseSse } from './sse.js';
@@ -47,6 +52,86 @@ async function jsonRequest<T>(path: string, body: unknown): Promise<T> {
   if (res.status === 401) throw new UnauthorizedError();
   if (!res.ok) throw new Error(`request failed: ${res.status}`);
   return (await res.json()) as T;
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, { headers: await authHeaders() });
+  if (res.status === 401) throw new UnauthorizedError();
+  if (!res.ok) throw new Error(`request failed: ${res.status}`);
+  return (await res.json()) as T;
+}
+
+/**
+ * Account-scoped reads used by the app shell (#16). Kept separate from
+ * `TailorClient` so the tailoring flow's consumers are unaffected.
+ */
+export interface AccountClient {
+  getMe(): Promise<UserProfile>;
+  getUsage(): Promise<UsageView>;
+}
+
+/** The real account client backed by `fetch`. */
+export function createAccountClient(): AccountClient {
+  return {
+    getMe: () => getJson<UserProfile>('/me'),
+    getUsage: () => getJson<UsageView>('/usage'),
+  };
+}
+
+/**
+ * Reads for the resume library (#17): the owner-scoped list of saved runs and a
+ * single run's detail. Separate interface so existing `TailorClient` consumers
+ * are unaffected.
+ */
+export interface ResumeClient {
+  listRuns(): Promise<RunSummary[]>;
+  getRun(runId: string): Promise<RunView>;
+}
+
+/** The real resume client backed by `fetch`. */
+export function createResumeClient(): ResumeClient {
+  return {
+    listRuns: () => getJson<RunSummary[]>('/runs'),
+    getRun: (runId) => getJson<RunView>(`/runs/${runId}`),
+  };
+}
+
+/**
+ * Cover-letter generation + reads (#18). Generation is a billable, metered,
+ * SSE-streamed endpoint mirroring the writer.
+ */
+export interface CoverLetterClient {
+  generateCoverLetter(
+    runId: string,
+    onDelta: (text: string) => void,
+  ): Promise<CoverLetterView>;
+  listCoverLetters(): Promise<CoverLetterSummary[]>;
+  getCoverLetter(id: string): Promise<CoverLetterView>;
+}
+
+/** The real cover-letter client backed by `fetch`. */
+export function createCoverLetterClient(): CoverLetterClient {
+  return {
+    generateCoverLetter: async (runId, onDelta) => {
+      const res = await fetch(`${BASE}/runs/${runId}/cover-letter`, {
+        method: 'POST',
+        headers: await authHeaders(),
+      });
+      if (res.status === 401) throw new UnauthorizedError();
+      if (!res.ok || !res.body) throw new Error(`stream failed: ${res.status}`);
+      let result: CoverLetterView | undefined;
+      for await (const frame of parseSse(res.body)) {
+        if (frame.event === 'delta') onDelta(frame.data);
+        else if (frame.event === 'result') {
+          result = JSON.parse(frame.data) as CoverLetterView;
+        }
+      }
+      if (!result) throw new Error('stream ended without a result');
+      return result;
+    },
+    listCoverLetters: () => getJson<CoverLetterSummary[]>('/cover-letters'),
+    getCoverLetter: (id) => getJson<CoverLetterView>(`/cover-letters/${id}`),
+  };
 }
 
 /** The real client backed by `fetch`. */

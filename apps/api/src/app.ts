@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { UnauthorizedError } from '@cvgs/core';
 import { runsRoutes } from './routes/runs.js';
+import { coverLetterRoutes } from './routes/cover-letters.js';
 import { meRoutes } from './routes/me.js';
 import { usageRoutes } from './routes/usage.js';
 import { intakeRoutes } from './routes/intake.js';
@@ -82,6 +83,7 @@ export function createApp(deps: RunsDeps): Hono {
   app.route('/', usageRoutes(deps));
   app.route('/', intakeRoutes(deps));
   app.route('/', runsRoutes(deps));
+  app.route('/', coverLetterRoutes(deps));
 
   // Map thrown domain errors to HTTP status codes in one place.
   app.onError((err, c) => {

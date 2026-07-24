@@ -1,0 +1,78 @@
+import { useEffect, useState } from 'react';
+import { BrowserRouter } from 'react-router-dom';
+import { onAuthChange, signOut } from '../auth.js';
+import { AuthPage } from '../features/auth/AuthPage.js';
+import { AppShell } from '../shell/AppShell.js';
+import { Alert, Spinner } from '../ui/index.js';
+import type { AccountClient } from '../api.js';
+
+/** Auth actions the gate needs, injectable so tests avoid Firebase. */
+export interface GateAuth {
+  onAuthChange: (cb: (signedIn: boolean) => void) => () => void;
+  signOut: () => Promise<void>;
+}
+
+const realGateAuth: GateAuth = { onAuthChange, signOut };
+
+export interface AppRootProps {
+  /** Injectable for tests; defaults to the real Firebase auth helpers. */
+  auth?: GateAuth;
+  /** Injectable for tests; passed through to the shell. */
+  accountClient?: AccountClient;
+}
+
+/**
+ * Top-level gate: shows a resolving state until auth is known, the entry page
+ * when signed out, and the app shell when signed in. A 401 in the shell signs
+ * the user out, which flips this back to the entry page.
+ */
+export function AppRoot({ auth = realGateAuth, accountClient }: AppRootProps) {
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  useEffect(() => {
+    // `onAuthChange` initializes Firebase, which throws synchronously on bad
+    // config (e.g. a missing API key). Degrade to a readable error instead of
+    // white-screening the whole app.
+    try {
+      return auth.onAuthChange(setSignedIn);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Authentication is unavailable.',
+      );
+      return undefined;
+    }
+  }, [auth]);
+
+  if (authError) {
+    return (
+      <div className="app-loading">
+        <Alert tone="danger">
+          Authentication is unavailable — check the app configuration. ({authError})
+        </Alert>
+      </div>
+    );
+  }
+
+  if (signedIn === null) {
+    return (
+      <div className="app-loading">
+        <Spinner size="2rem" label="Loading" />
+      </div>
+    );
+  }
+
+  if (!signedIn) return <AuthPage />;
+
+  return (
+    <BrowserRouter>
+      <AppShell
+        accountClient={accountClient}
+        signOut={auth.signOut}
+        onUnauthorized={() => void auth.signOut()}
+      />
+    </BrowserRouter>
+  );
+}
+
+export default AppRoot;

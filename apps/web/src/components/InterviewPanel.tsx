@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Question } from '@cvgs/core';
+import { Badge, Button, Textarea } from '../ui/index.js';
 
 export interface InterviewPanelProps {
   question: Question;
@@ -24,24 +25,24 @@ export function InterviewPanel({
   }
 
   return (
-    <section className="interview" aria-label="Interview">
-      <p className="progress">
+    <section className="stack" aria-label="Interview">
+      <Badge tone="accent">
         Question {index + 1} of {total}
-      </p>
+      </Badge>
       <p className="requirement">
         <strong>{question.requirement}</strong>
       </p>
       <p className="question">{question.question}</p>
-      <textarea
+      <Textarea
         aria-label="Your answer"
         rows={6}
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Answer in your own words — how you actually did this…"
       />
-      <button type="button" disabled={text.trim().length === 0} onClick={next}>
+      <Button disabled={text.trim().length === 0} onClick={next}>
         {last ? 'Generate resume' : 'Next question'}
-      </button>
+      </Button>
     </section>
   );
 }

@@ -1,9 +1,12 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   connectAuthEmulator,
+  createUserWithEmailAndPassword,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
   type Auth,
@@ -37,6 +40,30 @@ export function getAuthClient(): Auth {
 
 export async function signIn(): Promise<void> {
   await signInWithPopup(getAuthClient(), new GoogleAuthProvider());
+}
+
+/** Alias for the Google popup sign-in, for call sites that want the explicit name. */
+export const signInWithGoogle = signIn;
+
+/** Email/password sign-in. Yields a Firebase session (ID token) on success. */
+export async function signInWithEmail(
+  email: string,
+  password: string,
+): Promise<void> {
+  await signInWithEmailAndPassword(getAuthClient(), email, password);
+}
+
+/** Create an account with email/password. Signs the new user in on success. */
+export async function createAccount(
+  email: string,
+  password: string,
+): Promise<void> {
+  await createUserWithEmailAndPassword(getAuthClient(), email, password);
+}
+
+/** Send a password-reset email. Does not reveal whether the address exists. */
+export async function sendPasswordReset(email: string): Promise<void> {
+  await sendPasswordResetEmail(getAuthClient(), email);
 }
 
 export async function signOut(): Promise<void> {

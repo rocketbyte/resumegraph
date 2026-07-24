@@ -1,4 +1,5 @@
 import type { TailoredResume } from '@cvgs/core';
+import { Badge } from '../ui/index.js';
 
 export interface ResumeViewProps {
   resume: TailoredResume;
@@ -83,11 +84,13 @@ export function ResumeView({ resume }: ResumeViewProps) {
         {resume.still_missing.length > 0 && (
           <>
             <h2>Still missing</h2>
-            <ul className="missing">
+            <div className="stack" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
               {resume.still_missing.map((m, i) => (
-                <li key={i}>{m}</li>
+                <Badge key={i} tone="warning">
+                  {m}
+                </Badge>
               ))}
-            </ul>
+            </div>
           </>
         )}
       </aside>

@@ -1,5 +1,6 @@
 import { createPipeline, type ModelRouting, type Pipeline } from '@cvgs/agents';
 import type {
+  CoverLetterStore,
   LlmPort,
   ProfileStore,
   ResumeExtractor,
@@ -10,6 +11,7 @@ import type {
 } from '@cvgs/core';
 import { createAnthropicLlm } from './adapters/anthropic-llm.js';
 import { createFirestoreRunStore } from './adapters/firestore-run-store.js';
+import { createFirestoreCoverLetterStore } from './adapters/firestore-cover-letter-store.js';
 import { createFirestoreProfileStore } from './adapters/firestore-profile-store.js';
 import { createCloudStorageFileStore } from './adapters/cloud-storage-file-store.js';
 import { createResumeExtractor } from './adapters/resume-extractor.js';
@@ -19,6 +21,7 @@ import { createMeter, makeUsageView } from './metering/policy.js';
 import { createStripeBilling, noopBilling } from './adapters/stripe-billing.js';
 import { devOwnerResolver, type OwnerResolver } from './auth.js';
 import {
+  createInMemoryCoverLetterStore,
   createInMemoryFileStore,
   createInMemoryProfileStore,
   createInMemoryRunStore,
@@ -45,6 +48,7 @@ export function routingFromEnv(): ModelRouting {
 export interface RunsDeps {
   pipeline: Pipeline;
   runStore: RunStore;
+  coverLetterStore: CoverLetterStore;
   profileStore: ProfileStore;
   fileStore: ResumeFileStore;
   extractor: ResumeExtractor;
@@ -56,6 +60,7 @@ export interface RunsDeps {
 export interface DepOverrides {
   llm?: LlmPort;
   runStore?: RunStore;
+  coverLetterStore?: CoverLetterStore;
   profileStore?: ProfileStore;
   fileStore?: ResumeFileStore;
   extractor?: ResumeExtractor;
@@ -98,6 +103,11 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     runStore:
       overrides.runStore ??
       (memory ? createInMemoryRunStore() : createFirestoreRunStore()),
+    coverLetterStore:
+      overrides.coverLetterStore ??
+      (memory
+        ? createInMemoryCoverLetterStore()
+        : createFirestoreCoverLetterStore()),
     profileStore:
       overrides.profileStore ??
       (memory ? createInMemoryProfileStore() : createFirestoreProfileStore()),

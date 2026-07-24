@@ -8,11 +8,13 @@ import {
   sampleJobSpec,
   sampleTailored,
 } from '../testing/fake-llm.js';
-import type {
-  CreateRunResponse,
-  RunStore,
-  RunView,
-  UsageMeter,
+import {
+  UnauthorizedError,
+  type CreateRunResponse,
+  type RunStore,
+  type RunSummary,
+  type RunView,
+  type UsageMeter,
 } from '@cvgs/core';
 
 const routing = { writerModel: 'writer-x', analystModel: 'analyst-x', extractorModel: 'extractor-x' };
@@ -186,5 +188,75 @@ describe('POST /runs/:id/answers', () => {
     });
     expect(res.status).toBe(404);
     expect(intruder.llm.calls).toHaveLength(0);
+  });
+});
+
+describe('GET /runs', () => {
+  it('lists the caller’s runs newest first, summaries only', async () => {
+    const store = createInMemoryRunStore();
+    // Two runs for user-1 (one analyzed, one bare) and one for user-2.
+    const a = await store.create({
+      owner_id: 'user-1',
+      resume_text: 'RESUME-A',
+      job_text: 'JOB',
+    });
+    await store.update(a.run_id, 'user-1', {
+      job_spec: sampleJobSpec,
+      gap_report: sampleGapReport,
+      status: 'awaiting_answers',
+    });
+    await store.create({
+      owner_id: 'user-1',
+      resume_text: 'RESUME-B',
+      job_text: 'JOB',
+    });
+    await store.create({
+      owner_id: 'user-2',
+      resume_text: 'OTHER-RESUME',
+      job_text: 'JOB',
+    });
+
+    const { app } = appWith([], { runStore: store, owner: 'user-1' });
+    const res = await app.request('/runs');
+    expect(res.status).toBe(200);
+    const list = await jsonOf<RunSummary[]>(res);
+
+    // Owner-scoped: only user-1's two runs, never user-2's.
+    expect(list).toHaveLength(2);
+    // Newest first (self-consistent, independent of wall-clock granularity).
+    const sorted = [...list].sort((x, y) =>
+      y.created_at.localeCompare(x.created_at),
+    );
+    expect(list).toEqual(sorted);
+    // Summary fields derived from the stored run.
+    const analyzed = list.find((s) => s.run_id === a.run_id);
+    expect(analyzed?.target_role).toBe(sampleJobSpec.title);
+    expect(analyzed?.match_score).toBe(55);
+    // No resume text or answers leak into the list.
+    expect(JSON.stringify(list)).not.toContain('RESUME');
+    expect(JSON.stringify(list)).not.toContain('OTHER');
+  });
+
+  it('rejects an unauthenticated list with 401', async () => {
+    const app = createApp(
+      buildDeps({
+        llm: new FakeLlm([]),
+        runStore: createInMemoryRunStore(),
+        routing,
+        meter: createTestMetering().meter,
+        usageView: async () => ({
+          plan: 'free',
+          limit: 3,
+          used: 0,
+          remaining: 3,
+          period: '2026-07',
+        }),
+        owner: () => {
+          throw new UnauthorizedError();
+        },
+      }),
+    );
+    const res = await app.request('/runs');
+    expect(res.status).toBe(401);
   });
 });

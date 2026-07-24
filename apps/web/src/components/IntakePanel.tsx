@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ResumeIntakeRequest } from '@cvgs/core';
+import { Button, Dropzone, Textarea } from '../ui/index.js';
 
 async function fileToBase64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -26,7 +27,8 @@ export function IntakePanel({ disabled, onContinue }: IntakePanelProps) {
     let resume: ResumeIntakeRequest;
     if (file) {
       resume = {
-        content_type: file.type === 'application/pdf' ? 'application/pdf' : 'text/plain',
+        content_type:
+          file.type === 'application/pdf' ? 'application/pdf' : 'text/plain',
         filename: file.name,
         data: await fileToBase64(file),
       };
@@ -37,36 +39,47 @@ export function IntakePanel({ disabled, onContinue }: IntakePanelProps) {
   }
 
   return (
-    <section className="intake" aria-label="Resume and job intake">
-      <h2>Your resume</h2>
-      <input
-        type="file"
-        accept=".pdf,.txt,text/plain,application/pdf"
-        aria-label="Upload resume"
-        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-      />
+    <section className="stack" aria-label="Resume and job intake">
+      <div>
+        <p className="panel-heading">Your resume</p>
+        <Dropzone
+          label="Upload resume"
+          accept=".pdf,.txt,text/plain,application/pdf"
+          hasFile={file !== null}
+          onFile={setFile}
+        >
+          {file ? (
+            <strong>{file.name}</strong>
+          ) : (
+            <span>Drop a PDF or .txt here, or click to browse</span>
+          )}
+        </Dropzone>
+      </div>
+
       <p className="or">or paste it</p>
-      <textarea
+      <Textarea
         aria-label="Paste resume"
-        rows={10}
+        rows={8}
         value={resumeText}
         disabled={file !== null}
         onChange={(e) => setResumeText(e.target.value)}
         placeholder="Paste your current resume…"
       />
 
-      <h2>Target job</h2>
-      <textarea
-        aria-label="Job description"
-        rows={10}
-        value={jobText}
-        onChange={(e) => setJobText(e.target.value)}
-        placeholder="Paste the job description…"
-      />
+      <div>
+        <p className="panel-heading">Target job</p>
+        <Textarea
+          aria-label="Job description"
+          rows={8}
+          value={jobText}
+          onChange={(e) => setJobText(e.target.value)}
+          placeholder="Paste the job description…"
+        />
+      </div>
 
-      <button type="button" disabled={!canContinue} onClick={() => void submit()}>
+      <Button disabled={!canContinue} onClick={() => void submit()}>
         Continue
-      </button>
+      </Button>
     </section>
   );
 }

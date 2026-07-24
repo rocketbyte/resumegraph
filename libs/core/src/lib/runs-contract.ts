@@ -61,3 +61,16 @@ export const RunViewSchema = z.object({
   result: TailoredResumeSchema.optional(),
 });
 export type RunView = z.infer<typeof RunViewSchema>;
+
+/**
+ * `GET /runs` list item — summary only. Deliberately carries NO resume text or
+ * interview answers, so listing a user's runs never widens PII exposure.
+ */
+export const RunSummarySchema = z.object({
+  run_id: z.string(),
+  created_at: z.string(),
+  target_role: z.string().optional(),
+  match_score: z.number().optional(),
+  status: RunStatusSchema,
+});
+export type RunSummary = z.infer<typeof RunSummarySchema>;

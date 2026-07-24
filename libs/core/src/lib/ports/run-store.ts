@@ -2,6 +2,7 @@ import type { JobSpec } from '../job.js';
 import type { GapReport } from '../gap.js';
 import type { TailoredResume } from '../tailoring.js';
 import type { InterviewAnswer, PersonalData } from '../pii.js';
+import type { RunSummary } from '../runs-contract.js';
 
 export type RunStatus =
   | 'analyzing'
@@ -51,4 +52,10 @@ export interface RunStore {
     owner_id: string,
     patch: Partial<Omit<RunRecord, 'run_id' | 'owner_id' | 'created_at'>>,
   ): Promise<RunRecord>;
+  /**
+   * Owner-scoped list of the caller's runs as summaries, newest first. Returns
+   * only summary fields — never resume text or answers — so a listing cannot
+   * widen PII exposure. The projection helper is `toRunSummary` in `@cvgs/core`.
+   */
+  listByOwner(owner_id: string): Promise<RunSummary[]>;
 }

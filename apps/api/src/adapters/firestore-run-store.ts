@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import type { CreateRunInput, RunRecord, RunStore } from '@cvgs/core';
+import {
+  toRunSummary,
+  type CreateRunInput,
+  type RunRecord,
+  type RunStore,
+} from '@cvgs/core';
 import { getDb } from '../firebase.js';
 
 const COLLECTION = 'runs';
@@ -48,6 +53,15 @@ export function createFirestoreRunStore(): RunStore {
       );
       const after = await ref.get();
       return after.data() as RunRecord;
+    },
+
+    async listByOwner(owner_id) {
+      // Filter by owner in the query; sort in memory to avoid a composite index.
+      const snap = await collection().where('owner_id', '==', owner_id).get();
+      return snap.docs
+        .map((d) => d.data() as RunRecord)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map(toRunSummary);
     },
   };
 }

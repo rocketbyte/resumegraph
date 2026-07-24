@@ -5,6 +5,7 @@ import { useRun } from '../hooks/useRun.js';
 import { IntakePanel } from '../components/IntakePanel.js';
 import { InterviewPanel } from '../components/InterviewPanel.js';
 import { ResumeView } from '../components/ResumeView.js';
+import { Alert, Button, Card, Spinner, ThemeToggle } from '../ui/index.js';
 
 /**
  * Auth actions the screen needs, injectable so tests drive them without touching
@@ -23,10 +24,12 @@ export interface AppProps {
   client?: TailorClient;
   /** Injectable for tests; defaults to the real Firebase auth helpers. */
   auth?: AuthControls;
+  /** When true, omit the standalone header (the app shell provides chrome). */
+  chromeless?: boolean;
 }
 
 /** The MVP screen: intake (left) → one-question interview → streamed review (right). */
-export function App({ client, auth = realAuth }: AppProps) {
+export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
   const tailorClient = useMemo(() => client ?? createTailorClient(), [client]);
   const run = useRun(tailorClient);
 
@@ -37,49 +40,54 @@ export function App({ client, auth = realAuth }: AppProps) {
 
   return (
     <main className="tailor">
+      {!chromeless && (
       <header className="app-header">
         <div className="app-title">
           <h1>cv-graph-stack</h1>
           <p>Tailor your resume to a job — grounded in your real experience.</p>
         </div>
-        <div className="auth-control">
+        <div className="app-header__actions">
+          <ThemeToggle />
           {signedIn === false && (
-            <button type="button" onClick={() => void auth.signIn()}>
+            <Button variant="secondary" onClick={() => void auth.signIn()}>
               Sign in with Google
-            </button>
+            </Button>
           )}
           {signedIn === true && (
-            <button type="button" onClick={() => void auth.signOut()}>
+            <Button variant="ghost" onClick={() => void auth.signOut()}>
               Sign out
-            </button>
+            </Button>
           )}
         </div>
       </header>
+      )}
 
       <div className="layout">
-        <div className="left">
+        <Card className="left">
           <IntakePanel
             disabled={run.phase !== 'intake' && run.phase !== 'error'}
             onContinue={(resume, jobText) => void run.start(resume, jobText)}
           />
-        </div>
+        </Card>
 
-        <div className="right">
+        <Card className="right">
           {run.signedOut && (
-            <div className="signed-out" role="alert">
-              <p>Please sign in to continue.</p>
-              <button type="button" onClick={() => void auth.signIn()}>
+            <div className="stack" role="alert">
+              <Alert tone="warning">Please sign in to continue.</Alert>
+              <Button onClick={() => void auth.signIn()}>
                 Sign in with Google
-              </button>
+              </Button>
             </div>
           )}
 
           {run.phase === 'intake' && !run.signedOut && (
-            <p className="hint">Add your resume and the job, then Continue.</p>
+            <p className="muted">Add your resume and the job, then Continue.</p>
           )}
 
           {run.phase === 'analyzing' && (
-            <p className="status">Analyzing the posting and your resume…</p>
+            <p className="muted">
+              <Spinner /> Analyzing the posting and your resume…
+            </p>
           )}
 
           {run.phase === 'interview' && run.currentQuestion && (
@@ -92,8 +100,10 @@ export function App({ client, auth = realAuth }: AppProps) {
           )}
 
           {run.phase === 'writing' && (
-            <div className="status" aria-live="polite">
-              <p>Writing your tailored resume…</p>
+            <div className="stack" aria-live="polite">
+              <p className="muted">
+                <Spinner /> Writing your tailored resume…
+              </p>
               <pre className="progress">{run.progress}</pre>
             </div>
           )}
@@ -103,11 +113,9 @@ export function App({ client, auth = realAuth }: AppProps) {
           )}
 
           {run.phase === 'error' && !run.signedOut && (
-            <p className="error" role="alert">
-              Something went wrong: {run.error}
-            </p>
+            <Alert tone="danger">Something went wrong: {run.error}</Alert>
           )}
-        </div>
+        </Card>
       </div>
     </main>
   );

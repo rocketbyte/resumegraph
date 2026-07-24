@@ -1,9 +1,19 @@
 import { END, START, StateGraph } from '@langchain/langgraph';
-import type { GapReport, JobSpec, TailoredResume } from '@cvgs/core';
+import type {
+  CoverLetter,
+  GapReport,
+  JobSpec,
+  TailoredResume,
+} from '@cvgs/core';
 import { AnalyzeState, type NodeUsage, type PipelineDeps } from './state.js';
 import { makeJobAnalyst } from './nodes/job-analyst.js';
 import { makeGapAnalyst } from './nodes/gap-analyst.js';
 import { makeWriter, type WriterInput } from './nodes/writer.js';
+import {
+  makeCoverLetterWriter,
+  type CoverLetterInput,
+  type CoverLetterUsage,
+} from './cover-letter.js';
 import { createAsyncQueue } from './async-queue.js';
 import type { WriterAnswer } from './prompts.js';
 
@@ -25,6 +35,11 @@ export type WriteEvent =
   | { type: 'delta'; text: string }
   | { type: 'result'; tailored: TailoredResume; usage: NodeUsage };
 
+/** Streamed events from the `coverLetter` segment. */
+export type CoverLetterEvent =
+  | { type: 'delta'; text: string }
+  | { type: 'result'; letter: CoverLetter; usage: CoverLetterUsage };
+
 /**
  * The tailoring pipeline: a fixed LangGraph.js graph, `job_analyst → gap_analyst
  * → writer`, split into two callable segments at the interview seam (no
@@ -40,6 +55,7 @@ export function createPipeline(deps: PipelineDeps) {
     .compile();
 
   const writer = makeWriter(deps);
+  const coverLetterWriter = makeCoverLetterWriter(deps);
 
   /** Segment 1: `job_analyst` then `gap_analyst`. No writing, no streaming. */
   async function analyze(
@@ -75,6 +91,24 @@ export function createPipeline(deps: PipelineDeps) {
     yield { type: 'result', tailored: result, usage };
   }
 
+  /**
+   * Segment (independent of the graph): generate a cover letter grounded in the
+   * run's resume + confirmed answers. Streamed like `write`; one LLM call.
+   */
+  async function* coverLetter(
+    input: CoverLetterInput,
+  ): AsyncGenerator<CoverLetterEvent, void> {
+    const queue = createAsyncQueue<string>();
+    const done = coverLetterWriter(input, (text) => queue.push(text)).finally(
+      () => queue.close(),
+    );
+    for await (const text of queue) {
+      yield { type: 'delta', text };
+    }
+    const { letter, usage } = await done;
+    yield { type: 'result', letter, usage };
+  }
+
   /** Full non-interactive run (used by the parity smoke test). */
   async function run(
     resumeText: string,
@@ -95,7 +129,7 @@ export function createPipeline(deps: PipelineDeps) {
     return { analysis, tailored };
   }
 
-  return { analyze, write, run };
+  return { analyze, write, run, coverLetter };
 }
 
 export type Pipeline = ReturnType<typeof createPipeline>;

@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import {
   currentPeriod,
+  toRunSummary,
+  type CoverLetterStore,
+  type CoverLetterView,
   type CreateRunInput,
   type ProfileStore,
   type ResumeFileStore,
@@ -48,6 +51,45 @@ export function createInMemoryRunStore(): RunStore {
       };
       store.set(run_id, updated);
       return { ...updated };
+    },
+    async listByOwner(owner_id) {
+      return [...store.values()]
+        .filter((r) => r.owner_id === owner_id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map(toRunSummary);
+    },
+  };
+}
+
+export function createInMemoryCoverLetterStore(): CoverLetterStore {
+  const store = new Map<string, { owner_id: string; view: CoverLetterView }>();
+  return {
+    async save(input) {
+      const view: CoverLetterView = {
+        id: randomUUID(),
+        run_id: input.run_id,
+        created_at: new Date().toISOString(),
+        target_role: input.target_role,
+        letter: input.letter,
+      };
+      store.set(view.id, { owner_id: input.owner_id, view });
+      return { ...view };
+    },
+    async getById(owner_id, id) {
+      const e = store.get(id);
+      return e && e.owner_id === owner_id ? { ...e.view } : null;
+    },
+    async listByOwner(owner_id) {
+      return [...store.values()]
+        .filter((e) => e.owner_id === owner_id)
+        .map((e) => e.view)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map((v) => ({
+          id: v.id,
+          run_id: v.run_id,
+          created_at: v.created_at,
+          target_role: v.target_role,
+        }));
     },
   };
 }

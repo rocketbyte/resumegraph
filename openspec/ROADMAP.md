@@ -68,7 +68,6 @@ behind auth + metering, not yet publicly launched.
 |     |                          | `tailoring-pipeline`, `runs-api`)    |        |
 | 12  | `deploy-readiness`       | (modifies `firebase-project`)        | ✅     |
 | 13  | `web-auth-signin`        | (modifies `tailoring-ux`)            | ✅     |
-| 14  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
 
 - `resume-ingestion`: upload/paste resume (PDF via Claude native document input), store the
   original in Cloud Storage, capture the job description. Inside the PII boundary.
@@ -95,16 +94,70 @@ behind auth + metering, not yet publicly launched.
   secrets nor non-secret config had a path into the Functions runtime that survives a build.
   Also the change under which the Firestore and Cloud Storage adapters ran for the first time
   (against the emulator) — every test before it used in-memory fakes.
-- `pii-retention-deletion`: retention TTL + hard-delete path across Firestore, Cloud Storage,
-  and rendered artifacts. Ordered after the data-producing features exist; together with #8
-  it forms the pre-launch safety gate.
+## Phase 3.5 — Redesign, onboarding & cover letters
 
-## Phase 4 — Templates & export
+The product's visual + UX overhaul: a light-first, dark-capable design system, a conversion-
+oriented sign-in/onboarding experience, an intuitive authenticated app shell, the tailoring flow
+reshaped into a guided workspace with a saved-resume library, and cover letters as a new product
+line. Ordered first-to-last by dependency: tokens → auth surface → shell → workspace → letters.
+Depends only on applied work (#7 auth, #8 metering, #9 intake, #10 flow, #13 sign-in); does **not**
+depend on retention (#19) or templates (#20-21).
+
+| #   | Change                  | Capabilities                                             | Status |
+| --- | ----------------------- | ------------------------------------------------------- | ------ |
+| 14  | `web-design-system`     | `design-system`                                         | ✅     |
+| 15  | `web-auth-experience`   | `auth-experience` (modifies `authentication`)           | ✅     |
+| 16  | `web-app-shell`         | `app-shell`, `user-preferences`                         | ✅     |
+| 17  | `web-resume-workspace`  | `resume-library` (modifies `tailoring-ux`, `runs-api`)  | ✅     |
+| 18  | `cover-letter-generation` | `cover-letter`                                        | ✅     |
+
+- `web-design-system`: the visual foundation — a light-default, dark-capable CSS custom-property
+  **token layer** (color/type/space/radius/elevation/motion), a persisted theme controller
+  (choice > OS > light, no-FOUC boot), and a set of accessible, token-styled **primitives**
+  (Button, Input, Field, Card, Badge, Alert/Toast, Spinner, Dropzone, Avatar, Tabs, Dialog,
+  ThemeToggle). Brandable by editing token values in one place. Re-skins the existing flow onto
+  the primitives with no behavior change. Consumed by every later redesign surface.
+- `web-auth-experience`: the signed-out **front door** — a split-screen page that *sells* the
+  product (value points, before→after demo, ATS-ready badge) beside the auth form: Google +
+  email/password sign-in, account creation, and a password-reset flow. Modifies `authentication`
+  to add password/create/reset methods to the UI-free web auth helper; the server token verifier
+  is unchanged (method-agnostic). No pre-auth LLM call.
+- `web-app-shell`: the authenticated **home** — persistent sidebar (Dashboard, Resumes, Cover
+  letters, Preferences), top bar with theme toggle + account menu, responsive drawer, client
+  routing, and the auth gate (signed-out → #15, signed-in → shell). Adds the Dashboard landing and
+  the `user-preferences` screen (account, plan/quota from `GET /usage` + `GET /me`, appearance,
+  sign-out, a signposted delete-account entry that routes to #19). Reads existing endpoints only.
+- `web-resume-workspace`: the tailoring flow reshaped into a **guided, staged workspace** (Upload →
+  Interview → Review) with a dropzone upload and an ATS-ready review + copy affordance, plus a
+  **Resumes library** of saved tailored resumes. Modifies `tailoring-ux` (presentation, auth chrome
+  moves to the shell) and `runs-api` (adds an owner-scoped, summary-only `GET /runs` list +
+  `RunStore.listByOwner`). Drives the existing metered endpoints; adds no LLM spend.
+- `cover-letter-generation`: a **new billable LLM capability** — generate a cover letter for an
+  existing run, grounded only in that run's resume + job + confirmed answers (never invents;
+  ungrounded → `still_missing`). Introduces the `CoverLetterStore` port, a `cover_letter_writer`
+  use-case (one grounded call, reused model routing + caching), a **metered** `POST
+  /runs/:id/cover-letter` (quota reserved in the same transaction — honors the #8 gate), and the
+  Cover letters section. Ordered last: depends on the workspace (#17). Retention of the
+  `cover_letters` collection is added to #19.
+
+## Phase 4 — Retention & safety gate
+
+| #   | Change                   | Capabilities                         | Status |
+| --- | ------------------------ | ------------------------------------ | ------ |
+| 19  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
+
+- `pii-retention-deletion`: retention TTL + hard-delete path across Firestore (runs, **resume
+  library**, **`cover_letters`**), Cloud Storage, and rendered artifacts, plus the account-deletion
+  flow the Preferences danger zone (#16) routes to. Ordered after the data-producing features
+  exist — now including the redesign's saved resumes and cover letters; together with #8 it forms
+  the pre-launch safety gate.
+
+## Phase 5 — Templates & export
 
 | #   | Change                    | Capabilities                       | Status |
 | --- | ------------------------- | ---------------------------------- | ------ |
-| 15  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
-| 16  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
+| 20  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
+| 21  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
 
 - `template-gallery-export`: ATS-vetted template gallery over the structured resume object;
   plain-PDF export via `@react-pdf/renderer` (real text layer, runs in a function).
@@ -120,19 +173,26 @@ single owning change so features never overlap:
 
 | Port / helper                                        | Owner (change #)             | Consumers                                                       |
 | ---------------------------------------------------- | ---------------------------- | --------------------------------------------------------------- |
-| `GUIDE` digest + `KnowledgeBase` rules               | `resume-knowledge-base` (3)  | `agent-pipeline` (5), `web-tailoring-flow` (10), templates (12) |
-| `LlmPort` → Anthropic adapter + model-routing config | `runs-api` (6)               | injects into `agent-pipeline` (5)                               |
+| `GUIDE` digest + `KnowledgeBase` rules               | `resume-knowledge-base` (3)  | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (20) |
+| `LlmPort` → Anthropic adapter + model-routing config | `runs-api` (6)               | injects into `agent-pipeline` (5), reused by `cover-letter-generation` (18) |
 | model tiers (`writerModel`/`analystModel`)           | `agent-pipeline` (5)         | resolved by `runs-api` (6)                                      |
 | `deriveQuestions(gap_report)` helper (no LLM)        | `agent-pipeline` (5)         | `runs-api` (6) builds the batched form                          |
 | Firebase Admin init + emulators                      | `firebase-platform` (4)      | all server adapters                                             |
-| `RunStore` → Firestore adapter                       | `runs-api` (6)               | uses Admin client from (4)                                      |
-| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)       | render/export (15, 16)                                          |
-| `UsageMeter` → Stripe/Firestore adapter              | `usage-metering-billing` (8) | call site wired in `runs-api` (6)                               |
+| `RunStore` → Firestore adapter (`+ listByOwner`)     | `runs-api` (6)               | `listByOwner` added by `web-resume-workspace` (17)              |
+| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)       | render/export (20, 21)                                          |
+| `CoverLetterStore` → Firestore adapter               | `cover-letter-generation` (18) | port in `libs/core`; retention added to (19)                  |
+| `design-system` tokens + primitives                  | `web-design-system` (14)     | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
+| `UsageMeter` → Stripe/Firestore adapter              | `usage-metering-billing` (8) | call sites in `runs-api` (6) and `cover-letter-generation` (18) |
 
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
-  delete impact (enforced by the `proposal` rule in `openspec/config.yaml`).
+  delete impact (enforced by the `proposal` rule in `openspec/config.yaml`). The redesign keeps
+  new listing surfaces **summary-only** — the resume library (#17) and cover-letter list (#18)
+  return ids/roles/dates/status, never resume text, answers, or letter bodies — so a list never
+  widens exposure; full text is fetched only when the owner opens one item. Retention/hard-delete
+  for the saved resumes and the `cover_letters` collection is owned by `pii-retention-deletion`
+  (#19).
 - **Cost discipline** — model routing, three tiers, one per node (`extractorModel` Haiku /
   `analystModel` Sonnet / `writerModel` Sonnet, all env-overridable), per-run cost
   attribution, rate limiting, and prompt caching with the breakpoint on the **last user

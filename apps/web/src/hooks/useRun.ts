@@ -21,6 +21,7 @@ export interface UseRun {
   currentQuestion: Question | null;
   cursor: number;
   progress: string;
+  matchScore: number | null;
   result: TailoredResume | null;
   error: string | null;
   signedOut: boolean;
@@ -34,6 +35,7 @@ export function useRun(client: TailorClient): UseRun {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [cursor, setCursor] = useState(0);
   const [progress, setProgress] = useState('');
+  const [matchScore, setMatchScore] = useState<number | null>(null);
   const [result, setResult] = useState<TailoredResume | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signedOut, setSignedOut] = useState(false);
@@ -84,6 +86,7 @@ export function useRun(client: TailorClient): UseRun {
         });
         runId.current = run.run_id;
         answers.current = {};
+        setMatchScore(run.match_score);
         setQuestions(run.questions);
         setCursor(0);
         if (run.questions.length === 0) {
@@ -118,6 +121,7 @@ export function useRun(client: TailorClient): UseRun {
     currentQuestion: questions[cursor] ?? null,
     cursor,
     progress,
+    matchScore,
     result,
     error,
     signedOut,
