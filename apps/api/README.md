@@ -7,9 +7,27 @@ ways: local `serve`, the Firebase emulator, and the deployed function.
 
 ## Local development
 
+**This is the cheapest way to run the product, and the recommended one for
+personal use.** Nothing touches Google Cloud, so there is no Firebase bill, no
+billing account, and no Blaze plan — the only cost is your own Anthropic tokens
+(~$0.09 per completed run). Deploying is a separate decision; see
+"Deploying to Firebase" below.
+
 ```bash
-# Standalone Hono server (no Firebase), fastest inner loop:
+# Terminal 1 - API with in-process stores (no Firebase at all).
+# `.env` already sets CVGS_STORE=memory and CVGS_AUTH=dev.
 pnpm nx serve api            # -> http://localhost:3000/health
+
+# Terminal 2 - the SPA.
+pnpm nx serve web            # -> http://localhost:4200
+```
+
+In dev mode the SPA identifies itself with the `x-owner-id` header
+(`VITE_DEV_OWNER`) instead of a Firebase ID token, so no Auth setup is needed.
+The only thing you must supply is a funded `ANTHROPIC_API_KEY` in `.env`.
+
+```bash
+# Other ways to run it:
 
 # Full stack against the Firebase emulator suite (Auth, Firestore, Storage,
 # Functions, UI) — offline, no cloud project or credentials. Requires Java.
@@ -31,3 +49,51 @@ The 60–120s writer streams over SSE. The SPA calls that endpoint on this funct
 **direct URL** (`VITE_API_BASE_URL`), never through a Firebase Hosting rewrite —
 Hosting caps proxied requests at 60s. `firebase.json` deliberately has no rewrite
 proxying the API through Hosting.
+
+## Deploying to Firebase
+
+**First deploy only** — store the credentials in Secret Manager and write the non-secret config:
+
+```sh
+firebase functions:secrets:set ANTHROPIC_API_KEY
+firebase functions:secrets:set STRIPE_SECRET_KEY        # only if billing is enabled
+cp apps/api/.env.deploy.example apps/api/.env.deploy    # then set CVGS_CORS_ORIGIN
+```
+
+Secrets and non-secret config travel different paths on purpose. Secrets are bound to the
+function (`secrets: [...]` in `main.ts`) and delivered from Secret Manager at runtime. Everything
+else lives in `apps/api/.env.deploy`, which `nx run api:package` copies into the artifact as
+`dist/.env` — it cannot be committed inside `dist/`, because that directory is regenerated on
+every build.
+
+```sh
+pnpm nx run api:package     # prune + workspace_modules + .env  (the predeploy hook runs this)
+pnpm nx build web
+firebase deploy
+```
+
+`CVGS_CORS_ORIGIN` is required outside dev. Without it the API refuses to serve a wildcard
+origin and the SPA cannot reach it; the error names the variable in the function logs.
+
+Point the SPA at the function's **direct URL** (`VITE_API_BASE_URL`), never a Hosting rewrite —
+Hosting caps proxied requests at 60s and the writer call runs 60–120s.
+
+### Emulator and Java
+
+`firebase-tools` 15.x requires **JDK 21+**. If `java -version` reports older, point the emulator
+at a newer JDK explicitly:
+
+```sh
+JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-22.jdk/Contents/Home pnpm emulate
+```
+
+Run the API against the suite with the real adapters — omit `CVGS_STORE=memory`, or the
+Firestore and Cloud Storage adapters are swapped out for in-memory fakes and nothing is proven:
+
+```sh
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
+STORAGE_EMULATOR_HOST=http://127.0.0.1:9199 \
+GOOGLE_CLOUD_PROJECT=demo-cvgs CVGS_AUTH=dev \
+node apps/api/dist/main.js
+```

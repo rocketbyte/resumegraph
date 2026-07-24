@@ -1,7 +1,32 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, act } from '@testing-library/react';
+import { vi } from 'vitest';
 import { UnauthorizedError, type TailoredResume } from '@cvgs/core';
-import App from './app';
+import App, { type AuthControls } from './app';
 import type { TailorClient } from '../api';
+
+/**
+ * Stub auth so tests never initialize Firebase. `emit` lets a test drive auth
+ * state changes; by default the subscription reports signed-out immediately,
+ * matching a fresh visitor.
+ */
+function stubAuth(
+  overrides: Partial<AuthControls> = {},
+): AuthControls & { emit: (signedIn: boolean) => void } {
+  let listener: ((signedIn: boolean) => void) | null = null;
+  return {
+    signIn: vi.fn(async () => undefined),
+    signOut: vi.fn(async () => undefined),
+    onAuthChange: (cb) => {
+      listener = cb;
+      cb(false);
+      return () => {
+        listener = null;
+      };
+    },
+    emit: (signedIn) => act(() => listener?.(signedIn)),
+    ...overrides,
+  };
+}
 
 const tailored: TailoredResume = {
   resume_object: {
@@ -74,7 +99,7 @@ function fillIntake() {
 
 describe('tailoring flow', () => {
   it('gates Continue until both inputs are present', () => {
-    render(<App client={mockClient()} />);
+    render(<App client={mockClient()} auth={stubAuth()} />);
     const button = screen.getByRole('button', {
       name: 'Continue',
     }) as HTMLButtonElement;
@@ -84,7 +109,7 @@ describe('tailoring flow', () => {
   });
 
   it('runs intake → one-question interview → streamed review', async () => {
-    render(<App client={mockClient()} />);
+    render(<App client={mockClient()} auth={stubAuth()} />);
     fillIntake();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
@@ -114,9 +139,40 @@ describe('tailoring flow', () => {
         throw new UnauthorizedError();
       },
     });
-    render(<App client={client} />);
+    render(<App client={client} auth={stubAuth()} />);
     fillIntake();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByText('Please sign in to continue.');
+    // The signed-out state must offer a way out, not be a dead end.
+    expect(
+      screen.getAllByRole('button', { name: 'Sign in with Google' }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('shows sign-in when signed out and sign-out when signed in', async () => {
+    const auth = stubAuth();
+    render(<App client={mockClient()} auth={auth} />);
+
+    // Fresh visitor: header offers sign-in, not sign-out.
+    expect(
+      screen.getByRole('button', { name: 'Sign in with Google' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+
+    // Auth state flips after load — the control follows without a reload.
+    auth.emit(true);
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Sign in with Google' }),
+    ).toBeNull();
+  });
+
+  it('sign-in control initiates authentication', () => {
+    const auth = stubAuth();
+    render(<App client={mockClient()} auth={auth} />);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Sign in with Google' }),
+    );
+    expect(auth.signIn).toHaveBeenCalledOnce();
   });
 });

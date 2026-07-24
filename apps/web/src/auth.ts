@@ -3,6 +3,7 @@ import {
   connectAuthEmulator,
   getAuth,
   GoogleAuthProvider,
+  onAuthStateChanged,
   signInWithPopup,
   signOut as firebaseSignOut,
   type Auth,
@@ -46,4 +47,13 @@ export async function signOut(): Promise<void> {
 export async function getIdToken(): Promise<string | null> {
   const user = getAuthClient().currentUser;
   return user ? user.getIdToken() : null;
+}
+
+/**
+ * Subscribe to sign-in/sign-out transitions. UI-free: reports a boolean so the
+ * app reacts to auth state without importing the Firebase SDK itself. Returns an
+ * unsubscribe function. Fires once immediately with the current state.
+ */
+export function onAuthChange(cb: (signedIn: boolean) => void): () => void {
+  return onAuthStateChanged(getAuthClient(), (user) => cb(user !== null));
 }

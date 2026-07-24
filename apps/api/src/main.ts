@@ -1,7 +1,30 @@
 import { getRequestListener, serve } from '@hono/node-server';
 import { onRequest } from 'firebase-functions/v2/https';
+import { defineSecret } from 'firebase-functions/params';
 import { createApp } from './app.js';
 import { buildDeps } from './composition.js';
+
+/**
+ * Runtime credentials, delivered from Secret Manager.
+ *
+ * They cannot come from an env file: the functions source directory is
+ * `apps/api/dist`, a build artifact, so anything written there is destroyed by
+ * the next build. Binding via `secrets:` below puts the value in `process.env`
+ * when the function actually runs.
+ *
+ * Set before the first deploy:
+ *   firebase functions:secrets:set ANTHROPIC_API_KEY
+ *
+ * `STRIPE_SECRET_KEY` is deliberately NOT bound. A bound secret must exist with a
+ * version or the deploy fails, and Stripe billing is optional — `composition.ts`
+ * falls back to `noopBilling` when the variable is absent. Binding it would make
+ * an unused feature a hard deploy prerequisite. Add it to this array at the same
+ * time you enable billing.
+ *
+ * Non-secret configuration (CORS origin, model tiers) travels a different path —
+ * `apps/api/.env.deploy`, copied into the artifact by `nx run api:package`.
+ */
+const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
 
 // Load a local `.env` for development (no-op in the Functions runtime / tests).
 if (!process.env['VITEST']) {
@@ -18,24 +41,46 @@ export const app = createApp(buildDeps());
 /**
  * Cloud Functions v2 entry (Firebase reads this `api` export). `getRequestListener`
  * turns the Hono Web `fetch` handler into a Node listener `onRequest` accepts, so
- * ONE function serves the whole app. `timeoutSeconds: 3600` is the 60-minute
- * ceiling; the SPA calls the streaming endpoint on this function's DIRECT url,
- * never through a Hosting rewrite (Hosting caps proxied requests at 60s).
+ * ONE function serves the whole app. The SPA calls the streaming endpoint on this
+ * function's DIRECT url, never through a Hosting rewrite (Hosting caps proxied
+ * requests at 60s).
+ *
+ * `timeoutSeconds: 600` — 10 minutes, ~5x the 60–120s writer. Deliberately NOT
+ * the 3600s ceiling: the instance bills for the whole time a request is in
+ * flight, so a wedged stream or a stuck provider call would cost ~$1.50 of
+ * compute before being reaped. 600s is ample headroom for the real workload and
+ * caps the damage from a hung one.
  */
 export const api = onRequest(
   {
-    timeoutSeconds: 3600,
+    timeoutSeconds: 600,
     memory: '512MiB',
     region: 'us-central1',
     concurrency: 8,
+    secrets: [ANTHROPIC_API_KEY],
   },
   getRequestListener(app.fetch),
 );
 
+/**
+ * Start a local listener only when nothing else owns the process.
+ *
+ * Three contexts must NOT bind a port:
+ *
+ * - **Firebase CLI discovery.** The CLI loads this module during deploy to find
+ *   exported functions, with `FUNCTIONS_CONTROL_API=true` and `PORT` set to its
+ *   own admin port. Without this guard `serve()` runs and the deploy dies with
+ *   `EADDRINUSE`. (`K_SERVICE`/`FUNCTION_TARGET` are absent in that pass, so
+ *   they do not cover it, and `require.main === module` does not work either —
+ *   the Nx build emits a bootstrap shim, so the real entry is never `main`.)
+ * - **The deployed runtime**, where the platform owns the listener.
+ * - **Tests.**
+ */
+const underFirebaseCli = process.env['FUNCTIONS_CONTROL_API'] === 'true';
 const underFunctionsRuntime = Boolean(
   process.env['K_SERVICE'] ?? process.env['FUNCTION_TARGET'],
 );
-if (!process.env['VITEST'] && !underFunctionsRuntime) {
+if (!underFirebaseCli && !process.env['VITEST'] && !underFunctionsRuntime) {
   const port = Number(process.env['PORT'] ?? 3000);
   serve({ fetch: app.fetch, port }, (info) => {
     console.log(`cvgs-api listening on http://localhost:${info.port}`);

@@ -59,10 +59,10 @@ aborts the run.
 
 - Reverting the structured `ResumeObject` to a markdown blob.
 - Reverting the structured `ResumeObject` to a markdown blob. The structured object is what
-  makes template switching cost zero tokens (`template-gallery-export`, #13) — paying ~1.7×
+  makes template switching cost zero tokens (`template-gallery-export`, #15) — paying ~1.7×
   writer output once, instead of an LLM call per template, is the correct trade.
 - Retention/deletion semantics for cached prefixes beyond stating the TTL choice; that is
-  `pii-retention-deletion` (#12).
+  `pii-retention-deletion` (#14).
 
 ## Decisions
 

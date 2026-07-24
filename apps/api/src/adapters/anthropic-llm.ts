@@ -76,9 +76,7 @@ interface UsageMetadata {
  * repair loop can re-prompt with it), reports token usage split by cache
  * disposition, and forwards streamed text deltas to `onDelta` when streaming.
  */
-export function createAnthropicLlm(
-  apiKey = process.env['ANTHROPIC_API_KEY'],
-): LlmPort {
+export function createAnthropicLlm(apiKey?: string): LlmPort {
   return {
     async structured<T>(
       schema: z.ZodType<T>,
@@ -89,9 +87,14 @@ export function createAnthropicLlm(
       // `withStructuredOutput` yields an unreliable `parsed` (fails schema
       // validation), so we run the structured call normally and emit a coarse
       // progress ping (below) to keep the writer UX moving.
+      // Resolved HERE, not in a default parameter. `buildDeps()` runs at module
+      // load, and Cloud Functions v2 loads the module during deploy-time
+      // function discovery — when no secret is bound yet. A key captured at
+      // construction is captured as `undefined`, the deploy reports success, and
+      // every request fails. See `deploy-readiness`.
       const model = new ChatAnthropic({
         model: opts.model,
-        apiKey,
+        apiKey: apiKey ?? process.env['ANTHROPIC_API_KEY'],
         maxTokens: opts.maxTokens ?? 8000,
         // Only send temperature when explicitly requested — newer Claude models
         // reject it ("`temperature` is deprecated for this model.").

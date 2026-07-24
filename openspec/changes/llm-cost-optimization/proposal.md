@@ -117,7 +117,7 @@ Non-goal: reverting the structured `ResumeObject` to a markdown blob.
 
   - The structured `ResumeObject` costs ~1,100 more output tokens than the prototype's
     `resume_markdown` blob. That is what makes template switching a data operation instead of
-    an LLM call (`template-gallery-export`, #13) — it is paid once per run rather than once per
+    an LLM call (`template-gallery-export`, #15) — it is paid once per run rather than once per
     template.
   - The field descriptions and richer schemas add ~1,000 input tokens. That is what stops the
     retries. The prototype has no repair loop at all: malformed output raises and the run dies,
@@ -132,4 +132,4 @@ Non-goal: reverting the structured `ResumeObject` to a markdown blob.
   ephemeral 5-minute TTL; this is the same data already sent in the request body and is not a
   new retention surface, but it MUST be stated: no cache breakpoint is set on any request the
   candidate has asked to be deleted mid-flight, and the TTL is left at the 5-minute default
-  rather than 1h. Retention and hard-delete remain owned by `pii-retention-deletion` (#12).
+  rather than 1h. Retention and hard-delete remain owned by `pii-retention-deletion` (#14).

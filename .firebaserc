@@ -1,5 +1,7 @@
 {
   "projects": {
-    "dev": "demo-cvgs"
+    "default": "resume-graph-stack",
+    "dev": "demo-cvgs",
+    "prod": "resume-graph-stack"
   }
 }

@@ -1,25 +1,59 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createTailorClient, type TailorClient } from '../api.js';
+import { onAuthChange, signIn, signOut } from '../auth.js';
 import { useRun } from '../hooks/useRun.js';
 import { IntakePanel } from '../components/IntakePanel.js';
 import { InterviewPanel } from '../components/InterviewPanel.js';
 import { ResumeView } from '../components/ResumeView.js';
 
+/**
+ * Auth actions the screen needs, injectable so tests drive them without touching
+ * Firebase (mirrors the injected `client`). Defaults to the real helpers.
+ */
+export interface AuthControls {
+  signIn: () => Promise<void>;
+  signOut: () => Promise<void>;
+  onAuthChange: (cb: (signedIn: boolean) => void) => () => void;
+}
+
+const realAuth: AuthControls = { signIn, signOut, onAuthChange };
+
 export interface AppProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
   client?: TailorClient;
+  /** Injectable for tests; defaults to the real Firebase auth helpers. */
+  auth?: AuthControls;
 }
 
 /** The MVP screen: intake (left) → one-question interview → streamed review (right). */
-export function App({ client }: AppProps) {
+export function App({ client, auth = realAuth }: AppProps) {
   const tailorClient = useMemo(() => client ?? createTailorClient(), [client]);
   const run = useRun(tailorClient);
+
+  // `null` until the first auth event, so the header shows neither control while
+  // Firebase resolves the persisted session.
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => auth.onAuthChange(setSignedIn), [auth]);
 
   return (
     <main className="tailor">
       <header className="app-header">
-        <h1>cv-graph-stack</h1>
-        <p>Tailor your resume to a job — grounded in your real experience.</p>
+        <div className="app-title">
+          <h1>cv-graph-stack</h1>
+          <p>Tailor your resume to a job — grounded in your real experience.</p>
+        </div>
+        <div className="auth-control">
+          {signedIn === false && (
+            <button type="button" onClick={() => void auth.signIn()}>
+              Sign in with Google
+            </button>
+          )}
+          {signedIn === true && (
+            <button type="button" onClick={() => void auth.signOut()}>
+              Sign out
+            </button>
+          )}
+        </div>
       </header>
 
       <div className="layout">
@@ -32,9 +66,12 @@ export function App({ client }: AppProps) {
 
         <div className="right">
           {run.signedOut && (
-            <p className="signed-out" role="alert">
-              Please sign in to continue.
-            </p>
+            <div className="signed-out" role="alert">
+              <p>Please sign in to continue.</p>
+              <button type="button" onClick={() => void auth.signIn()}>
+                Sign in with Google
+              </button>
+            </div>
           )}
 
           {run.phase === 'intake' && !run.signedOut && (

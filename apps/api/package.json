@@ -76,6 +76,18 @@
         ],
         "executor": "nx:noop"
       },
+      "package": {
+        "dependsOn": [
+          "prune"
+        ],
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "apps/api",
+          "commands": [
+            "node tools/package-artifact.mjs"
+          ]
+        }
+      },
       "serve": {
         "continuous": true,
         "executor": "@nx/js:node",

@@ -66,7 +66,9 @@ behind auth + metering, not yet publicly launched.
 | 10  | `web-tailoring-flow`     | `tailoring-ux`                       | ✅     |
 | 11  | `llm-cost-optimization`  | (modifies `domain-model`,            | ✅     |
 |     |                          | `tailoring-pipeline`, `runs-api`)    |        |
-| 12  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
+| 12  | `deploy-readiness`       | (modifies `firebase-project`)        | ✅     |
+| 13  | `web-auth-signin`        | (modifies `tailoring-ux`)            | ✅     |
+| 14  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
 
 - `resume-ingestion`: upload/paste resume (PDF via Claude native document input), store the
   original in Cloud Storage, capture the job description. Inside the PII boundary.
@@ -84,6 +86,15 @@ behind auth + metering, not yet publicly launched.
   price. Moves those constraints into field descriptions, makes `contact.email` optional (a
   required field with no honest source is a fabrication trap), strips duplicated context from
   the writer prompt, and enables prompt caching. Owns no capability; modifies three.
+- `web-auth-signin`: the deployed SPA had no way to sign in — `signIn()` existed but no button
+  called it, so every production request 401'd with the user stuck on "Please sign in." Invisible
+  in dev (header bypass) and tests (fake client); only a real deploy surfaced it. Adds the
+  sign-in/out control and live auth-state tracking. Modifies `tailoring-ux`.
+- `deploy-readiness`: closes the gap between "a deploy target exists" and "a deploy works".
+  The predeploy hook built the compile output rather than the packaged artifact, and neither
+  secrets nor non-secret config had a path into the Functions runtime that survives a build.
+  Also the change under which the Firestore and Cloud Storage adapters ran for the first time
+  (against the emulator) — every test before it used in-memory fakes.
 - `pii-retention-deletion`: retention TTL + hard-delete path across Firestore, Cloud Storage,
   and rendered artifacts. Ordered after the data-producing features exist; together with #8
   it forms the pre-launch safety gate.
@@ -92,8 +103,8 @@ behind auth + metering, not yet publicly launched.
 
 | #   | Change                    | Capabilities                       | Status |
 | --- | ------------------------- | ---------------------------------- | ------ |
-| 13  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
-| 14  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
+| 15  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
+| 16  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
 
 - `template-gallery-export`: ATS-vetted template gallery over the structured resume object;
   plain-PDF export via `@react-pdf/renderer` (real text layer, runs in a function).
@@ -115,7 +126,7 @@ single owning change so features never overlap:
 | `deriveQuestions(gap_report)` helper (no LLM)        | `agent-pipeline` (5)         | `runs-api` (6) builds the batched form                          |
 | Firebase Admin init + emulators                      | `firebase-platform` (4)      | all server adapters                                             |
 | `RunStore` → Firestore adapter                       | `runs-api` (6)               | uses Admin client from (4)                                      |
-| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)       | render/export (13, 14)                                          |
+| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)       | render/export (15, 16)                                          |
 | `UsageMeter` → Stripe/Firestore adapter              | `usage-metering-billing` (8) | call site wired in `runs-api` (6)                               |
 
 ## Cross-cutting (woven through, not a single change)
