@@ -5,7 +5,7 @@ import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
 import { createTestMetering } from '../testing/in-memory-meter.js';
 import { FakeLlm, sampleGapReport, sampleJobSpec } from '../testing/fake-llm.js';
 
-const routing = { writerModel: 'w', analystModel: 'a' };
+const routing = { writerModel: 'w', analystModel: 'a', extractorModel: 'e' };
 const jsonOf = async <T>(res: Response): Promise<T> => (await res.json()) as T;
 
 describe('usage metering policy', () => {

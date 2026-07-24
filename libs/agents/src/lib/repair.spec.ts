@@ -6,6 +6,7 @@ import { FakeLlm, sampleGapReport, sampleJobSpec } from './testing/fake-llm.js';
 const routing: ModelRouting = {
   writerModel: 'writer-opus',
   analystModel: 'analyst-sonnet',
+  extractorModel: 'extractor-haiku',
 };
 
 describe('bounded structured-output repair', () => {
@@ -22,6 +23,28 @@ describe('bounded structured-output repair', () => {
     expect(result.job_spec.title).toBe(sampleJobSpec.title);
     // job_analyst was called twice (fail + repair), then gap_analyst once
     expect(llm.calls).toHaveLength(3);
+  });
+
+  it('re-prompts with the rejected output, not a blind regeneration', async () => {
+    const rejected = { title: 'X' };
+    const llm = new FakeLlm([
+      { value: rejected },
+      { value: sampleJobSpec },
+      { value: sampleGapReport },
+    ]);
+    const pipeline = createPipeline({ llm, routing });
+
+    await pipeline.analyze('RESUME', 'JOB');
+
+    // The repair call must show the model what it produced — otherwise it is
+    // asked to fix a response it cannot see and tends to reproduce the fault,
+    // burning the whole cap at full price.
+    const repairTurns = llm.calls[1].messages;
+    const assistant = repairTurns.filter((m) => m.role === 'assistant');
+    expect(assistant).toHaveLength(1);
+    expect(assistant[0].content).toBe(JSON.stringify(rejected));
+    expect(repairTurns.at(-1)?.role).toBe('user');
+    expect(repairTurns.at(-1)?.content).toContain('failed schema validation');
   });
 
   it('fails typed after exhausting the repair cap, without looping', async () => {

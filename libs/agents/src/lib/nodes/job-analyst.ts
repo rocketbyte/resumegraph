@@ -12,7 +12,7 @@ export function makeJobAnalyst(deps: PipelineDeps) {
       deps.llm,
       JobSpecSchema,
       jobAnalystMessages(state.job_text),
-      { model: deps.routing.analystModel },
+      { model: deps.routing.extractorModel },
       deps.repairAttempts,
     );
     return {

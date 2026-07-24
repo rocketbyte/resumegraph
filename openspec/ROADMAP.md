@@ -64,7 +64,9 @@ behind auth + metering, not yet publicly launched.
 | --- | ------------------------ | ------------------------------------ | ------ |
 | 9   | `resume-ingestion`       | `resume-intake`, `job-intake`        | ✅     |
 | 10  | `web-tailoring-flow`     | `tailoring-ux`                       | ✅     |
-| 11  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
+| 11  | `llm-cost-optimization`  | (modifies `domain-model`,            | ✅     |
+|     |                          | `tailoring-pipeline`, `runs-api`)    |        |
+| 12  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
 
 - `resume-ingestion`: upload/paste resume (PDF via Claude native document input), store the
   original in Cloud Storage, capture the job description. Inside the PII boundary.
@@ -75,6 +77,13 @@ behind auth + metering, not yet publicly launched.
   (`POST /runs` returns all `questions[]`; the UI paginates them one at a time and submits the
   answers together to `POST /runs/:id/answers`) — no `interrupt()`/checkpointer. This is the one
   place the interview UX and live resume preview are realized.
+- `llm-cost-optimization`: the first change authored **from measurement rather than estimate**.
+  A real run cost ~7× the priced estimate because two Zod invariants (the `Match` question
+  refinement, the kebab-case `id` pattern) never reach the model — `z.toJSONSchema` drops one
+  and the provider does not enforce the other — so the repair loop re-ran whole nodes at full
+  price. Moves those constraints into field descriptions, makes `contact.email` optional (a
+  required field with no honest source is a fabrication trap), strips duplicated context from
+  the writer prompt, and enables prompt caching. Owns no capability; modifies three.
 - `pii-retention-deletion`: retention TTL + hard-delete path across Firestore, Cloud Storage,
   and rendered artifacts. Ordered after the data-producing features exist; together with #8
   it forms the pre-launch safety gate.
@@ -83,8 +92,8 @@ behind auth + metering, not yet publicly launched.
 
 | #   | Change                    | Capabilities                       | Status |
 | --- | ------------------------- | ---------------------------------- | ------ |
-| 12  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
-| 13  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
+| 13  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
+| 14  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
 
 - `template-gallery-export`: ATS-vetted template gallery over the structured resume object;
   plain-PDF export via `@react-pdf/renderer` (real text layer, runs in a function).
@@ -106,14 +115,20 @@ single owning change so features never overlap:
 | `deriveQuestions(gap_report)` helper (no LLM)        | `agent-pipeline` (5)         | `runs-api` (6) builds the batched form                          |
 | Firebase Admin init + emulators                      | `firebase-platform` (4)      | all server adapters                                             |
 | `RunStore` → Firestore adapter                       | `runs-api` (6)               | uses Admin client from (4)                                      |
-| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)       | render/export (12, 13)                                          |
+| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)       | render/export (13, 14)                                          |
 | `UsageMeter` → Stripe/Firestore adapter              | `usage-metering-billing` (8) | call site wired in `runs-api` (6)                               |
 
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
   delete impact (enforced by the `proposal` rule in `openspec/config.yaml`).
-- **Cost discipline** — model routing (Opus writer / Sonnet analysts), per-run cost
-  attribution, rate limiting; no caching (shared prefix below Opus's 4,096-token minimum).
+- **Cost discipline** — model routing, three tiers, one per node (`extractorModel` Haiku /
+  `analystModel` Sonnet / `writerModel` Sonnet, all env-overridable), per-run cost
+  attribution, rate limiting, and prompt caching with the breakpoint on the **last user
+  block** (`llm-cost-optimization`, #11). The earlier "no caching — shared prefix below
+  Opus's 4,096-token minimum" note was measured wrong: it holds for a *system-block*
+  breakpoint (~1.4k tokens) but not for the full request prefix (~4.1k on the writer).
+  Constraints the provider cannot enforce belong in field descriptions, not only in Zod —
+  an unseen constraint is a retry, and a retry is a full-price call.
 - **Clean architecture** — framework code only ever appears as adapters behind
   `domain-ports`; `libs/core` stays dependency-free.

@@ -11,11 +11,17 @@ export class DomainError extends Error {
   }
 }
 
-/** A value failed schema validation. `issues` mirrors Zod's issue list. */
+/**
+ * A value failed schema validation. `issues` mirrors Zod's issue list; `output`
+ * carries the rejected value when there is one, so a repair loop can re-prompt
+ * with the response the model actually produced instead of asking it to
+ * regenerate blind. See `llm-cost-optimization`.
+ */
 export class ValidationError extends DomainError {
   constructor(
     message: string,
     readonly issues: readonly z.core.$ZodIssue[],
+    readonly output?: unknown,
   ) {
     super(message, 'validation_error');
   }

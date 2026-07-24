@@ -3,6 +3,18 @@ import type { z } from 'zod';
 export interface LlmMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
+  /**
+   * Marks the end of a prefix that is stable across calls, so an adapter that
+   * supports prompt caching can set a breakpoint here. Set it on the last
+   * message whose content does not vary between runs — the prompt author knows
+   * what is stable, the adapter knows how to express it.
+   *
+   * Ordering is what makes this pay: caching is a PREFIX match, so stable
+   * content (the candidate's resume, which one user reuses across many
+   * postings) must be rendered BEFORE volatile content (this posting's
+   * requirements). A breakpoint after volatile content caches nothing reusable.
+   */
+  cacheBreakpoint?: boolean;
 }
 
 /**
@@ -26,8 +38,17 @@ export interface LlmCallOptions {
 }
 
 export interface LlmUsage {
+  /** tokens billed at full input price (excludes anything served from cache) */
   inputTokens: number;
   outputTokens: number;
+  /**
+   * Tokens served from a cached prefix (~0.1x input price), when the provider
+   * reports it. Total prompt size is `inputTokens + cacheReadTokens +
+   * cacheWriteTokens` — reading `inputTokens` alone under-reports a cache hit.
+   */
+  cacheReadTokens?: number;
+  /** tokens written to the cache on this call (~1.25x input price) */
+  cacheWriteTokens?: number;
 }
 
 export interface LlmResult<T> {

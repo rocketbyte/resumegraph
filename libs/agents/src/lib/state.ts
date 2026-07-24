@@ -7,6 +7,10 @@ export interface NodeUsage {
   node: 'job_analyst' | 'gap_analyst' | 'writer';
   inputTokens: number;
   outputTokens: number;
+  /** tokens served from a cached prefix, when the provider reports it */
+  cacheReadTokens?: number;
+  /** tokens written to the cache on this call */
+  cacheWriteTokens?: number;
 }
 
 /** Everything the graph nodes need, injected by the caller (no globals). */

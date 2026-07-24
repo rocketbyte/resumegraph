@@ -58,7 +58,13 @@ export class FakeLlm implements LlmPort {
 
     const parsed = schema.safeParse(next.value);
     if (!parsed.success) {
-      throw new ValidationError('fake output failed validation', parsed.error.issues);
+      // Carry the rejected value like the real adapter, so the repair loop can
+      // be exercised end to end (it re-prompts with what the model produced).
+      throw new ValidationError(
+        'fake output failed validation',
+        parsed.error.issues,
+        next.value,
+      );
     }
     return {
       value: parsed.data,

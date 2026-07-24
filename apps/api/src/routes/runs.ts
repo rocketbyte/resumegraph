@@ -6,7 +6,11 @@ import {
   type InterviewAnswer,
   type RunView,
 } from '@cvgs/core';
-import { deriveQuestions, type WriterAnswer } from '@cvgs/agents';
+import {
+  deriveQuestions,
+  type NodeUsage,
+  type WriterAnswer,
+} from '@cvgs/agents';
 import type { RunsDeps } from '../composition.js';
 
 /** In dev, include the error message in the response to aid debugging. */
@@ -14,6 +18,25 @@ function devDetail(err: unknown): { detail?: string } {
   const dev =
     process.env['CVGS_STORE'] === 'memory' || process.env['CVGS_AUTH'] === 'dev';
   return dev ? { detail: err instanceof Error ? err.message : String(err) } : {};
+}
+
+/**
+ * Emit per-node token usage so a deployment has a per-run cost signal. The
+ * pipeline has always reported this and the route discarded it, which is how a
+ * ~7x cost overrun went unnoticed. Token counts only — never resume text or
+ * answers (PII). See `llm-cost-optimization`.
+ */
+function logUsage(runId: string, usage: readonly NodeUsage[]): void {
+  for (const u of usage) {
+    console.info('[usage]', {
+      run_id: runId,
+      node: u.node,
+      input_tokens: u.inputTokens,
+      output_tokens: u.outputTokens,
+      cache_read_tokens: u.cacheReadTokens ?? 0,
+      cache_write_tokens: u.cacheWriteTokens ?? 0,
+    });
+  }
 }
 
 /** The runs API routes, depending only on the injected interfaces. */
@@ -43,10 +66,11 @@ export function runsRoutes(deps: RunsDeps): Hono {
     });
 
     try {
-      const { job_spec, gap_report } = await deps.pipeline.analyze(
+      const { job_spec, gap_report, usage } = await deps.pipeline.analyze(
         parsed.data.resume_text,
         parsed.data.job_text,
       );
+      logUsage(run.run_id, usage);
       await deps.runStore.update(run.run_id, owner, {
         job_spec,
         gap_report,
@@ -116,6 +140,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
             await stream.writeSSE({ event: 'delta', data: ev.text });
           } else {
             tailored = ev.tailored;
+            logUsage(run.run_id, [ev.usage]);
           }
         }
 

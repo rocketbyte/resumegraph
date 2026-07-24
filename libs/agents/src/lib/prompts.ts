@@ -39,6 +39,17 @@ export function jobAnalystMessages(jobText: string): LlmMessage[] {
   ];
 }
 
+/**
+ * The resume goes FIRST, in its own message, with the cache breakpoint after it.
+ *
+ * Prompt caching is a prefix match, and the dominant usage pattern for this
+ * product is one candidate tailoring ONE resume to MANY postings. Rendering the
+ * resume before the posting-specific requirements makes
+ * `tools + system + resume` a prefix that is byte-identical across every run for
+ * that candidate, so the second and later runs read it at ~0.1x instead of
+ * paying full price again. The prototype's order (requirements first) put the
+ * volatile part in front and made the resume permanently uncacheable.
+ */
 export function gapAnalystMessages(
   jobSpec: JobSpec,
   resumeText: string,
@@ -47,9 +58,29 @@ export function gapAnalystMessages(
     { role: 'system', content: GAP_ANALYST_SYSTEM },
     {
       role: 'user',
-      content: `REQUIREMENTS:\n${JSON.stringify(jobSpec, null, 2)}\n\nRESUME:\n${resumeText}`,
+      content: `RESUME:\n${resumeText}`,
+      cacheBreakpoint: true,
     },
+    { role: 'user', content: `REQUIREMENTS:\n${JSON.stringify(jobSpec)}` },
   ];
+}
+
+/**
+ * The slice of the gap report the `writer` actually needs. `resume_proof` is
+ * verbatim text from the resume the writer already receives in full, and
+ * `question` is restated for every answered gap in the answers block — sending
+ * either again is paying twice for the same tokens on the most expensive call in
+ * the run. The `GapReport` returned by `analyze` is untouched; this projection is
+ * prompt assembly only. See `llm-cost-optimization`.
+ */
+function projectGapReport(gapReport: GapReport) {
+  return {
+    match_score: gapReport.match_score,
+    matches: gapReport.matches.map((m) => ({
+      requirement_id: m.requirement_id,
+      evidence: m.evidence,
+    })),
+  };
 }
 
 export interface WriterAnswer {
@@ -68,15 +99,22 @@ export function writerMessages(
     answers
       .map((a) => `[${a.requirement_id}] Q: ${a.question}\nA: ${a.answer}`)
       .join('\n\n') || '(none)';
+  // Same stable-prefix-first ordering as `gapAnalystMessages`: the resume is
+  // the part one candidate reuses across postings, so it leads and carries the
+  // cache breakpoint; everything posting- and answer-specific follows it.
   return [
     { role: 'system', content: WRITER_SYSTEM },
     {
       role: 'user',
+      content: `CURRENT RESUME:\n${resumeText}`,
+      cacheBreakpoint: true,
+    },
+    {
+      role: 'user',
       content:
-        `TARGET ROLE:\n${JSON.stringify(jobSpec, null, 2)}\n\n` +
-        `GAP AUDIT:\n${JSON.stringify(gapReport, null, 2)}\n\n` +
-        `CANDIDATE ANSWERS:\n${answerBlock}\n\n` +
-        `CURRENT RESUME:\n${resumeText}`,
+        `TARGET ROLE:\n${JSON.stringify(jobSpec)}\n\n` +
+        `GAP AUDIT:\n${JSON.stringify(projectGapReport(gapReport))}\n\n` +
+        `CANDIDATE ANSWERS:\n${answerBlock}`,
     },
   ];
 }

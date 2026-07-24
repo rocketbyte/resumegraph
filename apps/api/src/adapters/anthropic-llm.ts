@@ -8,21 +8,73 @@ import {
 } from '@cvgs/core';
 import type { z } from 'zod';
 
-type MessageTuple = ['system' | 'human' | 'ai', string];
+/**
+ * A LangChain message-like object whose content is a list of content blocks —
+ * the block form is required because `cache_control` is a per-block marker and
+ * the plain `[role, string]` tuple form has nowhere to carry it.
+ */
+interface BlockMessage {
+  role: 'system' | 'human' | 'ai';
+  content: {
+    type: 'text';
+    text: string;
+    cache_control?: { type: 'ephemeral' };
+  }[];
+}
 
-function toTuples(messages: LlmMessage[]): MessageTuple[] {
-  return messages.map((m) => [
-    m.role === 'system' ? 'system' : m.role === 'assistant' ? 'ai' : 'human',
-    m.content,
-  ]);
+/**
+ * Render the conversation, marking a prompt-cache breakpoint on the LAST content
+ * block.
+ *
+ * The breakpoint deliberately does NOT go on the system block. Render order is
+ * `tools → system → messages`, so a system breakpoint caches only tools+system —
+ * roughly 1.4k tokens on the writer, below Opus 4.8's 4,096-token minimum
+ * cacheable prefix, which caches nothing at all and reports it as success.
+ * Marking the final block covers the whole request prefix (~4.1k on the writer,
+ * ~3.4k on the gap analyst) and clears the minimum. `job_analyst` at ~1.6k stays
+ * under Sonnet's 2,048 minimum and simply will not cache — an uncached prefix is
+ * not charged a write premium, so the marker is set unconditionally rather than
+ * special-cased per node.
+ *
+ * TTL is left at the ephemeral default (5 minutes), not `1h`: the reuse this
+ * targets is repair attempts seconds apart, and the prefix contains resume text
+ * (PII) that should not sit provider-side longer than the mechanism needs.
+ */
+function toBlockMessages(messages: LlmMessage[]): BlockMessage[] {
+  const out: BlockMessage[] = messages.map((m) => {
+    const block: BlockMessage['content'][number] = {
+      type: 'text',
+      text: m.content,
+    };
+    // A caller-declared stable-prefix boundary (e.g. after the resume, which one
+    // candidate reuses across postings) gets its own breakpoint, so a later run
+    // reads that prefix instead of re-paying for it.
+    if (m.cacheBreakpoint) block.cache_control = { type: 'ephemeral' };
+    return {
+      role:
+        m.role === 'system' ? 'system' : m.role === 'assistant' ? 'ai' : 'human',
+      content: [block],
+    };
+  });
+  const last = out.at(-1)?.content.at(-1);
+  if (last) last.cache_control = { type: 'ephemeral' };
+  return out;
+}
+
+/** LangChain reports `input_tokens` as the TOTAL prompt; cached tokens are inside it. */
+interface UsageMetadata {
+  input_tokens?: number;
+  output_tokens?: number;
+  input_token_details?: { cache_read?: number; cache_creation?: number };
 }
 
 /**
  * The `LlmPort` implemented with Anthropic (via `@langchain/anthropic`). This is
  * the ONLY place the LLM SDK is imported — `libs/agents`/`libs/core` stay
  * provider-agnostic. Returns output validated against the caller's schema
- * (throwing `ValidationError` so the pipeline's repair loop can react), reports
- * token usage, and forwards streamed text deltas to `onDelta` when streaming.
+ * (throwing `ValidationError` carrying the rejected value, so the pipeline's
+ * repair loop can re-prompt with it), reports token usage split by cache
+ * disposition, and forwards streamed text deltas to `onDelta` when streaming.
  */
 export function createAnthropicLlm(
   apiKey = process.env['ANTHROPIC_API_KEY'],
@@ -57,11 +109,22 @@ export function createAnthropicLlm(
       // API/auth/network errors propagate as-is (NOT wrapped as ValidationError,
       // so the repair loop doesn't retry an unrecoverable failure and the real
       // cause — e.g. a bad key or model id — surfaces to the caller/logs).
-      const out = (await structured.invoke(toTuples(messages))) as {
-        raw: { usage_metadata?: { input_tokens?: number; output_tokens?: number } };
+      // LangChain's `BaseMessageLike` typing is mid-migration: the `{ role,
+      // content }` form is the supported runtime shape (and the only one that
+      // can carry a per-block `cache_control`), but the exported type currently
+      // resolves to the deprecated `{ type, ... }` branch. Cast to the invoke
+      // parameter type rather than downgrading to the tuple form, which has
+      // nowhere to put the cache breakpoint.
+      const input = toBlockMessages(messages) as unknown as Parameters<
+        typeof structured.invoke
+      >[0];
+      const out = (await structured.invoke(input)) as {
+        raw: { usage_metadata?: UsageMetadata };
         parsed: unknown;
       };
-      const raw = out.raw;
+      const meta = out.raw.usage_metadata;
+      const cacheRead = meta?.input_token_details?.cache_read ?? 0;
+      const cacheWrite = meta?.input_token_details?.cache_creation ?? 0;
 
       // Only a genuine schema mismatch is a ValidationError (repair candidate).
       const result = schema.safeParse(out.parsed);
@@ -80,14 +143,23 @@ export function createAnthropicLlm(
         throw new ValidationError(
           'LLM output failed schema validation',
           result.error.issues,
+          out.parsed,
         );
       }
 
       return {
         value: result.data,
         usage: {
-          inputTokens: raw.usage_metadata?.input_tokens ?? 0,
-          outputTokens: raw.usage_metadata?.output_tokens ?? 0,
+          // LangChain folds cached tokens into `input_tokens`; subtract them so
+          // `inputTokens` means "billed at full price" and a cache hit is visible
+          // rather than looking like an ordinary large prompt.
+          inputTokens: Math.max(
+            0,
+            (meta?.input_tokens ?? 0) - cacheRead - cacheWrite,
+          ),
+          outputTokens: meta?.output_tokens ?? 0,
+          cacheReadTokens: cacheRead,
+          cacheWriteTokens: cacheWrite,
         },
       };
     },

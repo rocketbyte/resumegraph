@@ -15,7 +15,7 @@ import type {
   UsageMeter,
 } from '@cvgs/core';
 
-const routing = { writerModel: 'writer-x', analystModel: 'analyst-x' };
+const routing = { writerModel: 'writer-x', analystModel: 'analyst-x', extractorModel: 'extractor-x' };
 
 const jsonOf = async <T>(res: Response): Promise<T> =>
   (await res.json()) as T;

@@ -118,6 +118,15 @@ describe('ResumeObject', () => {
     expect(resume.certifications).toEqual([]);
   });
 
+  it('parses when the resume carried no email rather than forcing one', () => {
+    // Text extraction routinely loses the email (PDF header, hyperlink,
+    // graphic). Requiring it would make the writer invent an address or fail
+    // every repair attempt at full model cost.
+    const res = safeParse(ResumeObjectSchema, { ...minimal, contact: {} });
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value.contact.email).toBeUndefined();
+  });
+
   it('rejects an experience entry without a company', () => {
     const bad = {
       ...minimal,

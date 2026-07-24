@@ -44,11 +44,21 @@ export async function callWithRepair<S extends z.ZodTypeAny>(
       const detail = err.issues
         .map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
         .join('; ');
+      // Show the model what it actually produced. Without this it is asked to
+      // fix a response it cannot see, so it regenerates from scratch and often
+      // reproduces the same fault — burning the whole cap at full price.
+      if (err.output !== undefined) {
+        conversation.push({
+          role: 'assistant',
+          content: JSON.stringify(err.output),
+        });
+      }
       conversation.push({
         role: 'user',
         content:
-          `Your previous response failed schema validation: ${detail}. ` +
-          'Return corrected JSON that matches the required schema exactly.',
+          `That response failed schema validation: ${detail}. ` +
+          'Return the same content corrected to match the required schema exactly. ' +
+          'Change only what the validation errors call out.',
       });
     }
   }

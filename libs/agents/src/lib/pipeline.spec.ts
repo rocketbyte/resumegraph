@@ -10,10 +10,11 @@ import {
 const routing: ModelRouting = {
   writerModel: 'writer-opus',
   analystModel: 'analyst-sonnet',
+  extractorModel: 'extractor-haiku',
 };
 
 describe('analyze segment', () => {
-  it('produces a job_spec and gap_report using the analyst tier only', async () => {
+  it('produces a job_spec and gap_report, each on its own tier', async () => {
     const llm = new FakeLlm([
       { value: sampleJobSpec },
       { value: sampleGapReport },
@@ -24,10 +25,12 @@ describe('analyze segment', () => {
 
     expect(result.job_spec.title).toBe(sampleJobSpec.title);
     expect(result.gap_report.match_score).toBe(55);
-    // exactly two calls (job_analyst, gap_analyst), both analyst tier
+    // Exactly two calls. `job_analyst` does mechanical extraction and routes to
+    // the cheaper extractor tier; `gap_analyst` makes the strong/partial/none
+    // judgement and stays on the analyst tier.
     expect(llm.calls).toHaveLength(2);
     expect(llm.calls.map((c) => c.model)).toEqual([
-      'analyst-sonnet',
+      'extractor-haiku',
       'analyst-sonnet',
     ]);
     // usage attributed per node

@@ -13,7 +13,7 @@ function app(owner: OwnerResolver, profileStore: ProfileStore = createInMemoryPr
       llm: new FakeLlm([sampleJobSpec, sampleGapReport]),
       runStore: createInMemoryRunStore(),
       profileStore,
-      routing: { writerModel: 'w', analystModel: 'a' },
+      routing: { writerModel: 'w', analystModel: 'a', extractorModel: 'e' },
       owner,
     }),
   );
