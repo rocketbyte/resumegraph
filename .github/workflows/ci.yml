@@ -5,6 +5,9 @@ on:
     branches:
       - main
   pull_request:
+  # Force a deploy of both surfaces without pushing (e.g. after creating the
+  # app Hosting site, or to re-publish after a rollback).
+  workflow_dispatch:
 
 permissions:
   actions: read
@@ -49,14 +52,64 @@ jobs:
   #     Variable VITE_FIREBASE_API_KEY      Firebase web API key (public)
   #     Variable VITE_FIREBASE_AUTH_DOMAIN  <project>.firebaseapp.com
   #     Variable VITE_FIREBASE_PROJECT_ID   <project id>
-  #     Variable CVGS_CORS_ORIGIN           Hosting origin, e.g. https://<project>.web.app
+  #     Variable CVGS_CORS_ORIGIN           comma-separated app origins, e.g.
+  #                                         https://app.resumegraph.io,https://resume-graph-app.web.app
+  #     Variable MARKETING_APP_URL          (optional) where the marketing CTAs point;
+  #                                         defaults to https://app.resumegraph.io
   #   And once, from a machine with access:
   #     firebase functions:secrets:set ANTHROPIC_API_KEY   (+ STRIPE_SECRET_KEY if billing)
   # ---------------------------------------------------------------------------
-  deploy:
-    name: Deploy to Firebase (prod)
+  # Which surface actually changed. The two Hosting targets deploy independently,
+  # so a copy edit on the marketing site never rebuilds or republishes the API.
+  changes:
+    name: What changed
     needs: main
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+      marketing: ${{ steps.filter.outputs.marketing }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - id: filter
+        env:
+          BEFORE: ${{ github.event.before }}
+          DISPATCH: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          # Deploy everything when the range can't be resolved (manual run, first
+          # push, force-push, shallow clone). A skipped deploy is a silent
+          # outage; a redundant one only costs minutes.
+          if [ "${DISPATCH}" = "true" ] || [ -z "${BEFORE}" ] \
+            || [ "${BEFORE}" = "0000000000000000000000000000000000000000" ] \
+            || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            echo "marketing=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only "${BEFORE}" "${GITHUB_SHA}")
+          echo "changed files:"; echo "${CHANGED}"
+          app=false; marketing=false
+          # libs/core feeds both: the domain for the app, the plan catalog for
+          # the marketing site's generated pricing.
+          if echo "${CHANGED}" | grep -Eq '^(apps/(web|api)/|libs/(core|agents|ui-tokens)/|firestore\.|storage\.rules|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)'; then
+            app=true
+          fi
+          if echo "${CHANGED}" | grep -Eq '^(apps/marketing/|libs/(core|ui-tokens)/|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)'; then
+            marketing=true
+          fi
+          echo "app=${app}" >> "$GITHUB_OUTPUT"
+          echo "marketing=${marketing}" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy app + API (prod)
+    needs: [main, changes]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     environment: production
     concurrency:
@@ -119,14 +172,81 @@ jobs:
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "${RUNNER_TEMP}/gcp-key.json"
 
-      # Deploys Hosting + Functions + Firestore + Storage. The functions
-      # predeploy hook (`pnpm nx run api:package`) builds/prunes/packages the
-      # artifact. ANTHROPIC_API_KEY (and STRIPE_SECRET_KEY) come from Secret
-      # Manager, bound via `secrets:` in apps/api/src/main.ts — not from here.
+      # The APP hosting target + Functions + Firestore/Storage rules. Explicitly
+      # NOT `hosting:marketing` — the marketing site has its own job, so the two
+      # never publish each other. The functions predeploy hook
+      # (`pnpm nx run api:package`) builds/prunes/packages the artifact.
+      # ANTHROPIC_API_KEY (and STRIPE_SECRET_KEY) come from Secret Manager, bound
+      # via `secrets:` in apps/api/src/main.ts — not from here.
       - name: Deploy
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-key.json
-        run: pnpm exec firebase deploy --project prod --non-interactive --force
+        run: >-
+          pnpm exec firebase deploy --project prod --non-interactive --force
+          --only hosting:app,functions,firestore,storage
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/gcp-key.json"
+
+  # ---------------------------------------------------------------------------
+  # Deploy the marketing site (apps/marketing) to the `marketing` Hosting target,
+  # which serves the root domain. Separate from the app job on purpose: a copy
+  # change must never rebuild the API or republish the SPA, and a broken landing
+  # page must never block a product deploy.
+  #
+  # The site is static — no VITE_* config, no API, no secrets. Its only build
+  # input beyond the repo is MARKETING_APP_URL (where the CTAs point), which
+  # defaults to https://app.resumegraph.io when unset.
+  # ---------------------------------------------------------------------------
+  deploy-marketing:
+    name: Deploy marketing site (prod)
+    needs: [main, changes]
+    if: needs.changes.outputs.marketing == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-marketing-prod
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: tree:0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+
+      # Prices and plan inclusions are rendered from the plan catalog into the
+      # HTML at build time, so this step is what keeps the public page honest.
+      - name: Build marketing
+        env:
+          MARKETING_APP_URL: ${{ vars.MARKETING_APP_URL }}
+        run: pnpm nx build marketing
+
+      - name: Write service account credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT secret is not set. Add it under" \
+              "Settings → Secrets and variables → Actions (see apps/api/README.md" \
+              "→ Continuous deployment)."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "${RUNNER_TEMP}/gcp-key.json"
+
+      - name: Deploy marketing hosting target
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-key.json
+        run: >-
+          pnpm exec firebase deploy --project prod --non-interactive --force
+          --only hosting:marketing
 
       - name: Remove credentials
         if: always()
@@ -188,13 +308,17 @@ jobs:
       - name: Build web
         run: pnpm nx build web
 
-      # Deploys apps/web/dist (firebase.json hosting.public) to a per-PR channel,
-      # auto-expiring after 7 days, and comments the preview URL on the PR.
+      # Deploys apps/web/dist to a per-PR channel of the APP site (not the
+      # marketing site), auto-expiring after 7 days, and comments the preview URL
+      # on the PR. The channel host hangs off the app site, which is why that
+      # site's origin must stay in CVGS_CORS_ORIGIN — preview CORS is derived
+      # from it.
       - name: Deploy preview channel
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: resume-graph-stack
+          target: app
           channelId: pr-${{ github.event.pull_request.number }}
           expires: 7d

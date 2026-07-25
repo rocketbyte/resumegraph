@@ -22,10 +22,29 @@ export default [
           allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$'],
           depConstraints: [
             // --- scope boundaries (clean architecture) ---
-            // apps/web -> libs/core only
+            // apps/web -> libs/core + the shared brand tokens
             {
               sourceTag: 'scope:web',
-              onlyDependOnLibsWithTags: ['scope:web', 'scope:core'],
+              onlyDependOnLibsWithTags: [
+                'scope:web',
+                'scope:core',
+                'scope:design',
+              ],
+            },
+            // apps/marketing -> libs/core (the plan catalog) + tokens. It is a
+            // static page: no API client, no auth, no agents.
+            {
+              sourceTag: 'scope:marketing',
+              onlyDependOnLibsWithTags: [
+                'scope:marketing',
+                'scope:core',
+                'scope:design',
+              ],
+            },
+            // libs/ui-tokens -> nothing. CSS custom properties depend on no code.
+            {
+              sourceTag: 'scope:design',
+              onlyDependOnLibsWithTags: ['scope:design'],
             },
             // apps/api -> libs/core + libs/agents
             {

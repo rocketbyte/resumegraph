@@ -1,0 +1,16 @@
+{
+  "name": "@cvgs/marketing",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "name": "marketing",
+    "tags": [
+      "scope:marketing",
+      "type:app"
+    ]
+  },
+  "dependencies": {
+    "@cvgs/core": "workspace:*",
+    "@cvgs/ui-tokens": "workspace:*"
+  }
+}

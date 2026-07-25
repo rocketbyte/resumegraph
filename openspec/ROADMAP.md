@@ -102,7 +102,7 @@ oriented sign-in/onboarding experience, an intuitive authenticated app shell, th
 reshaped into a guided workspace with a saved-resume library, and cover letters as a new product
 line. Ordered first-to-last by dependency: tokens → auth surface → shell → workspace → letters.
 Depends only on applied work (#7 auth, #8 metering, #9 intake, #10 flow, #13 sign-in); does **not**
-depend on retention (#23) or templates (#24-25).
+depend on retention (#24) or templates (#25-26).
 
 | #   | Change                    | Capabilities                                           | Status |
 | --- | ------------------------- | ------------------------------------------------------ | ------ |
@@ -129,7 +129,7 @@ depend on retention (#23) or templates (#24-25).
   letters, Preferences), top bar with theme toggle + account menu, responsive drawer, client
   routing, and the auth gate (signed-out → #15, signed-in → shell). Adds the Dashboard landing and
   the `user-preferences` screen (account, plan/quota from `GET /usage` + `GET /me`, appearance,
-  sign-out, a signposted delete-account entry that routes to #23). Reads existing endpoints only.
+  sign-out, a signposted delete-account entry that routes to #24). Reads existing endpoints only.
 - `web-resume-workspace`: the tailoring flow reshaped into a **guided, staged workspace** (Upload →
   Interview → Review) with a dropzone upload and an ATS-ready review + copy affordance, plus a
   **Resumes library** of saved tailored resumes. Modifies `tailoring-ux` (presentation, auth chrome
@@ -141,7 +141,7 @@ depend on retention (#23) or templates (#24-25).
   use-case (one grounded call, reused model routing + caching), a **metered** `POST
 /runs/:id/cover-letter` (quota reserved in the same transaction — honors the #8 gate), and the
   Cover letters section. Ordered last: depends on the workspace (#17). Retention of the
-  `cover_letters` collection is added to #23.
+  `cover_letters` collection is added to #24.
 - `web-stitch-redesign`: the redesign wave built the right structure without a visual reference;
   this change lands the reference. Retunes the #14 token **values** to the Stitch design
   ("Modern AI Resume Builder"), extends the primitive set with the shapes it needs (chat bubble,
@@ -152,7 +152,7 @@ depend on retention (#23) or templates (#24-25).
   create-run response, projected from the `JobSpec` analyze already produced. **Zero LLM spend
   change**: no new prompt, node, call site, or model-output field; the design's voice coach and
   live-confidence panel are deliberately not built for exactly that reason. Ordered after the
-  wave it re-skins (#14–#18) and before retention (#23), which it does not touch.
+  wave it re-skins (#14–#18) and before retention (#24), which it does not touch.
 
 ## Phase 3.6 — Reusing what the candidate already made
 
@@ -204,11 +204,29 @@ depend on retention (#23) or templates (#24-25).
   widening from every Hosting entry. Allowlist semantics, anchored preview match, and the
   refuse-and-report-on-missing-config behavior are unchanged. No LLM cost, no PII.
 
+## Phase 3.9 — The front door
+
+| #   | Change                  | Capabilities                                | Status |
+| --- | ----------------------- | ------------------------------------------- | ------ |
+| 23  | `public-marketing-site` | `marketing-site` (modifies `design-system`, | ✅     |
+|     |                         | `firebase-project`)                         |        |
+
+- `public-marketing-site`: the apex served the **app**, so a first-time visitor met a sign-in
+  screen and a crawler met an empty `<div id="root">` — the whole funnel missing its first step.
+  Adds `apps/marketing`: a static, framework-free commercial page (what it does, how it works, the
+  grounding promise, pricing, FAQ) whose **pricing section is generated from the plan catalog at
+  build time**, so the page cannot advertise a price or an allowance the product does not honor.
+  Hosting becomes **two targets** — marketing at the apex, the app at `app.resumegraph.io` — which
+  also gets the session off any origin that will later grow analytics scripts. The token layer moves
+  to `libs/ui-tokens` (new `scope:design`) so both surfaces render one brand from one source.
+  **Zero LLM spend**, no PII, no API. One-time cost: everyone signs in again, because Firebase
+  persistence is per-origin.
+
 ## Phase 4 — Retention & safety gate
 
 | #   | Change                   | Capabilities                         | Status |
 | --- | ------------------------ | ------------------------------------ | ------ |
-| 23  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
+| 24  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
 
 - `pii-retention-deletion`: retention TTL + hard-delete path across Firestore (runs, **resume
   library**, **`cover_letters`**), Cloud Storage — including the `resumes/{owner}/…` originals —
@@ -220,8 +238,8 @@ depend on retention (#23) or templates (#24-25).
 
 | #   | Change                    | Capabilities                       | Status |
 | --- | ------------------------- | ---------------------------------- | ------ |
-| 24  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
-| 25  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
+| 25  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
+| 26  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
 
 - `template-gallery-export`: ATS-vetted template gallery over the structured resume object;
   plain-PDF export via `@react-pdf/renderer` (real text layer, runs in a function).
@@ -235,18 +253,18 @@ depend on retention (#23) or templates (#24-25).
 Ports live once in `libs/core` (`domain-ports`, #2). Each adapter and shared helper has a
 single owning change so features never overlap:
 
-| Port / helper                                        | Owner (change #)               | Consumers                                                                                                     |
-| ---------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `GUIDE` digest + `KnowledgeBase` rules               | `resume-knowledge-base` (3)    | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (24)               |
-| `LlmPort` → Anthropic adapter + model-routing config | `runs-api` (6)                 | injects into `agent-pipeline` (5), reused by `cover-letter-generation` (18)                                   |
-| model tiers (`writerModel`/`analystModel`)           | `agent-pipeline` (5)           | resolved by `runs-api` (6)                                                                                    |
-| `deriveQuestions(gap_report)` helper (no LLM)        | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
-| Firebase Admin init + emulators                      | `firebase-platform` (4)        | all server adapters                                                                                           |
-| `RunStore` → Firestore adapter (`+ listByOwner`)     | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
-| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)         | render/export (24, 25)                                                                                        |
-| `CoverLetterStore` → Firestore adapter               | `cover-letter-generation` (18) | port in `libs/core`; retention added to (21)                                                                  |
-| `design-system` tokens + primitives                  | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
-| `UsageMeter` → Stripe/Firestore adapter              | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18)                                               |
+| Port / helper                                          | Owner (change #)               | Consumers                                                                                                     |
+| ------------------------------------------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `GUIDE` digest + `KnowledgeBase` rules                 | `resume-knowledge-base` (3)    | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (25)               |
+| `LlmPort` → Anthropic adapter + model-routing config   | `runs-api` (6)                 | injects into `agent-pipeline` (5), reused by `cover-letter-generation` (18)                                   |
+| model tiers (`writerModel`/`analystModel`)             | `agent-pipeline` (5)           | resolved by `runs-api` (6)                                                                                    |
+| `deriveQuestions(gap_report)` helper (no LLM)          | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
+| Firebase Admin init + emulators                        | `firebase-platform` (4)        | all server adapters                                                                                           |
+| `RunStore` → Firestore adapter (`+ listByOwner`)       | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
+| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (25, 26)                                                                                        |
+| `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (21)                                                                  |
+| `design-system` tokens (`libs/ui-tokens`) + primitives | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
+| `UsageMeter` → Stripe/Firestore adapter                | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18)                                               |
 
 ## Cross-cutting (woven through, not a single change)
 
