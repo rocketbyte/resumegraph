@@ -12,3 +12,26 @@ export type OwnerResolver = (c: Context) => Promise<string> | string;
  */
 export const devOwnerResolver: OwnerResolver = (c) =>
   c.req.header('x-owner-id') ?? 'dev-user';
+
+/**
+ * The caller's identity as the token knows it. `uid` is what every route scopes
+ * by; `email` is only what `/me` stores on the profile so the account UI can
+ * show who is signed in.
+ *
+ * @pii carries the caller's email.
+ */
+export interface CallerIdentity {
+  uid: string;
+  /** @pii — absent for providers that supply no address (anonymous, phone). */
+  email?: string;
+}
+
+export type IdentityResolver = (
+  c: Context,
+) => Promise<CallerIdentity> | CallerIdentity;
+
+/** Dev identity: the dev owner id, with an optional `x-owner-email`. Not for production. */
+export const devIdentityResolver: IdentityResolver = (c) => ({
+  uid: devOwnerResolver(c) as string,
+  email: c.req.header('x-owner-email'),
+});

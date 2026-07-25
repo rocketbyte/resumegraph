@@ -67,6 +67,7 @@ function renderShell(
     client?: AccountClient;
     signOut?: () => Promise<void>;
     path?: string;
+    sessionEmail?: () => string | undefined;
   } = {},
 ) {
   return render(
@@ -76,6 +77,7 @@ function renderShell(
         resumeClient={stubResumes}
         coverClient={stubCover}
         signOut={opts.signOut ?? vi.fn(async () => undefined)}
+        sessionEmail={opts.sessionEmail ?? (() => undefined)}
       />
     </MemoryRouter>,
   );
@@ -88,6 +90,23 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Tailor to Job' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Cover letters/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy();
+  });
+
+  it('shows the signed-in account in the sidebar', async () => {
+    renderShell();
+    expect(await screen.findByText('Ada Lovelace')).toBeTruthy();
+    expect(screen.getByText('ada.lovelace@example.com')).toBeTruthy();
+  });
+
+  it('falls back to the local session email when the profile carries none', async () => {
+    renderShell({
+      client: stubAccount({
+        getMe: async () => ({ uid: 'u1', created_at: profile.created_at }),
+      }),
+      sessionEmail: () => 'grace.hopper@example.com',
+    });
+    expect(await screen.findByText('Grace Hopper')).toBeTruthy();
+    expect(screen.queryByText('Your account')).toBeNull();
   });
 
   it('shows real item counts on the nav rows', async () => {

@@ -151,9 +151,9 @@ export function Sidebar({
         {workspace.map(row)}
       </ul>
 
-      <ul className="shell__nav shell__nav--foot">{foot.map(row)}</ul>
-
       <PlanChip usage={usage} />
+
+      <ul className="shell__nav shell__nav--foot">{foot.map(row)}</ul>
     </nav>
   );
 }
