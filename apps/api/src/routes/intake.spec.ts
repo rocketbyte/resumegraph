@@ -25,7 +25,11 @@ function makeApp(owner = 'user-1') {
   return { app, fileStore };
 }
 
-const post = (app: ReturnType<typeof makeApp>['app'], path: string, body: unknown) =>
+const post = (
+  app: ReturnType<typeof makeApp>['app'],
+  path: string,
+  body: unknown,
+) =>
   app.request(path, {
     method: 'POST',
     body: JSON.stringify(body),

@@ -1,8 +1,11 @@
 import { formatPrice, PLANS, type PlanId } from '@cvgs/core';
 import { renderPricing } from './pricing.js';
 
+// The spec imports the catalog the ordinary way — vitest resolves @cvgs/core to
+// its TS source. Only the Vite config has to defer it (see pricing.ts).
+const catalog = { PLANS, formatPrice };
 const APP = 'https://app.resumegraph.io';
-const html = renderPricing(APP);
+const html = renderPricing(catalog, APP);
 const planIds = Object.keys(PLANS) as PlanId[];
 
 describe('marketing pricing section', () => {
@@ -30,7 +33,7 @@ describe('marketing pricing section', () => {
 
   it('escapes catalog text rather than trusting its provenance', () => {
     // A plan name is data; if data ever carries markup it must land as text.
-    const escaped = renderPricing('https://example.test/?a=1&b=2');
+    const escaped = renderPricing(catalog, 'https://example.test/?a=1&b=2');
     expect(escaped).toContain('a=1&amp;b=2');
     expect(escaped).not.toContain('a=1&b=2');
   });

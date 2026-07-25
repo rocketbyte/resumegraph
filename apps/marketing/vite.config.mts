@@ -1,6 +1,15 @@
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
-import { renderPricing } from './src/pricing.js';
+import { renderPricing, type PricingCatalog } from './src/pricing.js';
+
+/*
+ * Held in a variable so the bundler that loads this config cannot resolve it
+ * eagerly. Nx loads the config to compute the project graph — before anything is
+ * built — and a literal `import '@cvgs/core'` would resolve to the package's
+ * `dist` entry, which does not exist on a clean checkout. The build target
+ * depends on `^build`, so by the time the hook below runs, `dist` is there.
+ */
+const CORE = '@cvgs/core';
 
 /** Where the CTAs send a visitor. The app owns sign-in; this page never does. */
 const APP_URL =
@@ -25,9 +34,10 @@ export default defineConfig(() => ({
        * only source — a price change lands here on the next build with no copy
        * edit.
        */
-      transformIndexHtml(html: string) {
+      async transformIndexHtml(html: string) {
+        const catalog = (await import(CORE)) as unknown as PricingCatalog;
         return html
-          .replace('<!--PRICING-->', renderPricing(APP_URL))
+          .replace('<!--PRICING-->', renderPricing(catalog, APP_URL))
           .replaceAll('%APP_URL%', APP_URL);
       },
     },
