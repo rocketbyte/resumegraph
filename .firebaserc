@@ -3,5 +3,17 @@
     "default": "resume-graph-stack",
     "dev": "demo-cvgs",
     "prod": "resume-graph-stack"
+  },
+  "targets": {
+    "resume-graph-stack": {
+      "hosting": {
+        "marketing": [
+          "resume-graph-stack"
+        ],
+        "app": [
+          "resume-graph-app"
+        ]
+      }
+    }
   }
 }

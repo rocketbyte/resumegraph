@@ -1,7 +1,7 @@
 /* cv-graph-stack — global styles.
  * Design tokens + primitives own the look; this file holds only app-level layout
  * for the tailoring screen. All values come from tokens (no literals). */
-@import './ui/tokens.css';
+@import '@cvgs/ui-tokens/tokens.css';
 @import './ui/primitives.css';
 
 .tailor {

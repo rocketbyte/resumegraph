@@ -14,7 +14,7 @@
 ## 3. Functions v2 entry (apps/api)
 
 - [x] 3.1 `apps/api/src/main.ts` (the emitted `main.js` deploy entry): export `api =
-  onRequest({ timeoutSeconds: 3600, memory, region, concurrency }, getRequestListener(app.fetch))`
+onRequest({ timeoutSeconds: 3600, memory, region, concurrency }, getRequestListener(app.fetch))`
 - [x] 3.2 `app.ts` holds the single `app`; `main.ts` also runs the standalone `serve`, guarded
       off under the Functions runtime (`K_SERVICE`) and tests (`VITEST`)
 - [x] 3.3 Point the api functions codebase (`firebase.json`) at the `apps/api/dist` artifact

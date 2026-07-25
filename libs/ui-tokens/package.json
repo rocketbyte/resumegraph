@@ -1,0 +1,17 @@
+{
+  "name": "@cvgs/ui-tokens",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./tokens.css": "./src/tokens.css"
+  },
+  "nx": {
+    "name": "ui-tokens",
+    "tags": [
+      "scope:design",
+      "type:lib"
+    ]
+  }
+}

@@ -43,6 +43,29 @@ The Admin SDK (`firebase.ts`) auto-targets the emulators when these env vars are
 Tests do **not** require the emulator or Java — unit tests use fakes, so
 `pnpm nx run-many -t test` is green offline.
 
+## Two Hosting targets (#23)
+
+Hosting serves two sites from this project:
+
+| Target      | Site                 | Serves               | Build            |
+| ----------- | -------------------- | -------------------- | ---------------- |
+| `marketing` | `resume-graph-stack` | `resumegraph.io`     | `apps/marketing` |
+| `app`       | `resume-graph-app`   | `app.resumegraph.io` | `apps/web`       |
+
+`firebase deploy --only hosting:marketing` publishes a copy change without touching the product,
+and `--only hosting:app` the reverse. CI builds both and deploys both.
+
+**Operator steps, once** (a targeted deploy fails until the site exists):
+
+```sh
+firebase hosting:sites:create resume-graph-app --project prod
+# then in the console: add the custom domain app.resumegraph.io to that site,
+# and create the DNS record it asks for at the registrar.
+```
+
+Then add `app.resumegraph.io` under **Authentication → Settings → Authorized domains**, or sign-in
+is refused there, and set the `CVGS_CORS_ORIGIN` GitHub variable to match `.env.deploy`.
+
 ## Streaming note
 
 The 60–120s writer streams over SSE. The SPA calls that endpoint on this function's
@@ -78,8 +101,11 @@ origin and the SPA cannot reach it; the error names the variable in the function
 It takes a **comma-separated list**, because the app answers on more than one origin:
 
 ```
-CVGS_CORS_ORIGIN=https://resumegraph.io,https://resume-graph-stack.web.app
+CVGS_CORS_ORIGIN=https://app.resumegraph.io,https://resume-graph-app.web.app
 ```
+
+Note which origins these are. Since #23 the apex (`resumegraph.io`) serves the **marketing site**,
+which never calls the API; the SPA lives at `app.resumegraph.io`, on its own Hosting site.
 
 Keep the `web.app` site listed even after a custom domain becomes primary — preview-channel access
 is derived from a Hosting-style entry, so dropping it silently cuts every PR preview off from the
@@ -95,22 +121,34 @@ Hosting caps proxied requests at 60s and the writer call runs 60–120s.
 ### Continuous deployment (GitHub Actions)
 
 `.github/workflows/ci.yml` deploys automatically on every push to `main`, but **only after** the
-`main` job (lint/typecheck/test/build) is green. The `deploy` job builds the SPA, writes
-`apps/api/.env.deploy`, and runs `firebase deploy --project prod` (Hosting + Functions +
-Firestore/Storage rules). Concurrent prod deploys are serialized, and the job uses a
-`production` GitHub Environment, so you can require a manual approval or restrict it to `main` in
-repo settings.
+`main` job (lint/typecheck/test/build) is green. Since #23 the two surfaces deploy **independently**:
+
+| Job                | Deploys                                             | Runs when                                                                  |
+| ------------------ | --------------------------------------------------- | -------------------------------------------------------------------------- |
+| `deploy`           | `hosting:app` + functions + Firestore/Storage rules | `apps/web`, `apps/api`, `libs/*`, rules, or hosting config changed         |
+| `deploy-marketing` | `hosting:marketing`                                 | `apps/marketing`, `libs/core`, `libs/ui-tokens`, or hosting config changed |
+
+A `changes` job computes that from the pushed diff. `libs/core` triggers both — it is the domain
+for the app and the plan catalog the marketing page's pricing is generated from. When the range
+cannot be resolved (first push, force-push, manual run) **both** deploy: a skipped deploy is a
+silent outage, a redundant one is only slow. `workflow_dispatch` forces both.
+
+Neither job can publish the other's surface — each passes an explicit `--only`. A broken landing
+page cannot block a product deploy, and a copy edit never rebuilds the API artifact. Concurrent
+prod deploys are serialized per surface, and both use a `production` GitHub Environment, so you can
+require a manual approval or restrict them to `main` in repo settings.
 
 **One-time setup** — in **Settings → Secrets and variables → Actions**:
 
-| Kind     | Name                        | Value                                                                                     |
-| -------- | --------------------------- | ----------------------------------------------------------------------------------------- |
-| Secret   | `FIREBASE_SERVICE_ACCOUNT`  | JSON key of a deploy service account (below)                                              |
-| Variable | `VITE_API_BASE_URL`         | the function's direct URL (e.g. the Cloud Run URL)                                        |
-| Variable | `VITE_FIREBASE_API_KEY`     | Firebase web API key (public client value)                                                |
-| Variable | `VITE_FIREBASE_AUTH_DOMAIN` | `<project>.firebaseapp.com`                                                               |
-| Variable | `VITE_FIREBASE_PROJECT_ID`  | `resume-graph-stack`                                                                      |
-| Variable | `CVGS_CORS_ORIGIN`          | comma-separated origins, e.g. `https://resumegraph.io,https://resume-graph-stack.web.app` |
+| Kind     | Name                        | Value                                                                                       |
+| -------- | --------------------------- | ------------------------------------------------------------------------------------------- |
+| Secret   | `FIREBASE_SERVICE_ACCOUNT`  | JSON key of a deploy service account (below)                                                |
+| Variable | `VITE_API_BASE_URL`         | the function's direct URL (e.g. the Cloud Run URL)                                          |
+| Variable | `VITE_FIREBASE_API_KEY`     | Firebase web API key (public client value)                                                  |
+| Variable | `VITE_FIREBASE_AUTH_DOMAIN` | `<project>.firebaseapp.com`                                                                 |
+| Variable | `VITE_FIREBASE_PROJECT_ID`  | `resume-graph-stack`                                                                        |
+| Variable | `CVGS_CORS_ORIGIN`          | comma-separated origins, e.g. `https://app.resumegraph.io,https://resume-graph-app.web.app` |
+| Variable | `MARKETING_APP_URL`         | optional — where the marketing CTAs point (default `https://app.resumegraph.io`)            |
 
 And once, from a machine already authenticated to the project, set the runtime **secrets** (they
 live in Secret Manager, not in CI — CI never sees them):

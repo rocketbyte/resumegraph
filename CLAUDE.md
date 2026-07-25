@@ -68,8 +68,9 @@ index is `openspec/ROADMAP.md`. Read both before working on this repo.
   `GUIDE` constant, and ports. Framework code (Firebase, Anthropic/LangChain, Stripe) appears
   ONLY as adapters behind those ports. Use-cases and the graph depend on interfaces, never SDKs.
 - **Nx boundaries.** Enforced by tags (`scope:*`, `type:app|lib`): no app imports another
-  app; `libs/core` imports nothing internal; `apps/web` → `libs/core` only; `apps/api` →
-  `libs/core` + `libs/agents`; `libs/agents` → `libs/core`.
+  app; `libs/core` imports nothing internal; `apps/web` → `libs/core` + `libs/ui-tokens`;
+  `apps/marketing` → `libs/core` + `libs/ui-tokens`; `apps/api` → `libs/core` + `libs/agents`;
+  `libs/agents` → `libs/core`; `libs/ui-tokens` (`scope:design`) → nothing (CSS only).
 - **Zod is the single source of truth**; TS types are `z.infer`red. The same schema validates
   API I/O, constrains LLM structured output, and types the UI.
 - **PII by default.** Resume text and interview answers are personal data. Any change that

@@ -1,26 +1,29 @@
 {
-  "hosting": {
-    "public": "apps/web/dist",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
-    ],
-    "rewrites": [
-      {
-        "source": "**",
-        "destination": "/index.html"
-      }
-    ]
-  },
+  "hosting": [
+    {
+      "public": "apps/web/dist",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "rewrites": [
+        {
+          "source": "**",
+          "destination": "/index.html"
+        }
+      ],
+      "target": "app"
+    },
+    {
+      "target": "marketing",
+      "public": "apps/marketing/dist",
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "cleanUrls": true
+    }
+  ],
   "functions": [
     {
       "source": "apps/api/dist",
       "codebase": "api",
       "runtime": "nodejs22",
-      "predeploy": [
-        "pnpm nx run api:package"
-      ]
+      "predeploy": ["pnpm nx run api:package"]
     }
   ],
   "firestore": {
