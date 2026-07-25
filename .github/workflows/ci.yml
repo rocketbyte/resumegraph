@@ -110,7 +110,14 @@ jobs:
       - name: Write service account credentials
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "${RUNNER_TEMP}/gcp-key.json"
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT secret is not set. Add it under" \
+              "Settings → Secrets and variables → Actions (see apps/api/README.md" \
+              "→ Continuous deployment)."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "${RUNNER_TEMP}/gcp-key.json"
 
       # Deploys Hosting + Functions + Firestore + Storage. The functions
       # predeploy hook (`pnpm nx run api:package`) builds/prunes/packages the
@@ -146,6 +153,10 @@ jobs:
       contents: read
       checks: write
       pull-requests: write
+    # Serialize per PR so two pushes to the branch can't race onto the channel.
+    concurrency:
+      group: preview-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v5
         with:

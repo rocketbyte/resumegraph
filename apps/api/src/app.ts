@@ -25,7 +25,8 @@ function corsOrigin(): string {
   if (configured) return configured;
 
   const dev =
-    process.env['CVGS_STORE'] === 'memory' || process.env['CVGS_AUTH'] === 'dev';
+    process.env['CVGS_STORE'] === 'memory' ||
+    process.env['CVGS_AUTH'] === 'dev';
   if (dev) return '*';
 
   console.error(
@@ -42,6 +43,33 @@ function stripTrailingDot(origin: string): string {
 }
 
 /**
+ * Matches the Firebase Hosting **preview channels** of the configured site, or
+ * null when the configured origin is not a Hosting host.
+ *
+ * A channel deploy is served from `https://<site>--<channel>-<hash>.web.app`.
+ * The hash is minted per deploy, so a preview origin cannot be known ahead of
+ * time and cannot be listed in `CVGS_CORS_ORIGIN` — it has to be derived from
+ * the configured origin instead. `--` is reserved by Hosting as the channel
+ * separator, so this widens the policy to other deploys of THIS site and
+ * nothing else: a different site (`other--x.web.app`) and a lookalike suffix
+ * (`site--x.web.app.evil.example`) both fail the anchored match.
+ *
+ * The widening only applies when `CVGS_CORS_ORIGIN` is itself a `web.app` /
+ * `firebaseapp.com` host. Point it at a custom domain and previews get no
+ * access — deliberately, since the channel host is then unrelated to it.
+ */
+function previewChannelMatcher(configured: string): RegExp | null {
+  const hosting = /^https:\/\/([a-z0-9-]+)\.(web\.app|firebaseapp\.com)$/.exec(
+    configured,
+  );
+  if (!hosting) return null;
+  const [, site, apex] = hosting;
+  return new RegExp(
+    `^https://${site}--[a-z0-9-]+\\.${apex.replaceAll('.', '\\.')}$`,
+  );
+}
+
+/**
  * Builds a Hono CORS `origin` matcher from the configured value.
  *
  * Uses a function matcher rather than a bare string so it can accept the
@@ -50,14 +78,23 @@ function stripTrailingDot(origin: string): string {
  * exact string match rejects, producing a preflight failure with no
  * `Access-Control-Allow-Origin`. The reflected value echoes the request's exact
  * origin (dot and all), which is what the browser compares against.
+ *
+ * Preview-channel origins of the same site are accepted too, so the PR preview
+ * built by CI can reach the API. Note what that implies: a preview is UI code
+ * from an unmerged branch talking to the **deployed** API and its real data.
  */
 function corsMatcher(): (origin: string) => string {
   const configured = corsOrigin();
   if (configured === '*') return () => '*';
   if (!configured) return () => '';
   const target = stripTrailingDot(configured);
-  return (reqOrigin) =>
-    reqOrigin && stripTrailingDot(reqOrigin) === target ? reqOrigin : '';
+  const preview = previewChannelMatcher(target);
+  return (reqOrigin) => {
+    if (!reqOrigin) return '';
+    const normalized = stripTrailingDot(reqOrigin);
+    if (normalized === target) return reqOrigin;
+    return preview?.test(normalized) ? reqOrigin : '';
+  };
 }
 
 /**

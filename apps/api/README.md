@@ -138,10 +138,22 @@ secrets. (For a keyless setup, use Workload Identity Federation with
 **preview channel** (`pr-<number>`, auto-expiring after 7 days) and comments the temporary URL on
 the PR — reusing the same `FIREBASE_SERVICE_ACCOUNT` secret and `VITE_*` variables. It runs only
 on same-repo PRs, since fork PRs cannot read repository secrets. Previews are **hosting only**:
-the API is not redeployed, so they are for _visual_ review of the UI. API/auth-dependent flows
-need the production origin — the deployed API pins CORS to `CVGS_CORS_ORIGIN`, and Firebase Auth
-only trusts its authorized domains (add a preview domain under **Authentication → Settings →
-Authorized domains** if you need sign-in to work from a preview URL).
+the API is not redeployed, so a PR that changes `apps/api` is previewed against the API already
+in production.
+
+The API accepts preview channels of the same Hosting site: when `CVGS_CORS_ORIGIN` is a
+`web.app` / `firebaseapp.com` origin, `<site>--<channel>-<hash>` on that apex passes CORS too
+(`apps/api/src/app.ts`). Set `CVGS_CORS_ORIGIN` to a custom domain and that widening does not
+apply — the channel host is unrelated to it, so previews lose API access.
+
+Two things previews still need, per preview URL:
+
+- **Sign-in.** Firebase Auth trusts only its authorized domains, and the list takes no
+  wildcards. Add the channel domain under **Authentication → Settings → Authorized domains**.
+- **A deliberate choice about data.** `VITE_API_BASE_URL` points at the deployed API, so a
+  preview reads and writes **production** Firestore. Until `pii-retention-deletion` (#19) ships
+  there is no delete path for what a preview session stores — don't exercise resume intake or
+  interview flows from a preview against prod.
 
 > **Note.** Deploying stores resume text and interview answers with **no retention TTL and no
 > delete path** until `pii-retention-deletion` (#19) ships. The metering gate (#8) is what stands

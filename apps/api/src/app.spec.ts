@@ -5,7 +5,10 @@ import type { RunsDeps } from './composition.js';
 /** `/health` needs no deps; the routes are not exercised here. */
 const deps = {} as RunsDeps;
 
-const withEnv = async (env: Record<string, string | undefined>, fn: () => Promise<void>) => {
+const withEnv = async (
+  env: Record<string, string | undefined>,
+  fn: () => Promise<void>,
+) => {
   const saved: Record<string, string | undefined> = {};
   for (const [k, v] of Object.entries(env)) {
     saved[k] = process.env[k];
@@ -37,7 +40,11 @@ const originFor = async (caller: string): Promise<string | null> => {
 describe('CORS origin policy', () => {
   it('serves a wildcard in dev', async () => {
     await withEnv(
-      { CVGS_CORS_ORIGIN: undefined, CVGS_STORE: 'memory', CVGS_AUTH: undefined },
+      {
+        CVGS_CORS_ORIGIN: undefined,
+        CVGS_STORE: 'memory',
+        CVGS_AUTH: undefined,
+      },
       async () => expect(await originFor('https://caller.example')).toBe('*'),
     );
   });
@@ -45,7 +52,11 @@ describe('CORS origin policy', () => {
   it('refuses a wildcard outside dev when no origin is configured', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await withEnv(
-      { CVGS_CORS_ORIGIN: undefined, CVGS_STORE: undefined, CVGS_AUTH: undefined },
+      {
+        CVGS_CORS_ORIGIN: undefined,
+        CVGS_STORE: undefined,
+        CVGS_AUTH: undefined,
+      },
       async () => {
         // A deployed API must not answer every origin by default. The failure is
         // reported rather than thrown — throwing at module load would break
@@ -64,7 +75,11 @@ describe('CORS origin policy', () => {
     // origin; an exact string match rejects it and the preflight fails. The
     // reflected ACAO must echo the dotted origin the browser will compare against.
     await withEnv(
-      { CVGS_CORS_ORIGIN: 'https://app.example', CVGS_STORE: undefined, CVGS_AUTH: undefined },
+      {
+        CVGS_CORS_ORIGIN: 'https://app.example',
+        CVGS_STORE: undefined,
+        CVGS_AUTH: undefined,
+      },
       async () =>
         expect(await originFor('https://app.example.')).toBe(
           'https://app.example.',
@@ -72,12 +87,59 @@ describe('CORS origin policy', () => {
     );
   });
 
+  describe('Firebase Hosting preview channels', () => {
+    const site = 'https://resume-graph-stack.web.app';
+    const prod = { CVGS_STORE: undefined, CVGS_AUTH: undefined };
+
+    it('accepts a preview channel of the configured site', async () => {
+      // CI deploys each PR to `pr-<n>`, served from a per-deploy host whose hash
+      // cannot be configured ahead of time. Without this the preview SPA's every
+      // API call dies at preflight.
+      await withEnv({ CVGS_CORS_ORIGIN: site, ...prod }, async () => {
+        const channel = 'https://resume-graph-stack--pr-42-a1b2c3d4.web.app';
+        expect(await originFor(channel)).toBe(channel);
+      });
+    });
+
+    it('rejects another site, a lookalike suffix, and a bare subdomain', async () => {
+      await withEnv({ CVGS_CORS_ORIGIN: site, ...prod }, async () => {
+        for (const caller of [
+          'https://other-site--pr-42-a1b2c3d4.web.app',
+          'https://resume-graph-stack--pr-42.web.app.evil.example',
+          'https://resume-graph-stack.web.app.evil.example',
+          // `--` is the channel separator; a single dash is not a channel host.
+          'https://resume-graph-stack-pr-42.web.app',
+          'http://resume-graph-stack--pr-42-a1b2c3d4.web.app',
+        ]) {
+          expect(await originFor(caller)).not.toBe(caller);
+        }
+      });
+    });
+
+    it('does not widen when the configured origin is a custom domain', async () => {
+      // The channel host is unrelated to a custom domain, so nothing is derived.
+      await withEnv(
+        { CVGS_CORS_ORIGIN: 'https://app.example', ...prod },
+        async () => {
+          const channel = 'https://app--pr-42-a1b2c3d4.web.app';
+          expect(await originFor(channel)).not.toBe(channel);
+        },
+      );
+    });
+  });
+
   it('honors a configured origin in every mode', async () => {
     for (const store of ['memory', undefined]) {
       await withEnv(
-        { CVGS_CORS_ORIGIN: 'https://app.example', CVGS_STORE: store, CVGS_AUTH: undefined },
+        {
+          CVGS_CORS_ORIGIN: 'https://app.example',
+          CVGS_STORE: store,
+          CVGS_AUTH: undefined,
+        },
         async () => {
-          expect(await originFor('https://app.example')).toBe('https://app.example');
+          expect(await originFor('https://app.example')).toBe(
+            'https://app.example',
+          );
           // and nobody else
           expect(await originFor('https://evil.example')).not.toBe(
             'https://evil.example',
