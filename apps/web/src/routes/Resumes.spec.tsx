@@ -46,7 +46,9 @@ describe('Resumes library', () => {
     expect(screen.getByText('Interview pending')).toBeTruthy();
     // Each card links to its run detail.
     const card = screen.getByText('Staff SRE').closest('.doc-card');
-    expect(card?.querySelector('a')?.getAttribute('href')).toBe('/resumes/run-2');
+    expect(card?.querySelector('a')?.getAttribute('href')).toBe(
+      '/resumes/run-2',
+    );
   });
 
   it('offers starting a new tailoring from its empty state', async () => {
@@ -54,7 +56,9 @@ describe('Resumes library', () => {
     // page's — the empty state still needs its own, since there is nothing
     // else on screen to act on.
     renderResumes(stubClient({ listRuns: async () => [] }));
-    const start = await screen.findByRole('link', { name: /start your first/i });
+    const start = await screen.findByRole('link', {
+      name: /start your first/i,
+    });
     expect(start.getAttribute('href')).toBe('/resumes/new');
   });
 

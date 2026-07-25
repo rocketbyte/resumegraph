@@ -12,12 +12,14 @@ keeps the diff proportional to the visual change and keeps the #14 contract inta
 ## Goals / Non-Goals
 
 **Goals**
+
 - Match the Stitch screens closely enough that a side-by-side reads as the same product: palette,
   type scale, spacing rhythm, component shapes, and layout structure.
 - Turn the interview into a chat with a persistent, visible question counter.
 - Feed every designed panel from data the system already has.
 
 **Non-Goals**
+
 - Adopting Tailwind, a component library, or a webfont-heavy icon font pulled at runtime.
 - Any feature that needs a model call (see proposal Non-goals).
 
@@ -28,14 +30,14 @@ keeps the diff proportional to the visual change and keeps the #14 contract inta
 The Stitch token set maps onto the existing semantic layer with a small number of additions. The
 mapping is mechanical:
 
-| Stitch                                          | This repo                              |
-| ----------------------------------------------- | -------------------------------------- |
-| `primary #4441c4` / `primary-container #5d5cde`  | `--color-accent` / `--color-accent-alt` |
-| `surface #f8f9fb` / `surface-container-lowest`   | `--color-bg` / `--color-surface`        |
-| `surface-container-low/…-high/…-highest`         | `--color-surface-2/-3/-4`               |
-| `outline-variant #c7c4d6` / `outline #777585`    | `--color-border` / `--color-border-strong` |
-| `on-surface #191c1e` / `on-surface-variant`      | `--color-text` / `--color-text-muted`   |
-| spacing `4/8/16/24/40/64`                        | `--space-1..6` re-based to that scale   |
+| Stitch                                          | This repo                                  |
+| ----------------------------------------------- | ------------------------------------------ |
+| `primary #4441c4` / `primary-container #5d5cde` | `--color-accent` / `--color-accent-alt`    |
+| `surface #f8f9fb` / `surface-container-lowest`  | `--color-bg` / `--color-surface`           |
+| `surface-container-low/…-high/…-highest`        | `--color-surface-2/-3/-4`                  |
+| `outline-variant #c7c4d6` / `outline #777585`   | `--color-border` / `--color-border-strong` |
+| `on-surface #191c1e` / `on-surface-variant`     | `--color-text` / `--color-text-muted`      |
+| spacing `4/8/16/24/40/64`                       | `--space-1..6` re-based to that scale      |
 
 The additions the design needs and #14 did not define: `--color-accent-alt` (the gradient's second
 stop), the four-step surface-container ramp, `--font-display` (Hanken Grotesk), the `label-caps`
@@ -83,15 +85,15 @@ rounder corners.
 
 ### 4. Designed panels are backed by existing data
 
-| Design element                        | Source (already computed, already paid for)                  |
-| ------------------------------------- | ------------------------------------------------------------ |
-| Target Job card (title, company, tags) | `JobSpec.title/company/seniority` + `Requirement.keywords`    |
-| Live Feedback → confidence bar         | `match_score` from the gap report                             |
-| Live Feedback → tips                   | static `GUIDE` / knowledge-base entries in `libs/core`         |
-| Review → score ring                    | `match_score`                                                  |
-| Review → Key Improvements              | `TailoredResume.changes[]`                                     |
-| Review → ungrounded items              | `TailoredResume.still_missing[]`                               |
-| Dashboard cards                        | `RunSummary` (role, date, status, score) from `GET /runs`      |
+| Design element                         | Source (already computed, already paid for)                |
+| -------------------------------------- | ---------------------------------------------------------- |
+| Target Job card (title, company, tags) | `JobSpec.title/company/seniority` + `Requirement.keywords` |
+| Live Feedback → confidence bar         | `match_score` from the gap report                          |
+| Live Feedback → tips                   | static `GUIDE` / knowledge-base entries in `libs/core`     |
+| Review → score ring                    | `match_score`                                              |
+| Review → Key Improvements              | `TailoredResume.changes[]`                                 |
+| Review → ungrounded items              | `TailoredResume.still_missing[]`                           |
+| Dashboard cards                        | `RunSummary` (role, date, status, score) from `GET /runs`  |
 
 The only server change this requires is #5. Everything else is already on the wire.
 

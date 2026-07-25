@@ -9,7 +9,7 @@ import { Tabs } from './Tabs';
 import { ChatBubble } from './ChatBubble';
 import { Stepper } from './Stepper';
 import { ScoreRing } from './ScoreRing';
-import { SegmentedControl } from './SegmentedControl';
+import { SegmentedControl, type SegmentOption } from './SegmentedControl';
 
 describe('Button', () => {
   it('shows a spinner and disables while loading', () => {
@@ -18,7 +18,9 @@ describe('Button', () => {
         Save
       </Button>,
     );
-    const btn = screen.getByRole('button', { name: /save/i }) as HTMLButtonElement;
+    const btn = screen.getByRole('button', {
+      name: /save/i,
+    }) as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
     expect(screen.getByRole('status')).toBeTruthy();
   });
@@ -111,7 +113,6 @@ describe('Dialog', () => {
   });
 });
 
-
 describe('ChatBubble', () => {
   it('exposes the author as text, not by alignment or color alone', () => {
     render(
@@ -155,24 +156,33 @@ describe('Stepper', () => {
 
 describe('ScoreRing', () => {
   it('reports the value as text for assistive tech and clamps out-of-range input', () => {
-    const { rerender } = render(<ScoreRing value={62} label="Job match score" />);
-    expect(screen.getByRole('img', { name: 'Job match score: 62%' })).toBeTruthy();
+    const { rerender } = render(
+      <ScoreRing value={62} label="Job match score" />,
+    );
+    expect(
+      screen.getByRole('img', { name: 'Job match score: 62%' }),
+    ).toBeTruthy();
 
     rerender(<ScoreRing value={140} label="Job match score" />);
-    expect(screen.getByRole('img', { name: 'Job match score: 100%' })).toBeTruthy();
+    expect(
+      screen.getByRole('img', { name: 'Job match score: 100%' }),
+    ).toBeTruthy();
   });
 });
 
 describe('SegmentedControl', () => {
-  const options = [
+  type Filter = 'all' | 'ready';
+  const options: readonly SegmentOption<Filter>[] = [
     { value: 'all', label: 'All' },
     { value: 'ready', label: 'Ready' },
-  ] as const;
+  ];
 
   function Harness() {
-    const [value, setValue] = useState<'all' | 'ready'>('all');
+    const [value, setValue] = useState<Filter>('all');
     return (
-      <SegmentedControl
+      // Explicit type argument: inference widens `value` to `string` here,
+      // which then rejects the union-typed setter.
+      <SegmentedControl<Filter>
         options={options}
         value={value}
         onChange={setValue}
@@ -187,10 +197,16 @@ describe('SegmentedControl', () => {
     expect(all.getAttribute('aria-checked')).toBe('true');
 
     fireEvent.keyDown(all, { key: 'ArrowRight' });
-    expect(screen.getByRole('radio', { name: 'Ready' }).getAttribute('aria-checked')).toBe('true');
+    expect(
+      screen.getByRole('radio', { name: 'Ready' }).getAttribute('aria-checked'),
+    ).toBe('true');
 
     // Wraps back around rather than dead-ending.
-    fireEvent.keyDown(screen.getByRole('radio', { name: 'Ready' }), { key: 'ArrowRight' });
-    expect(screen.getByRole('radio', { name: 'All' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Ready' }), {
+      key: 'ArrowRight',
+    });
+    expect(
+      screen.getByRole('radio', { name: 'All' }).getAttribute('aria-checked'),
+    ).toBe('true');
   });
 });

@@ -17,8 +17,11 @@ import type { RunsDeps } from '../composition.js';
 /** In dev, include the error message in the response to aid debugging. */
 function devDetail(err: unknown): { detail?: string } {
   const dev =
-    process.env['CVGS_STORE'] === 'memory' || process.env['CVGS_AUTH'] === 'dev';
-  return dev ? { detail: err instanceof Error ? err.message : String(err) } : {};
+    process.env['CVGS_STORE'] === 'memory' ||
+    process.env['CVGS_AUTH'] === 'dev';
+  return dev
+    ? { detail: err instanceof Error ? err.message : String(err) }
+    : {};
 }
 
 /**
@@ -123,7 +126,9 @@ export function runsRoutes(deps: RunsDeps): Hono {
       question: questionById.get(a.requirement_id)?.question ?? '',
       answer: a.answer,
     }));
-    const storedAnswers: InterviewAnswer[] = writerAnswers.map((a) => ({ ...a }));
+    const storedAnswers: InterviewAnswer[] = writerAnswers.map((a) => ({
+      ...a,
+    }));
 
     await deps.runStore.update(run.run_id, owner, {
       status: 'writing',

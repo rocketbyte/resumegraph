@@ -3,11 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { RunView, UsageView, UserProfile } from '@cvgs/core';
 import { AppShell } from './AppShell';
-import type {
-  AccountClient,
-  CoverLetterClient,
-  ResumeClient,
-} from '../api';
+import type { AccountClient, CoverLetterClient, ResumeClient } from '../api';
 
 const profile: UserProfile = {
   uid: 'u1',
@@ -67,7 +63,11 @@ const stubCover: CoverLetterClient = {
 };
 
 function renderShell(
-  opts: { client?: AccountClient; signOut?: () => Promise<void>; path?: string } = {},
+  opts: {
+    client?: AccountClient;
+    signOut?: () => Promise<void>;
+    path?: string;
+  } = {},
 ) {
   return render(
     <MemoryRouter initialEntries={[opts.path ?? '/']}>
@@ -93,7 +93,9 @@ describe('AppShell', () => {
   it('shows real item counts on the nav rows', async () => {
     renderShell();
     // Two runs and one cover letter from the stubs — not placeholders.
-    expect(await screen.findByRole('link', { name: 'Documents, 2' })).toBeTruthy();
+    expect(
+      await screen.findByRole('link', { name: 'Documents, 2' }),
+    ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Cover letters, 1' })).toBeTruthy();
   });
 
@@ -134,7 +136,9 @@ describe('AppShell', () => {
     renderShell({ path: '/resumes' });
     expect(await screen.findByRole('searchbox')).toBeTruthy();
     expect(screen.getByRole('link', { name: /create new/i })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /back to documents/i })).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: /back to documents/i }),
+    ).toBeNull();
   });
 
   it('offers exactly one way back out of a document, not two', async () => {
@@ -145,7 +149,9 @@ describe('AppShell', () => {
 
   it('keeps the appearance control reachable from the account menu', async () => {
     renderShell();
-    fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Account menu' }),
+    );
     expect(screen.getByText('Appearance')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Dark' })).toBeTruthy();
   });
@@ -159,7 +165,9 @@ describe('AppShell', () => {
   it('routes to a section without a full reload', async () => {
     renderShell();
     fireEvent.click(await screen.findByRole('link', { name: 'Cover letters' }));
-    expect(await screen.findByRole('heading', { name: 'Cover letters' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'Cover letters' }),
+    ).toBeTruthy();
   });
 
   it.each([
@@ -177,9 +185,9 @@ describe('AppShell', () => {
       (l) => l.getAttribute('aria-current') === 'page',
     );
     expect(current).toHaveLength(1);
-    expect(current[0].getAttribute('aria-label') ?? current[0].textContent).toContain(
-      expected.replace(/, \d+$/, ''),
-    );
+    expect(
+      current[0].getAttribute('aria-label') ?? current[0].textContent,
+    ).toContain(expected.replace(/, \d+$/, ''));
   });
 
   it('lands on Documents, with no separate dashboard', async () => {
@@ -218,7 +226,9 @@ describe('AppShell', () => {
     const signOut = vi.fn(async () => undefined);
     renderShell({ signOut, path: '/preferences' });
     // The Settings appearance control switches the theme.
-    fireEvent.click((await screen.findAllByRole('button', { name: 'Dark' }))[0]);
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: 'Dark' }))[0],
+    );
     await waitFor(() =>
       expect(document.documentElement.getAttribute('data-theme')).toBe('dark'),
     );
@@ -229,7 +239,9 @@ describe('AppShell', () => {
 
   it('Preferences: delete-account affordance never deletes on its own', async () => {
     renderShell({ path: '/preferences' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Delete account' }),
+    );
     // A dialog appears explaining it is not yet available — no deletion happens.
     expect(await screen.findByRole('dialog')).toBeTruthy();
     expect(screen.getByText(/isn’t available just yet/i)).toBeTruthy();

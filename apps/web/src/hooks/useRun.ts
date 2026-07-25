@@ -9,12 +9,7 @@ import {
 import type { TailorClient } from '../api.js';
 
 export type Phase =
-  | 'intake'
-  | 'analyzing'
-  | 'interview'
-  | 'writing'
-  | 'review'
-  | 'error';
+  'intake' | 'analyzing' | 'interview' | 'writing' | 'review' | 'error';
 
 /** One completed exchange in the interview transcript. */
 export interface AnsweredPair {
@@ -76,10 +71,12 @@ export function useRun(client: TailorClient): UseRun {
         const tailored = await client.submitAnswers(
           runId.current as string,
           {
-            answers: Object.entries(collected).map(([requirement_id, answer]) => ({
-              requirement_id,
-              answer,
-            })),
+            answers: Object.entries(collected).map(
+              ([requirement_id, answer]) => ({
+                requirement_id,
+                answer,
+              }),
+            ),
           },
           (delta) => setProgress((p) => p + delta),
         );

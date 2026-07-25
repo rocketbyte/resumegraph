@@ -175,7 +175,11 @@ describe('summarizeJob (job projection for the run response)', () => {
 
   it('de-duplicates keywords case-insensitively, keeping the first spelling', () => {
     const summary = summarizeJob(
-      spec([['Kubernetes', 'Terraform'], ['kubernetes', ' TERRAFORM '], ['Go']]),
+      spec([
+        ['Kubernetes', 'Terraform'],
+        ['kubernetes', ' TERRAFORM '],
+        ['Go'],
+      ]),
     );
     expect(summary.keywords).toEqual(['Kubernetes', 'Terraform', 'Go']);
   });

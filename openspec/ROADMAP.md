@@ -60,14 +60,14 @@ behind auth + metering, not yet publicly launched.
 
 ## Phase 3 — Product surface
 
-| #   | Change                   | Capabilities                         | Status |
-| --- | ------------------------ | ------------------------------------ | ------ |
-| 9   | `resume-ingestion`       | `resume-intake`, `job-intake`        | ✅     |
-| 10  | `web-tailoring-flow`     | `tailoring-ux`                       | ✅     |
-| 11  | `llm-cost-optimization`  | (modifies `domain-model`,            | ✅     |
-|     |                          | `tailoring-pipeline`, `runs-api`)    |        |
-| 12  | `deploy-readiness`       | (modifies `firebase-project`)        | ✅     |
-| 13  | `web-auth-signin`        | (modifies `tailoring-ux`)            | ✅     |
+| #   | Change                  | Capabilities                      | Status |
+| --- | ----------------------- | --------------------------------- | ------ |
+| 9   | `resume-ingestion`      | `resume-intake`, `job-intake`     | ✅     |
+| 10  | `web-tailoring-flow`    | `tailoring-ux`                    | ✅     |
+| 11  | `llm-cost-optimization` | (modifies `domain-model`,         | ✅     |
+|     |                         | `tailoring-pipeline`, `runs-api`) |        |
+| 12  | `deploy-readiness`      | (modifies `firebase-project`)     | ✅     |
+| 13  | `web-auth-signin`       | (modifies `tailoring-ux`)         | ✅     |
 
 - `resume-ingestion`: upload/paste resume (PDF via Claude native document input), store the
   original in Cloud Storage, capture the job description. Inside the PII boundary.
@@ -94,6 +94,7 @@ behind auth + metering, not yet publicly launched.
   secrets nor non-secret config had a path into the Functions runtime that survives a build.
   Also the change under which the Firestore and Cloud Storage adapters ran for the first time
   (against the emulator) — every test before it used in-memory fakes.
+
 ## Phase 3.5 — Redesign, onboarding & cover letters
 
 The product's visual + UX overhaul: a light-first, dark-capable design system, a conversion-
@@ -103,15 +104,15 @@ line. Ordered first-to-last by dependency: tokens → auth surface → shell →
 Depends only on applied work (#7 auth, #8 metering, #9 intake, #10 flow, #13 sign-in); does **not**
 depend on retention (#20) or templates (#21-22).
 
-| #   | Change                  | Capabilities                                             | Status |
-| --- | ----------------------- | ------------------------------------------------------- | ------ |
-| 14  | `web-design-system`     | `design-system`                                         | ✅     |
-| 15  | `web-auth-experience`   | `auth-experience` (modifies `authentication`)           | ✅     |
-| 16  | `web-app-shell`         | `app-shell`, `user-preferences`                         | ✅     |
-| 17  | `web-resume-workspace`  | `resume-library` (modifies `tailoring-ux`, `runs-api`)  | ✅     |
-| 18  | `cover-letter-generation` | `cover-letter`                                        | ✅     |
-| 19  | `web-stitch-redesign`   | (modifies `design-system`, `app-shell`,                 | ✅     |
-|     |                         | `tailoring-ux`, `runs-api`)                             |        |
+| #   | Change                    | Capabilities                                           | Status |
+| --- | ------------------------- | ------------------------------------------------------ | ------ |
+| 14  | `web-design-system`       | `design-system`                                        | ✅     |
+| 15  | `web-auth-experience`     | `auth-experience` (modifies `authentication`)          | ✅     |
+| 16  | `web-app-shell`           | `app-shell`, `user-preferences`                        | ✅     |
+| 17  | `web-resume-workspace`    | `resume-library` (modifies `tailoring-ux`, `runs-api`) | ✅     |
+| 18  | `cover-letter-generation` | `cover-letter`                                         | ✅     |
+| 19  | `web-stitch-redesign`     | (modifies `design-system`, `app-shell`,                | ✅     |
+|     |                           | `tailoring-ux`, `runs-api`)                            |        |
 
 - `web-design-system`: the visual foundation — a light-default, dark-capable CSS custom-property
   **token layer** (color/type/space/radius/elevation/motion), a persisted theme controller
@@ -119,7 +120,7 @@ depend on retention (#20) or templates (#21-22).
   (Button, Input, Field, Card, Badge, Alert/Toast, Spinner, Dropzone, Avatar, Tabs, Dialog,
   ThemeToggle). Brandable by editing token values in one place. Re-skins the existing flow onto
   the primitives with no behavior change. Consumed by every later redesign surface.
-- `web-auth-experience`: the signed-out **front door** — a split-screen page that *sells* the
+- `web-auth-experience`: the signed-out **front door** — a split-screen page that _sells_ the
   product (value points, before→after demo, ATS-ready badge) beside the auth form: Google +
   email/password sign-in, account creation, and a password-reset flow. Modifies `authentication`
   to add password/create/reset methods to the UI-free web auth helper; the server token verifier
@@ -138,7 +139,7 @@ depend on retention (#20) or templates (#21-22).
   existing run, grounded only in that run's resume + job + confirmed answers (never invents;
   ungrounded → `still_missing`). Introduces the `CoverLetterStore` port, a `cover_letter_writer`
   use-case (one grounded call, reused model routing + caching), a **metered** `POST
-  /runs/:id/cover-letter` (quota reserved in the same transaction — honors the #8 gate), and the
+/runs/:id/cover-letter` (quota reserved in the same transaction — honors the #8 gate), and the
   Cover letters section. Ordered last: depends on the workspace (#17). Retention of the
   `cover_letters` collection is added to #20.
 - `web-stitch-redesign`: the redesign wave built the right structure without a visual reference;
@@ -184,18 +185,18 @@ depend on retention (#20) or templates (#21-22).
 Ports live once in `libs/core` (`domain-ports`, #2). Each adapter and shared helper has a
 single owning change so features never overlap:
 
-| Port / helper                                        | Owner (change #)             | Consumers                                                       |
-| ---------------------------------------------------- | ---------------------------- | --------------------------------------------------------------- |
-| `GUIDE` digest + `KnowledgeBase` rules               | `resume-knowledge-base` (3)  | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (21) |
-| `LlmPort` → Anthropic adapter + model-routing config | `runs-api` (6)               | injects into `agent-pipeline` (5), reused by `cover-letter-generation` (18) |
-| model tiers (`writerModel`/`analystModel`)           | `agent-pipeline` (5)         | resolved by `runs-api` (6)                                      |
-| `deriveQuestions(gap_report)` helper (no LLM)        | `agent-pipeline` (5)         | `runs-api` (6) builds the batched form                          |
-| Firebase Admin init + emulators                      | `firebase-platform` (4)      | all server adapters                                             |
-| `RunStore` → Firestore adapter (`+ listByOwner`)     | `runs-api` (6)               | `listByOwner` added by `web-resume-workspace` (17)              |
-| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)       | render/export (21, 22)                                          |
-| `CoverLetterStore` → Firestore adapter               | `cover-letter-generation` (18) | port in `libs/core`; retention added to (20)                  |
-| `design-system` tokens + primitives                  | `web-design-system` (14)     | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
-| `UsageMeter` → Stripe/Firestore adapter              | `usage-metering-billing` (8) | call sites in `runs-api` (6) and `cover-letter-generation` (18) |
+| Port / helper                                        | Owner (change #)               | Consumers                                                                                                     |
+| ---------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `GUIDE` digest + `KnowledgeBase` rules               | `resume-knowledge-base` (3)    | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (21)               |
+| `LlmPort` → Anthropic adapter + model-routing config | `runs-api` (6)                 | injects into `agent-pipeline` (5), reused by `cover-letter-generation` (18)                                   |
+| model tiers (`writerModel`/`analystModel`)           | `agent-pipeline` (5)           | resolved by `runs-api` (6)                                                                                    |
+| `deriveQuestions(gap_report)` helper (no LLM)        | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
+| Firebase Admin init + emulators                      | `firebase-platform` (4)        | all server adapters                                                                                           |
+| `RunStore` → Firestore adapter (`+ listByOwner`)     | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
+| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)         | render/export (21, 22)                                                                                        |
+| `CoverLetterStore` → Firestore adapter               | `cover-letter-generation` (18) | port in `libs/core`; retention added to (20)                                                                  |
+| `design-system` tokens + primitives                  | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
+| `UsageMeter` → Stripe/Firestore adapter              | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18)                                               |
 
 ## Cross-cutting (woven through, not a single change)
 
@@ -210,7 +211,7 @@ single owning change so features never overlap:
   `analystModel` Sonnet / `writerModel` Sonnet, all env-overridable), per-run cost
   attribution, rate limiting, and prompt caching with the breakpoint on the **last user
   block** (`llm-cost-optimization`, #11). The earlier "no caching — shared prefix below
-  Opus's 4,096-token minimum" note was measured wrong: it holds for a *system-block*
+  Opus's 4,096-token minimum" note was measured wrong: it holds for a _system-block_
   breakpoint (~1.4k tokens) but not for the full request prefix (~4.1k on the writer).
   Constraints the provider cannot enforce belong in field descriptions, not only in Zod —
   an unseen constraint is a retry, and a retry is a full-price call.

@@ -26,9 +26,9 @@ discarded at the response boundary; surfacing them is a serialization change, no
 
 - **MODIFIED** `design-system` (owner #14): token **values** retuned to the Stitch spec (primary
   `#4441c4`, the surface-container ramp, the 4/8/16/24/40/64 spacing scale, Hanken Grotesk display
-  + Inter body), and the primitive set extended with the shapes the design uses — chat bubble,
-  icon-rail stepper, glass panel, score ring, segmented filter. Contract is unchanged: semantic
-  tokens only, light default, dark override, WCAG AA in both.
+  - Inter body), and the primitive set extended with the shapes the design uses — chat bubble,
+    icon-rail stepper, glass panel, score ring, segmented filter. Contract is unchanged: semantic
+    tokens only, light default, dark override, WCAG AA in both.
 - **MODIFIED** `app-shell` (owner #16): sidebar and top bar restyled to the design — brand block
   with plan line, icon nav rows with a filled active state, the plan/upgrade block pinned to the
   bottom, and a top bar with search, primary **Create New** action, and account cluster.
@@ -73,5 +73,5 @@ discarded at the response boundary; surfacing them is a serialization change, no
 - No change to question **generation**: `deriveQuestions`, the gap analyst, and the graph are
   untouched. Only how the questions are presented changes.
 - No PDF/DOCX export buttons beyond what exists (copy-as-text); export is #21.
-- No change to any authentication *behavior* — the sign-in methods, the reset flow, and the token
+- No change to any authentication _behavior_ — the sign-in methods, the reset flow, and the token
   verifier are untouched. `auth-experience` is modified for presentation only.

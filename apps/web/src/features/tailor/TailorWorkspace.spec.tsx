@@ -42,7 +42,9 @@ function mockClient({ questions, onSubmit }: MockOptions = {}): TailorClient {
     createRun: async () => ({
       run_id: 'run-1',
       match_score: 50,
-      questions: questions ?? [question('terraform', 'Have you used Terraform?')],
+      questions: questions ?? [
+        question('terraform', 'Have you used Terraform?'),
+      ],
       job: {
         title: 'Senior SRE',
         company: 'Delta Tech',
@@ -75,7 +77,9 @@ async function startRun() {
   fireEvent.change(screen.getByLabelText('Job description'), {
     target: { value: 'senior SRE' },
   });
-  fireEvent.click(screen.getByRole('button', { name: /continue to interview/i }));
+  fireEvent.click(
+    screen.getByRole('button', { name: /continue to interview/i }),
+  );
 }
 
 /** Answer the live question with `text`. */
@@ -116,7 +120,9 @@ describe('TailorWorkspace', () => {
 
     // Review: ATS-ready doc + match score + copy affordance
     await screen.findByText('Ada Lovelace');
-    expect(screen.getByRole('img', { name: /job match score: 50%/i })).toBeTruthy();
+    expect(
+      screen.getByRole('img', { name: /job match score: 50%/i }),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: /copy as text/i })).toBeTruthy();
 
     // The writer's audit: what changed, and what it refused to claim.

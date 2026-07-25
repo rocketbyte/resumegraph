@@ -111,7 +111,9 @@ describe('tailoring flow', () => {
   it('runs intake → one-question interview → streamed review', async () => {
     render(<App client={mockClient()} auth={stubAuth()} />);
     fillIntake();
-    fireEvent.click(screen.getByRole('button', { name: /continue to interview/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue to interview/i }),
+    );
 
     // Question 1 of 2
     await screen.findByText('Question 1 of 2');
@@ -141,7 +143,9 @@ describe('tailoring flow', () => {
     });
     render(<App client={client} auth={stubAuth()} />);
     fillIntake();
-    fireEvent.click(screen.getByRole('button', { name: /continue to interview/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue to interview/i }),
+    );
     await screen.findByText('Please sign in to continue.');
     // The signed-out state must offer a way out, not be a dead end.
     expect(

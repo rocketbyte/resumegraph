@@ -16,7 +16,10 @@ export interface AccountMenuProps {
  * rarely-changed preference behind one click keeps it reachable without
  * cluttering every screen.
  */
-export function AccountMenu({ email, signOut = realSignOut }: AccountMenuProps) {
+export function AccountMenu({
+  email,
+  signOut = realSignOut,
+}: AccountMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -24,7 +27,8 @@ export function AccountMenu({ email, signOut = realSignOut }: AccountMenuProps) 
   useEffect(() => {
     if (!open) return;
     function onDocClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node))
+        setOpen(false);
     }
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);

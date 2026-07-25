@@ -1,6 +1,10 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { UnauthorizedError, type UsageView, type UserProfile } from '@cvgs/core';
+import {
+  UnauthorizedError,
+  type UsageView,
+  type UserProfile,
+} from '@cvgs/core';
 import { AppRoot, type GateAuth } from './AppRoot';
 import type { AccountClient } from '../api';
 

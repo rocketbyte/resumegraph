@@ -56,7 +56,8 @@ export function summarizeJob(spec: JobSpec): JobSummary {
       if (!key || seen.has(key)) continue;
       seen.add(key);
       keywords.push(kw.trim());
-      if (keywords.length === MAX_SUMMARY_KEYWORDS) return { ...head(spec), keywords };
+      if (keywords.length === MAX_SUMMARY_KEYWORDS)
+        return { ...head(spec), keywords };
     }
   }
   return { ...head(spec), keywords };

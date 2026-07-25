@@ -48,7 +48,9 @@ export function DocumentCard({ run }: DocumentCardProps) {
       </div>
 
       <div>
-        <p className="doc-card__title">{run.target_role ?? 'Tailored resume'}</p>
+        <p className="doc-card__title">
+          {run.target_role ?? 'Tailored resume'}
+        </p>
         <p className="doc-card__meta">
           {new Date(run.created_at).toLocaleDateString(undefined, {
             year: 'numeric',

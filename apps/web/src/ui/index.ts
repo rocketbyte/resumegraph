@@ -6,7 +6,12 @@ export {
   type ResolvedTheme,
 } from './theme.js';
 export { ThemeToggle } from './ThemeToggle.js';
-export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from './Button.js';
+export {
+  Button,
+  type ButtonProps,
+  type ButtonVariant,
+  type ButtonSize,
+} from './Button.js';
 export { Spinner, type SpinnerProps } from './Spinner.js';
 export {
   Field,
