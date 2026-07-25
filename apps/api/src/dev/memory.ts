@@ -9,9 +9,6 @@ import {
   type ResumeFileStore,
   type RunRecord,
   type RunStore,
-  type SourceResume,
-  type SourceResumeStore,
-  type StoredSourceResume,
   type Usage,
   type UserProfile,
 } from '@cvgs/core';
@@ -97,53 +94,6 @@ export function createInMemoryCoverLetterStore(): CoverLetterStore {
   };
 }
 
-export function createInMemorySourceResumeStore(): SourceResumeStore {
-  const store = new Map<
-    string,
-    { owner_id: string; seq: number; record: StoredSourceResume }
-  >();
-  let seq = 0;
-  const summary = (r: StoredSourceResume): SourceResume => ({
-    id: r.id,
-    filename: r.filename,
-    content_type: r.content_type,
-    created_at: r.created_at,
-  });
-
-  return {
-    async record(input) {
-      const record: StoredSourceResume = {
-        id: randomUUID(),
-        resume_ref: input.resume_ref,
-        filename: input.filename,
-        content_type: input.content_type as SourceResume['content_type'],
-        created_at: new Date().toISOString(),
-      };
-      store.set(record.id, { owner_id: input.owner_id, seq: seq++, record });
-      return summary(record);
-    },
-    async listByOwner(owner_id, limit) {
-      return (
-        [...store.values()]
-          .filter((e) => e.owner_id === owner_id)
-          // Insertion order breaks created_at ties: several entries recorded in
-          // the same millisecond must still list newest-first, not arbitrarily.
-          .sort(
-            (a, b) =>
-              b.record.created_at.localeCompare(a.record.created_at) ||
-              b.seq - a.seq,
-          )
-          .slice(0, limit)
-          .map((e) => summary(e.record))
-      );
-    },
-    async getById(owner_id, id) {
-      const e = store.get(id);
-      return e && e.owner_id === owner_id ? { ...e.record } : null;
-    },
-  };
-}
-
 export function createInMemoryProfileStore(): ProfileStore {
   const store = new Map<string, UserProfile>();
   return {
@@ -151,9 +101,9 @@ export function createInMemoryProfileStore(): ProfileStore {
       return store.get(uid) ?? null;
     },
     async upsert(profile) {
-      const merged = { ...store.get(profile.uid), ...profile };
-      store.set(profile.uid, merged);
-      return merged;
+      // Stored as given — see the port: a field left out is a field cleared.
+      store.set(profile.uid, { ...profile });
+      return { ...profile };
     },
   };
 }

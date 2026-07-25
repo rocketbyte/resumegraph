@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import {
   UnauthorizedError,
+  type UpdateProfileRequest,
   type UsageView,
   type UserProfile,
 } from '@cvgs/core';
@@ -95,6 +96,19 @@ export function AppShell({
     };
   }, [client, loadUsage, on401, sessionEmail]);
 
+  /*
+   * The shell owns the profile, so a save has to land here — otherwise the
+   * sidebar keeps showing the old name until a reload.
+   */
+  const saveProfile = useCallback(
+    async (input: UpdateProfileRequest) => {
+      const updated = await client.updateMe(input);
+      setProfile(updated);
+      return updated;
+    },
+    [client],
+  );
+
   // Nav counts. Both endpoints return owner-scoped SUMMARIES only — no resume
   // text, answers, or letter bodies — so counting never widens PII exposure.
   // A count that fails to load is simply omitted rather than shown as zero.
@@ -169,6 +183,7 @@ export function AppShell({
               element={
                 <Preferences
                   profile={profile}
+                  onSaveProfile={saveProfile}
                   usage={usage}
                   usageError={usageError}
                   onRetryUsage={loadUsage}

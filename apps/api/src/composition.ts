@@ -6,7 +6,6 @@ import type {
   ResumeExtractor,
   ResumeFileStore,
   RunStore,
-  SourceResumeStore,
   UsageMeter,
   UsageView,
 } from '@cvgs/core';
@@ -14,7 +13,6 @@ import { createAnthropicLlm } from './adapters/anthropic-llm.js';
 import { createFirestoreRunStore } from './adapters/firestore-run-store.js';
 import { createFirestoreCoverLetterStore } from './adapters/firestore-cover-letter-store.js';
 import { createFirestoreProfileStore } from './adapters/firestore-profile-store.js';
-import { createFirestoreSourceResumeStore } from './adapters/firestore-source-resume-store.js';
 import { createCloudStorageFileStore } from './adapters/cloud-storage-file-store.js';
 import { createResumeExtractor } from './adapters/resume-extractor.js';
 import {
@@ -35,7 +33,6 @@ import {
   createInMemoryFileStore,
   createInMemoryProfileStore,
   createInMemoryRunStore,
-  createInMemorySourceResumeStore,
   createInMemoryUsageCounters,
 } from './dev/memory.js';
 
@@ -61,7 +58,6 @@ export interface RunsDeps {
   runStore: RunStore;
   coverLetterStore: CoverLetterStore;
   profileStore: ProfileStore;
-  sourceResumeStore: SourceResumeStore;
   fileStore: ResumeFileStore;
   extractor: ResumeExtractor;
   meter: UsageMeter;
@@ -76,7 +72,6 @@ export interface DepOverrides {
   runStore?: RunStore;
   coverLetterStore?: CoverLetterStore;
   profileStore?: ProfileStore;
-  sourceResumeStore?: SourceResumeStore;
   fileStore?: ResumeFileStore;
   extractor?: ResumeExtractor;
   meter?: UsageMeter;
@@ -134,11 +129,6 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     profileStore:
       overrides.profileStore ??
       (memory ? createInMemoryProfileStore() : createFirestoreProfileStore()),
-    sourceResumeStore:
-      overrides.sourceResumeStore ??
-      (memory
-        ? createInMemorySourceResumeStore()
-        : createFirestoreSourceResumeStore()),
     fileStore:
       overrides.fileStore ??
       (memory ? createInMemoryFileStore() : createCloudStorageFileStore()),

@@ -1,50 +1,77 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { ResumeIntakeRequest, SourceResume } from '@cvgs/core';
+import type {
+  ResumeIntakeRequest,
+  RunSummary,
+  RunView,
+  TailoredResume,
+} from '@cvgs/core';
 import { IntakePanel } from './IntakePanel';
+import type { ResumeClient } from '../api';
 
-const sources: SourceResume[] = [
+const runs: RunSummary[] = [
   {
-    id: 's1',
-    filename: 'Senior Product Designer.pdf',
-    content_type: 'application/pdf',
+    run_id: 'run-1',
     created_at: '2026-07-24T10:00:00.000Z',
+    target_role: 'Senior Product Designer',
+    status: 'done',
   },
   {
-    id: 's2',
-    filename: 'General Portfolio 2024.pdf',
-    content_type: 'application/pdf',
+    run_id: 'run-2',
     created_at: '2026-07-20T10:00:00.000Z',
+    target_role: 'Staff SRE',
+    status: 'done',
   },
   {
-    id: 's3',
-    filename: 'UX Researcher V2.pdf',
-    content_type: 'application/pdf',
+    run_id: 'run-3',
     created_at: '2026-07-18T10:00:00.000Z',
+    target_role: 'Platform Engineer',
+    status: 'done',
   },
 ];
 
-function renderPanel(
-  opts: {
-    list?: (limit: number) => Promise<SourceResume[]>;
-    onContinue?: (resume: ResumeIntakeRequest, jobText: string) => void;
-  } = {},
-) {
-  const onContinue = opts.onContinue ?? vi.fn();
+const tailored = {
+  resume_object: {
+    name: 'Ada Lovelace',
+    headline: 'Staff Engineer',
+    contact: { email: 'ada@example.com' },
+    summary: 'Ten years of platform work.',
+    skills: [],
+    experience: [],
+    education: [],
+  },
+  changes: [],
+  still_missing: [],
+} as unknown as TailoredResume;
+
+type PanelClient = Pick<ResumeClient, 'listRuns' | 'getRun'>;
+
+function stubClient(overrides: Partial<PanelClient> = {}): PanelClient {
+  return {
+    listRuns: async () => runs,
+    getRun: async () =>
+      ({ run_id: 'run-1', status: 'done', result: tailored }) as RunView,
+    ...overrides,
+  };
+}
+
+function renderPanel(opts: { client?: PanelClient } = {}) {
+  const onContinue =
+    vi.fn<(resume: ResumeIntakeRequest, jobText: string) => void>();
   render(
     <IntakePanel
-      listSources={opts.list ?? (async () => sources)}
+      client={opts.client ?? stubClient()}
       onContinue={onContinue}
     />,
   );
   return { onContinue };
 }
 
-const fileInput = () =>
-  document.querySelector('input[type="file"]') as HTMLInputElement;
-
 function uploadFile(name = 'cv.txt') {
-  fireEvent.change(fileInput(), {
+  const input = document.querySelector(
+    'input[type="file"]',
+  ) as HTMLInputElement;
+  fireEvent.change(input, {
     target: { files: [new File(['resume'], name, { type: 'text/plain' })] },
   });
 }
@@ -67,27 +94,42 @@ describe('IntakePanel', () => {
     expect(screen.queryByLabelText('Paste resume')).toBeNull();
   });
 
-  it('lists at most three previous resumes, newest first', async () => {
-    const fourth: SourceResume = {
-      id: 's4',
-      filename: 'Oldest.pdf',
-      content_type: 'application/pdf',
+  it('offers at most three finished resumes, newest first', async () => {
+    const older: RunSummary = {
+      run_id: 'run-4',
       created_at: '2026-01-01T00:00:00.000Z',
+      target_role: 'Backend Engineer',
+      status: 'done',
     };
-    renderPanel({ list: async () => [...sources, fourth] });
+    renderPanel({
+      client: stubClient({ listRuns: async () => [...runs, older] }),
+    });
 
     await screen.findByRole('radio', { name: /Senior Product Designer/ });
     const names = screen
       .getAllByRole('radio')
       .map((r) => r.parentElement?.textContent);
     expect(names).toEqual([
-      'Senior Product Designer.pdf',
-      'General Portfolio 2024.pdf',
-      'UX Researcher V2.pdf',
+      'Senior Product Designer',
+      'Staff SRE',
+      'Platform Engineer',
     ]);
   });
 
-  it('starts a run from a selected resume without re-uploading it', async () => {
+  it('leaves out resumes that are not finished', async () => {
+    renderPanel({
+      client: stubClient({
+        listRuns: async () => [
+          { ...runs[0], status: 'awaiting_answers' } as RunSummary,
+          runs[1],
+        ],
+      }),
+    });
+    await screen.findByRole('radio', { name: /Staff SRE/ });
+    expect(screen.getAllByRole('radio')).toHaveLength(1);
+  });
+
+  it('starts a run from the text of a selected tailored resume', async () => {
     const { onContinue } = renderPanel();
     const chip = await screen.findByRole('radio', {
       name: /Senior Product Designer/,
@@ -96,13 +138,14 @@ describe('IntakePanel', () => {
     fireEvent.click(chip);
     fillJob();
     expect(continueButton().disabled).toBe(false);
-
     fireEvent.click(continueButton());
-    await waitFor(() =>
-      expect(onContinue).toHaveBeenCalledWith(
-        { resume_id: 's1' },
-        'senior SRE',
-      ),
+
+    await waitFor(() => expect(onContinue).toHaveBeenCalled());
+    const [resume, job] = onContinue.mock.calls[0];
+    expect(job).toBe('senior SRE');
+    // The saved resume travels as text — no re-upload, no storage lookup.
+    expect('resume_text' in resume && resume.resume_text).toContain(
+      'Ada Lovelace',
     );
   });
 
@@ -115,7 +158,7 @@ describe('IntakePanel', () => {
     uploadFile();
     expect(screen.getByText('cv.txt')).toBeTruthy();
 
-    // Selecting a previous resume drops the file …
+    // Selecting a saved resume drops the file …
     fireEvent.click(chip);
     expect((chip as HTMLInputElement).checked).toBe(true);
     expect(screen.queryByText('cv.txt')).toBeNull();
@@ -134,12 +177,14 @@ describe('IntakePanel', () => {
     fillJob();
     expect(continueButton().disabled).toBe(true);
 
-    fireEvent.click(screen.getByRole('radio', { name: /UX Researcher/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Platform Engineer/ }));
     expect(continueButton().disabled).toBe(false);
   });
 
   it('omits the list when there is nothing to offer, and still uploads', async () => {
-    const { onContinue } = renderPanel({ list: async () => [] });
+    const { onContinue } = renderPanel({
+      client: stubClient({ listRuns: async () => [] }),
+    });
     await waitFor(() => expect(screen.queryAllByRole('radio')).toHaveLength(0));
     expect(screen.queryByText(/or select existing/i)).toBeNull();
 
@@ -151,9 +196,11 @@ describe('IntakePanel', () => {
 
   it('stays usable when the list fails to load', async () => {
     const { onContinue } = renderPanel({
-      list: async () => {
-        throw new Error('offline');
-      },
+      client: stubClient({
+        listRuns: async () => {
+          throw new Error('offline');
+        },
+      }),
     });
     await waitFor(() => expect(screen.queryAllByRole('radio')).toHaveLength(0));
 
@@ -161,5 +208,21 @@ describe('IntakePanel', () => {
     fillJob();
     fireEvent.click(continueButton());
     await waitFor(() => expect(onContinue).toHaveBeenCalled());
+  });
+
+  it('reports a resume it cannot open instead of starting an empty run', async () => {
+    const { onContinue } = renderPanel({
+      client: stubClient({
+        getRun: async () => ({ run_id: 'run-1', status: 'done' }) as RunView,
+      }),
+    });
+    fireEvent.click(
+      await screen.findByRole('radio', { name: /Senior Product Designer/ }),
+    );
+    fillJob();
+    fireEvent.click(continueButton());
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(onContinue).not.toHaveBeenCalled();
   });
 });

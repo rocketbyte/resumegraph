@@ -10,6 +10,7 @@ framework-free).
 ## Goals / Non-Goals
 
 **Goals:**
+
 - One Functions v2 HTTPS function that serves the whole Hono app, with a 60-min timeout and
   streaming enabled (the writer path later).
 - A single Admin SDK init that auto-targets emulators locally and the runtime service account in
@@ -18,6 +19,7 @@ framework-free).
 - `nx serve`-style one-command emulator dev; tests run fully offline.
 
 **Non-Goals:**
+
 - No adapters (`RunStore` etc.), no auth middleware, no billing, no real project provisioning.
 
 ## Decisions
@@ -27,7 +29,7 @@ framework-free).
   One function, `api`, exports it. Rationale: keeps a single app definition usable by local
   `serve`, the emulator, and prod — no framework fork.
 - **Function config as code:** `onRequest({ timeoutSeconds: 3600, memory: '512MiB', concurrency,
-  region })`. The 60-min ceiling covers the writer with 30–60× headroom; concurrency amortizes
+region })`. The 60-min ceiling covers the writer with 30–60× headroom; concurrency amortizes
   the idle LLM wait across one instance. The streaming answers endpoint is called on the
   function's **direct URL**, never through a Hosting rewrite (Hosting caps proxied requests at
   60s) — documented and reflected in `firebase.json` rewrites (only non-streaming/static go

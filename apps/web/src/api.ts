@@ -12,7 +12,7 @@ import {
   type RunView,
   type SubmitAnswersRequest,
   type TailoredResume,
-  type SourceResume,
+  type UpdateProfileRequest,
   type UsageView,
   type UserProfile,
 } from '@cvgs/core';
@@ -55,6 +55,17 @@ async function jsonRequest<T>(path: string, body: unknown): Promise<T> {
   return (await res.json()) as T;
 }
 
+async function patchJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json', ...(await authHeaders()) },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401) throw new UnauthorizedError();
+  if (!res.ok) throw new Error(`request failed: ${res.status}`);
+  return (await res.json()) as T;
+}
+
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}${path}`, { headers: await authHeaders() });
   if (res.status === 401) throw new UnauthorizedError();
@@ -68,6 +79,8 @@ async function getJson<T>(path: string): Promise<T> {
  */
 export interface AccountClient {
   getMe(): Promise<UserProfile>;
+  /** Saves the caller's display names (#21); resolves with the updated profile. */
+  updateMe(input: UpdateProfileRequest): Promise<UserProfile>;
   getUsage(): Promise<UsageView>;
 }
 
@@ -75,6 +88,7 @@ export interface AccountClient {
 export function createAccountClient(): AccountClient {
   return {
     getMe: () => getJson<UserProfile>('/me'),
+    updateMe: (input) => patchJson<UserProfile>('/me', input),
     getUsage: () => getJson<UsageView>('/usage'),
   };
 }
@@ -87,8 +101,6 @@ export function createAccountClient(): AccountClient {
 export interface ResumeClient {
   listRuns(): Promise<RunSummary[]>;
   getRun(runId: string): Promise<RunView>;
-  /** The caller's own previously provided resumes, newest first (#20). */
-  listSourceResumes(limit?: number): Promise<SourceResume[]>;
 }
 
 /** The real resume client backed by `fetch`. */
@@ -96,12 +108,6 @@ export function createResumeClient(): ResumeClient {
   return {
     listRuns: () => getJson<RunSummary[]>('/runs'),
     getRun: (runId) => getJson<RunView>(`/runs/${runId}`),
-    listSourceResumes: (limit) =>
-      getJson<SourceResume[]>(
-        limit === undefined
-          ? '/resumes/sources'
-          : `/resumes/sources?limit=${limit}`,
-      ),
   };
 }
 

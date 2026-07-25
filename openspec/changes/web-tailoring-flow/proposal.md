@@ -4,7 +4,7 @@
 
 Everything so far is server + domain. This change builds the **MVP screen**: the one place a
 candidate actually uses the product. Left panel uploads/pastes the CV and takes the job details;
-on *Continue*, the right panel runs the gap interview **one question at a time** in the
+on _Continue_, the right panel runs the gap interview **one question at a time** in the
 candidate's own words; then it streams the rewrite and shows the fully formatted resume. It wires
 the auth helper (#7), intake (#9), and the runs API (#6) into a single React flow.
 

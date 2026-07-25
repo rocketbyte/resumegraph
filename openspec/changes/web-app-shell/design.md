@@ -10,6 +10,7 @@ for the account/quota display; it adds no endpoints.
 ## Goals / Non-Goals
 
 **Goals**
+
 - A persistent, intuitive navigation frame (sidebar + top bar) that feels like a SaaS home.
 - Client routing between Dashboard, Resumes, Cover letters, Preferences.
 - An auth gate: signed-out → entry page (#15); signed-in → shell.
@@ -17,6 +18,7 @@ for the account/quota display; it adds no endpoints.
 - Sections not yet built (#17/#18) render honest empty states, not broken links.
 
 **Non-Goals**
+
 - Implementing the resume workspace (#17) or cover letters (#18); executing account deletion (#19);
   any server change.
 
@@ -35,6 +37,7 @@ for the account/quota display; it adds no endpoints.
 │ Plan chip│                                     │
 └──────────┴────────────────────────────────────┘
 ```
+
 - Sidebar width `--sidebar-w`; active item uses `--color-accent-weak` fill + accent text. Below
   the nav, a compact **plan chip** shows plan + "N runs left" (from `GET /usage`).
 - **Responsive:** below ~820px the sidebar collapses into a top-bar hamburger that opens a

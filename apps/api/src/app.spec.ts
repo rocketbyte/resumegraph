@@ -87,9 +87,45 @@ describe('CORS origin policy', () => {
     );
   });
 
+  it('serves any of several configured origins', async () => {
+    // The app answers on a custom domain and on the Hosting site; pinning one
+    // silently breaks the other.
+    await withEnv(
+      {
+        CVGS_CORS_ORIGIN:
+          'https://resumegraph.io, https://resume-graph-stack.web.app',
+        CVGS_STORE: undefined,
+        CVGS_AUTH: undefined,
+      },
+      async () => {
+        expect(await originFor('https://resumegraph.io')).toBe(
+          'https://resumegraph.io',
+        );
+        expect(await originFor('https://resume-graph-stack.web.app')).toBe(
+          'https://resume-graph-stack.web.app',
+        );
+        expect(await originFor('https://not-listed.example')).not.toBe(
+          'https://not-listed.example',
+        );
+      },
+    );
+  });
+
   describe('Firebase Hosting preview channels', () => {
     const site = 'https://resume-graph-stack.web.app';
     const prod = { CVGS_STORE: undefined, CVGS_AUTH: undefined };
+
+    it('keeps previews working when a custom domain leads the list', async () => {
+      // Preview widening derives from every Hosting-style entry, so making the
+      // custom domain primary must not cost the previews their API access.
+      await withEnv(
+        { CVGS_CORS_ORIGIN: `https://resumegraph.io,${site}`, ...prod },
+        async () => {
+          const channel = 'https://resume-graph-stack--pr-7-9f8e7d6c.web.app';
+          expect(await originFor(channel)).toBe(channel);
+        },
+      );
+    });
 
     it('accepts a preview channel of the configured site', async () => {
       // CI deploys each PR to `pr-<n>`, served from a per-deploy host whose hash

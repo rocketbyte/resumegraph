@@ -6,7 +6,7 @@ that must never round-trip through the client), streams the writer, and owns the
 that make the pipeline real — the Anthropic `LlmPort` and the Firestore `RunStore`.
 
 Two ordering realities shape the design. `auth-accounts` (#7) and `usage-metering-billing`
-(#8) come *after* this change, yet the flow needs an owner id and a metering gate. So this
+(#8) come _after_ this change, yet the flow needs an owner id and a metering gate. So this
 change defines both as **injected seams with dev defaults**: an `OwnerResolver` (dev: a header
 / fixed dev user) that #7 replaces with real Firebase Auth verification, and a `UsageMeter`
 (dev: allow-all) that #8 replaces with the Stripe/Firestore meter. The call sites are wired now
@@ -15,6 +15,7 @@ so no run is ever created without passing through them — only the implementati
 ## Goals / Non-Goals
 
 **Goals:**
+
 - The two endpoints + `GET /runs/:id`, validated at the boundary with Zod, owner-scoped.
 - The Anthropic `LlmPort` adapter (structured output, streaming, token usage) and the Firestore
   `RunStore` adapter, both behind the `libs/core` ports.
@@ -25,6 +26,7 @@ so no run is ever created without passing through them — only the implementati
   key required for the test graph.
 
 **Non-Goals:**
+
 - Real auth verification (#7) and real metering enforcement (#8) — only the seams here.
 - Resume file upload / PDF parsing (#9); templates/export (#11-12). The API takes resume+job
   as text for now.
@@ -55,7 +57,7 @@ so no run is ever created without passing through them — only the implementati
 
 ## Risks / Trade-offs
 
-- [Structured streaming from Anthropic is partial-JSON-hard] → the adapter streams *text*
+- [Structured streaming from Anthropic is partial-JSON-hard] → the adapter streams _text_
   deltas for progress UX and returns the final validated object; the UI shows progress, then
   swaps in the structured result. No dependence on partial-JSON parsing.
 - [Dev owner seam could ship to prod] → the allow-all meter and header owner are explicitly

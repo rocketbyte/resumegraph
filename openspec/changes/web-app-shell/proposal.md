@@ -4,7 +4,7 @@
 
 Once signed in (#15), the product is still a single flat screen. A real SaaS needs a **home** —
 a persistent navigation shell that makes the app feel intuitive and gives the user somewhere to
-*be* between tasks: a dashboard, their resumes, their cover letters, and their preferences. This
+_be_ between tasks: a dashboard, their resumes, their cover letters, and their preferences. This
 change builds that authenticated shell and the **Preferences** area, and it wires the auth gate so
 signed-out users see the entry page (#15) and signed-in users see the app.
 

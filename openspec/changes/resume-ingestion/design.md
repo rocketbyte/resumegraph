@@ -8,12 +8,14 @@ store and a fake extractor — no Storage emulator or PDF fixtures required for 
 ## Goals / Non-Goals
 
 **Goals:**
+
 - Accept pasted text or an uploaded file; store the original bytes owner-scoped and private.
 - Extract text (passthrough for `text/plain`; a `ResumeExtractor` for `application/pdf`).
 - Normalize/validate job text.
 - Injected `ResumeFileStore` + `ResumeExtractor` so the flow tests offline.
 
 **Non-Goals:**
+
 - No URL scraping, no OCR of image-only PDFs, no `POST /runs` changes.
 
 ## Decisions

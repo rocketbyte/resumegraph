@@ -102,7 +102,7 @@ oriented sign-in/onboarding experience, an intuitive authenticated app shell, th
 reshaped into a guided workspace with a saved-resume library, and cover letters as a new product
 line. Ordered first-to-last by dependency: tokens → auth surface → shell → workspace → letters.
 Depends only on applied work (#7 auth, #8 metering, #9 intake, #10 flow, #13 sign-in); does **not**
-depend on retention (#21) or templates (#22-23).
+depend on retention (#23) or templates (#24-25).
 
 | #   | Change                    | Capabilities                                           | Status |
 | --- | ------------------------- | ------------------------------------------------------ | ------ |
@@ -129,7 +129,7 @@ depend on retention (#21) or templates (#22-23).
   letters, Preferences), top bar with theme toggle + account menu, responsive drawer, client
   routing, and the auth gate (signed-out → #15, signed-in → shell). Adds the Dashboard landing and
   the `user-preferences` screen (account, plan/quota from `GET /usage` + `GET /me`, appearance,
-  sign-out, a signposted delete-account entry that routes to #21). Reads existing endpoints only.
+  sign-out, a signposted delete-account entry that routes to #23). Reads existing endpoints only.
 - `web-resume-workspace`: the tailoring flow reshaped into a **guided, staged workspace** (Upload →
   Interview → Review) with a dropzone upload and an ATS-ready review + copy affordance, plus a
   **Resumes library** of saved tailored resumes. Modifies `tailoring-ux` (presentation, auth chrome
@@ -141,7 +141,7 @@ depend on retention (#21) or templates (#22-23).
   use-case (one grounded call, reused model routing + caching), a **metered** `POST
 /runs/:id/cover-letter` (quota reserved in the same transaction — honors the #8 gate), and the
   Cover letters section. Ordered last: depends on the workspace (#17). Retention of the
-  `cover_letters` collection is added to #21.
+  `cover_letters` collection is added to #23.
 - `web-stitch-redesign`: the redesign wave built the right structure without a visual reference;
   this change lands the reference. Retunes the #14 token **values** to the Stitch design
   ("Modern AI Resume Builder"), extends the primitive set with the shapes it needs (chat bubble,
@@ -152,45 +152,76 @@ depend on retention (#21) or templates (#22-23).
   create-run response, projected from the `JobSpec` analyze already produced. **Zero LLM spend
   change**: no new prompt, node, call site, or model-output field; the design's voice coach and
   live-confidence panel are deliberately not built for exactly that reason. Ordered after the
-  wave it re-skins (#14–#18) and before retention (#21), which it does not touch.
+  wave it re-skins (#14–#18) and before retention (#23), which it does not touch.
 
-## Phase 3.6 — Reusing what the candidate already gave us
+## Phase 3.6 — Reusing what the candidate already made
 
-| #   | Change                  | Capabilities                                       | Status |
-| --- | ----------------------- | -------------------------------------------------- | ------ |
-| 20  | `resume-source-library` | `resume-source-library` (modifies `resume-intake`, | ✅     |
-|     |                         | `tailoring-ux`)                                    |        |
+| #   | Change                        | Capabilities              | Status |
+| --- | ----------------------------- | ------------------------- | ------ |
+| 20  | `tailor-from-existing-resume` | (modifies `tailoring-ux`) | ✅     |
 
-- `resume-source-library`: intake stores every original upload and then never reads it back — the
-  `resume_ref` it returns is discarded by the client, so a returning candidate re-uploads the same
-  CV for every job. This change records each provided resume as an owner-scoped **source entry**
-  (filename, content type, date, storage ref — **no** resume text), lists the three most recent,
-  and lets a new tailoring start from one instead of a fresh upload. The intake panel's paste-text
-  fallback is removed in the same pass: it was the one input path that produced nothing reusable.
-  Reuse re-reads the stored blob and re-extracts locally with `unpdf` — **zero LLM spend change**,
-  and no second copy of the resume text anywhere. Ordered before retention so #21 is authored
-  against the new collection rather than retrofitted.
+- `tailor-from-existing-resume`: a returning candidate re-supplied the same document for every job,
+  even though `GET /runs` already listed their tailored resumes and `GET /runs/:id` already
+  returned one to its owner. The Upload step now offers the **three most recent finished** tailored
+  resumes; selecting one starts the new tailoring from that resume's own text (serialized with the
+  review step's existing `resumeToText`). The paste-text fallback is removed in the same pass — it
+  produced the worst input of the three and doubled the intake surface. Owns no capability and
+  changes **no server code**: no endpoint, collection, port, or schema field, and **zero LLM spend
+  change**. An earlier draft built a library of the raw uploads (`resume_sources` collection +
+  port + endpoint); it was implemented and then removed once it was clear the resumes worth reusing
+  are the ones the candidate created — see the change's Alternatives.
+
+## Phase 3.7 — The account surface
+
+| #   | Change                 | Capabilities                               | Status |
+| --- | ---------------------- | ------------------------------------------ | ------ |
+| 21  | `web-account-settings` | (modifies `user-profile`, `billing-plans`, | ✅     |
+|     |                        | `user-preferences`)                        |        |
+
+- `web-account-settings`: Settings was four read-only panels, and the data behind them was thinner
+  still — the profile had no name (the sidebar derived one from the email local-part) and the plan
+  catalog knew a run cap and nothing else. This change adds optional `first_name`/`last_name` with
+  an owner-scoped `PATCH /me` (server-owned fields refused, not ignored), extends the plan catalog
+  with name/price/cadence/inclusions **as data**, and rebuilds the screen as **Account Settings**:
+  profile card, plan card with price + inclusions + quota, and a payment area that says plainly
+  that billing is not connected. Inclusions state only real capabilities — a product that refuses
+  to invent experience does not advertise features it lacks. **Zero LLM spend change**; no money
+  moves. The payment provider will be **PayPal** (subscriptions + one-time), deliberately left to
+  its own change so nothing here is shaped around a provider.
+
+## Phase 3.8 — The domain
+
+| #   | Change                  | Capabilities                  | Status |
+| --- | ----------------------- | ----------------------------- | ------ |
+| 22  | `custom-domain-cutover` | (modifies `firebase-project`) | ✅     |
+
+- `custom-domain-cutover`: the app answers on **`resumegraph.io`**, and two things did not follow
+  it — `CVGS_CORS_ORIGIN` held exactly one origin (so every API call from the new domain died at
+  the preflight), and Firebase Auth's authorized-domain list did not include it (so sign-in was
+  refused on the landing screen). Pinning the variable to the new domain would have traded one
+  breakage for two, because **preview-channel CORS is derived from a Hosting-style origin** — so
+  the configuration now takes a comma-separated **list**, matching any entry and deriving preview
+  widening from every Hosting entry. Allowlist semantics, anchored preview match, and the
+  refuse-and-report-on-missing-config behavior are unchanged. No LLM cost, no PII.
 
 ## Phase 4 — Retention & safety gate
 
 | #   | Change                   | Capabilities                         | Status |
 | --- | ------------------------ | ------------------------------------ | ------ |
-| 21  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
+| 23  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
 
 - `pii-retention-deletion`: retention TTL + hard-delete path across Firestore (runs, **resume
-  library**, **`resume_sources`**, **`cover_letters`**), Cloud Storage — including the
-  `resumes/{owner}/…` originals that `resume_sources` rows reference, deleted together with those
-  rows — and rendered artifacts, plus the account-deletion flow the Preferences danger zone (#16)
-  routes to. Ordered after the data-producing features exist — now including the redesign's saved
-  resumes, the source-resume library, and cover letters; together with #8 it forms the pre-launch
-  safety gate.
+  library**, **`cover_letters`**), Cloud Storage — including the `resumes/{owner}/…` originals —
+  and rendered artifacts, plus the account-deletion flow the Preferences danger zone (#16) routes
+  to. Ordered after the data-producing features exist — now including the redesign's saved resumes
+  and cover letters; together with #8 it forms the pre-launch safety gate.
 
 ## Phase 5 — Templates & export
 
 | #   | Change                    | Capabilities                       | Status |
 | --- | ------------------------- | ---------------------------------- | ------ |
-| 22  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
-| 23  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
+| 24  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
+| 25  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
 
 - `template-gallery-export`: ATS-vetted template gallery over the structured resume object;
   plain-PDF export via `@react-pdf/renderer` (real text layer, runs in a function).
@@ -206,14 +237,13 @@ single owning change so features never overlap:
 
 | Port / helper                                        | Owner (change #)               | Consumers                                                                                                     |
 | ---------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `GUIDE` digest + `KnowledgeBase` rules               | `resume-knowledge-base` (3)    | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (22)               |
+| `GUIDE` digest + `KnowledgeBase` rules               | `resume-knowledge-base` (3)    | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (24)               |
 | `LlmPort` → Anthropic adapter + model-routing config | `runs-api` (6)                 | injects into `agent-pipeline` (5), reused by `cover-letter-generation` (18)                                   |
 | model tiers (`writerModel`/`analystModel`)           | `agent-pipeline` (5)           | resolved by `runs-api` (6)                                                                                    |
 | `deriveQuestions(gap_report)` helper (no LLM)        | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
 | Firebase Admin init + emulators                      | `firebase-platform` (4)        | all server adapters                                                                                           |
 | `RunStore` → Firestore adapter (`+ listByOwner`)     | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
-| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)         | read back by `resume-source-library` (20); render/export (22, 23)                                             |
-| `SourceResumeStore` → Firestore adapter              | `resume-source-library` (20)   | port in `libs/core`; retention added to (21)                                                                  |
+| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)         | render/export (24, 25)                                                                                        |
 | `CoverLetterStore` → Firestore adapter               | `cover-letter-generation` (18) | port in `libs/core`; retention added to (21)                                                                  |
 | `design-system` tokens + primitives                  | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
 | `UsageMeter` → Stripe/Firestore adapter              | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18)                                               |
@@ -226,7 +256,7 @@ single owning change so features never overlap:
   return ids/roles/dates/status, never resume text, answers, or letter bodies — so a list never
   widens exposure; full text is fetched only when the owner opens one item. Retention/hard-delete
   for the saved resumes and the `cover_letters` collection is owned by `pii-retention-deletion`
-  (#21).
+  (#23).
 - **Cost discipline** — model routing, three tiers, one per node (`extractorModel` Haiku /
   `analystModel` Sonnet / `writerModel` Sonnet, all env-overridable), per-run cost
   attribution, rate limiting, and prompt caching with the breakpoint on the **last user

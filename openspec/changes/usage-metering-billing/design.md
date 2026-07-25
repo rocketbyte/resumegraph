@@ -10,6 +10,7 @@ offline with an in-memory meter.
 ## Goals / Non-Goals
 
 **Goals:**
+
 - Atomic per-plan monthly cap at run creation; over-limit refused with no LLM call.
 - `release` refunds a failed run; `commit` reports metered usage to Stripe.
 - A plan per user (default `free`) and a `GET /usage` view of plan + remaining quota.
@@ -17,6 +18,7 @@ offline with an in-memory meter.
   verified without the emulator or a Stripe key.
 
 **Non-Goals:**
+
 - Checkout/subscription UI, proration, invoices. No live Stripe in the test graph.
 
 ## Decisions
@@ -31,7 +33,7 @@ offline with an in-memory meter.
 - **`BillingPort` in core**, Stripe adapter in api. Default is a no-op reporter so dev/offline
   and tests don't need Stripe. The Stripe adapter reports metered usage (`meterEvents`) keyed by
   the user's Stripe customer/subscription; wiring real customers is a later credentialed step.
-- **Meter logic shared, storage swapped.** The reserve/commit/release *policy* (period roll,
+- **Meter logic shared, storage swapped.** The reserve/commit/release _policy_ (period roll,
   cap check, refund) is written once against a small `UsageCounters` transaction abstraction with
   two implementations: Firestore (`runTransaction`) for prod and in-memory for tests — so the
   exact enforcement path is unit-tested offline.

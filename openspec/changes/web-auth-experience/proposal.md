@@ -8,7 +8,7 @@ nothing that tells a first-time visitor **why** they should hand over their resu
 biggest drop-off point in the funnel.
 
 This change builds the **sign-in experience**: a beautiful, light, split-screen entry page whose
-left/center panel *sells the product* (what it does, the before→after transformation, ATS-safe
+left/center panel _sells the product_ (what it does, the before→after transformation, ATS-safe
 output) and whose right panel is the **auth form** — Google SSO, email + password, create account,
 and a forgot-password/reset flow. It is the front door, built on the design system (#14).
 

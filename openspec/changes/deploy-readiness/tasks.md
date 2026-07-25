@@ -51,7 +51,7 @@ every test to date used in-memory fakes (`CVGS_STORE=memory`).
 ## DEPLOYED
 
 - **SPA:** https://resume-graph-stack.web.app
-- **API (Cloud Run direct URL):** https://api-vj3vuqcllq-uc.a.run.app  (the `cloudfunctions.net` alias 404s; use this one)
+- **API (Cloud Run direct URL):** https://api-vj3vuqcllq-uc.a.run.app (the `cloudfunctions.net` alias 404s; use this one)
 - Verified live: `/health` 200 · `/me` correctly 401s without a Firebase token (prod auth active) · CORS accepts the Hosting origin and rejects others · Storage bucket exists.
 
 ## 10. Durable follow-ups (not blocking, but should land)
