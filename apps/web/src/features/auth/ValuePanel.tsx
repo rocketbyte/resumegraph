@@ -21,14 +21,13 @@ const VALUE_POINTS: { title: string; body: string; icon: IconName }[] = [
 /** Signed-out marketing panel: value points + an illustrative before→after demo. */
 export function ValuePanel() {
   return (
-    <section className="auth-value" aria-label="Why Resume Studio">
+    <section className="auth-value" aria-label="Why Resume Graph">
       <div className="auth-brand">
         <span className="auth-logo" aria-hidden="true">
           cv
         </span>
         <span className="auth-brand__text">
-          <strong>Resume Studio</strong>
-          <small>cv-graph-stack</small>
+          <strong>Resume Graph</strong>
         </span>
       </div>
 

@@ -80,7 +80,7 @@ the redesign appeared not to have been applied at all.
 
 Added after review against the reference menu screenshot.
 
-- [x] 9.1 Brand: rounded accent tile + document glyph beside the "Resume Studio" wordmark in
+- [x] 9.1 Brand: rounded accent tile + document glyph beside the "Resume Graph" wordmark in
       display type; drop the plan subtitle (the plan lives in the card at the bottom).
 - [x] 9.2 Add the signed-in profile card (avatar + derived name + email). No job title — the
       profile has no such field and inventing one would be a claim about the person.
