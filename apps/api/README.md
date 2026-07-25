@@ -75,6 +75,20 @@ firebase deploy
 `CVGS_CORS_ORIGIN` is required outside dev. Without it the API refuses to serve a wildcard
 origin and the SPA cannot reach it; the error names the variable in the function logs.
 
+It takes a **comma-separated list**, because the app answers on more than one origin:
+
+```
+CVGS_CORS_ORIGIN=https://resumegraph.io,https://resume-graph-stack.web.app
+```
+
+Keep the `web.app` site listed even after a custom domain becomes primary — preview-channel access
+is derived from a Hosting-style entry, so dropping it silently cuts every PR preview off from the
+API. A request is served when it matches any entry (trailing-dot FQDNs included) or a preview
+channel of a listed Hosting site; anything else gets no allow-origin.
+
+**A custom domain also needs Firebase Auth's permission**: add it under **Authentication →
+Settings → Authorized domains**, or sign-in is refused there. The list takes no wildcards.
+
 Point the SPA at the function's **direct URL** (`VITE_API_BASE_URL`), never a Hosting rewrite —
 Hosting caps proxied requests at 60s and the writer call runs 60–120s.
 
@@ -89,14 +103,14 @@ repo settings.
 
 **One-time setup** — in **Settings → Secrets and variables → Actions**:
 
-| Kind     | Name                        | Value                                                         |
-| -------- | --------------------------- | ------------------------------------------------------------- |
-| Secret   | `FIREBASE_SERVICE_ACCOUNT`  | JSON key of a deploy service account (below)                  |
-| Variable | `VITE_API_BASE_URL`         | the function's direct URL (e.g. the Cloud Run URL)            |
-| Variable | `VITE_FIREBASE_API_KEY`     | Firebase web API key (public client value)                    |
-| Variable | `VITE_FIREBASE_AUTH_DOMAIN` | `<project>.firebaseapp.com`                                   |
-| Variable | `VITE_FIREBASE_PROJECT_ID`  | `resume-graph-stack`                                          |
-| Variable | `CVGS_CORS_ORIGIN`          | the Hosting origin, e.g. `https://resume-graph-stack.web.app` |
+| Kind     | Name                        | Value                                                                                     |
+| -------- | --------------------------- | ----------------------------------------------------------------------------------------- |
+| Secret   | `FIREBASE_SERVICE_ACCOUNT`  | JSON key of a deploy service account (below)                                              |
+| Variable | `VITE_API_BASE_URL`         | the function's direct URL (e.g. the Cloud Run URL)                                        |
+| Variable | `VITE_FIREBASE_API_KEY`     | Firebase web API key (public client value)                                                |
+| Variable | `VITE_FIREBASE_AUTH_DOMAIN` | `<project>.firebaseapp.com`                                                               |
+| Variable | `VITE_FIREBASE_PROJECT_ID`  | `resume-graph-stack`                                                                      |
+| Variable | `CVGS_CORS_ORIGIN`          | comma-separated origins, e.g. `https://resumegraph.io,https://resume-graph-stack.web.app` |
 
 And once, from a machine already authenticated to the project, set the runtime **secrets** (they
 live in Secret Manager, not in CI — CI never sees them):
@@ -141,10 +155,10 @@ on same-repo PRs, since fork PRs cannot read repository secrets. Previews are **
 the API is not redeployed, so a PR that changes `apps/api` is previewed against the API already
 in production.
 
-The API accepts preview channels of the same Hosting site: when `CVGS_CORS_ORIGIN` is a
-`web.app` / `firebaseapp.com` origin, `<site>--<channel>-<hash>` on that apex passes CORS too
-(`apps/api/src/app.ts`). Set `CVGS_CORS_ORIGIN` to a custom domain and that widening does not
-apply — the channel host is unrelated to it, so previews lose API access.
+The API accepts preview channels of the same Hosting site: for each `web.app` /
+`firebaseapp.com` entry in `CVGS_CORS_ORIGIN`, `<site>--<channel>-<hash>` on that apex passes CORS
+too (`apps/api/src/app.ts`). A custom-domain entry contributes no preview pattern of its own — so
+keep the Hosting site in the list, and previews keep working alongside it.
 
 Two things previews still need, per preview URL:
 

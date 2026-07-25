@@ -10,8 +10,7 @@
 
 - [x] 2.1 `features/auth/ValuePanel.tsx`: brand lockup, three value points, before→after demo
       with an ATS-ready `Badge` (static/illustrative — no LLM call)
-- [x] 2.2 `features/auth/SignInForm.tsx`: `Tabs` (Sign in / Create account), Google button, email
-      + password `Field`s, forgot-password link, loading + inline `Alert` errors
+- [x] 2.2 `features/auth/SignInForm.tsx`: `Tabs` (Sign in / Create account), Google button, email + password `Field`s, forgot-password link, loading + inline `Alert` errors
 - [x] 2.3 `features/auth/ResetPasswordForm.tsx`: email field → send reset → confirmation → back
 - [x] 2.4 `features/auth/AuthPage.tsx`: responsive split layout (form-first on narrow), composes
       the above on the design system

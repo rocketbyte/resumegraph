@@ -21,6 +21,7 @@ const usage: UsageView = {
 function stubAccount(overrides: Partial<AccountClient> = {}): AccountClient {
   return {
     getMe: async () => profile,
+    updateMe: async (input) => ({ ...profile, ...input }),
     getUsage: async () => usage,
     ...overrides,
   };
@@ -237,7 +238,9 @@ describe('AppShell', () => {
     renderShell({ client, path: '/preferences' });
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     await waitFor(() =>
-      expect(screen.getAllByText(/of 3 runs left/i).length).toBeGreaterThan(0),
+      expect(
+        screen.getAllByText(/of 3 (runs left|tailoring runs used)/i).length,
+      ).toBeGreaterThan(0),
     );
   });
 
@@ -264,5 +267,24 @@ describe('AppShell', () => {
     // A dialog appears explaining it is not yet available — no deletion happens.
     expect(await screen.findByRole('dialog')).toBeTruthy();
     expect(screen.getByText(/isn’t available just yet/i)).toBeTruthy();
+  });
+
+  it('adopts a saved name so the sidebar updates without a reload', async () => {
+    renderShell({ path: '/preferences' });
+
+    const first = (await screen.findByLabelText(
+      'First name',
+    )) as HTMLInputElement;
+    fireEvent.change(first, { target: { value: 'Grace' } });
+    fireEvent.change(screen.getByLabelText('Last name'), {
+      target: { value: 'Hopper' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    // The sidebar reads the same profile the save returned — one source, so the
+    // name cannot be current in the form and stale in the nav.
+    await waitFor(() =>
+      expect(screen.getAllByText('Grace Hopper').length).toBeGreaterThan(0),
+    );
   });
 });

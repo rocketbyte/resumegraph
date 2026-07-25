@@ -3,7 +3,11 @@ import { getDb } from '../firebase.js';
 
 const COLLECTION = 'users';
 
-/** `ProfileStore` backed by Firestore (`users/{uid}`), merge-upsert. */
+/**
+ * `ProfileStore` backed by Firestore (`users/{uid}`). Writes the whole document:
+ * callers hand over a complete profile, and a merging write could never clear a
+ * field the user removed.
+ */
 export function createFirestoreProfileStore(): ProfileStore {
   const collection = () => getDb().collection(COLLECTION);
   return {
@@ -12,9 +16,8 @@ export function createFirestoreProfileStore(): ProfileStore {
       return snap.exists ? (snap.data() as UserProfile) : null;
     },
     async upsert(profile): Promise<UserProfile> {
-      await collection().doc(profile.uid).set(profile, { merge: true });
-      const snap = await collection().doc(profile.uid).get();
-      return snap.data() as UserProfile;
+      await collection().doc(profile.uid).set(profile);
+      return profile;
     },
   };
 }

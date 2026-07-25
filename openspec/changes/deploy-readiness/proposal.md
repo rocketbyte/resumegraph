@@ -53,7 +53,7 @@ time, or it is captured as `undefined`.
   `apps/api/README.md`, `.env.example`, `.gitignore`.
 - **Dependencies:** none added.
 - **Cost/PII:** no change to what is stored or sent. This change makes the billable LLM path
-  *reachable* in production for the first time, so the metering gate from
+  _reachable_ in production for the first time, so the metering gate from
   `usage-metering-billing` (#8) — already applied — is what stands between a deployed function
   and unbounded spend. Note `pii-retention-deletion` (#14) is still unimplemented: a deployed
   environment stores resume text and interview answers with no retention TTL and no delete

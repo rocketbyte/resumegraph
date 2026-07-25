@@ -101,9 +101,9 @@ export function createInMemoryProfileStore(): ProfileStore {
       return store.get(uid) ?? null;
     },
     async upsert(profile) {
-      const merged = { ...store.get(profile.uid), ...profile };
-      store.set(profile.uid, merged);
-      return merged;
+      // Stored as given — see the port: a field left out is a field cleared.
+      store.set(profile.uid, { ...profile });
+      return { ...profile };
     },
   };
 }

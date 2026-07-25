@@ -5,15 +5,15 @@ that "prompt caching does not apply (shared prefix below Opus's 4,096-token mini
 statements were made before a run existed to measure. Measured against the prototype's
 reference sample (`../cvAnalizer/data/`: 6.1 KB resume, 2.3 KB posting), the happy path is:
 
-| node          | model      | input tok | output tok (est.) | cost   |
-| ------------- | ---------- | --------: | ----------------: | -----: |
-| `job_analyst` | Sonnet 5   |     1,602 |               900 | $0.018 |
-| `gap_analyst` | Sonnet 5   |     3,560 |             1,400 | $0.032 |
-| `writer`      | Opus 4.8   |     5,152 |             2,600 | $0.091 |
-|               |            |           |                   | **$0.141** |
+| node          | model    | input tok | output tok (est.) |       cost |
+| ------------- | -------- | --------: | ----------------: | ---------: |
+| `job_analyst` | Sonnet 5 |     1,602 |               900 |     $0.018 |
+| `gap_analyst` | Sonnet 5 |     3,560 |             1,400 |     $0.032 |
+| `writer`      | Opus 4.8 |     5,152 |             2,600 |     $0.091 |
+|               |          |           |                   | **$0.141** |
 
 The Python prototype on the same inputs is **$0.1357** (measured with its own 261-token GUIDE),
-using Opus for all three nodes. It is *cheaper per run than this repo at equal tiers* — it
+using Opus for all three nodes. It is _cheaper per run than this repo at equal tiers_ — it
 emits a markdown blob (`resume_markdown: str`, ~120-token tool schema) rather than our nested
 `ResumeObject` (587-token tool schema, ~1.7× the output tokens for the same resume). See the
 proposal's Cost/PII section for the tier-normalised table; the short version is that this
@@ -26,12 +26,19 @@ Two diagnostics drove this change. Dumping the tool schema actually sent for `Ga
 yields no `description` on any field and no encoding whatsoever of the `.refine()` rule:
 
 ```json
-{"matches":{"items":{"properties":{
-  "requirement_id":{"type":"string","minLength":1},
-  "evidence":{"type":"string","enum":["strong","partial","none"]},
-  "resume_proof":{"default":"","type":"string"},
-  "question":{"default":"","type":"string"}},
-  "required":["requirement_id","evidence"]}}}
+{
+  "matches": {
+    "items": {
+      "properties": {
+        "requirement_id": { "type": "string", "minLength": 1 },
+        "evidence": { "type": "string", "enum": ["strong", "partial", "none"] },
+        "resume_proof": { "default": "", "type": "string" },
+        "question": { "default": "", "type": "string" }
+      },
+      "required": ["requirement_id", "evidence"]
+    }
+  }
+}
 ```
 
 The model is asked to satisfy "question non-empty iff evidence is not `strong`" while being
@@ -71,7 +78,7 @@ aborts the run.
   model must be told in prose. `.refine()` is retained as the server-side invariant — it is a
   correctness check, not a communication channel. Rationale: this is a straight restoration of
   behavior the prototype had and the port lost, and it is the single highest-leverage fix
-  because it attacks retry *frequency* rather than per-retry cost.
+  because it attacks retry _frequency_ rather than per-retry cost.
 
 - **`contact.email` becomes optional.** Rationale: a required field with no honest source is a
   fabrication trap. `MODIFIED` against `domain-model`'s resume-object requirement. Downstream
@@ -129,11 +136,11 @@ aborts the run.
 
 Per-node cost split on the reference sample, after the change:
 
-| | input | output |
-|---|---|---|
-| `job_analyst` (Sonnet) | $0.0055 | $0.0135 |
-| `gap_analyst` (Sonnet) | $0.0106 | $0.0210 |
-| `writer` (Opus)        | $0.0243 | $0.0650 |
+|                        | input             | output            |
+| ---------------------- | ----------------- | ----------------- |
+| `job_analyst` (Sonnet) | $0.0055           | $0.0135           |
+| `gap_analyst` (Sonnet) | $0.0106           | $0.0210           |
+| `writer` (Opus)        | $0.0243           | $0.0650           |
 | **total**              | **$0.0404 (29%)** | **$0.0995 (71%)** |
 
 **Every technique in this change — compaction, projection, caching, compact JSON — competes

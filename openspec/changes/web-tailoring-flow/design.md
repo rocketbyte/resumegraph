@@ -8,12 +8,14 @@ time** while the backend stays a two-call flow, consume the SSE stream, and rend
 ## Goals / Non-Goals
 
 **Goals:**
+
 - The MVP screen: intake (left) → interview (right, one question at a time) → streamed review.
 - A typed API client attaching `Authorization: Bearer <idToken>` from the auth helper.
 - SSE consumption of the writer stream (progress, then the final resume).
 - A `useRun` state machine that is unit-testable with a mocked client.
 
 **Non-Goals:**
+
 - Templates/PDF export (#11-12); settings; SSR.
 
 ## Decisions
@@ -26,7 +28,7 @@ time** while the backend stays a two-call flow, consume the SSE stream, and rend
   an auth header, which `EventSource` can't send. The client streams the response body, parses
   `event:`/`data:` frames, invokes `onDelta` for progress, and resolves on the `result` frame.
 - **State machine in `useRun`.** States: `idle → intake → analyzing → interview → writing →
-  review` (+ `error`). The hook owns `run_id`, `questions`, `answers`, streamed `progress`, and
+review` (+ `error`). The hook owns `run_id`, `questions`, `answers`, streamed `progress`, and
   the final `TailoredResume`. Components are thin and driven by the hook, so logic is tested
   without the DOM.
 - **Contract reuse.** `CreateRunResponse`, `Question`, `SubmitAnswersRequest`, `TailoredResume`,

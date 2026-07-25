@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
-import type { UserProfile } from '@cvgs/core';
+import { UpdateProfileRequestSchema, type UserProfile } from '@cvgs/core';
 import type { RunsDeps } from '../composition.js';
 
-/** `GET /me` — the caller's profile, created on first access (owner-scoped). */
+/** `GET`/`PATCH /me` — the caller's profile, created on first access (owner-scoped). */
 export function meRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
 
@@ -30,6 +30,43 @@ export function meRoutes(deps: RunsDeps): Hono {
         ? await deps.profileStore.upsert({ ...existing, email })
         : existing;
     return c.json(profile);
+  });
+
+  /*
+   * PATCH /me — the caller's display names, and only those. The schema is
+   * strict, so an attempt to set `uid`, `email`, or `created_at` is a 400 rather
+   * than a silently ignored field: a client that asked for something it did not
+   * get should hear about it.
+   */
+  r.patch('/me', async (c) => {
+    const { uid, email } = await deps.identity(c);
+    const parsed = UpdateProfileRequestSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
+    }
+
+    const existing = await deps.profileStore.get(uid);
+    const base: UserProfile = existing ?? {
+      uid,
+      email,
+      created_at: new Date().toISOString(),
+    };
+
+    // An empty string means "clear this name" — store the absence, not `''`.
+    const next: UserProfile = { ...base };
+    for (const field of ['first_name', 'last_name'] as const) {
+      const value = parsed.data[field];
+      if (value === undefined) continue;
+      if (value === '') delete next[field];
+      else next[field] = value;
+    }
+
+    return c.json(await deps.profileStore.upsert(next));
   });
 
   return r;

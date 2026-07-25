@@ -44,7 +44,7 @@ request fails.
 
 - **Secrets use `defineSecret`, not the env file.** Anthropic and Stripe keys are bound to the
   function via `secrets: [...]`, so their values come from Secret Manager and never sit in a
-  file. This is also why the env-file mechanism above is deliberately limited to *non-secret*
+  file. This is also why the env-file mechanism above is deliberately limited to _non-secret_
   configuration.
 
 - **Credential resolution moves into the call.** `createAnthropicLlm` no longer reads

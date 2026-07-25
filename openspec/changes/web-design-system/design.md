@@ -11,12 +11,14 @@ only through those variables.
 ## Goals / Non-Goals
 
 **Goals**
+
 - Light-first, soft, appealing SaaS aesthetic with a real dark mode.
 - One place to rebrand (swap token values → whole app reskins).
 - Accessible primitives (focus-visible, contrast ≥ WCAG AA, keyboard, `prefers-reduced-motion`).
 - Zero behavior change to the existing tailoring flow — pure presentation.
 
 **Non-Goals**
+
 - Navigation, routing, new screens, marketing/auth pages (later changes).
 - A third-party component library.
 
@@ -91,13 +93,16 @@ private; **semantic** tokens (`--color-accent`) are what components use.
 --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", monospace;
 ```
+
 Type scale (1.250 major-third), line-heights, weights:
+
 ```
 --text-xs:.75rem/1.5   --text-sm:.875rem/1.5   --text-base:1rem/1.6
 --text-lg:1.125rem/1.5 --text-xl:1.375rem/1.35 --text-2xl:1.75rem/1.25
 --text-3xl:2.25rem/1.2 --text-4xl:3rem/1.1
 --weight-normal:400 --weight-medium:500 --weight-semibold:600 --weight-bold:700
 ```
+
 Font ships **self-hosted** (no external CDN request); `font-display: swap`; a system-font
 fallback stack means text renders before the webfont loads.
 
@@ -113,6 +118,7 @@ Elevation (dark):  shadows use rgba(0,0,0,.4/.5) and a 1px hairline border for s
 Motion:            --ease-out:cubic-bezier(.16,1,.3,1)  --dur-fast:120ms  --dur-base:200ms  --dur-slow:320ms
 Layout:            --container-max:1200px  --sidebar-w:260px  --topbar-h:60px
 ```
+
 Under `prefers-reduced-motion: reduce`, all durations collapse to `0ms` and transforms are
 disabled; only opacity changes remain.
 
@@ -127,7 +133,7 @@ disabled; only opacity changes remain.
   wrong theme (FOUC). The persisted key is `cvgs.theme` in `localStorage`, value
   `light|dark|system`.
 - `themeController` (UI-free): `get(): 'light'|'dark'|'system'`, `set(pref)`, `resolved():
-  'light'|'dark'`, `subscribe(cb)`. The `ThemeToggle` primitive is the only UI over it, so the
+'light'|'dark'`, `subscribe(cb)`. The `ThemeToggle` primitive is the only UI over it, so the
   rest of the app (and tests) never touch `localStorage`/`matchMedia` directly.
 
 ## Primitive components
@@ -136,20 +142,20 @@ Each is a thin, typed React component, styled from tokens, with `forwardRef` whe
 useful. All interactive primitives show a visible `:focus-visible` ring (`--color-focus-ring`,
 2px offset) and meet AA contrast in both themes.
 
-| Primitive | Anatomy / variants |
-| --- | --- |
-| `Button` | variants `primary` (accent fill), `secondary` (surface + border), `ghost` (text only), `danger`; sizes `sm/md/lg`; `loading` (spinner, disabled); `iconLeft/iconRight` slots; full focus/hover/active/disabled states |
-| `Input` / `Textarea` | label via `Field`; states default/focus/invalid/disabled; `--color-surface` bg, border → accent on focus; invalid → danger border + message |
-| `Field` | wraps a label, control, optional hint, and error text with the right `aria-describedby`/`aria-invalid` wiring |
-| `Card` | `--color-surface`, `--radius-lg`, `--shadow-sm`, optional header/footer slots and `interactive` (hover lift) variant |
-| `Badge` | tones `neutral/accent/success/warning/danger`; used for match score, ATS status, plan |
-| `Alert` / `Toast` | inline `Alert` (info/success/warning/danger) and a transient `Toast` region (`aria-live="polite"`) |
-| `Spinner` | size-scalable, `role="status"` with visually-hidden label |
-| `Dropzone` | drag/drop + click-to-browse file input; drag-over, file-selected, and error states; accessible label + keyboard activation |
-| `Avatar` | initials fallback, image, sizes; used in the account menu (#16) |
-| `Tabs` | roving-tabindex, `role="tablist"`; used for Sign in / Create account (#15) |
-| `Dialog` | focus-trapped modal over a scrim; ESC + overlay close; `aria-modal`; used for confirms (#16/#17) |
-| `ThemeToggle` | segmented Light/System/Dark control bound to `themeController` |
+| Primitive            | Anatomy / variants                                                                                                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`             | variants `primary` (accent fill), `secondary` (surface + border), `ghost` (text only), `danger`; sizes `sm/md/lg`; `loading` (spinner, disabled); `iconLeft/iconRight` slots; full focus/hover/active/disabled states |
+| `Input` / `Textarea` | label via `Field`; states default/focus/invalid/disabled; `--color-surface` bg, border → accent on focus; invalid → danger border + message                                                                           |
+| `Field`              | wraps a label, control, optional hint, and error text with the right `aria-describedby`/`aria-invalid` wiring                                                                                                         |
+| `Card`               | `--color-surface`, `--radius-lg`, `--shadow-sm`, optional header/footer slots and `interactive` (hover lift) variant                                                                                                  |
+| `Badge`              | tones `neutral/accent/success/warning/danger`; used for match score, ATS status, plan                                                                                                                                 |
+| `Alert` / `Toast`    | inline `Alert` (info/success/warning/danger) and a transient `Toast` region (`aria-live="polite"`)                                                                                                                    |
+| `Spinner`            | size-scalable, `role="status"` with visually-hidden label                                                                                                                                                             |
+| `Dropzone`           | drag/drop + click-to-browse file input; drag-over, file-selected, and error states; accessible label + keyboard activation                                                                                            |
+| `Avatar`             | initials fallback, image, sizes; used in the account menu (#16)                                                                                                                                                       |
+| `Tabs`               | roving-tabindex, `role="tablist"`; used for Sign in / Create account (#15)                                                                                                                                            |
+| `Dialog`             | focus-trapped modal over a scrim; ESC + overlay close; `aria-modal`; used for confirms (#16/#17)                                                                                                                      |
+| `ThemeToggle`        | segmented Light/System/Dark control bound to `themeController`                                                                                                                                                        |
 
 Primitives live in `apps/web/src/ui/`. They import nothing beyond React and a shared
 `cx` class-name helper; **no** color literals in component CSS/modules — only `var(--…)`.

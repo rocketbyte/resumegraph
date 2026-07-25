@@ -43,7 +43,7 @@ the resume workspace (#17) it generates from and is a new product line rather th
   experience and the confirmed answers). It is stored owner-scoped in a new `cover_letters`
   collection. Its **retention TTL and hard-delete path are added to `pii-retention-deletion`
   (#19)**, which this change's ROADMAP entry names as a dependency for launch; the `GET
-  /cover-letters` **list returns summaries only** (id, run id, created_at, target role) and never
+/cover-letters` **list returns summaries only** (id, run id, created_at, target role) and never
   the letter body, so listing never widens exposure.
 
 ## Non-goals

@@ -11,12 +11,14 @@ state machine and SSE client are reused as-is — this is presentation plus a li
 ## Goals / Non-Goals
 
 **Goals**
+
 - A guided, staged tailoring workspace (Upload → Interview → Review) inside the shell.
 - A dropzone-based upload that feels effortless; job paste alongside.
 - A review that reads as a finished, ATS-ready resume with the honesty audit intact.
 - A Resumes library: see, reopen, and start tailored resumes; owner-scoped, summary-only list.
 
 **Non-Goals**
+
 - Template gallery / PDF / LaTeX export (#20/#21); cover letters (#18); deletion (#19); any change
   to the interview/writer pipeline.
 
@@ -54,7 +56,7 @@ state machine and SSE client are reused as-is — this is presentation plus a li
 - `RunStore` gains `listByOwner(ownerId): RunSummary[]` (port added in `libs/core`, Firestore
   adapter in `apps/api`, in-memory fake updated for dev/tests).
 - `GET /runs`: owner-scoped, returns `RunSummary[]` — `{ id, created_at, target_role?,
-  match_score?, status }` only. It MUST NOT return resume text or answers, and MUST NOT return
+match_score?, status }` only. It MUST NOT return resume text or answers, and MUST NOT return
   runs owned by another user. A `RunSummary` schema is added to `@cvgs/core` (single source; the
   UI types the list from it).
 

@@ -41,6 +41,7 @@ function stubAuth(
 function stubAccount(overrides: Partial<AccountClient> = {}): AccountClient {
   return {
     getMe: async () => profile,
+    updateMe: async (input) => ({ ...profile, ...input }),
     getUsage: async () => usage,
     ...overrides,
   };

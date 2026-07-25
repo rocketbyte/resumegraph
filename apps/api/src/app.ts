@@ -20,9 +20,18 @@ import type { RunsDeps } from './composition.js';
  * break the deploy itself. The failure surfaces as a browser CORS error with the
  * variable named in the logs. See `deploy-readiness`.
  */
-function corsOrigin(): string {
-  const configured = process.env['CVGS_CORS_ORIGIN'];
-  if (configured) return configured;
+function corsOrigins(): string[] | '*' {
+  /*
+   * Comma-separated so one plain string still carries the policy through
+   * `.env.deploy`, Cloud Functions config, and a GitHub Actions variable. The
+   * app is reachable at more than one origin — a custom domain and the Hosting
+   * site — and pinning one of them silently breaks the others.
+   */
+  const configured = (process.env['CVGS_CORS_ORIGIN'] ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  if (configured.length > 0) return configured;
 
   const dev =
     process.env['CVGS_STORE'] === 'memory' ||
@@ -34,7 +43,7 @@ function corsOrigin(): string {
       'Refusing to serve a wildcard origin; browser requests from the SPA will ' +
       'fail until it is set (see apps/api/.env.deploy.example).',
   );
-  return '';
+  return [];
 }
 
 /** Drop a trailing dot from an origin's host, e.g. `https://x.web.app.` → `https://x.web.app`. */
@@ -82,18 +91,22 @@ function previewChannelMatcher(configured: string): RegExp | null {
  * Preview-channel origins of the same site are accepted too, so the PR preview
  * built by CI can reach the API. Note what that implies: a preview is UI code
  * from an unmerged branch talking to the **deployed** API and its real data.
+ * The widening is derived from **every** Hosting-style entry, so adding a custom
+ * primary domain to the list does not withdraw the previews' access.
  */
 function corsMatcher(): (origin: string) => string {
-  const configured = corsOrigin();
+  const configured = corsOrigins();
   if (configured === '*') return () => '*';
-  if (!configured) return () => '';
-  const target = stripTrailingDot(configured);
-  const preview = previewChannelMatcher(target);
+  if (configured.length === 0) return () => '';
+  const targets = configured.map(stripTrailingDot);
+  const previews = targets
+    .map(previewChannelMatcher)
+    .filter((p): p is RegExp => p !== null);
   return (reqOrigin) => {
     if (!reqOrigin) return '';
     const normalized = stripTrailingDot(reqOrigin);
-    if (normalized === target) return reqOrigin;
-    return preview?.test(normalized) ? reqOrigin : '';
+    if (targets.includes(normalized)) return reqOrigin;
+    return previews.some((p) => p.test(normalized)) ? reqOrigin : '';
   };
 }
 

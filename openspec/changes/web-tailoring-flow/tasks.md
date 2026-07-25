@@ -9,7 +9,7 @@
 ## 2. State machine (apps/web)
 
 - [x] 2.1 `src/hooks/useRun.ts`: states `idle → intake → analyzing → interview → writing →
-      review | error`; owns `run_id`, `questions`, `answers`, `progress`, `result`
+  review | error`; owns `run_id`, `questions`, `answers`, `progress`, `result`
 - [x] 2.2 One-question-at-a-time cursor; batch-submit on the last answer; consume the stream
 
 ## 3. Components (apps/web)

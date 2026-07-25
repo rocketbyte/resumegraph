@@ -53,7 +53,7 @@ validation three times and abort the run after ~$0.27 of Opus.
   extraction from a posting and no longer shares the analyst tier — it gets its own
   `extractorModel` (default Haiku 4.5). The writer default moves from Opus 4.8 to Sonnet 5.
   This was raised as a decision rather than assumed, because it trades quality for cost on the
-  node that *is* the product; the owner chose it explicitly. Every tier stays overridable
+  node that _is_ the product; the owner chose it explicitly. Every tier stays overridable
   (`CVGS_WRITER_MODEL`, `CVGS_ANALYST_MODEL`, `CVGS_EXTRACTOR_MODEL`), so reverting the writer
   to Opus is an env change, not a deploy.
 
@@ -84,12 +84,12 @@ Non-goal: reverting the structured `ResumeObject` to a markdown blob.
 - **Dependencies:** none added.
 - **Cost/PII:** adds no new data flow. Measured on the reference sample:
 
-  | | before | prompt work only | + routing (shipped) |
-  |---|---|---|---|
-  | cold run (new resume) | $0.1410 | $0.1399 | **$0.0915** |
-  | warm run (2nd posting, same resume) | $0.1410 | $0.1277 | **$0.0824** |
-  | run with one repair | $0.2820 | $0.2074 | **$0.1320** |
-  | worst case (cap exhausted) | $0.4220 | $0.4200 | **$0.2746** |
+  |                                     | before  | prompt work only | + routing (shipped) |
+  | ----------------------------------- | ------- | ---------------- | ------------------- |
+  | cold run (new resume)               | $0.1410 | $0.1399          | **$0.0915**         |
+  | warm run (2nd posting, same resume) | $0.1410 | $0.1277          | **$0.0824**         |
+  | run with one repair                 | $0.2820 | $0.2074          | **$0.1320**         |
+  | worst case (cap exhausted)          | $0.4220 | $0.4200          | **$0.2746**         |
 
   **Be clear about what this buys.** The happy path barely moves — the ~1,065 tokens of field
   descriptions added across the three tool schemas very nearly cancel the savings from compact
@@ -107,10 +107,10 @@ Non-goal: reverting the structured `ResumeObject` to a markdown blob.
   (261 tokens, not the 709-token version this repo renders), it costs **$0.1357** per run, not
   the $0.143 quoted earlier in this document's first draft. Normalising the model tiers:
 
-  | | prototype | this repo |
-  |---|---|---|
-  | all Opus 4.8 | $0.1357 | $0.1737 |
-  | haiku / sonnet / sonnet | $0.0704 | **$0.0915** (shipped) |
+  |                         | prototype | this repo             |
+  | ----------------------- | --------- | --------------------- |
+  | all Opus 4.8            | $0.1357   | $0.1737               |
+  | haiku / sonnet / sonnet | $0.0704   | **$0.0915** (shipped) |
 
   **At equal tiers this repo is ~28% more expensive per run than the prototype, and always will
   be.** Two deliberate costs account for it, and neither should be "optimized away":

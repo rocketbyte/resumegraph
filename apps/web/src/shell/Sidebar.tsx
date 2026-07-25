@@ -1,5 +1,9 @@
 import { Link, useLocation } from 'react-router-dom';
-import type { UsageView, UserProfile } from '@cvgs/core';
+import {
+  profileDisplayName,
+  type UsageView,
+  type UserProfile,
+} from '@cvgs/core';
 import { Avatar, cx, Icon, type IconName } from '../ui/index.js';
 import { PlanChip } from './PlanChip.js';
 
@@ -37,19 +41,12 @@ interface NavItem {
 const TAILOR_PATH = '/resumes/new';
 
 /**
- * A display name derived from the email local-part — the profile carries no
- * name field, so this is a derivation, not a claim about the person. Falls back
- * to a neutral label when there is no email at all.
+ * The name to address the user by. Re-exported from `@cvgs/core` so the sidebar,
+ * the account menu, and the server agree on one answer: the name the user typed
+ * (#21), else a derivation from the email local-part, else a neutral label.
  */
-export function displayName(email: string | undefined): string {
-  const local = email?.split('@')[0]?.trim();
-  if (!local) return 'Your account';
-  return local
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
+export const displayName = (email: string | undefined): string =>
+  profileDisplayName({ email });
 
 /** Primary navigation. Collapses to a drawer on narrow viewports. */
 export function Sidebar({
@@ -137,9 +134,9 @@ export function Sidebar({
       aria-label="Primary"
     >
       <div className="shell__profile">
-        <Avatar size="2.5rem" name={displayName(profile?.email)} />
+        <Avatar size="2.5rem" name={profileDisplayName(profile)} />
         <span className="shell__profile-text">
-          <strong>{displayName(profile?.email)}</strong>
+          <strong>{profileDisplayName(profile)}</strong>
           <small>{profile?.email ?? 'Signed in'}</small>
         </span>
       </div>

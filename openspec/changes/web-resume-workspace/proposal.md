@@ -3,7 +3,7 @@
 ## Why
 
 The tailoring flow works but looks like a prototype: two flat panels, no sense of progress, a
-review step that shows structure but doesn't feel like a *finished, ATS-ready resume*, and — most
+review step that shows structure but doesn't feel like a _finished, ATS-ready resume_, and — most
 importantly — **nothing is kept**. Every run is thrown away, so a user can't come back to a resume
 they made. This change turns the flow into the product's core workspace inside the new shell (#16):
 a guided upload → tailor → transform → **ATS-ready** experience, and a **Resumes** library of the

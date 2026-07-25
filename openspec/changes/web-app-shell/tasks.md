@@ -2,8 +2,7 @@
 
 ## 1. Routing & auth gate (apps/web)
 
-- [x] 1.1 Add `react-router-dom`; define routes `/`, `/resumes`, `/cover-letters`, `/preferences`
-      + unknown→`/` redirect
+- [x] 1.1 Add `react-router-dom`; define routes `/`, `/resumes`, `/cover-letters`, `/preferences` + unknown→`/` redirect
 - [x] 1.2 `app/AppRoot.tsx`: subscribe to `onAuthChange`; render `Spinner` (resolving) | `AuthPage`
       (signed-out) | `AppShell` (signed-in); 401 from client → back to entry
 - [x] 1.3 `main.tsx`: mount `AppRoot`

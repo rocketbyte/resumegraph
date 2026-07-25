@@ -12,12 +12,14 @@ section.
 ## Goals / Non-Goals
 
 **Goals**
+
 - Grounded, honest cover letters: use only the run's resume + job + confirmed answers; never invent.
 - One priceable, metered LLM call per letter, reserved in the same transaction (the #8 gate).
 - Structured `CoverLetter` object with a grounding audit; streamed to the UI; saved owner-scoped.
 - The Cover letters section: generate from a tailored resume, view, copy.
 
 **Non-Goals**
+
 - From-scratch letters with no run; templated PDF/LaTeX export; pipeline/model/pricing changes.
 
 ## Generation model
@@ -25,13 +27,13 @@ section.
 - **Input:** an existing run id owned by the caller. The use-case loads that run's `ResumeObject`,
   the job requirements, and the confirmed answers.
 - **`cover_letter_writer` use-case (`libs/agents`):** one `LlmPort.generateStructured` call
-  constrained by the `CoverLetter` schema, with a grounded prompt: *write only from the provided
+  constrained by the `CoverLetter` schema, with a grounded prompt: _write only from the provided
   resume and confirmed answers; anything not grounded goes to `still_missing`, never into the
-  letter.* Injects the `GUIDE` digest (tone, no AI-slop verbs, quantified specifics) and uses the
+  letter._ Injects the `GUIDE` digest (tone, no AI-slop verbs, quantified specifics) and uses the
   configured writer model tier (env-overridable), with prompt caching on the last user block —
   consistent with `llm-cost-optimization` (#11).
 - **Output:** a `CoverLetter` object: `{ recipient?, greeting, paragraphs[], closing, signature,
-  still_missing[] }`, typed from `@cvgs/core`.
+still_missing[] }`, typed from `@cvgs/core`.
 
 ## API
 
@@ -54,8 +56,8 @@ section.
 ## Web (Cover letters section)
 
 - Replaces the #16 placeholder. Two states:
-  - **Generate:** pick one of your tailored resumes (from the resume library, #17) → *Generate
-    cover letter* → streamed progress → the letter.
+  - **Generate:** pick one of your tailored resumes (from the resume library, #17) → _Generate
+    cover letter_ → streamed progress → the letter.
   - **View/manage:** a list of saved letters (summaries) with open + copy-to-text; empty state
     guides the user to generate their first from a resume.
 - Reuses the SSE client (#10) and design-system primitives (#14); lives under the shell route (#16).

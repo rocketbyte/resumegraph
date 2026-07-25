@@ -1,15 +1,67 @@
 import { z } from 'zod';
 
+/** Longest display name accepted. A cap, not a validation of what names look like. */
+export const MAX_NAME_LENGTH = 60;
+
 /**
- * A user account record. Created on first authenticated access. `email` is
- * personal data.
+ * A user account record. Created on first authenticated access. `email` and the
+ * display names are personal data.
  *
- * @pii carries the user's email.
+ * The names are optional forever: an account signed in with Google has an email
+ * long before it has a name the user typed, and nothing may require one.
+ *
+ * @pii carries the user's email and the name they gave.
  */
 export const UserProfileSchema = z.object({
   uid: z.string().min(1),
   /** @pii */
   email: z.string().optional(),
+  /** @pii */
+  first_name: z.string().max(MAX_NAME_LENGTH).optional(),
+  /** @pii */
+  last_name: z.string().max(MAX_NAME_LENGTH).optional(),
   created_at: z.string(),
 });
 export type UserProfile = z.infer<typeof UserProfileSchema>;
+
+/**
+ * `PATCH /me` request. The display names and nothing else: `uid`, `email`, and
+ * `created_at` are server-owned, so `.strict()` rejects a client that sends them
+ * rather than silently dropping the field and returning a profile that does not
+ * match what was asked for.
+ *
+ * Values are trimmed, and an empty string is allowed — it means "clear this
+ * name", which the route applies as removal rather than storing `''`.
+ *
+ * @pii the names are personal data.
+ */
+export const UpdateProfileRequestSchema = z
+  .object({
+    first_name: z.string().trim().max(MAX_NAME_LENGTH).optional(),
+    last_name: z.string().trim().max(MAX_NAME_LENGTH).optional(),
+  })
+  .strict();
+export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequestSchema>;
+
+/**
+ * The name to address the user by: what they typed, else the email local-part,
+ * else a neutral label. Shared so the sidebar, the account menu, and any letter
+ * greeting agree on one answer.
+ */
+export function profileDisplayName(
+  profile: Pick<UserProfile, 'first_name' | 'last_name' | 'email'> | null,
+): string {
+  const typed = [profile?.first_name, profile?.last_name]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(' ');
+  if (typed) return typed;
+
+  const local = profile?.email?.split('@')[0]?.trim();
+  if (!local) return 'Your account';
+  return local
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}

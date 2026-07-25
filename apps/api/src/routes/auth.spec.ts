@@ -1,4 +1,8 @@
-import { UnauthorizedError, type UserProfile } from '@cvgs/core';
+import {
+  MAX_NAME_LENGTH,
+  UnauthorizedError,
+  type UserProfile,
+} from '@cvgs/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
@@ -93,5 +97,85 @@ describe('GET /me', () => {
       await app(() => 'user-B', store).request('/me'),
     );
     expect(bProfile.uid).toBe('user-B');
+  });
+});
+
+describe('PATCH /me', () => {
+  const patch = async (
+    a: ReturnType<typeof app>,
+    body: unknown,
+  ): Promise<Response> =>
+    a.request('/me', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+      headers: { 'content-type': 'application/json' },
+    });
+
+  it('saves the display names and returns the updated profile', async () => {
+    const store = createInMemoryProfileStore();
+    const a = app(() => 'user-1', store);
+    const created = await jsonOf<UserProfile>(await a.request('/me'));
+
+    const updated = await jsonOf<UserProfile>(
+      await patch(a, { first_name: 'Ada', last_name: 'Lovelace' }),
+    );
+    expect(updated.first_name).toBe('Ada');
+    expect(updated.last_name).toBe('Lovelace');
+    // The profile is a record, not a form: creation time survives an edit.
+    expect(updated.created_at).toBe(created.created_at);
+
+    const reread = await jsonOf<UserProfile>(await a.request('/me'));
+    expect(reread.first_name).toBe('Ada');
+  });
+
+  it('refuses server-owned fields rather than ignoring them', async () => {
+    const store = createInMemoryProfileStore();
+    const a = app(() => 'user-1', store);
+    await a.request('/me');
+
+    for (const body of [
+      { uid: 'someone-else' },
+      { email: 'attacker@example.com' },
+      { created_at: '1999-01-01T00:00:00.000Z' },
+    ]) {
+      expect((await patch(a, body)).status).toBe(400);
+    }
+    const after = await jsonOf<UserProfile>(await a.request('/me'));
+    expect(after.uid).toBe('user-1');
+    expect(after.email).toBeUndefined();
+  });
+
+  it('clears a name when an empty value is submitted', async () => {
+    const store = createInMemoryProfileStore();
+    const a = app(() => 'user-1', store);
+    await patch(a, { first_name: 'Ada', last_name: 'Lovelace' });
+
+    const cleared = await jsonOf<UserProfile>(
+      await patch(a, { last_name: '' }),
+    );
+    expect(cleared.first_name).toBe('Ada');
+    expect(cleared.last_name).toBeUndefined();
+  });
+
+  it('rejects a name longer than the cap', async () => {
+    const a = app(() => 'user-1');
+    const res = await patch(a, { first_name: 'x'.repeat(MAX_NAME_LENGTH + 1) });
+    expect(res.status).toBe(400);
+  });
+
+  it("writes only the caller's own profile", async () => {
+    const store = createInMemoryProfileStore();
+    await patch(
+      app(() => 'user-A', store),
+      { first_name: 'Ada' },
+    );
+    const b = await jsonOf<UserProfile>(
+      await app(() => 'user-B', store).request('/me'),
+    );
+    expect(b.first_name).toBeUndefined();
+  });
+
+  it('rejects an unauthenticated update', async () => {
+    expect((await patch(app(reject), { first_name: 'Ada' })).status).toBe(401);
   });
 });

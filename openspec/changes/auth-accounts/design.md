@@ -9,12 +9,14 @@ tests use a fake resolver and never call Firebase.
 ## Goals / Non-Goals
 
 **Goals:**
+
 - Real token verification on the API; 401 on missing/invalid token; `uid` as the owner.
 - A dev bypass so local/offline development and the test graph don't need Auth.
 - A `UserProfile` upserted on first access, retrievable via `GET /me`, owner-scoped.
 - A thin web Auth client helper the UI change (#10) consumes.
 
 **Non-Goals:**
+
 - Roles/permissions, orgs, plan fields (that's #8), or the sign-in screen (#10).
 
 ## Decisions
@@ -39,7 +41,7 @@ tests use a fake resolver and never call Firebase.
 
 - [verifyIdToken cost/latency] → negligible; keys are cached by the Admin SDK. No per-request
   billing.
-- [Dev bypass shipping to prod] → `CVGS_AUTH=dev` is explicit and defaults to *off* (verifier is
+- [Dev bypass shipping to prod] → `CVGS_AUTH=dev` is explicit and defaults to _off_ (verifier is
   the default); documented as local-only, same posture as the allow-all meter.
 - [Web auth needs the emulator to test] → the web helper is thin and typechecked; its live path
   is exercised through the emulator in #10, not the offline test graph.
