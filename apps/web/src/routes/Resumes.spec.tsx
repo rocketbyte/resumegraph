@@ -25,6 +25,7 @@ function stubClient(overrides: Partial<ResumeClient> = {}): ResumeClient {
   return {
     listRuns: async () => summaries,
     getRun: async () => ({ run_id: 'run-2', status: 'done' }) as RunView,
+    listSourceResumes: async () => [],
     ...overrides,
   };
 }

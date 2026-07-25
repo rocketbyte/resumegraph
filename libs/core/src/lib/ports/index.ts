@@ -1,6 +1,7 @@
 export * from './llm.js';
 export * from './run-store.js';
 export * from './cover-letter-store.js';
+export * from './source-resume-store.js';
 export * from './profile-store.js';
 export * from './billing.js';
 export * from './resume-extractor.js';

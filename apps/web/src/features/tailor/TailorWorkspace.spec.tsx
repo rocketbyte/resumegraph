@@ -69,11 +69,19 @@ function renderWorkspace(client: TailorClient = mockClient()) {
   );
 }
 
+/** Provide the resume through the dropzone's file input (the only upload path). */
+function uploadResume(name = 'cv.txt') {
+  const input = document.querySelector(
+    'input[type="file"]',
+  ) as HTMLInputElement;
+  fireEvent.change(input, {
+    target: { files: [new File(['my resume'], name, { type: 'text/plain' })] },
+  });
+}
+
 /** Fill the intake form and advance to the interview. */
 async function startRun() {
-  fireEvent.change(screen.getByLabelText('Paste resume'), {
-    target: { value: 'my resume' },
-  });
+  uploadResume();
   fireEvent.change(screen.getByLabelText('Job description'), {
     target: { value: 'senior SRE' },
   });

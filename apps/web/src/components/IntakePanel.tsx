@@ -1,5 +1,10 @@
-import { useState } from 'react';
-import type { ResumeIntakeRequest } from '@cvgs/core';
+import { useEffect, useState } from 'react';
+import {
+  DEFAULT_SOURCE_RESUME_LIST,
+  type ResumeIntakeRequest,
+  type SourceResume,
+} from '@cvgs/core';
+import { createResumeClient } from '../api.js';
 import { Button, Dropzone, GlassPanel, Icon, Textarea } from '../ui/index.js';
 
 async function fileToBase64(file: File): Promise<string> {
@@ -9,18 +14,58 @@ async function fileToBase64(file: File): Promise<string> {
   return btoa(binary);
 }
 
+/**
+ * Module scope so the effect below has a stable dependency. `async` so a client
+ * that throws synchronously (no session, no fetch) rejects into the effect's
+ * catch instead of escaping it.
+ */
+const defaultListSources = async (limit: number) =>
+  createResumeClient().listSourceResumes(limit);
+
+/** What a resume with no filename (pasted, or supplied by an older client) is called. */
+const UNNAMED_SOURCE = 'Previous resume';
+
 export interface IntakePanelProps {
   disabled?: boolean;
+  /** Injectable for tests; the candidate's previously provided resumes. */
+  listSources?: (limit: number) => Promise<SourceResume[]>;
   onContinue(resume: ResumeIntakeRequest, jobText: string): void;
 }
 
-/** Left panel: upload/paste the CV + the job details, then Continue. */
-export function IntakePanel({ disabled, onContinue }: IntakePanelProps) {
-  const [resumeText, setResumeText] = useState('');
+/** Left panel: upload or reuse the CV + the job details, then Continue. */
+export function IntakePanel({
+  disabled,
+  listSources = defaultListSources,
+  onContinue,
+}: IntakePanelProps) {
   const [file, setFile] = useState<File | null>(null);
+  const [sources, setSources] = useState<SourceResume[]>([]);
+  const [sourceId, setSourceId] = useState<string | null>(null);
   const [jobText, setJobText] = useState('');
 
-  const hasResume = file !== null || resumeText.trim().length > 0;
+  useEffect(() => {
+    let alive = true;
+    listSources(DEFAULT_SOURCE_RESUME_LIST)
+      .then((s) => alive && setSources(s.slice(0, DEFAULT_SOURCE_RESUME_LIST)))
+      // Silent: a picker that cannot load is a missing convenience, not a
+      // reason to block intake — uploading still works.
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [listSources]);
+
+  // Exactly one resume feeds a run, so the two inputs clear each other.
+  function chooseFile(f: File) {
+    setFile(f);
+    setSourceId(null);
+  }
+  function chooseSource(id: string) {
+    setSourceId(id);
+    setFile(null);
+  }
+
+  const hasResume = file !== null || sourceId !== null;
   const canContinue = hasResume && jobText.trim().length > 0 && !disabled;
 
   async function submit() {
@@ -33,7 +78,9 @@ export function IntakePanel({ disabled, onContinue }: IntakePanelProps) {
         data: await fileToBase64(file),
       };
     } else {
-      resume = { resume_text: resumeText };
+      // Reuse: the server already holds this document — sending the id keeps
+      // it a single stored copy.
+      resume = { resume_id: sourceId as string };
     }
     onContinue(resume, jobText);
   }
@@ -47,7 +94,7 @@ export function IntakePanel({ disabled, onContinue }: IntakePanelProps) {
             label="Upload resume"
             accept=".pdf,.txt,text/plain,application/pdf"
             hasFile={file !== null}
-            onFile={setFile}
+            onFile={chooseFile}
           >
             <span className="intake__drop-icon" aria-hidden="true">
               <Icon name="upload" size={26} />
@@ -62,17 +109,48 @@ export function IntakePanel({ disabled, onContinue }: IntakePanelProps) {
             )}
           </Dropzone>
 
-          <p className="intake__or">
-            <span>or paste it</span>
-          </p>
-          <Textarea
-            aria-label="Paste resume"
-            rows={8}
-            value={resumeText}
-            disabled={file !== null}
-            onChange={(e) => setResumeText(e.target.value)}
-            placeholder="Paste your current resume…"
-          />
+          {sources.length > 0 && (
+            <>
+              <p className="intake__or">
+                <span>or select existing</span>
+              </p>
+              {/*
+                Native radios: one tab stop, arrow keys move within the group,
+                and the selected entry is announced as selected rather than
+                signalled by color alone.
+              */}
+              <fieldset className="intake__sources" role="radiogroup">
+                <legend className="ui-visually-hidden">
+                  Select a previous resume
+                </legend>
+                {sources.map((s) => (
+                  <label
+                    key={s.id}
+                    className={
+                      s.id === sourceId
+                        ? 'intake__source intake__source--selected'
+                        : 'intake__source'
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="source-resume"
+                      className="ui-visually-hidden"
+                      checked={s.id === sourceId}
+                      onChange={() => chooseSource(s.id)}
+                    />
+                    <Icon
+                      name={s.id === sourceId ? 'check' : 'description'}
+                      size={16}
+                    />
+                    <span className="intake__source-name">
+                      {s.filename ?? UNNAMED_SOURCE}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            </>
+          )}
         </GlassPanel>
 
         <GlassPanel className="intake__col">
