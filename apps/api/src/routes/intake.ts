@@ -19,7 +19,10 @@ export function intakeRoutes(deps: RunsDeps): Hono {
       await c.req.json().catch(() => null),
     );
     if (!parsed.success) {
-      return c.json({ error: 'invalid_request', issues: parsed.error.issues }, 400);
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
     }
 
     const key = `resumes/${owner}/${randomUUID()}`;
@@ -57,7 +60,10 @@ export function intakeRoutes(deps: RunsDeps): Hono {
       await c.req.json().catch(() => null),
     );
     if (!parsed.success) {
-      return c.json({ error: 'invalid_request', issues: parsed.error.issues }, 400);
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
     }
     return c.json({ job_text: parsed.data.job_text.trim() });
   });
