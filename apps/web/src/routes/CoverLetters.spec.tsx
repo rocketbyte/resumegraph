@@ -31,7 +31,9 @@ const view: CoverLetterView = {
   },
 };
 
-function stubCover(overrides: Partial<CoverLetterClient> = {}): CoverLetterClient {
+function stubCover(
+  overrides: Partial<CoverLetterClient> = {},
+): CoverLetterClient {
   return {
     generateCoverLetter: vi.fn(async (_id, onDelta) => {
       onDelta('drafting…');
@@ -47,6 +49,7 @@ function stubResumes(runs: RunSummary[] = [doneRun]): ResumeClient {
   return {
     listRuns: async () => runs,
     getRun: async () => ({ run_id: 'run-1', status: 'done' }),
+    listSourceResumes: async () => [],
   };
 }
 
@@ -63,11 +66,15 @@ describe('CoverLetters', () => {
     fireEvent.change(await screen.findByLabelText('Tailored resume'), {
       target: { value: 'run-1' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /generate cover letter/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /generate cover letter/i }),
+    );
 
     // The streamed letter renders with its grounding audit.
     expect(await screen.findByText('Dear Hiring Team,')).toBeTruthy();
-    expect(screen.getByText('I bring real Kubernetes experience.')).toBeTruthy();
+    expect(
+      screen.getByText('I bring real Kubernetes experience.'),
+    ).toBeTruthy();
     expect(screen.getByText('terraform')).toBeTruthy(); // still_missing
     expect(cover.generateCoverLetter).toHaveBeenCalledWith(
       'run-1',
@@ -77,9 +84,7 @@ describe('CoverLetters', () => {
 
   it('guides the user to tailor a resume first when none exist', async () => {
     renderCover(stubCover(), stubResumes([]));
-    expect(
-      await screen.findByText(/tailor a resume first/i),
-    ).toBeTruthy();
+    expect(await screen.findByText(/tailor a resume first/i)).toBeTruthy();
   });
 
   it('lists previously generated cover letters', async () => {

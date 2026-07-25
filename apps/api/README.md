@@ -43,6 +43,28 @@ The Admin SDK (`firebase.ts`) auto-targets the emulators when these env vars are
 Tests do **not** require the emulator or Java — unit tests use fakes, so
 `pnpm nx run-many -t test` is green offline.
 
+## Reusing a resume the candidate already provided (#20)
+
+Every accepted intake is recorded as an owner-scoped **source resume** — filename,
+content type, date, and a reference to the original already stored in Cloud
+Storage. No resume text is kept on the record; the stored original stays the
+single copy.
+
+```http
+GET  /resumes/sources?limit=3   → [{ id, filename?, content_type, created_at }]
+POST /intake/resume { "resume_id": "<id>" }
+                                → { resume_ref, resume_text, resume_id }
+```
+
+`limit` defaults to 3 and is clamped to 1–10 server-side. Resolving a
+`resume_id` reads the stored original and re-extracts its text locally (`unpdf`,
+**no model call**); it stores no second copy and records no second entry. An id
+that is unknown, owned by another user, or whose original is gone returns 404 —
+the three cases are indistinguishable by design.
+
+The upload and paste variants of `POST /intake/resume` are unchanged apart from
+the additive `resume_id` in the response.
+
 ## Streaming note
 
 The 60–120s writer streams over SSE. The SPA calls that endpoint on this function's

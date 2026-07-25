@@ -36,5 +36,8 @@ export * from './lib/plans.js';
 // Resume/job intake contract.
 export * from './lib/intake.js';
 
+// Reusable source resumes (the candidate's own previous uploads).
+export * from './lib/source-resume.js';
+
 // Ports (interfaces implemented by adapters).
 export * from './lib/ports/index.js';
