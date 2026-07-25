@@ -3,6 +3,7 @@ import { streamSSE } from 'hono/streaming';
 import {
   CreateRunRequestSchema,
   SubmitAnswersRequestSchema,
+  summarizeJob,
   type InterviewAnswer,
   type RunView,
 } from '@cvgs/core';
@@ -81,6 +82,8 @@ export function runsRoutes(deps: RunsDeps): Hono {
         run_id: run.run_id,
         match_score: gap_report.match_score,
         questions: deriveQuestions(gap_report, job_spec),
+        // Projection of the spec analyze already produced — no extra LLM call.
+        job: summarizeJob(job_spec),
       });
     } catch (err) {
       console.error('[runs] analyze failed:', err);

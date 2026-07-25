@@ -1,4 +1,5 @@
-import { JobSpecSchema, RequirementSchema } from './job.js';
+import { JobSpecSchema, RequirementSchema, type JobSpec } from './job.js';
+import { summarizeJob } from './runs-contract.js';
 import { GapReportSchema, MatchSchema } from './gap.js';
 import { ResumeObjectSchema } from './resume.js';
 import { TailoredResumeSchema } from './tailoring.js';
@@ -148,5 +149,39 @@ describe('ResumeObject', () => {
       still_missing: ['terraform'],
     });
     expect(result.still_missing).toContain('terraform');
+  });
+});
+
+describe('summarizeJob (job projection for the run response)', () => {
+  const spec = (keywordSets: string[][]): JobSpec =>
+    parse(JobSpecSchema, {
+      title: 'Site Reliability Engineer',
+      company: 'Acme',
+      seniority: 'senior',
+      requirements: keywordSets.map((keywords, i) => ({
+        id: `req-${i}`,
+        text: `requirement ${i}`,
+        priority: 'must_have',
+        keywords,
+      })),
+    });
+
+  it('carries the spec heading through unchanged', () => {
+    const summary = summarizeJob(spec([['Kubernetes']]));
+    expect(summary.title).toBe('Site Reliability Engineer');
+    expect(summary.company).toBe('Acme');
+    expect(summary.seniority).toBe('senior');
+  });
+
+  it('de-duplicates keywords case-insensitively, keeping the first spelling', () => {
+    const summary = summarizeJob(
+      spec([['Kubernetes', 'Terraform'], ['kubernetes', ' TERRAFORM '], ['Go']]),
+    );
+    expect(summary.keywords).toEqual(['Kubernetes', 'Terraform', 'Go']);
+  });
+
+  it('caps the keyword list so the panel cannot be flooded', () => {
+    const many = Array.from({ length: 20 }, (_, i) => [`kw-${i}`]);
+    expect(summarizeJob(spec(many)).keywords).toHaveLength(8);
   });
 });

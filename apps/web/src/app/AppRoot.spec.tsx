@@ -65,7 +65,7 @@ describe('AppRoot gate', () => {
     expect(
       await screen.findByRole('navigation', { name: 'Primary' }),
     ).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Documents/ })).toBeTruthy();
   });
 
   it('degrades to an error state when auth init throws (no white screen)', () => {

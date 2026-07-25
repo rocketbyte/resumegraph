@@ -1,5 +1,6 @@
 /*
- * cv-graph-stack design tokens (web-design-system, #14).
+ * cv-graph-stack design tokens (web-design-system, #14; values retuned by
+ * web-stitch-redesign, #19 to the "Modern AI Resume Builder" Stitch reference).
  * Light-default, dark-capable. Components reference ONLY the semantic tokens
  * (--color-*, --space-*, …) — never the private palette scales or raw literals.
  * Rebrand = change values here; nothing else.
@@ -7,69 +8,99 @@
 
 :root {
   /* --- Private palette scales (do not use directly in components) --- */
-  --indigo-50: #eef1ff;
-  --indigo-100: #e0e5ff;
-  --indigo-200: #c7d0ff;
-  --indigo-300: #a5b2ff;
-  --indigo-400: #8190fb;
-  --indigo-500: #6366f1;
-  --indigo-600: #5145e5;
-  --indigo-700: #4338ca;
+  /* Indigo, anchored on the reference's primary #4441c4 / container #5d5cde. */
+  --indigo-50: #f1eeff;
+  --indigo-100: #e2dfff;
+  --indigo-200: #c2c1ff;
+  --indigo-300: #a5a3f2;
+  --indigo-400: #8280e6;
+  --indigo-500: #5d5cde;
+  --indigo-600: #4441c4;
+  --indigo-700: #3530b6;
+  --indigo-800: #0b006b;
 
+  /* Neutrals: the reference's surface-container ramp + on-surface pair. */
   --neutral-0: #ffffff;
-  --neutral-50: #f8fafc;
-  --neutral-100: #f1f5f9;
-  --neutral-200: #e2e8f0;
-  --neutral-300: #cbd5e1;
-  --neutral-400: #94a3b8;
-  --neutral-500: #64748b;
-  --neutral-600: #475569;
-  --neutral-700: #334155;
-  --neutral-800: #1e293b;
-  --neutral-900: #0f172a;
-  --neutral-950: #0b1120;
+  --neutral-50: #f8f9fb;
+  --neutral-100: #f2f4f6;
+  --neutral-150: #edeef0;
+  --neutral-200: #e7e8ea;
+  --neutral-250: #e1e2e4;
+  /* Container hairline. The reference's `outline-variant` (#c7c4d6) draws a
+     harder, visibly purple line than the design renders; softened so panel
+     edges read as separation rather than as strokes. */
+  --neutral-300: #e4e4ea;
+  --neutral-400: #a5a3b0;
+  /* Input/control boundary. Softer than --neutral-500 but still 3.43:1 on
+     white — WCAG 1.4.11 requires 3:1 to identify a control's edge, so this is
+     the floor, not a free knob. */
+  --neutral-450: #8b8998;
+  /* The reference's `outline` is #777585; used as text on white it measures
+     4.27:1 against --color-bg — under AA. Darkened to clear it at 4.79:1. */
+  --neutral-500: #6f6d7d;
+  --neutral-600: #5d5c74;
+  --neutral-700: #464554;
+  --neutral-800: #2e3132;
+  --neutral-900: #191c1e;
+  --neutral-950: #101315;
 
   --green-500: #22c55e;
   --amber-500: #f59e0b;
   --red-500: #ef4444;
-  --red-600: #dc2626;
+  --red-600: #ba1a1a;
 
   /* --- Semantic tokens (light) --- */
   --color-bg: var(--neutral-50);
   --color-surface: var(--neutral-0);
+  /* Layered container ramp — a panel on a panel steps up, never invents a color. */
   --color-surface-2: var(--neutral-100);
-  --color-border: var(--neutral-200);
-  --color-border-strong: var(--neutral-300);
+  --color-surface-3: var(--neutral-150);
+  --color-surface-4: var(--neutral-200);
+  /* `border` is decorative separation (cards, panels, dividers) and has no
+     contrast minimum; `border-strong` bounds interactive controls and does. */
+  --color-border: var(--neutral-300);
+  --color-border-strong: var(--neutral-450);
   --color-text: var(--neutral-900);
-  --color-text-muted: var(--neutral-500);
-  --color-text-subtle: var(--neutral-400);
+  --color-text-muted: var(--neutral-700);
+  --color-text-subtle: var(--neutral-500);
   --color-accent: var(--indigo-600);
+  --color-accent-alt: var(--indigo-500);
   --color-accent-hover: var(--indigo-700);
   --color-accent-weak: var(--indigo-50);
+  --color-accent-fixed: var(--indigo-100);
+  --color-on-accent-fixed: var(--indigo-800);
   --color-on-accent: var(--neutral-0);
   --color-focus-ring: var(--indigo-400);
   --color-success: var(--green-500);
   --color-warning: var(--amber-500);
   --color-danger: var(--red-600);
-  --color-danger-weak: #fef2f2;
-  --color-scrim: rgba(15, 23, 42, 0.45);
+  --color-danger-weak: #ffdad6;
+  --color-scrim: rgba(25, 28, 30, 0.45);
+
+  /* Translucent panel + brand gradient (the reference's glass-panel / ai-gradient). */
+  --panel-glass-bg: rgba(255, 255, 255, 0.7);
+  --panel-glass-border: rgba(228, 228, 234, 0.65);
+  --panel-blur: blur(12px);
+  --gradient-ai: linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-alt) 100%);
 
   /* --- Typography --- */
+  --font-display: "Hanken Grotesk", "Inter", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
 
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.25rem;
-  --text-4xl: 3rem;
+  --text-xs: 0.75rem; /* 12 — label-caps */
+  --text-sm: 0.875rem; /* 14 — body-sm */
+  --text-base: 1rem; /* 16 — body-md */
+  --text-lg: 1.125rem; /* 18 */
+  --text-xl: 1.5rem; /* 24 — headline-lg, mobile */
+  --text-2xl: 2rem; /* 32 — headline-lg */
+  --text-3xl: 2.5rem; /* 40 */
+  --text-4xl: 3rem; /* 48 — display-lg */
 
-  --leading-tight: 1.2;
-  --leading-snug: 1.35;
+  --leading-tight: 1.1;
+  --leading-snug: 1.2;
   --leading-normal: 1.6;
 
   --weight-normal: 400;
@@ -77,27 +108,33 @@
   --weight-semibold: 600;
   --weight-bold: 700;
 
-  /* --- Spacing (4px base) --- */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-8: 3rem;
-  --space-12: 6rem;
+  --tracking-tight: -0.02em;
+  --tracking-snug: -0.01em;
+  --tracking-caps: 0.05em;
+
+  /* --- Spacing (reference rhythm: 4 / 8 / 16 / 24 / 40 / 64) --- */
+  --space-1: 0.25rem; /* 4  */
+  --space-2: 0.5rem; /* 8  */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem; /* 16 */
+  --space-5: 1.5rem; /* 24 — the gutter */
+  --space-6: 2.5rem; /* 40 */
+  --space-8: 4rem; /* 64 */
+  --space-12: 6rem; /* 96 */
 
   /* --- Radius --- */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
   --radius-full: 999px;
 
   /* --- Elevation (light) --- */
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --shadow-sm: 0 1px 2px rgba(25, 28, 30, 0.06);
+  --shadow-md: 0 4px 12px rgba(25, 28, 30, 0.08);
+  --shadow-lg: 0 12px 32px rgba(25, 28, 30, 0.12);
+  --shadow-accent: 0 12px 24px rgba(68, 65, 196, 0.2);
 
   /* --- Motion --- */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -107,32 +144,47 @@
 
   /* --- Layout --- */
   --container-max: 1200px;
-  --sidebar-w: 260px;
-  --topbar-h: 60px;
+  --container-wide: 1400px;
+  --sidebar-w: 280px;
+  --topbar-h: 64px;
 
   color-scheme: light dark;
 }
 
 [data-theme="dark"] {
   --color-bg: var(--neutral-950);
-  --color-surface: var(--neutral-900);
-  --color-surface-2: var(--neutral-800);
-  --color-border: #23324a;
-  --color-border-strong: var(--neutral-700);
-  --color-text: var(--neutral-100);
-  --color-text-muted: var(--neutral-400);
-  --color-text-subtle: var(--neutral-500);
-  --color-accent: var(--indigo-500);
-  --color-accent-hover: var(--indigo-400);
-  --color-accent-weak: #1c1f4a;
-  --color-on-accent: var(--neutral-0);
-  --color-focus-ring: var(--indigo-400);
-  --color-danger-weak: #2a1416;
+  --color-surface: #1a1d20;
+  --color-surface-2: #23262a;
+  --color-surface-3: #2a2e33;
+  --color-surface-4: #33383e;
+  --color-border: #2c2f36;
+  /* Was #5a5d6b — only 2.59:1 against the dark surface, under the 3:1 needed
+     to identify a control's edge. Now 3.37:1. */
+  --color-border-strong: #6b6e82;
+  --color-text: #eceef1;
+  --color-text-muted: #b6b8c2;
+  --color-text-subtle: #8b8d99;
+  --color-accent: var(--indigo-400);
+  --color-accent-alt: var(--indigo-300);
+  --color-accent-hover: var(--indigo-300);
+  /* Deep enough that the accent-on-weak pairing (the active nav row, 16px
+     bold — not "large text") clears AA at 4.79:1 rather than 4.34:1. */
+  --color-accent-weak: #1e1c3e;
+  --color-accent-fixed: #2f2d63;
+  --color-on-accent-fixed: var(--indigo-200);
+  --color-on-accent: #0d0b23;
+  --color-focus-ring: var(--indigo-300);
+  --color-danger: #ff8f86;
+  --color-danger-weak: #3b1512;
   --color-scrim: rgba(0, 0, 0, 0.6);
+
+  --panel-glass-bg: rgba(35, 38, 42, 0.7);
+  --panel-glass-border: rgba(44, 47, 54, 0.7);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-accent: 0 12px 24px rgba(0, 0, 0, 0.5);
 }
 
 /* --- Base reset + element defaults --- */
@@ -164,6 +216,14 @@ h4,
 p,
 figure {
   margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-snug);
 }
 
 a {

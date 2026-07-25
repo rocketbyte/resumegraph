@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CoverLetter } from '@cvgs/core';
-import { Badge, Button, Card } from '../../ui/index.js';
+import { Badge, Button, Icon } from '../../ui/index.js';
 import { coverLetterToText } from './coverLetterText.js';
 
 export interface LetterViewProps {
@@ -22,26 +22,31 @@ export function LetterView({ letter }: LetterViewProps) {
   }
 
   return (
-    <Card className="letter">
+    <section className="letter" aria-label="Cover letter">
       <div className="letter__bar">
+        <h2>Your letter</h2>
         <Button variant="secondary" size="sm" onClick={() => void copy()}>
+          <Icon name="copy" size={16} />
           {copied ? 'Copied!' : 'Copy as text'}
         </Button>
       </div>
 
-      <div className="letter__body">
-        {letter.recipient && <p>{letter.recipient}</p>}
-        <p>{letter.greeting}</p>
-        {letter.paragraphs.map((p, i) => (
-          <p key={i}>{p}</p>
-        ))}
-        <p>{letter.closing}</p>
-        <p>{letter.signature}</p>
+      {/* Same document-page treatment as the resume review. */}
+      <div className="letter__page">
+        <div className="letter__body">
+          {letter.recipient && <p>{letter.recipient}</p>}
+          <p>{letter.greeting}</p>
+          {letter.paragraphs.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+          <p>{letter.closing}</p>
+          <p>{letter.signature}</p>
+        </div>
       </div>
 
       {letter.still_missing.length > 0 && (
         <div className="letter__missing">
-          <h3>Still missing</h3>
+          <h3>Still not evidenced</h3>
           <div className="letter__missing-tags">
             {letter.still_missing.map((m, i) => (
               <Badge key={i} tone="warning">
@@ -51,6 +56,6 @@ export function LetterView({ letter }: LetterViewProps) {
           </div>
         </div>
       )}
-    </Card>
+    </section>
   );
 }

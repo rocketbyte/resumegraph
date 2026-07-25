@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   UnauthorizedError,
+  type JobSummary,
   type Question,
   type ResumeIntakeRequest,
   type TailoredResume,
@@ -15,11 +16,23 @@ export type Phase =
   | 'review'
   | 'error';
 
+/** One completed exchange in the interview transcript. */
+export interface AnsweredPair {
+  question: Question;
+  answer: string;
+  /** 0-based position in the question set, for the "Question N of M" label. */
+  index: number;
+}
+
 export interface UseRun {
   phase: Phase;
   questions: Question[];
   currentQuestion: Question | null;
   cursor: number;
+  /** Everything answered so far, in order — the chat transcript's history. */
+  answeredPairs: AnsweredPair[];
+  /** The analyzed target job, when the run's response carried one. */
+  job: JobSummary | null;
   progress: string;
   matchScore: number | null;
   result: TailoredResume | null;
@@ -36,11 +49,18 @@ export function useRun(client: TailorClient): UseRun {
   const [cursor, setCursor] = useState(0);
   const [progress, setProgress] = useState('');
   const [matchScore, setMatchScore] = useState<number | null>(null);
+  const [job, setJob] = useState<JobSummary | null>(null);
   const [result, setResult] = useState<TailoredResume | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signedOut, setSignedOut] = useState(false);
   const runId = useRef<string | null>(null);
-  const answers = useRef<Record<string, string>>({});
+  /**
+   * Answers are STATE, not a ref: the transcript renders them, and a ref
+   * mutation is invisible to React, so the chat would not repaint when an
+   * answer lands. The submit path still reads a plain record and still posts
+   * ONE batch — the wire contract is unchanged.
+   */
+  const [answers, setAnswers] = useState<Record<string, string>>({});
 
   const fail = useCallback((e: unknown) => {
     if (e instanceof UnauthorizedError) setSignedOut(true);
@@ -85,8 +105,9 @@ export function useRun(client: TailorClient): UseRun {
           job_text,
         });
         runId.current = run.run_id;
-        answers.current = {};
+        setAnswers({});
         setMatchScore(run.match_score);
+        setJob(run.job ?? null);
         setQuestions(run.questions);
         setCursor(0);
         if (run.questions.length === 0) {
@@ -105,14 +126,28 @@ export function useRun(client: TailorClient): UseRun {
     (text: string) => {
       const q = questions[cursor];
       if (!q) return;
-      answers.current = { ...answers.current, [q.requirement_id]: text };
+      const collected = { ...answers, [q.requirement_id]: text };
+      setAnswers(collected);
       if (cursor + 1 < questions.length) {
         setCursor(cursor + 1);
       } else {
-        void submit(answers.current);
+        void submit(collected);
       }
     },
-    [questions, cursor, submit],
+    [questions, cursor, answers, submit],
+  );
+
+  // The transcript: every question the candidate has already moved past, with
+  // the answer they gave. Derived from the cursor, so it cannot drift from the
+  // question order the server sent.
+  const answeredPairs = useMemo<AnsweredPair[]>(
+    () =>
+      questions.slice(0, cursor).map((question, index) => ({
+        question,
+        answer: answers[question.requirement_id] ?? '',
+        index,
+      })),
+    [questions, cursor, answers],
   );
 
   return {
@@ -120,6 +155,8 @@ export function useRun(client: TailorClient): UseRun {
     questions,
     currentQuestion: questions[cursor] ?? null,
     cursor,
+    answeredPairs,
+    job,
     progress,
     matchScore,
     result,

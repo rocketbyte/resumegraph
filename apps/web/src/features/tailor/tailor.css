@@ -1,61 +1,343 @@
-/* Tailoring workspace + resume library (web-resume-workspace, #17). Token-only. */
+/*
+ * Tailoring workspace + resume library (web-resume-workspace, #17;
+ * restyled to the Stitch reference by web-stitch-redesign, #19). Token-only.
+ */
 
-.tailor-head {
+.tailor-ws {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-.tailor-back {
-  display: inline-block;
-  margin-top: var(--space-1);
-  font-size: var(--text-sm);
+  flex-direction: column;
+  gap: var(--space-5);
 }
 
-/* --- Stepper --- */
-.stepper {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+/* --- Header --- */
+.tailor-ws__head h1 {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-snug);
 }
-.stepper__step {
-  display: flex;
+.tailor-ws__back {
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
-  font-weight: var(--weight-medium);
 }
-.stepper__step--active {
+.tailor-ws__back:hover {
   color: var(--color-accent);
 }
-.stepper__index {
+.tailor-ws__lede {
+  margin-top: var(--space-2);
+  max-width: 44rem;
+  color: var(--color-text-muted);
+}
+
+/* --- Progress rail --- */
+.tailor-ws__rail {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4) 0;
+  border-block: 1px solid var(--color-border);
+}
+
+/* --- Busy states --- */
+.tailor-ws__working {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  padding: var(--space-6);
+}
+.tailor-ws__stream {
+  width: 100%;
+  max-height: 12rem;
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+  text-align: left;
+}
+
+/* --- Split layouts (chat + aside, preview + insights) --- */
+.tailor-ws__split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.tailor-ws__chat {
+  overflow: hidden;
+}
+
+/* --- Intake --- */
+.intake {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.intake__cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+.intake__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.intake__title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+.intake__drop-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 3rem;
+  height: 3rem;
   border-radius: var(--radius-full);
-  background: var(--color-surface-2);
-  color: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
+  background: var(--color-accent-weak);
+  color: var(--color-accent);
+  margin-bottom: var(--space-1);
 }
-.stepper__step--active .stepper__index {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+.intake__hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.intake__or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+.intake__or::before,
+.intake__or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+.intake__actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
-/* --- Review --- */
-.review__bar {
+/* --- Interview chat --- */
+.interview {
+  display: flex;
+  flex-direction: column;
+  min-height: 32rem;
+}
+.interview__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+  background: var(--color-surface-2);
+  border-bottom: 1px solid var(--color-border);
+}
+.interview__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-full);
+  background: var(--gradient-ai);
+  color: var(--color-on-accent);
+  box-shadow: var(--shadow-accent);
+}
+.interview__coach {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  background: var(--gradient-ai);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.interview__subtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.interview__transcript {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  max-height: 26rem;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+.interview__turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.interview__composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--color-surface-2);
+  border-top: 1px solid var(--color-border);
+}
+.interview__composer-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-border);
+}
+.interview__counter {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+/* --- Side panels (interview + review insights) --- */
+.interview-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--space-4));
+}
+.aside-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.aside-card--score {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-4);
+}
+.aside-card--warn {
+  border-left: 4px solid var(--color-warning);
+}
+.aside-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.aside-card__role {
+  font-weight: var(--weight-bold);
+  color: var(--color-accent);
+}
+.aside-card__note {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.aside-card__label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+.aside-meter {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-4);
+  overflow: hidden;
+}
+.aside-meter__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--gradient-ai);
+  transition: width var(--dur-slow) var(--ease-out);
+}
+.aside-facts,
+.aside-tags,
+.aside-tips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.aside-facts {
+  display: flex;
+  gap: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.aside-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.aside-tags li {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+}
+.aside-tips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.aside-tips li {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-muted);
+}
+.aside-tips svg {
+  flex: 0 0 auto;
+  margin-top: 0.2em;
+  color: var(--color-accent);
+}
+
+/* --- Review document --- */
+.review-doc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.review-doc__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.review-doc__bar h2 {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+.review-doc__page {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-6);
+  overflow-x: auto;
 }
 
 /* --- Resume library --- */
@@ -63,14 +345,16 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
 }
 .resume-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-4);
 }
 .resume-row {
   display: block;
@@ -86,4 +370,14 @@
   display: flex;
   gap: var(--space-2);
   margin-top: var(--space-2);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1080px) {
+  .tailor-ws__split {
+    grid-template-columns: 1fr;
+  }
+  .interview-aside {
+    position: static;
+  }
 }

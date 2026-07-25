@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { UnauthorizedError, type UsageView, type UserProfile } from '@cvgs/core';
-import { createAccountClient, type AccountClient } from '../api.js';
+import {
+  UnauthorizedError,
+  type UsageView,
+  type UserProfile,
+} from '@cvgs/core';
+import {
+  createAccountClient,
+  createCoverLetterClient,
+  createResumeClient,
+  type AccountClient,
+  type CoverLetterClient,
+  type ResumeClient,
+} from '../api.js';
+import { cx, Icon } from '../ui/index.js';
 import { TopBar } from './TopBar.js';
-import { Sidebar } from './Sidebar.js';
-import { Dashboard } from '../routes/Dashboard.js';
+import { Sidebar, type SidebarCounts } from './Sidebar.js';
 import { Resumes } from '../routes/Resumes.js';
 import { SavedResume } from '../routes/SavedResume.js';
 import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
@@ -15,6 +26,10 @@ import './shell.css';
 export interface AppShellProps {
   /** Injectable for tests; defaults to the real fetch-backed account client. */
   accountClient?: AccountClient;
+  /** Injectable for tests; the Documents list and its nav count. */
+  resumeClient?: ResumeClient;
+  /** Injectable for tests; supplies the Cover letters nav count. */
+  coverClient?: CoverLetterClient;
   /** Called when an owner-scoped request returns 401 (session expired). */
   onUnauthorized?: () => void;
   /** Injectable sign-out for the account menu / preferences (defaults to real). */
@@ -22,7 +37,13 @@ export interface AppShellProps {
 }
 
 /** Authenticated layout: top bar + sidebar + routed section outlet. */
-export function AppShell({ accountClient, onUnauthorized, signOut }: AppShellProps) {
+export function AppShell({
+  accountClient,
+  resumeClient,
+  coverClient,
+  onUnauthorized,
+  signOut,
+}: AppShellProps) {
   const client = useMemo(
     () => accountClient ?? createAccountClient(),
     [accountClient],
@@ -31,6 +52,7 @@ export function AppShell({ accountClient, onUnauthorized, signOut }: AppShellPro
   const [usage, setUsage] = useState<UsageView | null>(null);
   const [usageError, setUsageError] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [counts, setCounts] = useState<SidebarCounts>({});
 
   const on401 = useCallback(
     (err: unknown) => {
@@ -61,42 +83,88 @@ export function AppShell({ accountClient, onUnauthorized, signOut }: AppShellPro
     };
   }, [client, loadUsage, on401]);
 
+  // Nav counts. Both endpoints return owner-scoped SUMMARIES only — no resume
+  // text, answers, or letter bodies — so counting never widens PII exposure.
+  // A count that fails to load is simply omitted rather than shown as zero.
+  useEffect(() => {
+    const runs = resumeClient ?? createResumeClient();
+    const letters = coverClient ?? createCoverLetterClient();
+    let alive = true;
+    runs
+      .listRuns()
+      .then((r) => alive && setCounts((c) => ({ ...c, resumes: r.length })))
+      .catch(() => undefined);
+    letters
+      .listCoverLetters()
+      .then(
+        (l) => alive && setCounts((c) => ({ ...c, coverLetters: l.length })),
+      )
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [resumeClient, coverClient]);
+
   return (
     <div className="shell">
-      <TopBar
-        email={profile?.email}
-        signOut={signOut}
-        onToggleNav={() => setDrawerOpen((o) => !o)}
-      />
-      <div className="shell__body">
+      {/*
+        The sidebar owns the full viewport height and carries the brand, per the
+        design; the top bar spans only the content column beside it.
+      */}
+      <div className={cx('shell__aside', drawerOpen && 'shell__aside--open')}>
+        <div className="shell__brand">
+          <span className="shell__brand-mark" aria-hidden="true">
+            <Icon name="description" size={20} />
+          </span>
+          <strong className="shell__brand-name">Resume Studio</strong>
+        </div>
         <Sidebar
           usage={usage}
+          profile={profile}
+          counts={counts}
           open={drawerOpen}
           onNavigate={() => setDrawerOpen(false)}
         />
+      </div>
+      <div className="shell__body">
+        <TopBar
+          email={profile?.email}
+          signOut={signOut}
+          onToggleNav={() => setDrawerOpen((o) => !o)}
+        />
         <main className="shell__main">
           <Routes>
+            {/* Documents is the landing section — there is no separate
+                dashboard, and /resumes stays the canonical path for it. */}
+            <Route path="/" element={<Navigate to="/resumes" replace />} />
             <Route
-              path="/"
+              path="/resumes"
+              element={<Resumes client={resumeClient} />}
+            />
+            <Route path="/resumes/new" element={<TailorWorkspace />} />
+            <Route path="/resumes/:id" element={<SavedResume />} />
+            <Route
+              path="/cover-letters"
               element={
-                <Dashboard
-                  usage={usage}
-                  usageError={usageError}
-                  onRetryUsage={loadUsage}
+                <CoverLetters
+                  coverClient={coverClient}
+                  resumeClient={resumeClient}
                 />
               }
             />
-            <Route path="/resumes" element={<Resumes />} />
-            <Route path="/resumes/new" element={<TailorWorkspace />} />
-            <Route path="/resumes/:id" element={<SavedResume />} />
-            <Route path="/cover-letters" element={<CoverLetters />} />
             <Route
               path="/preferences"
               element={
-                <Preferences profile={profile} usage={usage} signOut={signOut} />
+                <Preferences
+                  profile={profile}
+                  usage={usage}
+                  usageError={usageError}
+                  onRetryUsage={loadUsage}
+                  signOut={signOut}
+                />
               }
             />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/resumes" replace />} />
           </Routes>
         </main>
       </div>

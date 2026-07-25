@@ -95,6 +95,8 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
               question={run.currentQuestion}
               index={run.cursor}
               total={run.questions.length}
+              answered={run.answeredPairs}
+              targetRole={run.job?.title}
               onAnswer={run.answer}
             />
           )}

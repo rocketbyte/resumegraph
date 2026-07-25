@@ -1,11 +1,22 @@
 import { useState } from 'react';
 import type { UsageView, UserProfile } from '@cvgs/core';
-import { Badge, Button, Card, Dialog, ThemeToggle } from '../ui/index.js';
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  GlassPanel,
+  Icon,
+  ThemeToggle,
+} from '../ui/index.js';
 import { signOut as realSignOut } from '../auth.js';
 
 export interface PreferencesProps {
   profile: UserProfile | null;
   usage: UsageView | null;
+  /** True when the usage lookup failed; surfaces the retry below. */
+  usageError?: boolean;
+  onRetryUsage?: () => void;
   signOut?: () => Promise<void>;
 }
 
@@ -13,6 +24,8 @@ export interface PreferencesProps {
 export function Preferences({
   profile,
   usage,
+  usageError,
+  onRetryUsage,
   signOut = realSignOut,
 }: PreferencesProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -20,52 +33,77 @@ export function Preferences({
   return (
     <div className="section">
       <header className="section__head">
-        <h1>Preferences</h1>
+        <h1>Settings</h1>
+        <p className="muted">Your account, plan, and how the app looks.</p>
       </header>
 
-      <Card>
-        <h2>Account</h2>
-        <p>{profile?.email ?? 'Signed in'}</p>
-        {profile?.created_at && (
-          <p className="muted">
-            Member since {new Date(profile.created_at).toLocaleDateString()}
-          </p>
-        )}
-      </Card>
-
-      <Card>
-        <h2>Plan &amp; usage</h2>
-        {usage ? (
-          <div className="stack">
-            <Badge tone="accent" style={{ textTransform: 'capitalize' }}>
-              {usage.plan} plan
-            </Badge>
-            <p>
-              {usage.remaining} of {usage.limit} runs left ({usage.period}).
+      <div className="prefs-grid">
+        <GlassPanel className="aside-card">
+          <h2 className="aside-card__title">
+            <Icon name="person" size={16} />
+            Account
+          </h2>
+          <p>{profile?.email ?? 'Signed in'}</p>
+          {profile?.created_at && (
+            <p className="muted">
+              Member since {new Date(profile.created_at).toLocaleDateString()}
             </p>
-          </div>
-        ) : (
-          <p className="muted">—</p>
-        )}
-      </Card>
+          )}
+        </GlassPanel>
 
-      <Card>
-        <h2>Appearance</h2>
-        <p className="muted">Choose how cv-graph-stack looks.</p>
-        <ThemeToggle />
-      </Card>
+        <GlassPanel className="aside-card">
+          <h2 className="aside-card__title">
+            <Icon name="target" size={16} />
+            Plan &amp; usage
+          </h2>
+          {usage ? (
+            <>
+              <Badge tone="accent" style={{ textTransform: 'capitalize' }}>
+                {usage.plan} plan
+              </Badge>
+              <p>
+                {usage.remaining} of {usage.limit} runs left ({usage.period}).
+              </p>
+            </>
+          ) : usageError ? (
+            /* The plan screen is where a failed usage lookup is recoverable —
+               it degrades to a retry rather than a blank panel. */
+            <>
+              <p className="muted">Couldn’t load your usage.</p>
+              <Button variant="secondary" size="sm" onClick={onRetryUsage}>
+                Retry
+              </Button>
+            </>
+          ) : (
+            <p className="muted">—</p>
+          )}
+        </GlassPanel>
 
-      <Card>
-        <h2>Session</h2>
-        <Button variant="secondary" onClick={() => void signOut()}>
-          Sign out
-        </Button>
-      </Card>
+        <GlassPanel className="aside-card">
+          <h2 className="aside-card__title">
+            <Icon name="sparkle" size={16} />
+            Appearance
+          </h2>
+          <p className="muted">Choose how Resume Studio looks.</p>
+          <ThemeToggle />
+        </GlassPanel>
+
+        <GlassPanel className="aside-card">
+          <h2 className="aside-card__title">
+            <Icon name="settings" size={16} />
+            Session
+          </h2>
+          <Button variant="secondary" onClick={() => void signOut()}>
+            Sign out
+          </Button>
+        </GlassPanel>
+      </div>
 
       <Card className="danger-zone">
         <h2>Delete account</h2>
         <p className="muted">
-          Permanently delete your account and all your data. This cannot be undone.
+          Permanently delete your account and all your data. This cannot be
+          undone.
         </p>
         <Button variant="danger" onClick={() => setConfirmDelete(true)}>
           Delete account
@@ -84,7 +122,7 @@ export function Preferences({
           </div>
         }
       >
-        {/* The deletion flow is owned by pii-retention-deletion (#19). Until it
+        {/* The deletion flow is owned by pii-retention-deletion (#20). Until it
             lands this affordance never deletes — it explains it's not yet available. */}
         <p>
           Account deletion isn’t available just yet. It’s coming with our data

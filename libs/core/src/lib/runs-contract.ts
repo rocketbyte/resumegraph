@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { TailoredResumeSchema } from './tailoring.js';
+import type { JobSpec } from './job.js';
 
 /**
  * The HTTP contract for the runs API, shared by `apps/api` and `apps/web` (which
@@ -24,11 +25,63 @@ export const CreateRunRequestSchema = z.object({
 });
 export type CreateRunRequest = z.infer<typeof CreateRunRequestSchema>;
 
-/** `POST /runs` response (no resume text — that stays server-side). */
+/**
+ * The target job, as the UI shows it during the interview. This is a PROJECTION
+ * of the `JobSpec` the analyze segment already produced — it is NOT a model
+ * output shape and MUST NOT be added to any prompt or structured-output schema.
+ * Surfacing it costs bytes on the wire, not tokens. See `web-stitch-redesign`.
+ */
+export const JobSummarySchema = z.object({
+  title: z.string(),
+  company: z.string(),
+  seniority: z.string(),
+  keywords: z.array(z.string()),
+});
+export type JobSummary = z.infer<typeof JobSummarySchema>;
+
+/** How many requirement keywords the interview panel shows before truncating. */
+const MAX_SUMMARY_KEYWORDS = 8;
+
+/**
+ * Project a `JobSpec` down to what the client is allowed to see. Pure: no I/O,
+ * no LLM. Keywords are the de-duplicated union across requirements (compared
+ * case-insensitively, first spelling wins) capped at `MAX_SUMMARY_KEYWORDS`.
+ */
+export function summarizeJob(spec: JobSpec): JobSummary {
+  const seen = new Set<string>();
+  const keywords: string[] = [];
+  for (const req of spec.requirements) {
+    for (const kw of req.keywords) {
+      const key = kw.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      keywords.push(kw.trim());
+      if (keywords.length === MAX_SUMMARY_KEYWORDS) return { ...head(spec), keywords };
+    }
+  }
+  return { ...head(spec), keywords };
+}
+
+function head(spec: JobSpec): Omit<JobSummary, 'keywords'> {
+  return {
+    title: spec.title,
+    company: spec.company,
+    seniority: spec.seniority,
+  };
+}
+
+/**
+ * `POST /runs` response (no resume text — that stays server-side).
+ *
+ * `job` is optional: runs created before the summary existed, and any older
+ * client, still parse. The UI omits the target-job panel when it is absent
+ * rather than rendering placeholders.
+ */
 export const CreateRunResponseSchema = z.object({
   run_id: z.string(),
   match_score: z.int().min(0).max(100),
   questions: z.array(QuestionSchema),
+  job: JobSummarySchema.optional(),
 });
 export type CreateRunResponse = z.infer<typeof CreateRunResponseSchema>;
 

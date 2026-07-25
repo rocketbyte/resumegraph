@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react';
-import type {
-  CoverLetter,
-  CoverLetterSummary,
-  RunSummary,
-} from '@cvgs/core';
+import type { CoverLetter, CoverLetterSummary, RunSummary } from '@cvgs/core';
 import {
   createCoverLetterClient,
   createResumeClient,
   type CoverLetterClient,
   type ResumeClient,
 } from '../api.js';
-import { Alert, Button, Card, Spinner } from '../ui/index.js';
+import { Alert, Button, Card, GlassPanel, Icon, Spinner } from '../ui/index.js';
 import { LetterView } from '../features/cover/LetterView.js';
 import '../features/cover/cover.css';
 
@@ -60,7 +56,12 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
       );
       setCurrent(view.letter);
       setLetters((l) => [
-        { id: view.id, run_id: view.run_id, created_at: view.created_at, target_role: view.target_role },
+        {
+          id: view.id,
+          run_id: view.run_id,
+          created_at: view.created_at,
+          target_role: view.target_role,
+        },
         ...(l ?? []),
       ]);
     } catch (e) {
@@ -84,10 +85,17 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
     <div className="section">
       <header className="section__head">
         <h1>Cover letters</h1>
+        <p className="muted">
+          Grounded in one of your tailored resumes and the answers you confirmed
+          — never invented.
+        </p>
       </header>
 
-      <Card>
-        <h2>Generate from a resume</h2>
+      <GlassPanel className="cover-panel">
+        <h2 className="aside-card__title">
+          <Icon name="mail" size={16} />
+          Generate from a resume
+        </h2>
         {runs.length === 0 ? (
           <p className="muted">
             Tailor a resume first — cover letters are grounded in one of your
@@ -118,6 +126,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
               loading={busy}
             >
               Generate cover letter
+              <Icon name="arrow_forward" size={18} />
             </Button>
           </div>
         )}
@@ -130,7 +139,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
           </div>
         )}
         {error && <Alert tone="danger">{error}</Alert>}
-      </Card>
+      </GlassPanel>
 
       {current && <LetterView letter={current} />}
 

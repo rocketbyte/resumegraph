@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import type { RunView } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
-import { Alert, Badge, Card, Spinner } from '../ui/index.js';
+import {
+  Alert,
+  Card,
+  GlassPanel,
+  Icon,
+  ScoreRing,
+  Spinner,
+} from '../ui/index.js';
 import { ResumeView } from '../components/ResumeView.js';
 
 export interface SavedResumeProps {
@@ -10,7 +17,11 @@ export interface SavedResumeProps {
   client?: ResumeClient;
 }
 
-/** Opens one saved run's review, fetching only that run's detail. */
+/**
+ * Opens one saved run's review, fetching only that run's detail. Uses the same
+ * split document + insights layout as the live review step, so a resume looks
+ * the same whether you just made it or came back to it.
+ */
 export function SavedResume({ client }: SavedResumeProps) {
   const { id } = useParams<{ id: string }>();
   const [run, setRun] = useState<RunView | null>(null);
@@ -30,10 +41,9 @@ export function SavedResume({ client }: SavedResumeProps) {
 
   return (
     <div className="section">
+      {/* The way back out lives in the top bar on this route — not repeated here. */}
       <header className="section__head">
-        <Link to="/resumes" className="muted">
-          ← Back to resumes
-        </Link>
+        <h1>Tailored resume</h1>
       </header>
 
       {error ? (
@@ -45,14 +55,61 @@ export function SavedResume({ client }: SavedResumeProps) {
           </p>
         </Card>
       ) : run.result ? (
-        <Card className="review">
-          {run.match_score != null && (
-            <div className="review__bar">
-              <Badge tone="accent">Match {run.match_score}%</Badge>
+        <div className="tailor-ws__split tailor-ws__split--review">
+          <section className="review-doc" aria-label="Resume preview">
+            <div className="review-doc__page">
+              <ResumeView resume={run.result} showAudit={false} />
             </div>
-          )}
-          <ResumeView resume={run.result} />
-        </Card>
+          </section>
+
+          <aside className="interview-aside" aria-label="Insights">
+            {run.match_score != null && (
+              <GlassPanel className="aside-card aside-card--score">
+                <ScoreRing value={run.match_score} label="Job match score" />
+                <div>
+                  <p className="aside-card__role">Job match score</p>
+                  <p className="aside-card__note">
+                    Measured against the posting before tailoring.
+                  </p>
+                </div>
+              </GlassPanel>
+            )}
+
+            {run.result.changes.length > 0 && (
+              <GlassPanel className="aside-card">
+                <h3 className="aside-card__title">
+                  <Icon name="auto_fix" size={16} />
+                  Key improvements
+                </h3>
+                <ul className="aside-tips">
+                  {run.result.changes.map((change, i) => (
+                    <li key={i}>
+                      <Icon name="check" size={16} />
+                      <span>{change}</span>
+                    </li>
+                  ))}
+                </ul>
+              </GlassPanel>
+            )}
+
+            {run.result.still_missing.length > 0 && (
+              <GlassPanel className="aside-card aside-card--warn">
+                <h3 className="aside-card__title">
+                  <Icon name="lightbulb" size={16} />
+                  Still not evidenced
+                </h3>
+                <ul className="aside-tips">
+                  {run.result.still_missing.map((item, i) => (
+                    <li key={i}>
+                      <Icon name="more" size={16} />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </GlassPanel>
+            )}
+          </aside>
+        </div>
       ) : (
         <Card>
           <p className="muted">

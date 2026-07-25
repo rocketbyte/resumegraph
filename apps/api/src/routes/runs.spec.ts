@@ -65,6 +65,41 @@ describe('POST /runs', () => {
     expect(JSON.stringify(body)).not.toContain('RESUME');
   });
 
+  it('returns the analyzed job summary alongside the questions', async () => {
+    const { app } = appWith([sampleJobSpec, sampleGapReport]);
+    const res = await app.request('/runs', {
+      method: 'POST',
+      body: JSON.stringify(createBody),
+      headers: { 'content-type': 'application/json' },
+    });
+    const body = await jsonOf<CreateRunResponse>(res);
+    expect(body.job).toEqual({
+      title: 'Site Reliability Engineer',
+      company: 'Acme',
+      seniority: 'senior',
+      keywords: ['Kubernetes', 'Terraform'],
+    });
+  });
+
+  /**
+   * Cost guard for `web-stitch-redesign` (#19): the job summary is a projection
+   * of a spec the analyze segment already produced. If it ever starts costing a
+   * call, this fails.
+   */
+  it('spends exactly two analyst calls — the summary adds none', async () => {
+    const { app, llm } = appWith([sampleJobSpec, sampleGapReport]);
+    await app.request('/runs', {
+      method: 'POST',
+      body: JSON.stringify(createBody),
+      headers: { 'content-type': 'application/json' },
+    });
+    // job_analyst on the extractor tier, gap_analyst on the analyst tier.
+    expect(llm.calls).toEqual([
+      { model: 'extractor-x', stream: false },
+      { model: 'analyst-x', stream: false },
+    ]);
+  });
+
   it('rejects an invalid body with 400 and makes no LLM call', async () => {
     const { app, llm } = appWith([sampleJobSpec, sampleGapReport]);
     const res = await app.request('/runs', {

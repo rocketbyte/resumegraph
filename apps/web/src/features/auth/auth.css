@@ -1,9 +1,13 @@
-/* Auth entry surface (web-auth-experience, #15). Token-only. */
+/*
+ * Auth entry surface (web-auth-experience, #15; restyled to the Stitch
+ * reference by web-stitch-redesign, #19). Token-only.
+ */
 
 .auth-page {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
   min-height: 100vh;
+  background: var(--color-bg);
 }
 /* Form-first on narrow viewports: reachable without scrolling past marketing. */
 @media (max-width: 860px) {
@@ -19,16 +23,39 @@
 }
 
 .auth-page__value {
-  background: linear-gradient(
-    160deg,
-    var(--color-accent-weak),
-    var(--color-bg) 70%
-  );
+  position: relative;
+  overflow: hidden;
+  background: var(--color-surface-2);
   padding: var(--space-8) var(--space-6);
   display: flex;
   align-items: center;
   justify-content: center;
+  border-right: 1px solid var(--color-border);
 }
+/* The reference's soft accent bloom behind the marketing column. */
+.auth-page__value::before,
+.auth-page__value::after {
+  content: '';
+  position: absolute;
+  border-radius: var(--radius-full);
+  filter: blur(120px);
+  pointer-events: none;
+}
+.auth-page__value::before {
+  width: 34rem;
+  height: 34rem;
+  top: -12rem;
+  right: -10rem;
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+.auth-page__value::after {
+  width: 24rem;
+  height: 24rem;
+  bottom: -8rem;
+  left: -8rem;
+  background: color-mix(in srgb, var(--color-accent-alt) 16%, transparent);
+}
+
 .auth-page__form {
   padding: var(--space-6);
   display: flex;
@@ -44,10 +71,14 @@
 .auth-card {
   width: 100%;
   max-width: 26rem;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
 }
 
 /* --- Value panel --- */
 .auth-value {
+  position: relative;
+  z-index: 1;
   max-width: 30rem;
   display: flex;
   flex-direction: column;
@@ -56,25 +87,41 @@
 .auth-brand {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
+  gap: var(--space-3);
 }
 .auth-logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: var(--radius-md);
-  background: var(--color-accent);
+  background: var(--gradient-ai);
   color: var(--color-on-accent);
+  font-family: var(--font-display);
   font-weight: var(--weight-bold);
+  font-size: var(--text-sm);
+}
+.auth-brand__text {
+  display: flex;
+  flex-direction: column;
+  line-height: var(--leading-snug);
+}
+.auth-brand__text strong {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--color-accent);
+}
+.auth-brand__text small {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 .auth-headline {
+  font-family: var(--font-display);
   font-size: var(--text-3xl);
   line-height: var(--leading-tight);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
   font-weight: var(--weight-bold);
 }
 .auth-points {
@@ -86,6 +133,21 @@
   gap: var(--space-4);
 }
 .auth-points li {
+  display: flex;
+  gap: var(--space-3);
+}
+.auth-points__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-weak);
+  color: var(--color-accent);
+}
+.auth-points__body {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -99,9 +161,13 @@
 .auth-demo__card {
   flex: 1;
   font-size: var(--text-sm);
+  border-radius: var(--radius-lg);
 }
 .auth-demo__before {
-  opacity: 0.75;
+  opacity: 0.7;
+}
+.auth-demo__after {
+  border-color: var(--color-accent);
 }
 .auth-demo__after-head {
   display: flex;
@@ -110,6 +176,7 @@
   margin-bottom: var(--space-1);
 }
 .auth-demo__arrow {
-  color: var(--color-text-subtle);
-  font-size: var(--text-xl);
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--color-accent);
 }
