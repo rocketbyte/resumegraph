@@ -70,6 +70,20 @@ export async function signOut(): Promise<void> {
   await firebaseSignOut(getAuthClient());
 }
 
+/**
+ * The signed-in user's email as the local Firebase session knows it, or
+ * `undefined` when signed out (or when the SDK cannot initialize — a bad config
+ * throws synchronously). Display only: it says who is signed in on this device,
+ * and is never sent to the API as an identity claim.
+ */
+export function currentUserEmail(): string | undefined {
+  try {
+    return getAuthClient().currentUser?.email ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Current user's ID token, or null if signed out. */
 export async function getIdToken(): Promise<string | null> {
   const user = getAuthClient().currentUser;

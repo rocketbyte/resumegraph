@@ -3,11 +3,18 @@ import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
 import { createInMemoryProfileStore } from '../testing/in-memory-profile-store.js';
-import { FakeLlm, sampleGapReport, sampleJobSpec } from '../testing/fake-llm.js';
+import {
+  FakeLlm,
+  sampleGapReport,
+  sampleJobSpec,
+} from '../testing/fake-llm.js';
 import type { OwnerResolver } from '../auth.js';
 import type { ProfileStore } from '@cvgs/core';
 
-function app(owner: OwnerResolver, profileStore: ProfileStore = createInMemoryProfileStore()) {
+function app(
+  owner: OwnerResolver,
+  profileStore: ProfileStore = createInMemoryProfileStore(),
+) {
   return createApp(
     buildDeps({
       llm: new FakeLlm([sampleJobSpec, sampleGapReport]),
@@ -50,6 +57,32 @@ describe('GET /me', () => {
     expect(first.uid).toBe('user-9');
 
     const second = await jsonOf<UserProfile>(await a.request('/me'));
+    expect(second.created_at).toBe(first.created_at);
+  });
+
+  it('stores the email from the verified identity, and backfills it later', async () => {
+    const store = createInMemoryProfileStore();
+    const withIdentity = (email?: string) =>
+      createApp(
+        buildDeps({
+          llm: new FakeLlm([]),
+          runStore: createInMemoryRunStore(),
+          profileStore: store,
+          routing: { writerModel: 'w', analystModel: 'a', extractorModel: 'e' },
+          identity: () => ({ uid: 'user-7', email }),
+        }),
+      );
+
+    // Created before the email was captured — the account UI has nothing to show.
+    const first = await jsonOf<UserProfile>(
+      await withIdentity().request('/me'),
+    );
+    expect(first.email).toBeUndefined();
+
+    const second = await jsonOf<UserProfile>(
+      await withIdentity('ada@example.com').request('/me'),
+    );
+    expect(second.email).toBe('ada@example.com');
     expect(second.created_at).toBe(first.created_at);
   });
 

@@ -13,6 +13,7 @@ import {
   type CoverLetterClient,
   type ResumeClient,
 } from '../api.js';
+import { currentUserEmail } from '../auth.js';
 import { cx, Icon } from '../ui/index.js';
 import { TopBar } from './TopBar.js';
 import { Sidebar, type SidebarCounts } from './Sidebar.js';
@@ -34,6 +35,8 @@ export interface AppShellProps {
   onUnauthorized?: () => void;
   /** Injectable sign-out for the account menu / preferences (defaults to real). */
   signOut?: () => Promise<void>;
+  /** Injectable for tests; the local session's email, used when the profile has none. */
+  sessionEmail?: () => string | undefined;
 }
 
 /** Authenticated layout: top bar + sidebar + routed section outlet. */
@@ -43,6 +46,7 @@ export function AppShell({
   coverClient,
   onUnauthorized,
   signOut,
+  sessionEmail = currentUserEmail,
 }: AppShellProps) {
   const client = useMemo(
     () => accountClient ?? createAccountClient(),
@@ -75,13 +79,21 @@ export function AppShell({
     let alive = true;
     client
       .getMe()
-      .then((p) => alive && setProfile(p))
+      /*
+       * The stored profile wins; the local session fills the gap for accounts
+       * created before the email was captured, and for dev-auth, where the API
+       * never sees a token at all. Without it the shell shows "Your account".
+       */
+      .then(
+        (p) =>
+          alive && setProfile(p.email ? p : { ...p, email: sessionEmail() }),
+      )
       .catch(on401);
     void loadUsage();
     return () => {
       alive = false;
     };
-  }, [client, loadUsage, on401]);
+  }, [client, loadUsage, on401, sessionEmail]);
 
   // Nav counts. Both endpoints return owner-scoped SUMMARIES only — no resume
   // text, answers, or letter bodies — so counting never widens PII exposure.

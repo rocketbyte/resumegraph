@@ -15,11 +15,19 @@ import { createFirestoreCoverLetterStore } from './adapters/firestore-cover-lett
 import { createFirestoreProfileStore } from './adapters/firestore-profile-store.js';
 import { createCloudStorageFileStore } from './adapters/cloud-storage-file-store.js';
 import { createResumeExtractor } from './adapters/resume-extractor.js';
-import { createFirebaseOwnerResolver } from './adapters/firebase-auth.js';
+import {
+  createFirebaseIdentityResolver,
+  createFirebaseOwnerResolver,
+} from './adapters/firebase-auth.js';
 import { createFirestoreUsageCounters } from './metering/counters.js';
 import { createMeter, makeUsageView } from './metering/policy.js';
 import { createStripeBilling, noopBilling } from './adapters/stripe-billing.js';
-import { devOwnerResolver, type OwnerResolver } from './auth.js';
+import {
+  devIdentityResolver,
+  devOwnerResolver,
+  type IdentityResolver,
+  type OwnerResolver,
+} from './auth.js';
 import {
   createInMemoryCoverLetterStore,
   createInMemoryFileStore,
@@ -55,6 +63,8 @@ export interface RunsDeps {
   meter: UsageMeter;
   usageView: (uid: string) => Promise<UsageView>;
   owner: OwnerResolver;
+  /** Owner id plus the token's email — used only by `/me`. */
+  identity: IdentityResolver;
 }
 
 export interface DepOverrides {
@@ -67,6 +77,7 @@ export interface DepOverrides {
   meter?: UsageMeter;
   usageView?: (uid: string) => Promise<UsageView>;
   owner?: OwnerResolver;
+  identity?: IdentityResolver;
   routing?: ModelRouting;
 }
 
@@ -75,6 +86,12 @@ function defaultOwnerResolver(): OwnerResolver {
   return process.env['CVGS_AUTH'] === 'dev'
     ? devOwnerResolver
     : createFirebaseOwnerResolver();
+}
+
+function defaultIdentityResolver(): IdentityResolver {
+  return process.env['CVGS_AUTH'] === 'dev'
+    ? devIdentityResolver
+    : createFirebaseIdentityResolver();
 }
 
 /**
@@ -118,5 +135,15 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     meter: overrides.meter ?? createMeter(counters, billing),
     usageView: overrides.usageView ?? makeUsageView(counters),
     owner: overrides.owner ?? defaultOwnerResolver(),
+    /*
+     * An `owner` override alone (the common case in tests) also decides the
+     * identity, so overriding auth still short-circuits token verification —
+     * it just carries no email.
+     */
+    identity:
+      overrides.identity ??
+      (overrides.owner
+        ? async (c) => ({ uid: await overrides.owner!(c) })
+        : defaultIdentityResolver()),
   };
 }
