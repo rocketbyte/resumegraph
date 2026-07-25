@@ -12,7 +12,6 @@ import {
   type RunView,
   type SubmitAnswersRequest,
   type TailoredResume,
-  type SourceResume,
   type UsageView,
   type UserProfile,
 } from '@cvgs/core';
@@ -87,8 +86,6 @@ export function createAccountClient(): AccountClient {
 export interface ResumeClient {
   listRuns(): Promise<RunSummary[]>;
   getRun(runId: string): Promise<RunView>;
-  /** The caller's own previously provided resumes, newest first (#20). */
-  listSourceResumes(limit?: number): Promise<SourceResume[]>;
 }
 
 /** The real resume client backed by `fetch`. */
@@ -96,12 +93,6 @@ export function createResumeClient(): ResumeClient {
   return {
     listRuns: () => getJson<RunSummary[]>('/runs'),
     getRun: (runId) => getJson<RunView>(`/runs/${runId}`),
-    listSourceResumes: (limit) =>
-      getJson<SourceResume[]>(
-        limit === undefined
-          ? '/resumes/sources'
-          : `/resumes/sources?limit=${limit}`,
-      ),
   };
 }
 
@@ -160,10 +151,7 @@ export function createTailorClient(): TailorClient {
     submitAnswers: async (runId, req, onDelta) => {
       const res = await fetch(`${BASE}/runs/${runId}/answers`, {
         method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          ...(await authHeaders()),
-        },
+        headers: { 'content-type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify(req),
       });
       if (res.status === 401) throw new UnauthorizedError();

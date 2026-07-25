@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
-import {
-  DEFAULT_SOURCE_RESUME_LIST,
-  type ResumeIntakeRequest,
-  type SourceResume,
-} from '@cvgs/core';
-import { createResumeClient } from '../api.js';
+import type { ResumeIntakeRequest, RunSummary } from '@cvgs/core';
+import { createResumeClient, type ResumeClient } from '../api.js';
+import { resumeToText } from '../features/tailor/resumeText.js';
 import { Button, Dropzone, GlassPanel, Icon, Textarea } from '../ui/index.js';
 
 async function fileToBase64(file: File): Promise<string> {
@@ -14,75 +11,110 @@ async function fileToBase64(file: File): Promise<string> {
   return btoa(binary);
 }
 
+/** How many previous resumes the picker offers. */
+const MAX_SAVED = 3;
+
 /**
  * Module scope so the effect below has a stable dependency. `async` so a client
  * that throws synchronously (no session, no fetch) rejects into the effect's
  * catch instead of escaping it.
  */
-const defaultListSources = async (limit: number) =>
-  createResumeClient().listSourceResumes(limit);
+const defaultClient: Pick<ResumeClient, 'listRuns' | 'getRun'> = {
+  listRuns: async () => createResumeClient().listRuns(),
+  getRun: async (runId) => createResumeClient().getRun(runId),
+};
 
-/** What a resume with no filename (pasted, or supplied by an older client) is called. */
-const UNNAMED_SOURCE = 'Previous resume';
+/** A saved resume with no target role still needs something to be called. */
+function label(run: RunSummary): string {
+  if (run.target_role) return run.target_role;
+  const when = new Date(run.created_at);
+  return Number.isNaN(when.getTime())
+    ? 'Tailored resume'
+    : `Tailored resume — ${when.toLocaleDateString()}`;
+}
 
 export interface IntakePanelProps {
   disabled?: boolean;
-  /** Injectable for tests; the candidate's previously provided resumes. */
-  listSources?: (limit: number) => Promise<SourceResume[]>;
+  /** Injectable for tests; supplies the saved tailored resumes and their content. */
+  client?: Pick<ResumeClient, 'listRuns' | 'getRun'>;
   onContinue(resume: ResumeIntakeRequest, jobText: string): void;
 }
 
-/** Left panel: upload or reuse the CV + the job details, then Continue. */
+/** Left panel: upload a CV or reuse a tailored one + the job details, then Continue. */
 export function IntakePanel({
   disabled,
-  listSources = defaultListSources,
+  client = defaultClient,
   onContinue,
 }: IntakePanelProps) {
   const [file, setFile] = useState<File | null>(null);
-  const [sources, setSources] = useState<SourceResume[]>([]);
-  const [sourceId, setSourceId] = useState<string | null>(null);
+  const [saved, setSaved] = useState<RunSummary[]>([]);
+  const [savedId, setSavedId] = useState<string | null>(null);
   const [jobText, setJobText] = useState('');
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    listSources(DEFAULT_SOURCE_RESUME_LIST)
-      .then((s) => alive && setSources(s.slice(0, DEFAULT_SOURCE_RESUME_LIST)))
+    client
+      .listRuns()
+      .then((runs) => {
+        if (!alive) return;
+        // Only finished resumes: a run still being answered or one that failed
+        // has no resume to start from.
+        setSaved(runs.filter((r) => r.status === 'done').slice(0, MAX_SAVED));
+      })
       // Silent: a picker that cannot load is a missing convenience, not a
       // reason to block intake — uploading still works.
       .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [listSources]);
+  }, [client]);
 
   // Exactly one resume feeds a run, so the two inputs clear each other.
   function chooseFile(f: File) {
     setFile(f);
-    setSourceId(null);
+    setSavedId(null);
+    setLoadError(false);
   }
-  function chooseSource(id: string) {
-    setSourceId(id);
+  function chooseSaved(id: string) {
+    setSavedId(id);
     setFile(null);
+    setLoadError(false);
   }
 
-  const hasResume = file !== null || sourceId !== null;
+  const hasResume = file !== null || savedId !== null;
   const canContinue = hasResume && jobText.trim().length > 0 && !disabled;
 
   async function submit() {
-    let resume: ResumeIntakeRequest;
     if (file) {
-      resume = {
-        content_type:
-          file.type === 'application/pdf' ? 'application/pdf' : 'text/plain',
-        filename: file.name,
-        data: await fileToBase64(file),
-      };
-    } else {
-      // Reuse: the server already holds this document — sending the id keeps
-      // it a single stored copy.
-      resume = { resume_id: sourceId as string };
+      onContinue(
+        {
+          content_type:
+            file.type === 'application/pdf' ? 'application/pdf' : 'text/plain',
+          filename: file.name,
+          data: await fileToBase64(file),
+        },
+        jobText,
+      );
+      return;
     }
-    onContinue(resume, jobText);
+
+    /*
+     * Reuse: the chosen resume is a finished tailoring, so its text comes from
+     * the run the owner already has. Serialized with the same helper the review
+     * step's copy affordance uses, so what gets tailored is exactly what the
+     * candidate saw.
+     */
+    try {
+      const run = await client.getRun(savedId as string);
+      if (!run.result) {
+        setLoadError(true);
+        return;
+      }
+      onContinue({ resume_text: resumeToText(run.result) }, jobText);
+    } catch {
+      setLoadError(true);
+    }
   }
 
   return (
@@ -109,7 +141,7 @@ export function IntakePanel({
             )}
           </Dropzone>
 
-          {sources.length > 0 && (
+          {saved.length > 0 && (
             <>
               <p className="intake__or">
                 <span>or select existing</span>
@@ -121,34 +153,38 @@ export function IntakePanel({
               */}
               <fieldset className="intake__sources" role="radiogroup">
                 <legend className="ui-visually-hidden">
-                  Select a previous resume
+                  Select one of your tailored resumes
                 </legend>
-                {sources.map((s) => (
+                {saved.map((run) => (
                   <label
-                    key={s.id}
+                    key={run.run_id}
                     className={
-                      s.id === sourceId
+                      run.run_id === savedId
                         ? 'intake__source intake__source--selected'
                         : 'intake__source'
                     }
                   >
                     <input
                       type="radio"
-                      name="source-resume"
+                      name="saved-resume"
                       className="ui-visually-hidden"
-                      checked={s.id === sourceId}
-                      onChange={() => chooseSource(s.id)}
+                      checked={run.run_id === savedId}
+                      onChange={() => chooseSaved(run.run_id)}
                     />
                     <Icon
-                      name={s.id === sourceId ? 'check' : 'description'}
+                      name={run.run_id === savedId ? 'check' : 'description'}
                       size={16}
                     />
-                    <span className="intake__source-name">
-                      {s.filename ?? UNNAMED_SOURCE}
-                    </span>
+                    <span className="intake__source-name">{label(run)}</span>
                   </label>
                 ))}
               </fieldset>
+              {loadError && (
+                <p className="intake__hint" role="alert">
+                  That resume could not be opened. Try another, or upload a
+                  file.
+                </p>
+              )}
             </>
           )}
         </GlassPanel>

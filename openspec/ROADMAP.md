@@ -154,22 +154,22 @@ depend on retention (#21) or templates (#22-23).
   live-confidence panel are deliberately not built for exactly that reason. Ordered after the
   wave it re-skins (#14–#18) and before retention (#21), which it does not touch.
 
-## Phase 3.6 — Reusing what the candidate already gave us
+## Phase 3.6 — Reusing what the candidate already made
 
-| #   | Change                  | Capabilities                                       | Status |
-| --- | ----------------------- | -------------------------------------------------- | ------ |
-| 20  | `resume-source-library` | `resume-source-library` (modifies `resume-intake`, | ✅     |
-|     |                         | `tailoring-ux`)                                    |        |
+| #   | Change                        | Capabilities              | Status |
+| --- | ----------------------------- | ------------------------- | ------ |
+| 20  | `tailor-from-existing-resume` | (modifies `tailoring-ux`) | ✅     |
 
-- `resume-source-library`: intake stores every original upload and then never reads it back — the
-  `resume_ref` it returns is discarded by the client, so a returning candidate re-uploads the same
-  CV for every job. This change records each provided resume as an owner-scoped **source entry**
-  (filename, content type, date, storage ref — **no** resume text), lists the three most recent,
-  and lets a new tailoring start from one instead of a fresh upload. The intake panel's paste-text
-  fallback is removed in the same pass: it was the one input path that produced nothing reusable.
-  Reuse re-reads the stored blob and re-extracts locally with `unpdf` — **zero LLM spend change**,
-  and no second copy of the resume text anywhere. Ordered before retention so #21 is authored
-  against the new collection rather than retrofitted.
+- `tailor-from-existing-resume`: a returning candidate re-supplied the same document for every job,
+  even though `GET /runs` already listed their tailored resumes and `GET /runs/:id` already
+  returned one to its owner. The Upload step now offers the **three most recent finished** tailored
+  resumes; selecting one starts the new tailoring from that resume's own text (serialized with the
+  review step's existing `resumeToText`). The paste-text fallback is removed in the same pass — it
+  produced the worst input of the three and doubled the intake surface. Owns no capability and
+  changes **no server code**: no endpoint, collection, port, or schema field, and **zero LLM spend
+  change**. An earlier draft built a library of the raw uploads (`resume_sources` collection +
+  port + endpoint); it was implemented and then removed once it was clear the resumes worth reusing
+  are the ones the candidate created — see the change's Alternatives.
 
 ## Phase 4 — Retention & safety gate
 
@@ -178,12 +178,10 @@ depend on retention (#21) or templates (#22-23).
 | 21  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
 
 - `pii-retention-deletion`: retention TTL + hard-delete path across Firestore (runs, **resume
-  library**, **`resume_sources`**, **`cover_letters`**), Cloud Storage — including the
-  `resumes/{owner}/…` originals that `resume_sources` rows reference, deleted together with those
-  rows — and rendered artifacts, plus the account-deletion flow the Preferences danger zone (#16)
-  routes to. Ordered after the data-producing features exist — now including the redesign's saved
-  resumes, the source-resume library, and cover letters; together with #8 it forms the pre-launch
-  safety gate.
+  library**, **`cover_letters`**), Cloud Storage — including the `resumes/{owner}/…` originals —
+  and rendered artifacts, plus the account-deletion flow the Preferences danger zone (#16) routes
+  to. Ordered after the data-producing features exist — now including the redesign's saved resumes
+  and cover letters; together with #8 it forms the pre-launch safety gate.
 
 ## Phase 5 — Templates & export
 
@@ -212,8 +210,7 @@ single owning change so features never overlap:
 | `deriveQuestions(gap_report)` helper (no LLM)        | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
 | Firebase Admin init + emulators                      | `firebase-platform` (4)        | all server adapters                                                                                           |
 | `RunStore` → Firestore adapter (`+ listByOwner`)     | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
-| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)         | read back by `resume-source-library` (20); render/export (22, 23)                                             |
-| `SourceResumeStore` → Firestore adapter              | `resume-source-library` (20)   | port in `libs/core`; retention added to (21)                                                                  |
+| `ResumeFileStore` → Cloud Storage adapter            | `resume-ingestion` (9)         | render/export (22, 23)                                                                                        |
 | `CoverLetterStore` → Firestore adapter               | `cover-letter-generation` (18) | port in `libs/core`; retention added to (21)                                                                  |
 | `design-system` tokens + primitives                  | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
 | `UsageMeter` → Stripe/Firestore adapter              | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18)                                               |

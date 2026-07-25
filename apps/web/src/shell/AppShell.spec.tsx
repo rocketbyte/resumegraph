@@ -43,7 +43,6 @@ const stubResumes: ResumeClient = {
     },
   ],
   getRun: async () => ({ run_id: 'run-1', status: 'done' }) as RunView,
-  listSourceResumes: async () => [],
 };
 
 const stubCover: CoverLetterClient = {

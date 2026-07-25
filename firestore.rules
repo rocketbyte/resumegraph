@@ -15,11 +15,6 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == ownerId;
     }
 
-    // `resume_sources` (#20) is deliberately NOT opened up: a source entry names
-    // the candidate's document and points at its stored original, and every read
-    // is owner-scoped by the API. It stays server-mediated under the default deny
-    // below — listed here so its absence reads as a decision, not an oversight.
-
     // Default deny — later changes add per-collection allow rules using isOwner().
     match /{document=**} {
       allow read, write: if false;

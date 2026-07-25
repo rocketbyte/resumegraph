@@ -1,13 +1,4 @@
 {
-  "indexes": [
-    {
-      "collectionGroup": "resume_sources",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "owner_id", "order": "ASCENDING" },
-        { "fieldPath": "created_at", "order": "DESCENDING" }
-      ]
-    }
-  ],
+  "indexes": [],
   "fieldOverrides": []
 }
