@@ -116,7 +116,7 @@ export function AppShell({
           <span className="shell__brand-mark" aria-hidden="true">
             <Icon name="description" size={20} />
           </span>
-          <strong className="shell__brand-name">Resume Studio</strong>
+          <strong className="shell__brand-name">Resume Graph</strong>
         </div>
         <Sidebar
           usage={usage}

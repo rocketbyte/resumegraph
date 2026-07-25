@@ -84,7 +84,7 @@ export function Preferences({
             <Icon name="sparkle" size={16} />
             Appearance
           </h2>
-          <p className="muted">Choose how Resume Studio looks.</p>
+          <p className="muted">Choose how Resume Graph looks.</p>
           <ThemeToggle />
         </GlassPanel>
 
