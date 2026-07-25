@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Avatar } from '../ui/index.js';
+import { Avatar, ThemeToggle } from '../ui/index.js';
 import { signOut as realSignOut } from '../auth.js';
 
 export interface AccountMenuProps {
@@ -8,8 +8,18 @@ export interface AccountMenuProps {
   signOut?: () => Promise<void>;
 }
 
-/** Avatar button opening a menu: identity, Preferences, sign out. */
-export function AccountMenu({ email, signOut = realSignOut }: AccountMenuProps) {
+/**
+ * Avatar button opening a menu: identity, appearance, Settings, sign out.
+ *
+ * The appearance control lives here rather than in the bar itself — the
+ * reference header carries only the account cluster, and burying a
+ * rarely-changed preference behind one click keeps it reachable without
+ * cluttering every screen.
+ */
+export function AccountMenu({
+  email,
+  signOut = realSignOut,
+}: AccountMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -17,7 +27,8 @@ export function AccountMenu({ email, signOut = realSignOut }: AccountMenuProps) 
   useEffect(() => {
     if (!open) return;
     function onDocClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node))
+        setOpen(false);
     }
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);
@@ -38,13 +49,17 @@ export function AccountMenu({ email, signOut = realSignOut }: AccountMenuProps) 
       {open && (
         <div className="shell__account-menu" role="menu">
           {email && <p className="shell__account-email muted">{email}</p>}
+          <div className="shell__account-theme">
+            <span className="shell__account-theme-label">Appearance</span>
+            <ThemeToggle />
+          </div>
           <Link
             to="/preferences"
             role="menuitem"
             className="shell__account-item"
             onClick={() => setOpen(false)}
           >
-            Preferences
+            Settings
           </Link>
           <button
             type="button"

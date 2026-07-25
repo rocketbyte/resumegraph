@@ -6,7 +6,12 @@ export {
   type ResolvedTheme,
 } from './theme.js';
 export { ThemeToggle } from './ThemeToggle.js';
-export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from './Button.js';
+export {
+  Button,
+  type ButtonProps,
+  type ButtonVariant,
+  type ButtonSize,
+} from './Button.js';
 export { Spinner, type SpinnerProps } from './Spinner.js';
 export {
   Field,
@@ -29,3 +34,17 @@ export { Dropzone, type DropzoneProps } from './Dropzone.js';
 export { Avatar, type AvatarProps } from './Avatar.js';
 export { Tabs, type TabsProps, type TabItem } from './Tabs.js';
 export { Dialog, type DialogProps } from './Dialog.js';
+export { Icon, type IconProps, type IconName } from './Icon.js';
+export {
+  ChatBubble,
+  type ChatBubbleProps,
+  type ChatAuthor,
+} from './ChatBubble.js';
+export { Stepper, type StepperProps, type StepItem } from './Stepper.js';
+export { ScoreRing, type ScoreRingProps } from './ScoreRing.js';
+export { GlassPanel, type GlassPanelProps } from './GlassPanel.js';
+export {
+  SegmentedControl,
+  type SegmentedControlProps,
+  type SegmentOption,
+} from './SegmentedControl.js';

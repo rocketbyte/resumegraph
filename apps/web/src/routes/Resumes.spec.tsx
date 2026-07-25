@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { RunSummary, RunView } from '@cvgs/core';
@@ -42,17 +42,47 @@ describe('Resumes library', () => {
     renderResumes(stubClient());
     expect(await screen.findByText('Staff SRE')).toBeTruthy();
     expect(screen.getByText('Platform Engineer')).toBeTruthy();
-    expect(screen.getByText('Match 72%')).toBeTruthy();
-    // Each entry links to its run detail.
-    const link = screen.getByText('Staff SRE').closest('a');
-    expect(link?.getAttribute('href')).toBe('/resumes/run-2');
+    expect(screen.getByText('72% match')).toBeTruthy();
+    expect(screen.getByText('Interview pending')).toBeTruthy();
+    // Each card links to its run detail.
+    const card = screen.getByText('Staff SRE').closest('.doc-card');
+    expect(card?.querySelector('a')?.getAttribute('href')).toBe(
+      '/resumes/run-2',
+    );
   });
 
-  it('offers starting a new tailoring', async () => {
+  it('offers starting a new tailoring from its empty state', async () => {
+    // With documents present the create action is the top bar's, not the
+    // page's — the empty state still needs its own, since there is nothing
+    // else on screen to act on.
+    renderResumes(stubClient({ listRuns: async () => [] }));
+    const start = await screen.findByRole('link', {
+      name: /start your first/i,
+    });
+    expect(start.getAttribute('href')).toBe('/resumes/new');
+  });
+
+  it('filters the loaded list without refetching', async () => {
     renderResumes(stubClient());
     await screen.findByText('Staff SRE');
-    const newLink = screen.getByRole('link', { name: /tailor a new resume/i });
-    expect(newLink.getAttribute('href')).toBe('/resumes/new');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Ready' }));
+    expect(screen.getByText('Staff SRE')).toBeTruthy();
+    expect(screen.queryByText('Platform Engineer')).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'In progress' }));
+    expect(screen.queryByText('Staff SRE')).toBeNull();
+    expect(screen.getByText('Platform Engineer')).toBeTruthy();
+  });
+
+  it('narrows the list to the searched role', async () => {
+    render(
+      <MemoryRouter initialEntries={['/resumes?q=platform']}>
+        <Resumes client={stubClient()} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Platform Engineer')).toBeTruthy();
+    expect(screen.queryByText('Staff SRE')).toBeNull();
   });
 
   it('shows a guiding empty state when there are no resumes', async () => {

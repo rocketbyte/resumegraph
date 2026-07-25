@@ -1,22 +1,34 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { createTailorClient, type TailorClient } from '../../api.js';
 import { useRun, type Phase } from '../../hooks/useRun.js';
 import { IntakePanel } from '../../components/IntakePanel.js';
 import { InterviewPanel } from '../../components/InterviewPanel.js';
+import { InterviewAside } from '../../components/InterviewAside.js';
 import { ResumeView } from '../../components/ResumeView.js';
-import { Alert, Badge, Button, Card, Spinner, cx } from '../../ui/index.js';
+import {
+  Alert,
+  Button,
+  GlassPanel,
+  Icon,
+  ScoreRing,
+  Spinner,
+  Stepper,
+  type StepItem,
+} from '../../ui/index.js';
 import { resumeToText } from './resumeText.js';
 import './tailor.css';
 
-const STEPS = ['Upload', 'Interview', 'Review'] as const;
-type Step = (typeof STEPS)[number];
+const STEPS: readonly StepItem[] = [
+  { label: 'Upload', icon: 'upload' },
+  { label: 'Interview', icon: 'forum' },
+  { label: 'Review', icon: 'fact_check' },
+] as const;
 
-/** Map the run phase to a workspace step for the stepper indicator. */
-function stepForPhase(phase: Phase): Step {
-  if (phase === 'intake' || phase === 'analyzing') return 'Upload';
-  if (phase === 'interview') return 'Interview';
-  return 'Review'; // writing | review | error
+/** Map the run phase to the stepper's 0-based position. */
+function stepIndexForPhase(phase: Phase): number {
+  if (phase === 'intake' || phase === 'analyzing') return 0;
+  if (phase === 'interview') return 1;
+  return 2; // writing | review | error
 }
 
 export interface TailorWorkspaceProps {
@@ -28,68 +40,67 @@ export interface TailorWorkspaceProps {
 export function TailorWorkspace({ client }: TailorWorkspaceProps) {
   const tailorClient = useMemo(() => client ?? createTailorClient(), [client]);
   const run = useRun(tailorClient);
-  const current = stepForPhase(run.phase);
+  const current = stepIndexForPhase(run.phase);
 
   return (
-    <div className="section">
-      <header className="section__head tailor-head">
-        <div>
-          <h1>Tailor a resume</h1>
-          <Link to="/resumes" className="muted tailor-back">
-            ← Back to resumes
-          </Link>
-        </div>
+    <div className="tailor-ws">
+      {/* The way back out lives in the top bar on this route — not repeated here. */}
+      <header className="tailor-ws__head">
+        <h1>Tailor to a job</h1>
+        <p className="tailor-ws__lede">
+          Your experience is analyzed against the posting's requirements, then
+          the gaps are closed with your own words — never invented.
+        </p>
       </header>
 
-      <ol className="stepper" aria-label="Progress">
-        {STEPS.map((s, i) => (
-          <li
-            key={s}
-            className={cx('stepper__step', s === current && 'stepper__step--active')}
-            aria-current={s === current ? 'step' : undefined}
-          >
-            <span className="stepper__index">{i + 1}</span>
-            {s}
-          </li>
-        ))}
-      </ol>
+      <div className="tailor-ws__rail">
+        <Stepper steps={STEPS} current={current} />
+      </div>
 
-      {current === 'Upload' && (
-        <Card>
+      {current === 0 && (
+        <>
           {run.phase === 'analyzing' ? (
-            <p className="muted">
-              <Spinner /> Analyzing the posting and your resume…
-            </p>
+            <GlassPanel className="tailor-ws__working" aria-live="polite">
+              <Spinner />
+              <p>Analyzing the posting against your resume…</p>
+            </GlassPanel>
           ) : (
             <IntakePanel
               onContinue={(resume, jobText) => void run.start(resume, jobText)}
             />
           )}
-        </Card>
+        </>
       )}
 
-      {current === 'Interview' && run.currentQuestion && (
-        <Card>
-          <InterviewPanel
-            question={run.currentQuestion}
-            index={run.cursor}
-            total={run.questions.length}
-            onAnswer={run.answer}
+      {current === 1 && run.currentQuestion && (
+        <div className="tailor-ws__split">
+          <GlassPanel flush className="tailor-ws__chat">
+            <InterviewPanel
+              question={run.currentQuestion}
+              index={run.cursor}
+              total={run.questions.length}
+              answered={run.answeredPairs}
+              targetRole={run.job?.title}
+              onAnswer={run.answer}
+            />
+          </GlassPanel>
+          <InterviewAside
+            job={run.job}
+            matchScore={run.matchScore}
+            questions={run.questions}
+            cursor={run.cursor}
           />
-        </Card>
+        </div>
       )}
 
-      {current === 'Review' && (
+      {current === 2 && (
         <>
           {run.phase === 'writing' && (
-            <Card>
-              <div className="stack" aria-live="polite">
-                <p className="muted">
-                  <Spinner /> Writing your tailored resume…
-                </p>
-                <pre className="progress">{run.progress}</pre>
-              </div>
-            </Card>
+            <GlassPanel className="tailor-ws__working" aria-live="polite">
+              <Spinner />
+              <p>Writing your tailored resume…</p>
+              <pre className="tailor-ws__stream">{run.progress}</pre>
+            </GlassPanel>
           )}
 
           {run.phase === 'review' && run.result && (
@@ -110,6 +121,11 @@ interface ReviewStepProps {
   result: import('@cvgs/core').TailoredResume;
 }
 
+/**
+ * The split review: the document on the left, the insights on the right. Every
+ * insight is read off the `TailoredResume` the writer already returned — the
+ * score, its `changes`, and its `still_missing`. No further model call.
+ */
 function ReviewStep({ matchScore, result }: ReviewStepProps) {
   const [copied, setCopied] = useState(false);
 
@@ -124,16 +140,70 @@ function ReviewStep({ matchScore, result }: ReviewStepProps) {
   }
 
   return (
-    <Card className="review">
-      <div className="review__bar">
+    <div className="tailor-ws__split tailor-ws__split--review">
+      <section className="review-doc" aria-label="Resume preview">
+        <div className="review-doc__bar">
+          <h2>Resume preview</h2>
+          <Button variant="secondary" size="sm" onClick={() => void copy()}>
+            <Icon name="copy" size={16} />
+            {copied ? 'Copied!' : 'Copy as text'}
+          </Button>
+        </div>
+        <div className="review-doc__page">
+          <ResumeView resume={result} showAudit={false} />
+        </div>
+      </section>
+
+      <aside className="interview-aside" aria-label="Insights">
         {matchScore != null && (
-          <Badge tone="accent">Match {matchScore}%</Badge>
+          <GlassPanel className="aside-card aside-card--score">
+            <ScoreRing value={matchScore} label="Job match score" />
+            <div>
+              <p className="aside-card__role">Job match score</p>
+              <p className="aside-card__note">
+                Measured against the posting before tailoring.
+              </p>
+            </div>
+          </GlassPanel>
         )}
-        <Button variant="secondary" size="sm" onClick={() => void copy()}>
-          {copied ? 'Copied!' : 'Copy as text'}
-        </Button>
-      </div>
-      <ResumeView resume={result} />
-    </Card>
+
+        {result.changes.length > 0 && (
+          <GlassPanel className="aside-card">
+            <h3 className="aside-card__title">
+              <Icon name="auto_fix" size={16} />
+              Key improvements
+            </h3>
+            <ul className="aside-tips">
+              {result.changes.map((change, i) => (
+                <li key={i}>
+                  <Icon name="check" size={16} />
+                  <span>{change}</span>
+                </li>
+              ))}
+            </ul>
+          </GlassPanel>
+        )}
+
+        {result.still_missing.length > 0 && (
+          <GlassPanel className="aside-card aside-card--warn">
+            <h3 className="aside-card__title">
+              <Icon name="lightbulb" size={16} />
+              Still not evidenced
+            </h3>
+            <p className="aside-card__note">
+              Left out rather than invented. Add real proof and run again.
+            </p>
+            <ul className="aside-tips">
+              {result.still_missing.map((item, i) => (
+                <li key={i}>
+                  <Icon name="more" size={16} />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </GlassPanel>
+        )}
+      </aside>
+    </div>
   );
 }

@@ -1,0 +1,26 @@
+{
+  // esbuild's tsconfig, kept separate from `tsconfig.app.json` ONLY to give it
+  // its own `tsBuildInfoFile`.
+  //
+  // `@nx/esbuild` writes a buildinfo for whichever tsconfig it is handed, but
+  // emits JS only — no declarations. When it shared `tsconfig.app.json` with
+  // `typecheck`, that stamp told the later `tsc --build` the project was
+  // already built, so `out-tsc/app/*.d.ts` was never emitted and every spec
+  // that imports from `src/` failed with TS6305 (plus TS7006 where a contextual
+  // type went missing). Which target won the race decided whether CI passed.
+  //
+  // Two tools writing one incremental-build stamp is the bug; two stamps is the
+  // fix. Everything else is inherited.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "out-tsc/esbuild/tsconfig.build.tsbuildinfo"
+  },
+  "references": [
+    {
+      "path": "../../libs/core/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/agents/tsconfig.lib.json"
+    }
+  ]
+}

@@ -6,6 +6,10 @@ import { Dialog } from './Dialog';
 import { Dropzone } from './Dropzone';
 import { Field, Input } from './Field';
 import { Tabs } from './Tabs';
+import { ChatBubble } from './ChatBubble';
+import { Stepper } from './Stepper';
+import { ScoreRing } from './ScoreRing';
+import { SegmentedControl, type SegmentOption } from './SegmentedControl';
 
 describe('Button', () => {
   it('shows a spinner and disables while loading', () => {
@@ -14,7 +18,9 @@ describe('Button', () => {
         Save
       </Button>,
     );
-    const btn = screen.getByRole('button', { name: /save/i }) as HTMLButtonElement;
+    const btn = screen.getByRole('button', {
+      name: /save/i,
+    }) as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
     expect(screen.getByRole('status')).toBeTruthy();
   });
@@ -104,5 +110,103 @@ describe('Dialog', () => {
       </Dialog>,
     );
     expect(container.firstChild).toBeNull();
+  });
+});
+
+describe('ChatBubble', () => {
+  it('exposes the author as text, not by alignment or color alone', () => {
+    render(
+      <ChatBubble author="candidate" label="Your answer">
+        three years of Terraform
+      </ChatBubble>,
+    );
+    // The label is visually hidden for the candidate but must still be readable.
+    expect(screen.getByText('Your answer')).toBeTruthy();
+    expect(screen.getByText('three years of Terraform')).toBeTruthy();
+  });
+
+  it('shows the coach label and its meta line visibly', () => {
+    render(
+      <ChatBubble author="coach" label="Question 2 of 5" meta="Terraform">
+        What have you shipped?
+      </ChatBubble>,
+    );
+    expect(screen.getByText('Question 2 of 5')).toBeTruthy();
+    expect(screen.getByText('Terraform')).toBeTruthy();
+  });
+});
+
+describe('Stepper', () => {
+  const steps = [
+    { label: 'Upload', icon: 'upload' },
+    { label: 'Interview', icon: 'forum' },
+    { label: 'Review', icon: 'fact_check' },
+  ] as const;
+
+  it('marks exactly one step current and states each state in text', () => {
+    render(<Stepper steps={steps} current={1} />);
+    const current = document.querySelectorAll('li[aria-current="step"]');
+    expect(current).toHaveLength(1);
+    // State reaches assistive tech as words, not only as color.
+    expect(screen.getByText('(completed)')).toBeTruthy();
+    expect(screen.getByText('(current step)')).toBeTruthy();
+    expect(screen.getByText('(not started)')).toBeTruthy();
+  });
+});
+
+describe('ScoreRing', () => {
+  it('reports the value as text for assistive tech and clamps out-of-range input', () => {
+    const { rerender } = render(
+      <ScoreRing value={62} label="Job match score" />,
+    );
+    expect(
+      screen.getByRole('img', { name: 'Job match score: 62%' }),
+    ).toBeTruthy();
+
+    rerender(<ScoreRing value={140} label="Job match score" />);
+    expect(
+      screen.getByRole('img', { name: 'Job match score: 100%' }),
+    ).toBeTruthy();
+  });
+});
+
+describe('SegmentedControl', () => {
+  type Filter = 'all' | 'ready';
+  const options: readonly SegmentOption<Filter>[] = [
+    { value: 'all', label: 'All' },
+    { value: 'ready', label: 'Ready' },
+  ];
+
+  function Harness() {
+    const [value, setValue] = useState<Filter>('all');
+    return (
+      // Explicit type argument: inference widens `value` to `string` here,
+      // which then rejects the union-typed setter.
+      <SegmentedControl<Filter>
+        options={options}
+        value={value}
+        onChange={setValue}
+        aria-label="Filter"
+      />
+    );
+  }
+
+  it('is a single-choice group operable with the arrow keys', () => {
+    render(<Harness />);
+    const all = screen.getByRole('radio', { name: 'All' });
+    expect(all.getAttribute('aria-checked')).toBe('true');
+
+    fireEvent.keyDown(all, { key: 'ArrowRight' });
+    expect(
+      screen.getByRole('radio', { name: 'Ready' }).getAttribute('aria-checked'),
+    ).toBe('true');
+
+    // Wraps back around rather than dead-ending.
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Ready' }), {
+      key: 'ArrowRight',
+    });
+    expect(
+      screen.getByRole('radio', { name: 'All' }).getAttribute('aria-checked'),
+    ).toBe('true');
   });
 });

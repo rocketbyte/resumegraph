@@ -101,7 +101,7 @@ describe('tailoring flow', () => {
   it('gates Continue until both inputs are present', () => {
     render(<App client={mockClient()} auth={stubAuth()} />);
     const button = screen.getByRole('button', {
-      name: 'Continue',
+      name: /continue to interview/i,
     }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     fillIntake();
@@ -111,19 +111,21 @@ describe('tailoring flow', () => {
   it('runs intake → one-question interview → streamed review', async () => {
     render(<App client={mockClient()} auth={stubAuth()} />);
     fillIntake();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue to interview/i }),
+    );
 
     // Question 1 of 2
     await screen.findByText('Question 1 of 2');
     expect(screen.getByText('Have you used Terraform?')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Your answer'), {
+    fireEvent.change(screen.getByLabelText(/your answer to question/i), {
       target: { value: 'yes, 3 years' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send answer' }));
 
     // Question 2 of 2 -> Generate
     await screen.findByText('Question 2 of 2');
-    fireEvent.change(screen.getByLabelText('Your answer'), {
+    fireEvent.change(screen.getByLabelText(/your answer to question/i), {
       target: { value: 'ran prod clusters' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Generate resume' }));
@@ -141,7 +143,9 @@ describe('tailoring flow', () => {
     });
     render(<App client={client} auth={stubAuth()} />);
     fillIntake();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue to interview/i }),
+    );
     await screen.findByText('Please sign in to continue.');
     // The signed-out state must offer a way out, not be a dead end.
     expect(

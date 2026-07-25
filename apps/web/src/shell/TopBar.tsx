@@ -1,4 +1,6 @@
-import { ThemeToggle } from '../ui/index.js';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Icon } from '../ui/index.js';
 import { AccountMenu } from './AccountMenu.js';
 
 export interface TopBarProps {
@@ -7,8 +9,25 @@ export interface TopBarProps {
   onToggleNav: () => void;
 }
 
-/** Top bar: mobile nav toggle, brand, theme toggle, account menu. */
+/**
+ * Routes that put the user inside a single document, where the bar collapses to
+ * a way back out. Everywhere else it carries the library-level controls.
+ */
+function isFocusedRoute(pathname: string): boolean {
+  return /^\/resumes\/[^/]+/.test(pathname);
+}
+
+/**
+ * Top bar. Two variants, following the reference: inside the tailoring flow it
+ * reduces to "Back to documents" plus the account cluster; on the library
+ * screens it carries search and the primary create action.
+ */
 export function TopBar({ email, signOut, onToggleNav }: TopBarProps) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [query, setQuery] = useState('');
+  const focused = isFocusedRoute(pathname);
+
   return (
     <header className="shell__topbar">
       <div className="shell__topbar-left">
@@ -18,17 +37,56 @@ export function TopBar({ email, signOut, onToggleNav }: TopBarProps) {
           aria-label="Toggle navigation"
           onClick={onToggleNav}
         >
-          ☰
+          <Icon name="menu" />
         </button>
-        <div className="shell__brand">
-          <span className="auth-logo" aria-hidden="true">
-            cv
-          </span>
-          <strong>cv-graph-stack</strong>
-        </div>
+
+        {focused ? (
+          <Link to="/resumes" className="shell__back">
+            <Icon name="arrow_back" size={16} />
+            Back to documents
+          </Link>
+        ) : (
+          /*
+           * Search filters the document library by role. It routes to /resumes
+           * with a `q` param rather than calling a search endpoint — there is no
+           * server search API, and this change does not own adding one.
+           */
+          <form
+            className="shell__search"
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const q = query.trim();
+              navigate(q ? `/resumes?q=${encodeURIComponent(q)}` : '/resumes');
+            }}
+          >
+            <Icon name="search" size={18} />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search your resumes…"
+              aria-label="Search your resumes"
+            />
+          </form>
+        )}
       </div>
+
       <div className="shell__topbar-right">
-        <ThemeToggle />
+        {!focused && (
+          <Link
+            to="/resumes/new"
+            className="ui-btn ui-btn--primary ui-btn--sm shell__create"
+          >
+            <Icon name="add" size={18} />
+            Create new
+          </Link>
+        )}
+        {/*
+          The reference also shows a notifications bell. There is no
+          notifications feature behind it, and a control that does nothing is
+          worse than an absent one — so it is omitted rather than stubbed.
+        */}
         <AccountMenu email={email} signOut={signOut} />
       </div>
     </header>

@@ -1,4 +1,7 @@
-/* App shell (web-app-shell, #16). Token-only. */
+/*
+ * App shell (web-app-shell, #16; restyled to the Stitch reference by
+ * web-stitch-redesign, #19). Token-only.
+ */
 
 .app-loading {
   min-height: 100vh;
@@ -7,58 +10,96 @@
   justify-content: center;
 }
 
+/* Sidebar column (full height) + content column. */
 .shell {
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
 }
 
-/* --- Top bar --- */
-.shell__topbar {
-  height: var(--topbar-h);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--space-4);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+/* --- Sidebar column --- */
+.shell__aside {
   position: sticky;
   top: 0;
-  z-index: 40;
-}
-.shell__topbar-left,
-.shell__topbar-right {
+  height: 100vh;
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  z-index: 45;
 }
 .shell__brand {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: var(--weight-semibold);
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
 }
-.shell__nav-toggle {
-  display: none;
-  font-size: var(--text-lg);
+.shell__brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-weak);
+  color: var(--color-accent);
+}
+/* Wraps to two lines at the sidebar width, as the reference does. */
+.shell__brand-name {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-snug);
+  color: var(--color-accent);
 }
 
-/* --- Body: sidebar + main --- */
-.shell__body {
-  flex: 1;
-  display: grid;
-  grid-template-columns: var(--sidebar-w) 1fr;
-  align-items: start;
+/* --- Signed-in profile card --- */
+.shell__profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-lg);
 }
-.shell__sidebar {
-  position: sticky;
-  top: var(--topbar-h);
-  height: calc(100vh - var(--topbar-h));
-  padding: var(--space-4);
-  border-right: 1px solid var(--color-border);
+.shell__profile-text {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  min-width: 0;
+  line-height: var(--leading-snug);
+}
+.shell__profile-text strong {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+.shell__profile-text small {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Nav group label --- */
+.shell__nav-group {
+  padding: 0 var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+.shell__sidebar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-height: 0;
 }
 .shell__nav {
   list-style: none;
@@ -67,33 +108,187 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+/* The workspace group takes the slack so the Settings row and plan card sit
+   against the bottom, as in the reference. */
+.shell__nav:not(.shell__nav--foot) {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.shell__nav--foot {
+  flex: 0 0 auto;
 }
 .shell__nav-link {
-  display: block;
-  padding: var(--space-2) var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
   border-radius: var(--radius-md);
   color: var(--color-text-muted);
   font-weight: var(--weight-medium);
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.shell__nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell__nav-count {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-subtle);
 }
 .shell__nav-link:hover {
-  background: var(--color-surface-2);
+  background: var(--color-surface-3);
   color: var(--color-text);
 }
+/* Active state differs by weight and background as well as hue, so it survives
+   a monochrome render and a color-vision deficiency. */
 .shell__nav-link--active {
   background: var(--color-accent-weak);
   color: var(--color-accent);
+  font-weight: var(--weight-bold);
 }
+.shell__nav-link--active svg {
+  stroke-width: 2.25;
+}
+.shell__nav-link--active .shell__nav-count {
+  color: var(--color-accent);
+}
+
+/* --- Plan card --- */
 .shell__plan {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-accent-weak);
+  border-radius: var(--radius-lg);
+}
+.shell__plan-name {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  text-transform: capitalize;
+}
+.shell__plan-note {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.shell__plan-bar {
+  height: 6px;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.shell__plan-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  transition: width var(--dur-base) var(--ease-out);
+}
+.shell__plan-bar-fill[data-low] {
+  background: var(--color-warning);
+}
+.shell__plan-cta {
+  justify-content: center;
+}
+
+/* --- Content column --- */
+.shell__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.shell__topbar {
+  position: sticky;
+  top: 0;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 0 var(--space-5);
+  background: var(--panel-glass-bg);
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  border-bottom: 1px solid var(--color-border);
+  z-index: 40;
+}
+.shell__topbar-left,
+.shell__topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+/* Scoped so it beats `.ui-btn`'s own `display`, whatever order the bundler
+   emits the two stylesheets in. */
+.shell__topbar .shell__nav-toggle {
+  display: none;
+}
+.shell__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.shell__back:hover {
+  background: var(--color-surface-2);
+  color: var(--color-accent);
+}
+
+.shell__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  min-width: 0;
+  width: min(20rem, 40vw);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text-subtle);
+}
+.shell__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  padding: var(--space-2) 0;
+}
+.shell__search input:focus {
+  outline: none;
+}
+.shell__search:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-weak);
 }
 
 .shell__main {
-  padding: var(--space-6);
-  max-width: var(--container-max);
+  flex: 1;
+  padding: var(--space-6) var(--space-5);
+  max-width: var(--container-wide);
   width: 100%;
+  margin: 0 auto;
 }
 
 /* --- Account menu --- */
@@ -101,11 +296,31 @@
   position: relative;
 }
 .shell__account-btn {
-  border: 0;
+  display: inline-flex;
+  border: 1px solid var(--color-border);
   background: transparent;
-  padding: 0;
+  padding: 2px;
   cursor: pointer;
   border-radius: var(--radius-full);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.shell__account-btn:hover {
+  border-color: var(--color-accent);
+}
+.shell__account-theme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-1);
+}
+.shell__account-theme-label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
 }
 .shell__account-menu {
   position: absolute;
@@ -150,6 +365,10 @@
 .section__head h1 {
   font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-snug);
+}
+.section__head .muted {
+  margin-top: var(--space-2);
 }
 .section h2 {
   font-size: var(--text-lg);
@@ -158,11 +377,60 @@
 }
 .dash-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: var(--space-4);
 }
 .dash-cta .ui-btn {
   margin-top: var(--space-3);
+}
+.dash-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: stretch;
+}
+.dash-hero__cta,
+.dash-hero__usage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.dash-hero__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: var(--gradient-ai);
+  color: var(--color-on-accent);
+}
+.dash-hero__quota strong {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+}
+.dash-hero__plan {
+  text-transform: capitalize;
+}
+.dash-seeall {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.resumes-head__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .dash-hero {
+    grid-template-columns: 1fr;
+  }
 }
 .danger-zone {
   border-color: var(--color-danger);
@@ -174,26 +442,115 @@
   margin-top: var(--space-4);
 }
 
+/* --- Document cards (dashboard + resume library) --- */
+.doc-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: 100%;
+}
+/* Stands in for the reference's rasterized document thumbnail, which needs the
+   render service (#21). Same frame; swapped for the real preview when it lands. */
+.doc-card__preview {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.doc-card__preview-rule {
+  height: 3px;
+  width: 40%;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  margin-bottom: var(--space-2);
+}
+.doc-card__preview-line {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-4);
+}
+.doc-card__score {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}
+.doc-card__title {
+  font-weight: var(--weight-semibold);
+}
+.doc-card__meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.doc-card__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
 /* --- Responsive: sidebar becomes a drawer --- */
-@media (max-width: 820px) {
-  .shell__body {
+@media (max-width: 900px) {
+  .shell {
     grid-template-columns: 1fr;
   }
-  .shell__nav-toggle {
+  .shell__topbar .shell__nav-toggle {
     display: inline-flex;
   }
-  .shell__sidebar {
+  .shell__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+    transition:
+      background var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .shell__back:hover {
+    background: var(--color-surface-2);
+    color: var(--color-accent);
+  }
+
+  .shell__search {
+    width: 100%;
+  }
+  .shell__create span,
+  .shell__create {
+    white-space: nowrap;
+  }
+  .shell__aside {
     position: fixed;
     left: 0;
-    top: var(--topbar-h);
+    top: 0;
     width: var(--sidebar-w);
-    background: var(--color-surface);
     transform: translateX(-100%);
     transition: transform var(--dur-base) var(--ease-out);
-    z-index: 45;
   }
-  .shell__sidebar--open {
+  .shell__aside--open {
     transform: translateX(0);
     box-shadow: var(--shadow-lg);
   }
+}
+
+/* --- Settings grid (web-stitch-redesign, #19) --- */
+.prefs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+.prefs-grid .aside-card {
+  align-items: flex-start;
 }

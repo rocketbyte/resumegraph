@@ -1,0 +1,102 @@
+import type { SVGProps } from 'react';
+
+/**
+ * The icon set (web-stitch-redesign, #19).
+ *
+ * The Stitch reference pulls Material Symbols from Google's font CDN. A
+ * render-blocking third-party request in the app shell is a third-party
+ * dependency on every page load and a failure mode when it is unreachable, so
+ * the ~16 glyphs the design actually uses ship as inline paths instead. Adding
+ * a glyph means adding a `d` here, not shipping a 200KB variable font.
+ *
+ * Paths are 24x24, stroke-based, and inherit `currentColor` — an icon is
+ * colored by its container's text color, never by a literal.
+ */
+export type IconName =
+  | 'description'
+  | 'auto_fix'
+  | 'mail'
+  | 'settings'
+  | 'dashboard'
+  | 'upload'
+  | 'forum'
+  | 'fact_check'
+  | 'check'
+  | 'sparkle'
+  | 'person'
+  | 'send'
+  | 'arrow_forward'
+  | 'arrow_back'
+  | 'add'
+  | 'search'
+  | 'menu'
+  | 'lightbulb'
+  | 'target'
+  | 'copy'
+  | 'more';
+
+const PATHS: Record<IconName, string> = {
+  description:
+    'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',
+  auto_fix:
+    'm5 19 9-9M14.5 5.5 18 9M3 5l.9 2.1L6 8l-2.1.9L3 11l-.9-2.1L0 8l2.1-.9zM18 14l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z',
+  mail: 'M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5zM3.5 6.5l8.5 6 8.5-6',
+  settings:
+    'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M19.4 13a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-3-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4 13H4a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 5.3 6l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11 4V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 3 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 3H22a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1',
+  dashboard: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
+  upload: 'M12 16V4m0 0L8 8m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+  forum:
+    'M4 5.5A1.5 1.5 0 0 1 5.5 4h10A1.5 1.5 0 0 1 17 5.5v6A1.5 1.5 0 0 1 15.5 13H9l-5 4zM17 9h1.5A1.5 1.5 0 0 1 20 10.5v6A1.5 1.5 0 0 1 18.5 18H18v3l-3.5-3H10',
+  fact_check:
+    'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM8 9h8M8 13h4M14.5 15.5l1.5 1.5 3-3',
+  check: 'm5 13 4 4L19 7',
+  sparkle:
+    'm12 3 2.2 5.3L20 10.5l-5.8 2.2L12 18l-2.2-5.3L4 10.5l5.8-2.2zM18.5 16l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M5 20a7 7 0 0 1 14 0',
+  send: 'M4 12 20 4l-8 16-2-6z',
+  arrow_forward: 'M5 12h14m-6-6 6 6-6 6',
+  arrow_back: 'M19 12H5m6 6-6-6 6-6',
+  add: 'M12 5v14M5 12h14',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  lightbulb:
+    'M9 18h6M10 21h4M12 3a6 6 0 0 1 3.5 10.9c-.5.4-.8 1-.8 1.6V16h-5.4v-.5c0-.6-.3-1.2-.8-1.6A6 6 0 0 1 12 3',
+  target:
+    'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2',
+  copy: 'M9 9V5.5A1.5 1.5 0 0 1 10.5 4h8A1.5 1.5 0 0 1 20 5.5v8a1.5 1.5 0 0 1-1.5 1.5H15M5.5 9h8A1.5 1.5 0 0 1 15 10.5v8a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 18.5v-8A1.5 1.5 0 0 1 5.5 9',
+  more: 'M12 6.5h.01M12 12h.01M12 17.5h.01',
+};
+
+export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
+  name: IconName;
+  /** Rendered size in px; defaults to 20 (the reference's inline icon size). */
+  size?: number;
+  /**
+   * Accessible label. Omit for decorative icons sitting next to a text label —
+   * the icon is then hidden from assistive tech rather than read as noise.
+   */
+  label?: string;
+}
+
+/** A single inline SVG glyph, colored by `currentColor`. */
+export function Icon({ name, size = 20, label, ...rest }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      focusable="false"
+      {...rest}
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

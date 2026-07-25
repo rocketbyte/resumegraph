@@ -41,25 +41,27 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
   return (
     <main className="tailor">
       {!chromeless && (
-      <header className="app-header">
-        <div className="app-title">
-          <h1>cv-graph-stack</h1>
-          <p>Tailor your resume to a job — grounded in your real experience.</p>
-        </div>
-        <div className="app-header__actions">
-          <ThemeToggle />
-          {signedIn === false && (
-            <Button variant="secondary" onClick={() => void auth.signIn()}>
-              Sign in with Google
-            </Button>
-          )}
-          {signedIn === true && (
-            <Button variant="ghost" onClick={() => void auth.signOut()}>
-              Sign out
-            </Button>
-          )}
-        </div>
-      </header>
+        <header className="app-header">
+          <div className="app-title">
+            <h1>cv-graph-stack</h1>
+            <p>
+              Tailor your resume to a job — grounded in your real experience.
+            </p>
+          </div>
+          <div className="app-header__actions">
+            <ThemeToggle />
+            {signedIn === false && (
+              <Button variant="secondary" onClick={() => void auth.signIn()}>
+                Sign in with Google
+              </Button>
+            )}
+            {signedIn === true && (
+              <Button variant="ghost" onClick={() => void auth.signOut()}>
+                Sign out
+              </Button>
+            )}
+          </div>
+        </header>
       )}
 
       <div className="layout">
@@ -95,6 +97,8 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
               question={run.currentQuestion}
               index={run.cursor}
               total={run.questions.length}
+              answered={run.answeredPairs}
+              targetRole={run.job?.title}
               onAnswer={run.answer}
             />
           )}

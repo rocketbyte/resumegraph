@@ -3,10 +3,16 @@ import { Badge } from '../ui/index.js';
 
 export interface ResumeViewProps {
   resume: TailoredResume;
+  /**
+   * Render `changes` / `still_missing` beneath the document. Off where the
+   * surrounding layout already presents the audit in its own panel (the
+   * tailoring review), so the same items are not shown — or announced — twice.
+   */
+  showAudit?: boolean;
 }
 
-/** The review step: the structured resume plus the tailoring audit. */
-export function ResumeView({ resume }: ResumeViewProps) {
+/** The review step: the structured resume plus, optionally, the tailoring audit. */
+export function ResumeView({ resume, showAudit = true }: ResumeViewProps) {
   const r = resume.resume_object;
   return (
     <section className="resume" aria-label="Tailored resume">
@@ -70,30 +76,39 @@ export function ResumeView({ resume }: ResumeViewProps) {
         </>
       )}
 
-      <aside className="audit">
-        {resume.changes.length > 0 && (
-          <>
-            <h2>What changed</h2>
-            <ul>
-              {resume.changes.map((c, i) => (
-                <li key={i}>{c}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        {resume.still_missing.length > 0 && (
-          <>
-            <h2>Still missing</h2>
-            <div className="stack" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-              {resume.still_missing.map((m, i) => (
-                <Badge key={i} tone="warning">
-                  {m}
-                </Badge>
-              ))}
-            </div>
-          </>
-        )}
-      </aside>
+      {showAudit && (
+        <aside className="audit">
+          {resume.changes.length > 0 && (
+            <>
+              <h2>What changed</h2>
+              <ul>
+                {resume.changes.map((c, i) => (
+                  <li key={i}>{c}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {resume.still_missing.length > 0 && (
+            <>
+              <h2>Still missing</h2>
+              <div
+                className="stack"
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  gap: 'var(--space-2)',
+                }}
+              >
+                {resume.still_missing.map((m, i) => (
+                  <Badge key={i} tone="warning">
+                    {m}
+                  </Badge>
+                ))}
+              </div>
+            </>
+          )}
+        </aside>
+      )}
     </section>
   );
 }

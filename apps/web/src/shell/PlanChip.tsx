@@ -1,27 +1,54 @@
+import { Link } from 'react-router-dom';
 import type { UsageView } from '@cvgs/core';
-import { Badge } from '../ui/index.js';
 
 export interface PlanChipProps {
   usage: UsageView | null;
 }
 
-/** Compact plan + remaining-runs summary shown below the nav. */
+/**
+ * The plan card pinned to the bottom of the sidebar: plan name, runs remaining,
+ * a consumption bar, and the upgrade action.
+ */
 export function PlanChip({ usage }: PlanChipProps) {
   if (!usage) {
     return (
       <div className="shell__plan">
-        <Badge tone="neutral">—</Badge>
+        <p className="shell__plan-name">Plan</p>
+        <p className="shell__plan-note">—</p>
       </div>
     );
   }
-  const tone =
-    usage.remaining <= 0 ? 'danger' : usage.remaining <= 1 ? 'warning' : 'accent';
+
+  const used = Math.max(0, usage.limit - usage.remaining);
+  const pct = usage.limit > 0 ? Math.min(100, (used / usage.limit) * 100) : 0;
+  const low = usage.remaining <= 1;
+
   return (
     <div className="shell__plan">
-      <Badge tone="neutral" style={{ textTransform: 'capitalize' }}>
-        {usage.plan}
-      </Badge>
-      <Badge tone={tone}>{usage.remaining} runs left</Badge>
+      <p className="shell__plan-name">{usage.plan} plan</p>
+      <p className="shell__plan-note">
+        {usage.remaining} of {usage.limit} tailoring runs left
+      </p>
+      <div
+        className="shell__plan-bar"
+        role="meter"
+        aria-valuenow={used}
+        aria-valuemin={0}
+        aria-valuemax={usage.limit}
+        aria-label="Runs used this period"
+      >
+        <span
+          className="shell__plan-bar-fill"
+          data-low={low || undefined}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <Link
+        to="/preferences"
+        className="ui-btn ui-btn--primary ui-btn--sm shell__plan-cta"
+      >
+        Upgrade
+      </Link>
     </div>
   );
 }
