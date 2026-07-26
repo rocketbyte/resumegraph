@@ -125,24 +125,20 @@ export function renderSteps(): string {
 /* --------------------------------------------------------------- transform -- */
 
 /**
- * The comparison rows: each line carries **both** versions of the same bullet.
+ * The two versions of the same job history, as separate lists.
  *
- * Pairing them per line is what makes the slider legible. Clipping one pane over
- * another works for images but not for prose — the seam lands mid-word and reads
- * as two sentences printed on top of each other. Here every row is always fully
- * one version or the other; the slider just decides how many rows have flipped.
- *
- * Without script both versions show, labelled — so the comparison still reads.
+ * They are rendered into panes of an identical row grid (see `site.css`), so the
+ * reveal divider cuts a straight line across both rather than a ragged one. The
+ * seam does land mid-word — that is inherent to a comparison slider over prose,
+ * and it is the interaction the design calls for.
  */
-export function renderTransform(): string {
-  const rows = TRANSFORM.before.map((before, i) => {
-    const after = TRANSFORM.after[i] ?? before;
-    return `<li class="swap__row">
-              <span class="swap__before">${esc(before)}</span>
-              <span class="swap__after">${esc(after)}</span>
-            </li>`;
-  });
-  return rows.join('\n            ');
+export function renderTransform(): { before: string; after: string } {
+  const list = (items: string[]) =>
+    items.map((line) => `<li>${esc(line)}</li>`).join('\n                ');
+  return {
+    before: list(TRANSFORM.before),
+    after: list(TRANSFORM.after),
+  };
 }
 
 /* -------------------------------------------------------- structured data -- */

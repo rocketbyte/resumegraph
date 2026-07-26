@@ -108,12 +108,22 @@
             >
           </figcaption>
 
-          <ol class="swap" data-compare-rows>
-            <!--TRANSFORM-->
-          </ol>
+          <div class="compare__stage">
+            <ul class="compare__pane compare__pane--before">
+              <!--TRANSFORM_BEFORE-->
+            </ul>
+            <ul class="compare__pane compare__pane--after" data-compare-after>
+              <!--TRANSFORM_AFTER-->
+            </ul>
+            <div
+              class="compare__handle"
+              aria-hidden="true"
+              data-compare-handle
+            ></div>
+          </div>
 
           <label class="compare__control">
-            <span class="sr-only">Drag to rewrite each line</span>
+            <span class="sr-only">Reveal the tailored version</span>
             <input
               type="range"
               min="0"
@@ -267,20 +277,19 @@
         <p class="site-foot__legal">© 2026 Resume Graph</p>
       </div>
     </footer>
-    <!-- The page's only script, and it is optional: without it every row shows
-         both versions, labelled, and the comparison still reads. -->
+    <!-- The page's only script, and it is optional: without it both versions
+         stack, labelled, and the comparison still reads. -->
     <script>
       for (const root of document.querySelectorAll('[data-compare]')) {
         const range = root.querySelector('[data-compare-range]');
-        const rows = [...root.querySelectorAll('.swap__row')];
-        if (!range || !rows.length) continue;
+        const after = root.querySelector('[data-compare-after]');
+        const handle = root.querySelector('[data-compare-handle]');
+        if (!range || !after || !handle) continue;
         root.dataset.compareReady = 'true';
         const paint = () => {
-          // Whole rows only — a half-rewritten line is never shown.
-          const flipped = Math.round((range.value / 100) * rows.length);
-          rows.forEach((row, i) =>
-            row.classList.toggle('is-after', i < flipped),
-          );
+          const reveal = range.value + '%';
+          after.style.setProperty('--reveal', reveal);
+          handle.style.setProperty('--reveal', reveal);
         };
         range.addEventListener('input', paint);
         paint();

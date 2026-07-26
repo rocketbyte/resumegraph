@@ -327,75 +327,103 @@ svg {
   color: var(--color-accent);
 }
 
-/* One inset panel with a bulleted list — the card's original shape. Rows carry
-   their own state through weight and bullet colour, not through a box each. */
-.swap {
+/* The inset panel, and inside it the two versions of the same list. Both panes
+   share one fixed row grid so the reveal divider cuts a straight line across
+   them — with different sentences either side of the seam, ragged rows would
+   read as broken rather than as a comparison. */
+.compare__stage {
+  position: relative;
   display: grid;
   gap: var(--space-3);
+  border-radius: var(--radius-md);
+}
+.compare__pane {
+  display: grid;
+  grid-auto-rows: 3.25rem;
+  align-content: start;
   margin: 0;
   padding: var(--space-4) var(--space-5);
   list-style: none;
   background: var(--color-surface-2);
   border: var(--rule);
   border-radius: var(--radius-md);
-}
-.swap__row {
-  position: relative;
-  display: grid;
-  gap: var(--space-1);
-  padding-left: var(--space-4);
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
 }
-/* The bullet, drawn rather than a list marker, so it can pick up the accent
-   when a row flips. */
-.swap__row::before {
+.compare__pane li {
+  display: grid;
+  align-items: center;
+  padding-left: var(--space-4);
+  position: relative;
+}
+.compare__pane li::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 0.55em;
+  top: 50%;
   width: 5px;
   height: 5px;
+  margin-top: -2.5px;
   border-radius: 50%;
   background: var(--color-text-subtle);
-  transition: background var(--dur-fast) var(--ease-out);
 }
-.swap__before {
+.compare__pane--before {
   color: var(--color-text-subtle);
 }
-.swap__after {
+.compare__pane--after {
   color: var(--color-text);
   font-weight: var(--weight-medium);
+  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  background: var(--color-accent-weak);
 }
-
-/* Interactive: exactly one version per row, and rows flip whole. */
-[data-compare-ready='true'] .swap__row {
-  /* Both versions share one cell, so a flip never shifts the rows below. */
-  grid-template-areas: 'line';
-  align-items: start;
-}
-[data-compare-ready='true'] .swap__before,
-[data-compare-ready='true'] .swap__after {
-  grid-area: line;
-  transition: opacity var(--dur-fast) var(--ease-out);
-}
-[data-compare-ready='true'] .swap__after {
-  opacity: 0;
-}
-[data-compare-ready='true'] .swap__row.is-after::before {
+.compare__pane--after li::before {
   background: var(--color-accent);
 }
-[data-compare-ready='true'] .swap__row.is-after .swap__before {
-  opacity: 0;
+
+.compare__handle,
+.compare__control {
+  display: none;
 }
-[data-compare-ready='true'] .swap__row.is-after .swap__after {
-  opacity: 1;
+
+/* Reveal mode — only once the script has wired the range up, so a no-JS visitor
+   keeps both panes stacked and readable instead of one clipped pane. */
+[data-compare-ready='true'] .compare__stage {
+  display: block;
 }
-@media (prefers-reduced-motion: reduce) {
-  [data-compare-ready='true'] .swap__before,
-  [data-compare-ready='true'] .swap__after {
-    transition: none;
-  }
+[data-compare-ready='true'] .compare__pane--after {
+  position: absolute;
+  inset: 0;
+  /* Opaque, so only the seam divides the two — nothing ghosts through. */
+  clip-path: inset(0 calc(100% - var(--reveal, 50%)) 0 0);
+}
+[data-compare-ready='true'] .compare__handle {
+  display: block;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--reveal, 50%);
+  width: 1px;
+  background: var(--color-accent);
+}
+[data-compare-ready='true'] .compare__handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.5rem;
+  height: 1.5rem;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+[data-compare-ready='true'] .compare__control {
+  display: block;
+  margin-top: var(--space-4);
+}
+[data-compare-ready='true'] .compare__control input {
+  width: 100%;
+  accent-color: var(--color-accent);
 }
 
 .compare__note {
