@@ -70,36 +70,33 @@
 
     <main id="main">
       <!-- ================================================= hero ========== -->
+      <!-- Side by side: the promise on the left, the proof of it on the right.
+           The comparison is progressive enhancement — without script every row
+           shows both versions, labelled, and it still reads. -->
       <section class="hero">
-        <p class="eyebrow">Grounded in what you have actually done</p>
-        <h1>
-          Tailor your resume to the job — using only what’s true about you.
-        </h1>
-        <p class="lede">
-          Resume Graph reads the posting the way a recruiter does, asks you
-          about the gaps in your own words, and rewrites only what it can prove.
-          Anything it can’t prove, it tells you instead of writing it in.
-        </p>
-        <div class="actions">
-          <a class="btn btn--primary btn--lg" href="%APP_URL%"
-            >Tailor my resume — free</a
-          >
-          <a class="btn btn--quiet btn--lg" href="#how">See how it works</a>
+        <div class="hero__copy">
+          <p class="eyebrow">Grounded in what you have actually done</p>
+          <h1>
+            Tailor your resume to the job — using only what’s true about you.
+          </h1>
+          <p class="lede">
+            Resume Graph reads the posting the way a recruiter does, asks you
+            about the gaps in your own words, and rewrites only what it can
+            prove. Anything it can’t prove, it tells you instead of writing it
+            in.
+          </p>
+          <div class="actions">
+            <a class="btn btn--primary btn--lg" href="%APP_URL%"
+              >Tailor my resume — free</a
+            >
+            <a class="btn btn--quiet btn--lg" href="#how">See how it works</a>
+          </div>
+          <ul class="trust">
+            <li>No credit card</li>
+            <li>3 free every month</li>
+            <li>Never trains on your data</li>
+          </ul>
         </div>
-        <ul class="trust">
-          <li>No credit card</li>
-          <li>3 resumes every month, free</li>
-          <li>Never used to train a model</li>
-        </ul>
-      </section>
-
-      <!-- The proof, before any claim: drag to reveal the same job history
-           rewritten. Progressive enhancement — without script both panes stack
-           and stay fully readable, so nothing here depends on JS. -->
-      <section class="proof" aria-labelledby="proof-title">
-        <h2 class="proof__title" id="proof-title">
-          The same experience, made legible
-        </h2>
 
         <figure class="compare" data-compare>
           <figcaption class="compare__head">
@@ -125,13 +122,12 @@
               data-compare-range
             />
           </label>
-          <p class="compare__hint" aria-hidden="true">Drag to rewrite</p>
-        </figure>
 
-        <p class="proof__note">
-          Nothing was added to this person’s history. The scope and the numbers
-          were already true — they had simply never been written down.
-        </p>
+          <p class="compare__note">
+            Same person, same jobs — scope and outcomes made legible to a
+            recruiter who spends six seconds on the first pass.
+          </p>
+        </figure>
       </section>
 
       <!-- ================================================ problem ======== -->
