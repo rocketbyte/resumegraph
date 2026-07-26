@@ -1,0 +1,7 @@
+# Everything on this host is public marketing content — crawl it all.
+# The application lives on its own origin and is behind auth; it is not linked
+# here as crawlable content and has nothing to index.
+User-agent: *
+Allow: /
+
+Sitemap: https://resumegraph.io/sitemap.xml

@@ -1,6 +1,13 @@
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
-import { renderPricing, type PricingCatalog } from './src/pricing.js';
+import {
+  renderFaq,
+  renderPricing,
+  renderSteps,
+  renderStructuredData,
+  renderTransform,
+  type PricingCatalog,
+} from './src/render.js';
 import { resolveAppUrl } from './src/app-url.js';
 
 /*
@@ -35,8 +42,17 @@ export default defineConfig(() => ({
        */
       async transformIndexHtml(html: string) {
         const catalog = (await import(CORE)) as unknown as PricingCatalog;
+        const transform = renderTransform();
         return html
           .replace('<!--PRICING-->', renderPricing(catalog, APP_URL))
+          .replace('<!--FAQ-->', renderFaq())
+          .replace('<!--STEPS-->', renderSteps())
+          .replace('<!--TRANSFORM_BEFORE-->', transform.before)
+          .replace('<!--TRANSFORM_AFTER-->', transform.after)
+          .replace(
+            '<!--STRUCTURED_DATA-->',
+            renderStructuredData(catalog, APP_URL),
+          )
           .replaceAll('%APP_URL%', APP_URL);
       },
     },
