@@ -327,23 +327,38 @@ svg {
   color: var(--color-accent);
 }
 
+/* One inset panel with a bulleted list — the card's original shape. Rows carry
+   their own state through weight and bullet colour, not through a box each. */
 .swap {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: 0;
-  padding: 0;
+  padding: var(--space-4) var(--space-5);
   list-style: none;
+  background: var(--color-surface-2);
+  border: var(--rule);
+  border-radius: var(--radius-md);
 }
-/* Each row holds both versions. Without script both are shown — the before
-   quietly, the after emphasised — so the comparison reads with no interaction. */
 .swap__row {
+  position: relative;
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  padding-left: var(--space-4);
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
+}
+/* The bullet, drawn rather than a list marker, so it can pick up the accent
+   when a row flips. */
+.swap__row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-text-subtle);
+  transition: background var(--dur-fast) var(--ease-out);
 }
 .swap__before {
   color: var(--color-text-subtle);
@@ -353,14 +368,11 @@ svg {
   font-weight: var(--weight-medium);
 }
 
-/* Interactive mode: exactly one version per row, and rows flip whole. */
+/* Interactive: exactly one version per row, and rows flip whole. */
 [data-compare-ready='true'] .swap__row {
-  /* Both versions occupy the same cell, so a flip never shifts the layout. */
-  display: grid;
+  /* Both versions share one cell, so a flip never shifts the rows below. */
   grid-template-areas: 'line';
-  align-items: center;
-  min-height: 3.25rem;
-  background: var(--color-surface-2);
+  align-items: start;
 }
 [data-compare-ready='true'] .swap__before,
 [data-compare-ready='true'] .swap__after {
@@ -370,9 +382,8 @@ svg {
 [data-compare-ready='true'] .swap__after {
   opacity: 0;
 }
-[data-compare-ready='true'] .swap__row.is-after {
-  background: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface));
-  border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+[data-compare-ready='true'] .swap__row.is-after::before {
+  background: var(--color-accent);
 }
 [data-compare-ready='true'] .swap__row.is-after .swap__before {
   opacity: 0;
