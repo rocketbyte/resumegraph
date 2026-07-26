@@ -2,166 +2,284 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
     <title>
-      Resume Graph — Tailor your resume to the job, without inventing experience
+      Resume Graph — tailor your resume to the job, without inventing experience
     </title>
     <meta
       name="description"
-      content="Resume Graph rewrites your resume for a specific job posting using only what your resume says and what you confirm in a short interview. Anything it can't ground, it tells you about instead of making it up."
+      content="Resume Graph rewrites your resume for one specific job posting using only what your resume already says and what you confirm in a short interview. Anything it cannot ground, it reports instead of writing in. Free for 3 resumes a month."
     />
     <link rel="canonical" href="https://resumegraph.io/" />
     <meta name="theme-color" content="#4441c4" />
+    <meta name="color-scheme" content="light dark" />
 
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Resume Graph" />
     <meta property="og:url" content="https://resumegraph.io/" />
     <meta
       property="og:title"
-      content="Resume Graph — Tailor your resume to the job"
+      content="Tailor your resume to the job — without inventing experience"
     />
     <meta
       property="og:description"
-      content="An honest resume tailor: grounded in your real experience, never invented. ATS-safe output in minutes."
+      content="Grounded in your real experience, never fabricated. ATS-ready in about ten minutes. Free for 3 resumes a month."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
-      content="Resume Graph — Tailor your resume to the job"
+      content="Tailor your resume to the job — without inventing experience"
     />
     <meta
       name="twitter:description"
-      content="An honest resume tailor: grounded in your real experience, never invented. ATS-safe output in minutes."
+      content="Grounded in your real experience, never fabricated. ATS-ready in about ten minutes."
     />
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/site.css" />
+
+    <!--STRUCTURED_DATA-->
+
+    <!-- Matches the app's theme boot: OS preference, applied before first paint
+         so a dark-mode visitor never sees a white flash. No storage, no toggle —
+         this page has no theme of its own to remember. -->
+    <script>
+      try {
+        document.documentElement.dataset.theme = matchMedia(
+          '(prefers-color-scheme: dark)',
+        ).matches
+          ? 'dark'
+          : 'light';
+      } catch (e) {}
+    </script>
   </head>
+
   <body>
-    <header class="site-head">
-      <a class="brand" href="/">
-        <span class="brand__mark" aria-hidden="true">RG</span>
-        <span class="brand__name">Resume Graph</span>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="masthead">
+      <a class="brand" href="/" aria-label="Resume Graph home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M7 4h7l4 4v12H7z" />
+            <path d="M13 4v5h5" />
+            <path d="M10 13h6M10 16h4" />
+          </svg>
+        </span>
+        <span class="brand__name">Resume&nbsp;Graph</span>
       </a>
-      <nav class="site-nav" aria-label="Primary">
+      <nav class="masthead__nav" aria-label="Primary">
         <a href="#how">How it works</a>
+        <a href="#honest">Honesty</a>
         <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
-        <a class="btn btn--primary btn--sm" href="%APP_URL%">Open the app</a>
       </nav>
+      <a class="btn btn--primary btn--sm" href="%APP_URL%">Open the app</a>
     </header>
 
-    <main>
+    <main id="main">
+      <!-- ================================================= hero ========== -->
       <section class="hero">
-        <h1>Tailor your resume to the job — without inventing experience.</h1>
-        <p class="hero__sub">
-          Paste a job posting and your resume. Resume Graph finds what the
-          posting actually screens for, asks you about the gaps in your own
-          words, and rewrites your resume grounded only in what's true. Anything
-          it can't ground, it tells you about instead of writing it in.
-        </p>
-        <div class="hero__actions">
-          <a class="btn btn--primary btn--lg" href="%APP_URL%"
-            >Tailor my resume — free</a
-          >
-          <a class="btn btn--ghost btn--lg" href="#how">See how it works</a>
+        <div class="hero__copy">
+          <p class="eyebrow">
+            <span class="dot" aria-hidden="true"></span>
+            Grounded rewriting · no invented experience
+          </p>
+          <h1>
+            Tailor your resume to the job.
+            <em>Without inventing experience.</em>
+          </h1>
+          <p class="lede">
+            Most AI resume tools will happily give you skills you don’t have —
+            and you find out in the interview. Resume Graph rewrites from two
+            sources only: what your resume already says, and what you confirm
+            when it asks you.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary btn--lg" href="%APP_URL%"
+              >Tailor my resume — free</a
+            >
+            <a class="btn btn--ghost btn--lg" href="#how">See how it works</a>
+          </div>
+          <p class="hero__meta">
+            No credit card · 3 resumes a month free · about 10 minutes each
+          </p>
         </div>
-        <p class="hero__note">
-          No credit card. Three tailored resumes a month on the free plan.
-        </p>
+
+        <!-- The proof, before any claim: drag to see the same experience
+             rewritten. Stacked and fully readable when the script never runs. -->
+        <figure class="compare" data-compare>
+          <figcaption class="compare__head">
+            <span class="compare__label compare__label--before"
+              >Your resume today</span
+            >
+            <span class="compare__label compare__label--after"
+              >After tailoring</span
+            >
+          </figcaption>
+
+          <div class="compare__stage">
+            <div class="compare__pane compare__pane--before">
+              <ul>
+                <!--TRANSFORM_BEFORE-->
+              </ul>
+            </div>
+            <div class="compare__pane compare__pane--after" data-compare-after>
+              <ul>
+                <!--TRANSFORM_AFTER-->
+              </ul>
+            </div>
+            <div
+              class="compare__handle"
+              aria-hidden="true"
+              data-compare-handle
+            ></div>
+          </div>
+
+          <label class="compare__control">
+            <span class="sr-only">Reveal the tailored version</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value="52"
+              data-compare-range
+            />
+          </label>
+          <p class="compare__note">
+            Same person, same jobs — scope and outcomes made legible to a
+            recruiter who spends six seconds on the first pass.
+          </p>
+        </figure>
       </section>
 
+      <!-- ================================================ problem ======== -->
+      <section class="section" id="problem">
+        <header class="section__head">
+          <h2>Three things quietly reject you</h2>
+          <p class="lede">And none of them are about how hard you worked.</p>
+        </header>
+        <div class="bento">
+          <article class="bento__card">
+            <h3>The posting has a checklist</h3>
+            <p>
+              Recruiters screen against the requirements as written, in the
+              words they were written in. A resume that says “data pipelines”
+              against a posting that says “ETL” reads as a miss.
+            </p>
+          </article>
+          <article class="bento__card">
+            <h3>Generic AI fills the gap with fiction</h3>
+            <p>
+              Ask a model to make you fit and it will. That is how people end up
+              defending a framework they have never opened, in a room they
+              wanted to be in.
+            </p>
+          </article>
+          <article class="bento__card">
+            <h3>Parsers drop what they can’t read</h3>
+            <p>
+              Two columns, tables, icons, a header block — an applicant tracking
+              system silently loses them, along with whatever you put inside.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================== how ========== -->
       <section class="section" id="how">
-        <h2>Three steps, about ten minutes</h2>
+        <header class="section__head">
+          <h2>Three steps, about ten minutes</h2>
+          <p class="lede">
+            The interview is the part that makes the difference — it is how the
+            system gets truth instead of guessing.
+          </p>
+        </header>
         <ol class="steps">
-          <li>
-            <h3>1. Give it the posting and your resume</h3>
-            <p>
-              Upload a PDF or reuse a resume you've already tailored here. The
-              posting gets broken into the requirements a recruiter actually
-              screens on.
-            </p>
-          </li>
-          <li>
-            <h3>2. Answer a few questions</h3>
-            <p>
-              Where your resume falls short of a requirement, you get asked — in
-              plain language, one question at a time. Your answers are the only
-              new material the rewrite may use.
-            </p>
-          </li>
-          <li>
-            <h3>3. Get an ATS-safe resume back</h3>
-            <p>
-              Single column, quantified bullets, dates and tense per 2026
-              recruiter conventions — plus a list of what changed and what still
-              isn't covered.
-            </p>
-          </li>
+          <!--STEPS-->
         </ol>
       </section>
 
-      <section class="section section--accent" id="honest">
-        <h2>The part other tools get wrong</h2>
-        <p class="lede">
-          A model asked to make a resume fit a job will happily invent the
-          experience that makes it fit. That's how people end up in interviews
-          defending a skill they never claimed.
-        </p>
-        <p>
-          Resume Graph can only use two sources: what your resume already says,
-          and what you confirmed when it asked you. A requirement it can't
-          honestly cover comes back marked
-          <strong>still missing</strong> — visible to you, absent from the
-          document. You always know what the resume claims on your behalf.
-        </p>
+      <!-- ============================================== honesty ========== -->
+      <section class="section section--feature" id="honest">
+        <div class="feature">
+          <div class="feature__copy">
+            <p class="eyebrow eyebrow--on-accent">The difference</p>
+            <h2>It tells you what it couldn’t prove</h2>
+            <p>
+              Every requirement it cannot ground in your resume or your answers
+              comes back marked <strong>still missing</strong> — visible to you,
+              absent from the document. You always know exactly what your resume
+              claims on your behalf.
+            </p>
+            <p>
+              That list is useful on its own: it is the shortest description of
+              the gap between you and the job, and it tells you what to say in
+              the cover letter, or what to go learn.
+            </p>
+          </div>
+          <div
+            class="feature__panel"
+            role="img"
+            aria-label="Example audit output: two changes made, one requirement still missing"
+          >
+            <div class="audit">
+              <p class="audit__row audit__row--ok">
+                <span aria-hidden="true">✓</span> Rewrote 4 bullets against
+                requirement
+                <em>“owns production reliability”</em>
+              </p>
+              <p class="audit__row audit__row--ok">
+                <span aria-hidden="true">✓</span> Surfaced <em>Terraform</em>,
+                confirmed in your answers
+              </p>
+              <p class="audit__row audit__row--miss">
+                <span aria-hidden="true">!</span> Still missing:
+                <em>5+ years managing a distributed team</em>
+              </p>
+              <p class="audit__foot">
+                Not written into the resume. Reported to you.
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
 
+      <!-- ============================================== pricing ========== -->
       <section class="section" id="pricing">
-        <h2>Pricing</h2>
-        <p class="lede">
-          Start free. The allowance below is the one actually enforced.
-        </p>
+        <header class="section__head">
+          <h2>Start free. Upgrade only if you’re applying a lot.</h2>
+          <p class="lede">
+            The allowance below is the one the system actually enforces — no
+            asterisk.
+          </p>
+        </header>
         <!--PRICING-->
-        <p class="fine">
-          Prices in USD. Billing isn't connected yet — every account currently
-          runs on the free allowance.
+        <p class="fineprint">
+          Prices in USD. Billing isn’t connected yet, so every account currently
+          runs on the free allowance — nothing is charged and there is nothing
+          to cancel.
         </p>
       </section>
 
+      <!-- ================================================== faq ========== -->
       <section class="section" id="faq">
-        <h2>Questions</h2>
-        <dl class="faq">
-          <dt>Will it make things up about me?</dt>
-          <dd>
-            No. The rewrite may use only your source resume and the answers you
-            give during the interview. Anything else is reported as missing
-            rather than written in.
-          </dd>
-
-          <dt>Is the output ATS-safe?</dt>
-          <dd>
-            Yes — single column, no tables or graphics, standard section order,
-            YYYY-MM dates, and keyword surface forms taken from the posting. You
-            can copy it as plain text.
-          </dd>
-
-          <dt>What happens to my resume?</dt>
-          <dd>
-            It's stored privately against your account and used only to produce
-            your own tailored resumes. It is never shared, sold, or used to
-            train a model.
-          </dd>
-
-          <dt>Do I need to write cover letters separately?</dt>
-          <dd>
-            No. A cover letter can be generated from a finished tailored resume,
-            grounded in the same confirmed truth.
-          </dd>
-        </dl>
+        <header class="section__head">
+          <h2>Straight answers</h2>
+        </header>
+        <div class="faq">
+          <!--FAQ-->
+        </div>
       </section>
 
-      <section class="cta">
+      <!-- ================================================== cta ========== -->
+      <section class="closing">
         <h2>Your next application deserves the real version of you.</h2>
+        <p class="lede">
+          One posting, one honest rewrite, ten minutes. The free plan needs no
+          card.
+        </p>
         <a class="btn btn--primary btn--lg" href="%APP_URL%"
           >Tailor my resume — free</a
         >
@@ -169,12 +287,36 @@
     </main>
 
     <footer class="site-foot">
-      <p>© 2026 Resume Graph</p>
+      <div class="site-foot__brand">
+        <span class="brand__name">Resume Graph</span>
+        <p>Honest resume tailoring, grounded in what you have actually done.</p>
+      </div>
       <nav aria-label="Footer">
         <a href="%APP_URL%">Open the app</a>
+        <a href="#how">How it works</a>
         <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
       </nav>
+      <p class="site-foot__legal">© 2026 Resume Graph</p>
     </footer>
+
+    <!-- Progressive enhancement only: the comparison is fully readable without
+         it (both panes stack), so nothing on this page depends on script. -->
+    <script>
+      for (const root of document.querySelectorAll('[data-compare]')) {
+        const range = root.querySelector('[data-compare-range]');
+        const after = root.querySelector('[data-compare-after]');
+        const handle = root.querySelector('[data-compare-handle]');
+        if (!range || !after || !handle) continue;
+        root.dataset.compareReady = 'true';
+        const paint = () => {
+          const v = range.value + '%';
+          after.style.setProperty('--reveal', v);
+          handle.style.setProperty('--reveal', v);
+        };
+        range.addEventListener('input', paint);
+        paint();
+      }
+    </script>
   </body>
 </html>

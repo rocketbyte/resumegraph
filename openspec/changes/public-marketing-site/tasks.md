@@ -15,8 +15,13 @@
       its inputs.
 - [x] 2.3 Vite `transformIndexHtml` injects it at build time, so the shipped HTML carries the
       prices as text.
-- [x] 2.4 Page content: hero + what it does, three-step how-it-works, the grounding promise,
-      pricing, FAQ, CTA to `https://app.resumegraph.io`.
+- [x] 2.4 Page content, conversion-ordered: proof (before/after comparison) above the fold, the
+      three failure modes it addresses, three-step how-it-works, the grounding promise with an
+      example audit, pricing, FAQ, closing CTA. All CTAs to `https://app.resumegraph.io`.
+- [x] 2.8 FAQ and structured data (`SoftwareApplication` + `FAQPage`) generated from one content
+      module, so a rich result cannot quote an answer or a price the page no longer gives.
+- [x] 2.9 `robots.txt` + `sitemap.xml`; canonical, OG/Twitter, theme-color, skip link, semantic
+      headings.
 - [x] 2.5 Document metadata: title, description, canonical, Open Graph / Twitter tags, theme color.
 - [x] 2.6 Styling on `@cvgs/ui-tokens`; responsive; light and dark.
 - [x] 2.7 Tests: rendered pricing matches the catalog for every plan; no "unlimited" claim; the
