@@ -1,5 +1,5 @@
 import { formatPrice, PLANS, type PlanId } from '@cvgs/core';
-import { FAQ, SITE_URL, STEPS } from './content.js';
+import { FAQ, SITE_URL, STEPS, TRANSFORM } from './content.js';
 import {
   renderFaq,
   renderPricing,
@@ -70,11 +70,27 @@ describe('steps', () => {
   });
 });
 
-describe('before/after transform', () => {
-  it('renders both columns as list items', () => {
-    const { before, after } = renderTransform();
-    expect(before.match(/<li>/g)?.length).toBeGreaterThan(2);
-    expect(after.match(/<li>/g)?.length).toBe(before.match(/<li>/g)?.length);
+describe('before/after comparison', () => {
+  const html = renderTransform();
+
+  it('pairs each bullet with its rewritten version in one row', () => {
+    // Pairing per row is what keeps the slider legible: a row flips whole, so a
+    // half-rewritten line is never on screen.
+    expect(html.match(/class="swap__row"/g)).toHaveLength(
+      TRANSFORM.before.length,
+    );
+    expect(html.match(/class="swap__before"/g)).toHaveLength(
+      TRANSFORM.before.length,
+    );
+    expect(html.match(/class="swap__after"/g)).toHaveLength(
+      TRANSFORM.before.length,
+    );
+  });
+
+  it('carries both versions as text, so it reads without script', () => {
+    for (const line of [...TRANSFORM.before, ...TRANSFORM.after]) {
+      expect(html).toContain(line);
+    }
   });
 });
 

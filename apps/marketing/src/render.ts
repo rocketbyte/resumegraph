@@ -124,14 +124,25 @@ export function renderSteps(): string {
 
 /* --------------------------------------------------------------- transform -- */
 
-/** The before/after bullets behind the hero's comparison slider. */
-export function renderTransform(): { before: string; after: string } {
-  const list = (items: string[]) =>
-    items.map((b) => `<li>${esc(b)}</li>`).join('\n            ');
-  return {
-    before: list(TRANSFORM.before),
-    after: list(TRANSFORM.after),
-  };
+/**
+ * The comparison rows: each line carries **both** versions of the same bullet.
+ *
+ * Pairing them per line is what makes the slider legible. Clipping one pane over
+ * another works for images but not for prose — the seam lands mid-word and reads
+ * as two sentences printed on top of each other. Here every row is always fully
+ * one version or the other; the slider just decides how many rows have flipped.
+ *
+ * Without script both versions show, labelled — so the comparison still reads.
+ */
+export function renderTransform(): string {
+  const rows = TRANSFORM.before.map((before, i) => {
+    const after = TRANSFORM.after[i] ?? before;
+    return `<li class="swap__row">
+              <span class="swap__before">${esc(before)}</span>
+              <span class="swap__after">${esc(after)}</span>
+            </li>`;
+  });
+  return rows.join('\n            ');
 }
 
 /* -------------------------------------------------------- structured data -- */
