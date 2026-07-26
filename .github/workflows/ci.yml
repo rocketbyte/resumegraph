@@ -149,10 +149,26 @@ jobs:
       # Non-secret runtime config for the deployed function. `nx run api:package`
       # (the firebase predeploy hook) copies this into the artifact as dist/.env.
       # CVGS_CORS_ORIGIN is REQUIRED — the deployed API refuses a wildcard origin.
+      # The committed apps/api/.env.deploy is the source of truth; the repo
+      # variable, when set, overrides only the CORS line. This used to `>` the
+      # whole file, which silently dropped every other key — CVGS_RESUME_BUCKET
+      # among them, leaving the deployed function to infer a bucket that does
+      # not exist for projects created after Oct 2024.
       - name: Write API deploy config
         env:
           CVGS_CORS_ORIGIN: ${{ vars.CVGS_CORS_ORIGIN }}
-        run: echo "CVGS_CORS_ORIGIN=${CVGS_CORS_ORIGIN}" > apps/api/.env.deploy
+        run: |
+          set -euo pipefail
+          if [ -n "${CVGS_CORS_ORIGIN}" ]; then
+            sed -i "s|^CVGS_CORS_ORIGIN=.*|CVGS_CORS_ORIGIN=${CVGS_CORS_ORIGIN}|" apps/api/.env.deploy
+          fi
+          for key in CVGS_CORS_ORIGIN CVGS_RESUME_BUCKET; do
+            if ! grep -q "^${key}=." apps/api/.env.deploy; then
+              echo "::error::${key} is empty in apps/api/.env.deploy — the deployed API needs it."
+              exit 1
+            fi
+          done
+          echo "deploy config:"; grep -v '^#' apps/api/.env.deploy | grep .
 
       - name: Build web
         run: pnpm nx build web

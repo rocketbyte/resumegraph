@@ -1,6 +1,7 @@
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
 import { renderPricing, type PricingCatalog } from './src/pricing.js';
+import { resolveAppUrl } from './src/app-url.js';
 
 /*
  * Held in a variable so the bundler that loads this config cannot resolve it
@@ -11,9 +12,7 @@ import { renderPricing, type PricingCatalog } from './src/pricing.js';
  */
 const CORE = '@cvgs/core';
 
-/** Where the CTAs send a visitor. The app owns sign-in; this page never does. */
-const APP_URL =
-  process.env['MARKETING_APP_URL'] ?? 'https://app.resumegraph.io';
+const APP_URL = resolveAppUrl(process.env['MARKETING_APP_URL']);
 
 export default defineConfig(() => ({
   root: import.meta.dirname,
