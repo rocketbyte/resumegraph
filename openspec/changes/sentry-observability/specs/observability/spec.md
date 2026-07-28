@@ -2,19 +2,13 @@
 
 ### Requirement: Unhandled failures are reported with their context
 
-**Every deployed surface** SHALL report unhandled failures to an error-tracking service, each report
-carrying the deployment environment, the release, and — where available — the stack trace and, when
-the failure occurred while serving an authenticated caller, the account identifier. Expected,
-handled outcomes such as a rejected credential, a refused quota, or a malformed request SHALL NOT be
-reported as failures.
-
-The **weight** of the reporting mechanism SHALL be proportionate to the surface it guards. A surface
-that ships no application code SHALL NOT be made to carry a general-purpose client library in order
-to report the little that can fail in it.
+Both runtime surfaces SHALL report unhandled failures to an error-tracking service, each report
+carrying the stack trace, the deployment environment, the release, and — when the failure occurred
+while serving an authenticated caller — the account identifier. Expected, handled outcomes such as
+a rejected credential, a refused quota, or a malformed request SHALL NOT be reported as failures.
 
 When the reporting service is not configured, the system SHALL run unchanged and SHALL NOT fail,
-degrade, or log repeatedly because of it. On a surface where reporting requires shipping code to the
-client, an unconfigured destination SHALL result in **no such code being shipped at all**.
+degrade, or log repeatedly because of it.
 
 #### Scenario: A server failure is reported
 
@@ -38,18 +32,6 @@ client, an unconfigured destination SHALL result in **no such code being shipped
 - **WHEN** the system starts with no reporting destination configured
 - **THEN** it initializes no reporter, sends nothing, and every instrumented path behaves exactly
   as it would without instrumentation
-
-#### Scenario: An unconfigured static surface ships no reporting code
-
-- **WHEN** a statically served surface is built with no reporting destination configured
-- **THEN** its output contains no reporting code, and is identical to the output it would have
-  produced before reporting was introduced
-
-#### Scenario: A healthy visit to a static surface sends nothing
-
-- **WHEN** a visitor loads a statically served page and nothing fails
-- **THEN** no request is made to the reporting service, no cookie is set, and no identifier is
-  recorded — the surface is silent until it breaks
 
 ### Requirement: One trace spans the browser interaction and the work it caused
 

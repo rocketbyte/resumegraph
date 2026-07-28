@@ -25,10 +25,9 @@ rather than by inference.
 
 ## What Changes
 
-- **ADDED** `observability`: error reporting across **all three** deployed surfaces, and distributed
-  tracing across the two that do work — one trace joining a browser interaction to the API request
-  it caused, the database operations that request performed, and the model calls inside it. The
-  marketing site gets errors only, at a deliberately different weight (see Non-goals). Every event and trace is tagged
+- **ADDED** `observability`: error reporting and distributed tracing across the two runtime
+  surfaces that do work, with one trace joining a browser interaction to the API request it caused,
+  the database operations that request performed, and the model calls inside it. Every event and trace is tagged
   with a **deployment environment** (`production` for the main branch, `development` for every
   non-production deploy including PR preview channels) and a **release** (the commit SHA), so a
   regression is attributable to a deploy and preview noise never contaminates production data.
@@ -70,14 +69,13 @@ telemetry.ts` wraps the injected `RunStore` / `CoverLetterStore` / `ProfileStore
 - **No Session Replay.** A replay of this product is a video of somebody's resume. Masking is
   opt-out by construction, and one unmasked field is a disclosure. If it is ever wanted it deserves
   its own decision, not a line in an init call.
-- **No tracing, session, or replay on the marketing site.** It gets **error reporting only**, and
-  not via the SDK — see the design's "The marketing site pays 1 kB, not 29". `public-marketing-site`
-  (#23) ruled out "analytics, tag manager, or marketing pixel", and that still holds: those are
-  tools whose purpose is to follow people. A reporter that sets no cookie, reads no storage,
-  identifies nobody, and makes no request at all unless the page throws is a different thing, and
-  the landing page is the one surface where a silent failure costs a visitor who will never tell us.
-  Performance tracing there **is** refused — it would mean a request per visitor to measure a static
-  page nobody is asking a question about.
+- **No instrumentation of the marketing site.** It is a static page that ships **no JavaScript
+  bundle at all** — its one script is inline and written to be optional. Adding the SDK there was
+  built and measured: **+29.3 kB gzipped**, roughly 4x the page's transferred weight, to watch
+  fifteen optional lines. A ~1 kB hand-rolled reporter was then built and measured at 0.95 kB gz.
+  Both were removed: `public-marketing-site` (#23) put the app on its own origin precisely so the
+  commercial page would carry no third-party script, and on a page with essentially no code to
+  fail, keeping that property is worth more than the errors it would catch.
 - **No server-side source map upload.** The API is transpiled, not bundled (`bundle: false`), so a
   server stack trace already names the right file and a near-right line. The browser bundle is
   minified and genuinely unreadable, so **that** one gets source maps.
