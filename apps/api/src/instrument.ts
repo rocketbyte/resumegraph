@@ -192,11 +192,17 @@ const READ_SAMPLE_RATE = Number(
  */
 function tracesSampler(ctx: {
   name?: string;
+  inheritOrSampleWith?: (fallback: number) => number;
   parentSampled?: boolean;
 }): number | boolean {
-  if (ALWAYS_TRACED.test(ctx.name ?? '')) return 1;
+  const fallback = ALWAYS_TRACED.test(ctx.name ?? '') ? 1 : READ_SAMPLE_RATE;
+  // `inheritOrSampleWith` is the SDK's supported form. Guarded because older
+  // context shapes (and the unit tests' hand-built contexts) do not carry it.
+  if (typeof ctx.inheritOrSampleWith === 'function') {
+    return ctx.inheritOrSampleWith(fallback);
+  }
   if (typeof ctx.parentSampled === 'boolean') return ctx.parentSampled;
-  return READ_SAMPLE_RATE;
+  return fallback;
 }
 
 /**

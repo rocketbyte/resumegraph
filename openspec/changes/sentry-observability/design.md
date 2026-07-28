@@ -305,31 +305,44 @@ ten of exactly the traces this change exists to produce.
 
 So the API samples per route:
 
-| Request                                                         | Sampled  | Why                                       |
-| --------------------------------------------------------------- | -------- | ----------------------------------------- |
-| `POST /runs`, `/runs/:id/answers`, `/cover-letter`, `/intake/*` | **100%** | rare, slow, the only ones that cost money |
-| `GET /runs`, `/me`, `/usage`, …                                 | 10%      | frequent, cheap, low diagnostic value     |
-| `/health`                                                       | never    | dropped at `ignoreIncomingRequests`       |
+| Request                                                         | Prod     | Why                                                |
+| --------------------------------------------------------------- | -------- | -------------------------------------------------- |
+| `POST /runs`, `/runs/:id/answers`, `/cover-letter`, `/intake/*` | **100%** | rare, slow, the only ones that cost money          |
+| `GET /runs`, `/me`, `/usage`, …                                 | 10%      | frequent, cheap, low diagnostic value              |
+| `/health`                                                       | never    | dropped at `ignoreIncomingRequests`                |
+| browser pageload / navigation                                   | 10%      | the click-to-request link, on a sample of sessions |
 
-Two ordering rules in the sampler carry the real weight:
+The route rate is a **fallback, never an override**. When a trace arrives with a sampling decision
+already made, that decision wins — expressed through the SDK's `inheritOrSampleWith(fallback)`.
 
-1. **The billable rule runs first, overriding the parent decision.** With distributed tracing the
-   browser's choice propagates, so a pageload sampled out at 10% would drop the server side of a
-   run the user started three minutes later — the single trace most worth having. A server-only
-   trace of a 90-second writer call beats no trace; the browser span is the least interesting part
-   of it.
-2. **Everything else inherits `parentSampled`,** so a trace the SPA sampled _in_ arrives whole
-   rather than as a dangling half. Independent sampling on both ends is how you get broken traces.
+An earlier version of this design forced billable routes to 100% even against `parentSampled:
+false`, on the reasoning that losing the server side of a 90-second writer call was worse than an
+incomplete trace. Checking it against Sentry's documentation showed that to be wrong on both counts:
 
-Defaults are per **environment**, not one constant: `production` → 10%, everything else → 100%. A
-preview or a local run is debugging, where a missing trace is the whole problem and the volume is a
-handful of requests; production is a bill. `CVGS_SENTRY_TRACES_SAMPLE_RATE` /
+> "We advise against overriding the parent sampling decision because it will break distributed
+> traces."
+
+And the harm is not only the broken trace. **Sentry extrapolates aggregate metrics from the sample
+rate**, so forcing 100% onto a trace whose parent declared 10% corrupts the token and cost
+aggregates this instrumentation exists to produce. The override defended one trace by poisoning the
+numbers.
+
+In practice the route rule still applies to most runs: the interview takes minutes, so the browser's
+idle transaction has closed by submit time and there is no inbound decision to inherit.
+
+Defaults are per **environment**, not one constant: production is tuned as above, everything else
+stays at 100%. A preview or a local run is debugging, where a missing trace is the whole problem and
+the volume is a handful of requests; production is a bill. `CVGS_SENTRY_TRACES_SAMPLE_RATE` /
 `VITE_SENTRY_TRACES_SAMPLE_RATE` override either.
+
+**None of this touches error reporting.** Sampling here governs performance traces only; error
+events are controlled by `sampleRate`, left at 1.0. Cutting tracing to zero would still report every
+crash and every failed run — which is what makes an aggressive trace cut cheap to make.
 
 The browser has no equivalent per-route rule — a pageload's sampling decision is made before anyone
 knows whether this visit will start a run, so there is nothing to key on. That asymmetry is covered
 by rule 1 above: the expensive work is never lost, only the click-to-request link on the sampled-out
-visits.
+visits. It is why the browser rate can be set as low as 5% without losing anything that matters.
 
 An empty override string is treated as unset rather than as `0`. CI writes the key unconditionally,
 so an unset repo variable arrives as `""` — and `Number("")` is `0`, which would silently disable
