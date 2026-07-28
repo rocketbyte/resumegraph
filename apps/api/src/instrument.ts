@@ -146,6 +146,60 @@ const USED_INTEGRATIONS = new Set([
 ]);
 
 /**
+ * Requests whose trace is always kept, whatever the sample rate.
+ *
+ * These are the billable ones: `POST /runs` (two model calls), `POST
+ * /runs/:id/answers` (the 60–120s writer), `POST /runs/:id/cover-letter`, and
+ * the extraction in `POST /intake/*`. They are rare, they are slow, they are
+ * the only requests that cost money, and they are the entire reason this
+ * instrumentation exists.
+ *
+ * Sampling them like ordinary traffic is the failure mode to avoid: at 10% you
+ * would discard nine out of ten of exactly the traces you built this to see, and
+ * a retry storm — the most expensive failure this system has — would show up as
+ * one sampled example instead of a trend.
+ *
+ * Matched on the raw span name (`POST /runs/8f2c…/answers`), because sampling is
+ * decided when the span starts, BEFORE the Hono middleware renames it to the
+ * matched route. The prefix holds either way.
+ */
+const ALWAYS_TRACED = /^(POST|PUT) \/(runs|intake)/;
+
+/**
+ * Production defaults to 10%, everything else to 100%.
+ *
+ * The default is per-environment rather than a single constant because the two
+ * want opposite things: a preview or a local run is debugging, where a missing
+ * trace is the whole problem and the volume is a handful of requests; production
+ * is a bill. `CVGS_SENTRY_TRACES_SAMPLE_RATE` overrides either.
+ */
+const READ_SAMPLE_RATE = Number(
+  process.env['CVGS_SENTRY_TRACES_SAMPLE_RATE'] ??
+    (environment === 'production' ? '0.1' : '1.0'),
+);
+
+/**
+ * Sample by what the request costs, not by a flat rate.
+ *
+ * Order matters, and the first rule deliberately overrides the browser's
+ * decision. If the SPA sampled a trace out and the user then starts a run,
+ * honouring that would throw away the server side of the one request worth
+ * recording. A server-only trace of a 90-second writer call is worth far more
+ * than no trace; the browser span is the least interesting part of it.
+ *
+ * For everything else the parent decision is honoured, so a trace the SPA
+ * sampled IN stays whole end-to-end rather than arriving as a dangling half.
+ */
+function tracesSampler(ctx: {
+  name?: string;
+  parentSampled?: boolean;
+}): number | boolean {
+  if (ALWAYS_TRACED.test(ctx.name ?? '')) return 1;
+  if (typeof ctx.parentSampled === 'boolean') return ctx.parentSampled;
+  return READ_SAMPLE_RATE;
+}
+
+/**
  * No DSN means no SDK. Local dev, tests, and forks run with nothing configured,
  * and every wrapper downstream degrades to calling straight through — so the
  * uninstrumented path is the same code, not a second untested one.
@@ -155,15 +209,7 @@ if (dsn && !process.env['VITEST']) {
     dsn,
     environment,
     release: process.env['CVGS_RELEASE'],
-    /*
-     * Full sampling by default. This product's expensive event is one 60-120s
-     * run, not a flood of requests, so at current volume full traces are both
-     * affordable and the only way to see a rare failure. The dial is an env var
-     * so raising traffic is a config change, not a deploy.
-     */
-    tracesSampleRate: Number(
-      process.env['CVGS_SENTRY_TRACES_SAMPLE_RATE'] ?? '1.0',
-    ),
+    tracesSampler,
     /*
      * PII barrier 1. `sendDefaultPii: false` already implies the two settings
      * below; they are restated because a later change to this one flag would
@@ -200,4 +246,10 @@ if (dsn && !process.env['VITEST']) {
   });
 }
 
-export { scrubEvent, SENSITIVE_KEYS, USED_INTEGRATIONS as SENTRY_INTEGRATIONS };
+export {
+  scrubEvent,
+  SENSITIVE_KEYS,
+  USED_INTEGRATIONS as SENTRY_INTEGRATIONS,
+  tracesSampler,
+  READ_SAMPLE_RATE,
+};

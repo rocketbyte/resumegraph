@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { scrubEvent, tracePropagationTargets } from './instrument.js';
+import {
+  browserSampleRate,
+  scrubEvent,
+  tracePropagationTargets,
+} from './instrument.js';
 
 describe('trace propagation targets', () => {
   it('propagates to the API origin only', () => {
@@ -30,6 +34,30 @@ describe('trace propagation targets', () => {
     ]) {
       expect(targets).not.toContain(other);
     }
+  });
+});
+
+describe('browser trace sampling', () => {
+  it('samples production down, and everything else fully', () => {
+    expect(browserSampleRate('production', undefined)).toBe(0.1);
+    // A preview or a local run is debugging: few requests, and a missing trace
+    // is the whole problem.
+    expect(browserSampleRate('development', undefined)).toBe(1);
+    expect(browserSampleRate(undefined, undefined)).toBe(1);
+  });
+
+  it('lets an explicit rate win over the environment default', () => {
+    expect(browserSampleRate('production', '0.5')).toBe(0.5);
+    expect(browserSampleRate('production', '0')).toBe(0);
+    expect(browserSampleRate('development', '0.25')).toBe(0.25);
+  });
+
+  it('ignores an unset or unparseable override rather than sampling nothing', () => {
+    // CI writes the key unconditionally, so an unset repo variable arrives as
+    // the empty string. `Number('')` is 0 — which would silently disable
+    // tracing entirely.
+    expect(browserSampleRate('production', '')).toBe(0.1);
+    expect(browserSampleRate('production', 'half')).toBe(0.1);
   });
 });
 

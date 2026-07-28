@@ -296,13 +296,44 @@ same non-secret config path rather than Secret Manager. The **`@sentry/vite-plug
 is** a secret and is a CI secret, with upload skipped when it is absent so local and fork builds
 still work.
 
-## Sampling
+## Sampling: by what a request costs, not a flat rate
 
-`tracesSampleRate` defaults to `1.0` on both surfaces, overridable per environment by
-`CVGS_SENTRY_TRACES_SAMPLE_RATE` / `VITE_SENTRY_TRACES_SAMPLE_RATE`. Current traffic makes full
-sampling both affordable and the only way to see a rare failure, and this product's expensive
-event is one 60–120s run rather than a flood of requests. The dial exists so raising traffic is a
-variable change, not a deploy of new code.
+Production must not trace everything. But a flat low rate is the wrong instrument here, because
+this app's traffic is bimodal: a handful of rare, minutes-long, billable requests, and a constant
+trickle of cheap reads. Sampling both at 10% keeps the noise and discards the signal — nine out of
+ten of exactly the traces this change exists to produce.
+
+So the API samples per route:
+
+| Request                                                         | Sampled  | Why                                       |
+| --------------------------------------------------------------- | -------- | ----------------------------------------- |
+| `POST /runs`, `/runs/:id/answers`, `/cover-letter`, `/intake/*` | **100%** | rare, slow, the only ones that cost money |
+| `GET /runs`, `/me`, `/usage`, …                                 | 10%      | frequent, cheap, low diagnostic value     |
+| `/health`                                                       | never    | dropped at `ignoreIncomingRequests`       |
+
+Two ordering rules in the sampler carry the real weight:
+
+1. **The billable rule runs first, overriding the parent decision.** With distributed tracing the
+   browser's choice propagates, so a pageload sampled out at 10% would drop the server side of a
+   run the user started three minutes later — the single trace most worth having. A server-only
+   trace of a 90-second writer call beats no trace; the browser span is the least interesting part
+   of it.
+2. **Everything else inherits `parentSampled`,** so a trace the SPA sampled _in_ arrives whole
+   rather than as a dangling half. Independent sampling on both ends is how you get broken traces.
+
+Defaults are per **environment**, not one constant: `production` → 10%, everything else → 100%. A
+preview or a local run is debugging, where a missing trace is the whole problem and the volume is a
+handful of requests; production is a bill. `CVGS_SENTRY_TRACES_SAMPLE_RATE` /
+`VITE_SENTRY_TRACES_SAMPLE_RATE` override either.
+
+The browser has no equivalent per-route rule — a pageload's sampling decision is made before anyone
+knows whether this visit will start a run, so there is nothing to key on. That asymmetry is covered
+by rule 1 above: the expensive work is never lost, only the click-to-request link on the sampled-out
+visits.
+
+An empty override string is treated as unset rather than as `0`. CI writes the key unconditionally,
+so an unset repo variable arrives as `""` — and `Number("")` is `0`, which would silently disable
+tracing altogether while looking configured.
 
 ## Metrics without a metrics API
 

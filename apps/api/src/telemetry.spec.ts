@@ -1,6 +1,11 @@
 import { createApp } from './app.js';
 import type { RunsDeps } from './composition.js';
-import { scrubEvent, SENTRY_INTEGRATIONS } from './instrument.js';
+import {
+  scrubEvent,
+  SENTRY_INTEGRATIONS,
+  tracesSampler,
+  READ_SAMPLE_RATE,
+} from './instrument.js';
 import { sentryTracer, traceStore } from './telemetry.js';
 
 describe('trace-context CORS headers', () => {
@@ -29,6 +34,60 @@ describe('trace-context CORS headers', () => {
     // The headers the app already depended on must survive the addition.
     expect(allowed).toContain('authorization');
     expect(allowed).toContain('content-type');
+  });
+});
+
+describe('trace sampling', () => {
+  /**
+   * A flat rate is the wrong instrument here. The requests worth tracing are the
+   * rare, slow, billable ones; the requests worth discarding are the cheap reads
+   * the app makes constantly. Sampling both at 10% keeps the noise and throws
+   * away the signal.
+   */
+  it('always traces the billable requests, whatever the rate', () => {
+    for (const name of [
+      'POST /runs',
+      'POST /runs/8f2c-4a11/answers',
+      'POST /runs/8f2c-4a11/cover-letter',
+      'POST /intake/resume',
+      'POST /intake/job',
+    ]) {
+      expect(tracesSampler({ name })).toBe(1);
+    }
+  });
+
+  it('keeps a billable request even when the browser sampled the trace out', () => {
+    // Losing the server side of a 90-second writer call because a pageload was
+    // sampled out would defeat the point. A server-only trace beats none.
+    expect(
+      tracesSampler({ name: 'POST /runs/abc/answers', parentSampled: false }),
+    ).toBe(1);
+  });
+
+  it('honours the browser decision for everything else, so a trace stays whole', () => {
+    expect(tracesSampler({ name: 'GET /runs', parentSampled: true })).toBe(
+      true,
+    );
+    expect(tracesSampler({ name: 'GET /runs', parentSampled: false })).toBe(
+      false,
+    );
+  });
+
+  it('falls back to the configured rate for cheap reads with no parent', () => {
+    expect(tracesSampler({ name: 'GET /me' })).toBe(READ_SAMPLE_RATE);
+    expect(tracesSampler({ name: 'GET /usage' })).toBe(READ_SAMPLE_RATE);
+  });
+
+  it('does not mistake a read of the runs collection for a run', () => {
+    // `GET /runs` is the library listing — cheap, frequent, and not billable.
+    expect(tracesSampler({ name: 'GET /runs' })).toBe(READ_SAMPLE_RATE);
+    expect(tracesSampler({ name: 'GET /runs/abc' })).toBe(READ_SAMPLE_RATE);
+  });
+
+  it('defaults to full sampling outside production', () => {
+    // Tests run with no CVGS_SENTRY_ENVIRONMENT, i.e. `development`, where a
+    // missing trace is the whole problem and the volume is a handful of requests.
+    expect(READ_SAMPLE_RATE).toBe(1);
   });
 });
 

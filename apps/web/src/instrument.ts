@@ -71,6 +71,26 @@ export function tracePropagationTargets(
   }
 }
 
+/**
+ * Trace sample rate for the browser: 10% in production, 100% elsewhere.
+ *
+ * Per-environment rather than one constant, because the two want opposite
+ * things. A preview or a local run is debugging — a handful of requests, where a
+ * missing trace is the whole problem. Production is a bill.
+ *
+ * Exported so the rule is testable; an explicit override wins over both.
+ */
+export function browserSampleRate(
+  environment: string | undefined,
+  override: string | undefined,
+): number {
+  if (override !== undefined && override !== '') {
+    const parsed = Number(override);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return environment === 'production' ? 0.1 : 1.0;
+}
+
 /** No DSN means no SDK: local dev and tests run with nothing configured. */
 export function initTelemetry(): void {
   if (!dsn) return;
@@ -88,8 +108,20 @@ export function initTelemetry(): void {
         idleTimeout: 15_000,
       }),
     ],
-    tracesSampleRate: Number(
-      import.meta.env.VITE_SENTRY_TRACES_SAMPLE_RATE ?? '1.0',
+    /*
+     * 10% in production, 100% everywhere else.
+     *
+     * The browser has no equivalent of the API's per-route rule: a pageload's
+     * sampling decision is made before anyone knows whether this visit will
+     * start a run, so there is nothing to key on. That asymmetry is deliberate
+     * and covered on the server — the API always traces a run in full, even when
+     * the SPA sampled the trace out, so the expensive work is never lost. What a
+     * low browser rate costs is the click-to-request link on 90% of visits, not
+     * the run itself.
+     */
+    tracesSampleRate: browserSampleRate(
+      import.meta.env.VITE_SENTRY_ENVIRONMENT,
+      import.meta.env.VITE_SENTRY_TRACES_SAMPLE_RATE,
     ),
     tracePropagationTargets: tracePropagationTargets(
       import.meta.env.VITE_API_BASE_URL,

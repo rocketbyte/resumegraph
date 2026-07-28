@@ -155,13 +155,14 @@ is never initialized, each wrapper degrades to a plain call, and the app runs ex
 before. An unset DSN produces a CI warning, never a failed deploy — being unable to ship a fix
 because telemetry is misconfigured is worse than shipping without telemetry.
 
-| Kind     | Name                             | Value                                                                               |
-| -------- | -------------------------------- | ----------------------------------------------------------------------------------- |
-| Variable | `CVGS_SENTRY_DSN`                | DSN of the **API** Sentry project                                                   |
-| Variable | `VITE_SENTRY_DSN`                | DSN of the **SPA** Sentry project                                                   |
-| Variable | `CVGS_SENTRY_TRACES_SAMPLE_RATE` | optional, default `1.0` — turn down when traffic makes full sampling costly         |
-| Variable | `SENTRY_ORG` / `SENTRY_PROJECT`  | for browser source-map upload                                                       |
-| Secret   | `SENTRY_AUTH_TOKEN`              | source-map upload token — the **only** secret here; DSNs are public by construction |
+| Kind     | Name                             | Value                                                                                                                                              |
+| -------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Variable | `CVGS_SENTRY_DSN`                | DSN of the **API** Sentry project                                                                                                                  |
+| Variable | `VITE_SENTRY_DSN`                | DSN of the **SPA** Sentry project                                                                                                                  |
+| Variable | `CVGS_SENTRY_TRACES_SAMPLE_RATE` | optional — overrides the per-environment default (production `0.1`, else `1.0`). Cheap reads only: billable run requests are always traced in full |
+| Variable | `VITE_SENTRY_TRACES_SAMPLE_RATE` | optional — the same dial for the SPA                                                                                                               |
+| Variable | `SENTRY_ORG` / `SENTRY_PROJECT`  | for browser source-map upload                                                                                                                      |
+| Secret   | `SENTRY_AUTH_TOKEN`              | source-map upload token — the **only** secret here; DSNs are public by construction                                                                |
 
 **Environments are set by the workflow, not configured.** The `deploy` job (main only) writes
 `production`; the `preview` job writes `development`. That is the whole of "prod vs non-prod": a

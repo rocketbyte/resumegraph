@@ -115,6 +115,27 @@
       picked up, so it compared Sentry-free against Sentry-free. Re-measured against a build proven
       to contain the DSN.)
 
+## 6c. Production sampling (`observability`)
+
+- [x] 6c.1 API: replace the flat `tracesSampleRate` with a `tracesSampler` keyed on the request.
+      `POST /runs*` and `POST /intake/*` are always traced; cheap reads take the configured rate.
+      A flat 10% would have discarded nine of every ten traces this change exists to produce.
+- [x] 6c.2 The billable rule runs **before** the parent-sampling check, so a browser pageload
+      sampled out cannot drop the server side of a run. Everything else inherits `parentSampled`,
+      so a trace the SPA sampled in stays whole instead of arriving as a dangling half.
+- [x] 6c.3 Defaults per environment — `production` 0.1, everything else 1.0 — on both surfaces,
+      rather than one constant. Overridable by `CVGS_SENTRY_TRACES_SAMPLE_RATE` /
+      `VITE_SENTRY_TRACES_SAMPLE_RATE`.
+- [x] 6c.4 CI: stop forcing `1.0` for the API, and pass `VITE_SENTRY_TRACES_SAMPLE_RATE` to the web
+      build — it had **no CI wiring at all**, so the browser rate was unchangeable without a code
+      edit.
+- [x] 6c.5 An empty override is treated as unset, not as `0`. CI writes the key unconditionally, so
+      an unset repo variable arrives as `""`, and `Number("")` is `0` — which would have silently
+      disabled tracing while looking configured.
+- [x] 6c.6 Tests on both surfaces: billable routes always sampled (including against
+      `parentSampled: false`), reads inherit or fall back, `GET /runs` is not mistaken for a run,
+      production defaults to 0.1 and non-production to 1.0, empty/garbage overrides ignored.
+
 ## 7. Source maps + release (`firebase-project`, MODIFIED — build)
 
 - [x] 7.1 Add `@sentry/vite-plugin` as a root dev dependency; enable it in
