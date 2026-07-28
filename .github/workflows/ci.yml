@@ -151,6 +151,7 @@ jobs:
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          VITE_SENTRY_TRACES_SAMPLE_RATE: ${{ vars.VITE_SENTRY_TRACES_SAMPLE_RATE }}
         run: |
           {
             echo "VITE_API_BASE_URL=${VITE_API_BASE_URL}"
@@ -160,6 +161,7 @@ jobs:
             echo "VITE_SENTRY_DSN=${VITE_SENTRY_DSN}"
             echo "VITE_SENTRY_ENVIRONMENT=production"
             echo "VITE_SENTRY_RELEASE=${GITHUB_SHA}"
+            echo "VITE_SENTRY_TRACES_SAMPLE_RATE=${VITE_SENTRY_TRACES_SAMPLE_RATE}"
           } > .env
 
       # Non-secret runtime config for the deployed function. `nx run api:package`
@@ -184,7 +186,7 @@ jobs:
           CVGS_CORS_ORIGIN: ${{ vars.CVGS_CORS_ORIGIN || 'https://app.resumegraph.io,https://resume-graph-app.web.app' }}
           CVGS_RESUME_BUCKET: ${{ vars.CVGS_RESUME_BUCKET || 'resume-graph-stack.firebasestorage.app' }}
           CVGS_SENTRY_DSN: ${{ vars.CVGS_SENTRY_DSN }}
-          CVGS_SENTRY_TRACES_SAMPLE_RATE: ${{ vars.CVGS_SENTRY_TRACES_SAMPLE_RATE || '1.0' }}
+          CVGS_SENTRY_TRACES_SAMPLE_RATE: ${{ vars.CVGS_SENTRY_TRACES_SAMPLE_RATE }}
         run: |
           set -euo pipefail
           {
