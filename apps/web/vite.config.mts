@@ -1,6 +1,34 @@
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { sentryVitePlugin } from '@sentry/vite-plugin';
+
+/**
+ * Source-map upload, and only when a token is present.
+ *
+ * A minified React stack trace names `t` in `index-a1b2.js` — enough to know
+ * something broke, never enough to know what. Uploading the maps is what makes
+ * a browser error report a diagnosis instead of an alert.
+ *
+ * Gated on the token so `pnpm nx build web` still works for anyone without
+ * upload credentials: a contributor, a fork's CI, or a local production build.
+ * A missing token means no upload, not a failed build.
+ */
+const uploadingSourceMaps = Boolean(process.env['SENTRY_AUTH_TOKEN']);
+
+const sentryUpload = uploadingSourceMaps
+  ? [
+      sentryVitePlugin({
+        authToken: process.env['SENTRY_AUTH_TOKEN'],
+        org: process.env['SENTRY_ORG'],
+        project: process.env['SENTRY_PROJECT'],
+        release: { name: process.env['VITE_SENTRY_RELEASE'] },
+        // Delete the maps after upload: they resolve stack traces for us, and
+        // serving them publicly hands the app's source to anyone who asks.
+        sourcemaps: { filesToDeleteAfterUpload: ['./dist/**/*.map'] },
+      }),
+    ]
+  : [];
 
 export default defineConfig(() => ({
   root: import.meta.dirname,
@@ -15,7 +43,16 @@ export default defineConfig(() => ({
     port: 4200,
     host: 'localhost',
   },
-  plugins: [react()],
+  plugins: [react(), ...sentryUpload],
+  /*
+   * Compile-time flags the Sentry SDK checks around its own debug logging, so
+   * the bundler can drop those branches entirely rather than shipping warning
+   * strings no production user will ever see. `__SENTRY_TRACING__` stays on —
+   * browser tracing is what joins a click to the API request it caused.
+   */
+  define: {
+    __SENTRY_DEBUG__: false,
+  },
   // Resolve workspace libs (@cvgs/*) to their TS source via the shared condition.
   resolve: {
     conditions: ['@cvgs/source', 'module', 'browser', 'development', 'default'],
@@ -28,6 +65,16 @@ export default defineConfig(() => ({
     outDir: './dist',
     emptyOutDir: true,
     reportCompressedSize: true,
+    /*
+     * Maps are generated ONLY when they are going to be uploaded and then
+     * deleted from `dist` by the plugin above.
+     *
+     * Generating them unconditionally publishes them: `dist` is what Firebase
+     * Hosting serves, so `index-abc.js.map` would be a public URL handing the
+     * app's original source to anyone who asks. Sentry resolves stack traces
+     * from its own uploaded copy and never needs the served one.
+     */
+    sourcemap: uploadingSourceMaps,
     commonjsOptions: {
       transformMixedEsModules: true,
     },

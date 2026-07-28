@@ -15,6 +15,12 @@ import type { z } from 'zod';
  * `maxRepairs` times, then fails with a typed `LlmValidationExhaustedError`
  * rather than looping (which would burn tokens). Non-validation errors propagate
  * unchanged.
+ *
+ * Returns `attempts` — how many model calls the value actually cost. Each repair
+ * is a full-price call, and #11 is the record of what happens when that number
+ * is only recoverable by reading logs by hand: a run cost ~7x its estimate for
+ * weeks. The caller reports it on its span, so repair activity aggregates per
+ * node instead of being reconstructed after the invoice.
  */
 export async function callWithRepair<S extends z.ZodTypeAny>(
   llm: LlmPort,
@@ -22,16 +28,19 @@ export async function callWithRepair<S extends z.ZodTypeAny>(
   messages: LlmMessage[],
   opts: LlmCallOptions,
   maxRepairs = 2,
-): Promise<LlmResult<z.infer<S>>> {
+): Promise<LlmResult<z.infer<S>> & { attempts: number }> {
   const conversation: LlmMessage[] = [...messages];
 
   for (let attempt = 0; attempt <= maxRepairs; attempt++) {
     try {
-      return await llm.structured<z.infer<S>>(
+      const result = await llm.structured<z.infer<S>>(
         schema as z.ZodType<z.infer<S>>,
         conversation,
         opts,
       );
+      // `attempt` is 0-based; `attempts` counts calls made, so a first-try
+      // success is 1 rather than 0.
+      return { ...result, attempts: attempt + 1 };
     } catch (err) {
       if (!(err instanceof ValidationError) || attempt === maxRepairs) {
         if (err instanceof ValidationError) {

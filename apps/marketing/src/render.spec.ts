@@ -1,5 +1,5 @@
 import { formatPrice, PLANS, type PlanId } from '@cvgs/core';
-import { FAQ, SITE_URL, STEPS } from './content.js';
+import { FAQ, SITE_URL, STEPS, TRANSFORM } from './content.js';
 import {
   renderFaq,
   renderPricing,
@@ -70,11 +70,19 @@ describe('steps', () => {
   });
 });
 
-describe('before/after transform', () => {
-  it('renders both columns as list items', () => {
-    const { before, after } = renderTransform();
-    expect(before.match(/<li>/g)?.length).toBeGreaterThan(2);
-    expect(after.match(/<li>/g)?.length).toBe(before.match(/<li>/g)?.length);
+describe('before/after comparison', () => {
+  const { before, after } = renderTransform();
+
+  it('renders both versions as equal-length lists', () => {
+    // Equal counts are what let the two panes share one row grid, so the reveal
+    // divider cuts a straight line rather than a ragged one.
+    expect(before.match(/<li>/g)).toHaveLength(TRANSFORM.before.length);
+    expect(after.match(/<li>/g)).toHaveLength(TRANSFORM.before.length);
+  });
+
+  it('carries both versions as text, so it reads without script', () => {
+    for (const line of TRANSFORM.before) expect(before).toContain(line);
+    for (const line of TRANSFORM.after) expect(after).toContain(line);
   });
 });
 

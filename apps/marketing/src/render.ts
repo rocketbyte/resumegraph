@@ -124,10 +124,17 @@ export function renderSteps(): string {
 
 /* --------------------------------------------------------------- transform -- */
 
-/** The before/after bullets behind the hero's comparison slider. */
+/**
+ * The two versions of the same job history, as separate lists.
+ *
+ * They are rendered into panes of an identical row grid (see `site.css`), so the
+ * reveal divider cuts a straight line across both rather than a ragged one. The
+ * seam does land mid-word — that is inherent to a comparison slider over prose,
+ * and it is the interaction the design calls for.
+ */
 export function renderTransform(): { before: string; after: string } {
   const list = (items: string[]) =>
-    items.map((b) => `<li>${esc(b)}</li>`).join('\n            ');
+    items.map((line) => `<li>${esc(line)}</li>`).join('\n                ');
   return {
     before: list(TRANSFORM.before),
     after: list(TRANSFORM.after),

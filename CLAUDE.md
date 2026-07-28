@@ -74,6 +74,14 @@ index is `openspec/ROADMAP.md`. Read both before working on this repo.
 - **Zod is the single source of truth**; TS types are `z.infer`red. The same schema validates
   API I/O, constrains LLM structured output, and types the UI.
 - **PII by default.** Resume text and interview answers are personal data. Any change that
-  touches them states its retention + delete impact in the proposal.
+  touches them states its retention + delete impact in the proposal. This binds observability
+  too: no payloads in traces or error reports, span attributes are scalars bounded in length,
+  and the account uid is the only identifier that leaves the runtime (`sentry-observability`).
+- **Observability is a decorator, never an import.** Instrumentation is applied in the
+  composition root (`apps/api/src/telemetry.ts`) around dependencies that are already being
+  chosen there — adapters are not edited, and `libs/core`/`libs/agents` never import an
+  observability SDK. Pipeline code reports step boundaries through the framework-free `Tracer`
+  port, which defaults to `noopTracer`, so an unwired tracer is the same code path minus the
+  recording rather than a second, untested one.
 - **Metering gate.** No billable LLM endpoint is publicly reachable before
   `usage-metering-billing` is applied.

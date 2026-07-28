@@ -1,5 +1,5 @@
 import { Annotation } from '@langchain/langgraph';
-import type { GapReport, JobSpec, LlmPort } from '@cvgs/core';
+import type { GapReport, JobSpec, LlmPort, Tracer } from '@cvgs/core';
 import type { ModelRouting } from './routing.js';
 
 /** Token usage reported per node, for per-run cost attribution. */
@@ -19,6 +19,13 @@ export interface PipelineDeps {
   routing: ModelRouting;
   /** bounded structured-output repair attempts per node (default 2) */
   repairAttempts?: number;
+  /**
+   * Reports node boundaries as timed units of work. Optional and defaulting to
+   * `noopTracer`, so the pipeline stays framework-free and behaves identically
+   * when nothing is supplied — which is the case in every unit test and in any
+   * deployment with no tracing destination configured.
+   */
+  tracer?: Tracer;
 }
 
 /**

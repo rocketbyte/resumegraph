@@ -1,6 +1,7 @@
 import { GapReportSchema } from '@cvgs/core';
 import { callWithRepair } from '../structured.js';
 import { gapAnalystMessages } from '../prompts.js';
+import { nodeSpan, usageAttributes } from '../node-span.js';
 import type { AnalyzeStateType, PipelineDeps } from '../state.js';
 
 /**
@@ -12,19 +13,29 @@ export function makeGapAnalyst(deps: PipelineDeps) {
   return async (
     state: AnalyzeStateType,
   ): Promise<Partial<AnalyzeStateType>> => {
-    if (!state.job_spec) {
+    const jobSpec = state.job_spec;
+    if (!jobSpec) {
       throw new Error('gap_analyst requires job_spec from job_analyst');
     }
-    const { value, usage } = await callWithRepair(
-      deps.llm,
-      GapReportSchema,
-      gapAnalystMessages(state.job_spec, state.resume_text),
-      { model: deps.routing.analystModel },
-      deps.repairAttempts,
-    );
-    return {
-      gap_report: value,
-      usage: [{ node: 'gap_analyst', ...usage }],
-    };
+    const model = deps.routing.analystModel;
+    return nodeSpan(deps, 'gap_analyst', model, async (span) => {
+      const { value, usage, attempts } = await callWithRepair(
+        deps.llm,
+        GapReportSchema,
+        gapAnalystMessages(jobSpec, state.resume_text),
+        { model },
+        deps.repairAttempts,
+      );
+      span.setAttributes({
+        ...usageAttributes(usage, attempts),
+        // The score, not the verdict: a number aggregates, and the verdict is
+        // prose written about a named candidate.
+        'cvgs.match_score': value.match_score,
+      });
+      return {
+        gap_report: value,
+        usage: [{ node: 'gap_analyst', ...usage }],
+      };
+    });
   };
 }
