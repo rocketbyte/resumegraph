@@ -8,3 +8,4 @@ export * from './file-store.js';
 export * from './usage-meter.js';
 export * from './clock.js';
 export * from './id.js';
+export * from './tracer.js';

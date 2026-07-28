@@ -1,6 +1,10 @@
+// MUST stay first: the SDK patches modules as they are required, so anything
+// imported above this line is never instrumented. See instrument.ts.
+import './instrument.js';
 import { getRequestListener, serve } from '@hono/node-server';
 import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
+import { flush } from '@sentry/hono/node';
 import { createApp } from './app.js';
 import { buildDeps } from './composition.js';
 
@@ -51,6 +55,8 @@ export const app = createApp(buildDeps());
  * compute before being reaped. 600s is ample headroom for the real workload and
  * caps the damage from a hung one.
  */
+const listener = getRequestListener(app.fetch);
+
 export const api = onRequest(
   {
     timeoutSeconds: 600,
@@ -59,7 +65,26 @@ export const api = onRequest(
     concurrency: 8,
     secrets: [ANTHROPIC_API_KEY],
   },
-  getRequestListener(app.fetch),
+  (req, res) => {
+    /*
+     * Flush after the response, so an instance reclaimed by the platform cannot
+     * drop the event that explains the failure that caused it.
+     *
+     * Functions v2 runs on Cloud Run — a long-lived container, not a
+     * freeze-after-response sandbox — so this is cheap insurance rather than a
+     * hard requirement, which is why it is four lines here instead of a second
+     * SDK package (`@sentry/google-cloud-serverless`, whose `wrapHttpFunction`
+     * does the same thing but warns on every cold start when the client was
+     * initialized by a different Sentry package, as it is here).
+     *
+     * `res.once` rather than `await`: the handler must not delay the response,
+     * and a failing flush must never surface as a failed request.
+     */
+    res.once('close', () => {
+      void flush(2000).catch(() => undefined);
+    });
+    return listener(req, res);
+  },
 );
 
 /**

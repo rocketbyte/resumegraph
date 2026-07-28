@@ -150,6 +150,28 @@ require a manual approval or restrict them to `main` in repo settings.
 | Variable | `CVGS_CORS_ORIGIN`          | comma-separated origins, e.g. `https://app.resumegraph.io,https://resume-graph-app.web.app` |
 | Variable | `MARKETING_APP_URL`         | optional — where the marketing CTAs point (default `https://app.resumegraph.io`)            |
 
+**Observability (#24)** — all optional. Every one of these may be left unset: with no DSN the SDK
+is never initialized, each wrapper degrades to a plain call, and the app runs exactly as it did
+before. An unset DSN produces a CI warning, never a failed deploy — being unable to ship a fix
+because telemetry is misconfigured is worse than shipping without telemetry.
+
+| Kind     | Name                             | Value                                                                               |
+| -------- | -------------------------------- | ----------------------------------------------------------------------------------- |
+| Variable | `CVGS_SENTRY_DSN`                | DSN of the **API** Sentry project                                                   |
+| Variable | `VITE_SENTRY_DSN`                | DSN of the **SPA** Sentry project                                                   |
+| Variable | `CVGS_SENTRY_TRACES_SAMPLE_RATE` | optional, default `1.0` — turn down when traffic makes full sampling costly         |
+| Variable | `SENTRY_ORG` / `SENTRY_PROJECT`  | for browser source-map upload                                                       |
+| Secret   | `SENTRY_AUTH_TOKEN`              | source-map upload token — the **only** secret here; DSNs are public by construction |
+
+**Environments are set by the workflow, not configured.** The `deploy` job (main only) writes
+`production`; the `preview` job writes `development`. That is the whole of "prod vs non-prod": a
+preview channel is unmerged UI talking to the deployed API, so its errors are real but are not the
+product, and recording them as production would put branch noise in the data someone reads during
+an incident. The release on both surfaces is the commit SHA.
+
+Two Sentry projects rather than one, because the two surfaces fail differently and a browser
+project needs source maps a Node project does not.
+
 And once, from a machine already authenticated to the project, set the runtime **secrets** (they
 live in Secret Manager, not in CI — CI never sees them):
 

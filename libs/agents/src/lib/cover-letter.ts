@@ -6,6 +6,7 @@ import {
   type LlmMessage,
 } from '@cvgs/core';
 import { callWithRepair } from './structured.js';
+import { nodeSpan, usageAttributes } from './node-span.js';
 import type { WriterAnswer } from './prompts.js';
 import type { NodeUsage, PipelineDeps } from './state.js';
 
@@ -64,13 +65,21 @@ export function makeCoverLetterWriter(deps: PipelineDeps) {
     input: CoverLetterInput,
     onDelta?: (text: string) => void,
   ): Promise<CoverLetterOutput> => {
-    const { value, usage } = await callWithRepair(
-      deps.llm,
-      CoverLetterSchema,
-      coverLetterMessages(input.job_spec, input.answers, input.resume_text),
-      { model: deps.routing.writerModel, stream: Boolean(onDelta), onDelta },
-      deps.repairAttempts,
-    );
-    return { letter: value, usage };
+    const model = deps.routing.writerModel;
+    return nodeSpan(deps, 'cover_letter_writer', model, async (span) => {
+      const { value, usage, attempts } = await callWithRepair(
+        deps.llm,
+        CoverLetterSchema,
+        coverLetterMessages(input.job_spec, input.answers, input.resume_text),
+        { model, stream: Boolean(onDelta), onDelta },
+        deps.repairAttempts,
+      );
+      span.setAttributes({
+        ...usageAttributes(usage, attempts),
+        'cvgs.paragraphs': value.paragraphs.length,
+        'cvgs.still_missing': value.still_missing.length,
+      });
+      return { letter: value, usage };
+    });
   };
 }

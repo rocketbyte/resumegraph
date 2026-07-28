@@ -102,7 +102,7 @@ oriented sign-in/onboarding experience, an intuitive authenticated app shell, th
 reshaped into a guided workspace with a saved-resume library, and cover letters as a new product
 line. Ordered first-to-last by dependency: tokens → auth surface → shell → workspace → letters.
 Depends only on applied work (#7 auth, #8 metering, #9 intake, #10 flow, #13 sign-in); does **not**
-depend on retention (#24) or templates (#25-26).
+depend on retention (#25) or templates (#26-27).
 
 | #   | Change                    | Capabilities                                           | Status |
 | --- | ------------------------- | ------------------------------------------------------ | ------ |
@@ -152,7 +152,7 @@ depend on retention (#24) or templates (#25-26).
   create-run response, projected from the `JobSpec` analyze already produced. **Zero LLM spend
   change**: no new prompt, node, call site, or model-output field; the design's voice coach and
   live-confidence panel are deliberately not built for exactly that reason. Ordered after the
-  wave it re-skins (#14–#18) and before retention (#24), which it does not touch.
+  wave it re-skins (#14–#18) and before retention (#25), which it does not touch.
 
 ## Phase 3.6 — Reusing what the candidate already made
 
@@ -222,11 +222,33 @@ depend on retention (#24) or templates (#25-26).
   **Zero LLM spend**, no PII, no API. One-time cost: everyone signs in again, because Firebase
   persistence is per-origin.
 
+## Phase 3.95 — Seeing production
+
+| #   | Change                 | Capabilities                              | Status |
+| --- | ---------------------- | ----------------------------------------- | ------ |
+| 24  | `sentry-observability` | `observability` (modifies `domain-ports`, | ✅     |
+|     |                        | `tailoring-pipeline`, `firebase-project`) |        |
+
+- `sentry-observability`: the product is deployed and nothing watches it. Two applied changes were
+  found only because someone tried the app — `web-auth-signin` (#13), where every request 401'd, and
+  `deploy-readiness` (#12), where a secret never reached the runtime — and both would have been one
+  error event with an environment tag. Adds error reporting plus **one distributed trace** joining a
+  browser interaction to the API request, the **LangGraph node steps** inside it, each model call
+  (repair attempts included, as siblings), and each Firestore operation. Token counts by billing
+  disposition ride on the model-call spans, so the per-run cost signal that #11 had to reconstruct
+  from `console.info` lines finally aggregates. Environments are `production` for main and
+  `development` for everything else, previews included. Instrumentation is a **decorator applied in
+  the composition root** — no adapter is edited — and `libs/agents` reports node boundaries through
+  a new framework-free **`Tracer` port** rather than importing an SDK. **Zero LLM spend change.**
+  The marketing site gets **errors only**, via a ~1 kB hand-rolled reporter rather than the SDK — measured, `@sentry/browser` added 29 kB gzipped to a page that ships zero JS, ~4x its weight, to watch fifteen optional inline lines; with no DSN configured it ships no bundle at all. PII-wise this is the change most able to leak, so it is the change that argues hardest against it:
+  no payloads, scalar-and-bounded span attributes, a field-name scrubber, and no Session Replay —
+  the uid is the only identifier that leaves the runtime.
+
 ## Phase 4 — Retention & safety gate
 
 | #   | Change                   | Capabilities                         | Status |
 | --- | ------------------------ | ------------------------------------ | ------ |
-| 24  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
+| 25  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
 
 - `pii-retention-deletion`: retention TTL + hard-delete path across Firestore (runs, **resume
   library**, **`cover_letters`**), Cloud Storage — including the `resumes/{owner}/…` originals —
@@ -238,8 +260,8 @@ depend on retention (#24) or templates (#25-26).
 
 | #   | Change                    | Capabilities                       | Status |
 | --- | ------------------------- | ---------------------------------- | ------ |
-| 25  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
-| 26  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
+| 26  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
+| 27  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
 
 - `template-gallery-export`: ATS-vetted template gallery over the structured resume object;
   plain-PDF export via `@react-pdf/renderer` (real text layer, runs in a function).
@@ -255,14 +277,14 @@ single owning change so features never overlap:
 
 | Port / helper                                          | Owner (change #)               | Consumers                                                                                                     |
 | ------------------------------------------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `GUIDE` digest + `KnowledgeBase` rules                 | `resume-knowledge-base` (3)    | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (25)               |
+| `GUIDE` digest + `KnowledgeBase` rules                 | `resume-knowledge-base` (3)    | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (26)               |
 | `LlmPort` → Anthropic adapter + model-routing config   | `runs-api` (6)                 | injects into `agent-pipeline` (5), reused by `cover-letter-generation` (18)                                   |
 | model tiers (`writerModel`/`analystModel`)             | `agent-pipeline` (5)           | resolved by `runs-api` (6)                                                                                    |
 | `deriveQuestions(gap_report)` helper (no LLM)          | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
 | Firebase Admin init + emulators                        | `firebase-platform` (4)        | all server adapters                                                                                           |
 | `RunStore` → Firestore adapter (`+ listByOwner`)       | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
 | `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (25, 26)                                                                                        |
-| `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (21)                                                                  |
+| `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (25)                                                                  |
 | `design-system` tokens (`libs/ui-tokens`) + primitives | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
 | `UsageMeter` → Stripe/Firestore adapter                | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18)                                               |
 
@@ -274,7 +296,13 @@ single owning change so features never overlap:
   return ids/roles/dates/status, never resume text, answers, or letter bodies — so a list never
   widens exposure; full text is fetched only when the owner opens one item. Retention/hard-delete
   for the saved resumes and the `cover_letters` collection is owned by `pii-retention-deletion`
-  (#23).
+  (#25).
+- **Observability** — one distributed trace per interaction, joining the browser, the API request,
+  the LangGraph node steps, each model call, and each Firestore operation, tagged `production` for
+  main and `development` for every other deploy (`sentry-observability`, #24). Instrumentation is a
+  decorator applied in the composition root and a framework-free `Tracer` port — never an import
+  inside `libs/core` or `libs/agents`. The same PII rule binds it: no payloads, no free-text span
+  attributes, no Session Replay, and the account uid as the only identifier transmitted.
 - **Cost discipline** — model routing, three tiers, one per node (`extractorModel` Haiku /
   `analystModel` Sonnet / `writerModel` Sonnet, all env-overridable), per-run cost
   attribution, rate limiting, and prompt caching with the breakpoint on the **last user

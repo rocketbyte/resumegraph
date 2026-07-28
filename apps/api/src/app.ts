@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { UnauthorizedError } from '@cvgs/core';
+import { sentry } from '@sentry/hono/node';
+import { DomainError, UnauthorizedError } from '@cvgs/core';
+import { Sentry } from './telemetry.js';
 import { runsRoutes } from './routes/runs.js';
 import { coverLetterRoutes } from './routes/cover-letters.js';
 import { meRoutes } from './routes/me.js';
@@ -115,16 +117,67 @@ function corsMatcher(): (origin: string) => string {
  * source: local `serve` (`main.ts`), the Firebase emulator, and the deployed
  * Cloud Functions v2 entry. Tests build it with fake deps.
  */
+/**
+ * Whether a thrown error is a real failure rather than a designed outcome.
+ *
+ * The SDK's default suppresses errors that carry a 3xx/4xx `status` property.
+ * This app's domain errors carry no `status` — they are translated to codes in
+ * `onError` — so without this every rejected credential would arrive as a
+ * reported failure. An error stream dominated by working authentication is an
+ * error stream nobody reads.
+ *
+ * `DomainError` subclasses are the vocabulary of expected outcomes:
+ * unauthorized, invalid input, unsupported upload, model output that failed
+ * validation past its repair cap. Everything else is unexpected by definition.
+ */
+function isUnexpected(error: unknown): boolean {
+  return !(error instanceof DomainError);
+}
+
 export function createApp(deps: RunsDeps): Hono {
   const app = new Hono();
+
+  /*
+   * FIRST, ahead of even CORS. `sentry()` patches the Hono router so a
+   * transaction is named for the matched route (`POST /runs/:id/answers`)
+   * rather than the concrete path — without which every run id is its own
+   * transaction name and nothing aggregates. The patch walks sub-apps at
+   * registration time, and this app mounts five of them below, so registering
+   * it after `app.route(...)` would only reach them retroactively.
+   *
+   * Registered only when a client exists. The middleware is harmless without
+   * one, but it warns to the console every time it is constructed — and "no DSN
+   * configured" is the normal state in tests and local dev, where a per-request
+   * warning about an absent optional dependency is just noise that trains people
+   * to ignore stderr.
+   *
+   * This middleware — not `onError` — owns error capture, because it is the
+   * layer holding the request context. `onError` still maps errors to status
+   * codes; it must NOT also capture, or every genuine failure arrives twice.
+   */
+  if (Sentry.getClient()) {
+    app.use('*', sentry(app, { shouldHandleError: isUnexpected }));
+  }
 
   // Bearer-token auth means no cookies, so origin policy is about who may call
   // the API from a browser, not credential leakage.
   app.use(
     '*',
     cors({
+      /*
+       * `sentry-trace` and `baggage` carry the browser's trace context so one
+       * trace spans the click and the work it caused. They are NOT
+       * CORS-safelisted, so omitting them here does not merely degrade tracing:
+       * every cross-origin API call fails preflight and the app stops working.
+       */
+      allowHeaders: [
+        'content-type',
+        'authorization',
+        'x-owner-id',
+        'sentry-trace',
+        'baggage',
+      ],
       origin: corsMatcher(),
-      allowHeaders: ['content-type', 'authorization', 'x-owner-id'],
     }),
   );
 
@@ -138,8 +191,15 @@ export function createApp(deps: RunsDeps): Hono {
   // Map thrown domain errors to HTTP status codes in one place.
   app.onError((err, c) => {
     if (err instanceof UnauthorizedError) {
+      // Expected, handled, and frequent — a rejected credential is the system
+      // working. Reporting it would bury the failures that are not.
       return c.json({ error: 'unauthorized' }, 401);
     }
+    /*
+     * NOT captured here — the Sentry middleware above already reports anything
+     * `isUnexpected` accepts, with the request context attached. Capturing again
+     * would double every genuine failure.
+     */
     return c.json({ error: 'internal_error' }, 500);
   });
 

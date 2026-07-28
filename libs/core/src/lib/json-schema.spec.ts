@@ -57,7 +57,11 @@ describe('constraints the model cannot infer are stated in descriptions', () => 
   });
 
   it('every LLM-facing schema describes its fields', () => {
-    for (const schema of [JobSpecSchema, GapReportSchema, TailoredResumeSchema]) {
+    for (const schema of [
+      JobSpecSchema,
+      GapReportSchema,
+      TailoredResumeSchema,
+    ]) {
       const described = JSON.stringify(z.toJSONSchema(schema)).match(
         /"description":/g,
       );
@@ -76,9 +80,32 @@ describe('no contact field is mandatory', () => {
 });
 
 describe('ports carry no runtime SDK', () => {
-  it('the ports barrel has no runtime exports (interfaces only)', () => {
-    // Type-only modules erase to an empty runtime namespace — proof that no
-    // provider SDK is imported at runtime from libs/core ports.
-    expect(Object.keys(ports)).toHaveLength(0);
+  /**
+   * Every port is an interface and erases at runtime, with these deliberate
+   * exceptions: the `Tracer` port's inert default and the bound implementations
+   * apply to attribute values. Both are plain values with no imports behind
+   * them — a default that makes the port safe to leave unwired is worth more
+   * than the tidiness of an empty namespace.
+   *
+   * The list is exhaustive on purpose. It was previously asserted as "zero
+   * exports", which was a proxy for the real invariant while every port happened
+   * to be type-only; naming the exceptions keeps the guard sharp, so adding a
+   * runtime export to this barrel stays a deliberate edit rather than a silent
+   * one.
+   */
+  const ALLOWED_RUNTIME_EXPORTS = ['noopTracer', 'SPAN_ATTRIBUTE_MAX_LENGTH'];
+
+  it('the ports barrel exports interfaces and nothing but inert defaults', () => {
+    expect(Object.keys(ports).sort()).toEqual(
+      [...ALLOWED_RUNTIME_EXPORTS].sort(),
+    );
+  });
+
+  it('no allowed export drags in an SDK', () => {
+    // A provider SDK arrives as a class, a constructor, or an object graph. The
+    // exceptions above are a plain object of functions and a number.
+    for (const value of Object.values(ports)) {
+      expect(['object', 'number']).toContain(typeof value);
+    }
   });
 });

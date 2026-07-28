@@ -56,6 +56,16 @@ jobs:
   #                                         https://app.resumegraph.io,https://resume-graph-app.web.app
   #     Variable MARKETING_APP_URL          (optional) where the marketing CTAs point;
   #                                         defaults to https://app.resumegraph.io
+  #   Observability (all optional — unset means no telemetry, never a failed deploy):
+  #     Variable CVGS_SENTRY_DSN            Sentry DSN for the API project
+  #     Variable VITE_SENTRY_DSN            Sentry DSN for the SPA project
+  #     Variable VITE_MARKETING_SENTRY_DSN  Sentry DSN for the marketing site; leave
+  #                                         unset and the page ships zero JavaScript
+  #     Variable SENTRY_ORG / SENTRY_PROJECT   for browser source-map upload
+  #     Secret   SENTRY_AUTH_TOKEN          source-map upload token (the only secret here;
+  #                                         DSNs are public by construction)
+  #   Environments are set by the workflow, not configured: `production` on main,
+  #   `development` on preview channels. The release is the commit SHA.
   #   And once, from a machine with access:
   #     firebase functions:secrets:set ANTHROPIC_API_KEY   (+ STRIPE_SECRET_KEY if billing)
   # ---------------------------------------------------------------------------
@@ -132,18 +142,26 @@ jobs:
       # Build-time env for the SPA. Vite reads the workspace-root `.env`
       # (apps/web/vite.config.mts sets envDir: '../../'), baking these into the
       # bundle. The Firebase web API key is a public client value, not a secret.
+      # `VITE_SENTRY_ENVIRONMENT=production` — this job only ever runs for main.
+      # The preview job writes `development` instead, which is what keeps preview
+      # traffic out of the data read during a production incident. An unset DSN
+      # means no telemetry, never a failed build.
       - name: Write web build-time env
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
         run: |
           {
             echo "VITE_API_BASE_URL=${VITE_API_BASE_URL}"
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
             echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"
+            echo "VITE_SENTRY_DSN=${VITE_SENTRY_DSN}"
+            echo "VITE_SENTRY_ENVIRONMENT=production"
+            echo "VITE_SENTRY_RELEASE=${GITHUB_SHA}"
           } > .env
 
       # Non-secret runtime config for the deployed function. `nx run api:package`
@@ -158,15 +176,26 @@ jobs:
       #
       # Defaults sit in the open because none of these values are secret; a repo
       # variable overrides them when set.
+      #
+      # CVGS_SENTRY_* travel this same path. The DSN is deliberately NOT in the
+      # required-keys check below: an unset DSN must degrade to no telemetry, not
+      # to a failed deploy. Losing observability is bad; being unable to ship a
+      # fix because observability is misconfigured is worse.
       - name: Write API deploy config
         env:
           CVGS_CORS_ORIGIN: ${{ vars.CVGS_CORS_ORIGIN || 'https://app.resumegraph.io,https://resume-graph-app.web.app' }}
           CVGS_RESUME_BUCKET: ${{ vars.CVGS_RESUME_BUCKET || 'resume-graph-stack.firebasestorage.app' }}
+          CVGS_SENTRY_DSN: ${{ vars.CVGS_SENTRY_DSN }}
+          CVGS_SENTRY_TRACES_SAMPLE_RATE: ${{ vars.CVGS_SENTRY_TRACES_SAMPLE_RATE || '1.0' }}
         run: |
           set -euo pipefail
           {
             echo "CVGS_CORS_ORIGIN=${CVGS_CORS_ORIGIN}"
             echo "CVGS_RESUME_BUCKET=${CVGS_RESUME_BUCKET}"
+            echo "CVGS_SENTRY_DSN=${CVGS_SENTRY_DSN}"
+            echo "CVGS_SENTRY_ENVIRONMENT=production"
+            echo "CVGS_SENTRY_TRACES_SAMPLE_RATE=${CVGS_SENTRY_TRACES_SAMPLE_RATE}"
+            echo "CVGS_RELEASE=${GITHUB_SHA}"
           } > apps/api/.env.deploy
           for key in CVGS_CORS_ORIGIN CVGS_RESUME_BUCKET; do
             if ! grep -q "^${key}=." apps/api/.env.deploy; then
@@ -174,9 +203,18 @@ jobs:
               exit 1
             fi
           done
+          if ! grep -q '^CVGS_SENTRY_DSN=.' apps/api/.env.deploy; then
+            echo "::warning::CVGS_SENTRY_DSN is unset — deploying with no API telemetry."
+          fi
           echo "deploy config:"; cat apps/api/.env.deploy
 
+      # SENTRY_AUTH_TOKEN uploads browser source maps; without it the build still
+      # succeeds and simply ships no maps (see apps/web/vite.config.mts).
       - name: Build web
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
         run: pnpm nx build web
 
       # Firebase CLI honors GOOGLE_APPLICATION_CREDENTIALS. The service account
@@ -243,6 +281,20 @@ jobs:
           cache: 'pnpm'
 
       - run: pnpm install --frozen-lockfile
+
+      # The marketing site's error reporter (#24) is hand-rolled and ~1 kB — see
+      # apps/marketing/src/instrument.ts for why it is not the SDK. With no DSN
+      # the script is not injected and the page ships zero JavaScript, exactly as
+      # it did before, so this is safe to leave unset.
+      - name: Write marketing build-time env
+        env:
+          VITE_SENTRY_DSN: ${{ vars.VITE_MARKETING_SENTRY_DSN }}
+        run: |
+          {
+            echo "VITE_SENTRY_DSN=${VITE_SENTRY_DSN}"
+            echo "VITE_SENTRY_ENVIRONMENT=production"
+            echo "VITE_SENTRY_RELEASE=${GITHUB_SHA}"
+          } > apps/marketing/.env
 
       # Prices and plan inclusions are rendered from the plan catalog into the
       # HTML at build time, so this step is what keeps the public page honest.
@@ -313,21 +365,33 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # `development`, not `production`. A preview channel is unmerged UI talking
+      # to the DEPLOYED API, so its errors and traces are real but are not the
+      # product — recording them as production would put branch noise in the data
+      # someone reads during an incident.
       - name: Write web build-time env
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
         run: |
           {
             echo "VITE_API_BASE_URL=${VITE_API_BASE_URL}"
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
             echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"
+            echo "VITE_SENTRY_DSN=${VITE_SENTRY_DSN}"
+            echo "VITE_SENTRY_ENVIRONMENT=development"
+            echo "VITE_SENTRY_RELEASE=${GITHUB_SHA}"
           } > .env
 
       - name: Build web
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
         run: pnpm nx build web
 
       # Deploys apps/web/dist to a per-PR channel of the APP site (not the

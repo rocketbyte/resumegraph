@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@cvgs/core": "workspace:*",
-    "firebase": "^12.16.0",
-    "@cvgs/ui-tokens": "workspace:*"
+    "@cvgs/ui-tokens": "workspace:*",
+    "@sentry/react": "^10.68.0",
+    "firebase": "^12.16.0"
   }
 }

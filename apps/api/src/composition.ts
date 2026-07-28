@@ -35,6 +35,7 @@ import {
   createInMemoryRunStore,
   createInMemoryUsageCounters,
 } from './dev/memory.js';
+import { sentryTracer, setOwner, traceStore } from './telemetry.js';
 
 /**
  * Per-node model routing from env (concrete ids resolved here, not in the graph).
@@ -95,6 +96,23 @@ function defaultIdentityResolver(): IdentityResolver {
 }
 
 /**
+ * Attribute the current trace to the account, by decorating the resolver rather
+ * than adding a middleware.
+ *
+ * A middleware would have to resolve the owner a second time to know it, and
+ * resolving means verifying a Firebase ID token — a real cost paid on every
+ * request to learn something the request has already computed. The resolver is
+ * the one place the uid becomes known, so it is the right place to record it.
+ */
+function withOwnerReporting(resolver: OwnerResolver): OwnerResolver {
+  return async (c) => {
+    const uid = await resolver(c);
+    setOwner(uid);
+    return uid;
+  };
+}
+
+/**
  * Composition root. Production wiring uses the Anthropic adapter + Firestore
  * store + allow-all meter (real metering lands in #8) + dev owner (real auth in
  * #7). Tests pass overrides (fake LLM + in-memory store) so the whole flow runs
@@ -113,29 +131,57 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     !memory && process.env['STRIPE_SECRET_KEY']
       ? createStripeBilling()
       : noopBilling;
+  /*
+   * Observability is applied HERE, as a decorator around a dependency at the one
+   * place that dependency is already being chosen — not written into the
+   * adapters. Five adapters stay unedited, `libs/core` and `libs/agents` gain no
+   * dependency, and there is one place to look for what is instrumented.
+   *
+   * Every wrapper is transparent: it returns what the wrapped call returned and
+   * re-raises what it threw, and it degrades to a plain call when Sentry is not
+   * initialized. The in-memory dev stores are wrapped by the same code, so a
+   * trace has the same shape locally as in production.
+   */
   return {
     pipeline: createPipeline({
       llm,
       routing: overrides.routing ?? routingFromEnv(),
+      // Reports LangGraph node boundaries. The SDK's own LangGraph
+      // instrumentation traces the compiled graph as a single span and cannot
+      // see `writer` at all, since it is called directly so its output can
+      // stream — so the nodes report themselves.
+      tracer: sentryTracer,
     }),
-    runStore:
+    runStore: traceStore(
+      'runs',
       overrides.runStore ??
-      (memory ? createInMemoryRunStore() : createFirestoreRunStore()),
-    coverLetterStore:
+        (memory ? createInMemoryRunStore() : createFirestoreRunStore()),
+    ),
+    coverLetterStore: traceStore(
+      'cover_letters',
       overrides.coverLetterStore ??
-      (memory
-        ? createInMemoryCoverLetterStore()
-        : createFirestoreCoverLetterStore()),
-    profileStore:
+        (memory
+          ? createInMemoryCoverLetterStore()
+          : createFirestoreCoverLetterStore()),
+    ),
+    profileStore: traceStore(
+      'profiles',
       overrides.profileStore ??
-      (memory ? createInMemoryProfileStore() : createFirestoreProfileStore()),
-    fileStore:
+        (memory ? createInMemoryProfileStore() : createFirestoreProfileStore()),
+    ),
+    fileStore: traceStore(
+      'resume_files',
       overrides.fileStore ??
-      (memory ? createInMemoryFileStore() : createCloudStorageFileStore()),
+        (memory ? createInMemoryFileStore() : createCloudStorageFileStore()),
+    ),
     extractor: overrides.extractor ?? createResumeExtractor(),
-    meter: overrides.meter ?? createMeter(counters, billing),
+    // The reservation gates a billable call, so its latency is worth its own span.
+    meter: traceStore(
+      'usage',
+      overrides.meter ?? createMeter(counters, billing),
+    ),
     usageView: overrides.usageView ?? makeUsageView(counters),
-    owner: overrides.owner ?? defaultOwnerResolver(),
+    owner: withOwnerReporting(overrides.owner ?? defaultOwnerResolver()),
     /*
      * An `owner` override alone (the common case in tests) also decides the
      * identity, so overriding auth still short-circuits token verification —
