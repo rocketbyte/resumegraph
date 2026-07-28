@@ -59,8 +59,6 @@ jobs:
   #   Observability (all optional — unset means no telemetry, never a failed deploy):
   #     Variable CVGS_SENTRY_DSN            Sentry DSN for the API project
   #     Variable VITE_SENTRY_DSN            Sentry DSN for the SPA project
-  #     Variable VITE_MARKETING_SENTRY_DSN  Sentry DSN for the marketing site; leave
-  #                                         unset and the page ships zero JavaScript
   #     Variable SENTRY_ORG / SENTRY_PROJECT   for browser source-map upload
   #     Secret   SENTRY_AUTH_TOKEN          source-map upload token (the only secret here;
   #                                         DSNs are public by construction)
@@ -281,20 +279,6 @@ jobs:
           cache: 'pnpm'
 
       - run: pnpm install --frozen-lockfile
-
-      # The marketing site's error reporter (#24) is hand-rolled and ~1 kB — see
-      # apps/marketing/src/instrument.ts for why it is not the SDK. With no DSN
-      # the script is not injected and the page ships zero JavaScript, exactly as
-      # it did before, so this is safe to leave unset.
-      - name: Write marketing build-time env
-        env:
-          VITE_SENTRY_DSN: ${{ vars.VITE_MARKETING_SENTRY_DSN }}
-        run: |
-          {
-            echo "VITE_SENTRY_DSN=${VITE_SENTRY_DSN}"
-            echo "VITE_SENTRY_ENVIRONMENT=production"
-            echo "VITE_SENTRY_RELEASE=${GITHUB_SHA}"
-          } > apps/marketing/.env
 
       # Prices and plan inclusions are rendered from the plan catalog into the
       # HTML at build time, so this step is what keeps the public page honest.

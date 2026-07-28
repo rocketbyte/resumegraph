@@ -95,48 +95,20 @@
 - [x] 6.4 Tests: init is skipped with no DSN; `tracePropagationTargets` contains the API origin and
       nothing else; the boundary renders the fallback and reports.
 
-## 6b. Marketing site — errors only (`observability`, `apps/marketing`)
+## 6b. Pay only for what is used (`observability`)
 
-> `@sentry/browser` was installed, built and **measured** first: it added **29.3 kB gzipped** to a
-> page that ships zero JS, ~4x its transferred weight, to watch fifteen optional inline lines.
-> Disproportionate, so it was removed and replaced with the ~1 kB reporter below. No tracing, no
-> session, no replay — a static page's page-load spans answer no question anyone is asking.
-
-- [x] 6b.1 `apps/marketing/src/instrument.ts` — ~20 lines, **no dependency**: `error` +
-      `unhandledrejection` listeners POSTing a Sentry envelope to the ingest endpoint derived from
-      the DSN, with the same environment/release tags, `keepalive` so an unload-time failure still
-      arrives, and a 5-event cap so a render loop cannot flood.
-- [x] 6b.2 Gate the `<script>` on the DSN in `vite.config.mts` (`order: 'pre'`, so Vite sees the
-      tag before it scans for entries). No DSN ⇒ no tag ⇒ no entry ⇒ output byte-identical to
-      today. The page must not carry a bundle in case telemetry is wired later.
-- [x] 6b.3 CI: `deploy-marketing` writes `apps/marketing/.env` with
-      `VITE_MARKETING_SENTRY_DSN`, `production`, and the SHA.
-- [x] 6b.4 Tests: DSN→endpoint parsing incl. malformed input; a healthy page sends nothing; an
-      error becomes a well-formed 3-line envelope with the right environment and release; an
-      unhandled rejection reports; the cap holds; no DSN registers no listener; the query string is
-      dropped from the reported URL.
-- [x] 6b.5 Measured both build shapes: 0 bundles / 9.4 kB gz without a DSN, 1 × 1.8 kB
-      (**1.01 kB gz**) with one.
-- [x] 6b.6 The module self-installs only when `MODE !== 'test'`; the suite calls `install()`
-      itself. Found because the suite went flaky the moment a **real** DSN entered `.env`: importing
-      the module registered live listeners against the production ingest endpoint, so any stray
-      error in a test run became a genuine event in the production project. A test suite must not
-      be able to write to production telemetry.
-
-## 6c. Pay only for what is used (`observability`)
-
-- [x] 6c.1 API: replace the SDK's **43** default integrations with an explicit allowlist of **13**
+- [x] 6b.1 API: replace the SDK's **43** default integrations with an explicit allowlist of **13**
       (function form — an array would merge with the defaults and change nothing). Measured init
       69 ms → **34 ms**, and 30 fewer OTel require-hooks make every later module load cheaper on a
       cold start.
-- [x] 6c.2 Drop `LocalVariables` — it attaches in-scope variable values to exception frames, and
+- [x] 6b.2 Drop `LocalVariables` — it attaches in-scope variable values to exception frames, and
       here those are the resume, the posting, and the answers. A **PII fix**, not a size one.
-- [x] 6c.3 Drop `Modules` (stamps the whole dependency list on every event), `Console` (redundant
+- [x] 6b.3 Drop `Modules` (stamps the whole dependency list on every event), `Console` (redundant
       with Cloud Logging, which is kept), and `Anthropic_AI` (would double-count spans
       `langChainIntegration` already emits).
-- [x] 6c.4 Test asserting the allowlist stays one — naming the 24 frameworks/databases that must
+- [x] 6b.4 Test asserting the allowlist stays one — naming the 24 frameworks/databases that must
       never appear in it, and the three refused for cause.
-- [x] 6c.5 Web: `__SENTRY_DEBUG__: false` so the bundler drops the SDK's debug branches —
+- [x] 6b.5 Web: `__SENTRY_DEBUG__: false` so the bundler drops the SDK's debug branches —
       **−7.9 kB raw / −2.83 kB gz**. `__SENTRY_TRACING__` stays on; it is what joins the click to
       the request. SPA total with the real DSN: 186.7 kB gz, of which Sentry is **+42.4 kB gz**.
       (An earlier draft reported 144 kB / −0.55 kB — measured on a build where the DSN was never
@@ -163,6 +135,28 @@
 - [x] 8.3 Pass `SENTRY_AUTH_TOKEN` (secret) to both web build steps for source-map upload.
 - [x] 8.4 Do **not** make the DSN a hard requirement of the deploy — an unset DSN must degrade to
       no telemetry, never to a failed deploy.
+
+## 8b. The artifact actually runs (`firebase-project`, MODIFIED)
+
+- [x] 8b.1 **Deploy-breaking bug, caught by packaging and booting the real artifact.**
+      `@sentry/hono` declares `@sentry/node` as a **peer** dependency, so it was never vendored
+      into the pruned `dist/node_modules` — only `hono`, `core` and `conventions` were. The
+      artifact failed at `require` with `MODULE_NOT_FOUND: @sentry/node`, and since `instrument.js`
+      is the first import of `main.js`, **every request would have failed** from the first deploy.
+      Invisible locally, where pnpm hoists the peer into the workspace `node_modules`. Fixed by
+      declaring `@sentry/node` an explicit dependency of `apps/api`. Same shape as the failures
+      `deploy-readiness` (#12) was written for: the packaged artifact is not the dev tree.
+- [x] 8b.2 Verified by booting `apps/api/dist/main.js` with the production env: client
+      initialized, `environment: production`, release set, 13 integrations.
+- [x] 8b.3 `apps/api/.env.deploy.example` documents the `CVGS_SENTRY_*` keys, and states that CI
+      writes them automatically — they are needed here only for a **manual** `firebase deploy`,
+      which would otherwise ship with no API telemetry and no error to say so.
+- [x] 8b.4 Cost recorded: `require('@sentry/hono/node')` is ~0.5 s of cold start (comparable to
+      `@langchain/langgraph` at ~0.57 s) and the vendored SDK is ~31 MB of a 233 MB artifact.
+      Accepted: a completed run takes 60–120 s, so this is well under 1% of the work it observes.
+      Note the integration trimming does **not** reduce this — the package barrel imports every
+      instrumentation regardless; what it buys is init time (69 ms → 34 ms) and 30 fewer
+      require-hooks slowing every subsequent module load.
 
 ## 9. Documentation
 

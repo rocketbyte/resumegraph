@@ -2,8 +2,7 @@
 
 ## Context
 
-Three deployed surfaces, two of which do work. `apps/marketing` is a static page at the apex that
-ships no JavaScript bundle. `apps/web` is a Vite/React SPA on Firebase Hosting. `apps/api` is one Hono
+Two runtime surfaces. `apps/web` is a Vite/React SPA on Firebase Hosting. `apps/api` is one Hono
 app served three ways from a single `createApp(deps)` — a local `serve()`, the Firebase emulator,
 and a **Cloud Functions v2** `onRequest` on Node 22 — with `libs/agents` running a LangGraph.js
 graph in-process behind it. `libs/core` is framework-free (zod only) and `libs/agents` may import
@@ -19,16 +18,15 @@ so tracing does not need to be written into any adapter.
 
 - One trace from a browser interaction through the API request, the LangGraph steps, each model
   call, and each database operation.
-- Errors on **all three** deployed surfaces, attributed to an environment and a release.
+- Errors on both runtime surfaces, attributed to an environment and a release.
 - `production` for main, `development` for every other deploy, including preview channels.
 - Token counts and database operations queryable as aggregates.
 - No resume text, job text, answer, or letter body ever leaves the runtime.
-- Reporting weight proportionate to the surface: the static page must not pay the app's price.
 
 **Non-Goals**
 
-- Session Replay, server source maps, alert configuration. Tracing/sessions on the marketing
-  site — it gets errors only. See the proposal.
+- Session Replay, marketing-site instrumentation, server source maps, alert configuration.
+  See the proposal.
 
 ## What the SDK already does, and what is left to build
 
@@ -257,38 +255,25 @@ on the public page. The marketing site's 0.95 kB is the same decision made where
 > actually picked up, so it was comparing Sentry-free against Sentry-free and reported both the
 > total and the flag's saving far too low. A number that cheap should have been the tell.
 
-## The marketing site pays 1 kB, not 29
+## The marketing site was measured, then left alone
 
-The commercial page is the funnel's first step and the one surface where a failure costs a visitor
-who never reports it. It is also a page that ships **no JavaScript bundle at all**: its only script
-is fifteen inline lines driving the comparison slider, written to be optional — without it both
-versions stack, labelled, and the section still reads.
+The commercial page is the funnel's first step, so a silent failure there costs a visitor who never
+reports it. Both ways of watching it were built and measured before either was judged:
 
-`@sentry/browser` was installed, built, and measured against that:
+| Marketing build          | JS bundles | Transferred (gzip)     |
+| ------------------------ | ---------- | ---------------------- |
+| as it is                 | 0          | 9.4 kB (HTML + CSS)    |
+| with `@sentry/browser`   | 1 x 86 kB  | 38.7 kB (**+29.3 kB**) |
+| with a ~20-line reporter | 1 x 1.8 kB | 10.3 kB (**+0.95 kB**) |
 
-| Build                   | JS bundles | Transferred (gzip)     |
-| ----------------------- | ---------- | ---------------------- |
-| today                   | 0          | 9.4 kB (HTML + CSS)    |
-| with `@sentry/browser`  | 1 × 86 kB  | **38.7 kB** (+29.3 kB) |
-| with the reporter below | 1 × 1.7 kB | **10.3 kB** (+0.95 kB) |
+The SDK was disqualified immediately: roughly **4x the page's transferred weight** to watch fifteen
+inline lines that are already written to be optional. The 1 kB version survived that objection, and
+was still dropped — `public-marketing-site` (#23) moved the app to its own origin specifically so
+the commercial page would carry no third-party script, and on a page with essentially no code that
+can fail, keeping that property outweighs the errors it would catch.
 
-Roughly **4× the page's weight to watch fifteen optional lines**. What the SDK's size buys —
-breadcrumbs, deduplication, integrations, source-mapped frames out of a framework — is worth paying
-for in the app, where there is a framework and a session. Here there is neither.
-
-So `apps/marketing/src/instrument.ts` is ~20 lines with no dependency: two listeners (`error`,
-`unhandledrejection`) posting a Sentry **envelope** to the ingest endpoint derived from the DSN.
-Same `environment` and `release` tags as everywhere else, `keepalive` so a failure during unload
-still arrives, and a five-event cap so a render loop cannot become a flood.
-
-Two properties worth stating because they are what make this not a tracker: it sets no cookie,
-reads no storage, and records no identifier; and it makes **no request at all** on a healthy visit.
-The query string is dropped from the reported URL, in case a campaign parameter ever carries
-something about a person.
-
-**The bundle is gated on the DSN.** With none configured, the `<script>` tag is never injected, Vite
-never sees an entry, and the built output is byte-for-byte what it is today. The page does not carry
-a bundle in case telemetry is wired later.
+The number is recorded because it is the reusable part: if the page ever grows real JavaScript, the
+decision changes, and this is what it costs.
 
 ## Environments and releases
 

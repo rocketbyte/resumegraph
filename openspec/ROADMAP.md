@@ -240,7 +240,7 @@ depend on retention (#25) or templates (#26-27).
   `development` for everything else, previews included. Instrumentation is a **decorator applied in
   the composition root** — no adapter is edited — and `libs/agents` reports node boundaries through
   a new framework-free **`Tracer` port** rather than importing an SDK. **Zero LLM spend change.**
-  The marketing site gets **errors only**, via a ~1 kB hand-rolled reporter rather than the SDK — measured, `@sentry/browser` added 29 kB gzipped to a page that ships zero JS, ~4x its weight, to watch fifteen optional inline lines; with no DSN configured it ships no bundle at all. PII-wise this is the change most able to leak, so it is the change that argues hardest against it:
+  PII-wise this is the change most able to leak, so it is the change that argues hardest against it:
   no payloads, scalar-and-bounded span attributes, a field-name scrubber, and no Session Replay —
   the uid is the only identifier that leaves the runtime.
 
