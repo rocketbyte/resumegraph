@@ -19,16 +19,28 @@ import { buildDeps } from './composition.js';
  * Set before the first deploy:
  *   firebase functions:secrets:set ANTHROPIC_API_KEY
  *
- * `STRIPE_SECRET_KEY` is deliberately NOT bound. A bound secret must exist with a
- * version or the deploy fails, and Stripe billing is optional — `composition.ts`
- * falls back to `noopBilling` when the variable is absent. Binding it would make
- * an unused feature a hard deploy prerequisite. Add it to this array at the same
- * time you enable billing.
+ * The PayPal credentials are bound too, so payments work in the deployed
+ * function. Note what binding costs: a bound secret must exist with a version or
+ * the deploy FAILS. All three are therefore a hard prerequisite for deploying —
+ * set them before the first deploy that includes this code:
+ *   firebase functions:secrets:set PAYPAL_CLIENT_ID
+ *   firebase functions:secrets:set PAYPAL_CLIENT_SECRET
+ *   firebase functions:secrets:set PAYPAL_WEBHOOK_ID
  *
- * Non-secret configuration (CORS origin, model tiers) travels a different path —
- * `apps/api/.env.deploy`, copied into the artifact by `nx run api:package`.
+ * The code itself still treats payment as optional — `composition.ts` answers
+ * "not configured" and every other route works — so a fork that removes these
+ * three entries from the array below deploys and runs fine without a merchant
+ * account. The binding is what makes them available, not what makes them
+ * required by the application.
+ *
+ * Non-secret configuration (CORS origin, model tiers, the PayPal environment and
+ * its plan-id mapping) travels a different path — `apps/api/.env.deploy`, copied
+ * into the artifact by `nx run api:package`.
  */
 const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
+const PAYPAL_CLIENT_ID = defineSecret('PAYPAL_CLIENT_ID');
+const PAYPAL_CLIENT_SECRET = defineSecret('PAYPAL_CLIENT_SECRET');
+const PAYPAL_WEBHOOK_ID = defineSecret('PAYPAL_WEBHOOK_ID');
 
 // Load a local `.env` for development (no-op in the Functions runtime / tests).
 if (!process.env['VITEST']) {
@@ -63,7 +75,12 @@ export const api = onRequest(
     memory: '512MiB',
     region: 'us-central1',
     concurrency: 8,
-    secrets: [ANTHROPIC_API_KEY],
+    secrets: [
+      ANTHROPIC_API_KEY,
+      PAYPAL_CLIENT_ID,
+      PAYPAL_CLIENT_SECRET,
+      PAYPAL_WEBHOOK_ID,
+    ],
   },
   (req, res) => {
     /*

@@ -90,7 +90,7 @@ context: |
   | Database       | Firestore                                          |
   | Auth           | Firebase Auth                                      |
   | File storage   | Cloud Storage (private)                            |
-  | Billing        | Stripe (metered runs, plan limits)                 |
+  | Payments       | PayPal (subscriptions + one-time) behind a port     |
   | LaTeX render   | Separate service (Tectonic / containerized TeX)    |
 
   Platform rationale: infra optimized for lowest cost. Firebase pay-as-you-go scales to
@@ -107,7 +107,7 @@ context: |
     failure mode.
 
   ## Conventions
-  - Clean architecture: domain/use-cases independent of frameworks; Firebase/Stripe/LLM
+  - Clean architecture: domain/use-cases independent of frameworks; Firebase/PayPal/LLM
     are adapters behind ports. libs/core holds framework-free domain types + Zod schemas.
   - TypeScript everywhere; one shared type system spans graph + API + UI + render.
   - Zod schemas are the single source of truth; infer TS types from them.

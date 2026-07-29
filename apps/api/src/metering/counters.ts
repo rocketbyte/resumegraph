@@ -1,4 +1,4 @@
-import { currentPeriod, type Usage } from '@cvgs/core';
+import { currentPeriod, DEFAULT_PLAN, type Usage } from '@cvgs/core';
 import { getDb } from '../firebase.js';
 
 /**
@@ -17,10 +17,32 @@ export interface UsageCounters {
 
 const COLLECTION = 'usage';
 
-/** Normalize a stored/absent usage to the current period (reset count on roll). */
-function normalize(uid: string, existing: Usage | undefined, period: string): Usage {
-  if (existing && existing.period === period) return existing;
-  return { uid, plan: existing?.plan ?? 'free', period, count: 0 };
+/**
+ * Normalize a stored/absent usage to the current period.
+ *
+ * The month roll resets `count` and **carries `credit_balance` across** — this is
+ * the line that implements "purchased credits never expire". A record written
+ * before credits existed has no field, which reads as zero.
+ *
+ * `plan` is carried too, but only as a cache: the meter overwrites it from the
+ * subscription record on every reserve, because a plan that survives a period
+ * roll only by being copied forward is a plan that eventually will not.
+ */
+function normalize(
+  uid: string,
+  existing: Usage | undefined,
+  period: string,
+): Usage {
+  const credit_balance = existing?.credit_balance ?? 0;
+  if (existing && existing.period === period)
+    return { ...existing, credit_balance };
+  return {
+    uid,
+    plan: existing?.plan ?? DEFAULT_PLAN,
+    period,
+    count: 0,
+    credit_balance,
+  };
 }
 
 /** `UsageCounters` backed by Firestore `runTransaction` over `usage/{uid}`. */

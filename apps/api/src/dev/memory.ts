@@ -1,18 +1,24 @@
 import { randomUUID } from 'node:crypto';
 import {
   currentPeriod,
+  DEFAULT_PLAN,
   toRunSummary,
   type CoverLetterStore,
   type CoverLetterView,
   type CreateRunInput,
   type ProfileStore,
+  type Purchase,
+  type PurchaseStore,
   type ResumeFileStore,
   type RunRecord,
   type RunStore,
+  type Subscription,
+  type SubscriptionStore,
   type Usage,
   type UserProfile,
 } from '@cvgs/core';
 import type { UsageCounters } from '../metering/counters.js';
+import type { PaymentState } from '../payments/state.js';
 
 /**
  * In-memory adapters for a **no-Firebase dev run** (`CVGS_STORE=memory`). State
@@ -131,9 +137,18 @@ export function createInMemoryUsageCounters(
   const normalize = (uid: string): Usage => {
     const period = currentPeriod(now());
     const existing = store.get(uid);
+    // Credits are carried across the month roll; `count` is not. Same rule as
+    // the Firestore counters, because the meter's tests run against this one.
+    const credit_balance = existing?.credit_balance ?? 0;
     return existing && existing.period === period
-      ? existing
-      : { uid, plan: existing?.plan ?? 'free', period, count: 0 };
+      ? { ...existing, credit_balance }
+      : {
+          uid,
+          plan: existing?.plan ?? DEFAULT_PLAN,
+          period,
+          count: 0,
+          credit_balance,
+        };
   };
   return {
     async withUsage(uid, mutate) {
@@ -143,6 +158,96 @@ export function createInMemoryUsageCounters(
     },
     async read(uid) {
       return normalize(uid);
+    },
+  };
+}
+
+export function createInMemorySubscriptionStore(): SubscriptionStore {
+  const store = new Map<string, Subscription>();
+  return {
+    async get(uid) {
+      return store.get(uid) ?? null;
+    },
+    async upsert(subscription) {
+      store.set(subscription.uid, { ...subscription });
+      return { ...subscription };
+    },
+  };
+}
+
+export function createInMemoryPurchaseStore(): PurchaseStore {
+  const store = new Map<string, Purchase>();
+  return {
+    async record(purchase) {
+      store.set(purchase.id, { ...purchase });
+      return { ...purchase };
+    },
+    async listByOwner(owner_id) {
+      return [...store.values()]
+        .filter((p) => p.owner_id === owner_id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map(({ id, item, amount_cents, currency, status, created_at }) => ({
+          id,
+          item,
+          amount_cents,
+          currency,
+          status,
+          created_at,
+        }));
+    },
+    async markRefunded(provider_reference) {
+      for (const [id, p] of store) {
+        if (p.provider_reference === provider_reference) {
+          store.set(id, { ...p, status: 'refunded' });
+        }
+      }
+    },
+  };
+}
+
+/**
+ * In-memory `PaymentState`. Single-threaded, so the atomicity the Firestore
+ * implementation buys with a transaction is free here — which is the point: the
+ * apply logic is written once and its tests exercise the same code path.
+ */
+export function createInMemoryPaymentState(
+  subscriptions: SubscriptionStore,
+  purchases: PurchaseStore,
+  counters: UsageCounters,
+  now: () => Date = () => new Date(),
+): PaymentState {
+  const applied = new Set<string>();
+  const recorded = new Map<string, Purchase>();
+
+  return {
+    async applyOnce(event_id, uid, mutate, options) {
+      if (applied.has(event_id)) return false;
+      applied.add(event_id);
+
+      const purchase = options?.purchaseByReference
+        ? ([...recorded.values()].find(
+            (p) => p.provider_reference === options.purchaseByReference,
+          ) ?? null)
+        : null;
+
+      const change = mutate({
+        subscription: await subscriptions.get(uid),
+        usage: await counters.read(uid),
+        purchase,
+      });
+
+      if (change.subscription) await subscriptions.upsert(change.subscription);
+      if (change.usage) {
+        const next = change.usage;
+        await counters.withUsage(uid, () => ({ next, value: undefined }));
+      }
+      for (const record of [change.purchase, change.updated_purchase]) {
+        if (!record) continue;
+        recorded.set(record.id, record);
+        await purchases.record(record);
+      }
+      void now;
+      return true;
     },
   };
 }

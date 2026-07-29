@@ -80,7 +80,6 @@ export function runsRoutes(deps: RunsDeps): Hono {
         gap_report,
         status: 'awaiting_answers',
       });
-      await deps.meter.commit(reservation);
       return c.json({
         run_id: run.run_id,
         match_score: gap_report.match_score,

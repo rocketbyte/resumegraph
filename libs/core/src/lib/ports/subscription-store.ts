@@ -1,0 +1,35 @@
+import type { PlanId, SubscriptionStatus } from '../plans.js';
+
+/**
+ * An account's subscription. The **source of truth for the plan the meter
+ * enforces** — deliberately not the per-period usage counter, which is rebuilt on
+ * every month roll: a plan that survives only by being copied forward is a plan
+ * that will eventually not be.
+ *
+ * `cancel_at_period_end` and `status` are separate on purpose. A cancelled
+ * subscription keeps its plan in force until `current_period_end`, because
+ * somebody who cancels on day 2 paid for day 30. Only `ended` drops the account.
+ *
+ * Not PII: an account id, a provider reference, a plan, and dates. No payer name,
+ * no contact detail, no payment instrument — the provider holds those and this
+ * system never receives them.
+ */
+export interface Subscription {
+  uid: string;
+  plan: PlanId;
+  /** Which provider holds it, so a later migration can tell records apart. */
+  provider: string;
+  provider_subscription_id: string;
+  status: SubscriptionStatus;
+  /** ISO-8601. Absent when the provider did not state one. */
+  current_period_end?: string;
+  cancel_at_period_end: boolean;
+  updated_at: string;
+}
+
+/** Persistence for subscriptions, keyed by `uid`. Owner-scoped by construction. */
+export interface SubscriptionStore {
+  get(uid: string): Promise<Subscription | null>;
+  /** Writes the record as given — the stored record afterwards is exactly this. */
+  upsert(subscription: Subscription): Promise<Subscription>;
+}

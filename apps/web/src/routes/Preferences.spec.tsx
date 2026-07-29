@@ -1,6 +1,19 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { PLANS, type UsageView, type UserProfile } from '@cvgs/core';
+import {
+  PACKS,
+  PLANS,
+  type CheckoutItem,
+  type PurchaseView,
+  type UsageView,
+  type UserProfile,
+} from '@cvgs/core';
 import { Preferences } from './Preferences';
 
 const profile: UserProfile = {
@@ -17,6 +30,8 @@ const usage: UsageView = {
   used: 1,
   remaining: 2,
   period: '2026-07',
+  credits: 0,
+  subscription: null,
 };
 
 function renderPrefs(
@@ -27,6 +42,9 @@ function renderPrefs(
       first_name?: string;
       last_name?: string;
     }) => Promise<UserProfile>;
+    onCheckout?: (item: CheckoutItem) => Promise<string>;
+    onCancelSubscription?: () => Promise<void>;
+    purchases?: PurchaseView[];
   } = {},
 ) {
   const onSaveProfile =
@@ -40,6 +58,9 @@ function renderPrefs(
       profile={opts.profile === undefined ? profile : opts.profile}
       usage={opts.usage === undefined ? usage : opts.usage}
       onSaveProfile={onSaveProfile}
+      onCheckout={opts.onCheckout}
+      onCancelSubscription={opts.onCancelSubscription}
+      purchases={opts.purchases}
       signOut={vi.fn(async () => undefined)}
     />,
   );
@@ -117,9 +138,9 @@ describe('Account settings — profile', () => {
 describe('Account settings — plan and payment', () => {
   it('states the plan name, price, cadence, and what it includes', () => {
     renderPrefs();
-    expect(screen.getByText(PLANS.free.name)).toBeTruthy();
+    expect(screen.getAllByText(PLANS.free.name).length).toBeGreaterThan(0);
     expect(screen.getByText('$0')).toBeTruthy();
-    expect(screen.getByText(/\/ month/)).toBeTruthy();
+    expect(screen.getAllByText(/\/ month/).length).toBeGreaterThan(0);
     for (const item of PLANS.free.includes) {
       expect(screen.getByText(item)).toBeTruthy();
     }
@@ -139,27 +160,6 @@ describe('Account settings — plan and payment', () => {
     ).toBeTruthy();
   });
 
-  it('offers plan change as visibly unavailable rather than inert', () => {
-    renderPrefs();
-    expect(
-      (screen.getByRole('button', { name: 'Change plan' }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
-    expect(
-      screen.getAllByText(/billing isn’t connected yet/i).length,
-    ).toBeGreaterThan(0);
-  });
-
-  it('implies no payment method, renewal, or cancellation', () => {
-    renderPrefs();
-    expect(screen.getByText(/no payment method is connected/i)).toBeTruthy();
-    expect(screen.queryByText(/next billing/i)).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: /cancel subscription/i }),
-    ).toBeNull();
-    expect(screen.queryByText(/•{2,}|\*{4}/)).toBeNull();
-  });
-
   it('offers a retry when the plan lookup failed', () => {
     render(
       <Preferences
@@ -171,5 +171,163 @@ describe('Account settings — plan and payment', () => {
       />,
     );
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+});
+
+describe('Account settings — buying', () => {
+  const active = (
+    plan: UsageView['plan'],
+    endsOn = '2026-08-28T00:00:00Z',
+  ) => ({
+    ...usage,
+    plan,
+    limit: PLANS[plan].limit,
+    subscription: {
+      status: 'active' as const,
+      current_period_end: endsOn,
+      cancel_at_period_end: false,
+    },
+  });
+
+  it('sends the buyer to the provider when they choose a plan', async () => {
+    const onCheckout = vi.fn(
+      async (_item: CheckoutItem) => 'https://paypal.test/approve',
+    );
+    renderPrefs({ onCheckout });
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Choose' })[0]);
+
+    await waitFor(() =>
+      expect(onCheckout).toHaveBeenCalledWith({
+        kind: 'subscription',
+        plan: 'starter',
+      }),
+    );
+  });
+
+  it('offers the one-time pack with what it grants', () => {
+    renderPrefs({ onCheckout: vi.fn(async () => 'x') });
+    expect(screen.getByText(PACKS.single.name)).toBeTruthy();
+    expect(screen.getByText(/never expires/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Buy' })).toBeTruthy();
+  });
+
+  it('marks the current plan as current rather than purchasable', () => {
+    renderPrefs({ usage: active('pro'), onCheckout: vi.fn(async () => 'x') });
+    // Pro is the caller's plan, so only Starter is offered.
+    const choose = screen.getAllByRole('button', { name: 'Choose' });
+    expect(choose).toHaveLength(1);
+    expect(screen.getAllByText('Current').length).toBeGreaterThan(0);
+  });
+
+  it('reports a failed checkout without implying a charge', async () => {
+    renderPrefs({
+      onCheckout: vi.fn(async () => {
+        throw new Error('nope');
+      }),
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Choose' })[0]);
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toMatch(
+        /nothing was charged/i,
+      ),
+    );
+  });
+
+  it('states the credit balance and how it is spent', () => {
+    renderPrefs({ usage: { ...usage, credits: 2 } });
+    const credits = screen.getByText(/2 extra resumes/i).closest('p');
+    expect(credits).toBeTruthy();
+    expect(credits?.textContent).toMatch(
+      /after your monthly allowance runs out/i,
+    );
+    expect(credits?.textContent).toMatch(/never expire/i);
+  });
+
+  it('shows the renewal date for an active subscription', () => {
+    renderPrefs({ usage: active('starter') });
+    expect(screen.getByText(/renews on/i)).toBeTruthy();
+  });
+});
+
+describe('Account settings — cancelling', () => {
+  const active = {
+    ...usage,
+    plan: 'pro' as const,
+    limit: PLANS.pro.limit,
+    subscription: {
+      status: 'active' as const,
+      current_period_end: '2026-08-28T00:00:00Z',
+      cancel_at_period_end: false,
+    },
+  };
+
+  it('requires a confirmation that states when access ends', async () => {
+    const onCancelSubscription = vi.fn(async () => undefined);
+    renderPrefs({ usage: active, onCancelSubscription });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /cancel subscription/i }),
+    );
+    // The dialog must say what is lost and when, before anything happens.
+    await waitFor(() =>
+      expect(screen.getByText(/allowance stays available until/i)).toBeTruthy(),
+    );
+    expect(onCancelSubscription).not.toHaveBeenCalled();
+
+    const [, confirm] = screen.getAllByRole('button', {
+      name: /cancel subscription/i,
+    });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(onCancelSubscription).toHaveBeenCalled());
+  });
+
+  it('shows the end date and no cancel control once pending', () => {
+    renderPrefs({
+      usage: {
+        ...active,
+        subscription: { ...active.subscription, cancel_at_period_end: true },
+      },
+    });
+    expect(screen.getByRole('status').textContent).toMatch(/runs until/i);
+    expect(
+      screen.queryByRole('button', { name: /cancel subscription/i }),
+    ).toBeNull();
+  });
+
+  it('offers no cancel control without a subscription', () => {
+    renderPrefs();
+    expect(
+      screen.queryByRole('button', { name: /cancel subscription/i }),
+    ).toBeNull();
+  });
+});
+
+describe('Account settings — purchase history', () => {
+  it('lists what was bought, for how much, and when', () => {
+    renderPrefs({
+      purchases: [
+        {
+          id: 'p1',
+          item: { kind: 'one_time', pack: 'single' },
+          amount_cents: 200,
+          currency: 'USD',
+          status: 'completed',
+          created_at: '2026-07-20T00:00:00.000Z',
+        },
+      ],
+    });
+    const history = screen
+      .getByRole('heading', { name: 'Purchase history' })
+      .closest('div');
+    expect(history).toBeTruthy();
+    const list = within(history as HTMLElement);
+    expect(list.getByText(PACKS.single.name)).toBeTruthy();
+    expect(list.getByText('$2')).toBeTruthy();
+  });
+
+  it('reads as empty rather than broken with no purchases', () => {
+    renderPrefs({ purchases: [] });
+    expect(screen.getByText(/no purchases yet/i)).toBeTruthy();
   });
 });

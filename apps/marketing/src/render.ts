@@ -1,4 +1,4 @@
-import type { PlanDetails, PlanId } from '@cvgs/core';
+import type { PackDetails, PackId, PlanDetails, PlanId } from '@cvgs/core';
 import {
   DESCRIPTION,
   FAQ,
@@ -28,6 +28,7 @@ import {
  */
 export interface PricingCatalog {
   PLANS: Record<PlanId, PlanDetails>;
+  PACKS: Record<PackId, PackDetails>;
   formatPrice: (cents: number, currency?: string) => string;
 }
 
@@ -79,9 +80,51 @@ function planCard(
 }
 
 /**
+ * A one-time pack, rendered beside the subscriptions but visually distinct.
+ *
+ * Recurring and single charges are the two things a pricing page must never let
+ * a visitor confuse, so the cadence line says "one-time payment" in the same slot
+ * where a plan says "per month", and the card carries its own modifier class.
+ */
+function packCard(
+  id: string,
+  pack: PackDetails,
+  formatPrice: PricingCatalog['formatPrice'],
+  ctaHref: string,
+): string {
+  const items = pack.includes
+    .map(
+      (item) => `<li>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>
+              ${esc(item)}
+            </li>`,
+    )
+    .join('\n            ');
+
+  return `<article class="plan plan--oneoff" data-pack="${esc(id)}">
+          <span class="plan__flag plan__flag--oneoff">No subscription</span>
+          <h3 class="plan__name">${esc(pack.name)}</h3>
+          <p class="plan__price">
+            <span class="plan__amount">${esc(formatPrice(pack.price_cents, pack.currency))}</span>
+            <span class="plan__cadence">one-time payment</span>
+          </p>
+          <ul class="plan__includes">
+            ${items}
+          </ul>
+          <a class="btn btn--secondary btn--block" href="${esc(ctaHref)}"
+            >Buy ${esc(pack.name.toLowerCase())}</a
+          >
+        </article>`;
+}
+
+/**
  * The pricing grid. Generated so the page can never advertise a price or an
  * allowance the product does not honor — the same discipline the in-app plan
  * card follows.
+ *
+ * The call to action leads INTO the app rather than starting a checkout: this
+ * page holds no session, so it does not know who the visitor is and has no
+ * account to attach a purchase to.
  */
 export function renderPricing(
   catalog: PricingCatalog,
@@ -90,8 +133,12 @@ export function renderPricing(
   const cards = Object.entries(catalog.PLANS)
     .map(([id, plan]) => planCard(id, plan, catalog.formatPrice, ctaHref))
     .join('\n        ');
+  const packs = Object.entries(catalog.PACKS)
+    .map(([id, pack]) => packCard(id, pack, catalog.formatPrice, ctaHref))
+    .join('\n        ');
   return `<div class="plans">
         ${cards}
+        ${packs}
       </div>`;
 }
 
@@ -154,14 +201,24 @@ export function renderStructuredData(
   catalog: PricingCatalog,
   appUrl: string,
 ): string {
-  const offers = Object.entries(catalog.PLANS).map(([id, plan]) => ({
-    '@type': 'Offer',
-    name: plan.name,
-    price: (plan.price_cents / 100).toFixed(2),
-    priceCurrency: plan.currency,
-    category: id,
-    url: appUrl,
-  }));
+  const offers = [
+    ...Object.entries(catalog.PLANS).map(([id, plan]) => ({
+      '@type': 'Offer',
+      name: plan.name,
+      price: (plan.price_cents / 100).toFixed(2),
+      priceCurrency: plan.currency,
+      category: id,
+      url: appUrl,
+    })),
+    ...Object.entries(catalog.PACKS).map(([id, pack]) => ({
+      '@type': 'Offer',
+      name: pack.name,
+      price: (pack.price_cents / 100).toFixed(2),
+      priceCurrency: pack.currency,
+      category: id,
+      url: appUrl,
+    })),
+  ];
 
   const graph = [
     {

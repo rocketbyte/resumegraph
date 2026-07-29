@@ -15,6 +15,17 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == ownerId;
     }
 
+    /*
+     * Payment collections (`subscriptions`, `purchases`, `payment_events`) are
+     * deliberately absent: they need NO rule, because the default deny below is
+     * exactly right for them. Entitlement is decided by a signature-verified
+     * provider event applied server-side, never by the browser, and the client
+     * reads its plan through `GET /usage` and `GET /billing/purchases` rather
+     * than from Firestore. Adding an owner-read rule here would widen access
+     * for no caller — the Admin SDK bypasses rules regardless. See
+     * `payments-checkout` (#25).
+     */
+
     // Default deny — later changes add per-collection allow rules using isOwner().
     match /{document=**} {
       allow read, write: if false;

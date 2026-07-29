@@ -64,8 +64,19 @@ jobs:
   #                                         DSNs are public by construction)
   #   Environments are set by the workflow, not configured: `production` on main,
   #   `development` on preview channels. The release is the commit SHA.
+  #   Payments (all optional — unset means purchase routes report themselves
+  #   unavailable and every other route works, never a failed deploy):
+  #     Variable PAYPAL_ENV                 `live` for the real merchant account;
+  #                                         anything else (or unset) is sandbox
+  #     Variable PAYPAL_PLAN_ID_STARTER     from `nx run api:sync-payment-plans`
+  #     Variable PAYPAL_PLAN_ID_PRO         from `nx run api:sync-payment-plans`
+  #     Variable CVGS_APP_URL               where PayPal returns the buyer
   #   And once, from a machine with access:
-  #     firebase functions:secrets:set ANTHROPIC_API_KEY   (+ STRIPE_SECRET_KEY if billing)
+  #     firebase functions:secrets:set ANTHROPIC_API_KEY
+  #   plus, to enable payments (and add them to `secrets:` in main.ts):
+  #     firebase functions:secrets:set PAYPAL_CLIENT_ID
+  #     firebase functions:secrets:set PAYPAL_CLIENT_SECRET
+  #     firebase functions:secrets:set PAYPAL_WEBHOOK_ID
   # ---------------------------------------------------------------------------
   # Which surface actually changed. The two Hosting targets deploy independently,
   # so a copy edit on the marketing site never rebuilds or republishes the API.
@@ -187,6 +198,10 @@ jobs:
           CVGS_RESUME_BUCKET: ${{ vars.CVGS_RESUME_BUCKET || 'resume-graph-stack.firebasestorage.app' }}
           CVGS_SENTRY_DSN: ${{ vars.CVGS_SENTRY_DSN }}
           CVGS_SENTRY_TRACES_SAMPLE_RATE: ${{ vars.CVGS_SENTRY_TRACES_SAMPLE_RATE }}
+          PAYPAL_ENV: ${{ vars.PAYPAL_ENV }}
+          PAYPAL_PLAN_ID_STARTER: ${{ vars.PAYPAL_PLAN_ID_STARTER }}
+          PAYPAL_PLAN_ID_PRO: ${{ vars.PAYPAL_PLAN_ID_PRO }}
+          CVGS_APP_URL: ${{ vars.CVGS_APP_URL || 'https://app.resumegraph.io' }}
         run: |
           set -euo pipefail
           {
@@ -196,6 +211,10 @@ jobs:
             echo "CVGS_SENTRY_ENVIRONMENT=production"
             echo "CVGS_SENTRY_TRACES_SAMPLE_RATE=${CVGS_SENTRY_TRACES_SAMPLE_RATE}"
             echo "CVGS_RELEASE=${GITHUB_SHA}"
+            echo "PAYPAL_ENV=${PAYPAL_ENV}"
+            echo "PAYPAL_PLAN_ID_STARTER=${PAYPAL_PLAN_ID_STARTER}"
+            echo "PAYPAL_PLAN_ID_PRO=${PAYPAL_PLAN_ID_PRO}"
+            echo "CVGS_APP_URL=${CVGS_APP_URL}"
           } > apps/api/.env.deploy
           for key in CVGS_CORS_ORIGIN CVGS_RESUME_BUCKET; do
             if ! grep -q "^${key}=." apps/api/.env.deploy; then
@@ -205,6 +224,17 @@ jobs:
           done
           if ! grep -q '^CVGS_SENTRY_DSN=.' apps/api/.env.deploy; then
             echo "::warning::CVGS_SENTRY_DSN is unset — deploying with no API telemetry."
+          fi
+          # Same posture as the DSN: an unset plan id must degrade to "cannot
+          # buy", never to a failed deploy. Being unable to ship a fix because
+          # payment configuration is incomplete is the worse outcome.
+          if ! grep -q '^PAYPAL_PLAN_ID_PRO=.' apps/api/.env.deploy; then
+            echo "::warning::PAYPAL_PLAN_ID_* unset — deploying with payments unavailable."
+          fi
+          # A live merchant account with sandbox plan ids would charge nobody and
+          # look like a broken checkout, so say plainly which one is in force.
+          if grep -q '^PAYPAL_ENV=live$' apps/api/.env.deploy; then
+            echo "::warning::PAYPAL_ENV=live — this deploy transacts against the real merchant account."
           fi
           echo "deploy config:"; cat apps/api/.env.deploy
 

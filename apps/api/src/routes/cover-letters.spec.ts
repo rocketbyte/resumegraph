@@ -13,7 +13,11 @@ import {
   createInMemoryRunStore,
 } from '../dev/memory.js';
 import { createTestMetering } from '../testing/in-memory-meter.js';
-import { FakeLlm, sampleCoverLetter, sampleJobSpec } from '../testing/fake-llm.js';
+import {
+  FakeLlm,
+  sampleCoverLetter,
+  sampleJobSpec,
+} from '../testing/fake-llm.js';
 
 const routing = {
   writerModel: 'writer-x',
@@ -33,7 +37,11 @@ async function seedReadyRun(store: RunStore, owner = 'user-1') {
   await store.update(run.run_id, owner, {
     job_spec: sampleJobSpec,
     answers: [
-      { requirement_id: 'terraform', question: 'Used Terraform?', answer: 'Yes' },
+      {
+        requirement_id: 'terraform',
+        question: 'Used Terraform?',
+        answer: 'Yes',
+      },
     ],
     status: 'done',
   });
@@ -66,6 +74,8 @@ function makeApp(opts: Opts = {}) {
         used: 0,
         remaining: 3,
         period: '2026-07',
+        credits: 0,
+        subscription: null,
       }),
       owner: opts.owner ?? (() => 'user-1'),
     }),
@@ -78,7 +88,10 @@ describe('POST /runs/:id/cover-letter', () => {
     const runStore = createInMemoryRunStore();
     const run = await seedReadyRun(runStore);
     const metering = createTestMetering();
-    const { app, coverLetterStore } = makeApp({ runStore, meter: metering.meter });
+    const { app, coverLetterStore } = makeApp({
+      runStore,
+      meter: metering.meter,
+    });
 
     const res = await app.request(`/runs/${run.run_id}/cover-letter`, {
       method: 'POST',
@@ -114,9 +127,6 @@ describe('POST /runs/:id/cover-letter', () => {
     const refusingMeter: UsageMeter = {
       async reserve() {
         return null;
-      },
-      async commit() {
-        /* no-op */
       },
       async release() {
         /* no-op */
@@ -179,7 +189,11 @@ describe('GET /cover-letters', () => {
     const runStore = createInMemoryRunStore();
     const coverLetterStore = createInMemoryCoverLetterStore();
     const run = await seedReadyRun(runStore, 'user-1');
-    const owner1 = makeApp({ runStore, coverLetterStore, owner: () => 'user-1' });
+    const owner1 = makeApp({
+      runStore,
+      coverLetterStore,
+      owner: () => 'user-1',
+    });
     await (
       await owner1.app.request(`/runs/${run.run_id}/cover-letter`, {
         method: 'POST',
@@ -187,7 +201,11 @@ describe('GET /cover-letters', () => {
     ).text();
     const [summary] = await coverLetterStore.listByOwner('user-1');
 
-    const owner2 = makeApp({ runStore, coverLetterStore, owner: () => 'user-2' });
+    const owner2 = makeApp({
+      runStore,
+      coverLetterStore,
+      owner: () => 'user-2',
+    });
     const res = await owner2.app.request(`/cover-letters/${summary.id}`);
     expect(res.status).toBe(404);
   });

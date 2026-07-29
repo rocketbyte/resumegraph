@@ -1,11 +1,14 @@
 import {
   UnauthorizedError,
+  type Checkout,
+  type CheckoutItem,
   type CoverLetterSummary,
   type CoverLetterView,
   type CreateRunRequest,
   type CreateRunResponse,
   type JobIntakeRequest,
   type JobIntakeResponse,
+  type PurchaseView,
   type ResumeIntakeRequest,
   type ResumeIntakeResponse,
   type RunSummary,
@@ -90,6 +93,33 @@ export function createAccountClient(): AccountClient {
     getMe: () => getJson<UserProfile>('/me'),
     updateMe: (input) => patchJson<UserProfile>('/me', input),
     getUsage: () => getJson<UsageView>('/usage'),
+  };
+}
+
+/**
+ * Payments (#25). Checkout returns a provider URL the browser navigates to —
+ * approval happens on the provider's own domain, so this app never sees a card
+ * number and never becomes a processor of payment data.
+ */
+export interface BillingClient {
+  checkout(item: CheckoutItem): Promise<Checkout>;
+  /** Applies an approved checkout on return; resolves with the fresh usage. */
+  confirm(reference: string): Promise<{ applied: boolean; usage: UsageView }>;
+  cancel(): Promise<{ usage: UsageView }>;
+  listPurchases(): Promise<PurchaseView[]>;
+}
+
+export function createBillingClient(): BillingClient {
+  return {
+    checkout: (item) => jsonRequest<Checkout>('/billing/checkout', { item }),
+    confirm: (reference) =>
+      jsonRequest<{ applied: boolean; usage: UsageView }>('/billing/confirm', {
+        reference,
+      }),
+    cancel: () => jsonRequest<{ usage: UsageView }>('/billing/cancel', {}),
+    listPurchases: async () =>
+      (await getJson<{ purchases: PurchaseView[] }>('/billing/purchases'))
+        .purchases,
   };
 }
 

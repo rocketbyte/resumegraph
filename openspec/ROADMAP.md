@@ -56,7 +56,9 @@ behind auth + metering, not yet publicly launched.
 
 - `auth-accounts`: Firebase Auth on web + API, owner-scoped access, session verification.
 - `usage-metering-billing`: per-plan run caps enforced in the **same transaction** that
-  creates a run; Stripe metered billing + plan limits. **This is the launch gate.**
+  creates a run, plus the plan catalog. **This is the launch gate.** As authored it also carried a
+  Stripe metered-billing port; `payments-checkout` (#25) **removes** it — metered usage-reporting is
+  the wrong model for prepaid allowances, and it never executed in any environment.
 
 ## Phase 3 — Product surface
 
@@ -102,7 +104,7 @@ oriented sign-in/onboarding experience, an intuitive authenticated app shell, th
 reshaped into a guided workspace with a saved-resume library, and cover letters as a new product
 line. Ordered first-to-last by dependency: tokens → auth surface → shell → workspace → letters.
 Depends only on applied work (#7 auth, #8 metering, #9 intake, #10 flow, #13 sign-in); does **not**
-depend on retention (#25) or templates (#26-27).
+depend on retention (#26) or templates (#27-28).
 
 | #   | Change                    | Capabilities                                           | Status |
 | --- | ------------------------- | ------------------------------------------------------ | ------ |
@@ -129,7 +131,7 @@ depend on retention (#25) or templates (#26-27).
   letters, Preferences), top bar with theme toggle + account menu, responsive drawer, client
   routing, and the auth gate (signed-out → #15, signed-in → shell). Adds the Dashboard landing and
   the `user-preferences` screen (account, plan/quota from `GET /usage` + `GET /me`, appearance,
-  sign-out, a signposted delete-account entry that routes to #24). Reads existing endpoints only.
+  sign-out, a signposted delete-account entry that routes to #26). Reads existing endpoints only.
 - `web-resume-workspace`: the tailoring flow reshaped into a **guided, staged workspace** (Upload →
   Interview → Review) with a dropzone upload and an ATS-ready review + copy affordance, plus a
   **Resumes library** of saved tailored resumes. Modifies `tailoring-ux` (presentation, auth chrome
@@ -141,7 +143,7 @@ depend on retention (#25) or templates (#26-27).
   use-case (one grounded call, reused model routing + caching), a **metered** `POST
 /runs/:id/cover-letter` (quota reserved in the same transaction — honors the #8 gate), and the
   Cover letters section. Ordered last: depends on the workspace (#17). Retention of the
-  `cover_letters` collection is added to #24.
+  `cover_letters` collection is added to #26.
 - `web-stitch-redesign`: the redesign wave built the right structure without a visual reference;
   this change lands the reference. Retunes the #14 token **values** to the Stitch design
   ("Modern AI Resume Builder"), extends the primitive set with the shapes it needs (chat bubble,
@@ -152,7 +154,7 @@ depend on retention (#25) or templates (#26-27).
   create-run response, projected from the `JobSpec` analyze already produced. **Zero LLM spend
   change**: no new prompt, node, call site, or model-output field; the design's voice coach and
   live-confidence panel are deliberately not built for exactly that reason. Ordered after the
-  wave it re-skins (#14–#18) and before retention (#25), which it does not touch.
+  wave it re-skins (#14–#18) and before retention (#26), which it does not touch.
 
 ## Phase 3.6 — Reusing what the candidate already made
 
@@ -244,24 +246,51 @@ depend on retention (#25) or templates (#26-27).
   no payloads, scalar-and-bounded span attributes, a field-name scrubber, and no Session Replay —
   the uid is the only identifier that leaves the runtime.
 
+## Phase 3.96 — Taking money
+
+| #   | Change              | Capabilities                          | Status |
+| --- | ------------------- | ------------------------------------- | ------ |
+| 25  | `payments-checkout` | `payments` (modifies `billing-plans`, | ✅     |
+|     |                     | `usage-metering`, `user-preferences`, |        |
+|     |                     | `marketing-site`, `firebase-project`) |        |
+
+- `payments-checkout`: the product priced itself and could not be bought — `usage/{uid}.plan` was
+  written once as `free` and nothing could ever move it. Introduces a provider-agnostic
+  **`PaymentPort`** (start a checkout, confirm an approved one, cancel a subscription, turn a signed
+  provider notification into a **normalized domain event**), with **PayPal** as the first adapter over
+  the REST API directly — Subscriptions v1 for recurring, Orders v2 for one-time, because PayPal's
+  Node SDK does not cover Subscriptions at all. The catalog becomes three tiers (Free $0/3, Starter
+  $20/30, Pro $50/150) plus a **one-time pack** ($2 for one resume); credits **never expire** and are
+  spent only after the month's allowance, both decided in the meter's existing single transaction.
+  Buyer-return and webhook are **two idempotent paths to one state**, converging on a
+  `payment_events/{id}` guard — PayPal retries a non-2xx 25 times over 3 days. `POST
+/payments/webhook` is the API's one unauthenticated route, authorized by a signature over the raw
+  body. **BREAKING:** removes `BillingPort`, the Stripe adapter, `UsageMeter.commit`, and the `stripe`
+  dependency — metered usage-reporting was the wrong model for prepaid allowances and had never
+  executed in any environment. **Zero LLM spend change**; what changes is who may spend. PII: the
+  system never becomes a processor of payment data — no instrument, no payer name, no payer contact;
+  the uid rides in the provider's `custom_id` and provider references stay out of spans.
+
 ## Phase 4 — Retention & safety gate
 
 | #   | Change                   | Capabilities                         | Status |
 | --- | ------------------------ | ------------------------------------ | ------ |
-| 25  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
+| 26  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
 
 - `pii-retention-deletion`: retention TTL + hard-delete path across Firestore (runs, **resume
   library**, **`cover_letters`**), Cloud Storage — including the `resumes/{owner}/…` originals —
   and rendered artifacts, plus the account-deletion flow the Preferences danger zone (#16) routes
   to. Ordered after the data-producing features exist — now including the redesign's saved resumes
-  and cover letters; together with #8 it forms the pre-launch safety gate.
+  and cover letters; together with #8 it forms the pre-launch safety gate. **#25 adds to its scope**:
+  account deletion must also cancel a live subscription, and the proposal must state which
+  uid-keyed financial fields survive deletion and under what legal basis.
 
 ## Phase 5 — Templates & export
 
 | #   | Change                    | Capabilities                       | Status |
 | --- | ------------------------- | ---------------------------------- | ------ |
-| 26  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
-| 27  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
+| 27  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
+| 28  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
 
 - `template-gallery-export`: ATS-vetted template gallery over the structured resume object;
   plain-PDF export via `@react-pdf/renderer` (real text layer, runs in a function).
@@ -277,16 +306,18 @@ single owning change so features never overlap:
 
 | Port / helper                                          | Owner (change #)               | Consumers                                                                                                     |
 | ------------------------------------------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `GUIDE` digest + `KnowledgeBase` rules                 | `resume-knowledge-base` (3)    | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (26)               |
+| `GUIDE` digest + `KnowledgeBase` rules                 | `resume-knowledge-base` (3)    | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (27)               |
 | `LlmPort` → Anthropic adapter + model-routing config   | `runs-api` (6)                 | injects into `agent-pipeline` (5), reused by `cover-letter-generation` (18)                                   |
 | model tiers (`writerModel`/`analystModel`)             | `agent-pipeline` (5)           | resolved by `runs-api` (6)                                                                                    |
 | `deriveQuestions(gap_report)` helper (no LLM)          | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
 | Firebase Admin init + emulators                        | `firebase-platform` (4)        | all server adapters                                                                                           |
 | `RunStore` → Firestore adapter (`+ listByOwner`)       | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
-| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (25, 26)                                                                                        |
-| `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (25)                                                                  |
+| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (26, 27)                                                                                        |
+| `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (26)                                                                  |
 | `design-system` tokens (`libs/ui-tokens`) + primitives | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
-| `UsageMeter` → Stripe/Firestore adapter                | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18)                                               |
+| `UsageMeter` → Firestore counters + credit balance     | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18); credit fallback added by (25)                |
+| `PaymentPort` → PayPal adapter + plan-id mapping       | `payments-checkout` (25)       | account settings (16/21); the mapping is config, never catalog data                                           |
+| `SubscriptionStore` / `PurchaseStore` → Firestore      | `payments-checkout` (25)       | read by the meter (8) for the enforced plan; deletion added to (26)                                           |
 
 ## Cross-cutting (woven through, not a single change)
 
@@ -296,7 +327,14 @@ single owning change so features never overlap:
   return ids/roles/dates/status, never resume text, answers, or letter bodies — so a list never
   widens exposure; full text is fetched only when the owner opens one item. Retention/hard-delete
   for the saved resumes and the `cover_letters` collection is owned by `pii-retention-deletion`
-  (#25).
+  (#26).
+- **Money** — the product charges for prepaid allowances and one-time credits, never for metered
+  usage, so the cap is enforced _before_ the spend and there is no post-hoc event stream to report
+  (`payments-checkout`, #25). The provider sits behind `PaymentPort` and reaches the domain only as
+  a **normalized event**; provider plan identifiers are configuration, never catalog data, and
+  checkout refuses to start when the provider's price differs from the advertised one. The system
+  never becomes a processor of payment data: no instrument, no payer name, no payer contact — the
+  buyer approves on the provider's own domain and the uid rides in the provider's `custom_id`.
 - **Observability** — one distributed trace per interaction, joining the browser, the API request,
   the LangGraph node steps, each model call, and each Firestore operation, tagged `production` for
   main and `development` for every other deploy (`sentry-observability`, #24). Instrumentation is a
