@@ -173,9 +173,6 @@ importers:
       hono:
         specifier: ^4.12.31
         version: 4.12.31
-      stripe:
-        specifier: ^22.3.2
-        version: 22.3.2(@types/node@24.13.3)
       unpdf:
         specifier: ^1.6.2
         version: 1.6.2
@@ -12390,18 +12387,6 @@ packages:
       }
     engines: { node: '>=8' }
 
-  stripe@22.3.2:
-    resolution:
-      {
-        integrity: sha512-O13QOvgEIQvDlTy6Ubb5kB980wpbhmoZNsgCXKILjCMZS67f+bW+6w99k3gnSi/N1lkryoj1WYdpGT5Wc5edjg==,
-      }
-    engines: { node: '>=18' }
-    peerDependencies:
-      '@types/node': '>=18'
-    peerDependenciesMeta:
-      '@types/node':
-        optional: true
-
   strnum@2.4.1:
     resolution:
       {
@@ -22321,10 +22306,6 @@ snapshots:
   strip-json-comments@2.0.1: {}
 
   strip-json-comments@3.1.1: {}
-
-  stripe@22.3.2(@types/node@24.13.3):
-    optionalDependencies:
-      '@types/node': 24.13.3
 
   strnum@2.4.1:
     dependencies:
