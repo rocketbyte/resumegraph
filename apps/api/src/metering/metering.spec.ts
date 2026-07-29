@@ -1,18 +1,50 @@
-import { PLAN_LIMITS, type BillingPort, type UsageView } from '@cvgs/core';
+import { PLAN_LIMITS, type Subscription, type UsageView } from '@cvgs/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
 import { createTestMetering } from '../testing/in-memory-meter.js';
-import { FakeLlm, sampleGapReport, sampleJobSpec } from '../testing/fake-llm.js';
+import {
+  FakeLlm,
+  sampleGapReport,
+  sampleJobSpec,
+} from '../testing/fake-llm.js';
 
 const routing = { writerModel: 'w', analystModel: 'a', extractorModel: 'e' };
 const jsonOf = async <T>(res: Response): Promise<T> => (await res.json()) as T;
+
+/** An active subscription record, the way a verified provider event writes one. */
+const subscriptionOn = (
+  plan: Subscription['plan'],
+  overrides: Partial<Subscription> = {},
+): Subscription => ({
+  uid: 'u1',
+  plan,
+  provider: 'paypal',
+  provider_subscription_id: 'I-TEST',
+  status: 'active',
+  cancel_at_period_end: false,
+  updated_at: '2026-07-01T00:00:00.000Z',
+  ...overrides,
+});
+
+/** Puts `credits` in an account's balance without going through a purchase. */
+async function giveCredits(
+  metering: ReturnType<typeof createTestMetering>,
+  uid: string,
+  credits: number,
+): Promise<void> {
+  await metering.counters.withUsage(uid, (current) => ({
+    next: { ...current, credit_balance: current.credit_balance + credits },
+    value: undefined,
+  }));
+}
 
 describe('usage metering policy', () => {
   it('allows up to the plan limit then refuses', async () => {
     const { meter } = createTestMetering();
     const ok: unknown[] = [];
-    for (let i = 0; i < PLAN_LIMITS.free; i++) ok.push(await meter.reserve('u1'));
+    for (let i = 0; i < PLAN_LIMITS.free; i++)
+      ok.push(await meter.reserve('u1'));
     expect(ok.every((r) => r !== null)).toBe(true);
     expect(await meter.reserve('u1')).toBeNull();
   });
@@ -36,19 +68,115 @@ describe('usage metering policy', () => {
     month = 7; // next month -> counter resets
     expect(await meter.reserve('u1')).not.toBeNull();
   });
+});
 
-  it('commit reports billing best-effort and never throws', async () => {
-    const throwingBilling: BillingPort = {
-      async reportUsage() {
-        throw new Error('stripe down');
-      },
-    };
-    const { meter } = createTestMetering({ billing: throwingBilling });
-    const reservation = await meter.reserve('u1');
-    expect(reservation).not.toBeNull();
-    if (reservation) {
-      await expect(meter.commit(reservation)).resolves.toBeUndefined();
+describe('the enforced plan comes from the subscription', () => {
+  it('raises the cap for an active subscription', async () => {
+    const metering = createTestMetering({
+      subscription: subscriptionOn('pro'),
+    });
+    // Past what free allows, purely because a subscription record exists.
+    for (let i = 0; i < PLAN_LIMITS.free + 1; i++) {
+      expect(await metering.meter.reserve('u1')).not.toBeNull();
     }
+  });
+
+  it('falls back to free when the subscription has ended', async () => {
+    const metering = createTestMetering({
+      subscription: subscriptionOn('pro', { status: 'ended' }),
+    });
+    for (let i = 0; i < PLAN_LIMITS.free; i++)
+      await metering.meter.reserve('u1');
+    expect(await metering.meter.reserve('u1')).toBeNull();
+  });
+
+  it('keeps the plan in force while cancellation is pending', async () => {
+    // Cancelling on day 2 does not forfeit day 30 — only `ended` drops the cap.
+    const metering = createTestMetering({
+      subscription: subscriptionOn('pro', {
+        status: 'cancelled',
+        cancel_at_period_end: true,
+      }),
+    });
+    for (let i = 0; i < PLAN_LIMITS.free + 1; i++) {
+      expect(await metering.meter.reserve('u1')).not.toBeNull();
+    }
+  });
+
+  it('survives a period roll', async () => {
+    let month = 6;
+    const metering = createTestMetering({
+      now: () => new Date(Date.UTC(2026, month, 15)),
+      subscription: subscriptionOn('starter'),
+    });
+    await metering.meter.reserve('u1');
+    month = 7;
+    const view = await metering.usageView('u1');
+    expect(view.plan).toBe('starter');
+    expect(view.limit).toBe(PLAN_LIMITS.starter);
+  });
+});
+
+describe('purchased credits', () => {
+  it('covers a run once the allowance is gone', async () => {
+    const metering = createTestMetering();
+    await giveCredits(metering, 'u1', 1);
+    for (let i = 0; i < PLAN_LIMITS.free; i++)
+      await metering.meter.reserve('u1');
+
+    const reservation = await metering.meter.reserve('u1');
+    expect(reservation?.source).toBe('credit');
+    expect((await metering.usageView('u1')).credits).toBe(0);
+  });
+
+  it('is spent only after the allowance', async () => {
+    const metering = createTestMetering();
+    await giveCredits(metering, 'u1', 2);
+
+    const reservation = await metering.meter.reserve('u1');
+    expect(reservation?.source).toBe('allowance');
+    // The paid-for credit is untouched while free capacity remains — otherwise a
+    // subscriber would pay twice for one run.
+    expect((await metering.usageView('u1')).credits).toBe(2);
+  });
+
+  it('refuses when neither allowance nor credit remains', async () => {
+    const metering = createTestMetering();
+    await giveCredits(metering, 'u1', 1);
+    for (let i = 0; i < PLAN_LIMITS.free + 1; i++)
+      await metering.meter.reserve('u1');
+    expect(await metering.meter.reserve('u1')).toBeNull();
+  });
+
+  it('returns a released credit to the balance, not to the allowance', async () => {
+    const metering = createTestMetering();
+    await giveCredits(metering, 'u1', 1);
+    for (let i = 0; i < PLAN_LIMITS.free; i++)
+      await metering.meter.reserve('u1');
+
+    const reservation = await metering.meter.reserve('u1');
+    expect(reservation?.source).toBe('credit');
+    if (reservation) await metering.meter.release(reservation);
+
+    const view = await metering.usageView('u1');
+    expect(view.credits).toBe(1);
+    // The allowance stays spent: releasing a credit must not also hand back a run.
+    expect(view.used).toBe(PLAN_LIMITS.free);
+  });
+
+  it('never expires — the balance survives a period roll', async () => {
+    let month = 6;
+    const metering = createTestMetering({
+      now: () => new Date(Date.UTC(2026, month, 15)),
+    });
+    await giveCredits(metering, 'u1', 3);
+    for (let i = 0; i < PLAN_LIMITS.free; i++)
+      await metering.meter.reserve('u1');
+
+    month = 7;
+    const view = await metering.usageView('u1');
+    expect(view.used).toBe(0); // allowance refreshed
+    expect(view.credits).toBe(3); // credits did not
   });
 });
 
@@ -78,7 +206,7 @@ describe('metering at the endpoint', () => {
     expect(llm.calls).toHaveLength(0);
   });
 
-  it('GET /usage returns plan, limit, used and remaining', async () => {
+  it('GET /usage returns plan, limit, used, remaining, credits and subscription', async () => {
     const { meter, usageView } = createTestMetering();
     await meter.reserve('user-1'); // used 1
 
@@ -98,5 +226,7 @@ describe('metering at the endpoint', () => {
     expect(view.limit).toBe(PLAN_LIMITS.free);
     expect(view.used).toBe(1);
     expect(view.remaining).toBe(PLAN_LIMITS.free - 1);
+    expect(view.credits).toBe(0);
+    expect(view.subscription).toBeNull();
   });
 });

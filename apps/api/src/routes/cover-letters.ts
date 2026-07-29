@@ -7,7 +7,8 @@ import type { RunsDeps } from '../composition.js';
 /** In dev, include the error message in the response to aid debugging. */
 function devDetail(err: unknown): string | undefined {
   const dev =
-    process.env['CVGS_STORE'] === 'memory' || process.env['CVGS_AUTH'] === 'dev';
+    process.env['CVGS_STORE'] === 'memory' ||
+    process.env['CVGS_AUTH'] === 'dev';
   return dev ? (err instanceof Error ? err.message : String(err)) : undefined;
 }
 
@@ -70,8 +71,10 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
             target_role: jobSpec.title,
             letter,
           });
-          await deps.meter.commit(reservation);
-          await stream.writeSSE({ event: 'result', data: JSON.stringify(saved) });
+          await stream.writeSSE({
+            event: 'result',
+            data: JSON.stringify(saved),
+          });
         } else {
           await deps.meter.release(reservation);
           await stream.writeSSE({ event: 'error', data: 'no_result' });
@@ -98,8 +101,10 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
   // GET /cover-letters/:id — owner-scoped full letter.
   r.get('/cover-letters/:id', async (c) => {
     const owner = await deps.owner(c);
-    const view: CoverLetterView | null =
-      await deps.coverLetterStore.getById(owner, c.req.param('id'));
+    const view: CoverLetterView | null = await deps.coverLetterStore.getById(
+      owner,
+      c.req.param('id'),
+    );
     if (!view) return c.json({ error: 'not_found' }, 404);
     return c.json(view);
   });

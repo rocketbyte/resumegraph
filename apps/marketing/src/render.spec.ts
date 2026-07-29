@@ -1,4 +1,10 @@
-import { formatPrice, PLANS, type PlanId } from '@cvgs/core';
+import {
+  formatPrice,
+  PACKS,
+  PLANS,
+  type PackId,
+  type PlanId,
+} from '@cvgs/core';
 import { FAQ, SITE_URL, STEPS, TRANSFORM } from './content.js';
 import {
   renderFaq,
@@ -8,9 +14,10 @@ import {
   renderTransform,
 } from './render.js';
 
-const catalog = { PLANS, formatPrice };
+const catalog = { PLANS, PACKS, formatPrice };
 const APP = 'https://app.resumegraph.io';
 const planIds = Object.keys(PLANS) as PlanId[];
+const packIds = Object.keys(PACKS) as PackId[];
 
 describe('pricing section', () => {
   const html = renderPricing(catalog, APP);
@@ -30,9 +37,31 @@ describe('pricing section', () => {
     }
   });
 
-  it('sends every plan CTA to the app, which owns sign-up', () => {
+  it.each(packIds)('renders the %s pack with what it grants', (id) => {
+    const pack = PACKS[id];
+    expect(html).toContain(pack.name);
+    expect(html).toContain(formatPrice(pack.price_cents, pack.currency));
+    for (const item of pack.includes) expect(html).toContain(item);
+  });
+
+  it('distinguishes a single charge from a recurring one', () => {
+    // The one thing a pricing page must never let a visitor confuse.
+    for (const id of planIds) {
+      expect(html).toContain(`per ${PLANS[id].cadence}`);
+    }
+    expect(html).toContain('one-time payment');
+    for (const id of packIds) {
+      expect(html).toContain(`data-pack="${id}"`);
+      // A pack has no cadence to advertise.
+      expect(PACKS[id]).not.toHaveProperty('cadence');
+    }
+  });
+
+  it('sends every CTA to the app, which owns sign-up and checkout', () => {
+    // The commercial page holds no session, so it cannot know who is buying and
+    // must not start a checkout itself.
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    expect(hrefs).toHaveLength(planIds.length);
+    expect(hrefs).toHaveLength(planIds.length + packIds.length);
     for (const href of hrefs) expect(href).toBe(APP);
   });
 });
@@ -101,14 +130,18 @@ describe('structured data', () => {
     expect(app.url).toBe(SITE_URL);
   });
 
-  it('offers exactly the catalog’s plans and prices', () => {
-    expect(app.offers).toHaveLength(planIds.length);
-    for (const id of planIds) {
+  it('offers exactly the catalog’s plans, packs and prices', () => {
+    expect(app.offers).toHaveLength(planIds.length + packIds.length);
+    const priced = [
+      ...planIds.map((id) => PLANS[id]),
+      ...packIds.map((id) => PACKS[id]),
+    ];
+    for (const item of priced) {
       const offer = app.offers.find(
-        (o: { name: string }) => o.name === PLANS[id].name,
+        (o: { name: string }) => o.name === item.name,
       );
-      expect(offer.price).toBe((PLANS[id].price_cents / 100).toFixed(2));
-      expect(offer.priceCurrency).toBe(PLANS[id].currency);
+      expect(offer.price).toBe((item.price_cents / 100).toFixed(2));
+      expect(offer.priceCurrency).toBe(item.currency);
     }
   });
 

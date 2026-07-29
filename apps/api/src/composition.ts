@@ -2,10 +2,14 @@ import { createPipeline, type ModelRouting, type Pipeline } from '@cvgs/agents';
 import type {
   CoverLetterStore,
   LlmPort,
+  PaymentPort,
   ProfileStore,
+  PurchaseStore,
   ResumeExtractor,
   ResumeFileStore,
   RunStore,
+  Subscription,
+  SubscriptionStore,
   UsageMeter,
   UsageView,
 } from '@cvgs/core';
@@ -21,7 +25,19 @@ import {
 } from './adapters/firebase-auth.js';
 import { createFirestoreUsageCounters } from './metering/counters.js';
 import { createMeter, makeUsageView } from './metering/policy.js';
-import { createStripeBilling, noopBilling } from './adapters/stripe-billing.js';
+import { createFirestoreSubscriptionStore } from './adapters/firestore-subscription-store.js';
+import { createFirestorePurchaseStore } from './adapters/firestore-purchase-store.js';
+import {
+  createPayPalClient,
+  readPayPalConfig,
+  readPlanIdMap,
+} from './adapters/paypal/client.js';
+import { createPayPalPayments, PAYPAL } from './adapters/paypal/payments.js';
+import { createFirestorePaymentState } from './payments/state.js';
+import {
+  makeApplyPaymentEvent,
+  type ApplyPaymentEvent,
+} from './payments/apply.js';
 import {
   devIdentityResolver,
   devOwnerResolver,
@@ -31,8 +47,11 @@ import {
 import {
   createInMemoryCoverLetterStore,
   createInMemoryFileStore,
+  createInMemoryPaymentState,
   createInMemoryProfileStore,
+  createInMemoryPurchaseStore,
   createInMemoryRunStore,
+  createInMemorySubscriptionStore,
   createInMemoryUsageCounters,
 } from './dev/memory.js';
 import { sentryTracer, setOwner, traceStore } from './telemetry.js';
@@ -54,6 +73,22 @@ export function routingFromEnv(): ModelRouting {
   };
 }
 
+/**
+ * The payment stack, or absent.
+ *
+ * Absent is a supported state, not a broken one: with no provider credentials
+ * the API serves every other route normally and only the purchase routes report
+ * themselves unavailable. Local dev, tests, and forks all run this way, so the
+ * unconfigured path is the same code minus the provider rather than a second
+ * untested one.
+ */
+export interface PaymentStack {
+  port: PaymentPort;
+  apply: ApplyPaymentEvent;
+  returnUrl: string;
+  cancelUrl: string;
+}
+
 export interface RunsDeps {
   pipeline: Pipeline;
   runStore: RunStore;
@@ -63,6 +98,9 @@ export interface RunsDeps {
   extractor: ResumeExtractor;
   meter: UsageMeter;
   usageView: (uid: string) => Promise<UsageView>;
+  subscriptionStore: SubscriptionStore;
+  purchaseStore: PurchaseStore;
+  payments?: PaymentStack;
   owner: OwnerResolver;
   /** Owner id plus the token's email — used only by `/me`. */
   identity: IdentityResolver;
@@ -77,6 +115,9 @@ export interface DepOverrides {
   extractor?: ResumeExtractor;
   meter?: UsageMeter;
   usageView?: (uid: string) => Promise<UsageView>;
+  subscriptionStore?: SubscriptionStore;
+  purchaseStore?: PurchaseStore;
+  payments?: PaymentStack;
   owner?: OwnerResolver;
   identity?: IdentityResolver;
   routing?: ModelRouting;
@@ -113,6 +154,77 @@ function withOwnerReporting(resolver: OwnerResolver): OwnerResolver {
 }
 
 /**
+ * Build the payment stack, or return undefined when it is not configured.
+ *
+ * Every credential is read HERE, at build time of the composition root, and the
+ * adapter reads them again per call — `readPayPalConfig` is what runs during
+ * deploy-time discovery, where nothing is bound, and it answers "not configured"
+ * rather than capturing `undefined` into a client that then fails every request.
+ */
+function buildPayments(
+  subscriptions: SubscriptionStore,
+  purchases: PurchaseStore,
+  counters: ReturnType<typeof createFirestoreUsageCounters>,
+  memory: boolean,
+): PaymentStack | undefined {
+  const config = readPayPalConfig();
+  if (!config) return undefined;
+
+  const appUrl = (process.env['CVGS_APP_URL'] ?? '').replace(/\/$/, '');
+  if (!appUrl) {
+    console.error(
+      '[payments] CVGS_APP_URL is not set; checkout has nowhere to return the ' +
+        'buyer. Payment routes will report themselves unavailable.',
+    );
+    return undefined;
+  }
+
+  const state = memory
+    ? createInMemoryPaymentState(subscriptions, purchases, counters)
+    : createFirestorePaymentState();
+
+  return {
+    port: createPayPalPayments(createPayPalClient(config), readPlanIdMap()),
+    apply: makeApplyPaymentEvent(state, PAYPAL),
+    returnUrl: `${appUrl}/billing/return`,
+    cancelUrl: `${appUrl}/settings?checkout=cancelled`,
+  };
+}
+
+/**
+ * How a missed provider notification stops being permanent: when the stored
+ * subscription is past its period end, ask the provider. Undefined without a
+ * payment stack, so the usage view simply reports what is stored.
+ */
+function reconcileWith(
+  payments: PaymentStack | undefined,
+  subscriptions: SubscriptionStore,
+) {
+  if (!payments) return undefined;
+  return async (subscription: Subscription): Promise<Subscription | null> => {
+    const event = await payments.port.confirm(
+      subscription.provider_subscription_id,
+    );
+    if (!event) {
+      // The provider no longer considers it active. Record that rather than keep
+      // showing a plan whose period ended and never renewed.
+      const ended: Subscription = {
+        ...subscription,
+        status: 'ended',
+        cancel_at_period_end: false,
+        updated_at: new Date().toISOString(),
+      };
+      await subscriptions.upsert(ended);
+      return ended;
+    }
+    // Applying is idempotent and writes the store; re-read so the answer
+    // reflects what was just written rather than what `confirm` happened to say.
+    await payments.apply(event);
+    return subscriptions.get(subscription.uid);
+  };
+}
+
+/**
  * Composition root. Production wiring uses the Anthropic adapter + Firestore
  * store + allow-all meter (real metering lands in #8) + dev owner (real auth in
  * #7). Tests pass overrides (fake LLM + in-memory store) so the whole flow runs
@@ -127,10 +239,19 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
   const counters = memory
     ? createInMemoryUsageCounters()
     : createFirestoreUsageCounters();
-  const billing =
-    !memory && process.env['STRIPE_SECRET_KEY']
-      ? createStripeBilling()
-      : noopBilling;
+
+  const subscriptionStore =
+    overrides.subscriptionStore ??
+    (memory
+      ? createInMemorySubscriptionStore()
+      : createFirestoreSubscriptionStore());
+  const purchaseStore =
+    overrides.purchaseStore ??
+    (memory ? createInMemoryPurchaseStore() : createFirestorePurchaseStore());
+
+  const payments =
+    overrides.payments ??
+    buildPayments(subscriptionStore, purchaseStore, counters, memory);
   /*
    * Observability is applied HERE, as a decorator around a dependency at the one
    * place that dependency is already being chosen — not written into the
@@ -178,9 +299,18 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     // The reservation gates a billable call, so its latency is worth its own span.
     meter: traceStore(
       'usage',
-      overrides.meter ?? createMeter(counters, billing),
+      overrides.meter ?? createMeter(counters, subscriptionStore),
     ),
-    usageView: overrides.usageView ?? makeUsageView(counters),
+    usageView:
+      overrides.usageView ??
+      makeUsageView(
+        counters,
+        subscriptionStore,
+        reconcileWith(payments, subscriptionStore),
+      ),
+    subscriptionStore: traceStore('subscriptions', subscriptionStore),
+    purchaseStore: traceStore('purchases', purchaseStore),
+    payments,
     owner: withOwnerReporting(overrides.owner ?? defaultOwnerResolver()),
     /*
      * An `owner` override alone (the common case in tests) also decides the

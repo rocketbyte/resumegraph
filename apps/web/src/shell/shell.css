@@ -670,3 +670,63 @@
   border-top: 1px solid var(--color-border);
   font-size: var(--text-sm);
 }
+
+/* ------------------------------------------------------- payments (#25) -- */
+
+.account__credits {
+  font-size: var(--text-sm);
+}
+/* Renewal is neutral; a wind-down is the one the user needs to notice. */
+.account__renewal {
+  font-size: var(--text-sm);
+  color: var(--color-warning, var(--color-text-muted));
+}
+.account__card-subtitle {
+  margin-top: var(--space-4);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+.account__plan-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.account__plan-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+@media (max-width: 40rem) {
+  .account__plan-option {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+.account__purchases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+}
+.account__purchase {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}

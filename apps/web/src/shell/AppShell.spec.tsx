@@ -16,6 +16,8 @@ const usage: UsageView = {
   used: 1,
   remaining: 2,
   period: '2026-07',
+  credits: 0,
+  subscription: null,
 };
 
 function stubAccount(overrides: Partial<AccountClient> = {}): AccountClient {

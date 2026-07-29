@@ -120,12 +120,23 @@
 - [x] 6c.1 API: replace the flat `tracesSampleRate` with a `tracesSampler` keyed on the request.
       `POST /runs*` and `POST /intake/*` are always traced; cheap reads take the configured rate.
       A flat 10% would have discarded nine of every ten traces this change exists to produce.
-- [x] 6c.2 The billable rule runs **before** the parent-sampling check, so a browser pageload
-      sampled out cannot drop the server side of a run. Everything else inherits `parentSampled`,
-      so a trace the SPA sampled in stays whole instead of arriving as a dangling half.
-- [x] 6c.3 Defaults per environment — `production` 0.1, everything else 1.0 — on both surfaces,
-      rather than one constant. Overridable by `CVGS_SENTRY_TRACES_SAMPLE_RATE` /
+- [x] 6c.2 The route rate is a **fallback, not an override** — `inheritOrSampleWith(fallback)`, so
+      an inbound sampling decision always wins. The first version forced billable routes to 1 even
+      against `parentSampled: false`; Sentry's docs advise against overriding the parent decision
+      ("it will break distributed traces"), and the concrete harm is worse than a broken trace:
+      Sentry **extrapolates aggregate metrics from the sample rate**, so the override corrupted the
+      token and cost aggregates this change exists to produce. Caught by checking the design against
+      the documentation rather than by a test.
+- [x] 6c.3 Defaults per environment, not one constant. Production: billable routes **100%**, cheap
+      reads **10%**, browser **10%**. Everything else (preview, local) stays at 100%, where a
+      missing trace is the whole problem. Overridable by `CVGS_SENTRY_TRACES_SAMPLE_RATE` /
       `VITE_SENTRY_TRACES_SAMPLE_RATE`.
+- [x] 6c.3a Cutting reads to 0 and the browser to 5% was implemented, then reverted — 10% is the
+      settled figure. Recorded because the mechanism supports it: the rate is one constant per
+      surface, so trimming further later is a value change, not a redesign.
+- [x] 6c.3b Confirmed and documented that none of this touches **error** reporting — `sampleRate`
+      stays 1.0, so every crash and failed run is reported at any trace rate. That is what makes
+      changing the trace rate a cheap, low-stakes decision.
 - [x] 6c.4 CI: stop forcing `1.0` for the API, and pass `VITE_SENTRY_TRACES_SAMPLE_RATE` to the web
       build — it had **no CI wiring at all**, so the browser rate was unchangeable without a code
       edit.

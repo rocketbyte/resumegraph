@@ -56,12 +56,40 @@ describe('trace sampling', () => {
     }
   });
 
-  it('keeps a billable request even when the browser sampled the trace out', () => {
-    // Losing the server side of a 90-second writer call because a pageload was
-    // sampled out would defeat the point. A server-only trace beats none.
+  it('does NOT override an incoming sampling decision, even for a run', () => {
+    /*
+     * Sentry's guidance: overriding the parent decision breaks distributed
+     * traces. The harm is not only cosmetic — Sentry extrapolates aggregate
+     * metrics from the sample rate, so forcing 100% onto a trace whose parent
+     * declared 10% corrupts the token and cost aggregates this exists to
+     * produce. An earlier version of this sampler did exactly that.
+     */
     expect(
-      tracesSampler({ name: 'POST /runs/abc/answers', parentSampled: false }),
+      tracesSampler({
+        name: 'POST /runs/abc/answers',
+        inheritOrSampleWith: (fallback) => {
+          expect(fallback).toBe(1); // the route still chooses the fallback
+          return 0; // ...but the incoming decision wins
+        },
+      }),
+    ).toBe(0);
+  });
+
+  it('uses the route rate as the fallback when no decision is inbound', () => {
+    // The common case for a run: the interview takes minutes, so the browser's
+    // idle transaction has closed and there is no parent decision to inherit.
+    expect(
+      tracesSampler({
+        name: 'POST /runs/abc/answers',
+        inheritOrSampleWith: (fallback) => fallback,
+      }),
     ).toBe(1);
+    expect(
+      tracesSampler({
+        name: 'GET /me',
+        inheritOrSampleWith: (fallback) => fallback,
+      }),
+    ).toBe(READ_SAMPLE_RATE);
   });
 
   it('honours the browser decision for everything else, so a trace stays whole', () => {
@@ -88,6 +116,15 @@ describe('trace sampling', () => {
     // Tests run with no CVGS_SENTRY_ENVIRONMENT, i.e. `development`, where a
     // missing trace is the whole problem and the volume is a handful of requests.
     expect(READ_SAMPLE_RATE).toBe(1);
+  });
+
+  it('still traces a read the browser sampled in, so a session is not full of holes', () => {
+    // Reads are 0% in production, but that is a rate, not a veto: when the SPA
+    // recorded the trace, the server half must be there or the end-to-end view
+    // is a browser span pointing at nothing.
+    expect(tracesSampler({ name: 'GET /runs', parentSampled: true })).toBe(
+      true,
+    );
   });
 });
 

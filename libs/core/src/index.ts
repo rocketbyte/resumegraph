@@ -33,6 +33,9 @@ export * from './lib/user.js';
 // Billing plans + usage.
 export * from './lib/plans.js';
 
+// Purchase records (no payment instrument data — see the schema's note).
+export * from './lib/purchase.js';
+
 // Resume/job intake contract.
 export * from './lib/intake.js';
 

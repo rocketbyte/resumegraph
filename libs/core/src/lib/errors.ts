@@ -41,6 +41,47 @@ export class UnauthorizedError extends DomainError {
   }
 }
 
+/**
+ * A payment provider's notification did not verify.
+ *
+ * The webhook route answers this with a bare 401 and reports nothing: an
+ * unauthenticated internet-facing endpoint that files an error for every bad
+ * signature is a free error-quota drain for anyone who finds it.
+ */
+export class WebhookVerificationError extends DomainError {
+  constructor(message = 'webhook signature did not verify') {
+    super(message, 'webhook_verification_failed');
+  }
+}
+
+/**
+ * The provider would charge an amount other than the one the catalog advertises.
+ *
+ * Refusing here is deliberate: provider plan ids are configuration, so the
+ * catalog price and the provider price can drift, and a page advertising $20
+ * while the provider charges $19 is the failure this makes impossible to ship
+ * rather than merely unlikely.
+ */
+export class PriceMismatchError extends DomainError {
+  constructor(
+    readonly catalog_cents: number,
+    readonly provider_cents: number,
+    readonly currency: string,
+  ) {
+    super(
+      `provider price ${provider_cents} ${currency} does not match catalog price ${catalog_cents} ${currency}`,
+      'price_mismatch',
+    );
+  }
+}
+
+/** Payment is not configured, so nothing can be bought. Other routes are unaffected. */
+export class PaymentUnavailableError extends DomainError {
+  constructor(message = 'payment is not configured') {
+    super(message, 'payment_unavailable');
+  }
+}
+
 /** An upload's content type is not supported for extraction. */
 export class UnsupportedMediaTypeError extends DomainError {
   constructor(contentType: string) {
@@ -50,8 +91,7 @@ export class UnsupportedMediaTypeError extends DomainError {
 
 /** A discriminated result so callers can branch without try/catch. */
 export type ParseResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: ValidationError };
+  { ok: true; value: T } | { ok: false; error: ValidationError };
 
 /** Parse `input` with `schema`, returning a typed result (never throws). */
 export function safeParse<T>(

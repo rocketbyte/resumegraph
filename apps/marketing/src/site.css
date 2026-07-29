@@ -601,6 +601,18 @@ svg {
 .plan--featured {
   border-color: var(--color-accent);
 }
+/*
+ * The one-off card reads as a different KIND of thing, not a cheaper plan:
+ * dashed edge, muted surface, and its own flag. A visitor comparing $2 against
+ * $20 must be able to see at a glance that only one of them recurs.
+ */
+.plan--oneoff {
+  border-style: dashed;
+  background: var(--color-surface-subtle, var(--color-surface));
+}
+.plan__flag--oneoff {
+  background: var(--color-text-subtle);
+}
 .plan__flag {
   position: absolute;
   top: calc(var(--space-3) * -1);

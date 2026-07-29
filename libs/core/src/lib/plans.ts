@@ -1,16 +1,37 @@
 import { z } from 'zod';
 
 /**
- * The plan catalog: the enforced monthly run limit **and** what the account
- * screen shows about the plan. Data — change without touching code.
+ * Entitlements a plan can grant.
+ *
+ * Machine-readable, and deliberately NOT the same list as `includes`. `includes`
+ * is advertising and may only name capabilities that ship today; a grant records
+ * a pricing decision and may precede the feature that reads it. `template_export`
+ * is granted here and read by nothing yet — the template/export change checks it.
+ *
+ * The test that keeps the two honest asserts a granted-but-unbuilt entitlement is
+ * absent from `includes`.
+ */
+export const ENTITLEMENTS = ['template_export'] as const;
+export type Entitlement = (typeof ENTITLEMENTS)[number];
+
+/**
+ * The subscription catalog: the enforced monthly run limit, the entitlements the
+ * plan grants, and what the account screen and the marketing page show. Data —
+ * change a price or an allowance here and both surfaces follow.
  *
  * `includes` states only what the product actually does. No "unlimited" while a
  * cap is enforced, and no feature that does not exist: a product whose central
  * claim is that it never invents experience cannot advertise features it lacks.
  * The resume allowance repeats `limit` so the two can never drift.
  *
- * `price_cents` is **display data**. Nothing here charges anyone — payment is a
- * separate, later capability.
+ * `free` is the ABSENCE of a subscription, not a zero-amount one. It is in this
+ * catalog because it has a limit to enforce and a card to render; it is not
+ * purchasable, and `isPurchasablePlan` is what checkout asks.
+ *
+ * This catalog holds NO payment-provider identifier. The provider assigns its own
+ * plan ids, and mapping to them is adapter configuration — otherwise the
+ * framework-free layer would carry one merchant account's identifiers and the
+ * sandbox catalog would differ from the production one.
  */
 export const PLANS = {
   free: {
@@ -19,6 +40,7 @@ export const PLANS = {
     currency: 'USD',
     cadence: 'month',
     limit: 3,
+    grants: [] as readonly Entitlement[],
     includes: [
       '3 tailored resumes per month',
       'Interview-grounded rewriting — never invented experience',
@@ -26,14 +48,29 @@ export const PLANS = {
       'ATS-safe plain-text copy out',
     ],
   },
-  pro: {
-    name: 'Pro',
-    price_cents: 1900,
+  starter: {
+    name: 'Starter',
+    price_cents: 2000,
     currency: 'USD',
     cadence: 'month',
-    limit: 100,
+    limit: 30,
+    grants: ['template_export'] as readonly Entitlement[],
     includes: [
-      '100 tailored resumes per month',
+      '30 tailored resumes per month',
+      'Interview-grounded rewriting — never invented experience',
+      'Cover letters from a finished resume',
+      'ATS-safe plain-text copy out',
+    ],
+  },
+  pro: {
+    name: 'Pro',
+    price_cents: 5000,
+    currency: 'USD',
+    cadence: 'month',
+    limit: 150,
+    grants: ['template_export'] as readonly Entitlement[],
+    includes: [
+      '150 tailored resumes per month',
       'Interview-grounded rewriting — never invented experience',
       'Cover letters from a finished resume',
       'ATS-safe plain-text copy out',
@@ -44,11 +81,40 @@ export const PLANS = {
 export type PlanId = keyof typeof PLANS;
 export type PlanDetails = (typeof PLANS)[PlanId];
 
-export const PlanIdSchema = z.enum(['free', 'pro']);
+export const PlanIdSchema = z.enum(['free', 'starter', 'pro']);
+
+/**
+ * One-time products. A pack grants resume **credits**: they are spent only after
+ * the month's allowance is gone, and they never expire.
+ *
+ * Deliberately a separate catalog rather than a `kind` field on `PLANS`. A pack
+ * has no cadence and no monthly limit, and a plan grants no credits; one shape
+ * covering both would make half the fields meaningless in each case and would let
+ * a pack be passed where the meter expects a plan.
+ */
+export const PACKS = {
+  single: {
+    name: 'Single resume',
+    price_cents: 200,
+    currency: 'USD',
+    credits: 1,
+    includes: [
+      'One tailored resume, whenever you need it',
+      'Used only after your monthly allowance runs out',
+      'Never expires',
+    ],
+  },
+} as const;
+
+export type PackId = keyof typeof PACKS;
+export type PackDetails = (typeof PACKS)[PackId];
+
+export const PackIdSchema = z.enum(['single']);
 
 /** Monthly run limit per plan. Kept as a projection of the catalog, not a second source. */
 export const PLAN_LIMITS: Record<PlanId, number> = {
   free: PLANS.free.limit,
+  starter: PLANS.starter.limit,
   pro: PLANS.pro.limit,
 };
 
@@ -59,6 +125,31 @@ export function planLimit(plan: PlanId): number {
 export function planDetails(plan: PlanId): PlanDetails {
   return PLANS[plan];
 }
+
+export function packDetails(pack: PackId): PackDetails {
+  return PACKS[pack];
+}
+
+/** The entitlements a plan grants. Empty for free. */
+export function planGrants(plan: PlanId): readonly Entitlement[] {
+  return PLANS[plan].grants;
+}
+
+export function planHasGrant(plan: PlanId, entitlement: Entitlement): boolean {
+  return PLANS[plan].grants.includes(entitlement);
+}
+
+/**
+ * Whether a plan can be bought. Free is the absence of a subscription, so
+ * "subscribing to free" is downgrading — expressed as cancellation, never as a
+ * $0 checkout the provider would have to model.
+ */
+export function isPurchasablePlan(plan: PlanId): boolean {
+  return PLANS[plan].price_cents > 0;
+}
+
+/** The plan an account falls back to with no active subscription. */
+export const DEFAULT_PLAN: PlanId = 'free';
 
 /** `1900` → `$19`, `0` → `$0`. Whole dollars stay whole — no `$19.00` noise. */
 export function formatPrice(cents: number, currency = 'USD'): string {
@@ -76,21 +167,52 @@ export function currentPeriod(now: Date = new Date()): string {
   return `${y}-${m}`;
 }
 
-/** Per-user usage counter (not PII; keyed on uid). */
+/**
+ * Per-user usage counter (not PII; keyed on uid).
+ *
+ * `count` is per-period and resets on the month roll. `credit_balance` is NOT:
+ * purchased credits never expire, so it is carried across the roll. Both live on
+ * one document so the meter can decide "allowance or credit" inside the single
+ * transaction it already runs — two documents would reopen the double-spend race
+ * that transaction exists to close.
+ */
 export const UsageSchema = z.object({
   uid: z.string().min(1),
   plan: PlanIdSchema,
   period: z.string(),
   count: z.int().min(0),
+  credit_balance: z.int().min(0).default(0),
 });
 export type Usage = z.infer<typeof UsageSchema>;
 
-/** The owner-facing view of plan + remaining quota. */
+/** Where a reservation drew its unit from, so `release` refunds the right bucket. */
+export const ReservationSourceSchema = z.enum(['allowance', 'credit']);
+export type ReservationSource = z.infer<typeof ReservationSourceSchema>;
+
+export const SubscriptionStatusSchema = z.enum([
+  'active',
+  'past_due',
+  'cancelled',
+  'ended',
+]);
+export type SubscriptionStatus = z.infer<typeof SubscriptionStatusSchema>;
+
+/** The owner-facing subscription summary. Carries no provider reference. */
+export const SubscriptionViewSchema = z.object({
+  status: SubscriptionStatusSchema,
+  current_period_end: z.string().optional(),
+  cancel_at_period_end: z.boolean(),
+});
+export type SubscriptionView = z.infer<typeof SubscriptionViewSchema>;
+
+/** The owner-facing view of plan, remaining quota, credits, and subscription. */
 export const UsageViewSchema = z.object({
   plan: PlanIdSchema,
   limit: z.int(),
   used: z.int(),
   remaining: z.int(),
   period: z.string(),
+  credits: z.int().min(0),
+  subscription: SubscriptionViewSchema.nullable(),
 });
 export type UsageView = z.infer<typeof UsageViewSchema>;

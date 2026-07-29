@@ -43,6 +43,8 @@ function appWith(
         used: 0,
         remaining: 3,
         period: '2026-07',
+        credits: 0,
+        subscription: null,
       }),
       owner: () => opts.owner ?? 'user-1',
     }),
@@ -119,9 +121,6 @@ describe('POST /runs', () => {
       async reserve() {
         return null;
       },
-      async commit() {
-        /* no-op */
-      },
       async release() {
         /* no-op */
       },
@@ -142,10 +141,7 @@ describe('POST /runs', () => {
     let released = 0;
     const meter: UsageMeter = {
       async reserve() {
-        return { id: 'r1', owner_id: 'user-1' };
-      },
-      async commit() {
-        /* no-op */
+        return { id: 'r1', owner_id: 'user-1', source: 'allowance' as const };
       },
       async release() {
         released += 1;
@@ -288,6 +284,8 @@ describe('GET /runs', () => {
           used: 0,
           remaining: 3,
           period: '2026-07',
+          credits: 0,
+          subscription: null,
         }),
         owner: () => {
           throw new UnauthorizedError();

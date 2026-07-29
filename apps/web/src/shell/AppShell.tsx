@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import {
   UnauthorizedError,
+  type CheckoutItem,
+  type PurchaseView,
   type UpdateProfileRequest,
   type UsageView,
   type UserProfile,
 } from '@cvgs/core';
 import {
   createAccountClient,
+  createBillingClient,
   createCoverLetterClient,
   createResumeClient,
   type AccountClient,
+  type BillingClient,
   type CoverLetterClient,
   type ResumeClient,
 } from '../api.js';
@@ -23,6 +27,7 @@ import { SavedResume } from '../routes/SavedResume.js';
 import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
 import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
+import { BillingReturn } from '../routes/BillingReturn.js';
 import './shell.css';
 
 export interface AppShellProps {
@@ -32,6 +37,8 @@ export interface AppShellProps {
   resumeClient?: ResumeClient;
   /** Injectable for tests; supplies the Cover letters nav count. */
   coverClient?: CoverLetterClient;
+  /** Injectable for tests; checkout, confirm, cancel and purchase history (#25). */
+  billingClient?: BillingClient;
   /** Called when an owner-scoped request returns 401 (session expired). */
   onUnauthorized?: () => void;
   /** Injectable sign-out for the account menu / preferences (defaults to real). */
@@ -45,6 +52,7 @@ export function AppShell({
   accountClient,
   resumeClient,
   coverClient,
+  billingClient,
   onUnauthorized,
   signOut,
   sessionEmail = currentUserEmail,
@@ -53,6 +61,7 @@ export function AppShell({
     () => accountClient ?? createAccountClient(),
     [accountClient],
   );
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [usage, setUsage] = useState<UsageView | null>(null);
   const [usageError, setUsageError] = useState(false);
@@ -108,6 +117,48 @@ export function AppShell({
     },
     [client],
   );
+
+  /*
+   * Payments (#25). The shell owns `usage`, so every billing action has to land
+   * here — the plan card, the sidebar's plan chip, and the quota bar all read it,
+   * and a purchase that only updated the settings screen would leave the rest of
+   * the app showing what the account used to be.
+   */
+  const billing = useMemo(
+    () => billingClient ?? createBillingClient(),
+    [billingClient],
+  );
+  const [purchases, setPurchases] = useState<PurchaseView[]>([]);
+
+  const loadPurchases = useCallback(() => {
+    billing
+      .listPurchases()
+      .then(setPurchases)
+      // History is supporting detail: failing to load it must not take down the
+      // account screen, where the plan card is the thing that matters.
+      .catch(() => undefined);
+  }, [billing]);
+
+  useEffect(() => loadPurchases(), [loadPurchases]);
+
+  const startCheckout = useCallback(
+    async (item: CheckoutItem) => (await billing.checkout(item)).approval_url,
+    [billing],
+  );
+
+  const confirmCheckout = useCallback(
+    async (reference: string) => {
+      const { applied, usage: fresh } = await billing.confirm(reference);
+      setUsage(fresh);
+      loadPurchases();
+      return applied;
+    },
+    [billing, loadPurchases],
+  );
+
+  const cancelSubscription = useCallback(async () => {
+    setUsage((await billing.cancel()).usage);
+  }, [billing]);
 
   // Nav counts. Both endpoints return owner-scoped SUMMARIES only — no resume
   // text, answers, or letter bodies — so counting never widens PII exposure.
@@ -187,7 +238,19 @@ export function AppShell({
                   usage={usage}
                   usageError={usageError}
                   onRetryUsage={loadUsage}
+                  purchases={purchases}
+                  onCheckout={startCheckout}
+                  onCancelSubscription={cancelSubscription}
                   signOut={signOut}
+                />
+              }
+            />
+            <Route
+              path="/billing/return"
+              element={
+                <BillingReturn
+                  onConfirm={confirmCheckout}
+                  onDone={() => navigate('/preferences')}
                 />
               }
             />

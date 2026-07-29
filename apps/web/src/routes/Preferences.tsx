@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
-  formatPrice,
-  planDetails,
+  type CheckoutItem,
+  type PurchaseView,
   type UpdateProfileRequest,
   type UsageView,
   type UserProfile,
 } from '@cvgs/core';
+import { BillingSection } from './BillingSection.js';
 import {
-  Badge,
   Button,
   Card,
   Dialog,
@@ -27,6 +27,10 @@ export interface PreferencesProps {
   onRetryUsage?: () => void;
   /** Saves the display names; resolves with the updated profile. */
   onSaveProfile?: (input: UpdateProfileRequest) => Promise<UserProfile>;
+  /** Payments (#25) — absent when the caller has not wired billing. */
+  purchases?: PurchaseView[];
+  onCheckout?: (item: CheckoutItem) => Promise<string>;
+  onCancelSubscription?: () => Promise<void>;
   signOut?: () => Promise<void>;
 }
 
@@ -39,6 +43,9 @@ export function Preferences({
   usageError,
   onRetryUsage,
   onSaveProfile,
+  purchases,
+  onCheckout,
+  onCancelSubscription,
   signOut = realSignOut,
 }: PreferencesProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -71,8 +78,6 @@ export function Preferences({
       setSave('error');
     }
   }
-
-  const plan = usage ? planDetails(usage.plan) : null;
 
   return (
     <div className="section account">
@@ -161,79 +166,14 @@ export function Preferences({
         )}
       </GlassPanel>
 
-      <div className="account__billing">
-        <GlassPanel className="account__card">
-          <Badge tone="accent" className="account__plan-tag">
-            Current plan
-          </Badge>
-          {plan && usage ? (
-            <>
-              <h2 className="account__plan-name">{plan.name}</h2>
-              <p className="account__plan-price">
-                {formatPrice(plan.price_cents, plan.currency)}
-                <span className="muted"> / {plan.cadence}</span>
-              </p>
-
-              <ul className="account__includes">
-                {plan.includes.map((item) => (
-                  <li key={item}>
-                    <Icon name="check" size={16} aria-hidden="true" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-
-              <div className="account__quota">
-                <div
-                  className="account__quota-bar"
-                  role="img"
-                  aria-label={`${usage.used} of ${usage.limit} runs used this period`}
-                >
-                  <span
-                    className="account__quota-fill"
-                    style={{
-                      width: `${Math.min(100, (usage.used / Math.max(1, usage.limit)) * 100)}%`,
-                    }}
-                  />
-                </div>
-                <p className="muted">
-                  {usage.used} of {usage.limit} tailoring runs used ·{' '}
-                  {usage.period}
-                </p>
-              </div>
-            </>
-          ) : usageError ? (
-            /* The plan card is where a failed usage lookup is recoverable —
-               it degrades to a retry rather than a blank panel. */
-            <>
-              <p className="muted">Couldn’t load your plan.</p>
-              <Button variant="secondary" size="sm" onClick={onRetryUsage}>
-                Retry
-              </Button>
-            </>
-          ) : (
-            <p className="muted">Loading your plan…</p>
-          )}
-
-          {/* Disabled rather than hidden: an explicitly unavailable control is
-              information; a button that does nothing is a lie. */}
-          <div className="account__plan-actions">
-            <Button variant="secondary" size="sm" disabled>
-              Change plan
-            </Button>
-            <span className="muted">Billing isn’t connected yet.</span>
-          </div>
-        </GlassPanel>
-
-        <GlassPanel className="account__card">
-          <h2 className="account__card-title">Payment</h2>
-          <p className="muted">
-            No payment method is connected. Every plan runs on the free
-            allowance while billing is being set up — nothing is charged, and
-            there’s nothing to cancel.
-          </p>
-        </GlassPanel>
-      </div>
+      <BillingSection
+        usage={usage}
+        usageError={usageError}
+        onRetryUsage={onRetryUsage}
+        purchases={purchases}
+        onCheckout={onCheckout}
+        onCancel={onCancelSubscription}
+      />
 
       <div className="prefs-grid">
         <GlassPanel className="aside-card">

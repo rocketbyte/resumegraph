@@ -1,0 +1,416 @@
+import { describe, expect, it } from 'vitest';
+import { PriceMismatchError, WebhookVerificationError } from '@cvgs/core';
+import { PayPalError, type PayPalClient, type PayPalConfig } from './client.js';
+import { createPayPalPayments } from './payments.js';
+
+const config: PayPalConfig = {
+  clientId: 'id',
+  clientSecret: 'secret',
+  webhookId: 'WH-TEST',
+  baseUrl: 'https://api-m.sandbox.paypal.com',
+};
+
+const PLAN_IDS = { starter: 'P-STARTER', pro: 'P-PRO' };
+
+interface Call {
+  method: string;
+  path: string;
+  body?: unknown;
+}
+
+/**
+ * A fake at the client boundary rather than at `fetch`. The client is already an
+ * injected interface, and what these tests are about is the translation between
+ * PayPal's vocabulary and the domain's — not HTTP.
+ */
+function fakeClient(routes: Record<string, unknown>): PayPalClient & {
+  calls: Call[];
+} {
+  const calls: Call[] = [];
+  return {
+    calls,
+    config,
+    async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+      calls.push({ method, path, body });
+      const key = `${method} ${path}`;
+      if (!(key in routes)) throw new Error(`unstubbed: ${key}`);
+      const value = routes[key];
+      if (value instanceof Error) throw value;
+      return value as T;
+    },
+  };
+}
+
+/** A plan priced to match the catalog's Starter ($20 USD). */
+const matchingStarterPlan = {
+  billing_cycles: [
+    {
+      tenure_type: 'REGULAR',
+      pricing_scheme: { fixed_price: { value: '20.00', currency_code: 'USD' } },
+    },
+  ],
+};
+
+const verified = { verification_status: 'SUCCESS' };
+
+describe('checkout', () => {
+  it('creates a subscription carrying the uid in custom_id', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/plans/P-STARTER': matchingStarterPlan,
+      'POST /v1/billing/subscriptions': {
+        id: 'I-ABC',
+        links: [{ rel: 'approve', href: 'https://paypal.test/approve' }],
+      },
+    });
+    const port = createPayPalPayments(client, PLAN_IDS);
+
+    const checkout = await port.createCheckout({
+      owner_id: 'uid-1',
+      item: { kind: 'subscription', plan: 'starter' },
+      return_url: 'https://app.test/billing/return',
+      cancel_url: 'https://app.test/settings',
+    });
+
+    expect(checkout).toEqual({
+      reference: 'I-ABC',
+      approval_url: 'https://paypal.test/approve',
+    });
+    const created = client.calls.find(
+      (c) => c.path === '/v1/billing/subscriptions',
+    );
+    // The uid rides in custom_id — this is what makes a pending-checkout table
+    // unnecessary and lets a webhook resolve to an account on its own.
+    expect((created?.body as { custom_id: string }).custom_id).toBe('uid-1');
+  });
+
+  it('refuses when the provider price differs from the catalog', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/plans/P-STARTER': {
+        billing_cycles: [
+          {
+            tenure_type: 'REGULAR',
+            pricing_scheme: {
+              fixed_price: { value: '19.00', currency_code: 'USD' },
+            },
+          },
+        ],
+      },
+    });
+    const port = createPayPalPayments(client, PLAN_IDS);
+
+    await expect(
+      port.createCheckout({
+        owner_id: 'uid-1',
+        item: { kind: 'subscription', plan: 'starter' },
+        return_url: 'https://app.test/r',
+        cancel_url: 'https://app.test/c',
+      }),
+    ).rejects.toBeInstanceOf(PriceMismatchError);
+
+    // And no checkout was created at the provider — the buyer must never reach
+    // an approval screen showing a price the page did not advertise.
+    expect(
+      client.calls.some((c) => c.path === '/v1/billing/subscriptions'),
+    ).toBe(false);
+  });
+
+  it('refuses on a currency mismatch even when the number matches', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/plans/P-STARTER': {
+        billing_cycles: [
+          {
+            tenure_type: 'REGULAR',
+            pricing_scheme: {
+              fixed_price: { value: '20.00', currency_code: 'EUR' },
+            },
+          },
+        ],
+      },
+    });
+    await expect(
+      createPayPalPayments(client, PLAN_IDS).createCheckout({
+        owner_id: 'uid-1',
+        item: { kind: 'subscription', plan: 'starter' },
+        return_url: 'https://app.test/r',
+        cancel_url: 'https://app.test/c',
+      }),
+    ).rejects.toBeInstanceOf(PriceMismatchError);
+  });
+
+  it('creates a one-time order carrying uid and pack', async () => {
+    const client = fakeClient({
+      'POST /v2/checkout/orders': {
+        id: 'ORDER-1',
+        links: [{ rel: 'payer-action', href: 'https://paypal.test/pay' }],
+      },
+    });
+
+    const checkout = await createPayPalPayments(
+      client,
+      PLAN_IDS,
+    ).createCheckout({
+      owner_id: 'uid-1',
+      item: { kind: 'one_time', pack: 'single' },
+      return_url: 'https://app.test/billing/return',
+      cancel_url: 'https://app.test/settings',
+    });
+
+    expect(checkout.reference).toBe('ORDER-1');
+    const unit = (
+      client.calls[0].body as {
+        purchase_units: { custom_id: string; amount: { value: string } }[];
+      }
+    ).purchase_units[0];
+    // The pack rides alongside the uid: an amount alone stops identifying the
+    // pack the moment two packs share a price.
+    expect(unit.custom_id).toBe('uid-1:single');
+    expect(unit.amount.value).toBe('2.00');
+  });
+});
+
+describe('webhook translation', () => {
+  const headers = {
+    'paypal-auth-algo': 'SHA256withRSA',
+    'paypal-cert-url': 'https://paypal.test/cert',
+    'paypal-transmission-id': 'tx-1',
+    'paypal-transmission-sig': 'sig-1',
+    'paypal-transmission-time': '2026-07-28T00:00:00Z',
+  };
+
+  const port = (routes: Record<string, unknown>) =>
+    createPayPalPayments(fakeClient(routes), PLAN_IDS);
+
+  it('verifies against the raw bytes, not a re-serialized copy', async () => {
+    const client = fakeClient({
+      'POST /v1/notifications/verify-webhook-signature': verified,
+    });
+    // Deliberately odd spacing and key order: re-serializing would normalize
+    // both and the signature would not verify.
+    const raw = '{  "event_type":"UNHANDLED.TYPE",\n  "resource":{"id":"x"} }';
+
+    await createPayPalPayments(client, PLAN_IDS).readWebhook(raw, headers);
+
+    const body = client.calls[0].body as string;
+    expect(typeof body).toBe('string');
+    expect(body).toContain(raw);
+    expect(body).toContain('"webhook_id":"WH-TEST"');
+  });
+
+  it('rejects a request with no signature headers without asking PayPal', async () => {
+    // The case a curl at the public endpoint produces. Two things matter: it
+    // must be a verification failure (401, unreported) and not an
+    // infrastructure fault (500, reported, redelivered 25 times), and it must
+    // not burn a provider round-trip on traffic that cannot possibly verify.
+    const client = fakeClient({});
+    await expect(
+      createPayPalPayments(client, PLAN_IDS).readWebhook('{}', {}),
+    ).rejects.toBeInstanceOf(WebhookVerificationError);
+    expect(client.calls).toHaveLength(0);
+  });
+
+  it('treats a rejected verification request as a failure, not an outage', async () => {
+    // PayPal answers a malformed verification request with 400. Rethrowing that
+    // as-is would 500 the route and earn a retry storm for a forgery.
+    const client = fakeClient({
+      'POST /v1/notifications/verify-webhook-signature': new PayPalError(
+        400,
+        'bad request',
+        '/v1/notifications/verify-webhook-signature',
+      ),
+    });
+    await expect(
+      createPayPalPayments(client, PLAN_IDS).readWebhook('{}', headers),
+    ).rejects.toBeInstanceOf(WebhookVerificationError);
+  });
+
+  it('lets a provider outage surface as a fault so the notification is retried', async () => {
+    // The opposite case: a 5xx means we could not check a possibly-real
+    // notification. That must 500 so PayPal redelivers it.
+    const client = fakeClient({
+      'POST /v1/notifications/verify-webhook-signature': new PayPalError(
+        503,
+        'unavailable',
+        '/v1/notifications/verify-webhook-signature',
+      ),
+    });
+    await expect(
+      createPayPalPayments(client, PLAN_IDS).readWebhook('{}', headers),
+    ).rejects.toBeInstanceOf(PayPalError);
+  });
+
+  it('throws when the signature does not verify', async () => {
+    await expect(
+      port({
+        'POST /v1/notifications/verify-webhook-signature': {
+          verification_status: 'FAILURE',
+        },
+      }).readWebhook('{"event_type":"X"}', headers),
+    ).rejects.toBeInstanceOf(WebhookVerificationError);
+  });
+
+  it('maps an activation to a subscription_activated event', async () => {
+    const raw = JSON.stringify({
+      event_type: 'BILLING.SUBSCRIPTION.ACTIVATED',
+      resource: {
+        id: 'I-ABC',
+        plan_id: 'P-PRO',
+        custom_id: 'uid-1',
+        billing_info: { next_billing_time: '2026-08-28T00:00:00Z' },
+      },
+    });
+
+    const event = await port({
+      'POST /v1/notifications/verify-webhook-signature': verified,
+    }).readWebhook(raw, headers);
+
+    expect(event).toEqual({
+      kind: 'subscription_activated',
+      event_id: 'sub:I-ABC:active',
+      owner_id: 'uid-1',
+      plan: 'pro',
+      provider_subscription_id: 'I-ABC',
+      current_period_end: '2026-08-28T00:00:00Z',
+    });
+  });
+
+  it('maps cancellation, suspension and expiry', async () => {
+    const build = (event_type: string) =>
+      JSON.stringify({
+        event_type,
+        resource: { id: 'I-ABC', plan_id: 'P-PRO', custom_id: 'uid-1' },
+      });
+    const p = port({
+      'POST /v1/notifications/verify-webhook-signature': verified,
+    });
+
+    expect(
+      (await p.readWebhook(build('BILLING.SUBSCRIPTION.CANCELLED'), headers))
+        ?.kind,
+    ).toBe('subscription_cancelled');
+    // Suspended means PayPal gave up collecting; there is no third state worth
+    // modelling, so it ends the entitlement like expiry does.
+    expect(
+      (await p.readWebhook(build('BILLING.SUBSCRIPTION.SUSPENDED'), headers))
+        ?.kind,
+    ).toBe('subscription_ended');
+    expect(
+      (await p.readWebhook(build('BILLING.SUBSCRIPTION.EXPIRED'), headers))
+        ?.kind,
+    ).toBe('subscription_ended');
+  });
+
+  it('maps a capture to a credits purchase with the pack it names', async () => {
+    const raw = JSON.stringify({
+      event_type: 'PAYMENT.CAPTURE.COMPLETED',
+      resource: {
+        id: 'CAP-1',
+        custom_id: 'uid-1:single',
+        amount: { value: '2.00', currency_code: 'USD' },
+      },
+    });
+
+    const event = await port({
+      'POST /v1/notifications/verify-webhook-signature': verified,
+    }).readWebhook(raw, headers);
+
+    expect(event).toEqual({
+      kind: 'credits_purchased',
+      event_id: 'cap:CAP-1:completed',
+      owner_id: 'uid-1',
+      pack: 'single',
+      credits: 1,
+      amount_cents: 200,
+      provider_reference: 'CAP-1',
+    });
+  });
+
+  it('returns no event for a verified type it does not act on', async () => {
+    // PayPal fires dozens of types — a renewal sale, a subscription created
+    // before approval. Treating them as errors would turn PayPal's own noise
+    // into a three-day retry storm against our endpoint.
+    const raw = JSON.stringify({
+      event_type: 'PAYMENT.SALE.COMPLETED',
+      resource: { id: 'SALE-1' },
+    });
+    await expect(
+      port({
+        'POST /v1/notifications/verify-webhook-signature': verified,
+      }).readWebhook(raw, headers),
+    ).resolves.toBeNull();
+  });
+
+  it('returns no event when the notification names an unknown plan', async () => {
+    // A plan someone created in the dashboard and never mapped. Silently
+    // upgrading the account to a guess would be worse than doing nothing.
+    const raw = JSON.stringify({
+      event_type: 'BILLING.SUBSCRIPTION.ACTIVATED',
+      resource: { id: 'I-X', plan_id: 'P-UNKNOWN', custom_id: 'uid-1' },
+    });
+    await expect(
+      port({
+        'POST /v1/notifications/verify-webhook-signature': verified,
+      }).readWebhook(raw, headers),
+    ).resolves.toBeNull();
+  });
+});
+
+describe('confirm', () => {
+  it('captures an approved order and yields the same id the webhook would', async () => {
+    const client = fakeClient({
+      'GET /v2/checkout/orders/ORDER-1': { id: 'ORDER-1', status: 'APPROVED' },
+      'POST /v2/checkout/orders/ORDER-1/capture': {
+        id: 'ORDER-1',
+        status: 'COMPLETED',
+        purchase_units: [
+          {
+            custom_id: 'uid-1:single',
+            payments: {
+              captures: [
+                {
+                  id: 'CAP-1',
+                  amount: { value: '2.00', currency_code: 'USD' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+
+    const event = await createPayPalPayments(client, PLAN_IDS).confirm(
+      'ORDER-1',
+    );
+
+    // The return path and the webhook path must produce the SAME event id, so
+    // whichever lands second changes nothing.
+    expect(event?.event_id).toBe('cap:CAP-1:completed');
+    expect(event?.owner_id).toBe('uid-1');
+  });
+
+  it('yields nothing for a subscription that is not yet active', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/subscriptions/I-ABC': {
+        id: 'I-ABC',
+        status: 'APPROVAL_PENDING',
+        plan_id: 'P-PRO',
+        custom_id: 'uid-1',
+      },
+    });
+    await expect(
+      createPayPalPayments(client, PLAN_IDS).confirm('I-ABC'),
+    ).resolves.toBeNull();
+  });
+
+  it('yields the activation id an approved subscription would also webhook', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/subscriptions/I-ABC': {
+        id: 'I-ABC',
+        status: 'ACTIVE',
+        plan_id: 'P-PRO',
+        custom_id: 'uid-1',
+      },
+    });
+    const event = await createPayPalPayments(client, PLAN_IDS).confirm('I-ABC');
+    expect(event?.event_id).toBe('sub:I-ABC:active');
+  });
+});

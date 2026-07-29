@@ -1,13 +1,19 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { sentry } from '@sentry/hono/node';
-import { DomainError, UnauthorizedError } from '@cvgs/core';
+import {
+  DomainError,
+  PaymentUnavailableError,
+  UnauthorizedError,
+} from '@cvgs/core';
 import { Sentry } from './telemetry.js';
 import { runsRoutes } from './routes/runs.js';
 import { coverLetterRoutes } from './routes/cover-letters.js';
 import { meRoutes } from './routes/me.js';
 import { usageRoutes } from './routes/usage.js';
 import { intakeRoutes } from './routes/intake.js';
+import { billingRoutes } from './routes/billing.js';
+import { paymentsWebhookRoutes } from './routes/payments-webhook.js';
 import type { RunsDeps } from './composition.js';
 
 /**
@@ -182,11 +188,24 @@ export function createApp(deps: RunsDeps): Hono {
   );
 
   app.get('/health', (c) => c.json({ status: 'ok', service: 'cvgs-api' }));
+
+  /*
+   * The provider's callback, mounted on its own and BEFORE the owner-scoped
+   * routes. It is the only route in this app that carries no session: PayPal has
+   * none, and a signature over the raw body is what authorizes it instead.
+   *
+   * Its own mount rather than an exclusion inside the authenticated block, so
+   * "which routes skip auth" is answered by reading this line, not by trusting a
+   * matcher that a later refactor could widen without anyone noticing.
+   */
+  app.route('/', paymentsWebhookRoutes(deps));
+
   app.route('/', meRoutes(deps));
   app.route('/', usageRoutes(deps));
   app.route('/', intakeRoutes(deps));
   app.route('/', runsRoutes(deps));
   app.route('/', coverLetterRoutes(deps));
+  app.route('/', billingRoutes(deps));
 
   // Map thrown domain errors to HTTP status codes in one place.
   app.onError((err, c) => {
@@ -194,6 +213,11 @@ export function createApp(deps: RunsDeps): Hono {
       // Expected, handled, and frequent — a rejected credential is the system
       // working. Reporting it would bury the failures that are not.
       return c.json({ error: 'unauthorized' }, 401);
+    }
+    if (err instanceof PaymentUnavailableError) {
+      // Not configured is a state, not a fault: every other route still works,
+      // and 503 says "this capability is off" rather than "something broke".
+      return c.json({ error: 'payment_unavailable' }, 503);
     }
     /*
      * NOT captured here — the Sentry middleware above already reports anything
