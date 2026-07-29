@@ -116,13 +116,13 @@ export function createFirestorePaymentState(
               .where('provider_reference', '==', options.purchaseByReference)
               .limit(1),
           );
-          purchase = found.empty
-            ? null
-            : (found.docs[0].data() as Purchase);
+          purchase = found.empty ? null : (found.docs[0].data() as Purchase);
         }
 
         const change = mutate({
-          subscription: subSnap.exists ? (subSnap.data() as Subscription) : null,
+          subscription: subSnap.exists
+            ? (subSnap.data() as Subscription)
+            : null,
           usage: normalizeUsage(
             uid,
             usageSnap.exists ? (usageSnap.data() as Usage) : undefined,
