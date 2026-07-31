@@ -11,12 +11,14 @@ const summaries: RunSummary[] = [
     created_at: '2026-07-20T10:00:00.000Z',
     target_role: 'Staff SRE',
     match_score: 72,
+    match_score_after: 91,
     status: 'done',
   },
   {
     run_id: 'run-1',
     created_at: '2026-07-18T10:00:00.000Z',
     target_role: 'Platform Engineer',
+    match_score: 40,
     status: 'awaiting_answers',
   },
 ];
@@ -42,7 +44,12 @@ describe('Resumes library', () => {
     renderResumes(stubClient());
     expect(await screen.findByText('Staff SRE')).toBeTruthy();
     expect(screen.getByText('Platform Engineer')).toBeTruthy();
-    expect(screen.getByText('72% match')).toBeTruthy();
+    // A finished run shows the TAILORED resume's match, not the uploaded
+    // resume's (#27) — and says which, so the two are not read as one.
+    expect(screen.getByText('91% tailored')).toBeTruthy();
+    expect(screen.queryByText(/72%/)).toBeNull();
+    // An in-flight run has no tailored resume yet, so it shows the original's.
+    expect(screen.getByText('40% original')).toBeTruthy();
     expect(screen.getByText('Interview pending')).toBeTruthy();
     // Each card links to its run detail.
     const card = screen.getByText('Staff SRE').closest('.doc-card');

@@ -33,9 +33,15 @@ function question(id: string, text: string): Question {
 interface MockOptions {
   questions?: Question[];
   onSubmit?: () => void;
+  /** The tailored resume's match the stream reports (#27); omit for none. */
+  scoreAfter?: number;
 }
 
-function mockClient({ questions, onSubmit }: MockOptions = {}): TailorClient {
+function mockClient({
+  questions,
+  onSubmit,
+  scoreAfter,
+}: MockOptions = {}): TailorClient {
   return {
     intakeResume: async () => ({ resume_ref: 'ref', resume_text: 'text' }),
     intakeJob: async (i) => ({ job_text: i.job_text }),
@@ -52,9 +58,10 @@ function mockClient({ questions, onSubmit }: MockOptions = {}): TailorClient {
         keywords: ['Terraform', 'Kubernetes'],
       },
     }),
-    submitAnswers: async (_id, _req, onDelta) => {
+    submitAnswers: async (_id, _req, onDelta, onScore) => {
       onSubmit?.();
       onDelta('drafting…');
+      if (scoreAfter != null) onScore?.(scoreAfter);
       return tailored;
     },
     getRun: async () => ({ run_id: 'run-1', status: 'done' }),
@@ -126,10 +133,12 @@ describe('TailorWorkspace', () => {
 
     answerWith('yes, 3 years');
 
-    // Review: ATS-ready doc + match score + copy affordance
+    // Review: ATS-ready doc + match score + copy affordance. This client sends
+    // no score event, so the card falls back to the original's — LABELLED as
+    // the original's, never as a bare number (#27).
     await screen.findByText('Ada Lovelace');
     expect(
-      screen.getByRole('img', { name: /job match score: 50%/i }),
+      screen.getByRole('img', { name: /original match score: 50%/i }),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: /copy as text/i })).toBeTruthy();
 
@@ -201,5 +210,29 @@ describe('TailorWorkspace', () => {
 
     await screen.findByText('Ada Lovelace');
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the tailored resume’s score and what it gained (#27)', async () => {
+    /*
+     * The bug: the review used to show `gap_analyst`'s 50 — the score of the
+     * resume the candidate UPLOADED — as the run's result, forever. The number
+     * the review leads with must now be the tailored resume's.
+     */
+    renderWorkspace(mockClient({ scoreAfter: 78 }));
+    await startRun();
+    await screen.findByText('Have you used Terraform?');
+    answerWith('yes, 3 years');
+    await screen.findByText('Ada Lovelace');
+
+    expect(
+      screen.getByRole('img', { name: /tailored match score: 78%/i }),
+    ).toBeTruthy();
+    // The movement is the point, so both ends and the gain read as one line.
+    const movement = screen.getByText('50%').closest('p');
+    expect(movement?.textContent).toContain('50%');
+    expect(movement?.textContent).toContain('78%');
+    expect(movement?.textContent).toContain('+28 points');
+    // And the stale caption is gone.
+    expect(screen.queryByText(/before tailoring/i)).toBeNull();
   });
 });

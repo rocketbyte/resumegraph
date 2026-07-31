@@ -104,7 +104,7 @@ oriented sign-in/onboarding experience, an intuitive authenticated app shell, th
 reshaped into a guided workspace with a saved-resume library, and cover letters as a new product
 line. Ordered first-to-last by dependency: tokens → auth surface → shell → workspace → letters.
 Depends only on applied work (#7 auth, #8 metering, #9 intake, #10 flow, #13 sign-in); does **not**
-depend on retention (#27) or templates (#28-29).
+depend on retention (#28) or templates (#29-30).
 
 | #   | Change                    | Capabilities                                           | Status |
 | --- | ------------------------- | ------------------------------------------------------ | ------ |
@@ -131,7 +131,7 @@ depend on retention (#27) or templates (#28-29).
   letters, Preferences), top bar with theme toggle + account menu, responsive drawer, client
   routing, and the auth gate (signed-out → #15, signed-in → shell). Adds the Dashboard landing and
   the `user-preferences` screen (account, plan/quota from `GET /usage` + `GET /me`, appearance,
-  sign-out, a signposted delete-account entry that routes to #27). Reads existing endpoints only.
+  sign-out, a signposted delete-account entry that routes to #28). Reads existing endpoints only.
 - `web-resume-workspace`: the tailoring flow reshaped into a **guided, staged workspace** (Upload →
   Interview → Review) with a dropzone upload and an ATS-ready review + copy affordance, plus a
   **Resumes library** of saved tailored resumes. Modifies `tailoring-ux` (presentation, auth chrome
@@ -143,7 +143,7 @@ depend on retention (#27) or templates (#28-29).
   use-case (one grounded call, reused model routing + caching), a **metered** `POST
 /runs/:id/cover-letter` (quota reserved in the same transaction — honors the #8 gate), and the
   Cover letters section. Ordered last: depends on the workspace (#17). Retention of the
-  `cover_letters` collection is added to #27.
+  `cover_letters` collection is added to #28.
 - `web-stitch-redesign`: the redesign wave built the right structure without a visual reference;
   this change lands the reference. Retunes the #14 token **values** to the Stitch design
   ("Modern AI Resume Builder"), extends the primitive set with the shapes it needs (chat bubble,
@@ -154,7 +154,7 @@ depend on retention (#27) or templates (#28-29).
   create-run response, projected from the `JobSpec` analyze already produced. **Zero LLM spend
   change**: no new prompt, node, call site, or model-output field; the design's voice coach and
   live-confidence panel are deliberately not built for exactly that reason. Ordered after the
-  wave it re-skins (#14–#18) and before retention (#27), which it does not touch.
+  wave it re-skins (#14–#18) and before retention (#28), which it does not touch.
 
 ## Phase 3.6 — Reusing what the candidate already made
 
@@ -292,11 +292,33 @@ depend on retention (#27) or templates (#28-29).
   **Zero LLM spend change**; no endpoint, collection, or provider contract moves. The intent in the
   URL names a catalog id and nothing else, so a shared plan link discloses no PII.
 
+## Phase 3.98 — Telling the truth about the result
+
+| #   | Change                 | Capabilities                          | Status |
+| --- | ---------------------- | ------------------------------------- | ------ |
+| 27  | `tailored-match-score` | (modifies `domain-model`, `runs-api`, | ✍️     |
+|     |                        | `tailoring-ux`, `resume-library`)     |        |
+
+- `tailored-match-score`: the score shown after tailoring was the score of the resume the candidate
+  **uploaded**. `gap_analyst` scores the original — its own field description says "BEFORE
+  tailoring" — and that single number was then read forever by the interview panel, the review
+  panel, the Resumes list and the saved-resume page, so the one moment the score matters ("did this
+  help?") answered a different question. Adds a **derived** post-tailoring score: a pure function in
+  `libs/core` over what a finished run already holds — which requirements were weak, which of those
+  the candidate answered, and which the writer reported `still_missing` — weighted by
+  must_have/nice_to_have and bounded by the headroom the original left. **Derived on read, never
+  stored**, so every historical run is scored with no migration. Carried by `GET /runs/:id`, `GET
+/runs` and one new SSE event, all additive and optional. Deliberately NOT a second `gap_analyst`
+  pass over the writer's output: that would be more independent and would cost an extra Sonnet call
+  on every completed run, forever. **Zero LLM spend change**; no prompt, node, model-output schema,
+  Firestore field or index moves. No PII added — the derivation reads ids, an evidence enum and
+  whether an answer was non-empty, never resume text.
+
 ## Phase 4 — Retention & safety gate
 
 | #   | Change                   | Capabilities                         | Status |
 | --- | ------------------------ | ------------------------------------ | ------ |
-| 27  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
+| 28  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
 
 - `pii-retention-deletion`: retention TTL + hard-delete path across Firestore (runs, **resume
   library**, **`cover_letters`**), Cloud Storage — including the `resumes/{owner}/…` originals —
@@ -310,8 +332,8 @@ depend on retention (#27) or templates (#28-29).
 
 | #   | Change                    | Capabilities                       | Status |
 | --- | ------------------------- | ---------------------------------- | ------ |
-| 28  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
-| 29  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
+| 29  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
+| 30  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
 
 - `template-gallery-export`: ATS-vetted template gallery over the structured resume object;
   plain-PDF export via `@react-pdf/renderer` (real text layer, runs in a function).
@@ -333,12 +355,12 @@ single owning change so features never overlap:
 | `deriveQuestions(gap_report)` helper (no LLM)          | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
 | Firebase Admin init + emulators                        | `firebase-platform` (4)        | all server adapters                                                                                           |
 | `RunStore` → Firestore adapter (`+ listByOwner`)       | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
-| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (27, 28)                                                                                        |
-| `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (27)                                                                  |
+| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (28, 29)                                                                                        |
+| `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (28)                                                                  |
 | `design-system` tokens (`libs/ui-tokens`) + primitives | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
 | `UsageMeter` → Firestore counters + credit balance     | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18); credit fallback added by (25)                |
 | `PaymentPort` → PayPal adapter + plan-id mapping       | `payments-checkout` (25)       | account settings (16/21); the mapping is config, never catalog data                                           |
-| `SubscriptionStore` / `PurchaseStore` → Firestore      | `payments-checkout` (25)       | read by the meter (8) for the enforced plan; deletion added to (27)                                           |
+| `SubscriptionStore` / `PurchaseStore` → Firestore      | `payments-checkout` (25)       | read by the meter (8) for the enforced plan; deletion added to (28)                                           |
 
 ## Cross-cutting (woven through, not a single change)
 
@@ -348,7 +370,7 @@ single owning change so features never overlap:
   return ids/roles/dates/status, never resume text, answers, or letter bodies — so a list never
   widens exposure; full text is fetched only when the owner opens one item. Retention/hard-delete
   for the saved resumes and the `cover_letters` collection is owned by `pii-retention-deletion`
-  (#26).
+  (#28).
 - **Money** — the product charges for prepaid allowances and one-time credits, never for metered
   usage, so the cap is enforced _before_ the spend and there is no post-hoc event stream to report
   (`payments-checkout`, #25). The provider sits behind `PaymentPort` and reaches the domain only as

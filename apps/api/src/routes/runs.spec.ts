@@ -194,6 +194,80 @@ describe('POST /runs/:id/answers', () => {
     expect(view.status).toBe('done');
     expect(view.result?.still_missing).toContain('terraform');
     expect(JSON.stringify(view)).not.toContain('RESUME');
+
+    // Both scores, and they are different questions: 55 is the uploaded
+    // resume's match, and terraform stayed ungrounded here, so the tailored
+    // resume earned nothing — which is the honest answer, not a bug.
+    expect(view.match_score).toBe(55);
+    expect(view.match_score_after).toBe(55);
+  });
+
+  it('emits the tailored resume’s score after the result', async () => {
+    /*
+     * The bug this closes (#27): the run finished and the only score anywhere
+     * was `gap_analyst`'s 55, which measured the resume the candidate UPLOADED.
+     * Here the writer grounds terraform, so the score has to move.
+     */
+    const store = createInMemoryRunStore();
+    const grounded = { ...sampleTailored, still_missing: [] };
+    const { app, llm } = appWith([sampleJobSpec, sampleGapReport, grounded], {
+      runStore: store,
+    });
+
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    const callsAfterAnalyze = llm.calls.length;
+
+    const res = await app.request(`/runs/${created.run_id}/answers`, {
+      method: 'POST',
+      body: JSON.stringify({
+        answers: [{ requirement_id: 'terraform', answer: 'Yes, 3 years' }],
+      }),
+      headers: { 'content-type': 'application/json' },
+    });
+    const text = await res.text();
+
+    // The event is additive and lands after the terminal result, so a client
+    // that does not know it has already finished the run.
+    expect(text).toContain('event: score');
+    expect(text.indexOf('event: score')).toBeGreaterThan(
+      text.indexOf('event: result'),
+    );
+    // Terraform was the only weak requirement and the writer grounded it.
+    expect(text).toMatch(/event: score\ndata: 100/);
+
+    // Derived, not asked: the writer call is the ONLY one this request made.
+    expect(llm.calls.length - callsAfterAnalyze).toBe(1);
+  });
+
+  it('emits no score when the writer failed', async () => {
+    // Nothing was tailored, so there is nothing to score. An error must not
+    // arrive with a number that implies a result.
+    const store = createInMemoryRunStore();
+    const { app } = appWith([sampleJobSpec, sampleGapReport, { bad: true }], {
+      runStore: store,
+    });
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    const text = await (
+      await app.request(`/runs/${created.run_id}/answers`, {
+        method: 'POST',
+        body: JSON.stringify({ answers: [] }),
+        headers: { 'content-type': 'application/json' },
+      })
+    ).text();
+    expect(text).toContain('event: error');
+    expect(text).not.toContain('event: score');
   });
 
   it('refuses answers for a run owned by someone else', async () => {
@@ -222,6 +296,95 @@ describe('POST /runs/:id/answers', () => {
     });
     expect(res.status).toBe(404);
     expect(intruder.llm.calls).toHaveLength(0);
+  });
+});
+
+describe('GET /runs/:id — the tailored resume’s score (#27)', () => {
+  it('omits the tailored score while the run has no tailored resume', async () => {
+    const store = createInMemoryRunStore();
+    const { app } = appWith([sampleJobSpec, sampleGapReport], {
+      runStore: store,
+    });
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${created.run_id}`),
+    );
+    expect(view.match_score).toBe(55);
+    expect(view.match_score_after).toBeUndefined();
+  });
+
+  it('scores a run that finished before this capability existed', async () => {
+    /*
+     * The payoff of deriving on read rather than storing: this record was
+     * written straight into the store with no new field, exactly as a run
+     * completed months ago would sit in Firestore today. It is still scored.
+     */
+    const store = createInMemoryRunStore();
+    const run = await store.create({
+      owner_id: 'user-1',
+      resume_text: 'RESUME',
+      job_text: 'JOB',
+    });
+    await store.update(run.run_id, 'user-1', {
+      job_spec: sampleJobSpec,
+      gap_report: sampleGapReport,
+      answers: [
+        {
+          requirement_id: 'terraform',
+          question: 'Have you used Terraform?',
+          answer: 'Three years of it.',
+        },
+      ],
+      result: { ...sampleTailored, still_missing: [] },
+      status: 'done',
+    });
+
+    const { app } = appWith([], { runStore: store, owner: 'user-1' });
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${run.run_id}`),
+    );
+    expect(view.match_score).toBe(55);
+    expect(view.match_score_after).toBe(100);
+
+    // Reading a run must not write to it — the score is a projection.
+    const stored = await store.get(run.run_id, 'user-1');
+    expect(stored).not.toHaveProperty('match_score_after');
+  });
+
+  it('lists the tailored score alongside the original', async () => {
+    const store = createInMemoryRunStore();
+    const run = await store.create({
+      owner_id: 'user-1',
+      resume_text: 'RESUME',
+      job_text: 'JOB',
+    });
+    await store.update(run.run_id, 'user-1', {
+      job_spec: sampleJobSpec,
+      gap_report: sampleGapReport,
+      answers: [
+        {
+          requirement_id: 'terraform',
+          question: 'Have you used Terraform?',
+          answer: 'Three years of it.',
+        },
+      ],
+      result: { ...sampleTailored, still_missing: [] },
+      status: 'done',
+    });
+
+    const { app } = appWith([], { runStore: store, owner: 'user-1' });
+    const list = await jsonOf<RunSummary[]>(await app.request('/runs'));
+    const summary = list.find((s) => s.run_id === run.run_id);
+    expect(summary?.match_score).toBe(55);
+    expect(summary?.match_score_after).toBe(100);
+    // Still summary-only: one more integer, no text.
+    expect(JSON.stringify(list)).not.toContain('RESUME');
   });
 });
 

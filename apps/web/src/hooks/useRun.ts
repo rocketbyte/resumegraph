@@ -29,7 +29,14 @@ export interface UseRun {
   /** The analyzed target job, when the run's response carried one. */
   job: JobSummary | null;
   progress: string;
+  /** The ORIGINAL resume's match, from `gap_analyst`. */
   matchScore: number | null;
+  /**
+   * The TAILORED resume's match, once the writer stream reports it (#27).
+   * Held beside `matchScore` rather than replacing it: the review shows the
+   * movement between the two, which is the thing the candidate came for.
+   */
+  matchScoreAfter: number | null;
   result: TailoredResume | null;
   error: string | null;
   signedOut: boolean;
@@ -44,6 +51,7 @@ export function useRun(client: TailorClient): UseRun {
   const [cursor, setCursor] = useState(0);
   const [progress, setProgress] = useState('');
   const [matchScore, setMatchScore] = useState<number | null>(null);
+  const [matchScoreAfter, setMatchScoreAfter] = useState<number | null>(null);
   const [job, setJob] = useState<JobSummary | null>(null);
   const [result, setResult] = useState<TailoredResume | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +87,7 @@ export function useRun(client: TailorClient): UseRun {
             ),
           },
           (delta) => setProgress((p) => p + delta),
+          setMatchScoreAfter,
         );
         setResult(tailored);
         setPhase('review');
@@ -104,6 +113,9 @@ export function useRun(client: TailorClient): UseRun {
         runId.current = run.run_id;
         setAnswers({});
         setMatchScore(run.match_score);
+        // A new run has no tailored resume yet; carrying the last one's score
+        // over would label this resume with another's result.
+        setMatchScoreAfter(null);
         setJob(run.job ?? null);
         setQuestions(run.questions);
         setCursor(0);
@@ -156,6 +168,7 @@ export function useRun(client: TailorClient): UseRun {
     job,
     progress,
     matchScore,
+    matchScoreAfter,
     result,
     error,
     signedOut,

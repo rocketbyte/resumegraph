@@ -2,15 +2,9 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import type { RunView } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
-import {
-  Alert,
-  Card,
-  GlassPanel,
-  Icon,
-  ScoreRing,
-  Spinner,
-} from '../ui/index.js';
+import { Alert, Card, GlassPanel, Icon, Spinner } from '../ui/index.js';
 import { ResumeView } from '../components/ResumeView.js';
+import { MatchScoreCard } from '../components/MatchScoreCard.js';
 
 export interface SavedResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -63,17 +57,12 @@ export function SavedResume({ client }: SavedResumeProps) {
           </section>
 
           <aside className="interview-aside" aria-label="Insights">
-            {run.match_score != null && (
-              <GlassPanel className="aside-card aside-card--score">
-                <ScoreRing value={run.match_score} label="Job match score" />
-                <div>
-                  <p className="aside-card__role">Job match score</p>
-                  <p className="aside-card__note">
-                    Measured against the posting before tailoring.
-                  </p>
-                </div>
-              </GlassPanel>
-            )}
+            {/* The tailored resume's match, falling back to the original's
+                for a run saved before #27. Same card the live review uses. */}
+            <MatchScoreCard
+              before={run.match_score ?? null}
+              after={run.match_score_after ?? null}
+            />
 
             {run.result.changes.length > 0 && (
               <GlassPanel className="aside-card">

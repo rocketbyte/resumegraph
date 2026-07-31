@@ -107,24 +107,35 @@ export const RunStatusSchema = z.enum([
   'failed',
 ]);
 
-/** `GET /runs/:id` response — status + result, never resume text. */
+/**
+ * `GET /runs/:id` response — status + result, never resume text.
+ *
+ * `match_score` is the ORIGINAL resume's match, as `gap_analyst` judged it.
+ * `match_score_after` is the TAILORED resume's, derived from the finished run
+ * (`tailored-match-score`, #27) — optional because a run that has not produced a
+ * tailored resume has no such score, and because an older client must keep
+ * parsing this response unchanged.
+ */
 export const RunViewSchema = z.object({
   run_id: z.string(),
   status: RunStatusSchema,
   match_score: z.number().optional(),
+  match_score_after: z.number().optional(),
   result: TailoredResumeSchema.optional(),
 });
 export type RunView = z.infer<typeof RunViewSchema>;
 
 /**
  * `GET /runs` list item — summary only. Deliberately carries NO resume text or
- * interview answers, so listing a user's runs never widens PII exposure.
+ * interview answers, so listing a user's runs never widens PII exposure. The
+ * added score is one more integer, so that stays true.
  */
 export const RunSummarySchema = z.object({
   run_id: z.string(),
   created_at: z.string(),
   target_role: z.string().optional(),
   match_score: z.number().optional(),
+  match_score_after: z.number().optional(),
   status: RunStatusSchema,
 });
 export type RunSummary = z.infer<typeof RunSummarySchema>;

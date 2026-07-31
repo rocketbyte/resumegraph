@@ -300,6 +300,31 @@
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
+/*
+ * before -> after (#27). The movement is the product's value proposition, so it
+ * reads as one line at a glance: the old number struck through in weight, the
+ * arrow, the new number in emphasis, and what was gained.
+ */
+.aside-card__movement {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
+}
+.aside-card__was {
+  color: var(--color-text-subtle);
+  text-decoration: line-through;
+}
+.aside-card__movement strong {
+  font-size: var(--text-lg);
+  color: var(--color-accent);
+}
+.aside-card__delta {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-success, var(--color-accent));
+}
 .aside-card__label {
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
