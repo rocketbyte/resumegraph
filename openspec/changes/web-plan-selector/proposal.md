@@ -108,6 +108,6 @@ the same behavior.
 **Risk**
 
 - An auto-started checkout is the one behavior here that spends someone's money on arrival. It is
-  therefore bounded: it fires only for a *purchasable* entry the caller does not already hold, only
+  therefore bounded: it fires only for a _purchasable_ entry the caller does not already hold, only
   once per arrival, and it lands on the provider's approval screen — where nothing is charged until
   the buyer approves — never on a completed charge.

@@ -64,15 +64,18 @@ describe('pricing section', () => {
   });
 
   it('orders the plans cheapest first, as the catalog does', () => {
-    const rendered = [...html.matchAll(/data-plan="([^"]+)"/g)].map((m) => m[1]);
+    const rendered = [...html.matchAll(/data-plan="([^"]+)"/g)].map(
+      (m) => m[1],
+    );
     expect(rendered).toEqual(orderedPlans().map((e) => e.id));
   });
 
   it('emphasizes the plan the catalog features, not one it names itself', () => {
     // Before #26 this renderer hardcoded `id === 'pro'`, so the page and the
     // in-app picker could have emphasized different plans.
-    const featured = [...html.matchAll(/class="plan plan--featured"[^>]*data-plan="([^"]+)"/g)]
-      .map((m) => m[1]);
+    const featured = [
+      ...html.matchAll(/class="plan plan--featured"[^>]*data-plan="([^"]+)"/g),
+    ].map((m) => m[1]);
     expect(featured).toEqual(
       orderedPlans()
         .filter((e) => e.details.featured)

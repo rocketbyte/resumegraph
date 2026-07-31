@@ -373,9 +373,7 @@ describe('AppShell — the plan surface (#26)', () => {
     renderShell({ path: '/plans' });
     await screen.findByRole('heading', { name: 'Choose your plan' });
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });
 

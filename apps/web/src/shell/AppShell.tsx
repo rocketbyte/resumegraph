@@ -328,7 +328,9 @@ export function AppShell({
                 // Back to what was underneath. Without a background there is no
                 // in-app history entry to pop, so fall back to the landing
                 // section rather than leaving the site.
-                background ? navigate(-1) : navigate('/resumes', { replace: true })
+                background
+                  ? navigate(-1)
+                  : navigate('/resumes', { replace: true })
               }
             />
           )}

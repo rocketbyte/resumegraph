@@ -2,7 +2,7 @@
 
 `payments-checkout` (#25) made the product purchasable. It put the purchase where the account
 already lived: an inline "Change plan" panel inside `BillingSection`, itself inside the Preferences
-route. That was the right place to *finish* a purchase and the wrong place to *start* one.
+route. That was the right place to _finish_ a purchase and the wrong place to _start_ one.
 
 Three concrete facts about the current code shape this design:
 
@@ -15,7 +15,7 @@ Three concrete facts about the current code shape this design:
    the quota bar, and the plan card all read the same state. Any new selection surface has to be
    fed from there, not fetch its own.
 3. **The marketing page is built, not served.** `apps/marketing/src/render.ts` runs at build time
-   inside `vite.config.mts`, takes the catalog as an *argument* (a static import would break Nx's
+   inside `vite.config.mts`, takes the catalog as an _argument_ (a static import would break Nx's
    graph computation), and emits HTML strings. It has no session and no script.
 
 The reference design supplied for the cards shows two tiers side by side, each with a name, a
@@ -46,17 +46,17 @@ the copy is not (see Decision 6).
 `/plans` renders the shell's current section **plus** the modal on top of it; closing the modal
 navigates back. `?plan=<id>` / `?pack=<id>` names a single entry.
 
-*Why:* the requirement is that a plan be "selectable from the URL", and everything else follows
+_Why:_ the requirement is that a plan be "selectable from the URL", and everything else follows
 from making the URL the source of truth rather than a mirror of it. A `useState<boolean>` modal
 with a URL-syncing `useEffect` has two states that can disagree; a route has one. It also gets the
 back button, deep links, and the marketing hand-off for free rather than as three separate
 features.
 
-*Alternative rejected:* a `?upgrade=1` query flag on whatever route the user is on. It makes the
+_Alternative rejected:_ a `?upgrade=1` query flag on whatever route the user is on. It makes the
 modal a modifier of five routes instead of a destination, and "which route was I on when I opened
 this" becomes state the link cannot carry.
 
-*Alternative rejected:* a full `/plans` **page**. The user asked for a modal, and a modal is right
+_Alternative rejected:_ a full `/plans` **page**. The user asked for a modal, and a modal is right
 here for a reason worth recording: choosing a plan is an interruption of what you were doing, not a
 place you go. Rendering it over the current section preserves that context. The route still makes
 it addressable, so nothing is given up.
@@ -66,17 +66,17 @@ it addressable, so nothing is given up.
 `AppRoot` captures `window.location.pathname + search` **once**, before authentication resolves,
 and passes it to `AppShell` as an initial destination the shell navigates to on mount.
 
-*Why:* the router mounts only after sign-in, so it cannot itself remember where the visitor was
+_Why:_ the router mounts only after sign-in, so it cannot itself remember where the visitor was
 going. Reading `window.location` in the gate is the only place the information still exists.
 Capturing it once, in a ref, matters: Firebase's `onAuthChange` can fire more than once, and a
 re-read after any in-app navigation would send the user back to `/plans` a second time.
 
-*Alternative rejected:* persisting the intent to `sessionStorage` in `AuthPage`. It survives an
+_Alternative rejected:_ persisting the intent to `sessionStorage` in `AuthPage`. It survives an
 external redirect (which Google sign-in via `signInWithPopup` does not need) at the cost of state
 that outlives the tab's navigation and can resurface at a confusing moment. The URL already holds
 the intent and is never lost — the gate does not navigate.
 
-*Consequence made explicit:* Firebase Auth persistence is per-origin, and the marketing site is a
+_Consequence made explicit:_ Firebase Auth persistence is per-origin, and the marketing site is a
 different origin, so a visitor arriving from `resumegraph.io` may already be signed in at
 `app.resumegraph.io`. Both paths — already signed in, and signing in on arrival — must reach the
 same place. The design has one code path for this: the shell navigates to the pending destination
@@ -87,7 +87,7 @@ on mount, whether that mount happened immediately or after a sign-in.
 A framework-free `parseCheckoutIntent(params)` in `plans.ts` turns `{plan?, pack?}` into a
 validated `CheckoutIntent | null` using the existing `PlanIdSchema` / `PackIdSchema`.
 
-*Why:* the query string is untrusted input that selects something the product will charge for. It
+_Why:_ the query string is untrusted input that selects something the product will charge for. It
 belongs where the catalog's other invariants live, next to `isPurchasablePlan`, and where it can be
 unit-tested without a DOM. Unknown ids, both parameters at once, and a non-purchasable plan
 (`free`) all resolve to "no intent" — the modal then opens with nothing selected, which is a
@@ -99,14 +99,14 @@ An intent auto-starts checkout only when **all** of: the entry is purchasable; t
 already hold it (`usage.plan !== id`, packs always pass); usage has loaded; and it has not already
 fired this mount (a ref, as in `BillingReturn`).
 
-*Why:* "directly to pay" is what makes the marketing promise real, and it is also the one behavior
+_Why:_ "directly to pay" is what makes the marketing promise real, and it is also the one behavior
 here that moves someone toward a charge without a click. Requiring loaded usage is what keeps it
 from upgrading a Pro subscriber to Pro. The one-shot ref is what keeps React's StrictMode double
 mount from opening two approval flows. Nothing is charged at the destination — PayPal's approval
 screen is a decision point, not a receipt — which is what makes the automatic step acceptable at
 all.
 
-*Alternative rejected:* preselect and require a click. Safer, and it re-asks a question the visitor
+_Alternative rejected:_ preselect and require a click. Safer, and it re-asks a question the visitor
 answered on the pricing page — the exact failure this change exists to remove.
 
 ### 5. Ordering and emphasis are catalog data
@@ -114,14 +114,14 @@ answered on the pricing page — the exact failure this change exists to remove.
 `orderedPlans()` and `orderedPacks()` return entries sorted by `price_cents` ascending; each plan
 gains `tagline: string` and `featured: boolean`.
 
-*Why:* today the marketing grid renders `Object.entries(PLANS)` and `BillingSection` renders
+_Why:_ today the marketing grid renders `Object.entries(PLANS)` and `BillingSection` renders
 `Object.keys(PLANS)` — both are insertion order, which happens to be ascending and is not required
 to stay that way. A plan inserted in the wrong place would silently reorder two surfaces. Sorting
 by the price that is already in the catalog makes the ordering a property of the data.
 `featured` replaces `render.ts`'s hardcoded `id === 'pro'`, which is the same class of bug: an
 emphasis decision living in one renderer.
 
-*Note on `PLAN_LIMITS` precedent:* the catalog already keeps a projection (`PLAN_LIMITS`) beside
+_Note on `PLAN_LIMITS` precedent:_ the catalog already keeps a projection (`PLAN_LIMITS`) beside
 the source rather than a second definition. `orderedPlans()` follows that pattern — it is derived
 on read, so it cannot drift.
 
@@ -131,14 +131,14 @@ on read, so it cannot drift.
 to name only shipping capabilities, and the existing test asserting that a granted-but-unbuilt
 entitlement is absent from `includes` stays as-is.
 
-*Why:* the reference design differentiates Starter from Pro with PDF/DOCX export, "Advanced
+_Why:_ the reference design differentiates Starter from Pro with PDF/DOCX export, "Advanced
 Interview Logic", a cover-letter suite, and beta access. Three of those do not exist; the fourth
 (cover letters) exists on every tier including Free. A product whose central claim is that it never
 invents experience cannot invent its own feature list — and the person most damaged by that copy is
 the one who pays $50 for it. The tiers therefore differ by allowance, which is true, stated
 plainly, and already enforced by the meter.
 
-*What this costs:* the Pro card is less persuasive than the mock. That is the honest state of the
+_What this costs:_ the Pro card is less persuasive than the mock. That is the honest state of the
 product, and the fix is to build the features, not to write them.
 
 ### 7. `BillingSection` keeps the plan card; the options move out
@@ -146,7 +146,7 @@ product, and the fix is to build the features, not to write them.
 Settings keeps the current-plan card, the quota bar, the credits line, cancellation, and purchase
 history. Its "Change plan" list becomes a single button that navigates to `/plans`.
 
-*Why:* the current plan is account state and belongs on the account screen. The catalog is
+_Why:_ the current plan is account state and belongs on the account screen. The catalog is
 commercial content and belongs in one place shared with the marketing site. Splitting on that line
 means there is exactly one plan-card component to keep aligned with the design, instead of two
 lists that already look different from each other today.
@@ -156,7 +156,7 @@ lists that already look different from each other today.
 `apps/web` renders a React `PlanCard`; `apps/marketing` renders an HTML string in `render.ts`. Both
 read the same catalog fields and the same class names.
 
-*Why:* the marketing renderer runs at build time in a Vite config and cannot import React — that
+_Why:_ the marketing renderer runs at build time in a Vite config and cannot import React — that
 constraint is documented in `render.ts` and is not worth fighting for one card. Sharing the
 **data** (which is what can drift) and the **class names** (so the two look alike) captures the
 value; sharing the JSX would require a rendering runtime the marketing site deliberately does not

@@ -74,7 +74,8 @@ export function AppRoot({
     return (
       <div className="app-loading">
         <Alert tone="danger">
-          Authentication is unavailable — check the app configuration. ({authError})
+          Authentication is unavailable — check the app configuration. (
+          {authError})
         </Alert>
       </div>
     );
