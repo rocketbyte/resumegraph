@@ -1,5 +1,7 @@
 import {
   formatPrice,
+  orderedPacks,
+  orderedPlans,
   PACKS,
   PLANS,
   type PackId,
@@ -14,7 +16,7 @@ import {
   renderTransform,
 } from './render.js';
 
-const catalog = { PLANS, PACKS, formatPrice };
+const catalog = { PLANS, PACKS, formatPrice, orderedPlans, orderedPacks };
 const APP = 'https://app.resumegraph.io';
 const planIds = Object.keys(PLANS) as PlanId[];
 const packIds = Object.keys(PACKS) as PackId[];
@@ -47,7 +49,7 @@ describe('pricing section', () => {
   it('distinguishes a single charge from a recurring one', () => {
     // The one thing a pricing page must never let a visitor confuse.
     for (const id of planIds) {
-      expect(html).toContain(`per ${PLANS[id].cadence}`);
+      expect(html).toContain(`/ ${PLANS[id].cadence}`);
     }
     expect(html).toContain('one-time payment');
     for (const id of packIds) {
@@ -57,12 +59,48 @@ describe('pricing section', () => {
     }
   });
 
-  it('sends every CTA to the app, which owns sign-up and checkout', () => {
-    // The commercial page holds no session, so it cannot know who is buying and
-    // must not start a checkout itself.
+  it('states who each plan is for', () => {
+    for (const id of planIds) expect(html).toContain(PLANS[id].tagline);
+  });
+
+  it('orders the plans cheapest first, as the catalog does', () => {
+    const rendered = [...html.matchAll(/data-plan="([^"]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(rendered).toEqual(orderedPlans().map((e) => e.id));
+  });
+
+  it('emphasizes the plan the catalog features, not one it names itself', () => {
+    // Before #26 this renderer hardcoded `id === 'pro'`, so the page and the
+    // in-app picker could have emphasized different plans.
+    const featured = [
+      ...html.matchAll(/class="plan plan--featured"[^>]*data-plan="([^"]+)"/g),
+    ].map((m) => m[1]);
+    expect(featured).toEqual(
+      orderedPlans()
+        .filter((e) => e.details.featured)
+        .map((e) => e.id),
+    );
+    expect(html).toContain('Most popular');
+  });
+
+  it('sends every CTA to the app for the entry it advertises', () => {
+    // The commercial page holds no session, so it cannot start a checkout — but
+    // it must not throw away the choice the visitor just made either.
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    expect(hrefs).toHaveLength(planIds.length + packIds.length);
-    for (const href of hrefs) expect(href).toBe(APP);
+    expect(hrefs).toEqual([
+      ...orderedPlans().map((e) => `${APP}/plans?plan=${e.id}`),
+      ...orderedPacks().map((e) => `${APP}/plans?pack=${e.id}`),
+    ]);
+  });
+
+  it('puts nothing but a catalog id in the destination', () => {
+    // What makes a plan link safe to share: no visitor, no amount, no tracking.
+    for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
+      const query = new URLSearchParams(href.split('?')[1] ?? '');
+      expect([...query.keys()]).toHaveLength(1);
+      expect(['plan', 'pack']).toContain([...query.keys()][0]);
+    }
   });
 });
 
@@ -142,6 +180,8 @@ describe('structured data', () => {
       );
       expect(offer.price).toBe((item.price_cents / 100).toFixed(2));
       expect(offer.priceCurrency).toBe(item.currency);
+      // A rich result's link lands where the visible card's does.
+      expect(offer.url).toMatch(/\/plans\?(plan|pack)=/);
     }
   });
 

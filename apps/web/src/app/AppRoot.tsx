@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { onAuthChange, signOut } from '../auth.js';
 import { AuthPage } from '../features/auth/AuthPage.js';
@@ -19,6 +19,14 @@ export interface AppRootProps {
   auth?: GateAuth;
   /** Injectable for tests; passed through to the shell. */
   accountClient?: AccountClient;
+  /** Injectable for tests; the address the app was loaded at. */
+  requestedPath?: string;
+}
+
+/** The path + query the browser was pointed at, as one string. */
+function currentPath(): string {
+  if (typeof window === 'undefined') return '/';
+  return window.location.pathname + window.location.search;
 }
 
 /**
@@ -26,9 +34,27 @@ export interface AppRootProps {
  * when signed out, and the app shell when signed in. A 401 in the shell signs
  * the user out, which flips this back to the entry page.
  */
-export function AppRoot({ auth = realGateAuth, accountClient }: AppRootProps) {
+export function AppRoot({
+  auth = realGateAuth,
+  accountClient,
+  requestedPath,
+}: AppRootProps) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  /*
+   * Where the visitor was going, captured before authentication resolves (#26).
+   *
+   * This is the only place the information still exists: the router mounts only
+   * after sign-in, and by then the gate has re-rendered several times. A ref
+   * initializer reads it exactly once — re-reading `window.location` later would
+   * pick up wherever the user has since navigated and send them back to it.
+   *
+   * A marketing visitor lands on `/plans?plan=pro`; this is what makes them
+   * arrive there rather than on the default section, whether they sign in on
+   * arrival or were already signed in on this origin.
+   */
+  const requested = useRef(requestedPath ?? currentPath());
 
   useEffect(() => {
     // `onAuthChange` initializes Firebase, which throws synchronously on bad
@@ -48,7 +74,8 @@ export function AppRoot({ auth = realGateAuth, accountClient }: AppRootProps) {
     return (
       <div className="app-loading">
         <Alert tone="danger">
-          Authentication is unavailable — check the app configuration. ({authError})
+          Authentication is unavailable — check the app configuration. (
+          {authError})
         </Alert>
       </div>
     );
@@ -70,6 +97,7 @@ export function AppRoot({ auth = realGateAuth, accountClient }: AppRootProps) {
         accountClient={accountClient}
         signOut={auth.signOut}
         onUnauthorized={() => void auth.signOut()}
+        initialDestination={requested.current}
       />
     </BrowserRouter>
   );

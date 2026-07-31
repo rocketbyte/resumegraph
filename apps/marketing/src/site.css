@@ -628,13 +628,26 @@ svg {
   text-transform: uppercase;
   white-space: nowrap;
 }
+/*
+ * Name and tagline read as one block: the plan, then who it is for. The name
+ * used to be a small uppercase eyebrow above the price, which made the price the
+ * headline — fine on a page selling one thing, wrong on a grid where the reader
+ * is choosing between three.
+ */
+.plan__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
 .plan__name {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-text-subtle);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+}
+.plan__tagline {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 .plan__price {
   display: flex;

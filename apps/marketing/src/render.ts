@@ -1,4 +1,5 @@
 import type { PackDetails, PackId, PlanDetails, PlanId } from '@cvgs/core';
+import { entryUrl } from './app-url.js';
 import {
   DESCRIPTION,
   FAQ,
@@ -30,6 +31,15 @@ export interface PricingCatalog {
   PLANS: Record<PlanId, PlanDetails>;
   PACKS: Record<PackId, PackDetails>;
   formatPrice: (cents: number, currency?: string) => string;
+  /**
+   * Cheapest first, and which plan to emphasize — both decided by the catalog
+   * (#26). This page used to iterate declaration order and hardcode `pro` as the
+   * featured card, so a pricing change could reorder the grid without anyone
+   * touching it, and the in-app picker could emphasize a different plan than the
+   * page that sold it.
+   */
+  orderedPlans: () => { id: PlanId; details: PlanDetails }[];
+  orderedPacks: () => { id: PackId; details: PackDetails }[];
 }
 
 /**
@@ -53,7 +63,7 @@ function planCard(
   formatPrice: PricingCatalog['formatPrice'],
   ctaHref: string,
 ): string {
-  const featured = id === 'pro';
+  const featured = plan.featured;
   const items = plan.includes
     .map(
       (item) => `<li>
@@ -64,11 +74,14 @@ function planCard(
     .join('\n            ');
 
   return `<article class="plan${featured ? ' plan--featured' : ''}" data-plan="${esc(id)}">
-          ${featured ? '<span class="plan__flag">Most capable</span>' : ''}
-          <h3 class="plan__name">${esc(plan.name)}</h3>
+          ${featured ? '<span class="plan__flag">Most popular</span>' : ''}
+          <div class="plan__head">
+            <h3 class="plan__name">${esc(plan.name)}</h3>
+            <p class="plan__tagline">${esc(plan.tagline)}</p>
+          </div>
           <p class="plan__price">
             <span class="plan__amount">${esc(formatPrice(plan.price_cents, plan.currency))}</span>
-            <span class="plan__cadence">per ${esc(plan.cadence)}</span>
+            <span class="plan__cadence">/ ${esc(plan.cadence)}</span>
           </p>
           <ul class="plan__includes">
             ${items}
@@ -124,17 +137,25 @@ function packCard(
  *
  * The call to action leads INTO the app rather than starting a checkout: this
  * page holds no session, so it does not know who the visitor is and has no
- * account to attach a purchase to.
+ * account to attach a purchase to. What it CAN do — and now does (#26) — is name
+ * the entry the visitor chose, so the app picks the decision up instead of
+ * asking again.
+ *
+ * Order and emphasis both come from the catalog, so this renderer no longer has
+ * an opinion about which plan matters.
  */
-export function renderPricing(
-  catalog: PricingCatalog,
-  ctaHref: string,
-): string {
-  const cards = Object.entries(catalog.PLANS)
-    .map(([id, plan]) => planCard(id, plan, catalog.formatPrice, ctaHref))
+export function renderPricing(catalog: PricingCatalog, appUrl: string): string {
+  const cards = catalog
+    .orderedPlans()
+    .map(({ id, details }) =>
+      planCard(id, details, catalog.formatPrice, entryUrl(appUrl, 'plan', id)),
+    )
     .join('\n        ');
-  const packs = Object.entries(catalog.PACKS)
-    .map(([id, pack]) => packCard(id, pack, catalog.formatPrice, ctaHref))
+  const packs = catalog
+    .orderedPacks()
+    .map(({ id, details }) =>
+      packCard(id, details, catalog.formatPrice, entryUrl(appUrl, 'pack', id)),
+    )
     .join('\n        ');
   return `<div class="plans">
         ${cards}
@@ -201,22 +222,24 @@ export function renderStructuredData(
   catalog: PricingCatalog,
   appUrl: string,
 ): string {
+  // Each offer points at its own entry, so a rich result's "buy" link lands
+  // where the visible card's does rather than at the app's front door.
   const offers = [
-    ...Object.entries(catalog.PLANS).map(([id, plan]) => ({
+    ...catalog.orderedPlans().map(({ id, details }) => ({
       '@type': 'Offer',
-      name: plan.name,
-      price: (plan.price_cents / 100).toFixed(2),
-      priceCurrency: plan.currency,
+      name: details.name,
+      price: (details.price_cents / 100).toFixed(2),
+      priceCurrency: details.currency,
       category: id,
-      url: appUrl,
+      url: entryUrl(appUrl, 'plan', id),
     })),
-    ...Object.entries(catalog.PACKS).map(([id, pack]) => ({
+    ...catalog.orderedPacks().map(({ id, details }) => ({
       '@type': 'Offer',
-      name: pack.name,
-      price: (pack.price_cents / 100).toFixed(2),
-      priceCurrency: pack.currency,
+      name: details.name,
+      price: (details.price_cents / 100).toFixed(2),
+      priceCurrency: details.currency,
       category: id,
-      url: appUrl,
+      url: entryUrl(appUrl, 'pack', id),
     })),
   ];
 

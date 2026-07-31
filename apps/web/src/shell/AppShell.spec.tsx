@@ -3,7 +3,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { RunView, UsageView, UserProfile } from '@cvgs/core';
 import { AppShell } from './AppShell';
-import type { AccountClient, CoverLetterClient, ResumeClient } from '../api';
+import type {
+  AccountClient,
+  BillingClient,
+  CoverLetterClient,
+  ResumeClient,
+} from '../api';
 
 const profile: UserProfile = {
   uid: 'u1',
@@ -65,12 +70,27 @@ const stubCover: CoverLetterClient = {
   },
 };
 
+function stubBilling(overrides: Partial<BillingClient> = {}): BillingClient {
+  return {
+    checkout: async () => ({
+      reference: 'ref-1',
+      approval_url: 'https://paypal.test/approve',
+    }),
+    confirm: async () => ({ applied: true, usage }),
+    cancel: async () => ({ usage }),
+    listPurchases: async () => [],
+    ...overrides,
+  };
+}
+
 function renderShell(
   opts: {
     client?: AccountClient;
     signOut?: () => Promise<void>;
     path?: string;
     sessionEmail?: () => string | undefined;
+    initialDestination?: string;
+    billingClient?: BillingClient;
   } = {},
 ) {
   return render(
@@ -79,8 +99,10 @@ function renderShell(
         accountClient={opts.client ?? stubAccount()}
         resumeClient={stubResumes}
         coverClient={stubCover}
+        billingClient={opts.billingClient ?? stubBilling()}
         signOut={opts.signOut ?? vi.fn(async () => undefined)}
         sessionEmail={opts.sessionEmail ?? (() => undefined)}
+        initialDestination={opts.initialDestination}
       />
     </MemoryRouter>,
   );
@@ -288,5 +310,100 @@ describe('AppShell', () => {
     await waitFor(() =>
       expect(screen.getAllByText('Grace Hopper').length).toBeGreaterThan(0),
     );
+  });
+});
+
+describe('AppShell — the plan surface (#26)', () => {
+  it('opens the plan modal at its own address', async () => {
+    renderShell({ path: '/plans' });
+    expect(
+      await screen.findByRole('heading', { name: 'Choose your plan' }),
+    ).toBeTruthy();
+    // Rendered OVER a section, not instead of one: arriving from a marketing
+    // link still lands in the app rather than on a bare modal.
+    expect(screen.getByRole('link', { name: /Documents/ })).toBeTruthy();
+  });
+
+  it('starts the checkout named in the address, once', async () => {
+    const checkout = vi.fn(async () => ({
+      reference: 'ref-1',
+      approval_url: 'https://paypal.test/approve',
+    }));
+    // Swallow the leave-for-the-provider navigation; jsdom cannot perform it.
+    vi.spyOn(window, 'location', 'get').mockReturnValue({
+      ...window.location,
+      set href(_url: string) {
+        /* navigated away */
+      },
+    } as unknown as Location);
+
+    renderShell({
+      path: '/plans?plan=pro',
+      billingClient: stubBilling({ checkout }),
+    });
+
+    await waitFor(() =>
+      expect(checkout).toHaveBeenCalledWith({
+        kind: 'subscription',
+        plan: 'pro',
+      }),
+    );
+    expect(checkout).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+
+  it('ignores an address naming a plan that cannot be bought', async () => {
+    const checkout = vi.fn(async () => ({
+      reference: 'r',
+      approval_url: 'u',
+    }));
+    renderShell({
+      path: '/plans?plan=enterprise',
+      billingClient: stubBilling({ checkout }),
+    });
+    // A stale or hand-edited link opens the picker; it is not an error.
+    expect(
+      await screen.findByRole('heading', { name: 'Choose your plan' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(checkout).not.toHaveBeenCalled();
+  });
+
+  it('closes back to the landing section on a direct arrival', async () => {
+    renderShell({ path: '/plans' });
+    await screen.findByRole('heading', { name: 'Choose your plan' });
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+});
+
+describe('AppShell — the requested destination (#26)', () => {
+  it('delivers the user to where they were heading before sign-in', async () => {
+    // The gate captured /plans?plan=pro while signed out; the router mounted at
+    // the default. Without this the visitor who chose Pro lands on Documents.
+    renderShell({ path: '/', initialDestination: '/plans?plan=pro' });
+    expect(
+      await screen.findByRole('heading', { name: 'Choose your plan' }),
+    ).toBeTruthy();
+  });
+
+  it('is a no-op when the address already survived sign-in', async () => {
+    renderShell({ path: '/preferences', initialDestination: '/preferences' });
+    expect(await screen.findByLabelText('First name')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('does not drag the user back after they navigate away', async () => {
+    renderShell({ path: '/', initialDestination: '/plans' });
+    await screen.findByRole('heading', { name: 'Choose your plan' });
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // A re-render (auth state re-reported, a fetch landing) must not re-apply
+    // the destination the user has already left.
+    fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
+    expect(await screen.findByLabelText('First name')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

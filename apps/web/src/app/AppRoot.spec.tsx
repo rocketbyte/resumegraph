@@ -86,6 +86,31 @@ describe('AppRoot gate', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('delivers the visitor to the plan they chose before signing in', async () => {
+    /*
+     * The funnel this change exists for: the marketing page sent them to
+     * /plans?plan=pro, they had to sign in first, and the app must not forget
+     * what they already decided.
+     */
+    const auth = stubAuth();
+    render(
+      <AppRoot
+        auth={auth}
+        accountClient={stubAccount()}
+        requestedPath="/plans?plan=pro"
+      />,
+    );
+    auth.emit(false);
+    expect(
+      screen.getByRole('button', { name: /continue with google/i }),
+    ).toBeTruthy();
+
+    auth.emit(true);
+    expect(
+      await screen.findByRole('heading', { name: 'Choose your plan' }),
+    ).toBeTruthy();
+  });
+
   it('signs out when the shell hits a 401', async () => {
     const auth = stubAuth();
     const client = stubAccount({

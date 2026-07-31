@@ -104,7 +104,7 @@ oriented sign-in/onboarding experience, an intuitive authenticated app shell, th
 reshaped into a guided workspace with a saved-resume library, and cover letters as a new product
 line. Ordered first-to-last by dependency: tokens → auth surface → shell → workspace → letters.
 Depends only on applied work (#7 auth, #8 metering, #9 intake, #10 flow, #13 sign-in); does **not**
-depend on retention (#26) or templates (#27-28).
+depend on retention (#27) or templates (#28-29).
 
 | #   | Change                    | Capabilities                                           | Status |
 | --- | ------------------------- | ------------------------------------------------------ | ------ |
@@ -131,7 +131,7 @@ depend on retention (#26) or templates (#27-28).
   letters, Preferences), top bar with theme toggle + account menu, responsive drawer, client
   routing, and the auth gate (signed-out → #15, signed-in → shell). Adds the Dashboard landing and
   the `user-preferences` screen (account, plan/quota from `GET /usage` + `GET /me`, appearance,
-  sign-out, a signposted delete-account entry that routes to #26). Reads existing endpoints only.
+  sign-out, a signposted delete-account entry that routes to #27). Reads existing endpoints only.
 - `web-resume-workspace`: the tailoring flow reshaped into a **guided, staged workspace** (Upload →
   Interview → Review) with a dropzone upload and an ATS-ready review + copy affordance, plus a
   **Resumes library** of saved tailored resumes. Modifies `tailoring-ux` (presentation, auth chrome
@@ -143,7 +143,7 @@ depend on retention (#26) or templates (#27-28).
   use-case (one grounded call, reused model routing + caching), a **metered** `POST
 /runs/:id/cover-letter` (quota reserved in the same transaction — honors the #8 gate), and the
   Cover letters section. Ordered last: depends on the workspace (#17). Retention of the
-  `cover_letters` collection is added to #26.
+  `cover_letters` collection is added to #27.
 - `web-stitch-redesign`: the redesign wave built the right structure without a visual reference;
   this change lands the reference. Retunes the #14 token **values** to the Stitch design
   ("Modern AI Resume Builder"), extends the primitive set with the shapes it needs (chat bubble,
@@ -154,7 +154,7 @@ depend on retention (#26) or templates (#27-28).
   create-run response, projected from the `JobSpec` analyze already produced. **Zero LLM spend
   change**: no new prompt, node, call site, or model-output field; the design's voice coach and
   live-confidence panel are deliberately not built for exactly that reason. Ordered after the
-  wave it re-skins (#14–#18) and before retention (#26), which it does not touch.
+  wave it re-skins (#14–#18) and before retention (#27), which it does not touch.
 
 ## Phase 3.6 — Reusing what the candidate already made
 
@@ -271,11 +271,32 @@ depend on retention (#26) or templates (#27-28).
   system never becomes a processor of payment data — no instrument, no payer name, no payer contact;
   the uid rides in the provider's `custom_id` and provider references stay out of spans.
 
+## Phase 3.97 — Being able to choose
+
+| #   | Change              | Capabilities                            | Status |
+| --- | ------------------- | --------------------------------------- | ------ |
+| 26  | `web-plan-selector` | (modifies `billing-plans`, `app-shell`, | ✍️     |
+|     |                     | `user-preferences`, `marketing-site`)   |        |
+
+- `web-plan-selector`: #25 made the product purchasable and left the purchase two levels inside
+  Settings, while every marketing CTA pointed at the app's bare root — so a visitor who had already
+  chosen Pro signed in, landed on Documents, and had to decide again. Plan selection becomes a
+  **modal with its own address** (`/plans`, with `?plan=`/`?pack=` naming one entry), the intent
+  **survives sign-in**, and a purchasable entry the caller does not already hold proceeds straight
+  to the provider's approval screen — keeping "Start on Pro" literally. Marketing CTAs address the
+  entry they advertise; the page still starts no checkout, holding no session. The catalog gains a
+  **price-ascending order** and per-plan positioning copy (tagline, featured flag) **as data**, so
+  no surface decides ordering or emphasis for itself, and the cards are rebuilt to the reference
+  design. Prices, allowances, and entitlements are unchanged — the inclusion copy still names only
+  capabilities that ship, so the reference design's four unbuilt features are not advertised.
+  **Zero LLM spend change**; no endpoint, collection, or provider contract moves. The intent in the
+  URL names a catalog id and nothing else, so a shared plan link discloses no PII.
+
 ## Phase 4 — Retention & safety gate
 
 | #   | Change                   | Capabilities                         | Status |
 | --- | ------------------------ | ------------------------------------ | ------ |
-| 26  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
+| 27  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
 
 - `pii-retention-deletion`: retention TTL + hard-delete path across Firestore (runs, **resume
   library**, **`cover_letters`**), Cloud Storage — including the `resumes/{owner}/…` originals —
@@ -289,8 +310,8 @@ depend on retention (#26) or templates (#27-28).
 
 | #   | Change                    | Capabilities                       | Status |
 | --- | ------------------------- | ---------------------------------- | ------ |
-| 27  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
-| 28  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
+| 28  | `template-gallery-export` | `template-rendering`, `pdf-export` | ⬜     |
+| 29  | `latex-render-service`    | `latex-rendering`                  | ⬜     |
 
 - `template-gallery-export`: ATS-vetted template gallery over the structured resume object;
   plain-PDF export via `@react-pdf/renderer` (real text layer, runs in a function).
@@ -312,12 +333,12 @@ single owning change so features never overlap:
 | `deriveQuestions(gap_report)` helper (no LLM)          | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
 | Firebase Admin init + emulators                        | `firebase-platform` (4)        | all server adapters                                                                                           |
 | `RunStore` → Firestore adapter (`+ listByOwner`)       | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
-| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (26, 27)                                                                                        |
-| `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (26)                                                                  |
+| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (27, 28)                                                                                        |
+| `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (27)                                                                  |
 | `design-system` tokens (`libs/ui-tokens`) + primitives | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
 | `UsageMeter` → Firestore counters + credit balance     | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18); credit fallback added by (25)                |
 | `PaymentPort` → PayPal adapter + plan-id mapping       | `payments-checkout` (25)       | account settings (16/21); the mapping is config, never catalog data                                           |
-| `SubscriptionStore` / `PurchaseStore` → Firestore      | `payments-checkout` (25)       | read by the meter (8) for the enforced plan; deletion added to (26)                                           |
+| `SubscriptionStore` / `PurchaseStore` → Firestore      | `payments-checkout` (25)       | read by the meter (8) for the enforced plan; deletion added to (27)                                           |
 
 ## Cross-cutting (woven through, not a single change)
 
