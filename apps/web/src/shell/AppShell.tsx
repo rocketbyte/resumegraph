@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  type Location,
+} from 'react-router-dom';
+import {
+  parseCheckoutIntent,
   UnauthorizedError,
   type CheckoutItem,
   type PurchaseView,
@@ -28,6 +36,7 @@ import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
 import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
 import { BillingReturn } from '../routes/BillingReturn.js';
+import { PlanDialog } from '../features/plans/PlanDialog.js';
 import './shell.css';
 
 export interface AppShellProps {
@@ -45,6 +54,16 @@ export interface AppShellProps {
   signOut?: () => Promise<void>;
   /** Injectable for tests; the local session's email, used when the profile has none. */
   sessionEmail?: () => string | undefined;
+  /**
+   * Where the user was heading when the app loaded, captured by the auth gate
+   * before authentication resolved (#26).
+   *
+   * The router does not exist while signed out, so it cannot remember this
+   * itself. Applied once on mount: when the URL survived sign-in — which it does
+   * with a popup flow — this is already where the router is and the navigation
+   * is a no-op. It stops being a no-op the day sign-in leaves the page.
+   */
+  initialDestination?: string;
 }
 
 /** Authenticated layout: top bar + sidebar + routed section outlet. */
@@ -56,12 +75,14 @@ export function AppShell({
   onUnauthorized,
   signOut,
   sessionEmail = currentUserEmail,
+  initialDestination,
 }: AppShellProps) {
   const client = useMemo(
     () => accountClient ?? createAccountClient(),
     [accountClient],
   );
   const navigate = useNavigate();
+  const location = useLocation();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [usage, setUsage] = useState<UsageView | null>(null);
   const [usageError, setUsageError] = useState(false);
@@ -160,6 +181,45 @@ export function AppShell({
     setUsage((await billing.cancel()).usage);
   }, [billing]);
 
+  /*
+   * Deliver the user to where they were going before they had to sign in.
+   *
+   * Applied ONCE, guarded by a ref: `onAuthChange` can re-report, and re-running
+   * this would drag someone back to /plans after they had already left it.
+   */
+  const destinationApplied = useRef(false);
+  useEffect(() => {
+    if (destinationApplied.current) return;
+    destinationApplied.current = true;
+    if (!initialDestination) return;
+    if (initialDestination === location.pathname + location.search) return;
+    navigate(initialDestination, { replace: true });
+    // Mount-only by design; `location` is read for the comparison, not tracked.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialDestination]);
+
+  /*
+   * Plan selection is a route that renders a modal OVER the current section
+   * (#26), so it can be linked to and shared while still reading as an
+   * interruption rather than a place you go.
+   *
+   * `background` is react-router's modal-route pattern: an in-app navigation
+   * carries the location it opened from, so the section behind stays rendered
+   * and closing returns to it. A deep link from the marketing site has no
+   * background, so Documents renders beneath.
+   */
+  const background = (
+    location.state as { background?: Location } | null | undefined
+  )?.background;
+  const planRouteOpen = location.pathname === '/plans';
+  const planIntent = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    return parseCheckoutIntent({
+      plan: params.get('plan'),
+      pack: params.get('pack'),
+    });
+  }, [location.search]);
+
   // Nav counts. Both endpoints return owner-scoped SUMMARIES only — no resume
   // text, answers, or letter bodies — so counting never widens PII exposure.
   // A count that fails to load is simply omitted rather than shown as zero.
@@ -210,7 +270,7 @@ export function AppShell({
           onToggleNav={() => setDrawerOpen((o) => !o)}
         />
         <main className="shell__main">
-          <Routes>
+          <Routes location={background ?? location}>
             {/* Documents is the landing section — there is no separate
                 dashboard, and /resumes stays the canonical path for it. */}
             <Route path="/" element={<Navigate to="/resumes" replace />} />
@@ -239,7 +299,6 @@ export function AppShell({
                   usageError={usageError}
                   onRetryUsage={loadUsage}
                   purchases={purchases}
-                  onCheckout={startCheckout}
                   onCancelSubscription={cancelSubscription}
                   signOut={signOut}
                 />
@@ -254,8 +313,25 @@ export function AppShell({
                 />
               }
             />
+            {/* Arrived directly at /plans (a marketing deep link): Documents
+                renders beneath the modal. With a background it never matches. */}
+            <Route path="/plans" element={<Resumes client={resumeClient} />} />
             <Route path="*" element={<Navigate to="/resumes" replace />} />
           </Routes>
+
+          {planRouteOpen && (
+            <PlanDialog
+              usage={usage}
+              intent={planIntent}
+              onCheckout={startCheckout}
+              onClose={() =>
+                // Back to what was underneath. Without a background there is no
+                // in-app history entry to pop, so fall back to the landing
+                // section rather than leaving the site.
+                background ? navigate(-1) : navigate('/resumes', { replace: true })
+              }
+            />
+          )}
         </main>
       </div>
     </div>

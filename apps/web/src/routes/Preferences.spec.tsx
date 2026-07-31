@@ -6,10 +6,10 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import {
   PACKS,
   PLANS,
-  type CheckoutItem,
   type PurchaseView,
   type UsageView,
   type UserProfile,
@@ -42,7 +42,6 @@ function renderPrefs(
       first_name?: string;
       last_name?: string;
     }) => Promise<UserProfile>;
-    onCheckout?: (item: CheckoutItem) => Promise<string>;
     onCancelSubscription?: () => Promise<void>;
     purchases?: PurchaseView[];
   } = {},
@@ -54,15 +53,17 @@ function renderPrefs(
       ...input,
     }));
   render(
-    <Preferences
-      profile={opts.profile === undefined ? profile : opts.profile}
-      usage={opts.usage === undefined ? usage : opts.usage}
-      onSaveProfile={onSaveProfile}
-      onCheckout={opts.onCheckout}
-      onCancelSubscription={opts.onCancelSubscription}
-      purchases={opts.purchases}
-      signOut={vi.fn(async () => undefined)}
-    />,
+    // The billing card links to /plans, so the screen needs a router.
+    <MemoryRouter>
+      <Preferences
+        profile={opts.profile === undefined ? profile : opts.profile}
+        usage={opts.usage === undefined ? usage : opts.usage}
+        onSaveProfile={onSaveProfile}
+        onCancelSubscription={opts.onCancelSubscription}
+        purchases={opts.purchases}
+        signOut={vi.fn(async () => undefined)}
+      />
+    </MemoryRouter>,
   );
   return { onSaveProfile };
 }
@@ -162,13 +163,15 @@ describe('Account settings — plan and payment', () => {
 
   it('offers a retry when the plan lookup failed', () => {
     render(
-      <Preferences
-        profile={profile}
-        usage={null}
-        usageError
-        onRetryUsage={vi.fn()}
-        signOut={vi.fn(async () => undefined)}
-      />,
+      <MemoryRouter>
+        <Preferences
+          profile={profile}
+          usage={null}
+          usageError
+          onRetryUsage={vi.fn()}
+          signOut={vi.fn(async () => undefined)}
+        />
+      </MemoryRouter>,
     );
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
   });
@@ -189,49 +192,23 @@ describe('Account settings — buying', () => {
     },
   });
 
-  it('sends the buyer to the provider when they choose a plan', async () => {
-    const onCheckout = vi.fn(
-      async (_item: CheckoutItem) => 'https://paypal.test/approve',
-    );
-    renderPrefs({ onCheckout });
-
-    fireEvent.click(screen.getAllByRole('button', { name: 'Choose' })[0]);
-
-    await waitFor(() =>
-      expect(onCheckout).toHaveBeenCalledWith({
-        kind: 'subscription',
-        plan: 'starter',
-      }),
-    );
+  it('reaches the purchase through the shared plan surface', () => {
+    renderPrefs();
+    const link = screen.getByRole('link', { name: /see plans/i });
+    expect(link.getAttribute('href')).toBe('/plans');
   });
 
-  it('offers the one-time pack with what it grants', () => {
-    renderPrefs({ onCheckout: vi.fn(async () => 'x') });
-    expect(screen.getByText(PACKS.single.name)).toBeTruthy();
-    expect(screen.getByText(/never expires/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Buy' })).toBeTruthy();
-  });
-
-  it('marks the current plan as current rather than purchasable', () => {
-    renderPrefs({ usage: active('pro'), onCheckout: vi.fn(async () => 'x') });
-    // Pro is the caller's plan, so only Starter is offered.
-    const choose = screen.getAllByRole('button', { name: 'Choose' });
-    expect(choose).toHaveLength(1);
-    expect(screen.getAllByText('Current').length).toBeGreaterThan(0);
-  });
-
-  it('reports a failed checkout without implying a charge', async () => {
-    renderPrefs({
-      onCheckout: vi.fn(async () => {
-        throw new Error('nope');
-      }),
-    });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Choose' })[0]);
-    await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toMatch(
-        /nothing was charged/i,
-      ),
-    );
+  it('lists no catalog of its own', () => {
+    /*
+     * The account screen shows the plan you are ON. What plans EXIST is
+     * commercial content, presented once in the /plans modal — a second list
+     * here is the drift #26 removed, and it had already diverged from the
+     * marketing page's.
+     */
+    renderPrefs({ usage: active('starter') });
+    expect(screen.queryByRole('button', { name: 'Choose' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Buy' })).toBeNull();
+    expect(screen.queryByText(PLANS.pro.name)).toBeNull();
   });
 
   it('states the credit balance and how it is spent', () => {

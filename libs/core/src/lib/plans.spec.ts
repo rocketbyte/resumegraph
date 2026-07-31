@@ -1,7 +1,10 @@
 import {
   ENTITLEMENTS,
+  featuredPlan,
   formatPrice,
   isPurchasablePlan,
+  orderedPacks,
+  orderedPlans,
   packDetails,
   PACKS,
   planGrants,
@@ -62,6 +65,42 @@ describe('plan catalog', () => {
     }
   });
 
+  it.each(planIds)('%s says who it is for', (id) => {
+    expect(PLANS[id].tagline.trim().length).toBeGreaterThan(0);
+  });
+
+  it.each(planIds)('%s makes no capability claim in its tagline', (id) => {
+    /*
+     * The honesty rule that governs `includes` has to cover the tagline too, or
+     * it is trivially escaped by writing the claim one line higher. The supplied
+     * design differentiated the tiers with exactly these words — export formats,
+     * "advanced" logic, a letter "suite", beta access — none of which the product
+     * has. The tiers differ by allowance, which is true and metered.
+     */
+    const tagline = PLANS[id].tagline.toLowerCase();
+    for (const claim of [
+      'unlimited',
+      'unrestricted',
+      'pdf',
+      'docx',
+      'export',
+      'template',
+      'advanced',
+      'beta',
+      'priority',
+      'suite',
+    ]) {
+      expect(tagline).not.toContain(claim);
+    }
+  });
+
+  it('emphasizes at most one plan', () => {
+    // Two featured plans is not a louder page, it is a page with no answer to
+    // "which one should I pick".
+    expect(planIds.filter((id) => PLANS[id].featured)).toHaveLength(1);
+    expect(featuredPlan()).toBe('pro');
+  });
+
   it('grants template export on the paid tiers and not on free', () => {
     expect(planHasGrant('free', 'template_export')).toBe(false);
     expect(planHasGrant('starter', 'template_export')).toBe(true);
@@ -112,6 +151,51 @@ describe('plan catalog', () => {
     expect(formatPrice(0)).toBe('$0');
     expect(formatPrice(2000)).toBe('$20');
     expect(formatPrice(1950)).toBe('$19.50');
+  });
+});
+
+describe('catalog ordering', () => {
+  it('lists plans cheapest first', () => {
+    const prices = orderedPlans().map((e) => e.details.price_cents);
+    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+    expect(orderedPlans().map((e) => e.id)).toEqual(['free', 'starter', 'pro']);
+  });
+
+  it('lists every plan exactly once', () => {
+    const ids = orderedPlans().map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect([...ids].sort()).toEqual([...planIds].sort());
+  });
+
+  it('pairs each entry with the details that id addresses', () => {
+    for (const { id, details } of orderedPlans()) {
+      expect(details).toBe(PLANS[id]);
+    }
+  });
+
+  it('orders by price, not by the order entries are declared', () => {
+    /*
+     * The property that matters: the sequence is a function of the prices alone.
+     * Declaration order today happens to agree with it, which is exactly why a
+     * regression here would be invisible — so assert against a catalog whose
+     * declaration order is reversed.
+     */
+    const reversed = Object.fromEntries(
+      Object.entries(PLANS).reverse(),
+    ) as typeof PLANS;
+    const sorted = (Object.keys(reversed) as PlanId[])
+      .map((id) => reversed[id])
+      .sort((a, b) => a.price_cents - b.price_cents)
+      .map((p) => p.name);
+    expect(sorted).toEqual(orderedPlans().map((e) => e.details.name));
+  });
+
+  it('lists packs cheapest first and completely', () => {
+    const prices = orderedPacks().map((e) => e.details.price_cents);
+    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+    expect([...orderedPacks().map((e) => e.id)].sort()).toEqual(
+      [...packIds].sort(),
+    );
   });
 });
 

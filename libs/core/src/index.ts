@@ -33,6 +33,9 @@ export * from './lib/user.js';
 // Billing plans + usage.
 export * from './lib/plans.js';
 
+// Parsing an untrusted "buy this one" request into a catalog selection.
+export * from './lib/checkout-intent.js';
+
 // Purchase records (no payment instrument data — see the schema's note).
 export * from './lib/purchase.js';
 

@@ -24,6 +24,15 @@ export type Entitlement = (typeof ENTITLEMENTS)[number];
  * claim is that it never invents experience cannot advertise features it lacks.
  * The resume allowance repeats `limit` so the two can never drift.
  *
+ * `tagline` is positioning — who the plan suits — and `featured` is which plan a
+ * surface emphasizes. Both live here for the same reason the price does: two
+ * surfaces render this catalog, and an emphasis decision made inside one renderer
+ * is an emphasis the other silently disagrees with. The tagline is bound by the
+ * same honesty rule as `includes`, and more tightly: it may not name a capability
+ * at all, because a claim outside `includes` escapes the rule that governs claims.
+ * These tiers differ by allowance, which is true and enforced; differentiating
+ * them by feature would require the features to exist.
+ *
  * `free` is the ABSENCE of a subscription, not a zero-amount one. It is in this
  * catalog because it has a limit to enforce and a card to render; it is not
  * purchasable, and `isPurchasablePlan` is what checkout asks.
@@ -36,6 +45,8 @@ export type Entitlement = (typeof ENTITLEMENTS)[number];
 export const PLANS = {
   free: {
     name: 'Free',
+    tagline: 'See what it does before you pay anything.',
+    featured: false,
     price_cents: 0,
     currency: 'USD',
     cadence: 'month',
@@ -50,6 +61,8 @@ export const PLANS = {
   },
   starter: {
     name: 'Starter',
+    tagline: 'Perfect for a focused job search.',
+    featured: false,
     price_cents: 2000,
     currency: 'USD',
     cadence: 'month',
@@ -64,6 +77,8 @@ export const PLANS = {
   },
   pro: {
     name: 'Pro',
+    tagline: 'For a search running at full pace.',
+    featured: true,
     price_cents: 5000,
     currency: 'USD',
     cadence: 'month',
@@ -124,6 +139,40 @@ export function planLimit(plan: PlanId): number {
 
 export function planDetails(plan: PlanId): PlanDetails {
   return PLANS[plan];
+}
+
+/** A catalog entry paired with the id that addresses it. */
+export interface OrderedEntry<Id extends string, Details> {
+  id: Id;
+  details: Details;
+}
+
+/**
+ * The catalog in the order a buyer should read it: cheapest first.
+ *
+ * Derived from `price_cents` rather than from declaration order, which is what
+ * every surface used to iterate. That order happened to be ascending and was
+ * never required to stay that way — inserting a tier in the wrong place would
+ * have silently reordered the account screen and the marketing grid, in the one
+ * part of the product where sequence carries meaning. Derived on read, the same
+ * way `PLAN_LIMITS` is a projection rather than a second declaration, so it
+ * cannot drift from the prices it sorts by.
+ */
+export function orderedPlans(): OrderedEntry<PlanId, PlanDetails>[] {
+  return (Object.keys(PLANS) as PlanId[])
+    .map((id) => ({ id, details: PLANS[id] }))
+    .sort((a, b) => a.details.price_cents - b.details.price_cents);
+}
+
+export function orderedPacks(): OrderedEntry<PackId, PackDetails>[] {
+  return (Object.keys(PACKS) as PackId[])
+    .map((id) => ({ id, details: PACKS[id] }))
+    .sort((a, b) => a.details.price_cents - b.details.price_cents);
+}
+
+/** The plan a surface emphasizes, or `undefined` when none is marked. */
+export function featuredPlan(): PlanId | undefined {
+  return (Object.keys(PLANS) as PlanId[]).find((id) => PLANS[id].featured);
 }
 
 export function packDetails(pack: PackId): PackDetails {

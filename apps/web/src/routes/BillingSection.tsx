@@ -1,14 +1,9 @@
 import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   formatPrice,
-  isPurchasablePlan,
-  PACKS,
   planDetails,
-  PLANS,
   purchaseItemLabel,
-  type CheckoutItem,
-  type PackId,
-  type PlanId,
   type PurchaseView,
   type UsageView,
 } from '@cvgs/core';
@@ -19,17 +14,10 @@ export interface BillingSectionProps {
   usageError?: boolean;
   onRetryUsage?: () => void;
   purchases?: PurchaseView[];
-  /** Starts a checkout; resolves with the provider URL to navigate to. */
-  onCheckout?: (item: CheckoutItem) => Promise<string>;
   onCancel?: () => Promise<void>;
-  /** Injected for tests; the browser navigation that leaves for the provider. */
-  navigate?: (url: string) => void;
 }
 
-type Busy = { kind: 'checkout'; id: string } | { kind: 'cancel' } | null;
-
-const planIds = Object.keys(PLANS) as PlanId[];
-const packIds = Object.keys(PACKS) as PackId[];
+type Busy = { kind: 'cancel' } | null;
 
 function formatDate(iso: string | undefined): string | null {
   if (!iso) return null;
@@ -38,23 +26,27 @@ function formatDate(iso: string | undefined): string | null {
 }
 
 /**
- * The plan card, the purchase options, and the history.
+ * The account's own billing state: the current plan, its quota, credits,
+ * renewal or wind-down, cancellation, and history.
  *
- * Checkout leaves for the provider's own domain, which is what keeps this app
- * out of scope for payment data: it never sees a card number, and the buyer's
- * identity stays with the provider.
+ * The catalog is deliberately NOT here (#26). What plans exist is commercial
+ * content shared with the marketing site and presented in one modal reached from
+ * `/plans`; what plan *you* are on is account state and belongs on this screen.
+ * Before that split this component held a second, differently-shaped list of the
+ * same plans, and the two had already drifted apart.
+ *
+ * Checkout still leaves for the provider's own domain, which is what keeps this
+ * app out of scope for payment data: it never sees a card number, and the
+ * buyer's identity stays with the provider.
  */
 export function BillingSection({
   usage,
   usageError,
   onRetryUsage,
   purchases,
-  onCheckout,
   onCancel,
-  navigate = (url) => {
-    window.location.href = url;
-  },
 }: BillingSectionProps) {
+  const location = useLocation();
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -63,19 +55,6 @@ export function BillingSection({
   const subscription = usage?.subscription ?? null;
   const pendingCancel = subscription?.cancel_at_period_end === true;
   const endsOn = formatDate(subscription?.current_period_end);
-
-  async function startCheckout(item: CheckoutItem): Promise<void> {
-    if (!onCheckout) return;
-    const id = item.kind === 'subscription' ? item.plan : item.pack;
-    setBusy({ kind: 'checkout', id });
-    setError(null);
-    try {
-      navigate(await onCheckout(item));
-    } catch {
-      setError('Couldn’t start checkout. Nothing was charged — try again.');
-      setBusy(null);
-    }
-  }
 
   async function cancel(): Promise<void> {
     if (!onCancel) return;
@@ -102,6 +81,7 @@ export function BillingSection({
           {plan && usage ? (
             <>
               <h2 className="account__plan-name">{plan.name}</h2>
+              <p className="muted">{plan.tagline}</p>
               <p className="account__plan-price">
                 {formatPrice(plan.price_cents, plan.currency)}
                 <span className="muted"> / {plan.cadence}</span>
@@ -189,72 +169,20 @@ export function BillingSection({
         <GlassPanel className="account__card">
           <h2 className="account__card-title">Change plan</h2>
           <p className="muted">
-            You’ll approve the payment on PayPal — we never see your card.
+            Compare every plan side by side, or buy a single resume when you
+            just need one. You’ll approve the payment on PayPal — we never see
+            your card.
           </p>
 
-          <ul className="account__plan-options">
-            {planIds.filter(isPurchasablePlan).map((id) => {
-              const option = PLANS[id];
-              const current = usage?.plan === id;
-              return (
-                <li key={id} className="account__plan-option">
-                  <div>
-                    <strong>{option.name}</strong>{' '}
-                    <span className="muted">
-                      {formatPrice(option.price_cents, option.currency)} /{' '}
-                      {option.cadence} · {option.limit} resumes
-                    </span>
-                  </div>
-                  {current ? (
-                    <Badge tone="accent">Current</Badge>
-                  ) : (
-                    <Button
-                      size="sm"
-                      disabled={busy !== null}
-                      onClick={() =>
-                        void startCheckout({ kind: 'subscription', plan: id })
-                      }
-                    >
-                      {busy?.kind === 'checkout' && busy.id === id
-                        ? 'Starting…'
-                        : 'Choose'}
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-
-          <h3 className="account__card-subtitle">One-off</h3>
-          <ul className="account__plan-options">
-            {packIds.map((id) => {
-              const pack = PACKS[id];
-              return (
-                <li key={id} className="account__plan-option">
-                  <div>
-                    <strong>{pack.name}</strong>{' '}
-                    <span className="muted">
-                      {formatPrice(pack.price_cents, pack.currency)} once ·{' '}
-                      {pack.credits} resume
-                      {pack.credits === 1 ? '' : 's'}, never expires
-                    </span>
-                  </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={busy !== null}
-                    onClick={() =>
-                      void startCheckout({ kind: 'one_time', pack: id })
-                    }
-                  >
-                    {busy?.kind === 'checkout' && busy.id === id
-                      ? 'Starting…'
-                      : 'Buy'}
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
+          {/* Carries where it was opened from, so closing the modal comes back
+              here rather than to the landing section. */}
+          <Link
+            to="/plans"
+            state={{ background: location }}
+            className="ui-btn ui-btn--primary ui-btn--md"
+          >
+            See plans
+          </Link>
 
           {error && (
             <p

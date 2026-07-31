@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  type CheckoutItem,
   type PurchaseView,
   type UpdateProfileRequest,
   type UsageView,
@@ -29,7 +28,6 @@ export interface PreferencesProps {
   onSaveProfile?: (input: UpdateProfileRequest) => Promise<UserProfile>;
   /** Payments (#25) — absent when the caller has not wired billing. */
   purchases?: PurchaseView[];
-  onCheckout?: (item: CheckoutItem) => Promise<string>;
   onCancelSubscription?: () => Promise<void>;
   signOut?: () => Promise<void>;
 }
@@ -44,7 +42,6 @@ export function Preferences({
   onRetryUsage,
   onSaveProfile,
   purchases,
-  onCheckout,
   onCancelSubscription,
   signOut = realSignOut,
 }: PreferencesProps) {
@@ -171,7 +168,6 @@ export function Preferences({
         usageError={usageError}
         onRetryUsage={onRetryUsage}
         purchases={purchases}
-        onCheckout={onCheckout}
         onCancel={onCancelSubscription}
       />
 
