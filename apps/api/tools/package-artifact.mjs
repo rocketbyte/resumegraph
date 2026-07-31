@@ -66,6 +66,20 @@ if (fs.existsSync(envSrc)) {
 // Installing with npm here produces `package-lock.json`; dropping the pnpm
 // lockfile afterwards leaves exactly one, so the server build is npm-based and
 // pinned, matching what was resolved locally.
+//
+// NOTE this install resolves FRESH — the pruned manifest's ranges are all npm
+// has here, and the workspace's pnpm resolution does not carry over. So a
+// caret range in `apps/api/package.json` is resolved against the registry AT
+// DEPLOY TIME, not against the lockfile, and a package published since the last
+// deploy can enter the artifact having never been built or tested.
+//
+// That is what broke a deploy: `@sentry/hono` was `^10.68.0` while
+// `@sentry/node` was pinned to `10.68.0`. npm took hono 10.69.0, whose
+// `peerOptional @sentry/node` is the exact `10.69.0`, and ERESOLVE killed the
+// predeploy. The two packages are versioned in lockstep upstream, so any caret
+// on one half of such a pair drifts the moment upstream publishes.
+//
+// Both are therefore pinned exactly. Bump them together, never one alone.
 console.log('[package] installing production dependencies into dist/…');
 execFileSync('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], {
   cwd: dist,
