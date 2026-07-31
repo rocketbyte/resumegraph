@@ -33,6 +33,9 @@ export * from './lib/user.js';
 // The tailored resume's match, derived from a finished run (no LLM call).
 export * from './lib/match-score.js';
 
+// Resume templates + the presentation overlay (no LLM, no framework).
+export * from './lib/template.js';
+
 // Billing plans + usage.
 export * from './lib/plans.js';
 

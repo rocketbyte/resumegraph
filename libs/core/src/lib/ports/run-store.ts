@@ -3,20 +3,19 @@ import type { GapReport } from '../gap.js';
 import type { TailoredResume } from '../tailoring.js';
 import type { InterviewAnswer, PersonalData } from '../pii.js';
 import type { RunSummary } from '../runs-contract.js';
+import type { ResumePresentation } from '../template.js';
 
 export type RunStatus =
-  | 'analyzing'
-  | 'awaiting_answers'
-  | 'writing'
-  | 'done'
-  | 'failed';
+  'analyzing' | 'awaiting_answers' | 'writing' | 'done' | 'failed';
 
 /**
  * The server-side state that carries between the two API calls, keyed by
  * `run_id`. Holds the full resume (PII) so it never round-trips through the
  * client.
  *
- * @pii `resume_text`, `answers`, and `result` carry personal data.
+ * @pii `resume_text`, `answers`, `result`, and `presentation.edits` carry
+ * personal data. The presentation lives here rather than in a collection of its
+ * own so it shares this record's owner scope, retention, and deletion.
  */
 export interface RunRecord {
   run_id: string;
@@ -28,6 +27,8 @@ export interface RunRecord {
   gap_report?: GapReport;
   answers?: InterviewAnswer[];
   result?: TailoredResume;
+  /** How the owner chose to present `result`. Absent until they design it. */
+  presentation?: ResumePresentation;
   created_at: string;
   updated_at: string;
 }

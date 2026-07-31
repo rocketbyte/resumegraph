@@ -1,0 +1,216 @@
+/*
+ * The designer's chrome: rail, canvas surround, save bar.
+ *
+ * Everything here is themed with design-system tokens, because it IS a surface
+ * of the product. The document inside it is not, and takes none of them — see
+ * `templates/harvard/harvard.css`.
+ */
+
+.designer {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (max-width: 60rem) {
+  .designer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── Rail ───────────────────────────────────────────────────────────────── */
+
+.tpl-rail {
+  position: sticky;
+  top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.tpl-rail__title,
+.tpl-rail__subtitle {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+.tpl-rail__subtitle {
+  margin-top: var(--space-3);
+}
+
+.tpl-rail__list,
+.tpl-rail__ats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tpl-rail__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3);
+  text-align: left;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 0.5rem);
+  cursor: pointer;
+}
+
+.tpl-rail__card:hover {
+  border-color: var(--color-border-strong);
+}
+
+.tpl-rail__card[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.tpl-rail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-accent);
+}
+
+.tpl-rail__name {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.tpl-rail__desc {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.tpl-rail__page {
+  font-size: 0.75rem;
+  color: var(--color-text-subtle);
+}
+
+.tpl-rail__ats li {
+  display: flex;
+  align-items: start;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.tpl-rail__ats svg {
+  flex: none;
+  margin-top: 0.15em;
+  color: var(--color-success);
+}
+
+/* ── Canvas ─────────────────────────────────────────────────────────────── */
+
+.designer__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.designer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 0.5rem);
+}
+
+.designer__status {
+  flex: 1 1 auto;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.designer__status[data-tone='error'] {
+  color: var(--color-danger);
+}
+
+.designer__hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-subtle);
+}
+
+/*
+ * The page is a fixed 8.5in wide because it is a real Letter page. On a narrow
+ * viewport it scales down rather than reflowing — a resume that reflows to fit a
+ * phone is no longer the document that prints.
+ */
+.designer__canvas {
+  overflow: auto;
+  padding: var(--space-4);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 0.5rem);
+}
+
+.tpl-editor {
+  width: 8.5in;
+  margin: 0 auto;
+  transform-origin: top center;
+  box-shadow: var(--elevation-2, 0 2px 12px rgb(0 0 0 / 12%));
+}
+
+@media (max-width: 75rem) {
+  .tpl-editor {
+    transform: scale(0.78);
+    margin-bottom: -18%;
+  }
+}
+
+@media (max-width: 48rem) {
+  .tpl-editor {
+    transform: scale(0.52);
+    margin-bottom: -48%;
+  }
+}
+
+/*
+ * Printing prints the document, not the application. Everything else is removed
+ * outright rather than hidden behind a wrapper, so no stray margin survives.
+ */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .tpl-editor,
+  .tpl-editor * {
+    visibility: visible;
+  }
+
+  .tpl-editor {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: auto;
+    margin: 0;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .designer__canvas {
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+}

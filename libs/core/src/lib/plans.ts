@@ -5,8 +5,12 @@ import { z } from 'zod';
  *
  * Machine-readable, and deliberately NOT the same list as `includes`. `includes`
  * is advertising and may only name capabilities that ship today; a grant records
- * a pricing decision and may precede the feature that reads it. `template_export`
- * is granted here and read by nothing yet — the template/export change checks it.
+ * a pricing decision and may precede the feature that reads it.
+ *
+ * `template_export` was granted for two changes before anything read it.
+ * `resume-template-editor` (#29) honors it, and reads it under its own name: it
+ * gates **exporting** a designed resume, not choosing a template or editing one —
+ * every plan has the designer. So the plans that grant it now advertise it.
  *
  * The test that keeps the two honest asserts a granted-but-unbuilt entitlement is
  * absent from `includes`.
@@ -56,6 +60,7 @@ export const PLANS = {
       '3 tailored resumes per month',
       'Interview-grounded rewriting — never invented experience',
       'Cover letters from a finished resume',
+      'Editable resume templates — the design stays locked',
       'ATS-safe plain-text copy out',
     ],
   },
@@ -72,6 +77,8 @@ export const PLANS = {
       '30 tailored resumes per month',
       'Interview-grounded rewriting — never invented experience',
       'Cover letters from a finished resume',
+      'Editable resume templates — the design stays locked',
+      'Export your designed resume, print-ready',
       'ATS-safe plain-text copy out',
     ],
   },
@@ -88,6 +95,8 @@ export const PLANS = {
       '150 tailored resumes per month',
       'Interview-grounded rewriting — never invented experience',
       'Cover letters from a finished resume',
+      'Editable resume templates — the design stays locked',
+      'Export your designed resume, print-ready',
       'ATS-safe plain-text copy out',
     ],
   },

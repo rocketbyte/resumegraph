@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { TailoredResumeSchema } from './tailoring.js';
+import { ResumePresentationSchema } from './template.js';
 import type { JobSpec } from './job.js';
 
 /**
@@ -115,6 +116,12 @@ export const RunStatusSchema = z.enum([
  * (`tailored-match-score`, #27) — optional because a run that has not produced a
  * tailored resume has no such score, and because an older client must keep
  * parsing this response unchanged.
+ *
+ * `presentation` is how the owner chose to present this resume — template plus
+ * their own text corrections (`resume-template-editor`, #29). Optional for the
+ * same two reasons: a run nobody has designed has none, and it must not break a
+ * client that predates it. It sits BESIDE `result`, never over it: the tailored
+ * resume stays exactly what the writer produced.
  */
 export const RunViewSchema = z.object({
   run_id: z.string(),
@@ -122,6 +129,7 @@ export const RunViewSchema = z.object({
   match_score: z.number().optional(),
   match_score_after: z.number().optional(),
   result: TailoredResumeSchema.optional(),
+  presentation: ResumePresentationSchema.optional(),
 });
 export type RunView = z.infer<typeof RunViewSchema>;
 
