@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import type { RunView } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
 import { Alert, Card, GlassPanel, Icon, Spinner } from '../ui/index.js';
-import { ResumeView } from '../components/ResumeView.js';
+import { TemplateDocument } from '../features/template/TemplateDocument.js';
 import { MatchScoreCard } from '../components/MatchScoreCard.js';
 
 export interface SavedResumeProps {
@@ -38,6 +38,18 @@ export function SavedResume({ client }: SavedResumeProps) {
       {/* The way back out lives in the top bar on this route — not repeated here. */}
       <header className="section__head">
         <h1>Tailored resume</h1>
+        {/* A finished resume can be corrected and re-templated without
+            re-running the tailoring (#29). An unfinished one has nothing to
+            design, so the entry is absent rather than disabled. */}
+        {run?.result && (
+          <Link
+            to={`/resumes/${id}/design`}
+            className="ui-btn ui-btn--secondary ui-btn--md"
+          >
+            <Icon name="auto_fix" size={16} />
+            Design
+          </Link>
+        )}
       </header>
 
       {error ? (
@@ -50,10 +62,13 @@ export function SavedResume({ client }: SavedResumeProps) {
         </Card>
       ) : run.result ? (
         <div className="tailor-ws__split tailor-ws__split--review">
+          {/* Rendered in the template stored for it, or the catalog default —
+              not in an unnamed generic layout (#29). */}
           <section className="review-doc" aria-label="Resume preview">
-            <div className="review-doc__page">
-              <ResumeView resume={run.result} showAudit={false} />
-            </div>
+            <TemplateDocument
+              resume={run.result.resume_object}
+              presentation={run.presentation}
+            />
           </section>
 
           <aside className="interview-aside" aria-label="Insights">

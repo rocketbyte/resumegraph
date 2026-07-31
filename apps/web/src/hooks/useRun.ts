@@ -38,6 +38,12 @@ export interface UseRun {
    */
   matchScoreAfter: number | null;
   result: TailoredResume | null;
+  /**
+   * The run this flow created, once it exists. Exposed so the review step can
+   * link to the run's own designer (#29); the ref beside it stays the source
+   * for in-flight request URLs.
+   */
+  runId: string | null;
   error: string | null;
   signedOut: boolean;
   start(resume: ResumeIntakeRequest, jobText: string): Promise<void>;
@@ -57,6 +63,7 @@ export function useRun(client: TailorClient): UseRun {
   const [error, setError] = useState<string | null>(null);
   const [signedOut, setSignedOut] = useState(false);
   const runId = useRef<string | null>(null);
+  const [runIdValue, setRunIdValue] = useState<string | null>(null);
   /**
    * Answers are STATE, not a ref: the transcript renders them, and a ref
    * mutation is invisible to React, so the chat would not repaint when an
@@ -111,6 +118,7 @@ export function useRun(client: TailorClient): UseRun {
           job_text,
         });
         runId.current = run.run_id;
+        setRunIdValue(run.run_id);
         setAnswers({});
         setMatchScore(run.match_score);
         // A new run has no tailored resume yet; carrying the last one's score
@@ -170,6 +178,7 @@ export function useRun(client: TailorClient): UseRun {
     matchScore,
     matchScoreAfter,
     result,
+    runId: runIdValue,
     error,
     signedOut,
     start,

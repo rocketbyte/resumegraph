@@ -9,8 +9,10 @@ import {
   type JobIntakeRequest,
   type JobIntakeResponse,
   type PurchaseView,
+  type PutPresentationRequest,
   type ResumeIntakeRequest,
   type ResumeIntakeResponse,
+  type ResumePresentation,
   type RunSummary,
   type RunView,
   type SubmitAnswersRequest,
@@ -56,6 +58,17 @@ async function authHeaders(): Promise<Record<string, string>> {
 async function jsonRequest<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     method: 'POST',
+    headers: { 'content-type': 'application/json', ...(await authHeaders()) },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401) throw new UnauthorizedError();
+  if (!res.ok) throw new Error(`request failed: ${res.status}`);
+  return (await res.json()) as T;
+}
+
+async function putJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'PUT',
     headers: { 'content-type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(body),
   });
@@ -137,6 +150,15 @@ export function createBillingClient(): BillingClient {
 export interface ResumeClient {
   listRuns(): Promise<RunSummary[]>;
   getRun(runId: string): Promise<RunView>;
+  /**
+   * Stores how the owner chose to present a finished run (#29): template plus
+   * their own text corrections. Unmetered and LLM-free — it re-presents a resume
+   * the run already paid for.
+   */
+  putPresentation(
+    runId: string,
+    req: PutPresentationRequest,
+  ): Promise<ResumePresentation>;
 }
 
 /** The real resume client backed by `fetch`. */
@@ -144,6 +166,8 @@ export function createResumeClient(): ResumeClient {
   return {
     listRuns: () => getJson<RunSummary[]>('/runs'),
     getRun: (runId) => getJson<RunView>(`/runs/${runId}`),
+    putPresentation: (runId, req) =>
+      putJson<ResumePresentation>(`/runs/${runId}/presentation`, req),
   };
 }
 

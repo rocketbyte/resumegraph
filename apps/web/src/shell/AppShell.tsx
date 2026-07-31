@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Navigate,
   Route,
@@ -27,17 +35,33 @@ import {
   type ResumeClient,
 } from '../api.js';
 import { currentUserEmail } from '../auth.js';
-import { cx, Icon } from '../ui/index.js';
+import { cx, Icon, Spinner } from '../ui/index.js';
 import { TopBar } from './TopBar.js';
 import { Sidebar, type SidebarCounts } from './Sidebar.js';
 import { Resumes } from '../routes/Resumes.js';
-import { SavedResume } from '../routes/SavedResume.js';
 import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
 import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
 import { BillingReturn } from '../routes/BillingReturn.js';
 import { PlanDialog } from '../features/plans/PlanDialog.js';
 import './shell.css';
+
+/*
+ * The two routes that render a resume as a DOCUMENT are code-split.
+ *
+ * Both pull in the template registry and Craft.js, which is the single largest
+ * dependency in the app and is needed on exactly these two screens. Loading it
+ * eagerly made every other route — and every test that mounts this shell — pay
+ * for an editor it never opens.
+ */
+const SavedResume = lazy(() =>
+  import('../routes/SavedResume.js').then((m) => ({ default: m.SavedResume })),
+);
+const DesignResume = lazy(() =>
+  import('../routes/DesignResume.js').then((m) => ({
+    default: m.DesignResume,
+  })),
+);
 
 export interface AppShellProps {
   /** Injectable for tests; defaults to the real fetch-backed account client. */
@@ -67,6 +91,17 @@ export interface AppShellProps {
 }
 
 /** Authenticated layout: top bar + sidebar + routed section outlet. */
+/** Shown while a code-split route module loads. */
+function RouteFallback() {
+  return (
+    <div className="section">
+      <p className="muted">
+        <Spinner /> Loading…
+      </p>
+    </div>
+  );
+}
+
 export function AppShell({
   accountClient,
   resumeClient,
@@ -270,54 +305,65 @@ export function AppShell({
           onToggleNav={() => setDrawerOpen((o) => !o)}
         />
         <main className="shell__main">
-          <Routes location={background ?? location}>
-            {/* Documents is the landing section — there is no separate
-                dashboard, and /resumes stays the canonical path for it. */}
-            <Route path="/" element={<Navigate to="/resumes" replace />} />
-            <Route
-              path="/resumes"
-              element={<Resumes client={resumeClient} />}
-            />
-            <Route path="/resumes/new" element={<TailorWorkspace />} />
-            <Route path="/resumes/:id" element={<SavedResume />} />
-            <Route
-              path="/cover-letters"
-              element={
-                <CoverLetters
-                  coverClient={coverClient}
-                  resumeClient={resumeClient}
-                />
-              }
-            />
-            <Route
-              path="/preferences"
-              element={
-                <Preferences
-                  profile={profile}
-                  onSaveProfile={saveProfile}
-                  usage={usage}
-                  usageError={usageError}
-                  onRetryUsage={loadUsage}
-                  purchases={purchases}
-                  onCancelSubscription={cancelSubscription}
-                  signOut={signOut}
-                />
-              }
-            />
-            <Route
-              path="/billing/return"
-              element={
-                <BillingReturn
-                  onConfirm={confirmCheckout}
-                  onDone={() => navigate('/preferences')}
-                />
-              }
-            />
-            {/* Arrived directly at /plans (a marketing deep link): Documents
-                renders beneath the modal. With a background it never matches. */}
-            <Route path="/plans" element={<Resumes client={resumeClient} />} />
-            <Route path="*" element={<Navigate to="/resumes" replace />} />
-          </Routes>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes location={background ?? location}>
+              {/* Documents is the landing section — there is no separate
+                  dashboard, and /resumes stays the canonical path for it. */}
+              <Route path="/" element={<Navigate to="/resumes" replace />} />
+              <Route
+                path="/resumes"
+                element={<Resumes client={resumeClient} />}
+              />
+              <Route path="/resumes/new" element={<TailorWorkspace />} />
+              <Route path="/resumes/:id" element={<SavedResume />} />
+              {/* The designer has its own address so a chosen template can be
+                  linked and survives a reload (#29). */}
+              <Route
+                path="/resumes/:id/design"
+                element={<DesignResume client={resumeClient} />}
+              />
+              <Route
+                path="/cover-letters"
+                element={
+                  <CoverLetters
+                    coverClient={coverClient}
+                    resumeClient={resumeClient}
+                  />
+                }
+              />
+              <Route
+                path="/preferences"
+                element={
+                  <Preferences
+                    profile={profile}
+                    onSaveProfile={saveProfile}
+                    usage={usage}
+                    usageError={usageError}
+                    onRetryUsage={loadUsage}
+                    purchases={purchases}
+                    onCancelSubscription={cancelSubscription}
+                    signOut={signOut}
+                  />
+                }
+              />
+              <Route
+                path="/billing/return"
+                element={
+                  <BillingReturn
+                    onConfirm={confirmCheckout}
+                    onDone={() => navigate('/preferences')}
+                  />
+                }
+              />
+              {/* Arrived directly at /plans (a marketing deep link): Documents
+                  renders beneath the modal. With a background it never matches. */}
+              <Route
+                path="/plans"
+                element={<Resumes client={resumeClient} />}
+              />
+              <Route path="*" element={<Navigate to="/resumes" replace />} />
+            </Routes>
+          </Suspense>
 
           {planRouteOpen && (
             <PlanDialog

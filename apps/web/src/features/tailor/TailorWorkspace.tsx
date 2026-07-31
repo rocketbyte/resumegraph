@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { createTailorClient, type TailorClient } from '../../api.js';
 import { useRun, type Phase } from '../../hooks/useRun.js';
 import { IntakePanel } from '../../components/IntakePanel.js';
@@ -108,6 +109,7 @@ export function TailorWorkspace({ client }: TailorWorkspaceProps) {
               matchScore={run.matchScore}
               matchScoreAfter={run.matchScoreAfter}
               result={run.result}
+              runId={run.runId}
             />
           )}
 
@@ -126,6 +128,8 @@ interface ReviewStepProps {
   /** The tailored resume's match (#27); absent for a run that predates it. */
   matchScoreAfter?: number | null;
   result: import('@cvgs/core').TailoredResume;
+  /** The run this resume belongs to, for the link into its designer (#29). */
+  runId: string | null;
 }
 
 /**
@@ -133,7 +137,12 @@ interface ReviewStepProps {
  * insight is read off the `TailoredResume` the writer already returned — the
  * score, its `changes`, and its `still_missing`. No further model call.
  */
-function ReviewStep({ matchScore, matchScoreAfter, result }: ReviewStepProps) {
+function ReviewStep({
+  matchScore,
+  matchScoreAfter,
+  result,
+  runId,
+}: ReviewStepProps) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -151,10 +160,23 @@ function ReviewStep({ matchScore, matchScoreAfter, result }: ReviewStepProps) {
       <section className="review-doc" aria-label="Resume preview">
         <div className="review-doc__bar">
           <h2>Resume preview</h2>
-          <Button variant="secondary" size="sm" onClick={() => void copy()}>
-            <Icon name="copy" size={16} />
-            {copied ? 'Copied!' : 'Copy as text'}
-          </Button>
+          <div className="review-doc__actions">
+            <Button variant="secondary" size="sm" onClick={() => void copy()}>
+              <Icon name="copy" size={16} />
+              {copied ? 'Copied!' : 'Copy as text'}
+            </Button>
+            {/* The flow ends at a document the candidate can use, not at a
+                block of text (#29). */}
+            {runId && (
+              <Link
+                to={`/resumes/${runId}/design`}
+                className="ui-btn ui-btn--primary ui-btn--sm"
+              >
+                <Icon name="auto_fix" size={16} />
+                Choose a template
+              </Link>
+            )}
+          </div>
         </div>
         <div className="review-doc__page">
           <ResumeView resume={result} showAudit={false} />

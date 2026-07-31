@@ -1,12 +1,15 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import {
+  applyPresentation,
   CreateRunRequestSchema,
   deriveMatchScoreAfter,
+  PutPresentationRequestSchema,
   scoreAfterTailoring,
   SubmitAnswersRequestSchema,
   summarizeJob,
   type InterviewAnswer,
+  type ResumePresentation,
   type RunView,
 } from '@cvgs/core';
 import {
@@ -222,8 +225,61 @@ export function runsRoutes(deps: RunsDeps): Hono {
       match_score: run.gap_report?.match_score,
       match_score_after: deriveMatchScoreAfter(run),
       result: run.result,
+      // Beside the result, never over it: `result.resume_object` stays exactly
+      // what the writer produced, so an edit is reversible and the grounding
+      // record survives. Absent until the owner designs the resume.
+      presentation: run.presentation,
     };
     return c.json(view);
+  });
+
+  /*
+   * PUT /runs/:id/presentation — how the owner chose to present a finished run.
+   *
+   * Deliberately NOT metered and deliberately making no model call: this
+   * re-presents a resume the run already paid for, which is the same property
+   * that makes switching template free. It is therefore not a billable endpoint
+   * and does not fall under the #8 gate.
+   *
+   * No span is opened here. `RunStore` is already wrapped by the composition
+   * root's decorator, which records the collection and operation and never an
+   * argument — so there is no path by which an edit value could reach telemetry.
+   */
+  r.put('/runs/:id/presentation', async (c) => {
+    const owner = await deps.owner(c);
+    const run = await deps.runStore.get(c.req.param('id'), owner);
+    // A run with no tailored resume has nothing to present. Same response for a
+    // missing run, another owner's run, and an unfinished one — the endpoint
+    // discloses nothing about which it was.
+    if (!run?.result) return c.json({ error: 'not_found' }, 404);
+
+    const parsed = PutPresentationRequestSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
+    }
+
+    /*
+     * Validate by applying. Any cheaper check would be a second, weaker copy of
+     * the rule every reader actually runs — an overlay is only valid if it
+     * yields a resume `ResumeObjectSchema` accepts.
+     */
+    try {
+      applyPresentation(run.result.resume_object, parsed.data.edits);
+    } catch {
+      return c.json({ error: 'invalid_presentation' }, 400);
+    }
+
+    const presentation: ResumePresentation = {
+      ...parsed.data,
+      updated_at: new Date().toISOString(),
+    };
+    await deps.runStore.update(run.run_id, owner, { presentation });
+    return c.json(presentation);
   });
 
   return r;

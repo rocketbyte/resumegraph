@@ -23,8 +23,20 @@ const packIds = Object.keys(PACKS) as PackId[];
  * Entitlements no shipped feature reads yet. A grant may precede its feature —
  * that is how a pricing decision gets recorded once — but it must not be
  * advertised until something honors it.
+ *
+ * `template_export` left this list when `resume-template-editor` (#29) started
+ * reading it. Empty is the healthy state; an entry here is a debt.
  */
-const UNIMPLEMENTED: readonly Entitlement[] = ['template_export'];
+const UNIMPLEMENTED: readonly Entitlement[] = [];
+
+/**
+ * The other half of the rule: once a feature honors an entitlement, the plans
+ * that grant it have to say so, or the product is charging for something it
+ * never mentions. Each honored entitlement names the word its copy must carry.
+ */
+const HONORED: ReadonlyArray<[Entitlement, RegExp]> = [
+  ['template_export', /export/i],
+];
 
 describe('plan catalog', () => {
   it.each(planIds)(
@@ -63,6 +75,24 @@ describe('plan catalog', () => {
       expect(copy).not.toContain('pdf');
       expect(copy).not.toContain('export');
     }
+  });
+
+  it.each(planIds)('%s advertises every entitlement it grants', (id) => {
+    for (const [entitlement, word] of HONORED) {
+      if (!planHasGrant(id, entitlement)) continue;
+      expect(PLANS[id].includes.join(' ')).toMatch(word);
+    }
+  });
+
+  it.each(planIds)('%s does not overclaim the export it sells', (id) => {
+    // The designer's export is the browser's own print path (#29). The server
+    // renderer and the LaTeX project are #30 and #31, and until they ship the
+    // copy may not imply them — nor promise a choice of templates while the
+    // catalog holds one.
+    const copy = PLANS[id].includes.join(' ').toLowerCase();
+    expect(copy).not.toMatch(/\bpdf\b/);
+    expect(copy).not.toMatch(/latex|overleaf|\.tex\b/);
+    expect(copy).not.toMatch(/\d+\+? templates?\b/);
   });
 
   it.each(planIds)('%s says who it is for', (id) => {
