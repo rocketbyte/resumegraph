@@ -10,6 +10,7 @@ import { Sentry } from './telemetry.js';
 import { runsRoutes } from './routes/runs.js';
 import { coverLetterRoutes } from './routes/cover-letters.js';
 import { meRoutes } from './routes/me.js';
+import { templateRoutes } from './routes/templates.js';
 import { usageRoutes } from './routes/usage.js';
 import { intakeRoutes } from './routes/intake.js';
 import { billingRoutes } from './routes/billing.js';
@@ -202,6 +203,7 @@ export function createApp(deps: RunsDeps): Hono {
 
   app.route('/', meRoutes(deps));
   app.route('/', usageRoutes(deps));
+  app.route('/', templateRoutes(deps));
   app.route('/', intakeRoutes(deps));
   app.route('/', runsRoutes(deps));
   app.route('/', coverLetterRoutes(deps));

@@ -104,7 +104,7 @@ oriented sign-in/onboarding experience, an intuitive authenticated app shell, th
 reshaped into a guided workspace with a saved-resume library, and cover letters as a new product
 line. Ordered first-to-last by dependency: tokens → auth surface → shell → workspace → letters.
 Depends only on applied work (#7 auth, #8 metering, #9 intake, #10 flow, #13 sign-in); does **not**
-depend on retention (#28) or templates (#29-32).
+depend on retention (#28) or templates (#29-33).
 
 | #   | Change                    | Capabilities                                           | Status |
 | --- | ------------------------- | ------------------------------------------------------ | ------ |
@@ -337,14 +337,16 @@ depend on retention (#28) or templates (#29-32).
 | 29  | `resume-template-editor`     | `template-rendering`, `template-editing` | ✅     |
 | 30  | `resume-document-formatting` | (modifies `template-editing`,            | ✅     |
 |     |                              | `template-rendering`, `billing-plans`)   |        |
-| 31  | `resume-pdf-export`          | `pdf-export`                             | ⬜     |
-| 32  | `latex-render-service`       | `latex-rendering`                        | ⬜     |
+| 31  | `resume-editor-surface`      | (modifies `template-rendering`,          | ✅     |
+|     |                              | `template-editing`, `resume-library`)    |        |
+| 32  | `resume-pdf-export`          | `pdf-export`                             | ⬜     |
+| 33  | `latex-render-service`       | `latex-rendering`                        | ⬜     |
 
 The originally-planned `template-gallery-export` bundled two changes' worth of work — a template
 gallery and a server-side PDF renderer — behind one order number. They are **split**, because the
 gallery is a pure front-end data operation over the `ResumeObject` and the renderer is a second
 authoring of every template in `@react-pdf/renderer` primitives. `template-rendering` is owned by
-#29; `pdf-export` moves to #31 and is introduced there.
+#29; `pdf-export` moves to #32 and is introduced there.
 
 - `resume-template-editor`: the structured resume finally becomes a **document**. A framework-free
   **template catalog** in `libs/core` (data, the way `PLANS` is data) plus the first renderer — a
@@ -376,9 +378,25 @@ authoring of every template in `@react-pdf/renderer` primitives. `template-rende
   paginated by pushing blocks rather than re-parenting them — Craft nodes never remount, so a
   repagination cannot cost the candidate a keystroke. Rides entirely in the presentation overlay:
   **no API change, no new collection, no migration**. **Zero LLM spend change.**
+- `resume-editor-surface`: the editor worked and did not look like it — the first ~370px were a
+  title block, a duplicate back link, a lone save bar and a hint line, and only then the document.
+  Renames **Design → Editor** (heading and URL, with the old address redirecting), collapses the
+  header, and folds save into the formatting bar with a **Download** menu beside it offering the
+  formats the product really produces — page-accurate PDF via the print path and ATS-safe plain
+  text — while **listing `.docx` as unavailable** rather than hiding the gap. The rail becomes a
+  proper **chooser** (card per template, Harvard selected by default) with the description under it
+  and ATS-safe-by-construction moved **last**, because reassurance is read once and a chooser is
+  why the rail exists. Adds a `templates/{id}` Firestore collection carrying **operator config
+  only** — enabled, order, featured, badge — layered over the code catalog by a pure
+  `resolveTemplates`, so availability changes without a deploy while the **renderer-bound facts
+  stay in `libs/core`**: a row cannot change how a renderer draws, and an ATS guarantee that is not
+  verifiable in code is not a guarantee. Resolution can never return empty, and disabling a template
+  removes it from the chooser but never restyles a résumé already using it. The collection needs
+  **no security rule** — same reasoning already recorded for the payment collections. **Zero LLM
+  spend change.**
 - `resume-pdf-export`: plain-PDF export via `@react-pdf/renderer` (real text layer, runs in a
-  function), authoring each #29/#30 template a second time in react-pdf primitives with a fidelity test
-  binding the two. Replaces the browser-print path #29 ships as its interim export.
+  function), authoring each #29–#31 template a second time in react-pdf primitives with a fidelity test
+  binding the two. Replaces the browser-print path #29–#31 ship as the interim export.
 - `latex-render-service`: a **separately deployed, stateless** service (Tectonic /
   containerized TeX) producing an Overleaf-ready `.tex` project and a LaTeX-compiled PDF;
   guards the ATS LaTeX traps (ligatures, hyphenation); TTL on rendered artifacts.
@@ -396,7 +414,7 @@ single owning change so features never overlap:
 | `deriveQuestions(gap_report)` helper (no LLM)          | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
 | Firebase Admin init + emulators                        | `firebase-platform` (4)        | all server adapters                                                                                           |
 | `RunStore` → Firestore adapter (`+ listByOwner`)       | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
-| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (31, 32)                                                                                        |
+| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (32, 33)                                                                                        |
 | `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (28)                                                                  |
 | `design-system` tokens (`libs/ui-tokens`) + primitives | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
 | `UsageMeter` → Firestore counters + credit balance     | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18); credit fallback added by (25)                |
