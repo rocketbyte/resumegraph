@@ -49,6 +49,9 @@ function stubResumes(runs: RunSummary[] = [doneRun]): ResumeClient {
   return {
     listRuns: async () => runs,
     getRun: async () => ({ run_id: 'run-1', status: 'done' }),
+    putPresentation: async () => {
+      throw new Error('not used');
+    },
   };
 }
 

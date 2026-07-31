@@ -51,6 +51,9 @@ const stubResumes: ResumeClient = {
     },
   ],
   getRun: async () => ({ run_id: 'run-1', status: 'done' }) as RunView,
+  putPresentation: async () => {
+    throw new Error('not used');
+  },
 };
 
 const stubCover: CoverLetterClient = {

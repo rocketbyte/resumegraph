@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
@@ -66,12 +68,12 @@ async function finishedRun(store: RunStore, owner = 'user-1') {
   return run.run_id;
 }
 
-function put(
+async function put(
   app: ReturnType<typeof createApp>,
   runId: string,
   body: unknown,
 ): Promise<Response> {
-  return app.request(`/runs/${runId}/presentation`, {
+  return await app.request(`/runs/${runId}/presentation`, {
     method: 'PUT',
     body: JSON.stringify(body),
     headers: { 'content-type': 'application/json' },
@@ -233,8 +235,11 @@ describe('PUT /runs/:id/presentation', () => {
      * SDK, because an attribute is the one part of a span an author controls
      * freely and this route is the one holding resume text.
      */
-    const source = await import('node:fs/promises').then((fs) =>
-      fs.readFile(new URL('./runs.ts', import.meta.url), 'utf8'),
+    // Resolved from the project root rather than `import.meta.url`: this
+    // project builds to CommonJS, where that meta-property does not exist.
+    const source = await readFile(
+      join(process.cwd(), 'src', 'routes', 'runs.ts'),
+      'utf8',
     );
     expect(source).not.toMatch(/@sentry|startSpan|setAttribute/);
   });
