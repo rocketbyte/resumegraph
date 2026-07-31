@@ -40,14 +40,14 @@ export function SavedResume({ client }: SavedResumeProps) {
         <h1>Tailored resume</h1>
         {/* A finished resume can be corrected and re-templated without
             re-running the tailoring (#29). An unfinished one has nothing to
-            design, so the entry is absent rather than disabled. */}
+            edit, so the entry is absent rather than disabled. */}
         {run?.result && (
           <Link
-            to={`/resumes/${id}/design`}
+            to={`/resumes/${id}/editor`}
             className="ui-btn ui-btn--secondary ui-btn--md"
           >
             <Icon name="auto_fix" size={16} />
-            Design
+            Edit
           </Link>
         )}
       </header>

@@ -4,19 +4,21 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { resolveTemplates } from '@cvgs/core';
 import type {
   PutPresentationRequest,
   ResumePresentation,
   RunView,
   UsageView,
 } from '@cvgs/core';
-import type { AccountClient, ResumeClient } from '../api.js';
-import { DesignResume } from './DesignResume.js';
+import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
+import { EditResume } from './EditResume.js';
 
 /**
- * `/resumes/:id/design`.
+ * `/resumes/:id/editor`.
  *
  * The properties defended here are the ones a candidate would feel: their
  * typing is not lost when they change template, a failed save does not also
@@ -60,10 +62,13 @@ function usage(plan: UsageView['plan']): UsageView {
   };
 }
 
-function clients(
-  run: Partial<RunView>,
-  opts: { plan?: UsageView['plan']; failSave?: boolean } = {},
-) {
+interface Opts {
+  plan?: UsageView['plan'];
+  failSave?: boolean;
+  templates?: TemplateClient['listTemplates'];
+}
+
+function clients(run: Partial<RunView>, opts: Opts = {}) {
   const saved: PutPresentationRequest[] = [];
   const client: ResumeClient = {
     listRuns: async () => [],
@@ -85,17 +90,23 @@ function clients(
   return { client, account, saved };
 }
 
-function renderRoute(
-  run: Partial<RunView>,
-  opts: { plan?: UsageView['plan']; failSave?: boolean } = {},
-) {
+function renderRoute(run: Partial<RunView>, opts: Opts = {}) {
   const { client, account, saved } = clients(run, opts);
+  const templates: TemplateClient = {
+    listTemplates: opts.templates ?? (async () => resolveTemplates()),
+  };
   const view = render(
-    <MemoryRouter initialEntries={['/resumes/r1/design']}>
+    <MemoryRouter initialEntries={['/resumes/r1/editor']}>
       <Routes>
         <Route
-          path="/resumes/:id/design"
-          element={<DesignResume client={client} accountClient={account} />}
+          path="/resumes/:id/editor"
+          element={
+            <EditResume
+              client={client}
+              accountClient={account}
+              templateClient={templates}
+            />
+          }
         />
       </Routes>
     </MemoryRouter>,
@@ -105,8 +116,11 @@ function renderRoute(
 
 /** The Save button, once the document has actually registered as changed. */
 async function readySaveButton(): Promise<HTMLButtonElement> {
+  // The save control's accessible name IS its state — "Save changes", "Saving…",
+  // "All changes saved", "Couldn't save — try again" — since the bar no longer
+  // carries a status sentence. Every one of them contains "sav".
   const button = screen.getByRole('button', {
-    name: 'Save',
+    name: /sav/i,
   }) as HTMLButtonElement;
   await waitFor(() => expect(button.disabled).toBe(false));
   return button;
@@ -136,8 +150,8 @@ const click = (el: Element | HTMLElement) =>
     fireEvent.click(el);
   });
 
-describe('the designer route', () => {
-  it('renders the run in a template with the picker beside it', async () => {
+describe('the editor route', () => {
+  it('renders the run in a template with the chooser beside it', async () => {
     renderRoute({ result: RESUME });
 
     expect(await screen.findByText('Harvard')).toBeTruthy();
@@ -149,11 +163,9 @@ describe('the designer route', () => {
     renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
-    expect(screen.getByText('All changes saved.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty(
-      'disabled',
-      true,
-    );
+    expect(
+      screen.getByRole('button', { name: /all changes saved/i }),
+    ).toHaveProperty('disabled', true);
   });
 
   it('reports unsaved changes and saves only the overlay', async () => {
@@ -179,7 +191,10 @@ describe('the designer route', () => {
       style: { font: 'helvetica', ink: 'ink', scale: 1 },
       formats: [],
     });
-    expect(await screen.findByText('Saved.')).toBeTruthy();
+    // Saved: the control has no work left, and says so.
+    expect(
+      await screen.findByRole('button', { name: /all changes saved/i }),
+    ).toHaveProperty('disabled', true);
   });
 
   it('opens a designed resume with its stored edits already applied', async () => {
@@ -194,7 +209,9 @@ describe('the designer route', () => {
 
     expect(await screen.findByText('Staff Engineer')).toBeTruthy();
     // Already saved — the stored overlay is not a pending change.
-    expect(screen.getByText('All changes saved.')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /all changes saved/i }),
+    ).toHaveProperty('disabled', true);
   });
 
   it('keeps unsaved typing when the template changes', async () => {
@@ -211,7 +228,7 @@ describe('the designer route', () => {
 
     expect(screen.queryByText('Improved API security.')).toBeNull();
     expect(screen.getByText('Designed NestJS microservices.')).toBeTruthy();
-    expect(await screen.findByText('Unsaved changes.')).toBeTruthy();
+    expect(await readySaveButton()).toBeTruthy();
   });
 
   it('reports a failed save and keeps the edits', async () => {
@@ -226,10 +243,10 @@ describe('the designer route', () => {
     expect(screen.getByText('Designed NestJS microservices.')).toBeTruthy();
   });
 
-  it('offers no designer for a run with no tailored resume', async () => {
+  it('offers no editor for a run with no tailored resume', async () => {
     renderRoute({ status: 'writing', result: undefined });
 
-    expect(await screen.findByText(/nothing to design yet/)).toBeTruthy();
+    expect(await screen.findByText(/nothing to edit yet/)).toBeTruthy();
     expect(screen.queryByLabelText('Resume templates')).toBeNull();
   });
 
@@ -244,11 +261,11 @@ describe('the designer route', () => {
       },
     };
     render(
-      <MemoryRouter initialEntries={['/resumes/r1/design']}>
+      <MemoryRouter initialEntries={['/resumes/r1/editor']}>
         <Routes>
           <Route
-            path="/resumes/:id/design"
-            element={<DesignResume client={client} />}
+            path="/resumes/:id/editor"
+            element={<EditResume client={client} />}
           />
         </Routes>
       </MemoryRouter>,
@@ -258,17 +275,32 @@ describe('the designer route', () => {
 });
 
 describe('the export entitlement', () => {
-  it('offers the export on a plan that includes it', async () => {
+  it('offers the formats the product can produce', async () => {
     renderRoute({ result: RESUME }, { plan: 'pro' });
-    expect(await screen.findByText(/Print \/ Save as PDF/)).toBeTruthy();
+    click(await screen.findByRole('button', { name: /Download/ }));
+
+    expect(screen.getByText('PDF')).toBeTruthy();
+    expect(screen.getByText('Plain text (.txt)')).toBeTruthy();
+  });
+
+  it('lists the format it cannot produce, disabled rather than hidden', async () => {
+    // A candidate whose employer wants Word learns it here, instead of
+    // searching the UI, then the docs, then support.
+    renderRoute({ result: RESUME }, { plan: 'pro' });
+    click(await screen.findByRole('button', { name: /Download/ }));
+
+    const word = screen.getByText('Word (.docx)').closest('button');
+    expect(word).toHaveProperty('disabled', true);
+    expect(screen.getByText(/Not available yet/)).toBeTruthy();
   });
 
   it('routes an unentitled account to the plan rather than blocking silently', async () => {
     renderRoute({ result: RESUME }, { plan: 'free' });
+    click(await screen.findByRole('button', { name: /Download/ }));
 
-    const link = await screen.findByText(/included from Starter/);
+    const link = screen.getByText(/See plans/);
     expect(link.getAttribute('href')).toBe('/plans?plan=starter');
-    expect(screen.queryByText(/Print \/ Save as PDF/)).toBeNull();
+    expect(screen.queryByText('PDF')).toBeNull();
   });
 
   it('does not gate editing', async () => {
@@ -279,6 +311,84 @@ describe('the export entitlement', () => {
     click(await screen.findByLabelText('Remove bullet 2'));
 
     expect(await readySaveButton()).toBeTruthy();
-    expect(screen.getByText('Unsaved changes.')).toBeTruthy();
+  });
+});
+
+describe('the editor names itself consistently', () => {
+  it('is called the editor, not the designer', async () => {
+    renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+    expect(screen.queryByText('Design')).toBeNull();
+  });
+
+  it('shows the document without a title block or a duplicate back link', async () => {
+    // The complaint this change exists for: four bands of chrome above the
+    // document. The shell's own bar already carries the way out.
+    const { container } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+
+    expect(screen.queryByText('Back to the resume')).toBeNull();
+    expect(container.querySelector('.section__head')).toBeNull();
+  });
+
+  it('puts save and download in the same bar as the formatting controls', async () => {
+    renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+
+    const bar = screen.getByRole('toolbar', { name: 'Formatting' });
+    expect(bar.querySelector('[aria-label="Bold"]')).toBeTruthy();
+    expect(within(bar).getByRole('button', { name: /sav/i })).toBeTruthy();
+    expect(within(bar).getByRole('button', { name: /Download/ })).toBeTruthy();
+  });
+});
+
+describe('the template rail', () => {
+  it('reads choose → describe → reassure, in that order', async () => {
+    const { container } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+
+    const rail = container.querySelector('.rail') as HTMLElement;
+    const order = Array.from(
+      rail.querySelectorAll('.rail__grid, .rail__desc, .rail__subtitle'),
+    ).map((el) => el.className.split(' ')[0]);
+    expect(order).toEqual(['rail__grid', 'rail__desc', 'rail__subtitle']);
+  });
+
+  it('marks the selected template and describes that one', async () => {
+    const { container } = renderRoute({ result: RESUME });
+    const card = await screen.findByRole('button', { name: /Harvard/ });
+    expect(card.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('.rail__desc')?.textContent).toMatch(
+      /single-column/i,
+    );
+  });
+
+  it('renders the catalog when the templates request fails', async () => {
+    // The editor has to open either way; an empty rail is not a fallback.
+    renderRoute(
+      { result: RESUME },
+      { templates: () => Promise.reject(new Error('offline')) },
+    );
+    expect(await screen.findByText('Harvard')).toBeTruthy();
+  });
+
+  it('renders the served list, in the served order', async () => {
+    renderRoute(
+      { result: RESUME },
+      {
+        templates: async () => [
+          {
+            id: 'harvard' as const,
+            name: 'Harvard',
+            description: 'Served description.',
+            page: 'letter',
+            ats: ['Single column'],
+            badge: 'Popular',
+          },
+        ],
+      },
+    );
+    expect(await screen.findByText('Popular')).toBeTruthy();
+    expect(screen.getByText('Served description.')).toBeTruthy();
   });
 });

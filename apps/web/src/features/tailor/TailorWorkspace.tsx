@@ -128,7 +128,7 @@ interface ReviewStepProps {
   /** The tailored resume's match (#27); absent for a run that predates it. */
   matchScoreAfter?: number | null;
   result: import('@cvgs/core').TailoredResume;
-  /** The run this resume belongs to, for the link into its designer (#29). */
+  /** The run this resume belongs to, for the link into its editor (#29). */
   runId: string | null;
 }
 
@@ -169,11 +169,11 @@ function ReviewStep({
                 block of text (#29). */}
             {runId && (
               <Link
-                to={`/resumes/${runId}/design`}
+                to={`/resumes/${runId}/editor`}
                 className="ui-btn ui-btn--primary ui-btn--sm"
               >
                 <Icon name="auto_fix" size={16} />
-                Choose a template
+                Open in editor
               </Link>
             )}
           </div>

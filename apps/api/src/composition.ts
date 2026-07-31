@@ -4,6 +4,7 @@ import type {
   LlmPort,
   PaymentPort,
   ProfileStore,
+  TemplateConfigStore,
   PurchaseStore,
   ResumeExtractor,
   ResumeFileStore,
@@ -17,6 +18,7 @@ import { createAnthropicLlm } from './adapters/anthropic-llm.js';
 import { createFirestoreRunStore } from './adapters/firestore-run-store.js';
 import { createFirestoreCoverLetterStore } from './adapters/firestore-cover-letter-store.js';
 import { createFirestoreProfileStore } from './adapters/firestore-profile-store.js';
+import { createFirestoreTemplateConfigStore } from './adapters/firestore-template-config-store.js';
 import { createCloudStorageFileStore } from './adapters/cloud-storage-file-store.js';
 import { createResumeExtractor } from './adapters/resume-extractor.js';
 import {
@@ -94,6 +96,7 @@ export interface RunsDeps {
   runStore: RunStore;
   coverLetterStore: CoverLetterStore;
   profileStore: ProfileStore;
+  templateConfigStore: TemplateConfigStore;
   fileStore: ResumeFileStore;
   extractor: ResumeExtractor;
   meter: UsageMeter;
@@ -111,6 +114,7 @@ export interface DepOverrides {
   runStore?: RunStore;
   coverLetterStore?: CoverLetterStore;
   profileStore?: ProfileStore;
+  templateConfigStore?: TemplateConfigStore;
   fileStore?: ResumeFileStore;
   extractor?: ResumeExtractor;
   meter?: UsageMeter;
@@ -289,6 +293,18 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
       'profiles',
       overrides.profileStore ??
         (memory ? createInMemoryProfileStore() : createFirestoreProfileStore()),
+    ),
+    /*
+     * Product configuration, not user data. In memory it is simply empty, which
+     * is the same thing an unseeded collection means: no overrides, catalog
+     * defaults, editor opens.
+     */
+    templateConfigStore: traceStore(
+      'templates',
+      overrides.templateConfigStore ??
+        (memory
+          ? { list: async () => [] }
+          : createFirestoreTemplateConfigStore()),
     ),
     fileStore: traceStore(
       'resume_files',

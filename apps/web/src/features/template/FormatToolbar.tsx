@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   DOCUMENT_FONTS,
   INK_COLORS,
@@ -19,6 +20,14 @@ export interface FormatToolbarProps {
   /** The formatting of the selected field, or null when nothing is selected. */
   selected: FieldFormat | null;
   onFieldChange: (patch: Partial<Omit<FieldFormat, 'path'>>) => void;
+  /**
+   * Save and export, rendered at the END of this bar.
+   *
+   * They live here rather than in a band of their own because that is where a
+   * document editor puts them, and because a lone save bar above the toolbar was
+   * one of the four rows of chrome that pushed the document off the screen.
+   */
+  actions?: ReactNode;
 }
 
 const ALIGNMENTS: { id: FieldAlign; label: string }[] = [
@@ -76,6 +85,7 @@ export function FormatToolbar({
   onStyleChange,
   selected,
   onFieldChange,
+  actions,
 }: FormatToolbarProps) {
   const disabled = selected === null;
   const scalePct = Math.round(style.scale * 100);
@@ -194,6 +204,8 @@ export function FormatToolbar({
           }
         />
       </div>
+
+      {actions && <div className="fmt__actions">{actions}</div>}
     </div>
   );
 }

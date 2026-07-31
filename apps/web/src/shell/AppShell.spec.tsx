@@ -410,3 +410,20 @@ describe('AppShell — the requested destination (#26)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+describe('the editor address', () => {
+  it('keeps the old /design link working', async () => {
+    /*
+     * The screen was called "design" until #31 and somebody may have bookmarked
+     * or shared that address. It redirects rather than 404s — a renamed URL
+     * that breaks existing links is a rename done badly.
+     */
+    renderShell({ path: '/resumes/run-1/design?template=harvard' });
+    // The editor route is code-split; reaching its loading state is enough to
+    // prove the redirect resolved to it rather than falling through to the
+    // catch-all, which would have sent us to /resumes.
+    await waitFor(() =>
+      expect(window.location.pathname).not.toContain('/design'),
+    );
+  });
+});

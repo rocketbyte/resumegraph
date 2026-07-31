@@ -13,6 +13,7 @@ import {
   Routes,
   useLocation,
   useNavigate,
+  useParams,
   type Location,
 } from 'react-router-dom';
 import {
@@ -57,10 +58,8 @@ import './shell.css';
 const SavedResume = lazy(() =>
   import('../routes/SavedResume.js').then((m) => ({ default: m.SavedResume })),
 );
-const DesignResume = lazy(() =>
-  import('../routes/DesignResume.js').then((m) => ({
-    default: m.DesignResume,
-  })),
+const EditResume = lazy(() =>
+  import('../routes/EditResume.js').then((m) => ({ default: m.EditResume })),
 );
 
 export interface AppShellProps {
@@ -90,7 +89,13 @@ export interface AppShellProps {
   initialDestination?: string;
 }
 
-/** Authenticated layout: top bar + sidebar + routed section outlet. */
+/** `/resumes/:id/design` → `/resumes/:id/editor`, preserving any query. */
+function RedirectToEditor() {
+  const { id } = useParams<{ id: string }>();
+  const { search } = useLocation();
+  return <Navigate to={`/resumes/${id}/editor${search}`} replace />;
+}
+
 /** Shown while a code-split route module loads. */
 function RouteFallback() {
   return (
@@ -102,6 +107,7 @@ function RouteFallback() {
   );
 }
 
+/** Authenticated layout: top bar + sidebar + routed section outlet. */
 export function AppShell({
   accountClient,
   resumeClient,
@@ -316,11 +322,17 @@ export function AppShell({
               />
               <Route path="/resumes/new" element={<TailorWorkspace />} />
               <Route path="/resumes/:id" element={<SavedResume />} />
-              {/* The designer has its own address so a chosen template can be
+              {/* The editor has its own address so a chosen template can be
                   linked and survives a reload (#29). */}
               <Route
+                path="/resumes/:id/editor"
+                element={<EditResume client={resumeClient} />}
+              />
+              {/* The address this screen occupied until #31, kept working:
+                  it was called "design" and somebody may have bookmarked it. */}
+              <Route
                 path="/resumes/:id/design"
-                element={<DesignResume client={resumeClient} />}
+                element={<RedirectToEditor />}
               />
               <Route
                 path="/cover-letters"

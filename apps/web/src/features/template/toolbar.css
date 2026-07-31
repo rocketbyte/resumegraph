@@ -172,3 +172,149 @@
     0 0 0 2px var(--color-surface),
     0 0 0 4px var(--color-accent);
 }
+
+/* ── Actions at the end of the bar ──────────────────────────────────────── */
+
+.fmt__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* Pushed to the end: save and export are where a document editor puts them,
+     and the formatting groups keep their natural width. */
+  margin-left: auto;
+}
+
+/*
+ * An action: one square, icon only.
+ *
+ * Save and Download used to be text buttons with a status sentence beside them,
+ * which is ~240px of prose in a row of controls — enough to wrap the whole bar
+ * onto a second line. What they do is now carried by the glyph, the tooltip and
+ * the accessible name.
+ */
+.fmt__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 1.875rem;
+  height: 1.875rem;
+  padding: 0;
+  color: var(--color-text-muted);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 0.375rem);
+  cursor: pointer;
+}
+
+.fmt__action:hover:not(:disabled) {
+  color: var(--color-text);
+  background: var(--color-surface-3);
+}
+
+.fmt__action:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+/* Nothing to save is not a failure — the control simply has no work to do. */
+.fmt__action:disabled {
+  color: var(--color-text-subtle);
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* There ARE unsaved changes: the one state worth drawing the eye to. */
+.fmt__action[data-pending] {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.fmt__action[data-tone='error'] {
+  color: var(--color-on-accent);
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+/* ── Download menu ──────────────────────────────────────────────────────── */
+
+.dl {
+  position: relative;
+}
+
+.dl__trigger {
+  /* Wider than a plain action: it carries a caret as well as its glyph. */
+  width: 2.375rem;
+}
+
+.dl__caret {
+  width: 0;
+  height: 0;
+  border-top: 4px solid currentColor;
+  border-right: 4px solid transparent;
+  border-left: 4px solid transparent;
+}
+
+.dl__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  min-width: 15rem;
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 0.5rem);
+  box-shadow: var(--elevation-3, 0 8px 24px rgb(0 0 0 / 22%));
+}
+
+.dl__item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm, 0.375rem);
+  cursor: pointer;
+}
+
+.dl__item:hover:not(:disabled) {
+  background: var(--color-surface-2);
+}
+
+.dl__item:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.dl__label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.dl__hint {
+  font-size: 0.75rem;
+  color: var(--color-text-subtle);
+}
+
+.dl__locked {
+  padding: var(--space-3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.dl__locked p {
+  margin: 0 0 var(--space-2);
+}
+
+@media print {
+  .dl__menu {
+    display: none !important;
+  }
+}
