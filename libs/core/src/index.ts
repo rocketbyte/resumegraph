@@ -30,6 +30,9 @@ export * from './lib/cover-letter.js';
 // User account profile.
 export * from './lib/user.js';
 
+// The tailored resume's match, derived from a finished run (no LLM call).
+export * from './lib/match-score.js';
+
 // Billing plans + usage.
 export * from './lib/plans.js';
 

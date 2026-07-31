@@ -31,6 +31,12 @@ export interface TailorClient {
     runId: string,
     req: SubmitAnswersRequest,
     onDelta: (text: string) => void,
+    /**
+     * The tailored resume's match, when the stream reports it (#27). Optional
+     * so every existing caller and test fake keeps its signature — a client
+     * that ignores it behaves exactly as before.
+     */
+    onScore?: (score: number) => void,
   ): Promise<TailoredResume>;
   getRun(runId: string): Promise<RunView>;
 }
@@ -193,7 +199,7 @@ export function createTailorClient(): TailorClient {
       if (!res.ok) throw new Error(`request failed: ${res.status}`);
       return (await res.json()) as RunView;
     },
-    submitAnswers: async (runId, req, onDelta) => {
+    submitAnswers: async (runId, req, onDelta, onScore) => {
       const res = await fetch(`${BASE}/runs/${runId}/answers`, {
         method: 'POST',
         headers: {
@@ -209,6 +215,12 @@ export function createTailorClient(): TailorClient {
         if (frame.event === 'delta') onDelta(frame.data);
         else if (frame.event === 'result') {
           result = JSON.parse(frame.data) as TailoredResume;
+        } else if (frame.event === 'score') {
+          // The tailored resume's match (#27), sent after the result. An
+          // unparseable value is dropped rather than shown as NaN — a wrong
+          // number is worse than no number.
+          const score = Number(frame.data);
+          if (Number.isFinite(score)) onScore?.(score);
         }
       }
       if (!result) throw new Error('stream ended without a result');

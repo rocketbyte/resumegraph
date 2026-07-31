@@ -40,9 +40,18 @@ export function DocumentCard({ run }: DocumentCardProps) {
         <span className="doc-card__preview-line" style={{ width: '70%' }} />
         <span className="doc-card__preview-line" style={{ width: '90%' }} />
         <span className="doc-card__preview-line" style={{ width: '55%' }} />
-        {run.match_score != null && (
+        {/*
+          The TAILORED resume's match once the run has produced one, the
+          original's while it has not (#27). The card has room for one number,
+          so the label says which it is — a finished resume and an in-flight one
+          must not read as the same measurement.
+        */}
+        {(run.match_score_after ?? run.match_score) != null && (
           <span className="doc-card__score">
-            <Badge tone="accent">{run.match_score}% match</Badge>
+            <Badge tone="accent">
+              {run.match_score_after ?? run.match_score}%{' '}
+              {run.match_score_after != null ? 'tailored' : 'original'}
+            </Badge>
           </span>
         )}
       </div>

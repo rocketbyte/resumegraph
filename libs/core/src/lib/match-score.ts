@@ -1,0 +1,139 @@
+import type { GapReport } from './gap.js';
+import type { JobSpec, Requirement } from './job.js';
+
+/**
+ * How much more a `must_have` counts than a `nice_to_have`.
+ *
+ * A judgement, not a measurement — but a requirement that gets a resume
+ * rejected when absent is plainly not worth the same as one that does not, and
+ * `priority` is already in the job spec. One constant in one place, so tuning it
+ * touches no surface.
+ */
+const MUST_HAVE_WEIGHT = 2;
+const NICE_TO_HAVE_WEIGHT = 1;
+
+function weightOf(requirement: Requirement | undefined): number {
+  return requirement?.priority === 'must_have'
+    ? MUST_HAVE_WEIGHT
+    : NICE_TO_HAVE_WEIGHT;
+}
+
+/**
+ * Whether the writer reported this requirement as one it could not ground.
+ *
+ * `still_missing` is free text: the writer is told to put ungrounded
+ * requirements there, not to emit ids. Matching on the id OR the requirement
+ * text is therefore deliberately loose, and the alternative — changing the
+ * writer's output schema so it emits ids — is a prompt change, a model-output
+ * change, and a re-tuning risk on the most expensive call in the run, for a
+ * display number.
+ *
+ * The failure mode is one-directional and bounded: a missed match counts a
+ * flagged requirement as closed, so the score is slightly generous. It can never
+ * go the other way, because this test cannot invent a `still_missing` entry.
+ */
+function reportedMissing(
+  requirementId: string,
+  requirement: Requirement | undefined,
+  stillMissing: readonly string[],
+): boolean {
+  const needles = [requirementId, requirement?.text]
+    .filter((v): v is string => Boolean(v && v.trim()))
+    .map((v) => v.trim().toLowerCase());
+
+  return stillMissing.some((entry) => {
+    const haystack = entry.toLowerCase();
+    return needles.some((needle) => haystack.includes(needle));
+  });
+}
+
+export interface ScoreAfterTailoringInput {
+  jobSpec: JobSpec;
+  gapReport: GapReport;
+  /**
+   * The candidate's answers. Only `requirement_id` and whether `answer` is
+   * non-empty are read — never the answer's content, which is PII.
+   */
+  answers: readonly { requirement_id: string; answer: string }[];
+  /** The writer's `still_missing` list. */
+  stillMissing: readonly string[];
+}
+
+/**
+ * The tailored resume's match against the posting, derived — never asked of a
+ * model (`tailored-match-score`, #27).
+ *
+ * The problem this solves: `gap_report.match_score` scores the resume the
+ * candidate UPLOADED, as its own field description says, and that number was the
+ * only one the product had. So the moment the score mattered most — "did the
+ * tailoring help?" — it answered a different question.
+ *
+ *     after = before + (100 - before) x (closed weight / weak weight)
+ *
+ * A requirement is CLOSED when it was weak (`partial`/`none`), the candidate
+ * answered it, and the writer did not report it still missing.
+ *
+ * Four properties, each deliberate:
+ *
+ * - **Never decreases.** The writer only adds content it can ground and never
+ *   removes what the original proved, so a tailored resume cannot match the
+ *   posting less well. A score that could drop would report noise in this
+ *   derivation as regression in the resume.
+ * - **Bounded by the headroom the original left.** A resume that started at 90
+ *   can gain at most 10. Closing everything yields exactly 100; closing nothing
+ *   yields exactly `before`.
+ * - **Anchored to the model's own number.** `before` is `gap_analyst`'s
+ *   judgement and the delta is arithmetic. Deriving both ends would be a cleaner
+ *   theory and a worse product: two numbers a user compares must share an origin.
+ * - **Reads no personal data.** Requirement ids, priorities, an evidence enum,
+ *   whether an answer is non-empty, and the writer's list. No resume text, no
+ *   answer content.
+ *
+ * What it does NOT claim: this is not a re-audit of what was actually written.
+ * It infers that an answered requirement the writer did not flag was worked in.
+ * Verifying that would mean a second `gap_analyst` pass over the tailored resume
+ * — a fourth LLM call on every completed run, forever, for a display number. See
+ * the change's `design.md`, decision 1.
+ */
+export function scoreAfterTailoring({
+  jobSpec,
+  gapReport,
+  answers,
+  stillMissing,
+}: ScoreAfterTailoringInput): number {
+  const before = gapReport.match_score;
+
+  const requirementById = new Map(
+    jobSpec.requirements.map((r) => [r.id, r] as const),
+  );
+  // Only that an answer EXISTS and is non-empty — never what it says.
+  const answered = new Set(
+    answers
+      .filter((a) => a.answer.trim().length > 0)
+      .map((a) => a.requirement_id),
+  );
+
+  let weakWeight = 0;
+  let closedWeight = 0;
+
+  for (const match of gapReport.matches) {
+    if (match.evidence === 'strong') continue;
+
+    const requirement = requirementById.get(match.requirement_id);
+    const weight = weightOf(requirement);
+    weakWeight += weight;
+
+    if (!answered.has(match.requirement_id)) continue;
+    if (reportedMissing(match.requirement_id, requirement, stillMissing)) {
+      continue;
+    }
+    closedWeight += weight;
+  }
+
+  // Nothing was weak: the original already matched everything the audit found,
+  // and there is no headroom to earn. Also the division guard.
+  if (weakWeight === 0) return Math.min(100, Math.max(0, Math.round(before)));
+
+  const earned = ((100 - before) * closedWeight) / weakWeight;
+  return Math.min(100, Math.max(before, Math.round(before + earned)));
+}

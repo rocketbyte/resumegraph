@@ -2,6 +2,8 @@ import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import {
   CreateRunRequestSchema,
+  deriveMatchScoreAfter,
+  scoreAfterTailoring,
   SubmitAnswersRequestSchema,
   summarizeJob,
   type InterviewAnswer,
@@ -160,6 +162,30 @@ export function runsRoutes(deps: RunsDeps): Hono {
             event: 'result',
             data: JSON.stringify(tailored),
           });
+          /*
+           * The tailored resume's match, as its own event (#27).
+           *
+           * Deliberately NOT folded into the `result` payload: that frame is a
+           * serialized `TailoredResume`, which is the writer's MODEL-OUTPUT
+           * schema. A server-computed number inside it would mean either asking
+           * the model for a field it must not produce, or sending a shape that
+           * no longer matches its own type.
+           *
+           * Sent after `result` so a client that does not know this event name
+           * has already finished the run by the time it arrives — and
+           * `parseSse` ignores unknown events anyway. Derived, so no LLM call.
+           */
+          await stream.writeSSE({
+            event: 'score',
+            data: String(
+              scoreAfterTailoring({
+                jobSpec,
+                gapReport,
+                answers: storedAnswers,
+                stillMissing: tailored.still_missing,
+              }),
+            ),
+          });
         } else {
           await stream.writeSSE({ event: 'error', data: 'no_result' });
         }
@@ -190,7 +216,11 @@ export function runsRoutes(deps: RunsDeps): Hono {
     const view: RunView = {
       run_id: run.run_id,
       status: run.status,
+      // The original resume's match, and — once there is a tailored resume —
+      // the tailored one's. Derived on read, so a run finished before #27
+      // existed carries it too, with no migration and no backfill.
       match_score: run.gap_report?.match_score,
+      match_score_after: deriveMatchScoreAfter(run),
       result: run.result,
     };
     return c.json(view);

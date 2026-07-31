@@ -10,11 +10,11 @@ import {
   Button,
   GlassPanel,
   Icon,
-  ScoreRing,
   Spinner,
   Stepper,
   type StepItem,
 } from '../../ui/index.js';
+import { MatchScoreCard } from '../../components/MatchScoreCard.js';
 import { resumeToText } from './resumeText.js';
 import './tailor.css';
 
@@ -104,7 +104,11 @@ export function TailorWorkspace({ client }: TailorWorkspaceProps) {
           )}
 
           {run.phase === 'review' && run.result && (
-            <ReviewStep matchScore={run.matchScore} result={run.result} />
+            <ReviewStep
+              matchScore={run.matchScore}
+              matchScoreAfter={run.matchScoreAfter}
+              result={run.result}
+            />
           )}
 
           {run.phase === 'error' && (
@@ -117,7 +121,10 @@ export function TailorWorkspace({ client }: TailorWorkspaceProps) {
 }
 
 interface ReviewStepProps {
+  /** The original resume's match, from `gap_analyst`. */
   matchScore: number | null;
+  /** The tailored resume's match (#27); absent for a run that predates it. */
+  matchScoreAfter?: number | null;
   result: import('@cvgs/core').TailoredResume;
 }
 
@@ -126,7 +133,7 @@ interface ReviewStepProps {
  * insight is read off the `TailoredResume` the writer already returned — the
  * score, its `changes`, and its `still_missing`. No further model call.
  */
-function ReviewStep({ matchScore, result }: ReviewStepProps) {
+function ReviewStep({ matchScore, matchScoreAfter, result }: ReviewStepProps) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -155,17 +162,7 @@ function ReviewStep({ matchScore, result }: ReviewStepProps) {
       </section>
 
       <aside className="interview-aside" aria-label="Insights">
-        {matchScore != null && (
-          <GlassPanel className="aside-card aside-card--score">
-            <ScoreRing value={matchScore} label="Job match score" />
-            <div>
-              <p className="aside-card__role">Job match score</p>
-              <p className="aside-card__note">
-                Measured against the posting before tailoring.
-              </p>
-            </div>
-          </GlassPanel>
-        )}
+        <MatchScoreCard before={matchScore} after={matchScoreAfter ?? null} />
 
         {result.changes.length > 0 && (
           <GlassPanel className="aside-card">

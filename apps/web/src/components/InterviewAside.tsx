@@ -21,6 +21,12 @@ export interface InterviewAsideProps {
  * the score bar "real-time"; it is instead labelled as what the number actually
  * is (the match before tailoring), because a mislabelled honest number is worse
  * than a plainly labelled one.
+ *
+ * Deliberately untouched by `tailored-match-score` (#27), which replaced the
+ * pre-tailoring score with the post-tailoring one everywhere it was wrong. It is
+ * not wrong here: mid-interview there IS no tailored resume, so the before score
+ * is the only one that exists — and this panel's copy ("your answers below are
+ * what close the gap") is already about closing exactly that number.
  */
 export function InterviewAside({
   job,
