@@ -112,10 +112,25 @@ async function readySaveButton(): Promise<HTMLButtonElement> {
   return button;
 }
 
-const select = (el: Element | HTMLElement) =>
-  act(() => {
-    fireEvent.mouseDown(el);
+/**
+ * Select a field the way the browser does — Craft.js binds selection to
+ * `mousedown`, not `click` — retrying until the editing controls appear.
+ *
+ * The retry is not paranoia: an inline `ref` callback is re-invoked on every
+ * render, so Craft briefly detaches and reattaches its handlers, and a synthetic
+ * event dispatched into that window is dropped. A real user cannot hit it (their
+ * click lands on a settled DOM, and a missed one is simply clicked again), but a
+ * test firing at machine speed on a loaded CI runner hits it often enough to
+ * matter.
+ */
+async function selectField(text: string | RegExp, reveals: RegExp) {
+  await waitFor(() => {
+    fireEvent.mouseDown(screen.getByText(text));
+    // `getAllBy`: a selected list reveals several controls, and `getBy` would
+    // throw on the multiple match rather than report the field as selected.
+    expect(screen.getAllByLabelText(reveals).length).toBeGreaterThan(0);
   });
+}
 const click = (el: Element | HTMLElement) =>
   act(() => {
     fireEvent.click(el);
@@ -145,7 +160,7 @@ describe('the designer route', () => {
     const { saved } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
-    select(screen.getByText('Improved API security.'));
+    await selectField('Improved API security.', /Remove bullet/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
     click(await readySaveButton());
@@ -184,7 +199,7 @@ describe('the designer route', () => {
     renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
-    select(screen.getByText('Improved API security.'));
+    await selectField('Improved API security.', /Remove bullet/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
     await readySaveButton();
@@ -199,7 +214,7 @@ describe('the designer route', () => {
     renderRoute({ result: RESUME }, { failSave: true });
     await screen.findByText('Harvard');
 
-    select(screen.getByText('Improved API security.'));
+    await selectField('Improved API security.', /Remove bullet/);
     click(await screen.findByLabelText('Remove bullet 2'));
     click(await readySaveButton());
 
@@ -256,7 +271,7 @@ describe('the export entitlement', () => {
     renderRoute({ result: RESUME }, { plan: 'free' });
     await screen.findByText('Harvard');
 
-    select(screen.getByText('Improved API security.'));
+    await selectField('Improved API security.', /Remove bullet/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
     expect(await readySaveButton()).toBeTruthy();

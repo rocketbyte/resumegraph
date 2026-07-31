@@ -21,12 +21,22 @@ import { editsFromSerialized, valuesFromSerialized } from './serialize.js';
  */
 
 /**
- * Select a field the way the browser does: Craft.js binds selection to
- * `mousedown`, not `click`.
+ * Select a field the way the browser does — Craft.js binds selection to
+ * `mousedown`, not `click` — retrying until the editing controls appear.
+ *
+ * The retry is not paranoia: an inline `ref` callback is re-invoked on every
+ * render, so Craft briefly detaches and reattaches its handlers, and a synthetic
+ * event dispatched into that window is dropped. A real user cannot hit it (their
+ * click lands on a settled DOM, and a missed one is simply clicked again), but a
+ * test firing at machine speed on a loaded CI runner hits it often enough to
+ * matter.
  */
-function select(element: Element | HTMLElement) {
-  act(() => {
-    fireEvent.mouseDown(element);
+async function selectField(text: string | RegExp, reveals: RegExp) {
+  await waitFor(() => {
+    fireEvent.mouseDown(screen.getByText(text));
+    // `getAllBy`: a selected list reveals several controls, and `getBy` would
+    // throw on the multiple match rather than report the field as selected.
+    expect(screen.getAllByLabelText(reveals).length).toBeGreaterThan(0);
   });
 }
 
@@ -141,7 +151,7 @@ describe('editing a bullet list', () => {
 
     expect(container.querySelectorAll('textarea')).toHaveLength(0);
 
-    select(screen.getByText('Designed NestJS microservices.'));
+    await selectField('Designed NestJS microservices.', /bullet/);
     await waitFor(() =>
       expect(container.querySelectorAll('textarea').length).toBeGreaterThan(0),
     );
@@ -149,7 +159,7 @@ describe('editing a bullet list', () => {
 
   it('adds a bullet after the one whose control was used', async () => {
     const { container } = renderEditor(resume());
-    select(screen.getByText('Designed NestJS microservices.'));
+    await selectField('Designed NestJS microservices.', /bullet/);
 
     click(await screen.findByLabelText('Add a bullet after 1'));
     expect(container.querySelectorAll('.tpl-bullet')).toHaveLength(3);
@@ -157,7 +167,7 @@ describe('editing a bullet list', () => {
 
   it('removes the bullet whose control was used', async () => {
     const { container } = renderEditor(resume());
-    select(screen.getByText('Improved API security.'));
+    await selectField('Improved API security.', /bullet/);
 
     click(await screen.findByLabelText('Remove bullet 1'));
     const remaining = container.querySelectorAll('.tpl-bullet');
@@ -174,7 +184,7 @@ describe('editing a bullet list', () => {
       ],
     });
     const { container } = renderEditor(one);
-    select(screen.getByText('The only bullet.'));
+    await selectField('The only bullet.', /Remove bullet/);
 
     const remove = (await screen.findByLabelText(
       'Remove bullet 1',
@@ -190,7 +200,7 @@ describe('editing a bullet list', () => {
     // The primary interaction. Craft.js throttles its UNDO history, not the
     // state write, so the field stays controlled and every keystroke lands.
     const { container, reported } = renderEditor(resume());
-    select(screen.getByText('Improved API security.'));
+    await selectField('Improved API security.', /bullet/);
     await waitFor(() =>
       expect(container.querySelectorAll('.tpl-bullet textarea')).toHaveLength(
         2,
@@ -228,7 +238,7 @@ describe('editing a bullet list', () => {
       experience: [{ ...resume().experience[0], bullets: [long] }],
     });
     const { container } = renderEditor(data);
-    select(screen.getByText(long));
+    await selectField(long, /Remove bullet/);
     await waitFor(() =>
       expect(container.querySelector('.tpl-bullet textarea')).toBeTruthy(),
     );
@@ -253,7 +263,7 @@ describe('the overlay the editor produces', () => {
     const data = resume();
     const { reported } = renderEditor(data);
 
-    select(screen.getByText('Improved API security.'));
+    await selectField('Improved API security.', /bullet/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
     expect(reported.at(-1)).toEqual([
@@ -268,7 +278,7 @@ describe('the overlay the editor produces', () => {
     const data = resume();
     const { reported } = renderEditor(data);
 
-    select(screen.getByText('Improved API security.'));
+    await selectField('Improved API security.', /bullet/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
     const json = JSON.stringify(reported.at(-1));
