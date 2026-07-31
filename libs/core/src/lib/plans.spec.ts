@@ -84,6 +84,22 @@ describe('plan catalog', () => {
     }
   });
 
+  it.each(planIds)(
+    '%s does not overclaim the design control it offers',
+    (id) => {
+      /*
+       * Typeface, ink and size come from curated sets and the layout is not
+       * editable, so copy implying a free-form designer would be a lie — and one
+       * the ATS guarantees depend on not telling.
+       */
+      const copy = PLANS[id].includes.join(' ').toLowerCase();
+      expect(copy).not.toMatch(
+        /custom design|design freedom|any font|full control/,
+      );
+      expect(copy).not.toMatch(/drag|drag-and-drop/);
+    },
+  );
+
   it.each(planIds)('%s does not overclaim the export it sells', (id) => {
     // The designer's export is the browser's own print path (#29). The server
     // renderer and the LaTeX project are #30 and #31, and until they ship the

@@ -1,8 +1,16 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useState } from 'react';
 import { Editor, Element, Frame, useEditor } from '@craftjs/core';
-import type { ResumeEdits, ResumeObject, TemplateId } from '@cvgs/core';
+import type {
+  DocumentStyle,
+  ResumeEdits,
+  ResumeFormats,
+  ResumeObject,
+  TemplateId,
+} from '@cvgs/core';
 import { TEMPLATE_RENDERERS } from './registry.js';
-import { editsFromSerialized } from './serialize.js';
+import { PagedSheet, useRepaginate } from './PagedSheet.js';
+import { DocumentPresentationProvider } from './presentation-context.js';
+import { editsFromNodes } from './serialize.js';
 
 export interface TemplateEditorProps {
   templateId: TemplateId;
@@ -18,6 +26,36 @@ export interface TemplateEditorProps {
   presented: ResumeObject;
   /** Fires whenever the document's overlay changes, including back to empty. */
   onEditsChange: (edits: ResumeEdits) => void;
+  /** Applied to the template root; absent means the template's own typography. */
+  style?: DocumentStyle;
+  /** Per-field formatting, addressed by the paths the edits use. */
+  formats?: ResumeFormats;
+  /** The path of the selected field, or null — drives the toolbar's field group. */
+  onSelectionChange: (path: string | null) => void;
+}
+
+/**
+ * Reports which field is selected, by its DOMAIN PATH rather than its Craft node
+ * id — so the toolbar, the overlay and the stored formats all speak the same
+ * language and nothing outside this file needs to know node ids exist.
+ */
+function SelectionReporter({
+  onSelectionChange,
+}: Pick<TemplateEditorProps, 'onSelectionChange'>) {
+  const { path } = useEditor((state) => {
+    const [id] = Array.from(state.events.selected);
+    const props = id ? state.nodes[id]?.data.props : undefined;
+    return {
+      path:
+        typeof props?.['path'] === 'string' ? (props['path'] as string) : null,
+    };
+  });
+
+  useEffect(() => {
+    onSelectionChange(path);
+  }, [path, onSelectionChange]);
+
+  return null;
 }
 
 /**
@@ -52,13 +90,30 @@ function EditsReporter({
   onEditsChange,
 }: Pick<TemplateEditorProps, 'base' | 'onEditsChange'>) {
   // `nodes` is the editor's node map; its identity changes on every prop write,
-  // which is precisely the signal wanted here.
-  const { query, nodes } = useEditor((state) => ({ nodes: state.nodes }));
+  // which is precisely the signal wanted here — and it already holds the props,
+  // so nothing has to be serialized to read them.
+  const { nodes } = useEditor((state) => ({ nodes: state.nodes }));
 
   useEffect(() => {
-    onEditsChange(editsFromSerialized(query.serialize(), base));
-  }, [nodes, query, base, onEditsChange]);
+    onEditsChange(editsFromNodes(nodes, base));
+  }, [nodes, base, onEditsChange]);
 
+  return null;
+}
+
+/**
+ * Repaginates when the document's CONTENT changes.
+ *
+ * Craft holds the text in its own store, so typing re-renders a node and nothing
+ * above it — React sees no new children, and the ResizeObserver was measured not
+ * to fire for content growth inside the observed subtree. Subscribing to the
+ * node map is the one signal that tracks what is actually on the page. The
+ * measurement itself is coalesced to one per frame.
+ */
+function RepaginateOnContentChange() {
+  const repaginate = useRepaginate();
+  const { nodes } = useEditor((state) => ({ nodes: state.nodes }));
+  useLayoutEffect(repaginate, [nodes, repaginate]);
   return null;
 }
 
@@ -82,6 +137,9 @@ function TemplateEditorImpl({
   base,
   presented,
   onEditsChange,
+  style,
+  formats,
+  onSelectionChange,
 }: TemplateEditorProps) {
   const { Document, resolver } = TEMPLATE_RENDERERS[templateId];
 
@@ -97,10 +155,21 @@ function TemplateEditorImpl({
   return (
     <div className="tpl-editor">
       <Editor resolver={resolver}>
-        <Frame>
-          <Element is={Document} resume={initial} />
-        </Frame>
+        {/*
+         * Presentation goes through context, NOT through node props: `<Frame>`
+         * children are Craft's initial tree, so a `style` passed here would be
+         * frozen at mount and the toolbar would appear to do nothing.
+         */}
+        <DocumentPresentationProvider style={style} formats={formats}>
+          <PagedSheet measureKey={`${templateId}:${JSON.stringify(style)}`}>
+            <Frame>
+              <Element is={Document} resume={initial} />
+            </Frame>
+            <RepaginateOnContentChange />
+          </PagedSheet>
+        </DocumentPresentationProvider>
         <EditsReporter base={base} onEditsChange={onEditsChange} />
+        <SelectionReporter onSelectionChange={onSelectionChange} />
         <ClearSelectionOnPrint />
       </Editor>
     </div>

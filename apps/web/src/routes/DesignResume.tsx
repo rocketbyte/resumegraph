@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import type { AccountClient, ResumeClient } from '../api.js';
 import { Alert, Button, Card, Icon, Spinner } from '../ui/index.js';
+import { FormatToolbar } from '../features/template/FormatToolbar.js';
 import { TemplateEditor } from '../features/template/TemplateEditor.js';
 import { TemplateRail } from '../features/template/TemplateRail.js';
 import {
@@ -40,13 +41,19 @@ export function DesignResume({ client, accountClient }: DesignResumeProps) {
     edits,
     status,
     canExport,
+    style,
+    formats,
+    selectedFormat,
     setEdits,
+    setStyle,
+    setSelection,
+    formatSelection,
     chooseTemplate,
     save,
   } = useDesignerState(id, client, accountClient);
 
   const base = run?.result?.resume_object ?? null;
-  const presented = usePresentedResume(run, edits);
+  const presented = usePresentedResume(run, edits, templateId);
 
   if (loadFailed) {
     return (
@@ -133,9 +140,16 @@ export function DesignResume({ client, accountClient }: DesignResumeProps) {
             )}
           </div>
 
+          <FormatToolbar
+            style={style}
+            onStyleChange={setStyle}
+            selected={selectedFormat}
+            onFieldChange={formatSelection}
+          />
+
           <p className="designer__hint">
-            Click any line to edit it. The layout, spacing and typography belong
-            to the template and stay as they are.
+            Click any line to edit it, then format it above. Margins, columns
+            and page geometry belong to the template and stay as they are.
           </p>
 
           <div className="designer__canvas">
@@ -150,6 +164,9 @@ export function DesignResume({ client, accountClient }: DesignResumeProps) {
               base={base}
               presented={presented}
               onEditsChange={setEdits}
+              style={style}
+              formats={formats}
+              onSelectionChange={setSelection}
             />
           </div>
         </div>

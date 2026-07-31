@@ -168,7 +168,6 @@
   width: 8.5in;
   margin: 0 auto;
   transform-origin: top center;
-  box-shadow: var(--elevation-2, 0 2px 12px rgb(0 0 0 / 12%));
 }
 
 @media (max-width: 75rem) {
