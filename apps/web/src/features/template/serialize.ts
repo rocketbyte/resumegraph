@@ -16,9 +16,10 @@ import {
  * decision 1.
  */
 
-/** The shape of `query.serialize()`: a node map, each node carrying its props. */
-interface SerializedNode {
+/** A node, however it is reached: serialized (`props`) or live (`data.props`). */
+interface NodeLike {
   props?: Record<string, unknown>;
+  data?: { props?: Record<string, unknown> };
 }
 
 /** A blank line is not content — it is a bullet the candidate emptied. */
@@ -36,29 +37,45 @@ function cleanList(items: unknown[]): string[] {
  * need to know which node types exist — adding a fourth editable node needs no
  * change here.
  */
-export function valuesFromSerialized(
-  serialized: string,
-): Record<string, EditValue> {
-  let nodes: Record<string, SerializedNode>;
-  try {
-    nodes = JSON.parse(serialized) as Record<string, SerializedNode>;
-  } catch {
-    return {};
-  }
-
+function collect(nodes: Record<string, NodeLike>): Record<string, EditValue> {
   const values: Record<string, EditValue> = {};
   for (const node of Object.values(nodes)) {
-    const props = node?.props;
+    const props = node?.props ?? node?.data?.props;
     const path = props?.['path'];
-    if (typeof path !== 'string') continue;
+    if (!props || typeof path !== 'string') continue;
 
-    if (Array.isArray(props?.['items'])) {
+    if (Array.isArray(props['items'])) {
       values[path] = cleanList(props['items']);
-    } else if (typeof props?.['value'] === 'string') {
+    } else if (typeof props['value'] === 'string') {
       values[path] = props['value'].trim();
     }
   }
   return values;
+}
+
+/**
+ * Read the editable values straight off Craft's LIVE node map.
+ *
+ * This is the hot path — it runs on every keystroke — so it reads the props
+ * where they already are. `query.serialize()` would JSON-stringify the entire
+ * node tree and this would immediately JSON-parse it back, per character typed,
+ * to reach the same objects.
+ */
+export function valuesFromNodes(
+  nodes: Record<string, NodeLike>,
+): Record<string, EditValue> {
+  return collect(nodes);
+}
+
+/** The same read, from a serialized tree. Kept for anything that has a string. */
+export function valuesFromSerialized(
+  serialized: string,
+): Record<string, EditValue> {
+  try {
+    return collect(JSON.parse(serialized) as Record<string, NodeLike>);
+  } catch {
+    return {};
+  }
 }
 
 /**
@@ -73,6 +90,14 @@ export function editsFromSerialized(
   base: ResumeObject,
 ): ResumeEdits {
   return presentationEdits(base, valuesFromSerialized(serialized));
+}
+
+/** The save path, from the live node map. */
+export function editsFromNodes(
+  nodes: Record<string, NodeLike>,
+  base: ResumeObject,
+): ResumeEdits {
+  return presentationEdits(base, valuesFromNodes(nodes));
 }
 
 /**
@@ -97,5 +122,15 @@ export function presentedResume(
 
 /** Whether two overlays are the same. Both are sorted, so text is enough. */
 export function sameEdits(a: ResumeEdits, b: ResumeEdits): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Structural equality for the small, plain, JSON-shaped values this feature
+ * compares — a document style, a formats list. Both sides are produced by this
+ * app in a stable key order, so serializing is enough and is a great deal easier
+ * to reason about than a hand-written deep compare.
+ */
+export function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }

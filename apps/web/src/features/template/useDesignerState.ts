@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   DEFAULT_TEMPLATE_ID,
+  SCALE_DEFAULT,
   TemplateIdSchema,
+  formatFor,
+  formatIsEmpty,
   planHasGrant,
+  type DocumentStyle,
+  type FieldFormat,
   type ResumeEdits,
+  type ResumeFormats,
   type RunView,
   type TemplateId,
   type UsageView,
@@ -15,9 +21,20 @@ import {
   type AccountClient,
   type ResumeClient,
 } from '../../api.js';
-import { presentedResume, sameEdits } from './serialize.js';
+import { presentedResume, same, sameEdits } from './serialize.js';
 
 export type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
+
+/**
+ * What a document is set in before anybody chooses. Matches the template's own
+ * defaults, so applying it changes nothing — the toolbar has something concrete
+ * to show without opening the designer counting as an edit.
+ */
+export const DEFAULT_DOCUMENT_STYLE: DocumentStyle = {
+  font: 'helvetica',
+  ink: 'ink',
+  scale: SCALE_DEFAULT,
+};
 
 export interface DesignerState {
   run: RunView | null;
@@ -28,7 +45,18 @@ export interface DesignerState {
   status: SaveStatus;
   /** Whether the account's plan includes exporting a designed resume. */
   canExport: boolean;
+  /** How the document is set. Always concrete, so the toolbar always has state. */
+  style: DocumentStyle;
+  /** Per-field formatting, empty until the candidate applies some. */
+  formats: ResumeFormats;
+  /** The selected field's path, or null. */
+  selection: string | null;
+  /** The selected field's formatting, or null when nothing is selected. */
+  selectedFormat: FieldFormat | null;
   setEdits: (edits: ResumeEdits) => void;
+  setStyle: (style: DocumentStyle) => void;
+  setSelection: (path: string | null) => void;
+  formatSelection: (patch: Partial<Omit<FieldFormat, 'path'>>) => void;
   chooseTemplate: (id: TemplateId) => void;
   save: () => Promise<void>;
 }
@@ -60,6 +88,17 @@ export function useDesignerState(
   const [edits, setEditsState] = useState<ResumeEdits>([]);
   const [status, setStatus] = useState<SaveStatus>('idle');
   const [chosen, setChosen] = useState<TemplateId | null>(null);
+  const [style, setStyleState] = useState<DocumentStyle>(
+    DEFAULT_DOCUMENT_STYLE,
+  );
+  const [formats, setFormats] = useState<ResumeFormats>([]);
+  const [selection, setSelection] = useState<string | null>(null);
+  // What was last SAVED, so dirtiness stays a question about the document
+  // rather than a flag somebody has to remember to set.
+  const [savedStyle, setSavedStyle] = useState<DocumentStyle>(
+    DEFAULT_DOCUMENT_STYLE,
+  );
+  const [savedFormats, setSavedFormats] = useState<ResumeFormats>([]);
 
   useEffect(() => {
     if (!runId) return;
@@ -72,6 +111,13 @@ export function useDesignerState(
         const stored = view.presentation?.edits ?? [];
         setSavedEdits(stored);
         setEditsState(stored);
+        // Absent style means the template's own, which is what the default is.
+        const storedStyle = view.presentation?.style ?? DEFAULT_DOCUMENT_STYLE;
+        const storedFormats = view.presentation?.formats ?? [];
+        setStyleState(storedStyle);
+        setSavedStyle(storedStyle);
+        setFormats(storedFormats);
+        setSavedFormats(storedFormats);
       })
       .catch(() => alive && setLoadFailed(true));
     return () => {
@@ -99,20 +145,79 @@ export function useDesignerState(
     run?.presentation?.template_id ??
     DEFAULT_TEMPLATE_ID;
 
-  const setEdits = useCallback(
-    (next: ResumeEdits) => {
-      setEditsState((current) => (sameEdits(current, next) ? current : next));
+  /**
+   * One rule for the whole document: it is dirty when its text, its style or its
+   * formatting differs from what was saved. Expressed as a comparison rather
+   * than a flag, so reverting a change makes the document clean again — which
+   * matters most for formatting, where undoing is one more click.
+   */
+  const settle = useCallback(
+    (next: {
+      edits?: ResumeEdits;
+      style?: DocumentStyle;
+      formats?: ResumeFormats;
+    }) => {
+      const e = next.edits ?? edits;
+      const st = next.style ?? style;
+      const f = next.formats ?? formats;
       setStatus((current) =>
-        // Only the document's own content decides dirtiness. A save in flight is
-        // not overwritten by the edit report that follows it.
+        // A save in flight is not overwritten by the report that follows it.
         current === 'saving'
           ? current
-          : sameEdits(next, savedEdits)
+          : sameEdits(e, savedEdits) &&
+              same(st, savedStyle) &&
+              same(f, savedFormats)
             ? 'idle'
             : 'dirty',
       );
     },
-    [savedEdits],
+    [edits, style, formats, savedEdits, savedStyle, savedFormats],
+  );
+
+  const setEdits = useCallback(
+    (next: ResumeEdits) => {
+      setEditsState((current) => (sameEdits(current, next) ? current : next));
+      settle({ edits: next });
+    },
+    [settle],
+  );
+
+  const setStyle = useCallback(
+    (next: DocumentStyle) => {
+      setStyleState(next);
+      settle({ style: next });
+    },
+    [settle],
+  );
+
+  const selectedFormat: FieldFormat | null =
+    selection === null
+      ? null
+      : (formatFor(formats, selection) ?? { path: selection });
+
+  /**
+   * Apply formatting to the selected field.
+   *
+   * A record that ends up carrying no emphasis, alignment or ink is REMOVED
+   * rather than stored: clearing formatting should leave no trace, so an
+   * untouched document stores nothing and the overlay stays a record of intent.
+   */
+  const formatSelection = useCallback(
+    (patch: Partial<Omit<FieldFormat, 'path'>>) => {
+      if (selection === null) return;
+      setFormats((current) => {
+        const existing = formatFor(current, selection) ?? { path: selection };
+        const merged: FieldFormat = { ...existing, ...patch };
+        // `false` is not formatting — un-bolding is the absence of bold.
+        if (merged.bold === false) delete merged.bold;
+        const rest = current.filter((f) => f.path !== selection);
+        const next = formatIsEmpty(merged) ? rest : [...rest, merged];
+        const sorted = [...next].sort((a, b) => a.path.localeCompare(b.path));
+        settle({ formats: sorted });
+        return sorted;
+      });
+    },
+    [selection, settle],
   );
 
   const chooseTemplate = useCallback(
@@ -139,15 +244,19 @@ export function useDesignerState(
       const stored = await api.putPresentation(runId, {
         template_id: templateId,
         edits,
+        style,
+        formats,
       });
       setSavedEdits(stored.edits);
+      setSavedStyle(stored.style ?? DEFAULT_DOCUMENT_STYLE);
+      setSavedFormats(stored.formats ?? []);
       setStatus(sameEdits(stored.edits, edits) ? 'saved' : 'dirty');
     } catch {
       // The edits stay in the document: a failed save must not also lose the
       // work it failed to store.
       setStatus('error');
     }
-  }, [api, runId, templateId, edits]);
+  }, [api, runId, templateId, edits, style, formats]);
 
   // Unsaved work is warned about rather than silently dropped.
   useEffect(() => {
@@ -164,16 +273,44 @@ export function useDesignerState(
     edits,
     status,
     canExport: usage ? planHasGrant(usage.plan, 'template_export') : false,
+    style,
+    formats,
+    selection,
+    selectedFormat,
     setEdits,
+    setStyle,
+    setSelection,
+    formatSelection,
     chooseTemplate,
     save,
   };
 }
 
-/** The resume the editor draws: the writer's output plus the live overlay. */
-export function usePresentedResume(run: RunView | null, edits: ResumeEdits) {
+/**
+ * The resume the editor STARTS from: the writer's output plus the overlay as it
+ * stood when the editor last mounted.
+ *
+ * Recomputed only when the run or the template changes — never on a keystroke.
+ * `presentedResume` structurally clones the resume and re-parses it through
+ * `ResumeObjectSchema`, which is real work to do per character typed, and it was
+ * work for nothing: the editor reads this once, at mount, and Craft owns the
+ * document afterwards. The live overlay is read from a ref so a template switch
+ * still re-projects the candidate's current edits.
+ */
+export function usePresentedResume(
+  run: RunView | null,
+  edits: ResumeEdits,
+  templateId: TemplateId,
+) {
+  const latest = useRef(edits);
+  latest.current = edits;
+
   return useMemo(() => {
     const base = run?.result?.resume_object;
-    return base ? presentedResume(base, edits) : null;
-  }, [run, edits]);
+    return base ? presentedResume(base, latest.current) : null;
+    // `latest` is a ref on purpose — see the note above. Reading it here is what
+    // makes a template switch carry unsaved typing without paying for it on
+    // every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run, templateId]);
 }

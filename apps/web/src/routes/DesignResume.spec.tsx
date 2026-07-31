@@ -174,6 +174,10 @@ describe('the designer route', () => {
           value: ['Designed NestJS microservices.'],
         },
       ],
+      // The style is always concrete so the toolbar always has state to show;
+      // these values are the template's own, so saving them changes nothing.
+      style: { font: 'helvetica', ink: 'ink', scale: 1 },
+      formats: [],
     });
     expect(await screen.findByText('Saved.')).toBeTruthy();
   });

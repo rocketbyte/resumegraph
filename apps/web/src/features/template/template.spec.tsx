@@ -1,16 +1,24 @@
 import {
   act,
   fireEvent,
+  cleanup,
   render,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
 import { Editor, Element, Frame } from '@craftjs/core';
-import { DEFAULT_TEMPLATE_ID, type ResumeObject } from '@cvgs/core';
+import {
+  DEFAULT_TEMPLATE_ID,
+  INK_COLORS,
+  type DocumentStyle,
+  type ResumeFormats,
+  type ResumeObject,
+} from '@cvgs/core';
 import { TEMPLATE_RENDERERS } from './registry.js';
 import { TemplateEditor } from './TemplateEditor.js';
 import { editsFromSerialized, valuesFromSerialized } from './serialize.js';
+import { DocumentPresentationProvider } from './presentation-context.js';
 
 /**
  * The Harvard document and the editing affordances over it.
@@ -69,6 +77,27 @@ function resume(overrides: Partial<ResumeObject> = {}): ResumeObject {
     certifications: [],
     ...overrides,
   };
+}
+
+/**
+ * The document under a presentation. Presentation arrives by CONTEXT, never as
+ * a node prop — Craft freezes node props at mount, so a prop here would test a
+ * mechanism the app does not use.
+ */
+function renderPresented(
+  data: ResumeObject,
+  presentation: { style?: DocumentStyle; formats?: ResumeFormats },
+) {
+  const { Document, resolver } = TEMPLATE_RENDERERS[DEFAULT_TEMPLATE_ID];
+  return render(
+    <DocumentPresentationProvider {...presentation}>
+      <Editor resolver={resolver}>
+        <Frame>
+          <Element is={Document} resume={data} />
+        </Frame>
+      </Editor>
+    </DocumentPresentationProvider>,
+  );
 }
 
 /** The document alone, with no editor chrome — for structural assertions. */
@@ -140,6 +169,7 @@ function renderEditor(data: ResumeObject) {
       base={data}
       presented={data}
       onEditsChange={(edits) => reported.push(edits)}
+      onSelectionChange={() => undefined}
     />,
   );
   return { ...view, reported };
@@ -314,5 +344,185 @@ describe('reading a serialized tree', () => {
   it('survives a tree it cannot parse', () => {
     expect(valuesFromSerialized('not json')).toEqual({});
     expect(editsFromSerialized('not json', resume())).toEqual([]);
+  });
+});
+
+describe('the document style', () => {
+  it('reaches the page as custom properties on the template root', () => {
+    const { container } = renderPresented(resume(), {
+      style: { font: 'garamond', ink: 'navy', scale: 1.1 },
+    });
+    // One element carries the style: the template root. The stylesheet does the
+    // rest, so no node had to be handed a typeface.
+    const root = container.querySelector('.tpl-harvard') as HTMLElement;
+    expect(root.style.getPropertyValue('--h-font')).toContain('Garamond');
+    expect(root.style.getPropertyValue('--h-ink')).toBe(INK_COLORS.navy.hex);
+    expect(root.style.getPropertyValue('--h-scale')).toBe('1.1');
+  });
+
+  it('renders the template’s own defaults when no style is stored', () => {
+    const { container } = renderDocument(resume());
+    const root = container.querySelector('.tpl-harvard') as HTMLElement;
+    expect(root.style.getPropertyValue('--h-font')).toBe('');
+    expect(root.style.getPropertyValue('--h-scale')).toBe('');
+  });
+
+  it('does not change page geometry', () => {
+    // Scaling makes the type bigger; it must not make the page bigger.
+    const { container } = renderPresented(resume(), {
+      style: { font: 'arial', ink: 'ink', scale: 1.2 },
+    });
+    const root = container.querySelector('.tpl-harvard') as HTMLElement;
+    expect(root.style.width).toBe('');
+    expect(root.style.padding).toBe('');
+  });
+});
+
+describe('per-field formatting', () => {
+  const withFormat = (formats: ResumeFormats) =>
+    renderPresented(resume(), { formats });
+
+  it('applies emphasis and alignment to the whole field', () => {
+    const { container } = withFormat([
+      { path: 'summary', bold: true, align: 'center' },
+    ]);
+    const field = container.querySelector('[data-path="summary"]');
+    expect(field?.className).toContain('is-bold');
+    expect(field?.className).toContain('is-center');
+  });
+
+  it('applies an ink from the catalog, never a raw colour', () => {
+    const { container } = withFormat([{ path: 'summary', ink: 'maroon' }]);
+    const field = container.querySelector<HTMLElement>('[data-path="summary"]');
+    expect(field?.style.getPropertyValue('--f-ink')).toBe(
+      INK_COLORS.maroon.hex,
+    );
+    expect(field?.hasAttribute('data-ink')).toBe(true);
+  });
+
+  it('leaves every unformatted field alone', () => {
+    const { container } = withFormat([{ path: 'summary', bold: true }]);
+    const other = container.querySelector('[data-path="name"]');
+    expect(other?.className).not.toContain('is-bold');
+  });
+
+  it('never puts formatting into the resume text', () => {
+    // The contract the whole per-field decision rests on: formatted or not, the
+    // document holds the same strings, so copy-out and ATS extraction are
+    // unaffected. See design.md, decision 2.
+    const plain = renderDocument(resume()).container.textContent;
+    cleanup();
+    const fancy = withFormat([
+      { path: 'summary', bold: true, align: 'right', ink: 'forest' },
+      { path: 'name', ink: 'navy' },
+    ]).container.textContent;
+    expect(fancy).toBe(plain);
+  });
+});
+
+describe('pagination', () => {
+  /**
+   * jsdom has no layout engine, so every measurement is zero. That makes these
+   * tests about the property that matters most for a paginator: it is
+   * PRESENTATION. Unmeasured, it must still render the whole document and write
+   * nothing — which is exactly the state jsdom reproduces for free.
+   */
+  it('renders every section even when nothing can be measured', () => {
+    const { container } = renderEditor(resume());
+    expect(screen.getByText('Professional Summary')).toBeTruthy();
+    expect(screen.getByText('Experience')).toBeTruthy();
+    expect(container.querySelectorAll('[data-block]').length).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it('always draws at least one sheet, and the sheets carry no content', () => {
+    const { container } = renderEditor(resume());
+    const sheets = container.querySelectorAll('.tpl-sheet');
+    expect(sheets.length).toBeGreaterThanOrEqual(1);
+    // Only the page number: nothing that could be lost to a repagination.
+    for (const sheet of sheets) {
+      expect(sheet.textContent).toMatch(/^\d+ \/ \d+$/);
+    }
+    expect(
+      container
+        .querySelector('.tpl-pages__sheets')
+        ?.getAttribute('aria-hidden'),
+    ).toBe('true');
+  });
+
+  it('reports no unsaved change for paginating', () => {
+    // Pagination writes margins onto elements; it must never look like an edit.
+    const { reported } = renderEditor(resume());
+    expect(reported.at(-1)).toEqual([]);
+  });
+
+  it('marks the blocks a paginator needs, including keep-with-next headings', () => {
+    const { container } = renderEditor(resume());
+    expect(
+      container.querySelectorAll('[data-keep-with-next]').length,
+    ).toBeGreaterThan(0);
+    for (const heading of container.querySelectorAll('[data-keep-with-next]')) {
+      expect(heading.hasAttribute('data-block')).toBe(true);
+    }
+  });
+});
+
+describe('live formatting', () => {
+  /**
+   * The bug this guards: `<Frame>` children are Craft.js's INITIAL node tree.
+   * Node props are created from that JSX once and then live in Craft's store, so
+   * passing `style`/`formats` down through `<Element>` left every formatting
+   * change invisible until something forced a remount.
+   */
+  function editor(props: { style?: DocumentStyle; formats?: ResumeFormats }) {
+    const data = resume();
+    return (
+      <TemplateEditor
+        templateId={DEFAULT_TEMPLATE_ID}
+        base={data}
+        presented={data}
+        onEditsChange={() => undefined}
+        onSelectionChange={() => undefined}
+        {...props}
+      />
+    );
+  }
+
+  it('shows a field’s formatting the moment it is applied', () => {
+    const { container, rerender } = render(editor({ formats: [] }));
+    expect(
+      container.querySelector('[data-path="summary"]')?.className,
+    ).not.toContain('is-bold');
+
+    rerender(editor({ formats: [{ path: 'summary', bold: true }] }));
+    expect(
+      container.querySelector('[data-path="summary"]')?.className,
+    ).toContain('is-bold');
+  });
+
+  it('shows a document style the moment it is chosen', () => {
+    const { container, rerender } = render(
+      editor({ style: { font: 'helvetica', ink: 'ink', scale: 1 } }),
+    );
+    rerender(editor({ style: { font: 'garamond', ink: 'navy', scale: 1.1 } }));
+
+    const root = container.querySelector('.tpl-harvard') as HTMLElement;
+    expect(root.style.getPropertyValue('--h-font')).toContain('Garamond');
+    expect(root.style.getPropertyValue('--h-scale')).toBe('1.1');
+  });
+
+  it('removes formatting the moment it is cleared', () => {
+    const { container, rerender } = render(
+      editor({ formats: [{ path: 'summary', align: 'center' }] }),
+    );
+    expect(
+      container.querySelector('[data-path="summary"]')?.className,
+    ).toContain('is-center');
+
+    rerender(editor({ formats: [] }));
+    expect(
+      container.querySelector('[data-path="summary"]')?.className,
+    ).not.toContain('is-center');
   });
 });
