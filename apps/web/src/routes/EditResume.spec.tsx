@@ -343,15 +343,18 @@ describe('the editor names itself consistently', () => {
 });
 
 describe('the template rail', () => {
-  it('reads choose → describe → reassure, in that order', async () => {
+  it('reads choose → describe → reassure, the last one closed', async () => {
     const { container } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
     const rail = container.querySelector('.rail') as HTMLElement;
     const order = Array.from(
-      rail.querySelectorAll('.rail__grid, .rail__desc, .rail__subtitle'),
+      rail.querySelectorAll('.rail__grid, .rail__desc, .rail__ats-panel'),
     ).map((el) => el.className.split(' ')[0]);
-    expect(order).toEqual(['rail__grid', 'rail__desc', 'rail__subtitle']);
+    expect(order).toEqual(['rail__grid', 'rail__desc', 'rail__ats-panel']);
+    // Read once per account, and the rail's longest block — so it waits to be
+    // asked. The rail's own suite asserts what opening it shows.
+    expect(rail.querySelector('details')?.open).toBe(false);
   });
 
   it('marks the selected template and describes that one', async () => {

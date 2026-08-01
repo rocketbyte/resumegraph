@@ -1,0 +1,134 @@
+/*
+ * The template miniatures.
+ *
+ * Paper colours, in both app themes — the same rule the documents follow. A
+ * miniature is showing a printed page, and a thumbnail that goes dark in dark
+ * mode is showing something else.
+ *
+ * Everything here is a box. No images, no SVG, no asset to load: the miniatures
+ * scale with the card they sit in and cost one stylesheet between them.
+ */
+
+.thumb {
+  --t-ink: #2c2c2c;
+  --t-faint: #d0d0d0;
+  --t-grey: #9a9a9a;
+  --t-navy: #26314a;
+
+  display: flex;
+  flex-direction: column;
+  /* A picture of a page. At this size, a page that is not page-shaped is the
+     one detail that reads as wrong. */
+  aspect-ratio: 8.5 / 11;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.thumb__pad {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  padding: 7px 6px;
+}
+
+.thumb__name {
+  width: 58%;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--t-ink);
+}
+
+.thumb__sub {
+  width: 38%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--t-grey);
+}
+
+/* A section heading: short, left-aligned, and darker than body text. */
+.thumb__head {
+  align-self: flex-start;
+  width: 34%;
+  height: 3px;
+  margin-top: 3px;
+  border-radius: 1px;
+  background: var(--t-ink);
+}
+
+.thumb__head--accent {
+  background: var(--t-navy);
+}
+
+.thumb__rule {
+  width: 100%;
+  height: 1px;
+  background: var(--t-grey);
+}
+
+.thumb__line {
+  width: 100%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--t-faint);
+}
+
+.thumb__line--short {
+  width: 72%;
+  align-self: flex-start;
+}
+
+/* ── Executive's band ───────────────────────────────────────────────────── */
+
+.thumb__band {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  padding: 6px;
+  background: var(--t-navy);
+}
+
+.thumb__mono {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border: 1px solid #ffffff;
+}
+
+.thumb__band-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.thumb__name--onband {
+  width: 80%;
+  background: #ffffff;
+}
+
+/* The document prints its contact line in #d7dbe4 on the navy. Held light
+   enough here to read as a line rather than as a smudge at 2px. */
+.thumb__sub--onband {
+  width: 55%;
+  background: #b9c2d4;
+}
+
+/* ── Executive's two columns ────────────────────────────────────────────── */
+
+.thumb__cols {
+  display: flex;
+  gap: 5px;
+  width: 100%;
+}
+
+.thumb__col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}

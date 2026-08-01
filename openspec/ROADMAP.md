@@ -340,14 +340,16 @@ depend on retention (#28) or templates (#29-34).
 | 31  | `resume-editor-surface`      | (modifies `template-rendering`,          | ✅     |
 |     |                              | `template-editing`, `resume-library`)    |        |
 | 32  | `executive-template`         | (modifies `template-rendering`)          | ✅     |
-| 33  | `resume-pdf-export`          | `pdf-export`                             | ⬜     |
-| 34  | `latex-render-service`       | `latex-rendering`                        | ⬜     |
+| 33  | `compact-template-rail`      | (modifies `template-editing`,            | ✍️     |
+|     |                              | `template-rendering`)                    |        |
+| 34  | `resume-pdf-export`          | `pdf-export`                             | ⬜     |
+| 35  | `latex-render-service`       | `latex-rendering`                        | ⬜     |
 
 The originally-planned `template-gallery-export` bundled two changes' worth of work — a template
 gallery and a server-side PDF renderer — behind one order number. They are **split**, because the
 gallery is a pure front-end data operation over the `ResumeObject` and the renderer is a second
 authoring of every template in `@react-pdf/renderer` primitives. `template-rendering` is owned by
-#29; `pdf-export` moves to #33 and is introduced there.
+#29; `pdf-export` moves to #34 and is introduced there.
 
 - `resume-template-editor`: the structured resume finally becomes a **document**. A framework-free
   **template catalog** in `libs/core` (data, the way `PLANS` is data) plus the first renderer — a
@@ -409,6 +411,18 @@ authoring of every template in `@react-pdf/renderer` primitives. `template-rende
   land and corrected, because predicting the distance was wrong twice — collapsing margins swallow
   part of it, and multi-column blocks settle to a different height — which had left a section heading
   floating in the gap between two pages. Stored by `api:seed-templates`. **Zero LLM spend change.**
+- `compact-template-rail`: the chooser, resized for a catalog that now holds more than one. Each
+  card drew a **page-sized** miniature — ~19rem per template at the rail's width — so two templates
+  pushed the description and the guarantees off the screen, and the same generic drawing was reused
+  for both, making the control whose job is telling templates apart assert a sameness that is false.
+  The miniature becomes **the template's own**, owned in the template's folder and typed
+  `Record<TemplateId, …>` so a catalog entry without one cannot compile; the cards go two-up and the
+  chooser drops to about a fifth of its height; the page size leaves the card (every template is US
+  Letter — repeating it distinguishes nothing) and joins the selected template's description; and
+  the ATS guarantees become a **native disclosure, closed by default**, which is what #31's own
+  "read once and then never again" argument implies. Kept out of `registry.ts` so the chooser does
+  not import both Craft.js documents to draw a 5rem picture — the coupling that left the rail with
+  no test of its own, which is how two identical miniatures shipped. **Zero LLM spend change.**
 - `resume-pdf-export`: plain-PDF export via `@react-pdf/renderer` (real text layer, runs in a
   function), authoring each #29–#32 template a second time in react-pdf primitives with a fidelity test
   binding the two. Replaces the browser-print path #29–#32 ship as the interim export.
