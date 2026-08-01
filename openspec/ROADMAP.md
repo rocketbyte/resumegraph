@@ -405,8 +405,7 @@ authoring of every template in `@react-pdf/renderer` primitives. `template-rende
   things the reference prints have no home in `ResumeObject` — a per-entry location, and languages as
   a list — and neither is invented: languages come from the skills group that names them, entry
   locations are omitted, and both are recorded as the `domain-model` question they are rather than
-  smuggled in as a template change. `PagedSheet` gains a per-sheet class so the navy frame draws on
-  every page. Ships alongside a **paginator fix**: pushes are verified against where blocks actually
+  smuggled in as a template change. Ships alongside a **paginator fix**: pushes are verified against where blocks actually
   land and corrected, because predicting the distance was wrong twice — collapsing margins swallow
   part of it, and multi-column blocks settle to a different height — which had left a section heading
   floating in the gap between two pages. Stored by `api:seed-templates`. **Zero LLM spend change.**

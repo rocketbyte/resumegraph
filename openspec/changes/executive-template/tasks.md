@@ -19,12 +19,12 @@
 - [x] 2.4 `apps/web` — languages read from the skills group that names them; entry locations omitted.
       Both are domain gaps, recorded in `design.md` rather than papered over.
 
-## 3. Per-page decoration (`apps/web`)
+## 3. Colour (`apps/web`)
 
-- [x] 3.1 `apps/web` — `PagedSheet` takes `sheetClassName`; the registry supplies it. The navy frame
-      is drawn on every SHEET, because a border on the document would draw once around a continuous
-      flow and align with no page.
-- [x] 3.2 `apps/web` — sheets stay inert: no content, still `aria-hidden`, no effect on measurement.
+- [x] 3.1 `apps/web` — the navy is the header band's alone; the page stays white.
+      An earlier draft framed every sheet and added a `sheetClassName` hook to
+      `PagedSheet` for it — both removed, because a hook with no user is machinery
+      for nothing.
 
 ## 4. Pagination correctness (`apps/web`)
 

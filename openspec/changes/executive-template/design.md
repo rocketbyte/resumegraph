@@ -48,16 +48,16 @@ them. The section renders when that group exists and is omitted when it does not
 _What this costs:_ a résumé with no such group shows no Languages section. That
 is the honest outcome; the alternative is a heading over nothing.
 
-### 2. Sheets may be decorated; they still carry no content
+### 2. The colour belongs to the header, not the page
 
-The Executive page is framed in navy on **every** page. The frame cannot live on
-the document, because the document is one continuous flow across sheets — a
-border on it would draw once, around the whole column, and align with no page.
+An earlier draft framed every sheet in navy, which the document could not do
+itself — it is one continuous flow, so a border on it draws once around the whole
+column and aligns with no page. That took a decoration hook on `PagedSheet`.
 
-`PagedSheet` therefore takes a `sheetClassName`, and the frame is drawn on the
-sheets. They remain what #30 made them: inert, absolutely positioned, `aria-hidden`,
-holding nothing but a page number. Decoration moving onto them changes no content
-and no measurement — the paginator still measures the flow.
+Both are gone. The page is white, like paper, and the band is the only coloured
+thing on it. The hook went with the frame rather than being left behind: an
+extension point with no user is machinery every later reader has to understand
+for nothing, and it is three lines to reintroduce the day a template wants it.
 
 ### 3. ATS guarantees are per template, and this one's are different
 
