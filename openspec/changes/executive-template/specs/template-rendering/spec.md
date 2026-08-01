@@ -61,26 +61,6 @@ disagree with the name above it.
 - **WHEN** the document is printed
 - **THEN** the header band's colour is forced rather than left to the browser's background setting
 
-### Requirement: A template can decorate the sheets its document paginates onto
-
-The paginated canvas SHALL allow a template to apply decoration to the **sheets** behind the
-document, so that a frame or border appears on every page rather than once around a continuous
-flow.
-
-Decorated sheets SHALL remain inert: they SHALL carry no content, SHALL stay hidden from assistive
-technology, and SHALL NOT affect where the document's content falls.
-
-#### Scenario: Decoration repeats per page
-
-- **WHEN** a template that decorates its sheets renders a document spanning several pages
-- **THEN** every sheet carries the decoration
-
-#### Scenario: Decoration changes no content
-
-- **WHEN** sheets are decorated
-- **THEN** the document's blocks fall exactly where they would undecorated, and the sheets remain
-  hidden from assistive technology
-
 ### Requirement: A presentation applies to any template
 
 An overlay stored while one template was selected SHALL apply unchanged when another is selected,

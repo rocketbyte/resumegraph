@@ -38,10 +38,10 @@ second template either demonstrates that or exposes it.
   | Websites, portfolios, profiles | `links[]`                                              |
   | Certifications                 | `certifications` (kept, though the reference has none) |
 
-- **Sheets can carry template decoration.** The Executive page is framed in navy
-  on every page, not just the first, so `PagedSheet` gains a class hook and the
-  frame is drawn on each **sheet** — which are inert decoration behind the flow,
-  so no content moves and nothing about pagination changes.
+- **The colour is the header's, and only the header's.** The page itself stays
+  white, like the paper it prints on. An earlier draft framed every sheet in navy
+  and added a decoration hook to `PagedSheet` to do it; both are gone, because a
+  hook with no user is machinery the next reader has to understand for nothing.
 
 - **Its ATS guarantees are its own, and honest.** They do not claim "single
   column", because the skills list is two columns. They state what is true: the
@@ -86,7 +86,7 @@ second template either demonstrates that or exposes it.
 - `libs/core/src/lib/template.ts` — an `executive` catalog entry with its own
   description, page size and ATS guarantees.
 - `apps/web/src/features/template/templates/executive/` — `ExecutiveDocument.tsx`
-  and `executive.css`; a registry entry; `PagedSheet` gains `sheetClassName`.
+  and `executive.css`; a registry entry.
 - `apps/api/src/dev/seed-templates.ts` — writes the `templates/{id}` documents,
   idempotently, as a command rather than a startup hook.
 
