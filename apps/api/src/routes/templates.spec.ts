@@ -24,7 +24,19 @@ const routing = {
   extractorModel: 'extractor-x',
 };
 
-function appWith(templateConfigStore?: TemplateConfigStore) {
+/**
+ * `templateConfigStore` defaults to an EXPLICIT empty store.
+ *
+ * Letting it fall through to the composition root builds the real Firestore
+ * adapter, which — with no project id, as on CI — spends five seconds failing to
+ * connect before the adapter swallows the error. The route still served the
+ * catalog; the test just took longer than its timeout to find out. A unit test
+ * has no business reaching the network, and "nothing is configured" is exactly
+ * what an empty store means.
+ */
+function appWith(
+  templateConfigStore: TemplateConfigStore = { list: async () => [] },
+) {
   const metering = createTestMetering();
   return createApp(
     buildDeps({
