@@ -104,7 +104,7 @@ oriented sign-in/onboarding experience, an intuitive authenticated app shell, th
 reshaped into a guided workspace with a saved-resume library, and cover letters as a new product
 line. Ordered first-to-last by dependency: tokens → auth surface → shell → workspace → letters.
 Depends only on applied work (#7 auth, #8 metering, #9 intake, #10 flow, #13 sign-in); does **not**
-depend on retention (#28) or templates (#29-34).
+depend on retention (#28) or templates (#29-36).
 
 | #   | Change                    | Capabilities                                           | Status |
 | --- | ------------------------- | ------------------------------------------------------ | ------ |
@@ -325,31 +325,42 @@ depend on retention (#28) or templates (#29-34).
   and rendered artifacts, plus the account-deletion flow the Preferences danger zone (#16) routes
   to. **#29 adds one field to its scope**: `runs/{id}.presentation` holds the candidate's own edits
   (resume text) and lives on the run document, so the existing run deletion already removes it —
-  but the proposal must name it rather than leave it unstated. Ordered after the data-producing features exist — now including the redesign's saved resumes
+  but the proposal must name it rather than leave it unstated. **#35 adds to its scope**: the
+  rendered artifacts under `exports/{owner}/…` are derived PII — they carry their own bucket
+  lifecycle, and deleting a run must delete every artifact rendered from it. Ordered after the data-producing features exist — now including the redesign's saved resumes
   and cover letters; together with #8 it forms the pre-launch safety gate. **#25 adds to its scope**:
   account deletion must also cancel a live subscription, and the proposal must state which
   uid-keyed financial fields survive deletion and under what legal basis.
 
 ## Phase 5 — Templates & export
 
-| #   | Change                       | Capabilities                             | Status |
-| --- | ---------------------------- | ---------------------------------------- | ------ |
-| 29  | `resume-template-editor`     | `template-rendering`, `template-editing` | ✅     |
-| 30  | `resume-document-formatting` | (modifies `template-editing`,            | ✅     |
-|     |                              | `template-rendering`, `billing-plans`)   |        |
-| 31  | `resume-editor-surface`      | (modifies `template-rendering`,          | ✅     |
-|     |                              | `template-editing`, `resume-library`)    |        |
-| 32  | `executive-template`         | (modifies `template-rendering`)          | ✅     |
-| 33  | `compact-template-rail`      | (modifies `template-editing`,            | ✍️     |
-|     |                              | `template-rendering`)                    |        |
-| 34  | `resume-pdf-export`          | `pdf-export`                             | ⬜     |
-| 35  | `latex-render-service`       | `latex-rendering`                        | ⬜     |
+| #   | Change                       | Capabilities                              | Status |
+| --- | ---------------------------- | ----------------------------------------- | ------ |
+| 29  | `resume-template-editor`     | `template-rendering`, `template-editing`  | ✅     |
+| 30  | `resume-document-formatting` | (modifies `template-editing`,             | ✅     |
+|     |                              | `template-rendering`, `billing-plans`)    |        |
+| 31  | `resume-editor-surface`      | (modifies `template-rendering`,           | ✅     |
+|     |                              | `template-editing`, `resume-library`)     |        |
+| 32  | `executive-template`         | (modifies `template-rendering`)           | ✅     |
+| 33  | `compact-template-rail`      | (modifies `template-editing`,             | ✍️     |
+|     |                              | `template-rendering`)                     |        |
+| 34  | `editor-performance`         | (modifies `template-editing`,             | ✍️     |
+|     |                              | `template-rendering`, `firebase-project`) |        |
+| 35  | `editor-usability`           | (modifies `template-editing`)             | ✍️     |
+| 36  | `document-composition`       | `document-composition` (modifies          | ✍️     |
+|     |                              | `domain-model`, `template-editing`,       |        |
+|     |                              | `template-rendering`,                     |        |
+|     |                              | `resume-knowledge-base`)                  |        |
+| 37  | `resume-pdf-export`          | `pdf-export` (modifies                    | ✍️     |
+|     |                              | `template-rendering`, `template-editing`, |        |
+|     |                              | `firebase-project`)                       |        |
+| 38  | `latex-render-service`       | `latex-rendering`                         | ⬜     |
 
 The originally-planned `template-gallery-export` bundled two changes' worth of work — a template
 gallery and a server-side PDF renderer — behind one order number. They are **split**, because the
-gallery is a pure front-end data operation over the `ResumeObject` and the renderer is a second
-authoring of every template in `@react-pdf/renderer` primitives. `template-rendering` is owned by
-#29; `pdf-export` moves to #34 and is introduced there.
+gallery is a pure front-end data operation over the `ResumeObject` and the renderer is a real
+browser engine rendering the templates that already exist. `template-rendering` is owned by #29;
+`pdf-export` is introduced by #35.
 
 - `resume-template-editor`: the structured resume finally becomes a **document**. A framework-free
   **template catalog** in `libs/core` (data, the way `PLANS` is data) plus the first renderer — a
@@ -423,9 +434,77 @@ authoring of every template in `@react-pdf/renderer` primitives. `template-rende
   "read once and then never again" argument implies. Kept out of `registry.ts` so the chooser does
   not import both Craft.js documents to draw a 5rem picture — the coupling that left the rail with
   no test of its own, which is how two identical miniatures shipped. **Zero LLM spend change.**
-- `resume-pdf-export`: plain-PDF export via `@react-pdf/renderer` (real text layer, runs in a
-  function), authoring each #29–#32 template a second time in react-pdf primitives with a fidelity test
-  binding the two. Replaces the browser-print path #29–#32 ship as the interim export.
+- `editor-performance`: the editor works and costs too much to. A keystroke repaginates the whole
+  document — up to four measuring passes, each clearing and re-reading every block, each followed by
+  up to three write→read corrections — because the `queueMicrotask` guard coalesces the renders
+  inside one task and never across keystrokes. The memo that exists to keep a selection alive is
+  defeated by every keystroke, because `setEdits` closes over `edits`. And the whole editor is built
+  on a page-builder whose every feature the design deliberately refuses: no drag, no drop, no
+  toolbox, and an overlay of **résumé field paths** rather than the library's node tree — yet the
+  bundle carries its drag-and-drop engine, a collector per node, and an **unbounded undo timeline**
+  nothing is wired to. `@craftjs/core` is **removed** in favour of a path-keyed field store, so a
+  keystroke re-renders one field and writes through the diff instead of rediscovering the overlay by
+  walking every node; pagination is gated on the flow's height, coalesced per frame, and corrects
+  only what moved; page geometry collapses from TypeScript constants plus restated print rules into
+  **one CSS definition** — the contract #35 renders against; template renderers load on demand; the
+  read-only view stops instantiating an editor; and the app finally declares a cache policy instead
+  of taking Hosting's one-hour default on both its immutable assets and its entry document. The
+  addressability guarantee **strengthens**: it stops being four predicates returning `false` and
+  becomes the absence of a mechanism. No stored document, endpoint or pixel moves. **Zero LLM spend
+  change.**
+- `editor-usability`: the editor is correct and hard to use, and every complaint is visible in the
+  code rather than inferred. **Nothing looks editable** — `EditableText` is a bare `<span>` until
+  selected, so the whole feature is announced by one sentence of prose; a candidate who does not read
+  it never learns the résumé can be changed. **Work is saved only if you notice an icon** — save is
+  manual and the control is an unlabelled 16px glyph, with a `beforeunload` dialog as the only thing
+  between an hour of edits and losing them, on an endpoint that is unmetered and calls no model.
+  **There is no undo** — removing a bullet is one destructive click, and #36 makes that far worse.
+  **Editing is mouse-only** — no Tab between fields, and Enter at the end of a bullet does nothing.
+  **The page cannot be fitted to the screen** — the canvas is a fixed 8.5in and the only size control
+  changes the _résumé's_ type scale, so a candidate who shrinks the text to see the whole page has
+  silently altered their document. Adds hover affordance, autosave with a plain-language state,
+  bounded undo/redo with typing coalesced into steps, full keyboard editing (IME-safe), and a view
+  zoom that is never stored. **Reverses an earlier call in #34**: deleting the unused undo timeline
+  is right, leaving the product with no undo is not. Every affordance is chrome — absent when nothing
+  is selected, and asserted absent from print. **Zero LLM spend change**; no endpoint, schema or
+  stored value moves.
+- `document-composition`: a candidate cannot remove a section they do not want, nor add one the
+  writer had no field for — because **a section is not a thing in this system**: which sections
+  exist, in what order and under what heading is hard-coded in each template's JSX. Makes the
+  document's structure data. The presentation gains an ordered **composition**; removal is
+  **omission, not deletion**, so re-adding restores the content and its edits and a template switch
+  loses nothing. Templates stop hard-coding sections and declare a **block vocabulary** instead, so
+  an added Projects section comes out in Harvard's rules-and-hanging-indents or Executive's
+  small-caps — and adding a section type touches no template. Addable sections are a catalog
+  **derived from the knowledge base's `standard-headings` rule**, so the product cannot recommend a
+  heading its own rulebook calls ATS-hostile; a custom heading is permitted with its cost stated,
+  because refusing would override the owner and hiding would be a lie. New sections arrive with
+  **placeholder guidance that can never become content** — never stored, never exported, never
+  extractable, and an all-placeholder section is omitted from the export and reported, so nobody
+  sends an employer "Describe the project here". Fixes two defects the feature makes fatal:
+  overlay paths become **identity-addressed** (ids minted by the **server**, never the model — no
+  tokens, no fabrication surface) instead of positional, which under a reorderable document would
+  silently re-target every stored edit; and the presentation becomes **versioned**, which is what
+  **closes the font-reflow gap** #36 would otherwise open. **BREAKING** on stored data, migrated
+  v1→v2 purely on read, with `render(migrate(v1)) == render(v1)` as the acceptance criterion.
+  **Zero LLM spend change.**
+- `resume-pdf-export`: the export is `window.print()`, so the product's final artifact is whatever
+  the candidate's browser and printer driver decide. The planned replacement — authoring every
+  template a second time in `@react-pdf/renderer` — is **dropped**: two definitions of a template
+  can be checked for drift but can never be identical, and the requirement is that the downloaded
+  file **is** the rendered document. Instead the templates move to `libs/resume-templates`, and a
+  separately deployed, stateless **headless-Chromium** service renders the same components, the same
+  stylesheets, the same geometry and the **same paginator** (differing only in the sheet gap, which
+  is zero on paper). Fidelity stops being a test and becomes the architecture. The one thing that
+  has to change for it to be true: the six typefaces are declared today as **system stacks**, so a
+  résumé already renders differently on every OS — the product starts **shipping the fonts it
+  names**, metric-compatible where such a face exists, which can shift where an existing résumé's
+  page break falls. Adds an owner-scoped, entitled, **unmetered** `POST /runs/:id/export` behind a
+  `DocumentRenderer` port; the service is private to the API's service identity, holds nothing, and
+  never receives a credential or a URL. Renders are cached on a hash of exactly what determines the
+  bytes — including a renderer version — and expire. **Zero LLM spend change**; PII-wise it opens a
+  new compute surface, which is why that surface is stateless, private, and logs no payload. #28
+  gains the exports prefix.
 - `latex-render-service`: a **separately deployed, stateless** service (Tectonic /
   containerized TeX) producing an Overleaf-ready `.tex` project and a LaTeX-compiled PDF;
   guards the ATS LaTeX traps (ligatures, hyphenation); TTL on rendered artifacts.
@@ -443,7 +522,9 @@ single owning change so features never overlap:
 | `deriveQuestions(gap_report)` helper (no LLM)          | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
 | Firebase Admin init + emulators                        | `firebase-platform` (4)        | all server adapters                                                                                           |
 | `RunStore` → Firestore adapter (`+ listByOwner`)       | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
-| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (33, 34)                                                                                        |
+| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (35, 36)                                                                                        |
+| `libs/resume-templates` (documents, CSS, paginator)    | `resume-pdf-export` (35)       | `apps/web` and `apps/render` render from one source; geometry defined by `editor-performance` (34)            |
+| `DocumentRenderer` → Cloud Run headless-Chromium       | `resume-pdf-export` (35)       | port in `libs/core`; called by `apps/api`; artifacts' deletion added to (28)                                  |
 | `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (28)                                                                  |
 | `design-system` tokens (`libs/ui-tokens`) + primitives | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
 | `UsageMeter` → Firestore counters + credit balance     | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18); credit fallback added by (25)                |
