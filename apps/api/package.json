@@ -116,6 +116,15 @@
             "npx jiti apps/api/src/dev/sync-payment-plans.ts"
           ]
         }
+      },
+      "seed-templates": {
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "{workspaceRoot}",
+          "commands": [
+            "npx jiti apps/api/src/dev/seed-templates.ts"
+          ]
+        }
       }
     },
     "tags": [

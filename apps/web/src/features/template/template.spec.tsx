@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import { Editor, Element, Frame } from '@craftjs/core';
 import {
+  applyPresentation,
   DEFAULT_TEMPLATE_ID,
   INK_COLORS,
   type DocumentStyle,
@@ -524,5 +525,73 @@ describe('live formatting', () => {
     expect(
       container.querySelector('[data-path="summary"]')?.className,
     ).not.toContain('is-center');
+  });
+});
+
+describe('an overlay is template-independent', () => {
+  /**
+   * The claim the architecture has been making since #29, testable at last now
+   * that two real templates exist: an overlay addresses `ResumeObject` PATHS, so
+   * an edit made under one template applies unchanged under another. Nothing
+   * translates, migrates, or is lost.
+   */
+  const EDITS = [
+    { path: 'summary', value: 'Edited under one template.' },
+    { path: 'experience.0.bullets', value: ['The only bullet now.'] },
+  ];
+
+  function renderIn(templateId: 'harvard' | 'executive') {
+    const base = resume();
+    const { Document, resolver } = TEMPLATE_RENDERERS[templateId];
+    return render(
+      <DocumentPresentationProvider>
+        <Editor resolver={resolver}>
+          <Frame>
+            <Element is={Document} resume={applyPresentation(base, EDITS)} />
+          </Frame>
+        </Editor>
+      </DocumentPresentationProvider>,
+    );
+  }
+
+  it('applies the same edits in both templates', () => {
+    const harvard = renderIn('harvard');
+    expect(harvard.container.textContent).toContain(
+      'Edited under one template.',
+    );
+    expect(harvard.container.textContent).toContain('The only bullet now.');
+    expect(harvard.container.textContent).not.toContain(
+      'Improved API security.',
+    );
+    cleanup();
+
+    const executive = renderIn('executive');
+    expect(executive.container.textContent).toContain(
+      'Edited under one template.',
+    );
+    expect(executive.container.textContent).toContain('The only bullet now.');
+    expect(executive.container.textContent).not.toContain(
+      'Improved API security.',
+    );
+  });
+
+  it('addresses the same paths in both, so nothing needs translating', () => {
+    const pathsIn = (view: ReturnType<typeof renderIn>) =>
+      new Set(
+        Array.from(view.container.querySelectorAll('[data-path]')).map((el) =>
+          el.getAttribute('data-path'),
+        ),
+      );
+
+    const harvard = pathsIn(renderIn('harvard'));
+    cleanup();
+    const executive = pathsIn(renderIn('executive'));
+
+    // Not identical sets — the templates show different fields — but every path
+    // an overlay could name is a domain path both understand.
+    for (const shared of ['name', 'summary', 'experience.0.bullets']) {
+      expect(harvard.has(shared), `harvard: ${shared}`).toBe(true);
+      expect(executive.has(shared), `executive: ${shared}`).toBe(true);
+    }
   });
 });

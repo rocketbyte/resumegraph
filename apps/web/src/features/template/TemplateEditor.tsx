@@ -141,7 +141,7 @@ function TemplateEditorImpl({
   formats,
   onSelectionChange,
 }: TemplateEditorProps) {
-  const { Document, resolver } = TEMPLATE_RENDERERS[templateId];
+  const { Document, resolver, sheetClassName } = TEMPLATE_RENDERERS[templateId];
 
   /*
    * Frozen on mount. `presented` is derived from the live overlay, so it gets a
@@ -161,7 +161,10 @@ function TemplateEditorImpl({
          * frozen at mount and the toolbar would appear to do nothing.
          */}
         <DocumentPresentationProvider style={style} formats={formats}>
-          <PagedSheet measureKey={`${templateId}:${JSON.stringify(style)}`}>
+          <PagedSheet
+            measureKey={`${templateId}:${JSON.stringify(style)}`}
+            sheetClassName={sheetClassName}
+          >
             <Frame>
               <Element is={Document} resume={initial} />
             </Frame>
