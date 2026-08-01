@@ -1,0 +1,22 @@
+import type { ComponentType } from 'react';
+import type { TemplateId } from '@cvgs/core';
+import { HarvardThumb } from './templates/harvard/HarvardThumb.js';
+import { ExecutiveThumb } from './templates/executive/ExecutiveThumb.js';
+
+/**
+ * A miniature per template, for the chooser.
+ *
+ * Deliberately **not** part of `registry.ts`. That map carries the Craft.js
+ * documents and their resolvers, so importing it to draw a 5rem picture would
+ * pull the whole editing machinery into the chooser — and would mean no test of
+ * the chooser can run without standing up an `<Editor>`. That coupling is
+ * exactly why the rail had no test of its own, and why two templates shipped
+ * sharing one generic drawing.
+ *
+ * `Record<TemplateId, …>` makes the obligation total: a catalog entry with no
+ * miniature is a type error, not a blank card found in review.
+ */
+export const TEMPLATE_THUMBS: Record<TemplateId, ComponentType> = {
+  harvard: HarvardThumb,
+  executive: ExecutiveThumb,
+};
