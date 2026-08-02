@@ -657,18 +657,22 @@
    card: the record is not an option that won a selection, it is simply what
    the run is tailored from. */
 .intake__from {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
   font-size: var(--text-base);
   color: var(--color-text);
 }
 .intake__from strong {
   font-weight: var(--weight-semibold);
 }
-.intake__from-detail {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+
+/* One column when the record is the source. The resume side is a sentence and a
+   checkbox; half a row beside a full-height textarea reads as a field someone
+   forgot to fill in. */
+.intake__cols--stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+.intake__col--centered {
+  align-items: center;
+  text-align: center;
 }
 .intake__rule {
   width: 100%;

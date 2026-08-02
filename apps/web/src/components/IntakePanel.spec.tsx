@@ -231,7 +231,10 @@ describe('IntakePanel — tailoring from the record', () => {
   it('leads with the record and hides the document intake', async () => {
     renderWithRecord();
     expect(await screen.findByText(/tailoring from/i)).toBeTruthy();
-    expect(screen.getByText(/Ada Lovelace/)).toBeTruthy();
+    // It says WHICH resume, not what is in it — the record's own screen is
+    // where its contents belong.
+    expect(screen.queryByText(/Ada Lovelace/)).toBeNull();
+    expect(screen.queryByText(/role/i)).toBeNull();
 
     // No dropzone, no builder, no saved-resume picker.
     expect(screen.queryByText(/upload your resume/i)).toBeNull();
@@ -262,6 +265,34 @@ describe('IntakePanel — tailoring from the record', () => {
       (rule as Node).compareDocumentPosition(checkbox) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it('stacks into one column, with the job posting below', async () => {
+    /*
+     * The resume side is a sentence and a checkbox. Half a row beside a
+     * full-height textarea reads as a field someone forgot to fill in, so with
+     * the record as the source the intake becomes one column.
+     */
+    const { container } = renderWithRecord();
+    await screen.findByText(/tailoring from/i);
+
+    expect(container.querySelector('.intake__cols--stacked')).toBeTruthy();
+    expect(container.querySelector('.intake__col--centered')).toBeTruthy();
+
+    const statement = screen.getByText(/tailoring from/i);
+    const job = screen.getByLabelText('Job description');
+    expect(
+      statement.compareDocumentPosition(job) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('goes back to two columns when a document is supplied instead', async () => {
+    const { container } = renderWithRecord();
+    await screen.findByText(/tailoring from/i);
+    fireEvent.click(screen.getByLabelText(/use a different resume/i));
+
+    expect(container.querySelector('.intake__cols--stacked')).toBeNull();
+    expect(screen.getByText(/upload your resume/i)).toBeTruthy();
   });
 
   it('sends no document — the server reads the record it already holds', async () => {

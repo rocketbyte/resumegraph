@@ -94,9 +94,17 @@ export function IntakePanel({
 
   return (
     <section className="intake" aria-label="Resume and job intake">
-      <div className="intake__cols">
-        <GlassPanel className="intake__col">
-          <h2 className="intake__title">Your resume</h2>
+      <div
+        className={
+          usingRecord ? 'intake__cols intake__cols--stacked' : 'intake__cols'
+        }
+      >
+        <GlassPanel
+          className={
+            usingRecord ? 'intake__col intake__col--centered' : 'intake__col'
+          }
+        >
+          {!usingRecord && <h2 className="intake__title">Your resume</h2>}
           {/*
             With a record, that IS the resume. The document intake is not hidden
             to save space — it is hidden because offering it as an equal choice
@@ -114,13 +122,6 @@ export function IntakePanel({
               */}
               <p className="intake__from">
                 Tailoring from <strong>your global resume</strong>
-                <span className="intake__from-detail">
-                  {record.resume.name}
-                  {record.resume.experience.length > 0 &&
-                    ` · ${record.resume.experience.length} ${
-                      record.resume.experience.length === 1 ? 'role' : 'roles'
-                    }`}
-                </span>
               </p>
 
               <hr className="intake__rule" />
