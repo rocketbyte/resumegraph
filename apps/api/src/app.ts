@@ -10,6 +10,8 @@ import { Sentry } from './telemetry.js';
 import { runsRoutes } from './routes/runs.js';
 import { coverLetterRoutes } from './routes/cover-letters.js';
 import { meRoutes } from './routes/me.js';
+import { careerProfileRoutes } from './routes/career-profile.js';
+import { profileSourceRoutes } from './routes/profile-sources.js';
 import { templateRoutes } from './routes/templates.js';
 import { usageRoutes } from './routes/usage.js';
 import { intakeRoutes } from './routes/intake.js';
@@ -202,6 +204,8 @@ export function createApp(deps: RunsDeps): Hono {
   app.route('/', paymentsWebhookRoutes(deps));
 
   app.route('/', meRoutes(deps));
+  app.route('/', careerProfileRoutes(deps));
+  app.route('/', profileSourceRoutes(deps));
   app.route('/', usageRoutes(deps));
   app.route('/', templateRoutes(deps));
   app.route('/', intakeRoutes(deps));

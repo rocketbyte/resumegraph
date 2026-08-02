@@ -1,4 +1,9 @@
-import { GUIDE, type GapReport, type JobSpec, type LlmMessage } from '@cvgs/core';
+import {
+  GUIDE,
+  type GapReport,
+  type JobSpec,
+  type LlmMessage,
+} from '@cvgs/core';
 
 /**
  * System prompts ported faithfully from the reference prototype

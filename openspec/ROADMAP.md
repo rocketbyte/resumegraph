@@ -14,7 +14,8 @@ index** of changes (units of work) and the capabilities (durable specs) each one
 - Hard gate: **no billable LLM endpoint is publicly reachable before `usage-metering-billing`
   (#8).**
 
-Legend: ✅ authored (proposal→design→specs→tasks, `--strict` valid) · ✍️ proposal drafted · ⬜ planned
+Legend: ✅ authored (proposal→design→specs→tasks, `--strict` valid) · 🔨 authored, implementation
+under way · ✍️ proposal drafted · ⬜ planned
 
 ## Phase 0 — Foundation
 
@@ -104,7 +105,7 @@ oriented sign-in/onboarding experience, an intuitive authenticated app shell, th
 reshaped into a guided workspace with a saved-resume library, and cover letters as a new product
 line. Ordered first-to-last by dependency: tokens → auth surface → shell → workspace → letters.
 Depends only on applied work (#7 auth, #8 metering, #9 intake, #10 flow, #13 sign-in); does **not**
-depend on retention (#28) or templates (#29-36).
+depend on retention (#28) or templates (#29-38).
 
 | #   | Change                    | Capabilities                                           | Status |
 | --- | ------------------------- | ------------------------------------------------------ | ------ |
@@ -325,12 +326,21 @@ depend on retention (#28) or templates (#29-36).
   and rendered artifacts, plus the account-deletion flow the Preferences danger zone (#16) routes
   to. **#29 adds one field to its scope**: `runs/{id}.presentation` holds the candidate's own edits
   (resume text) and lives on the run document, so the existing run deletion already removes it —
-  but the proposal must name it rather than leave it unstated. **#35 adds to its scope**: the
+  but the proposal must name it rather than leave it unstated. **#38 adds to its scope**: the
   rendered artifacts under `exports/{owner}/…` are derived PII — they carry their own bucket
   lifecycle, and deleting a run must delete every artifact rendered from it. Ordered after the data-producing features exist — now including the redesign's saved resumes
   and cover letters; together with #8 it forms the pre-launch safety gate. **#25 adds to its scope**:
   account deletion must also cancel a live subscription, and the proposal must state which
-  uid-keyed financial fields survive deletion and under what legal basis.
+  uid-keyed financial fields survive deletion and under what legal basis. **Phase 6 adds the
+  hardest case to its scope**: `career_profiles/{uid}` (#39) is the one collection in the product
+  with **no TTL by design** — a career record that expired would silently destroy what the candidate
+  built — so retention here is "until the owner deletes it", the owner is given a delete that does
+  not require deleting their account, and account deletion must remove the record. #41 adds the
+  pending-merge collection, which is the opposite case: it holds two full résumés and expires on its
+  own, TTL'd from the start rather than retrofitted. #43 adds the statement that **interview answers
+  captured as evidence are retained on the record's terms, not the run's** — the one place in the
+  product where personal data's lifetime is deliberately extended, which the proposal must name
+  rather than inherit.
 
 ## Phase 5 — Templates & export
 
@@ -347,20 +357,21 @@ depend on retention (#28) or templates (#29-36).
 | 34  | `editor-performance`         | (modifies `template-editing`,             | ✍️     |
 |     |                              | `template-rendering`, `firebase-project`) |        |
 | 35  | `editor-usability`           | (modifies `template-editing`)             | ✍️     |
-| 36  | `document-composition`       | `document-composition` (modifies          | ✍️     |
+| 36  | `document-styling`           | (modifies `template-editing`,             | 🔨     |
+|     |                              | `template-rendering`, `domain-model`)     |        |
+| 37  | `document-composition`       | `document-composition` (modifies          | ✍️     |
 |     |                              | `domain-model`, `template-editing`,       |        |
 |     |                              | `template-rendering`,                     |        |
 |     |                              | `resume-knowledge-base`)                  |        |
-| 37  | `resume-pdf-export`          | `pdf-export` (modifies                    | ✍️     |
+| 38  | `resume-pdf-export`          | `pdf-export` (modifies                    | ✍️     |
 |     |                              | `template-rendering`, `template-editing`, |        |
 |     |                              | `firebase-project`)                       |        |
-| 38  | `latex-render-service`       | `latex-rendering`                         | ⬜     |
 
 The originally-planned `template-gallery-export` bundled two changes' worth of work — a template
 gallery and a server-side PDF renderer — behind one order number. They are **split**, because the
 gallery is a pure front-end data operation over the `ResumeObject` and the renderer is a real
 browser engine rendering the templates that already exist. `template-rendering` is owned by #29;
-`pdf-export` is introduced by #35.
+`pdf-export` is introduced by #38.
 
 - `resume-template-editor`: the structured resume finally becomes a **document**. A framework-free
   **template catalog** in `libs/core` (data, the way `PLANS` is data) plus the first renderer — a
@@ -446,7 +457,7 @@ browser engine rendering the templates that already exist. `template-rendering` 
   keystroke re-renders one field and writes through the diff instead of rediscovering the overlay by
   walking every node; pagination is gated on the flow's height, coalesced per frame, and corrects
   only what moved; page geometry collapses from TypeScript constants plus restated print rules into
-  **one CSS definition** — the contract #35 renders against; template renderers load on demand; the
+  **one CSS definition** — the contract #38 renders against; template renderers load on demand; the
   read-only view stops instantiating an editor; and the app finally declares a cache policy instead
   of taking Hosting's one-hour default on both its immutable assets and its entry document. The
   addressability guarantee **strengthens**: it stops being four predicates returning `false` and
@@ -458,7 +469,7 @@ browser engine rendering the templates that already exist. `template-rendering` 
   it never learns the résumé can be changed. **Work is saved only if you notice an icon** — save is
   manual and the control is an unlabelled 16px glyph, with a `beforeunload` dialog as the only thing
   between an hour of edits and losing them, on an endpoint that is unmetered and calls no model.
-  **There is no undo** — removing a bullet is one destructive click, and #36 makes that far worse.
+  **There is no undo** — removing a bullet is one destructive click, and #37 makes that far worse.
   **Editing is mouse-only** — no Tab between fields, and Enter at the end of a bullet does nothing.
   **The page cannot be fitted to the screen** — the canvas is a fixed 8.5in and the only size control
   changes the _résumé's_ type scale, so a candidate who shrinks the text to see the whole page has
@@ -468,6 +479,20 @@ browser engine rendering the templates that already exist. `template-rendering` 
   is right, leaving the product with no undo is not. Every affordance is chrome — absent when nothing
   is selected, and asserted absent from print. **Zero LLM spend change**; no endpoint, schema or
   stored value moves.
+- `document-styling`: #30 established that a node may accept **bounded formatting drawn from a
+  catalog** and let the template's stylesheet decide what it means — then built that footing for
+  typeface, ink and type scale only. Spacing and colour were left out, so the only way to close a
+  gap above a section is to shrink the whole document's text. Adds **section spacing**, document
+  **density**, an **accent** colour, and **themes** — every one of them a name (`roomy`, `md`,
+  `navy`) resolved to a measurement by the template's own CSS, so `roomy` may mean different
+  millimetres in Executive than in Harvard. The accent reuses the **existing** ink palette rather
+  than adding a second vetted-for-greyscale-print list. A theme **writes concrete values and is not
+  stored**, so a document's appearance never depends on a definition that can change after it was
+  saved — the same reasoning that makes #37's render version necessary. Bounded, therefore
+  enumerable: a test walks the full product of typeface × scale × ink × accent × density × section
+  spacing per template and checks each against that template's advertised `ats` list, which is what
+  the bounding is _for_. Every field is optional and additive — **no migration, and zero pixels move
+  until somebody touches a control**. **Zero LLM spend change.**
 - `document-composition`: a candidate cannot remove a section they do not want, nor add one the
   writer had no field for — because **a section is not a thing in this system**: which sections
   exist, in what order and under what heading is hard-coded in each template's JSX. Makes the
@@ -485,7 +510,7 @@ browser engine rendering the templates that already exist. `template-rendering` 
   overlay paths become **identity-addressed** (ids minted by the **server**, never the model — no
   tokens, no fabrication surface) instead of positional, which under a reorderable document would
   silently re-target every stored edit; and the presentation becomes **versioned**, which is what
-  **closes the font-reflow gap** #36 would otherwise open. **BREAKING** on stored data, migrated
+  **closes the font-reflow gap** #38 would otherwise open. **BREAKING** on stored data, migrated
   v1→v2 purely on read, with `render(migrate(v1)) == render(v1)` as the acceptance criterion.
   **Zero LLM spend change.**
 - `resume-pdf-export`: the export is `window.print()`, so the product's final artifact is whatever
@@ -505,9 +530,118 @@ browser engine rendering the templates that already exist. `template-rendering` 
   bytes — including a renderer version — and expire. **Zero LLM spend change**; PII-wise it opens a
   new compute surface, which is why that surface is stateless, private, and logs no payload. #28
   gains the exports prefix.
+
+## Phase 6 — One résumé behind every résumé
+
+The product has always started from a document the candidate hands it, so it re-learns the same
+career on every job and throws away the interview answers that were the most expensive thing it
+collected. This phase makes the candidate's career a **record the product keeps** — one per account,
+accumulated from the résumés they upload, the résumés they produce here, and the answers they give —
+and makes tailoring read it instead of asking for a file.
+
+Ordered so that each change lands something usable and nothing is exercised for the first time behind
+a model call: the record, then the way to build one by hand, then the way to build one from documents
+(the only change here that spends tokens), then the flow that reads it, then the loop that keeps it
+current. Depends on #37 for identity-addressed field paths — provenance on positional paths would
+silently re-attribute one job's evidence to another — and on #40's surface being in place before #41
+merges anything into it.
+
+| #   | Change                    | Capabilities                           | Status |
+| --- | ------------------------- | -------------------------------------- | ------ |
+| 39  | `career-profile-core`     | `career-profile` (modifies             | ✍️     |
+|     |                           | `domain-ports`, `domain-model`)        |        |
+| 40  | `global-resume-surface`   | `global-resume` (modifies `app-shell`, | ✍️     |
+|     |                           | `template-editing`)                    |        |
+| 41  | `profile-ingestion`       | `profile-ingestion` (modifies          | ✍️     |
+|     |                           | `career-profile`, `usage-metering`,    |        |
+|     |                           | `billing-plans`)                       |        |
+| 42  | `profile-first-tailoring` | (modifies `tailoring-ux`, `runs-api`,  | ✍️     |
+|     |                           | `tailoring-pipeline`)                  |        |
+| 43  | `profile-learning-loop`   | (modifies `career-profile`,            | ✍️     |
+|     |                           | `tailoring-ux`, `global-resume`,       |        |
+|     |                           | `user-preferences`)                    |        |
+
+- `career-profile-core`: the second long-lived record in the product, after the account. One
+  **career profile** per owner holding the candidate's career as a **`ResumeObject`** — not a second
+  résumé shape, because the schema imposes no length limit (length is a knowledge-base rule about a
+  document sent to an employer) and reusing it buys the templates, the editor, the paginator and the
+  serializer for free. Around it: the `sources` it was built from, `provenance` linking a field to
+  what supports it, and an **evidence log** of answers confirmed in the candidate's own words.
+  `resumeToText` **moves to `libs/core`** — it is a pure function the server needs and could not
+  reach. Adds `CareerProfileStore` (named in full; `ProfileStore` is the _account_ profile from #7)
+  and `GET`/`PUT`/`DELETE /career-profile`, owner-scoped, **unmetered**, no model call. A monotonic
+  `version` with **optimistic concurrency**, because three later changes write this record and two of
+  them are asynchronous — last-write-wins is fine for a formatting overlay and not for the
+  accumulated record of a career. **Zero LLM spend.** PII: this creates the densest and
+  longest-lived personal data in the product, retained **until the owner deletes it** — stated
+  rather than assumed, with a self-service delete that does not require deleting the account. #28
+  gains `career_profiles`.
+- `global-resume-surface`: the record, made visible and creatable. A **Global resume** section
+  **first** in the sidebar — above Documents, because navigation should read in the direction the
+  data flows. Three honest states: no record, a record, a failure. **Start from scratch** asks only
+  for the name and the contact details the candidate chooses to show, then drops them into the
+  editor on a document whose sections carry #37's **placeholder guidance** — the mechanism #37 built
+  for added sections, used for a whole document, so a candidate with no résumé at all can finally
+  use this product. The editor **stops being bound to a run**: it takes a résumé, a presentation and
+  a save function from its caller, with the tailored path passing exactly what it already had — a
+  refactor whose acceptance criterion is that the existing editor tests pass **unmodified**.
+  Provenance becomes visible (sources panel, per-field on selection), the unbounded retention is
+  stated **where the candidate can act on it**, and export is deliberately **absent and explained**:
+  the record is longer than any ATS guarantee holds for and is not a document to send. **Zero LLM
+  spend.**
+- `profile-ingestion`: the only change in this phase that spends tokens. Folds a document or a
+  finished run into the record — and is designed almost entirely around making the merge unable to
+  invent. Matching is **deterministic first** (employer + title + dates after normalization; bullets
+  identical after normalization), so most re-uploads settle with **no model call at all**, and a
+  previous run needs **no structuring call** because its résumé is already structured. What the
+  model does get returns a **plan expressed as identifiers** — "incoming entry _x_ is existing entry
+  _y_", "incoming bullet _b_ duplicates _c_" — drawn from a closed set that was in its input and
+  applied by a **pure function**. There is no field in the output through which prose could arrive,
+  so "the merge cannot invent" is a **type, not a prompt**; the property test asserts every string in
+  the result appears in an input. Disagreements between sources become **conflicts the candidate
+  resolves** — never "prefer the more recent", which assumes recency implies accuracy. A merge is
+  **proposed server-side and applied on review**, never round-tripped through the client, and expires.
+  Metered as its **own allowance**, not the tailoring run's: a plan advertising 30 tailored résumés
+  that spends one on an upload has made its own advertisement false. #28 gains the pending-merge
+  collection.
+- `profile-first-tailoring`: the flow the phase exists for. With a record, tailoring **opens on the
+  job** — the stepper loses a step and **#20's three-most-recent picker is REMOVED**, both controls,
+  because the reason it existed is now solved properly. What grounds the run is **stated with its
+  date and a link**, and a one-off upload stays available by choice for the old CV that holds
+  something the record lacks — then is **offered** to the record at review, never folded in
+  silently. A run **snapshots the grounding text and records the profile version**, so editing the
+  record cannot retroactively rewrite what a finished résumé was written from. `POST /runs` takes a
+  job and an optional source, **accepting the previous shape for a deprecation window** so a tab open
+  across the deploy does not break mid-flow. **This change increases per-run token cost** — the
+  grounding source grows from one résumé to the whole record — which is stated here and required to
+  be **measured against a populated record** before the change is done, in the way #11 established
+  after finding a 7× overrun the other way.
+- `profile-learning-loop`: closes the loop, and nothing writes the evidence log until it does.
+  Confirmed answers from a **finished** run become evidence on the record — **verbatim**, only what
+  the candidate personally typed, never the writer's prose, which reaches the record only through
+  #41's reviewed ingestion. The interview then shortens **because `gap_analyst` scores a fuller
+  source**, not because a rule of ours suppressed a question: a second judgement of coverage would
+  disagree with the first eventually, and the wrong one would win silently. The shortening is
+  **stated** ("N requirements your record already covered"), because a flow that quietly got shorter
+  reads as a flow that lost something. Capture is **automatic and made legible instead**: disclosed
+  at the moment it happens, itemized on the record's screen, **individually deletable**, and
+  switchable off in settings — a prompt at the end of a long flow is dismissed, not consented to.
+  Deletable but **not editable**: it is a record of what the candidate said, not a draft of what they
+  would prefer to have said. **Zero LLM spend**, and likely a saving — a shorter interview is fewer
+  questions and less writer input. PII: this is where answers stop expiring with their run and start
+  being kept until deleted, which #28's scope must state.
+
+## Phase 7 — LaTeX
+
+| #   | Change                 | Capabilities      | Status |
+| --- | ---------------------- | ----------------- | ------ |
+| 44  | `latex-render-service` | `latex-rendering` | ⬜     |
+
 - `latex-render-service`: a **separately deployed, stateless** service (Tectonic /
   containerized TeX) producing an Overleaf-ready `.tex` project and a LaTeX-compiled PDF;
-  guards the ATS LaTeX traps (ligatures, hyphenation); TTL on rendered artifacts.
+  guards the ATS LaTeX traps (ligatures, hyphenation); TTL on rendered artifacts. Ordered last
+  deliberately: it is a second export path for documents that already export (#38), where Phase 6 is
+  the product's model of the candidate.
 
 ## Capability & adapter ownership (overlap reconciliation)
 
@@ -522,14 +656,18 @@ single owning change so features never overlap:
 | `deriveQuestions(gap_report)` helper (no LLM)          | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
 | Firebase Admin init + emulators                        | `firebase-platform` (4)        | all server adapters                                                                                           |
 | `RunStore` → Firestore adapter (`+ listByOwner`)       | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
-| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (35, 36)                                                                                        |
-| `libs/resume-templates` (documents, CSS, paginator)    | `resume-pdf-export` (35)       | `apps/web` and `apps/render` render from one source; geometry defined by `editor-performance` (34)            |
-| `DocumentRenderer` → Cloud Run headless-Chromium       | `resume-pdf-export` (35)       | port in `libs/core`; called by `apps/api`; artifacts' deletion added to (28)                                  |
+| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (38, 39)                                                                                        |
+| `libs/resume-templates` (documents, CSS, paginator)    | `resume-pdf-export` (38)       | `apps/web` and `apps/render` render from one source; geometry defined by `editor-performance` (34)            |
+| `DocumentRenderer` → Cloud Run headless-Chromium       | `resume-pdf-export` (38)       | port in `libs/core`; called by `apps/api`; artifacts' deletion added to (28)                                  |
 | `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (28)                                                                  |
 | `design-system` tokens (`libs/ui-tokens`) + primitives | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
 | `UsageMeter` → Firestore counters + credit balance     | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18); credit fallback added by (25)                |
 | `PaymentPort` → PayPal adapter + plan-id mapping       | `payments-checkout` (25)       | account settings (16/21); the mapping is config, never catalog data                                           |
 | `SubscriptionStore` / `PurchaseStore` → Firestore      | `payments-checkout` (25)       | read by the meter (8) for the enforced plan; deletion added to (28)                                           |
+| `CareerProfileStore` → Firestore `career_profiles`     | `career-profile-core` (39)     | written by (40), (41), (43); read for grounding by (42); deletion added to (28)                               |
+| `resumeToText` (pure, over `ResumeObject`)             | `career-profile-core` (39)     | moved from `apps/web`; used by the review copy path and by (42)'s grounding text                              |
+| `PendingMergeStore` → Firestore, TTL from the start    | `profile-ingestion` (41)       | port in `libs/core`; called by `apps/api`; deletion added to (28)                                             |
+| `profile_structurer` / `profile_merger` nodes          | `profile-ingestion` (41)       | routing reused from (6); the merger's output vocabulary is identifiers, never prose                           |
 
 ## Cross-cutting (woven through, not a single change)
 

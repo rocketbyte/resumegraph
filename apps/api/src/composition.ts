@@ -1,6 +1,14 @@
-import { createPipeline, type ModelRouting, type Pipeline } from '@cvgs/agents';
+import {
+  createPipeline,
+  makeProfileMerger,
+  makeProfileStructurer,
+  type ModelRouting,
+  type Pipeline,
+} from '@cvgs/agents';
 import type {
+  CareerProfileStore,
   CoverLetterStore,
+  PendingMergeStore,
   LlmPort,
   PaymentPort,
   ProfileStore,
@@ -18,6 +26,8 @@ import { createAnthropicLlm } from './adapters/anthropic-llm.js';
 import { createFirestoreRunStore } from './adapters/firestore-run-store.js';
 import { createFirestoreCoverLetterStore } from './adapters/firestore-cover-letter-store.js';
 import { createFirestoreProfileStore } from './adapters/firestore-profile-store.js';
+import { createFirestoreCareerProfileStore } from './adapters/firestore-career-profile-store.js';
+import { createFirestorePendingMergeStore } from './adapters/firestore-pending-merge-store.js';
 import { createFirestoreTemplateConfigStore } from './adapters/firestore-template-config-store.js';
 import { createCloudStorageFileStore } from './adapters/cloud-storage-file-store.js';
 import { createResumeExtractor } from './adapters/resume-extractor.js';
@@ -47,6 +57,8 @@ import {
   type OwnerResolver,
 } from './auth.js';
 import {
+  createInMemoryCareerProfileStore,
+  createInMemoryPendingMergeStore,
   createInMemoryCoverLetterStore,
   createInMemoryFileStore,
   createInMemoryPaymentState,
@@ -96,6 +108,14 @@ export interface RunsDeps {
   runStore: RunStore;
   coverLetterStore: CoverLetterStore;
   profileStore: ProfileStore;
+  /** The candidate's career record — NOT `profileStore`, which is the account. */
+  careerProfileStore: CareerProfileStore;
+  /** Merge proposals, held server-side and expiring (#41). */
+  pendingMergeStore: PendingMergeStore;
+  /** One document → a structured resume. Costs a model call. */
+  profileStructurer: ReturnType<typeof makeProfileStructurer>;
+  /** How an incoming resume relates to the record. May cost nothing. */
+  profileMerger: ReturnType<typeof makeProfileMerger>;
   templateConfigStore: TemplateConfigStore;
   fileStore: ResumeFileStore;
   extractor: ResumeExtractor;
@@ -114,6 +134,8 @@ export interface DepOverrides {
   runStore?: RunStore;
   coverLetterStore?: CoverLetterStore;
   profileStore?: ProfileStore;
+  careerProfileStore?: CareerProfileStore;
+  pendingMergeStore?: PendingMergeStore;
   templateConfigStore?: TemplateConfigStore;
   fileStore?: ResumeFileStore;
   extractor?: ResumeExtractor;
@@ -267,6 +289,12 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
    * initialized. The in-memory dev stores are wrapped by the same code, so a
    * trace has the same shape locally as in production.
    */
+  const profileDeps = {
+    llm,
+    routing: overrides.routing ?? routingFromEnv(),
+    tracer: sentryTracer,
+  };
+
   return {
     pipeline: createPipeline({
       llm,
@@ -294,6 +322,34 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
       overrides.profileStore ??
         (memory ? createInMemoryProfileStore() : createFirestoreProfileStore()),
     ),
+    /*
+     * The career record. In memory in dev exactly like the others — but note
+     * this is the one store whose contents a candidate expects to survive
+     * indefinitely, so `CVGS_STORE=memory` losing it on restart is a dev-only
+     * property worth remembering when testing the surface.
+     */
+    careerProfileStore: traceStore(
+      'career_profiles',
+      overrides.careerProfileStore ??
+        (memory
+          ? createInMemoryCareerProfileStore()
+          : createFirestoreCareerProfileStore()),
+    ),
+    pendingMergeStore: traceStore(
+      'pending_merges',
+      overrides.pendingMergeStore ??
+        (memory
+          ? createInMemoryPendingMergeStore()
+          : createFirestorePendingMergeStore()),
+    ),
+    /*
+     * The two ingestion steps, built from the same injected LLM and routing the
+     * pipeline uses — so a test that supplies a fake LLM gets a fake here too,
+     * and the offline suite covers the cost-shaped decisions (no call for a run
+     * source, no call when the rules settle everything) rather than mocking them.
+     */
+    profileStructurer: makeProfileStructurer(profileDeps),
+    profileMerger: makeProfileMerger(profileDeps),
     /*
      * Product configuration, not user data. In memory it is simply empty, which
      * is the same thing an unseeded collection means: no overrides, catalog

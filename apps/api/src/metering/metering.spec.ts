@@ -1,4 +1,9 @@
-import { PLAN_LIMITS, type Subscription, type UsageView } from '@cvgs/core';
+import {
+  planSourceAdditions,
+  PLAN_LIMITS,
+  type Subscription,
+  type UsageView,
+} from '@cvgs/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
@@ -228,5 +233,82 @@ describe('metering at the endpoint', () => {
     expect(view.remaining).toBe(PLAN_LIMITS.free - 1);
     expect(view.credits).toBe(0);
     expect(view.subscription).toBeNull();
+  });
+
+  /*
+   * The two allowances (`profile-ingestion`, #41). The property worth defending
+   * is independence: a plan advertising a number of tailored resumes has to
+   * deliver that number regardless of how many documents were folded in.
+   */
+  describe('the career-record allowance', () => {
+    it('is counted separately from the tailoring allowance', async () => {
+      const { meter, usageView } = createTestMetering();
+      await meter.reserve('user-1', 'source_addition');
+      await meter.reserve('user-1', 'source_addition');
+
+      const view = await usageView('user-1');
+      expect(view.used).toBe(0);
+      expect(view.remaining).toBe(PLAN_LIMITS.free);
+      expect(view.source_additions_used).toBe(2);
+    });
+
+    it('leaves tailoring available once it is exhausted', async () => {
+      const { meter } = createTestMetering();
+      const free = planSourceAdditions('free');
+      for (let i = 0; i < free; i++) {
+        expect(await meter.reserve('user-1', 'source_addition')).not.toBeNull();
+      }
+      expect(await meter.reserve('user-1', 'source_addition')).toBeNull();
+      // The point of the whole separation.
+      expect(await meter.reserve('user-1')).not.toBeNull();
+    });
+
+    it('does not spend a purchased credit', async () => {
+      // A credit is sold as "one tailored resume". Spending one on an upload
+      // would make that description false.
+      const { meter, counters } = createTestMetering();
+      const free = planSourceAdditions('free');
+      await counters.withUsage('user-1', (current) => ({
+        next: { ...current, credit_balance: 3 },
+        value: undefined,
+      }));
+      for (let i = 0; i < free; i++)
+        await meter.reserve('user-1', 'source_addition');
+
+      expect(await meter.reserve('user-1', 'source_addition')).toBeNull();
+      expect((await counters.read('user-1')).credit_balance).toBe(3);
+    });
+
+    it('refunds the allowance it drew from', async () => {
+      const { meter, usageView } = createTestMetering();
+      const reservation = await meter.reserve('user-1', 'source_addition');
+      await meter.release(reservation as NonNullable<typeof reservation>);
+
+      const view = await usageView('user-1');
+      expect(view.source_additions_used).toBe(0);
+      expect(view.used).toBe(0);
+    });
+
+    it('is reported by GET /usage beside the tailoring one', async () => {
+      const { meter, usageView } = createTestMetering();
+      await meter.reserve('user-1', 'source_addition');
+      const app = createApp(
+        buildDeps({
+          llm: new FakeLlm([]),
+          runStore: createInMemoryRunStore(),
+          meter,
+          usageView,
+          routing,
+          owner: () => 'user-1',
+        }),
+      );
+
+      const view = await jsonOf<UsageView>(await app.request('/usage'));
+      expect(view.source_additions_limit).toBe(planSourceAdditions('free'));
+      expect(view.source_additions_used).toBe(1);
+      expect(view.source_additions_remaining).toBe(
+        planSourceAdditions('free') - 1,
+      );
+    });
   });
 });

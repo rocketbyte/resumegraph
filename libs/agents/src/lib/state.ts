@@ -4,7 +4,12 @@ import type { ModelRouting } from './routing.js';
 
 /** Token usage reported per node, for per-run cost attribution. */
 export interface NodeUsage {
-  node: 'job_analyst' | 'gap_analyst' | 'writer';
+  node:
+    | 'job_analyst'
+    | 'gap_analyst'
+    | 'writer'
+    | 'profile_structurer'
+    | 'profile_merger';
   inputTokens: number;
   outputTokens: number;
   /** tokens served from a cached prefix, when the provider reports it */

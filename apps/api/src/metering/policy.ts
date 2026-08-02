@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import {
   DEFAULT_PLAN,
+  planAllowance,
   planLimit,
+  planSourceAdditions,
+  type MeteredOperation,
   type PlanId,
   type Reservation,
   type Subscription,
@@ -43,7 +46,10 @@ export function createMeter(
   subscriptions: SubscriptionStore,
 ): UsageMeter {
   return {
-    async reserve(uid: string): Promise<Reservation | null> {
+    async reserve(
+      uid: string,
+      operation: MeteredOperation = 'run',
+    ): Promise<Reservation | null> {
       /*
        * The subscription is read BEFORE the transaction rather than inside it.
        * A plan change landing in the same instant would at worst apply from the
@@ -58,18 +64,37 @@ export function createMeter(
         // enforced limit cannot disagree.
         const usage = { ...current, plan };
 
-        if (usage.count < planLimit(plan)) {
+        const used =
+          operation === 'run' ? usage.count : (usage.source_additions ?? 0);
+        if (used < planAllowance(plan, operation)) {
           return {
-            next: { ...usage, count: usage.count + 1 },
-            value: { id: randomUUID(), owner_id: uid, source: 'allowance' },
+            next:
+              operation === 'run'
+                ? { ...usage, count: used + 1 }
+                : { ...usage, source_additions: used + 1 },
+            value: {
+              id: randomUUID(),
+              owner_id: uid,
+              operation,
+              source: 'allowance',
+            },
           };
         }
-        // Allowance spent — fall back to purchased credits. Same transaction, so
-        // a user at their cap holding one credit cannot spend it twice.
-        if (usage.credit_balance > 0) {
+        /*
+         * Allowance spent — fall back to purchased credits, but only for a
+         * tailoring run. A credit is sold as "one tailored resume"; spending one
+         * on an upload would make that description false, in the same way
+         * charging the run allowance for an upload would.
+         */
+        if (operation === 'run' && usage.credit_balance > 0) {
           return {
             next: { ...usage, credit_balance: usage.credit_balance - 1 },
-            value: { id: randomUUID(), owner_id: uid, source: 'credit' },
+            value: {
+              id: randomUUID(),
+              owner_id: uid,
+              operation,
+              source: 'credit',
+            },
           };
         }
         return { next: usage, value: null };
@@ -81,7 +106,15 @@ export function createMeter(
         next:
           reservation.source === 'credit'
             ? { ...current, credit_balance: current.credit_balance + 1 }
-            : { ...current, count: Math.max(0, current.count - 1) },
+            : reservation.operation === 'source_addition'
+              ? {
+                  ...current,
+                  source_additions: Math.max(
+                    0,
+                    (current.source_additions ?? 0) - 1,
+                  ),
+                }
+              : { ...current, count: Math.max(0, current.count - 1) },
         value: undefined,
       }));
     },
@@ -131,11 +164,16 @@ export function makeUsageView(
 
     const plan = entitledPlan(subscription);
     const limit = planLimit(plan);
+    const sourceLimit = planSourceAdditions(plan);
+    const sourcesUsed = usage.source_additions ?? 0;
     return {
       plan,
       limit,
       used: usage.count,
       remaining: Math.max(0, limit - usage.count),
+      source_additions_limit: sourceLimit,
+      source_additions_used: sourcesUsed,
+      source_additions_remaining: Math.max(0, sourceLimit - sourcesUsed),
       period: usage.period,
       credits: usage.credit_balance,
       subscription: toView(subscription),

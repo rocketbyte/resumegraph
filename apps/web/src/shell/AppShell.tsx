@@ -61,6 +61,13 @@ const SavedResume = lazy(() =>
 const EditResume = lazy(() =>
   import('../routes/EditResume.js').then((m) => ({ default: m.EditResume })),
 );
+// Same reasoning: it mounts the same editor, so every other route would pay for
+// it too.
+const GlobalResume = lazy(() =>
+  import('../routes/GlobalResume.js').then((m) => ({
+    default: m.GlobalResume,
+  })),
+);
 
 export interface AppShellProps {
   /** Injectable for tests; defaults to the real fetch-backed account client. */
@@ -320,6 +327,9 @@ export function AppShell({
                 path="/resumes"
                 element={<Resumes client={resumeClient} />}
               />
+              {/* The career record — the source every document is made from
+                  (#40). Its own address, above Documents in the nav. */}
+              <Route path="/global-resume" element={<GlobalResume />} />
               <Route path="/resumes/new" element={<TailorWorkspace />} />
               <Route path="/resumes/:id" element={<SavedResume />} />
               {/* The editor has its own address so a chosen template can be

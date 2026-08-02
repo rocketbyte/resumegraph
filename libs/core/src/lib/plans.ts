@@ -55,9 +55,11 @@ export const PLANS = {
     currency: 'USD',
     cadence: 'month',
     limit: 3,
+    source_additions: 5,
     grants: [] as readonly Entitlement[],
     includes: [
       '3 tailored resumes per month',
+      '5 resumes added to your global resume per month',
       'Interview-grounded rewriting — never invented experience',
       'Cover letters from a finished resume',
       'Editable resume templates — you set the type, the layout stays ATS-safe',
@@ -72,9 +74,11 @@ export const PLANS = {
     currency: 'USD',
     cadence: 'month',
     limit: 30,
+    source_additions: 30,
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
       '30 tailored resumes per month',
+      '30 resumes added to your global resume per month',
       'Interview-grounded rewriting — never invented experience',
       'Cover letters from a finished resume',
       'Editable resume templates — you set the type, the layout stays ATS-safe',
@@ -90,9 +94,11 @@ export const PLANS = {
     currency: 'USD',
     cadence: 'month',
     limit: 150,
+    source_additions: 150,
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
       '150 tailored resumes per month',
+      '150 resumes added to your global resume per month',
       'Interview-grounded rewriting — never invented experience',
       'Cover letters from a finished resume',
       'Editable resume templates — you set the type, the layout stays ATS-safe',
@@ -144,6 +150,36 @@ export const PLAN_LIMITS: Record<PlanId, number> = {
 
 export function planLimit(plan: PlanId): number {
   return PLANS[plan].limit;
+}
+
+/**
+ * How many resumes a plan may fold into the career record each month.
+ *
+ * Deliberately NOT the tailoring allowance (`profile-ingestion`, #41). A plan
+ * that advertises "30 tailored resumes" and quietly spends one of them on an
+ * upload has made its own advertisement false — the specific failure that
+ * `payments-checkout` (#25) and `web-account-settings` (#21) were both written to
+ * avoid, since `includes` may only name capabilities that really ship.
+ *
+ * Free is set so that onboarding — one document plus a few resumes the candidate
+ * already made here — completes inside it. A candidate who cannot build a record
+ * cannot evaluate the product.
+ */
+export function planSourceAdditions(plan: PlanId): number {
+  return PLANS[plan].source_additions;
+}
+
+/** Which metered operation a reservation is for. */
+export const METERED_OPERATIONS = ['run', 'source_addition'] as const;
+export type MeteredOperation = (typeof METERED_OPERATIONS)[number];
+export const MeteredOperationSchema = z.enum(METERED_OPERATIONS);
+
+/** The monthly allowance for one operation on one plan. */
+export function planAllowance(
+  plan: PlanId,
+  operation: MeteredOperation,
+): number {
+  return operation === 'run' ? planLimit(plan) : planSourceAdditions(plan);
 }
 
 export function planDetails(plan: PlanId): PlanDetails {
@@ -239,6 +275,15 @@ export const UsageSchema = z.object({
   plan: PlanIdSchema,
   period: z.string(),
   count: z.int().min(0),
+  /**
+   * Sources folded into the career record this period (#41).
+   *
+   * Its own counter on the same document, so the meter still decides everything
+   * inside the one transaction it already runs — and so exhausting one allowance
+   * cannot touch the other. Defaulted, so a record written before this existed
+   * reads as zero and needs no migration.
+   */
+  source_additions: z.int().min(0).default(0),
   credit_balance: z.int().min(0).default(0),
 });
 export type Usage = z.infer<typeof UsageSchema>;
@@ -269,6 +314,10 @@ export const UsageViewSchema = z.object({
   limit: z.int(),
   used: z.int(),
   remaining: z.int(),
+  /** The career-record allowance, reported beside the tailoring one (#41). */
+  source_additions_limit: z.int().optional(),
+  source_additions_used: z.int().optional(),
+  source_additions_remaining: z.int().optional(),
   period: z.string(),
   credits: z.int().min(0),
   subscription: SubscriptionViewSchema.nullable(),

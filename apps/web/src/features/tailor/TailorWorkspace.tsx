@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { resumeToText } from '@cvgs/core';
 import { createTailorClient, type TailorClient } from '../../api.js';
 import { useRun, type Phase } from '../../hooks/useRun.js';
 import { IntakePanel } from '../../components/IntakePanel.js';
@@ -16,7 +17,6 @@ import {
   type StepItem,
 } from '../../ui/index.js';
 import { MatchScoreCard } from '../../components/MatchScoreCard.js';
-import { resumeToText } from './resumeText.js';
 import './tailor.css';
 
 const STEPS: readonly StepItem[] = [

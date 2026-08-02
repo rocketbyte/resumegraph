@@ -26,6 +26,20 @@ service cloud.firestore {
      * `payments-checkout` (#25).
      */
 
+    /*
+     * `career_profiles/{uid}` is deliberately absent too, for the same reason.
+     * The candidate's career record is read and written only through the
+     * owner-scoped API — never from the browser — so an allow rule here would
+     * widen access for no caller while creating a second, weaker place where
+     * ownership is decided. The Admin SDK bypasses rules regardless. See
+     * `career-profile-core` (#39).
+     *
+     * `pending_merges/{id}` likewise, and with a further reason: it holds TWO
+     * full resumes for as long as a decision is outstanding, so it is the one
+     * collection here carrying a TTL on `expires_at`. Reachable only through the
+     * owner-scoped API. See `profile-ingestion` (#41).
+     */
+
     // Default deny — later changes add per-collection allow rules using isOwner().
     match /{document=**} {
       allow read, write: if false;

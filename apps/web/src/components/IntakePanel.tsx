@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { ResumeIntakeRequest, RunSummary } from '@cvgs/core';
+import {
+  resumeToText,
+  type ResumeIntakeRequest,
+  type RunSummary,
+} from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
-import { resumeToText } from '../features/tailor/resumeText.js';
 import { Button, Dropzone, GlassPanel, Icon, Textarea } from '../ui/index.js';
 
 async function fileToBase64(file: File): Promise<string> {

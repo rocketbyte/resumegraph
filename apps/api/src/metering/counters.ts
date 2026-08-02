@@ -41,6 +41,8 @@ function normalize(
     plan: existing?.plan ?? DEFAULT_PLAN,
     period,
     count: 0,
+    // Per-period, like `count`: the career-record allowance resets on the roll.
+    source_additions: 0,
     credit_balance,
   };
 }

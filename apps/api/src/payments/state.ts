@@ -84,6 +84,7 @@ export function normalizeUsage(
     plan: existing?.plan ?? DEFAULT_PLAN,
     period,
     count: 0,
+    source_additions: 0,
     credit_balance,
   };
 }

@@ -3,7 +3,12 @@ import type { PipelineDeps } from './state.js';
 
 /** The nodes that report themselves, named as they are in the graph. */
 export type NodeName =
-  'job_analyst' | 'gap_analyst' | 'writer' | 'cover_letter_writer';
+  | 'job_analyst'
+  | 'gap_analyst'
+  | 'writer'
+  | 'cover_letter_writer'
+  | 'profile_structurer'
+  | 'profile_merger';
 
 /**
  * Run a pipeline node inside a reported unit of work.

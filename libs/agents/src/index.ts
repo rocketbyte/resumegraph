@@ -13,3 +13,16 @@ export {
   type CoverLetterOutput,
   type CoverLetterUsage,
 } from './lib/cover-letter.js';
+export {
+  makeProfileStructurer,
+  makeProfileMerger,
+  profileStructurerMessages,
+  profileMergerMessages,
+  InvalidMergePlanError,
+  PROFILE_STRUCTURER_SYSTEM,
+  PROFILE_MERGER_SYSTEM,
+  type StructureOutput,
+  type MergeDecisionInput,
+  type MergeDecisionOutput,
+  type ProfileUsage,
+} from './lib/profile.js';

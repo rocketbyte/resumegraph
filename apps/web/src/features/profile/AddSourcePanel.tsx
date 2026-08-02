@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react';
+import type { AddSourceRequest, RunSummary } from '@cvgs/core';
+import { createResumeClient, type ResumeClient } from '../../api.js';
+import { Button, Dropzone, GlassPanel, Icon, Spinner } from '../../ui/index.js';
+
+async function fileToBase64(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
+function label(run: RunSummary): string {
+  if (run.target_role) return run.target_role;
+  const when = new Date(run.created_at);
+  return Number.isNaN(when.getTime())
+    ? 'Tailored resume'
+    : `Tailored resume — ${when.toLocaleDateString()}`;
+}
+
+export interface AddSourcePanelProps {
+  busy?: boolean;
+  /** Injectable for tests; supplies the finished runs that can be folded in. */
+  resumeClient?: Pick<ResumeClient, 'listRuns'>;
+  onAdd: (input: AddSourceRequest) => void;
+  onCancel?: () => void;
+}
+
+/**
+ * The two ways to fold something into the record.
+ *
+ * The **resumes made here come first**, and they say they are free — because
+ * they are: a finished run already holds a structured resume, so there is
+ * nothing to extract, and if the deterministic matcher settles the merge there
+ * is nothing to ask either. For an existing user that means their record starts
+ * populated without anyone paying for the privilege of the product using data it
+ * already had.
+ */
+export function AddSourcePanel({
+  busy,
+  resumeClient,
+  onAdd,
+  onCancel,
+}: AddSourcePanelProps) {
+  const [runs, setRuns] = useState<RunSummary[]>([]);
+
+  useEffect(() => {
+    const client = resumeClient ?? createResumeClient();
+    let alive = true;
+    client
+      .listRuns()
+      .then((all) => {
+        if (alive) setRuns(all.filter((r) => r.status === 'done'));
+      })
+      // A list that cannot load is a missing convenience, not a reason to block
+      // the upload path — the same reasoning the intake picker recorded.
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [resumeClient]);
+
+  return (
+    <GlassPanel className="add-source">
+      <h2 className="add-source__title">Add a resume to your record</h2>
+
+      {runs.length > 0 && (
+        <section className="add-source__section">
+          <h3>Resumes you made here</h3>
+          <p className="add-source__note">
+            These are already structured, so adding one costs nothing.
+          </p>
+          <ul className="add-source__runs">
+            {runs.map((run) => (
+              <li key={run.run_id}>
+                <button
+                  type="button"
+                  className="add-source__run"
+                  disabled={busy}
+                  onClick={() => onAdd({ run_id: run.run_id })}
+                >
+                  <Icon name="description" size={16} />
+                  <span>{label(run)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="add-source__section">
+        <h3>A resume from somewhere else</h3>
+        <Dropzone
+          label="Upload resume"
+          accept=".pdf,.txt,text/plain,application/pdf"
+          hasFile={false}
+          onFile={(file) => {
+            void (async () =>
+              onAdd({
+                content_type:
+                  file.type === 'application/pdf'
+                    ? 'application/pdf'
+                    : 'text/plain',
+                filename: file.name,
+                data: await fileToBase64(file),
+              }))();
+          }}
+        >
+          <span className="intake__drop-icon" aria-hidden="true">
+            <Icon name="upload" size={26} />
+          </span>
+          <strong>Upload a resume</strong>
+          <span className="intake__hint">PDF or .txt, up to 5MB</span>
+        </Dropzone>
+      </section>
+
+      {busy && (
+        <p className="add-source__working" aria-live="polite">
+          <Spinner /> Reading it and working out what is new…
+        </p>
+      )}
+
+      {onCancel && (
+        <Button variant="ghost" size="sm" onClick={onCancel} disabled={busy}>
+          Cancel
+        </Button>
+      )}
+    </GlassPanel>
+  );
+}

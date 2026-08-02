@@ -141,7 +141,12 @@ describe('POST /runs', () => {
     let released = 0;
     const meter: UsageMeter = {
       async reserve() {
-        return { id: 'r1', owner_id: 'user-1', source: 'allowance' as const };
+        return {
+          id: 'r1',
+          owner_id: 'user-1',
+          operation: 'run',
+          source: 'allowance' as const,
+        };
       },
       async release() {
         released += 1;

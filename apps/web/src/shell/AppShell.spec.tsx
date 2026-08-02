@@ -115,9 +115,23 @@ describe('AppShell', () => {
   it('renders the primary navigation', async () => {
     renderShell();
     expect(await screen.findByRole('link', { name: /Documents/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Global resume' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Tailor to Job' })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Cover letters/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy();
+  });
+
+  it('leads with the career record, above Documents', async () => {
+    // Navigation reads in the direction the data flows: the global resume is
+    // the source, tailored documents are derived from it (#40).
+    renderShell();
+    await screen.findByRole('link', { name: /Documents/ });
+    const labels = [...document.querySelectorAll('.shell__nav-label')].map(
+      (l) => l.textContent,
+    );
+    expect(labels.indexOf('Global resume')).toBeLessThan(
+      labels.indexOf('Documents'),
+    );
   });
 
   it('shows the signed-in account in the sidebar', async () => {
@@ -219,6 +233,7 @@ describe('AppShell', () => {
 
   it.each([
     ['/resumes', 'Documents, 2'],
+    ['/global-resume', 'Global resume'],
     ['/resumes/new', 'Tailor to Job'],
     ['/resumes/run-1', 'Documents, 2'],
     ['/cover-letters', 'Cover letters, 1'],

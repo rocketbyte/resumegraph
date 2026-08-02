@@ -40,6 +40,9 @@ interface NavItem {
 /** Creating a new document belongs to Tailor to Job, not to the library. */
 const TAILOR_PATH = '/resumes/new';
 
+/** The candidate's career record — the source every document is made from. */
+const GLOBAL_RESUME_PATH = '/global-resume';
+
 /**
  * The name to address the user by. Re-exported from `@cvgs/core` so the sidebar,
  * the account menu, and the server agree on one answer: the name the user typed
@@ -64,6 +67,20 @@ export function Sidebar({
    * a nav entry that leads nowhere is worse than an absent one.
    */
   const workspace: NavItem[] = [
+    /*
+     * First, above Documents, because navigation should read in the direction
+     * the data flows: the global resume is the source, tailored documents are
+     * derived from it, cover letters from those. It is also the cheapest way to
+     * teach the model of the product — a candidate who sees this above
+     * "Documents" on their first visit has been told the central idea without a
+     * paragraph of onboarding copy.
+     */
+    {
+      to: GLOBAL_RESUME_PATH,
+      label: 'Global resume',
+      icon: 'auto_fix',
+      owns: (p) => p.startsWith(GLOBAL_RESUME_PATH),
+    },
     {
       to: '/resumes',
       label: 'Documents',
