@@ -195,18 +195,22 @@ function answerWith(text: string) {
 function currentStepName(): string {
   const step = document.querySelector('li[aria-current="step"]');
   const label = within(step as HTMLElement).getByText(
-    /^(Upload|Interview|Review)$/,
+    /^(Resume|Interview|Review)$/,
   ).textContent as string;
   return label.replace(/\s*\(.*\)$/, ''); // drop the visually-hidden state suffix
 }
 
 describe('TailorWorkspace', () => {
-  it('starts on the Upload step', () => {
+  it('starts on the Resume step', () => {
+    /*
+     * Named for the stage, not the action: uploading is only one of three ways
+     * to answer it, and with a global resume there is nothing to do here at all.
+     */
     renderWorkspace();
-    expect(currentStepName()).toBe('Upload');
+    expect(currentStepName()).toBe('Resume');
   });
 
-  it('walks Upload → Interview → Review with a copy affordance', async () => {
+  it('walks Resume → Interview → Review with a copy affordance', async () => {
     renderWorkspace();
     await startRun();
 

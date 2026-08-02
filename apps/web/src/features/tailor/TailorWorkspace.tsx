@@ -25,8 +25,16 @@ import { MatchScoreCard } from '../../components/MatchScoreCard.js';
 import { AddToRecordCard } from './AddToRecordCard.js';
 import './tailor.css';
 
+/*
+ * "Resume", not "Upload".
+ *
+ * Three things can happen at this step — use the global resume, upload a file,
+ * or build one from scratch — and only one of them is uploading. The label
+ * names the STAGE, which is what `Interview` and `Review` already do; `Upload`
+ * was the odd one out, naming an action that only sometimes happens.
+ */
 const STEPS: readonly StepItem[] = [
-  { label: 'Upload', icon: 'upload' },
+  { label: 'Resume', icon: 'description' },
   { label: 'Interview', icon: 'forum' },
   { label: 'Review', icon: 'fact_check' },
 ] as const;
@@ -45,7 +53,7 @@ export interface TailorWorkspaceProps {
   profileClient?: CareerProfileClient;
 }
 
-/** The staged tailoring workspace: Upload → Interview → Review, in the shell. */
+/** The staged tailoring workspace: Resume → Interview → Review, in the shell. */
 export function TailorWorkspace({
   client,
   profileClient,
