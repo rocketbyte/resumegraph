@@ -5,7 +5,7 @@ import {
   presentedResumeText,
   resumeFileName,
 } from '../features/tailor/resumeText.js';
-import { Alert, Card, Icon, Spinner } from '../ui/index.js';
+import { Alert, Card, Icon, LoadingState, Spinner } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
 import {
@@ -101,11 +101,7 @@ export function EditResume({
   if (!run) {
     return (
       <div className="section">
-        <Card>
-          <p className="muted">
-            <Spinner /> Loading…
-          </p>
-        </Card>
+        <LoadingState label="Loading this resume" />
       </div>
     );
   }

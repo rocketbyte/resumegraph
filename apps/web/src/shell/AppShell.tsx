@@ -36,7 +36,7 @@ import {
   type ResumeClient,
 } from '../api.js';
 import { currentUserEmail } from '../auth.js';
-import { cx, Icon, Spinner } from '../ui/index.js';
+import { Icon, LoadingState, cx } from '../ui/index.js';
 import { TopBar } from './TopBar.js';
 import { Sidebar, type SidebarCounts } from './Sidebar.js';
 import { Resumes } from '../routes/Resumes.js';
@@ -105,13 +105,7 @@ function RedirectToEditor() {
 
 /** Shown while a code-split route module loads. */
 function RouteFallback() {
-  return (
-    <div className="section">
-      <p className="muted">
-        <Spinner /> Loading…
-      </p>
-    </div>
-  );
+  return <LoadingState />;
 }
 
 /** Authenticated layout: top bar + sidebar + routed section outlet. */

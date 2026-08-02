@@ -8,11 +8,11 @@ import type {
 import {
   Alert,
   Button,
-  Card,
   Dialog,
   EmptyState,
   GlassPanel,
   Icon,
+  LoadingState,
   Spinner,
 } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
@@ -61,15 +61,7 @@ export function GlobalResume({
   const [adding, setAdding] = useState(false);
 
   if (p.load === 'loading') {
-    return (
-      <div className="section">
-        <Card>
-          <p className="muted">
-            <Spinner /> Loading your global resume…
-          </p>
-        </Card>
-      </div>
-    );
+    return <LoadingState label="Loading your global resume" />;
   }
 
   if (p.load === 'failed') {

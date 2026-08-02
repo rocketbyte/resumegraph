@@ -23,6 +23,7 @@ export {
 } from './Field.js';
 export { Card, type CardProps } from './Card.js';
 export { EmptyState, type EmptyStateProps } from './EmptyState.js';
+export { LoadingState, type LoadingStateProps } from './LoadingState.js';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge.js';
 export { Alert, type AlertProps, type AlertTone } from './Alert.js';
 export {

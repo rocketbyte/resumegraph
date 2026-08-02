@@ -650,3 +650,16 @@
   color: var(--color-text-subtle);
   text-wrap: balance;
 }
+
+/* --- Loading state ------------------------------------------------------
+   Centred in the height it is given, like `.ui-empty`. Nothing is drawn but
+   the spinner: the word would be on screen for a moment and then replaced by a
+   differently-shaped page. */
+.ui-loading {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: min(32rem, 60vh);
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-subtle);
+}

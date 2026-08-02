@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { RunView } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
-import { Alert, Card, GlassPanel, Icon, Spinner } from '../ui/index.js';
+import { Alert, Card, GlassPanel, Icon, LoadingState } from '../ui/index.js';
 import { TemplateDocument } from '../features/template/TemplateDocument.js';
 import { MatchScoreCard } from '../components/MatchScoreCard.js';
 
@@ -55,11 +55,7 @@ export function SavedResume({ client }: SavedResumeProps) {
       {error ? (
         <Alert tone="danger">Couldn’t load this resume.</Alert>
       ) : run === null ? (
-        <Card>
-          <p className="muted">
-            <Spinner /> Loading…
-          </p>
-        </Card>
+        <LoadingState label="Loading this resume" />
       ) : run.result ? (
         <div className="tailor-ws__split tailor-ws__split--review">
           {/* Rendered in the template stored for it, or the catalog default —
