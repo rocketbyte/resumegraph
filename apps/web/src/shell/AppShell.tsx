@@ -28,8 +28,6 @@ import {
 import {
   createAccountClient,
   createBillingClient,
-  createCoverLetterClient,
-  createResumeClient,
   type AccountClient,
   type BillingClient,
   type CoverLetterClient,
@@ -38,7 +36,7 @@ import {
 import { currentUserEmail } from '../auth.js';
 import { Icon, LoadingState, cx } from '../ui/index.js';
 import { TopBar } from './TopBar.js';
-import { Sidebar, type SidebarCounts } from './Sidebar.js';
+import { Sidebar } from './Sidebar.js';
 import { Resumes } from '../routes/Resumes.js';
 import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
 import { Preferences } from '../routes/Preferences.js';
@@ -129,7 +127,6 @@ export function AppShell({
   const [usage, setUsage] = useState<UsageView | null>(null);
   const [usageError, setUsageError] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [counts, setCounts] = useState<SidebarCounts>({});
 
   const on401 = useCallback(
     (err: unknown) => {
@@ -262,27 +259,15 @@ export function AppShell({
     });
   }, [location.search]);
 
-  // Nav counts. Both endpoints return owner-scoped SUMMARIES only — no resume
-  // text, answers, or letter bodies — so counting never widens PII exposure.
-  // A count that fails to load is simply omitted rather than shown as zero.
-  useEffect(() => {
-    const runs = resumeClient ?? createResumeClient();
-    const letters = coverClient ?? createCoverLetterClient();
-    let alive = true;
-    runs
-      .listRuns()
-      .then((r) => alive && setCounts((c) => ({ ...c, resumes: r.length })))
-      .catch(() => undefined);
-    letters
-      .listCoverLetters()
-      .then(
-        (l) => alive && setCounts((c) => ({ ...c, coverLetters: l.length })),
-      )
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [resumeClient, coverClient]);
+  /*
+   * No nav counts, and so no fetch for them.
+   *
+   * The shell used to list every run and every cover letter on mount, purely to
+   * put a number beside two nav rows — two owner-scoped round trips on every
+   * page load, including pages that need neither. A count nobody asked for is
+   * not worth a request, and the sections themselves load their own data when
+   * you actually open them.
+   */
 
   return (
     <div className="shell">
@@ -300,7 +285,6 @@ export function AppShell({
         <Sidebar
           usage={usage}
           profile={profile}
-          counts={counts}
           open={drawerOpen}
           onNavigate={() => setDrawerOpen(false)}
         />

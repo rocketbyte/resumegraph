@@ -208,36 +208,32 @@ describe('AppShell', () => {
     expect(screen.queryByText('Your account')).toBeNull();
   });
 
-  it('shows real item counts on the nav rows', async () => {
-    renderShell();
-    // Two runs and one cover letter from the stubs — not placeholders.
-    expect(
-      await screen.findByRole('link', { name: 'Documents, 2' }),
-    ).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Cover letters, 1' })).toBeTruthy();
-  });
-
-  it('omits a count rather than showing zero when the lookup fails', async () => {
+  it('shows no counts, and makes no request to produce them', async () => {
+    /*
+     * The shell used to list every run and every cover letter on mount purely
+     * to put a number beside two nav rows — two owner-scoped round trips on
+     * every page load, including pages that need neither.
+     */
+    const listRuns = vi.fn(stubResumes.listRuns);
+    const listCoverLetters = vi.fn(stubCover.listCoverLetters);
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/preferences']}>
         <AppShell
           accountClient={stubAccount()}
-          resumeClient={{
-            ...stubResumes,
-            listRuns: async () => {
-              throw new Error('boom');
-            },
-          }}
-          coverClient={stubCover}
+          resumeClient={{ ...stubResumes, listRuns }}
+          coverClient={{ ...stubCover, listCoverLetters }}
           signOut={vi.fn(async () => undefined)}
         />
       </MemoryRouter>,
     );
-    // The Cover letters count still loads; Documents shows none at all.
-    expect(
-      await screen.findByRole('link', { name: 'Cover letters, 1' }),
-    ).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Documents' })).toBeTruthy();
+
+    const documents = await screen.findByRole('link', { name: 'Documents' });
+    expect(documents.textContent).toBe('Documents');
+    expect(screen.getByRole('link', { name: 'Cover letters' })).toBeTruthy();
+
+    // On a route that needs neither list, neither is fetched.
+    expect(listRuns).not.toHaveBeenCalled();
+    expect(listCoverLetters).not.toHaveBeenCalled();
   });
 
   it('collapses the top bar to a way back out inside a document', async () => {
@@ -289,15 +285,15 @@ describe('AppShell', () => {
   });
 
   it.each([
-    ['/resumes', 'Documents, 2'],
+    ['/resumes', 'Documents'],
     ['/global-resume', 'Global resume'],
     ['/resumes/new', 'Tailor to Job'],
-    ['/resumes/run-1', 'Documents, 2'],
-    ['/cover-letters', 'Cover letters, 1'],
+    ['/resumes/run-1', 'Documents'],
+    ['/cover-letters', 'Cover letters'],
     ['/preferences', 'Settings'],
   ])('marks exactly one section current on %s', async (path, expected) => {
     renderShell({ path });
-    await screen.findByRole('link', { name: 'Documents, 2' });
+    await screen.findByRole('link', { name: 'Documents' });
     // `/resumes` is a prefix of `/resumes/new`; prefix matching used to light
     // up Documents and Tailor to Job together.
     const current = [...document.querySelectorAll('.shell__nav-link')].filter(

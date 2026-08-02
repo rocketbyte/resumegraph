@@ -7,16 +7,9 @@ import {
 import { Avatar, Badge, cx, Icon, type IconName } from '../ui/index.js';
 import { PlanChip } from './PlanChip.js';
 
-export interface SidebarCounts {
-  resumes?: number;
-  coverLetters?: number;
-}
-
 export interface SidebarProps {
   usage: UsageView | null;
   profile: UserProfile | null;
-  /** Real item counts shown on the nav rows; a row omits its count when absent. */
-  counts?: SidebarCounts;
   /** Drawer open state on narrow viewports. */
   open: boolean;
   /** Called when a nav item is chosen (closes the mobile drawer). */
@@ -34,7 +27,6 @@ interface NavItem {
    * Sections are mutually exclusive — exactly one row is ever current.
    */
   owns: (pathname: string) => boolean;
-  count?: number;
   /**
    * Announced, but not yet built.
    *
@@ -62,13 +54,7 @@ export const displayName = (email: string | undefined): string =>
   profileDisplayName({ email });
 
 /** Primary navigation. Collapses to a drawer on narrow viewports. */
-export function Sidebar({
-  usage,
-  profile,
-  counts,
-  open,
-  onNavigate,
-}: SidebarProps) {
+export function Sidebar({ usage, profile, open, onNavigate }: SidebarProps) {
   const { pathname } = useLocation();
 
   /*
@@ -87,7 +73,6 @@ export function Sidebar({
       // The library and any saved document in it — but not the new-run flow.
       owns: (p) =>
         p === '/resumes' || (p.startsWith('/resumes/') && p !== TAILOR_PATH),
-      count: counts?.resumes,
     },
     {
       to: TAILOR_PATH,
@@ -100,7 +85,6 @@ export function Sidebar({
       label: 'Cover letters',
       icon: 'mail',
       owns: (p) => p.startsWith('/cover-letters'),
-      count: counts?.coverLetters,
     },
     {
       to: '/assessments',
@@ -166,24 +150,10 @@ export function Sidebar({
           to={item.to}
           onClick={onNavigate}
           aria-current={active ? 'page' : undefined}
-          /*
-           * Without this the label and the count run together into
-           * "Documents2" for a screen reader, because they are adjacent inline
-           * elements with no whitespace between them. The visible label is
-           * still contained in the accessible name (WCAG 2.5.3).
-           */
-          aria-label={
-            item.count != null ? `${item.label}, ${item.count}` : undefined
-          }
           className={cx('shell__nav-link', active && 'shell__nav-link--active')}
         >
           <Icon name={item.icon} size={20} />
           <span className="shell__nav-label">{item.label}</span>
-          {item.count != null && (
-            <span className="shell__nav-count" aria-hidden="true">
-              {item.count}
-            </span>
-          )}
         </Link>
       </li>
     );
