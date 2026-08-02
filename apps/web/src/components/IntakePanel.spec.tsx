@@ -283,6 +283,26 @@ describe('IntakePanel — tailoring from the record', () => {
     ).toBeTruthy();
   });
 
+  it('reveals the document intake as one animated block', async () => {
+    /*
+     * Wrapped so the block arrives as one thing rather than each child
+     * appearing separately, and keyed so switching to the builder and back
+     * re-runs the reveal instead of React reusing the element and landing the
+     * swap instantly.
+     */
+    const { container } = renderWithRecord();
+    await screen.findByText(/we’ll use/i);
+    expect(container.querySelector('.intake__reveal')).toBeNull();
+
+    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
+
+    const reveal = container.querySelector('.intake__reveal');
+    expect(reveal).toBeTruthy();
+    // The whole intake lives inside it, so one animation covers all of it.
+    expect(reveal?.textContent).toMatch(/upload your resume/i);
+    expect(reveal?.textContent).toMatch(/create a new one/i);
+  });
+
   it('quietens the source line when a different resume is chosen', async () => {
     /*
      * Dimmed rather than removed. Taking the sentence away would leave the

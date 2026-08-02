@@ -704,6 +704,44 @@
   text-align: center;
 }
 
+/* --- Revealing the document intake ------------------------------------- */
+
+/* Wraps the revealed block so it animates as ONE thing rather than each child
+   arriving separately, and carries the column's own gap so wrapping it changes
+   no spacing. */
+.intake__reveal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  animation: intake-reveal var(--dur-slow) var(--ease-out) both;
+}
+
+/* Down and in, a short way. The content appears below the checkbox that
+   summoned it, so it settles from that direction rather than fading in place. */
+@keyframes intake-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-0.375rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The dim on the source line reads as the same gesture, so it takes the same
+   time rather than finishing first. */
+.intake__from {
+  transition-duration: var(--dur-slow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intake__reveal {
+    animation: none;
+  }
+}
+
 /* --- Where the two halves meet ----------------------------------------- */
 .intake__combine {
   display: grid;

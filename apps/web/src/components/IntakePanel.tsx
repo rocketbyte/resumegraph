@@ -148,94 +148,103 @@ export function IntakePanel({
             </p>
           )}
 
-          {!usingRecord &&
-            (building ? (
-              <ResumeBuilder
-                initial={built}
-                onDone={chooseBuilt}
-                onCancel={() => setBuilding(false)}
-              />
-            ) : (
-              <>
-                <Dropzone
-                  label="Upload resume"
-                  accept=".pdf,.txt,text/plain,application/pdf"
-                  hasFile={file !== null}
-                  onFile={chooseFile}
-                >
-                  <span className="intake__drop-icon" aria-hidden="true">
-                    <Icon name="upload" size={26} />
-                  </span>
-                  {file ? (
-                    <strong>{file.name}</strong>
-                  ) : (
-                    <>
-                      <strong>Upload your resume</strong>
-                      <span className="intake__hint">
-                        PDF or .txt, up to 10MB
-                      </span>
-                    </>
-                  )}
-                </Dropzone>
+          {/*
+            Keyed on `building` so switching to the builder and back re-runs the
+            reveal. Without the key React reuses the element, the animation does
+            not restart, and that swap lands instantly in the middle of an
+            otherwise soft interaction.
+          */}
+          {!usingRecord && (
+            <div className="intake__reveal" key={building ? 'builder' : 'pick'}>
+              {building ? (
+                <ResumeBuilder
+                  initial={built}
+                  onDone={chooseBuilt}
+                  onCancel={() => setBuilding(false)}
+                />
+              ) : (
+                <>
+                  <Dropzone
+                    label="Upload resume"
+                    accept=".pdf,.txt,text/plain,application/pdf"
+                    hasFile={file !== null}
+                    onFile={chooseFile}
+                  >
+                    <span className="intake__drop-icon" aria-hidden="true">
+                      <Icon name="upload" size={26} />
+                    </span>
+                    {file ? (
+                      <strong>{file.name}</strong>
+                    ) : (
+                      <>
+                        <strong>Upload your resume</strong>
+                        <span className="intake__hint">
+                          PDF or .txt, up to 10MB
+                        </span>
+                      </>
+                    )}
+                  </Dropzone>
 
-                {/*
+                  {/*
                 The other way in, for someone with no file at all. Until this
                 existed, a candidate without a CV on disk could not start —
                 every route into the product assumed a document they already
                 had.
               */}
-                <p className="intake__or">
-                  <span>or</span>
-                </p>
-                {built ? (
-                  <div className="intake__built">
-                    <Icon name="check" size={18} />
-                    <span>
-                      <strong>{built.name}</strong>
-                      <span className="intake__hint">
-                        {built.experience.length}{' '}
-                        {built.experience.length === 1 ? 'role' : 'roles'} —
-                        typed in here
+                  <p className="intake__or">
+                    <span>or</span>
+                  </p>
+                  {built ? (
+                    <div className="intake__built">
+                      <Icon name="check" size={18} />
+                      <span>
+                        <strong>{built.name}</strong>
+                        <span className="intake__hint">
+                          {built.experience.length}{' '}
+                          {built.experience.length === 1 ? 'role' : 'roles'} —
+                          typed in here
+                        </span>
                       </span>
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setBuilding(true)}
-                    >
-                      Edit
-                    </Button>
-                  </div>
-                ) : (
-                  /*
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setBuilding(true)}
+                      >
+                        Edit
+                      </Button>
+                    </div>
+                  ) : (
+                    /*
                   Shaped like the dropzone above it, because the two are the
                   same kind of choice. A small button beside a large drop target
                   reads as a footnote to it, and for a candidate with no file
                   this is not the footnote — it is the way in.
                 */
-                  <button
-                    type="button"
-                    className="intake__create"
-                    onClick={() => setBuilding(true)}
-                  >
-                    <span className="intake__create-icon" aria-hidden="true">
-                      <Icon name="sparkle" size={22} />
-                    </span>
-                    <span className="intake__create-text">
-                      <strong>Create a new one</strong>
-                      <span className="intake__hint">
-                        No CV to hand? Type in your roles — it takes a minute
+                    <button
+                      type="button"
+                      className="intake__create"
+                      onClick={() => setBuilding(true)}
+                    >
+                      <span className="intake__create-icon" aria-hidden="true">
+                        <Icon name="sparkle" size={22} />
                       </span>
-                    </span>
-                    <Icon
-                      name="arrow_forward"
-                      size={18}
-                      className="intake__create-go"
-                    />
-                  </button>
-                )}
-              </>
-            ))}
+                      <span className="intake__create-text">
+                        <strong>Create a new one</strong>
+                        <span className="intake__hint">
+                          No CV to hand? Type in your roles — it takes a minute
+                        </span>
+                      </span>
+                      <Icon
+                        name="arrow_forward"
+                        size={18}
+                        className="intake__create-go"
+                      />
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </GlassPanel>
 
         {/*
