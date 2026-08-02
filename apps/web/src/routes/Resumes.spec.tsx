@@ -34,9 +34,9 @@ function stubClient(overrides: Partial<ResumeClient> = {}): ResumeClient {
   };
 }
 
-function renderResumes(client: ResumeClient) {
+function renderResumes(client: ResumeClient, search = '') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[`/resumes${search}`]}>
       <Resumes client={client} />
     </MemoryRouter>,
   );
@@ -67,7 +67,7 @@ describe('Resumes library', () => {
     // else on screen to act on.
     renderResumes(stubClient({ listRuns: async () => [] }));
     const start = await screen.findByRole('link', {
-      name: /start your first/i,
+      name: /tailor my first resume/i,
     });
     expect(start.getAttribute('href')).toBe('/resumes/new');
   });
@@ -95,11 +95,43 @@ describe('Resumes library', () => {
     expect(screen.queryByText('Staff SRE')).toBeNull();
   });
 
-  it('shows a guiding empty state when there are no resumes', async () => {
+  it('explains what a document is, briefly', async () => {
+    /*
+     * Someone looking at an empty screen is deciding whether to bother, not
+     * studying the pipeline. Two sentences: what they give, what they get, and
+     * the promise the product rests on.
+     */
     renderResumes(stubClient({ listRuns: async () => [] }));
-    expect(await screen.findByText(/no resumes yet/i)).toBeTruthy();
     expect(
-      screen.getByRole('link', { name: /start your first/i }),
+      await screen.findByText(/let’s make your first resume/i),
     ).toBeTruthy();
+    expect(screen.getByText(/paste a job posting/i)).toBeTruthy();
+    expect(screen.getByText(/what you have really done/i)).toBeTruthy();
+  });
+
+  it('keeps the empty state short enough to read', async () => {
+    /*
+     * A guard, not a style note. This copy grew to a lede, three explained
+     * steps and a tinted aside before anyone read it — on a screen whose whole
+     * job is to get someone to click one button.
+     */
+    renderResumes(stubClient({ listRuns: async () => [] }));
+    const body = await screen.findByText(/paste a job posting/i);
+    expect((body.textContent ?? '').split(/\s+/).length).toBeLessThan(45);
+  });
+
+  it('tells a newcomer their first resume also starts their global resume', async () => {
+    renderResumes(stubClient({ listRuns: async () => [] }));
+    await screen.findByText(/let’s make your first resume/i);
+    const link = screen.getByRole('link', { name: /global resume/i });
+    expect(link.getAttribute('href')).toBe('/global-resume');
+  });
+
+  it('says something different when a search matches nothing', async () => {
+    // "Nothing matches" is not the same state as "you have none" and must not
+    // teach the product to someone who already knows it.
+    renderResumes(stubClient(), '?q=zzzz');
+    expect(await screen.findByText(/nothing matches/i)).toBeTruthy();
+    expect(screen.queryByText(/let’s make your first resume/i)).toBeNull();
   });
 });

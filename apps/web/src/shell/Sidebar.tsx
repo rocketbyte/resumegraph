@@ -4,7 +4,7 @@ import {
   type UsageView,
   type UserProfile,
 } from '@cvgs/core';
-import { Avatar, cx, Icon, type IconName } from '../ui/index.js';
+import { Avatar, Badge, cx, Icon, type IconName } from '../ui/index.js';
 import { PlanChip } from './PlanChip.js';
 
 export interface SidebarCounts {
@@ -35,6 +35,16 @@ interface NavItem {
    */
   owns: (pathname: string) => boolean;
   count?: number;
+  /**
+   * Announced, but not yet built.
+   *
+   * The rule elsewhere in this file is that a nav entry leading nowhere is
+   * worse than an absent one, and that still holds — for entries that look
+   * live. This one does not: it is not a link, it cannot be clicked or focused,
+   * and it says "Soon" in the row. A disabled, labelled placeholder sets an
+   * expectation; a dead link breaks a promise.
+   */
+  soon?: boolean;
 }
 
 /** Creating a new document belongs to Tailor to Job, not to the library. */
@@ -66,21 +76,10 @@ export function Sidebar({
    * Tracker; neither is built (Templates is #21, Job Tracker is unplanned), and
    * a nav entry that leads nowhere is worse than an absent one.
    */
+  /*
+   * The single-purpose sections: each one is a thing you make for ONE job.
+   */
   const workspace: NavItem[] = [
-    /*
-     * First, above Documents, because navigation should read in the direction
-     * the data flows: the global resume is the source, tailored documents are
-     * derived from it, cover letters from those. It is also the cheapest way to
-     * teach the model of the product — a candidate who sees this above
-     * "Documents" on their first visit has been told the central idea without a
-     * paragraph of onboarding copy.
-     */
-    {
-      to: GLOBAL_RESUME_PATH,
-      label: 'Global resume',
-      icon: 'auto_fix',
-      owns: (p) => p.startsWith(GLOBAL_RESUME_PATH),
-    },
     {
       to: '/resumes',
       label: 'Documents',
@@ -103,6 +102,31 @@ export function Sidebar({
       owns: (p) => p.startsWith('/cover-letters'),
       count: counts?.coverLetters,
     },
+    {
+      to: '/assessments',
+      label: 'Assessments',
+      icon: 'fact_check',
+      owns: () => false,
+      soon: true,
+    },
+  ];
+
+  /*
+   * Set apart, below the rule, on its own.
+   *
+   * Everything above is made for one job and discarded with it. This is the
+   * candidate's whole career, kept — a different kind of thing, not a fourth
+   * section of the same kind. Grouping it with them by position said they were
+   * peers; separating it says what it is without a line of copy, which is the
+   * only explanation a nav rail has room for.
+   */
+  const record: NavItem[] = [
+    {
+      to: GLOBAL_RESUME_PATH,
+      label: 'Global resume',
+      icon: 'auto_fix',
+      owns: (p) => p.startsWith(GLOBAL_RESUME_PATH),
+    },
   ];
 
   const foot: NavItem[] = [
@@ -116,6 +140,26 @@ export function Sidebar({
 
   function row(item: NavItem) {
     const active = item.owns(pathname);
+    /*
+     * Rendered as text, not as a disabled link. There is nothing to navigate
+     * to, so there is no link to disable — and a focusable control that does
+     * nothing is a worse answer for a keyboard user than plain content. The
+     * "Soon" pill is visible rather than a tooltip, so the reason it is inert
+     * arrives with it instead of on hover.
+     */
+    if (item.soon) {
+      return (
+        <li key={item.to}>
+          <span className="shell__nav-link shell__nav-link--soon">
+            <Icon name={item.icon} size={20} />
+            <span className="shell__nav-label">{item.label}</span>
+            <Badge tone="neutral" className="shell__nav-soon">
+              Soon
+            </Badge>
+          </span>
+        </li>
+      );
+    }
     return (
       <li key={item.to}>
         <Link
@@ -163,6 +207,17 @@ export function Sidebar({
       </p>
       <ul className="shell__nav" aria-labelledby="nav-workspace">
         {workspace.map(row)}
+      </ul>
+
+      {/*
+        A real group, not a styled gap: the rule is decoration, and a screen
+        reader needs the same distinction the sighted user is being given.
+      */}
+      <p className="shell__nav-group shell__nav-group--ruled" id="nav-record">
+        Your career
+      </p>
+      <ul className="shell__nav" aria-labelledby="nav-record">
+        {record.map(row)}
       </ul>
 
       <PlanChip usage={usage} />

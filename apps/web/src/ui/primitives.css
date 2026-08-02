@@ -600,3 +600,53 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* --- Empty state ---------------------------------------------------------
+   One shape for every "nothing here yet". Fills the height it is given and
+   centres in it: a small card stranded at the top of a blank screen reads as
+   something that failed to load. */
+.ui-empty {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: min(32rem, 60vh);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+.ui-empty__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 30rem;
+}
+.ui-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-weak);
+  color: var(--color-accent);
+}
+.ui-empty__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-snug);
+}
+.ui-empty__body {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+  text-wrap: balance;
+}
+.ui-empty__action {
+  margin-top: var(--space-1);
+}
+.ui-empty__footnote {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+  text-wrap: balance;
+}

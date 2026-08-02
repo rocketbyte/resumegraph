@@ -115,7 +115,7 @@ describe('a candidate with no record', () => {
       }),
     ).toBeTruthy();
     expect(
-      screen.getByText(/nothing about your career is being tracked/i),
+      screen.getByText(/nothing about your career is tracked yet/i),
     ).toBeTruthy();
   });
 

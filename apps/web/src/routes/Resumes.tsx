@@ -5,6 +5,8 @@ import { createResumeClient, type ResumeClient } from '../api.js';
 import { DocumentCard } from '../components/DocumentCard.js';
 import {
   Card,
+  EmptyState,
+  Icon,
   SegmentedControl,
   Spinner,
   type SegmentOption,
@@ -62,7 +64,7 @@ export function Resumes({ client }: ResumesProps) {
           <p className="muted">
             {query
               ? `Resumes matching “${params.get('q')}”.`
-              : 'Every resume you have tailored, with its match score.'}
+              : 'Each one is written for a single job, from what you have actually done.'}
           </p>
         </div>
         {/* "Create new" lives in the top bar on library screens — not repeated here. */}
@@ -87,23 +89,42 @@ export function Resumes({ client }: ResumesProps) {
           </p>
         </Card>
       ) : visible.length === 0 ? (
-        <Card>
-          <h2>{runs?.length ? 'Nothing matches' : 'No resumes yet'}</h2>
-          <p className="muted">
-            {runs?.length
-              ? 'Try a different filter or search term.'
-              : 'Tailor your first resume to a job — we’ll interview you on the gaps and produce an ATS-ready result.'}
-          </p>
-          {!runs?.length && (
-            <Link
-              to="/resumes/new"
-              className="ui-btn ui-btn--primary ui-btn--md"
-              style={{ marginTop: 'var(--space-3)' }}
-            >
-              Start your first
-            </Link>
-          )}
-        </Card>
+        runs?.length ? (
+          <EmptyState icon="search" title="Nothing matches">
+            Try a different filter or search term.
+          </EmptyState>
+        ) : (
+          /*
+           * The first thing a new account sees here. It says what a document IS
+           * and what starting one costs them — in two sentences, because someone
+           * looking at an empty screen is deciding whether to bother, not
+           * studying how the pipeline works.
+           */
+          <EmptyState
+            icon="description"
+            title="Let’s make your first resume"
+            action={
+              <Link
+                to="/resumes/new"
+                className="ui-btn ui-btn--primary ui-btn--md"
+              >
+                Tailor my first resume
+                <Icon name="arrow_forward" size={18} />
+              </Link>
+            }
+            footnote={
+              <>
+                It also starts your{' '}
+                <Link to="/global-resume">global resume</Link> — your career, in
+                one place.
+              </>
+            }
+          >
+            Paste a job posting and we’ll ask about the parts your experience
+            doesn’t already prove. You get a resume written for that job, from
+            what you have really done.
+          </EmptyState>
+        )
       ) : (
         <ul className="resume-list">
           {visible.map((run) => (

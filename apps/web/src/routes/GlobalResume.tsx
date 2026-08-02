@@ -10,6 +10,7 @@ import {
   Button,
   Card,
   Dialog,
+  EmptyState,
   GlassPanel,
   Icon,
   Spinner,
@@ -95,24 +96,21 @@ export function GlobalResume({
    */
   if (p.load === 'absent' || !p.profile || !p.presented) {
     return (
-      <div className="section profile-none">
-        <div className="profile-none__card">
-          <span className="profile-none__icon" aria-hidden="true">
-            <Icon name="description" size={40} />
-          </span>
-          <h1 className="profile-none__title">No global resume yet</h1>
-          <p className="profile-none__note">
-            Nothing about your career is being tracked yet. Your global resume
-            is one record of everything you have done — it builds itself from
-            the resumes you tailor, so every job after the first starts from
-            everything, not from a file you have to find again.
-          </p>
-          <Link className="btn btn--primary" to="/resumes/new">
+      <EmptyState
+        as="h1"
+        icon="description"
+        title="No global resume yet"
+        action={
+          <Link to="/resumes/new" className="ui-btn ui-btn--primary ui-btn--md">
             Tailor a resume to a job
             <Icon name="arrow_forward" size={18} />
           </Link>
-        </div>
-      </div>
+        }
+        footnote="Your first tailored resume becomes it."
+      >
+        Nothing about your career is tracked yet. This is the one record every
+        tailored resume gets written from.
+      </EmptyState>
     );
   }
 

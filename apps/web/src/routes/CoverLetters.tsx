@@ -6,7 +6,15 @@ import {
   type CoverLetterClient,
   type ResumeClient,
 } from '../api.js';
-import { Alert, Button, Card, GlassPanel, Icon, Spinner } from '../ui/index.js';
+import {
+  Alert,
+  Button,
+  Card,
+  EmptyState,
+  GlassPanel,
+  Icon,
+  Spinner,
+} from '../ui/index.js';
 import { LetterView } from '../features/cover/LetterView.js';
 import '../features/cover/cover.css';
 
@@ -150,7 +158,10 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
             <Spinner /> Loading…
           </p>
         ) : letters.length === 0 ? (
-          <p className="muted">No cover letters yet.</p>
+          <EmptyState icon="mail" title="No cover letters yet">
+            Open one of your resumes and write a letter for the same job — it
+            uses what you already told us, so there is nothing to fill in again.
+          </EmptyState>
         ) : (
           <ul className="cover-list">
             {letters.map((l) => (

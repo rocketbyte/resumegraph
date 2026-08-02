@@ -121,16 +121,73 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy();
   });
 
-  it('leads with the career record, above Documents', async () => {
-    // Navigation reads in the direction the data flows: the global resume is
-    // the source, tailored documents are derived from it (#40).
+  it('announces Assessments without pretending it works', async () => {
+    /*
+     * The rule in Sidebar is that a nav entry leading nowhere is worse than an
+     * absent one. This one does not lead anywhere and does not claim to: it is
+     * not a link, so it cannot be clicked or tabbed into, and it carries its
+     * own reason rather than hiding it in a tooltip.
+     */
+    renderShell();
+    await screen.findByRole('link', { name: /Documents/ });
+
+    const label = [...document.querySelectorAll('.shell__nav-label')].find(
+      (l) => l.textContent === 'Assessments',
+    );
+    expect(label).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Assessments/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Assessments/ })).toBeNull();
+
+    const row = label?.closest('.shell__nav-link') as HTMLElement;
+    expect(row.tagName).toBe('SPAN');
+    expect(row.textContent).toMatch(/soon/i);
+  });
+
+  it('places Assessments under Cover letters, above the career record', async () => {
     renderShell();
     await screen.findByRole('link', { name: /Documents/ });
     const labels = [...document.querySelectorAll('.shell__nav-label')].map(
       (l) => l.textContent,
     );
-    expect(labels.indexOf('Global resume')).toBeLessThan(
-      labels.indexOf('Documents'),
+    expect(labels.indexOf('Assessments')).toBe(
+      labels.indexOf('Cover letters') + 1,
+    );
+    expect(labels.indexOf('Assessments')).toBeLessThan(
+      labels.indexOf('Global resume'),
+    );
+  });
+
+  it('sets the career record apart from the single-purpose sections', async () => {
+    /*
+     * Everything in Workspace is made for ONE job and discarded with it. The
+     * global resume is the whole career, kept — a different kind of thing, so
+     * it sits last, under its own heading, rather than as a fourth peer.
+     */
+    renderShell();
+    await screen.findByRole('link', { name: /Documents/ });
+    const labels = [...document.querySelectorAll('.shell__nav-label')].map(
+      (l) => l.textContent,
+    );
+    expect(labels.indexOf('Global resume')).toBeGreaterThan(
+      labels.indexOf('Cover letters'),
+    );
+  });
+
+  it('separates it as a real group, not a styled gap', async () => {
+    // The rule is decoration; a screen reader needs the same distinction the
+    // sighted user is being given, so the two lists are labelled separately.
+    renderShell();
+    await screen.findByRole('link', { name: /Documents/ });
+
+    const record = screen.getByRole('link', { name: 'Global resume' });
+    const list = record.closest('ul') as HTMLElement;
+    const heading = document.getElementById(
+      list.getAttribute('aria-labelledby') as string,
+    );
+    expect(heading?.textContent).toBe('Your career');
+    // And it is NOT in the list the single-purpose sections live in.
+    expect(list.contains(screen.getByRole('link', { name: /Documents/ }))).toBe(
+      false,
     );
   });
 
