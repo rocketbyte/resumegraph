@@ -30,7 +30,16 @@ export type Question = z.infer<typeof QuestionSchema>;
 
 /** `POST /runs` request. */
 export const CreateRunRequestSchema = z.object({
-  resume_text: z.string().min(1),
+  /**
+   * The document to tailor from. **Omit it to tailor from the career record.**
+   *
+   * Optional rather than a discriminated source, so a client that predates the
+   * record-first default keeps working unchanged: it always sends the text, and
+   * a supplied document still wins. Absent means "use what you already know
+   * about me", which is only answerable when the record has content — the
+   * server refuses rather than guessing when it does not.
+   */
+  resume_text: z.string().min(1).optional(),
   job_text: z.string().min(1),
 });
 export type CreateRunRequest = z.infer<typeof CreateRunRequestSchema>;
@@ -149,6 +158,21 @@ export const RunViewSchema = z.object({
   match_score_after: z.number().optional(),
   result: TailoredResumeSchema.optional(),
   presentation: ResumePresentationSchema.optional(),
+  /**
+   * The interview, for a run that still has one waiting.
+   *
+   * Present only while `status` is `awaiting_answers`, and derived on read from
+   * the gap report the run already stored — a pure projection, never a second
+   * model call. Without it an abandoned interview is unreachable: the questions
+   * lived only in the create-run response, so closing the tab lost them and the
+   * run they belong to, along with the allowance it spent.
+   *
+   * Answers are NOT here, because none were ever stored. The interview posts one
+   * batch at the end, so a run left mid-way has nothing saved to restore — the
+   * questions come back, the answers start again.
+   */
+  questions: z.array(QuestionSchema).optional(),
+  job: JobSummarySchema.optional(),
 });
 export type RunView = z.infer<typeof RunViewSchema>;
 

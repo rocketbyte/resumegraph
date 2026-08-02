@@ -1,72 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  ResumeIntakeRequest,
-  RunSummary,
-  RunView,
-  TailoredResume,
-} from '@cvgs/core';
+import type { ResumeIntakeRequest } from '@cvgs/core';
 import { IntakePanel } from './IntakePanel';
-import type { ResumeClient } from '../api';
-
-const runs: RunSummary[] = [
-  {
-    run_id: 'run-1',
-    created_at: '2026-07-24T10:00:00.000Z',
-    target_role: 'Senior Product Designer',
-    status: 'done',
-  },
-  {
-    run_id: 'run-2',
-    created_at: '2026-07-20T10:00:00.000Z',
-    target_role: 'Staff SRE',
-    status: 'done',
-  },
-  {
-    run_id: 'run-3',
-    created_at: '2026-07-18T10:00:00.000Z',
-    target_role: 'Platform Engineer',
-    status: 'done',
-  },
-];
-
-const tailored = {
-  resume_object: {
-    name: 'Ada Lovelace',
-    headline: 'Staff Engineer',
-    contact: { email: 'ada@example.com' },
-    summary: 'Ten years of platform work.',
-    skills: [],
-    experience: [],
-    education: [],
-  },
-  changes: [],
-  answer_placements: [],
-  still_missing: [],
-} as unknown as TailoredResume;
-
-type PanelClient = Pick<ResumeClient, 'listRuns' | 'getRun'>;
-
-function stubClient(overrides: Partial<PanelClient> = {}): PanelClient {
-  return {
-    listRuns: async () => runs,
-    getRun: async () =>
-      ({ run_id: 'run-1', status: 'done', result: tailored }) as RunView,
-    ...overrides,
-  };
-}
-
-function renderPanel(opts: { client?: PanelClient } = {}) {
-  const onContinue =
-    vi.fn<(resume: ResumeIntakeRequest, jobText: string) => void>();
-  render(
-    <IntakePanel
-      client={opts.client ?? stubClient()}
-      onContinue={onContinue}
-    />,
-  );
-  return { onContinue };
-}
 
 function uploadFile(name = 'cv.txt') {
   const input = document.querySelector(
@@ -88,143 +23,43 @@ const continueButton = () =>
     name: /continue to interview/i,
   }) as HTMLButtonElement;
 
+/** The panel takes no client: with the picker gone it makes no request. */
+function renderPanel() {
+  const onContinue =
+    vi.fn<(resume: ResumeIntakeRequest | null, jobText: string) => void>();
+  render(<IntakePanel onContinue={onContinue} />);
+  return { onContinue };
+}
+
 describe('IntakePanel', () => {
   it('offers no paste field for the resume', async () => {
     renderPanel();
-    await screen.findByRole('radio', { name: /Senior Product Designer/ });
+    await screen.findByText(/upload your resume/i);
     expect(screen.queryByLabelText('Paste resume')).toBeNull();
-  });
-
-  it('offers at most three finished resumes, newest first', async () => {
-    const older: RunSummary = {
-      run_id: 'run-4',
-      created_at: '2026-01-01T00:00:00.000Z',
-      target_role: 'Backend Engineer',
-      status: 'done',
-    };
-    renderPanel({
-      client: stubClient({ listRuns: async () => [...runs, older] }),
-    });
-
-    await screen.findByRole('radio', { name: /Senior Product Designer/ });
-    const names = screen
-      .getAllByRole('radio')
-      .map((r) => r.parentElement?.textContent);
-    expect(names).toEqual([
-      'Senior Product Designer',
-      'Staff SRE',
-      'Platform Engineer',
-    ]);
-  });
-
-  it('leaves out resumes that are not finished', async () => {
-    renderPanel({
-      client: stubClient({
-        listRuns: async () => [
-          { ...runs[0], status: 'awaiting_answers' } as RunSummary,
-          runs[1],
-        ],
-      }),
-    });
-    await screen.findByRole('radio', { name: /Staff SRE/ });
-    expect(screen.getAllByRole('radio')).toHaveLength(1);
-  });
-
-  it('starts a run from the text of a selected tailored resume', async () => {
-    const { onContinue } = renderPanel();
-    const chip = await screen.findByRole('radio', {
-      name: /Senior Product Designer/,
-    });
-
-    fireEvent.click(chip);
-    fillJob();
-    expect(continueButton().disabled).toBe(false);
-    fireEvent.click(continueButton());
-
-    await waitFor(() => expect(onContinue).toHaveBeenCalled());
-    const [resume, job] = onContinue.mock.calls[0];
-    expect(job).toBe('senior SRE');
-    // The saved resume travels as text — no re-upload, no storage lookup.
-    expect('resume_text' in resume && resume.resume_text).toContain(
-      'Ada Lovelace',
-    );
-  });
-
-  it('keeps a file and a selection mutually exclusive', async () => {
-    renderPanel();
-    const chip = await screen.findByRole('radio', {
-      name: /Senior Product Designer/,
-    });
-
-    uploadFile();
-    expect(screen.getByText('cv.txt')).toBeTruthy();
-
-    // Selecting a saved resume drops the file …
-    fireEvent.click(chip);
-    expect((chip as HTMLInputElement).checked).toBe(true);
-    expect(screen.queryByText('cv.txt')).toBeNull();
-
-    // … and choosing a file again drops the selection.
-    uploadFile('other.txt');
-    expect((chip as HTMLInputElement).checked).toBe(false);
-    expect(screen.getByText('other.txt')).toBeTruthy();
   });
 
   it('gates Continue until a resume and a job are both provided', async () => {
     renderPanel();
-    await screen.findByRole('radio', { name: /Senior Product Designer/ });
+    await screen.findByText(/upload your resume/i);
 
     expect(continueButton().disabled).toBe(true);
     fillJob();
     expect(continueButton().disabled).toBe(true);
 
-    fireEvent.click(screen.getByRole('radio', { name: /Platform Engineer/ }));
+    uploadFile();
     expect(continueButton().disabled).toBe(false);
   });
 
-  it('omits the list when there is nothing to offer, and still uploads', async () => {
-    const { onContinue } = renderPanel({
-      client: stubClient({ listRuns: async () => [] }),
-    });
-    await waitFor(() => expect(screen.queryAllByRole('radio')).toHaveLength(0));
-    expect(screen.queryByText(/or select existing/i)).toBeNull();
-
-    uploadFile();
-    fillJob();
-    fireEvent.click(continueButton());
-    await waitFor(() => expect(onContinue).toHaveBeenCalled());
-  });
-
-  it('stays usable when the list fails to load', async () => {
-    const { onContinue } = renderPanel({
-      client: stubClient({
-        listRuns: async () => {
-          throw new Error('offline');
-        },
-      }),
-    });
-    await waitFor(() => expect(screen.queryAllByRole('radio')).toHaveLength(0));
-
-    uploadFile();
-    fillJob();
-    fireEvent.click(continueButton());
-    await waitFor(() => expect(onContinue).toHaveBeenCalled());
-  });
-
-  it('reports a resume it cannot open instead of starting an empty run', async () => {
-    const { onContinue } = renderPanel({
-      client: stubClient({
-        getRun: async () => ({ run_id: 'run-1', status: 'done' }) as RunView,
-      }),
-    });
-    fireEvent.click(
-      await screen.findByRole('radio', { name: /Senior Product Designer/ }),
-    );
-    fillJob();
-    fireEvent.click(continueButton());
-
-    expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(onContinue).not.toHaveBeenCalled();
+  it('offers no picker of previously tailored resumes', async () => {
+    /*
+     * Removed on purpose. It answered "which of my old resumes should this one
+     * be based on?" — a question the global resume answers better, and the only
+     * reason the panel made a request of its own.
+     */
+    renderPanel();
+    await screen.findByText(/upload your resume/i);
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByText(/select existing/i)).toBeNull();
   });
 });
 
@@ -293,7 +128,8 @@ describe('IntakePanel — create a resume', () => {
 
     await waitFor(() => expect(onContinue).toHaveBeenCalledTimes(1));
     const [resume] = onContinue.mock.calls[0];
-    expect('resume_text' in resume).toBe(true);
+    expect(resume).not.toBeNull();
+    expect(resume && 'resume_text' in resume).toBe(true);
     const text = (resume as { resume_text: string }).resume_text;
     expect(text).toContain('Grace Hopper');
     expect(text).toContain('US Navy');
@@ -347,5 +183,210 @@ describe('IntakePanel — create a resume', () => {
     expect(
       (screen.getByLabelText('What you did') as HTMLTextAreaElement).value,
     ).toContain('Invented COBOL');
+  });
+});
+
+/*
+ * With a record, that IS the resume. Offering the document intake as an equal
+ * choice would ask the candidate to decide, every single time, something the
+ * product already knows the answer to.
+ */
+describe('IntakePanel — tailoring from the record', () => {
+  const record = {
+    owner_id: 'user-1',
+    version: 2,
+    resume: {
+      name: 'Ada Lovelace',
+      contact: {},
+      links: [],
+      summary: '',
+      skills: [],
+      experience: [
+        {
+          company: 'Acme Corp',
+          title: 'Senior Engineer',
+          start: '2021-03',
+          end: 'Present',
+          bullets: [],
+          tech: [],
+        },
+      ],
+      education: [],
+      certifications: [],
+    },
+    sources: [],
+    provenance: [],
+    evidence: [],
+    created_at: '2026-08-02T00:00:00.000Z',
+    updated_at: '2026-08-02T00:00:00.000Z',
+  };
+
+  function renderWithRecord(onContinue = vi.fn()) {
+    const view = render(
+      <IntakePanel record={record} onContinue={onContinue} />,
+    );
+    return { onContinue, container: view.container };
+  }
+
+  it('leads with the record, with the document intake shut and inert', async () => {
+    const { container } = renderWithRecord();
+    const line = await screen.findByText(/we’ll use/i);
+    /*
+     * It says WHICH resume, not what is in it — the record's own screen is
+     * where its contents belong. Scoped to the line, because the collapsed
+     * intake below it legitimately says "roles" in its own copy.
+     */
+    expect(line.textContent).not.toMatch(/Ada Lovelace/);
+    expect(line.textContent).not.toMatch(/role/i);
+
+    /*
+     * The intake is MOUNTED so its height can transition, and therefore has to
+     * be inert: hidden by size alone it would still be tabbable and still
+     * announced, which is worse than showing it.
+     */
+    const reveal = container.querySelector('.intake__reveal') as HTMLElement;
+    expect(reveal.hasAttribute('data-open')).toBe(false);
+    expect(reveal.hasAttribute('inert')).toBe(true);
+    // And no picker, at any state.
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('states what will happen, then rules off how to change it', async () => {
+    /*
+     * The record is not an option that won a selection — it is simply what the
+     * run is tailored from. So it reads as a sentence, and the rule is what
+     * separates "this is what happens" from "here is how to change it".
+     */
+    const { container } = renderWithRecord();
+    const statement = await screen.findByText(/we’ll use/i);
+    const rule = container.querySelector('.intake__rule');
+    const checkbox = screen.getByLabelText(/upload a different resume/i);
+
+    expect(rule).toBeTruthy();
+    // Statement, then rule, then the way to override it.
+    expect(
+      statement.compareDocumentPosition(rule as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      (rule as Node).compareDocumentPosition(checkbox) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('shows the two halves meeting in the middle', async () => {
+    /*
+     * Arrows point INWARD from each side: nothing is sent one way, the resume
+     * and the posting are read together to produce one document. A single arrow
+     * would suggest a direction that does not exist.
+     */
+    const { container } = renderWithRecord();
+    await screen.findByText(/we’ll use/i);
+
+    expect(container.querySelector('.intake__combine')).toBeTruthy();
+    // Decorative to the eye, explained to a screen reader.
+    expect(
+      screen.getByText(/read together to produce one tailored resume/i),
+    ).toBeTruthy();
+  });
+
+  it('opens and closes by size, so the panel grows rather than snapping', async () => {
+    /*
+     * `grid-template-rows: 0fr -> 1fr` transitions to the content's OWN height,
+     * where a max-height would need a guessed number and ease against it. It
+     * only works while the element stays mounted, which is why closing toggles
+     * an attribute rather than removing it.
+     */
+    const { container } = renderWithRecord();
+    await screen.findByText(/we’ll use/i);
+    const reveal = container.querySelector('.intake__reveal') as HTMLElement;
+
+    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
+    expect(reveal.hasAttribute('data-open')).toBe(true);
+    expect(reveal.hasAttribute('inert')).toBe(false);
+    // The whole intake is inside it, so one transition covers all of it.
+    expect(reveal.textContent).toMatch(/upload your resume/i);
+    expect(reveal.textContent).toMatch(/create a new one/i);
+
+    // Closing keeps it mounted — a height cannot transition from nothing.
+    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
+    expect(container.querySelector('.intake__reveal')).toBe(reveal);
+    expect(reveal.hasAttribute('data-open')).toBe(false);
+  });
+
+  it('quietens the source line when a different resume is chosen', async () => {
+    /*
+     * Dimmed rather than removed. Taking the sentence away would leave the
+     * candidate to infer what the tick did; leaving it there, quietened, shows
+     * them what they turned off.
+     */
+    renderWithRecord();
+    const line = await screen.findByText(/we’ll use/i);
+    expect(line.hasAttribute('data-inactive')).toBe(false);
+
+    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
+    expect(line.hasAttribute('data-inactive')).toBe(true);
+    // Still on screen, still readable.
+    expect(screen.getByText(/we’ll use/i)).toBeTruthy();
+  });
+
+  it('sends no document — the server reads the record it already holds', async () => {
+    const { onContinue } = renderWithRecord();
+    await screen.findByText(/we’ll use/i);
+
+    fireEvent.change(screen.getByLabelText('Job description'), {
+      target: { value: 'senior SRE' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue to interview/i }),
+    );
+
+    await waitFor(() => expect(onContinue).toHaveBeenCalledTimes(1));
+    expect(onContinue.mock.calls[0][0]).toBeNull();
+  });
+
+  it('reveals the document intake only when the owner overrides', async () => {
+    renderWithRecord();
+    await screen.findByText(/we’ll use/i);
+
+    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
+
+    expect(screen.getByText(/upload your resume/i)).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /create a new one/i }),
+    ).toBeTruthy();
+  });
+
+  it('does not leave an overriding choice armed after unchecking', async () => {
+    const { onContinue } = renderWithRecord();
+    await screen.findByText(/we’ll use/i);
+
+    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
+    fireEvent.change(
+      document.querySelector('input[type="file"]') as HTMLInputElement,
+      {
+        target: {
+          files: [new File(['cv'], 'other.txt', { type: 'text/plain' })],
+        },
+      },
+    );
+    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
+
+    fireEvent.change(screen.getByLabelText('Job description'), {
+      target: { value: 'senior SRE' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue to interview/i }),
+    );
+
+    await waitFor(() => expect(onContinue).toHaveBeenCalled());
+    // Back to the record, not the resume picked behind the collapsed section.
+    expect(onContinue.mock.calls[0][0]).toBeNull();
+  });
+
+  it('asks for a document when there is no record', async () => {
+    render(<IntakePanel onContinue={vi.fn()} />);
+    expect(await screen.findByText(/upload your resume/i)).toBeTruthy();
+    expect(screen.queryByText(/we’ll use/i)).toBeNull();
   });
 });

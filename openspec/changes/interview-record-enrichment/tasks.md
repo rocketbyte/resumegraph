@@ -53,11 +53,16 @@ requirement_id }[]`. Only answers attributed to a role; nothing for `outside_wor
 
 ## 4. Grounding a run on the record (`apps/api`)
 
-- [ ] 4.1 `POST /runs` accepts a source: the record (default when one has content) or a
+- [x] 4.1 `POST /runs` accepts a source: the record (default when one has content) or a
       supplied document. The previous request shape keeps working for a deprecation window.
-- [ ] 4.2 Record path serializes with `resumeObjectToText` and makes **no** extraction call.
-- [ ] 4.3 Role options come from whatever the run is grounded in (#42's `roleOptions`).
-- [ ] 4.4 Tests: record default, explicit upload wins, no record ⇒ document required,
+- [x] 4.2 Record path serializes with `resumeObjectToText` and makes **no** extraction call.
+- [x] 4.3 Role options come from whatever the run is grounded in (#42's `roleOptions`).
+- [x] 4.5 Web: the intake leads with the record and hides the document intake behind a
+      single "use a different resume" checkbox. Unchecking clears whatever was chosen, so a
+      collapsed section cannot leave a source armed. `start(null, …)` sends no document —
+      the server reads the record rather than the client posting it back, which would widen
+      PII exposure to buy nothing.
+- [x] 4.4 Tests: record default, explicit upload wins, no record ⇒ document required,
       no extraction call on the record path.
 
 ## 5. Offering an upload to the record (`apps/api`, `apps/web`)

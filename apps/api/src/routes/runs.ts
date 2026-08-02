@@ -12,6 +12,7 @@ import {
   deriveMatchScoreAfter,
   PutPresentationRequestSchema,
   reconcileAttribution,
+  resumeObjectToText,
   scoreAfterTailoring,
   SubmitAnswersRequestSchema,
   summarizeJob,
@@ -94,18 +95,35 @@ export function runsRoutes(deps: RunsDeps): Hono {
       );
     }
 
+    /*
+     * What this run is tailored FROM.
+     *
+     * A supplied document wins. With none, the career record is the source —
+     * no file to find, and no extraction call, because the record is already
+     * structured. Resolved BEFORE reserving so a request that cannot be
+     * answered does not spend an allowance on its way to a refusal, the
+     * ordering `POST /career-profile/sources` already uses.
+     */
+    const record = await grounding(owner);
+    const resumeText =
+      parsed.data.resume_text ??
+      (record ? resumeObjectToText(record) : undefined);
+    if (!resumeText) {
+      return c.json({ error: 'no_resume_source' }, 400);
+    }
+
     const reservation = await deps.meter.reserve(owner);
     if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
 
     const run = await deps.runStore.create({
       owner_id: owner,
-      resume_text: parsed.data.resume_text,
+      resume_text: resumeText,
       job_text: parsed.data.job_text,
     });
 
     try {
       const { job_spec, gap_report, usage } = await deps.pipeline.analyze(
-        parsed.data.resume_text,
+        resumeText,
         parsed.data.job_text,
       );
       logUsage(run.run_id, usage);
@@ -401,6 +419,21 @@ export function runsRoutes(deps: RunsDeps): Hono {
       // what the writer produced, so an edit is reversible and the grounding
       // record survives. Absent until the owner designs the resume.
       presentation: run.presentation,
+      /*
+       * A waiting interview, so it can be picked up again. Derived from what
+       * the run already holds — no model call — and only while it is actually
+       * waiting, so a finished run's response is unchanged.
+       */
+      ...(run.status === 'awaiting_answers' && run.job_spec && run.gap_report
+        ? {
+            questions: deriveQuestions(
+              run.gap_report,
+              run.job_spec,
+              await grounding(owner),
+            ),
+            job: summarizeJob(run.job_spec),
+          }
+        : {}),
     };
     return c.json(view);
   });

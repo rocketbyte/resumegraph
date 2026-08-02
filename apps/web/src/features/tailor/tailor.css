@@ -81,11 +81,25 @@
   flex-direction: column;
   gap: var(--space-5);
 }
+/* Source, the mark where they meet, then the posting. Explicit columns rather
+   than `auto-fit`, because the middle one must stay exactly as wide as its
+   content and never claim a share of the row. */
 .intake__cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  gap: var(--space-5);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+/* Narrow: the halves stack, so the arrows turn to point down the page —
+   still inward, still meeting in the middle. */
+@media (max-width: 60rem) {
+  .intake__cols {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .intake__combine-mark {
+    transform: rotate(90deg);
+  }
 }
 .intake__col {
   display: flex;
@@ -650,4 +664,115 @@
   .intake__create:hover .intake__create-go {
     transform: none;
   }
+}
+
+/* --- The source side: one soft sentence, then how to change it --------- */
+.intake__from {
+  max-width: 24rem;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.intake__from strong {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+/* Ticked: quietened, not removed. The candidate should see what they turned
+   off rather than infer it from something disappearing. */
+.intake__from[data-inactive] {
+  opacity: 0.45;
+}
+.intake__from[data-inactive] strong {
+  color: inherit;
+  font-weight: var(--weight-medium);
+}
+.intake__rule {
+  width: 100%;
+  height: 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+/* The source side is a sentence and a checkbox — centred, so it reads as a
+   statement rather than as a form with the fields missing. */
+.intake__col--source {
+  align-items: center;
+  text-align: center;
+}
+
+/* --- Revealing the document intake ------------------------------------- */
+
+/* Grows and shrinks rather than appearing.
+   `grid-template-rows: 0fr -> 1fr` is what makes that possible: it transitions
+   to the content's OWN height, where `max-height` would need a guessed number
+   and ease against it. The inner element does the clipping, because the grid
+   row is what animates and it cannot also hide the overflow.
+   The negative margin cancels the column's gap while collapsed, so a closed
+   panel has no dead band under the checkbox. */
+.intake__reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  opacity: 0;
+  margin-top: calc(var(--space-4) * -1);
+  transition:
+    grid-template-rows var(--dur-slow) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out),
+    margin-top var(--dur-slow) var(--ease-out);
+}
+.intake__reveal[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 0;
+}
+.intake__reveal-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The dim on the source line reads as the same gesture, so it takes the same
+   time rather than finishing first. */
+.intake__from {
+  transition-duration: var(--dur-slow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intake__reveal {
+    transition: none;
+  }
+}
+
+/* --- Where the two halves meet ----------------------------------------- */
+.intake__combine {
+  display: grid;
+  place-items: center;
+  align-self: center;
+}
+.intake__combine-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-2);
+  color: var(--color-text-subtle);
+}
+
+.intake__override {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.intake__override input {
+  accent-color: var(--color-accent);
 }

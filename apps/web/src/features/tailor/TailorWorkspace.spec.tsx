@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type {
   Question,
@@ -136,10 +136,24 @@ function mockProfileClient(
 function renderWorkspace(
   client: TailorClient = mockClient(),
   profileClient: CareerProfileClient = mockProfileClient(),
+  path = '/resumes/new',
 ) {
   return render(
-    <MemoryRouter>
-      <TailorWorkspace client={client} profileClient={profileClient} />
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route
+          path="/resumes/new"
+          element={
+            <TailorWorkspace client={client} profileClient={profileClient} />
+          }
+        />
+        <Route
+          path="/resumes/:id/interview"
+          element={
+            <TailorWorkspace client={client} profileClient={profileClient} />
+          }
+        />
+      </Routes>
     </MemoryRouter>,
   );
 }
@@ -526,5 +540,64 @@ describe('TailorWorkspace', () => {
     expect(movement?.textContent).toContain('+28 points');
     // And the stale caption is gone.
     expect(screen.queryByText(/before tailoring/i)).toBeNull();
+  });
+});
+
+/*
+ * Walking away mid-interview used to lose the run: the questions lived only in
+ * the create-run response, so a navigation elsewhere stranded a run that had
+ * already spent an allowance.
+ */
+describe('picking an unfinished interview back up', () => {
+  const waiting = {
+    run_id: 'run-1',
+    status: 'awaiting_answers' as const,
+    match_score: 58,
+    questions: [question('terraform', 'Have you used Terraform?')],
+    job: {
+      title: 'Senior SRE',
+      company: 'Delta Tech',
+      seniority: 'senior',
+      keywords: ['Terraform'],
+    },
+  };
+
+  it('opens on the interview, not on Upload', async () => {
+    const client: TailorClient = {
+      ...mockClient(),
+      getRun: async () => waiting,
+    };
+    renderWorkspace(client, mockProfileClient(), '/resumes/run-1/interview');
+
+    expect(await screen.findByText('Have you used Terraform?')).toBeTruthy();
+    expect(currentStepName()).toBe('Interview');
+    // The posting it was analyzed against comes back with it.
+    expect(screen.getByText('Senior SRE')).toBeTruthy();
+  });
+
+  it('submits against the run it resumed, not a new one', async () => {
+    const onSubmit = vi.fn();
+    const client: TailorClient = {
+      ...mockClient({ onSubmit }),
+      getRun: async () => waiting,
+    };
+    renderWorkspace(client, mockProfileClient(), '/resumes/run-1/interview');
+
+    await screen.findByText('Have you used Terraform?');
+    answerWith('yes, 3 years');
+
+    await screen.findByText('Ada Lovelace');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so rather than stranding the candidate on an empty interview', async () => {
+    // Finished, failed, or still analyzing: there is nothing to resume.
+    const client: TailorClient = {
+      ...mockClient(),
+      getRun: async () => ({ run_id: 'run-1', status: 'done' }),
+    };
+    renderWorkspace(client, mockProfileClient(), '/resumes/run-1/interview');
+
+    expect(await screen.findByText(/no interview waiting/i)).toBeTruthy();
   });
 });

@@ -221,6 +221,63 @@ describe('answer attribution', () => {
     return careerProfileStore;
   }
 
+  it('tailors from the record when no document is supplied', async () => {
+    const careerProfileStore = await withRecord();
+    const { app, llm } = appWith([sampleJobSpec, sampleGapReport], {
+      careerProfileStore,
+    });
+
+    const res = await app.request('/runs', {
+      method: 'POST',
+      // No resume_text: use what the product already knows.
+      body: JSON.stringify({ job_text: 'JOB' }),
+      headers: { 'content-type': 'application/json' },
+    });
+
+    expect(res.status).toBe(200);
+    // Two calls: job_analyst and gap_analyst. No extraction — the record is
+    // already structured.
+    expect(llm.calls).toHaveLength(2);
+  });
+
+  it('lets a supplied document win over the record', async () => {
+    const careerProfileStore = await withRecord();
+    const store = createInMemoryRunStore();
+    const { app } = appWith([sampleJobSpec, sampleGapReport], {
+      careerProfileStore,
+      runStore: store,
+    });
+
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify({
+          resume_text: 'A DIFFERENT CV',
+          job_text: 'JOB',
+        }),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    const run = await store.get(created.run_id, 'user-1');
+    expect(run?.resume_text).toBe('A DIFFERENT CV');
+  });
+
+  it('refuses when there is neither a document nor a record', async () => {
+    const { app, llm } = appWith([sampleJobSpec, sampleGapReport]);
+
+    const res = await app.request('/runs', {
+      method: 'POST',
+      body: JSON.stringify({ job_text: 'JOB' }),
+      headers: { 'content-type': 'application/json' },
+    });
+
+    expect(res.status).toBe(400);
+    // Refused before reserving: a request that cannot be answered must not
+    // spend an allowance on its way to a refusal.
+    expect(llm.calls).toEqual([]);
+  });
+
   it('offers the roles the record holds', async () => {
     const { app } = appWith([sampleJobSpec, sampleGapReport], {
       careerProfileStore: await withRecord(),
@@ -563,6 +620,64 @@ describe('a finished run enriches the record', () => {
       'Ran the platform',
       NEW_BULLET,
     ]);
+  });
+});
+
+/*
+ * An interview the candidate walked away from. The questions lived only in the
+ * create-run response, so closing the tab lost them — and with them the run and
+ * the allowance it had already spent.
+ */
+describe('picking an unfinished interview back up', () => {
+  it('returns the waiting interview with the run', async () => {
+    const { app } = appWith([sampleJobSpec, sampleGapReport]);
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${created.run_id}`),
+    );
+
+    expect(view.status).toBe('awaiting_answers');
+    expect(view.questions?.map((q) => q.requirement_id)).toEqual(
+      created.questions.map((q) => q.requirement_id),
+    );
+    expect(view.job?.title).toBe(sampleJobSpec.title);
+    // Derived from what the run already holds, never a second analysis.
+    expect(JSON.stringify(view)).not.toContain('RESUME');
+  });
+
+  it('carries no interview once the run has produced a resume', async () => {
+    const store = createInMemoryRunStore();
+    const { app } = appWith([sampleJobSpec, sampleGapReport, sampleTailored], {
+      runStore: store,
+    });
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    const answered = await app.request(`/runs/${created.run_id}/answers`, {
+      method: 'POST',
+      body: JSON.stringify({
+        answers: [{ requirement_id: 'terraform', answer: 'Yes' }],
+      }),
+      headers: { 'content-type': 'application/json' },
+    });
+    await answered.text();
+
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${created.run_id}`),
+    );
+    expect(view.status).toBe('done');
+    expect(view.questions).toBeUndefined();
   });
 });
 

@@ -71,14 +71,31 @@ export function DocumentCard({ run }: DocumentCardProps) {
 
       <div className="doc-card__foot">
         <Badge tone={STATUS_TONE[run.status]}>{STATUS_LABEL[run.status]}</Badge>
-        <Link
-          to={`/resumes/${run.run_id}`}
-          className="ui-btn ui-btn--secondary ui-btn--sm"
-          style={{ marginLeft: 'auto' }}
-        >
-          <Icon name="description" size={16} />
-          Open
-        </Link>
+        {/*
+          A run whose interview never finished has no document to open. Sending
+          it to the saved-resume page would show an empty shell of something the
+          candidate has already paid an allowance for; sending it back into the
+          flow is the only action that means anything.
+        */}
+        {run.status === 'awaiting_answers' ? (
+          <Link
+            to={`/resumes/${run.run_id}/interview`}
+            className="ui-btn ui-btn--primary ui-btn--sm"
+            style={{ marginLeft: 'auto' }}
+          >
+            <Icon name="forum" size={16} />
+            Continue
+          </Link>
+        ) : (
+          <Link
+            to={`/resumes/${run.run_id}`}
+            className="ui-btn ui-btn--secondary ui-btn--sm"
+            style={{ marginLeft: 'auto' }}
+          >
+            <Icon name="description" size={16} />
+            Open
+          </Link>
+        )}
       </div>
     </Card>
   );
