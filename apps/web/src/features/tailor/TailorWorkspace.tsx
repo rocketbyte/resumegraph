@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { resumeToText } from '@cvgs/core';
+import { resumeToText, type CareerProfile } from '@cvgs/core';
 import {
   createCareerProfileClient,
   createTailorClient,
@@ -58,6 +58,27 @@ export function TailorWorkspace({
   const run = useRun(tailorClient);
   const current = stepIndexForPhase(run.phase);
 
+  /*
+   * The record, so the intake can default to it. Read once here rather than
+   * inside the panel: the review step's own card already uses this client, and
+   * two components fetching the same record would be two chances to disagree
+   * about whether the owner has one.
+   *
+   * A failure leaves it null, which degrades to asking for a document — the
+   * flow still works, it just loses the shortcut.
+   */
+  const [record, setRecord] = useState<CareerProfile | null>(null);
+  useEffect(() => {
+    let alive = true;
+    recordClient
+      .getCareerProfile()
+      .then((p) => alive && setRecord(p))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [recordClient]);
+
   return (
     <div className="tailor-ws">
       {/* The way back out lives in the top bar on this route — not repeated here. */}
@@ -82,6 +103,7 @@ export function TailorWorkspace({
             </GlassPanel>
           ) : (
             <IntakePanel
+              record={record}
               onContinue={(resume, jobText) => void run.start(resume, jobText)}
             />
           )}

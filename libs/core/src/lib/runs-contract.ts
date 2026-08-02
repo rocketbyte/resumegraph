@@ -30,7 +30,16 @@ export type Question = z.infer<typeof QuestionSchema>;
 
 /** `POST /runs` request. */
 export const CreateRunRequestSchema = z.object({
-  resume_text: z.string().min(1),
+  /**
+   * The document to tailor from. **Omit it to tailor from the career record.**
+   *
+   * Optional rather than a discriminated source, so a client that predates the
+   * record-first default keeps working unchanged: it always sends the text, and
+   * a supplied document still wins. Absent means "use what you already know
+   * about me", which is only answerable when the record has content — the
+   * server refuses rather than guessing when it does not.
+   */
+  resume_text: z.string().min(1).optional(),
   job_text: z.string().min(1),
 });
 export type CreateRunRequest = z.infer<typeof CreateRunRequestSchema>;

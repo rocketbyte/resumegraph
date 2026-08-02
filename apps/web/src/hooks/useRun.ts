@@ -55,7 +55,7 @@ export interface UseRun {
   runId: string | null;
   error: string | null;
   signedOut: boolean;
-  start(resume: ResumeIntakeRequest, jobText: string): Promise<void>;
+  start(resume: ResumeIntakeRequest | null, jobText: string): Promise<void>;
   answer(text: string, attribution?: AnswerAttribution): void;
 }
 
@@ -118,15 +118,21 @@ export function useRun(client: TailorClient): UseRun {
   );
 
   const start = useCallback(
-    async (resume: ResumeIntakeRequest, jobText: string) => {
+    async (resume: ResumeIntakeRequest | null, jobText: string) => {
       setPhase('analyzing');
       setError(null);
       setSignedOut(false);
       try {
-        const intake = await client.intakeResume(resume);
+        /*
+         * No document means tailor from the record. The client does not fetch
+         * it and post it back: the server already holds it, and shipping a
+         * resume out to the browser and in again would widen PII exposure to
+         * buy nothing.
+         */
+        const intake = resume ? await client.intakeResume(resume) : null;
         const { job_text } = await client.intakeJob({ job_text: jobText });
         const run = await client.createRun({
-          resume_text: intake.resume_text,
+          ...(intake ? { resume_text: intake.resume_text } : {}),
           job_text,
         });
         runId.current = run.run_id;

@@ -349,3 +349,121 @@ describe('IntakePanel — create a resume', () => {
     ).toContain('Invented COBOL');
   });
 });
+
+/*
+ * With a record, that IS the resume. Offering the document intake as an equal
+ * choice would ask the candidate to decide, every single time, something the
+ * product already knows the answer to.
+ */
+describe('IntakePanel — tailoring from the record', () => {
+  const record = {
+    owner_id: 'user-1',
+    version: 2,
+    resume: {
+      name: 'Ada Lovelace',
+      contact: {},
+      links: [],
+      summary: '',
+      skills: [],
+      experience: [
+        {
+          company: 'Acme Corp',
+          title: 'Senior Engineer',
+          start: '2021-03',
+          end: 'Present',
+          bullets: [],
+          tech: [],
+        },
+      ],
+      education: [],
+      certifications: [],
+    },
+    sources: [],
+    provenance: [],
+    evidence: [],
+    created_at: '2026-08-02T00:00:00.000Z',
+    updated_at: '2026-08-02T00:00:00.000Z',
+  };
+
+  function renderWithRecord(onContinue = vi.fn()) {
+    render(
+      <IntakePanel
+        client={stubClient()}
+        record={record}
+        onContinue={onContinue}
+      />,
+    );
+    return { onContinue };
+  }
+
+  it('leads with the record and hides the document intake', async () => {
+    renderWithRecord();
+    expect(await screen.findByText('Your global resume')).toBeTruthy();
+    expect(screen.getByText(/Ada Lovelace/)).toBeTruthy();
+
+    // No dropzone, no builder, no saved-resume picker.
+    expect(screen.queryByText(/upload your resume/i)).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /create a new one/i }),
+    ).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('sends no document — the server reads the record it already holds', async () => {
+    const { onContinue } = renderWithRecord();
+    await screen.findByText('Your global resume');
+
+    fireEvent.change(screen.getByLabelText('Job description'), {
+      target: { value: 'senior SRE' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue to interview/i }),
+    );
+
+    await waitFor(() => expect(onContinue).toHaveBeenCalledTimes(1));
+    expect(onContinue.mock.calls[0][0]).toBeNull();
+  });
+
+  it('reveals the document intake only when the owner overrides', async () => {
+    renderWithRecord();
+    await screen.findByText('Your global resume');
+
+    fireEvent.click(screen.getByLabelText(/use a different resume/i));
+
+    expect(screen.getByText(/upload your resume/i)).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /create a new one/i }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole('radio', { name: /Senior Product Designer/ }),
+    ).toBeTruthy();
+  });
+
+  it('does not leave an overriding choice armed after unchecking', async () => {
+    const { onContinue } = renderWithRecord();
+    await screen.findByText('Your global resume');
+
+    fireEvent.click(screen.getByLabelText(/use a different resume/i));
+    fireEvent.click(
+      await screen.findByRole('radio', { name: /Senior Product Designer/ }),
+    );
+    fireEvent.click(screen.getByLabelText(/use a different resume/i));
+
+    fireEvent.change(screen.getByLabelText('Job description'), {
+      target: { value: 'senior SRE' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue to interview/i }),
+    );
+
+    await waitFor(() => expect(onContinue).toHaveBeenCalled());
+    // Back to the record, not the resume picked behind the collapsed section.
+    expect(onContinue.mock.calls[0][0]).toBeNull();
+  });
+
+  it('asks for a document when there is no record', async () => {
+    render(<IntakePanel client={stubClient()} onContinue={vi.fn()} />);
+    expect(await screen.findByText(/upload your resume/i)).toBeTruthy();
+    expect(screen.queryByText('Your global resume')).toBeNull();
+  });
+});

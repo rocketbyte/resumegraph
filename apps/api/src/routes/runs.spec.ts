@@ -221,6 +221,63 @@ describe('answer attribution', () => {
     return careerProfileStore;
   }
 
+  it('tailors from the record when no document is supplied', async () => {
+    const careerProfileStore = await withRecord();
+    const { app, llm } = appWith([sampleJobSpec, sampleGapReport], {
+      careerProfileStore,
+    });
+
+    const res = await app.request('/runs', {
+      method: 'POST',
+      // No resume_text: use what the product already knows.
+      body: JSON.stringify({ job_text: 'JOB' }),
+      headers: { 'content-type': 'application/json' },
+    });
+
+    expect(res.status).toBe(200);
+    // Two calls: job_analyst and gap_analyst. No extraction — the record is
+    // already structured.
+    expect(llm.calls).toHaveLength(2);
+  });
+
+  it('lets a supplied document win over the record', async () => {
+    const careerProfileStore = await withRecord();
+    const store = createInMemoryRunStore();
+    const { app } = appWith([sampleJobSpec, sampleGapReport], {
+      careerProfileStore,
+      runStore: store,
+    });
+
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify({
+          resume_text: 'A DIFFERENT CV',
+          job_text: 'JOB',
+        }),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    const run = await store.get(created.run_id, 'user-1');
+    expect(run?.resume_text).toBe('A DIFFERENT CV');
+  });
+
+  it('refuses when there is neither a document nor a record', async () => {
+    const { app, llm } = appWith([sampleJobSpec, sampleGapReport]);
+
+    const res = await app.request('/runs', {
+      method: 'POST',
+      body: JSON.stringify({ job_text: 'JOB' }),
+      headers: { 'content-type': 'application/json' },
+    });
+
+    expect(res.status).toBe(400);
+    // Refused before reserving: a request that cannot be answered must not
+    // spend an allowance on its way to a refusal.
+    expect(llm.calls).toEqual([]);
+  });
+
   it('offers the roles the record holds', async () => {
     const { app } = appWith([sampleJobSpec, sampleGapReport], {
       careerProfileStore: await withRecord(),
