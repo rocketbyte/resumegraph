@@ -149,13 +149,20 @@ export function IntakePanel({
           )}
 
           {/*
-            Keyed on `building` so switching to the builder and back re-runs the
-            reveal. Without the key React reuses the element, the animation does
-            not restart, and that swap lands instantly in the middle of an
-            otherwise soft interaction.
+            Kept MOUNTED and collapsed rather than removed, so the panel grows
+            and shrinks instead of snapping — a height cannot transition from
+            nothing.
+
+            Collapsed it is `inert`: not focusable, not announced, not
+            clickable. Hiding something by size alone would leave it in the tab
+            order and the accessibility tree, which is worse than showing it.
           */}
-          {!usingRecord && (
-            <div className="intake__reveal" key={building ? 'builder' : 'pick'}>
+          <div
+            className="intake__reveal"
+            data-open={!usingRecord || undefined}
+            inert={usingRecord}
+          >
+            <div className="intake__reveal-inner">
               {building ? (
                 <ResumeBuilder
                   initial={built}
@@ -244,7 +251,7 @@ export function IntakePanel({
                 </>
               )}
             </div>
-          )}
+          </div>
         </GlassPanel>
 
         {/*

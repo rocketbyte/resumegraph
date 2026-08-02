@@ -228,19 +228,26 @@ describe('IntakePanel — tailoring from the record', () => {
     return { onContinue, container: view.container };
   }
 
-  it('leads with the record and hides the document intake', async () => {
-    renderWithRecord();
-    expect(await screen.findByText(/we’ll use/i)).toBeTruthy();
-    // It says WHICH resume, not what is in it — the record's own screen is
-    // where its contents belong.
-    expect(screen.queryByText(/Ada Lovelace/)).toBeNull();
-    expect(screen.queryByText(/role/i)).toBeNull();
+  it('leads with the record, with the document intake shut and inert', async () => {
+    const { container } = renderWithRecord();
+    const line = await screen.findByText(/we’ll use/i);
+    /*
+     * It says WHICH resume, not what is in it — the record's own screen is
+     * where its contents belong. Scoped to the line, because the collapsed
+     * intake below it legitimately says "roles" in its own copy.
+     */
+    expect(line.textContent).not.toMatch(/Ada Lovelace/);
+    expect(line.textContent).not.toMatch(/role/i);
 
-    // No dropzone, no builder, no saved-resume picker.
-    expect(screen.queryByText(/upload your resume/i)).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: /create a new one/i }),
-    ).toBeNull();
+    /*
+     * The intake is MOUNTED so its height can transition, and therefore has to
+     * be inert: hidden by size alone it would still be tabbable and still
+     * announced, which is worse than showing it.
+     */
+    const reveal = container.querySelector('.intake__reveal') as HTMLElement;
+    expect(reveal.hasAttribute('data-open')).toBe(false);
+    expect(reveal.hasAttribute('inert')).toBe(true);
+    // And no picker, at any state.
     expect(screen.queryByRole('radio')).toBeNull();
   });
 
@@ -283,24 +290,28 @@ describe('IntakePanel — tailoring from the record', () => {
     ).toBeTruthy();
   });
 
-  it('reveals the document intake as one animated block', async () => {
+  it('opens and closes by size, so the panel grows rather than snapping', async () => {
     /*
-     * Wrapped so the block arrives as one thing rather than each child
-     * appearing separately, and keyed so switching to the builder and back
-     * re-runs the reveal instead of React reusing the element and landing the
-     * swap instantly.
+     * `grid-template-rows: 0fr -> 1fr` transitions to the content's OWN height,
+     * where a max-height would need a guessed number and ease against it. It
+     * only works while the element stays mounted, which is why closing toggles
+     * an attribute rather than removing it.
      */
     const { container } = renderWithRecord();
     await screen.findByText(/we’ll use/i);
-    expect(container.querySelector('.intake__reveal')).toBeNull();
+    const reveal = container.querySelector('.intake__reveal') as HTMLElement;
 
     fireEvent.click(screen.getByLabelText(/upload a different resume/i));
+    expect(reveal.hasAttribute('data-open')).toBe(true);
+    expect(reveal.hasAttribute('inert')).toBe(false);
+    // The whole intake is inside it, so one transition covers all of it.
+    expect(reveal.textContent).toMatch(/upload your resume/i);
+    expect(reveal.textContent).toMatch(/create a new one/i);
 
-    const reveal = container.querySelector('.intake__reveal');
-    expect(reveal).toBeTruthy();
-    // The whole intake lives inside it, so one animation covers all of it.
-    expect(reveal?.textContent).toMatch(/upload your resume/i);
-    expect(reveal?.textContent).toMatch(/create a new one/i);
+    // Closing keeps it mounted — a height cannot transition from nothing.
+    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
+    expect(container.querySelector('.intake__reveal')).toBe(reveal);
+    expect(reveal.hasAttribute('data-open')).toBe(false);
   });
 
   it('quietens the source line when a different resume is chosen', async () => {
