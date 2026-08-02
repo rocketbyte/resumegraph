@@ -22,6 +22,24 @@ export const AnswerPlacementSchema = z.object({
     .describe(
       'Zero-based index into YOUR OWN experience array in resume_object.',
     ),
+  /**
+   * Which bullet, so the sentence can be carried into the career record without
+   * writing it a second time.
+   *
+   * Optional on read: runs recorded before this existed have no index and simply
+   * yield nothing to harvest. It stays on the side-channel rather than becoming
+   * a field of the bullet, because `bullets` is `string[]` and turning it into
+   * objects would move every template, the paginator, the editor and the
+   * serializer to record something none of them render.
+   */
+  bullet_index: z
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      'Zero-based index into THIS entry’s bullets array — the bullet you wrote ' +
+        'from these answers. Give one placement per such bullet.',
+    ),
   requirement_ids: z
     .array(z.string().min(1))
     .default([])

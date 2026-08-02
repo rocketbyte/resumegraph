@@ -51,6 +51,9 @@ export * from './lib/attribution.js';
 // Checking the writer put answered experience under the role that was named.
 export * from './lib/placement.js';
 
+// Carrying that answered experience back into the career record.
+export * from './lib/enrich.js';
+
 // A merge worked out but not yet applied (server-side, expiring).
 export * from './lib/pending-merge.js';
 

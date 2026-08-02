@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Dropzone } from './Dropzone';
+import { LoadingState } from './LoadingState';
 import { Field, Input } from './Field';
 import { Tabs } from './Tabs';
 import { ChatBubble } from './ChatBubble';
@@ -208,5 +209,21 @@ describe('SegmentedControl', () => {
     expect(
       screen.getByRole('radio', { name: 'All' }).getAttribute('aria-checked'),
     ).toBe('true');
+  });
+});
+
+describe('LoadingState', () => {
+  it('announces what is loading without drawing the word', () => {
+    /*
+     * The spinner already says "loading"; printing it puts a line on screen
+     * that is gone a moment later and replaced by a differently-shaped page.
+     * A screen reader still gets it, from Spinner's visually-hidden status.
+     */
+    const { container } = render(<LoadingState label="Loading your resumes" />);
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByText('Loading your resumes')).toBeTruthy();
+    expect(container.querySelector('.ui-loading')).toBeTruthy();
+    // Nothing visible reads "Loading…" as page copy.
+    expect(container.textContent).not.toMatch(/Loading…/);
   });
 });

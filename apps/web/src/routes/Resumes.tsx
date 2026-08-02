@@ -7,8 +7,8 @@ import {
   Card,
   EmptyState,
   Icon,
+  LoadingState,
   SegmentedControl,
-  Spinner,
   type SegmentOption,
 } from '../ui/index.js';
 
@@ -83,11 +83,7 @@ export function Resumes({ client }: ResumesProps) {
           <p className="muted">Couldn’t load your resumes. Please try again.</p>
         </Card>
       ) : visible === null ? (
-        <Card>
-          <p className="muted">
-            <Spinner /> Loading your resumes…
-          </p>
-        </Card>
+        <LoadingState label="Loading your resumes" />
       ) : visible.length === 0 ? (
         runs?.length ? (
           <EmptyState icon="search" title="Nothing matches">

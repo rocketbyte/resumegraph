@@ -548,23 +548,23 @@ candidate names, then the flow that reads it, then the loop that keeps it curren
 silently re-attribute one job's evidence to another — and on #40's surface being in place before #41
 merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
-| #   | Change                    | Capabilities                           | Status |
-| --- | ------------------------- | -------------------------------------- | ------ |
-| 39  | `career-profile-core`     | `career-profile` (modifies             | ✍️     |
-|     |                           | `domain-ports`, `domain-model`)        |        |
-| 40  | `global-resume-surface`   | `global-resume` (modifies `app-shell`, | ✍️     |
-|     |                           | `template-editing`)                    |        |
-| 41  | `profile-ingestion`       | `profile-ingestion` (modifies          | ✍️     |
-|     |                           | `career-profile`, `usage-metering`,    |        |
-|     |                           | `billing-plans`)                       |        |
-| 42  | `answer-attribution`      | `answer-attribution` (modifies         | 🔨     |
-|     |                           | `tailoring-pipeline`, `runs-api`,      |        |
-|     |                           | `tailoring-ux`, `career-profile`)      |        |
-| 43  | `profile-first-tailoring` | (modifies `tailoring-ux`, `runs-api`,  | ✍️     |
-|     |                           | `tailoring-pipeline`)                  |        |
-| 44  | `profile-learning-loop`   | (modifies `career-profile`,            | ✍️     |
-|     |                           | `tailoring-ux`, `global-resume`,       |        |
-|     |                           | `user-preferences`)                    |        |
+| #   | Change                        | Capabilities                           | Status |
+| --- | ----------------------------- | -------------------------------------- | ------ |
+| 39  | `career-profile-core`         | `career-profile` (modifies             | ✍️     |
+|     |                               | `domain-ports`, `domain-model`)        |        |
+| 40  | `global-resume-surface`       | `global-resume` (modifies `app-shell`, | ✍️     |
+|     |                               | `template-editing`)                    |        |
+| 41  | `profile-ingestion`           | `profile-ingestion` (modifies          | ✍️     |
+|     |                               | `career-profile`, `usage-metering`,    |        |
+|     |                               | `billing-plans`)                       |        |
+| 42  | `answer-attribution`          | `answer-attribution` (modifies         | 🔨     |
+|     |                               | `tailoring-pipeline`, `runs-api`,      |        |
+|     |                               | `tailoring-ux`, `career-profile`)      |        |
+| 43  | `interview-record-enrichment` | `record-enrichment` (supersedes        | ✍️     |
+|     |                               | `profile-first-tailoring`)             |        |
+| 44  | `profile-learning-loop`       | (modifies `career-profile`,            | ✍️     |
+|     |                               | `tailoring-ux`, `global-resume`,       |        |
+|     |                               | `user-preferences`)                    |        |
 
 - `career-profile-core`: the second long-lived record in the product, after the account. One
   **career profile** per owner holding the candidate's career as a **`ResumeObject`** — not a second
@@ -628,18 +628,26 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   prompt grows by one line per answer, with `cvgs.placements_rejected` on the span so a regression
   is visible before it is expensive (#11's lesson). Does not depend on #37: `roleKey` is the honest
   interim for durable entry ids, and #37 replaces it in exactly one function.
-- `profile-first-tailoring`: the flow the phase exists for. With a record, tailoring **opens on the
-  job** — the stepper loses a step and **#20's three-most-recent picker is REMOVED**, both controls,
-  because the reason it existed is now solved properly. What grounds the run is **stated with its
-  date and a link**, and a one-off upload stays available by choice for the old CV that holds
-  something the record lacks — then is **offered** to the record at review, never folded in
-  silently. A run **snapshots the grounding text and records the profile version**, so editing the
-  record cannot retroactively rewrite what a finished résumé was written from. `POST /runs` takes a
-  job and an optional source, **accepting the previous shape for a deprecation window** so a tab open
-  across the deploy does not break mid-flow. **This change increases per-run token cost** — the
-  grounding source grows from one résumé to the whole record — which is stated here and required to
-  be **measured against a populated record** before the change is done, in the way #11 established
-  after finding a 7× overrun the other way.
+- `interview-record-enrichment`: the loop, closed in both directions, and the change that
+  **supersedes `profile-first-tailoring`** (removed rather than left to overlap it). Tailoring
+  **starts from the record** when there is one — no file to find, no extraction call, and a
+  grounding text that is byte-identical across postings, which is the prefix #11 built the cache
+  layout for. Uploading stays a choice, and a supplied document still drives that run. Going the
+  other way: the bullet the writer **already wrote** for an affirmative, attributed answer is
+  carried into the record at the role the candidate named — **harvested, not regenerated**, so the
+  tailored résumé and the record cannot disagree about what the candidate said, and so the happy
+  path costs **zero additional model calls**. `AnswerPlacement` gains a `bullet_index`; `bullets`
+  stays `string[]`, which is what the side-channel was for. Duplication is refused by normalized
+  comparison **scoped to one role**, with `profile_merger` consulted only for the residue, batched
+  once per run — a prompt proportional to one job rather than a career. Re-applying a run replaces
+  its own earlier contribution, keyed by the `ProfileSource.ref` the record already stores, so
+  "add, edit, add again" cannot manufacture duplicates. The line between automatic and offered is
+  **consent, not convenience**: an answered experience was just stated by the candidate and lands
+  automatically; an uploaded document is bulk prose nobody read in this context and is **offered**
+  through #41's existing proposal-and-review, never taken. **No new node and no tool** — the graph
+  stays `job_analyst → gap_analyst`, because record maintenance is a different aggregate on a
+  different trigger, and nothing here is the model's to decide. Near-duplicate accumulation across
+  many rewordings is **bounded, not solved**, and says so.
 - `profile-learning-loop`: closes the loop, and nothing writes the evidence log until it does.
   Confirmed answers from a **finished** run become evidence on the record — **verbatim**, only what
   the candidate personally typed, never the writer's prose, which reaches the record only through

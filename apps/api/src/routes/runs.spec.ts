@@ -362,6 +362,210 @@ describe('answer attribution', () => {
   });
 });
 
+/*
+ * The loop the phase exists for: what the interview learned reaches the record,
+ * automatically, with no model call and no second confirmation.
+ */
+describe('a finished run enriches the record', () => {
+  const acme = {
+    company: 'Acme Corp',
+    title: 'Senior Engineer',
+    start: '2021-03',
+    end: 'Present',
+    bullets: ['Ran the platform'],
+    tech: [],
+  };
+  const record: ResumeObject = {
+    name: 'Ada Lovelace',
+    contact: {},
+    links: [],
+    summary: 'SRE',
+    skills: [],
+    experience: [acme],
+    education: [],
+    certifications: [],
+  };
+  const NEW_BULLET = 'Provisioned 60 Terraform modules across three accounts';
+
+  /** A writer output that adds one bullet to Acme and declares where it came from. */
+  const writerOutput = {
+    ...sampleTailored,
+    resume_object: {
+      ...record,
+      experience: [{ ...acme, bullets: [...acme.bullets, NEW_BULLET] }],
+    },
+    answer_placements: [
+      { entry_index: 0, bullet_index: 1, requirement_ids: ['terraform'] },
+    ],
+  };
+
+  async function withRecord() {
+    const store = createInMemoryCareerProfileStore();
+    await store.put(
+      {
+        owner_id: 'user-1',
+        resume: record,
+        sources: [],
+        provenance: [],
+        evidence: [],
+      },
+      0,
+    );
+    return store;
+  }
+
+  async function runInterview(
+    careerProfileStore: CareerProfileStore,
+    attribution: unknown = { kind: 'roles', role_keys: [roleKey(acme)] },
+  ) {
+    const { app, llm } = appWith(
+      [sampleJobSpec, sampleGapReport, writerOutput],
+      { careerProfileStore },
+    );
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    /*
+     * The body is drained, not just awaited. Enrichment runs inside the SSE
+     * callback after the result is stored, and `app.request` resolves as soon
+     * as the headers are sent — asserting before the stream finishes reads the
+     * record halfway through the run.
+     */
+    const res = await app.request(`/runs/${created.run_id}/answers`, {
+      method: 'POST',
+      body: JSON.stringify({
+        answers: [
+          {
+            requirement_id: 'terraform',
+            answer: 'Yes, 60 modules.',
+            attribution,
+          },
+        ],
+      }),
+      headers: { 'content-type': 'application/json' },
+    });
+    await res.text();
+    return { llm, run_id: created.run_id };
+  }
+
+  it('creates the record from the generated resume when there is none', async () => {
+    /*
+     * The first tailoring is where most people meet the record. With nothing to
+     * merge against, the resume just generated becomes it — verbatim, and with
+     * no model call, because it is already structured.
+     */
+    const store = createInMemoryCareerProfileStore();
+    const { llm, run_id } = await runInterview(store);
+
+    const created = await store.get('user-1');
+    expect(created).not.toBeNull();
+    expect(created?.version).toBe(1);
+    // Exactly the generated resume, not a reduction of it.
+    expect(created?.resume).toEqual(writerOutput.resume_object);
+    expect(created?.sources.map((s) => s.ref)).toEqual([run_id]);
+    // job_analyst, gap_analyst, writer. Creating the record adds none.
+    expect(llm.calls).toHaveLength(3);
+  });
+
+  it('creates it even when the answer was tied to no role', async () => {
+    // The record is seeded from the document, not from the attribution, so an
+    // unplaced answer does not stop it existing.
+    const store = createInMemoryCareerProfileStore();
+    await runInterview(store, { kind: 'outside_work' });
+
+    expect((await store.get('user-1'))?.resume).toEqual(
+      writerOutput.resume_object,
+    );
+  });
+
+  it('fills an existing but empty record rather than leaving it empty', async () => {
+    const store = createInMemoryCareerProfileStore();
+    await store.put(
+      {
+        owner_id: 'user-1',
+        resume: { ...record, summary: '', experience: [] },
+        sources: [],
+        provenance: [],
+        evidence: [],
+      },
+      0,
+    );
+    await runInterview(store);
+
+    const after = await store.get('user-1');
+    expect(after?.resume.experience).toHaveLength(1);
+    expect(after?.version).toBe(2); // updated, not recreated
+  });
+
+  it('adds the answered experience at the role the candidate named', async () => {
+    const store = await withRecord();
+    const { llm } = await runInterview(store);
+
+    const after = await store.get('user-1');
+    expect(after?.resume.experience[0].bullets).toContain(NEW_BULLET);
+    // Three calls: job_analyst, gap_analyst, writer. Enrichment adds none.
+    expect(llm.calls).toHaveLength(3);
+  });
+
+  it('records the run it came from', async () => {
+    const store = await withRecord();
+    const { run_id } = await runInterview(store);
+
+    const after = await store.get('user-1');
+    expect(after?.sources.map((s) => s.ref)).toEqual([run_id]);
+    expect(after?.sources[0].kind).toBe('run');
+  });
+
+  it('adds nothing for an answer the candidate tied to no role', async () => {
+    const store = await withRecord();
+    await runInterview(store, { kind: 'outside_work' });
+
+    const after = await store.get('user-1');
+    expect(after?.resume.experience[0].bullets).not.toContain(NEW_BULLET);
+    expect(after?.version).toBe(1); // never written at all
+  });
+
+  it('leaves the tailored resume exactly as it was', async () => {
+    const store = await withRecord();
+    const { app } = appWith([sampleJobSpec, sampleGapReport, writerOutput], {
+      careerProfileStore: store,
+    });
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    const answered = await app.request(`/runs/${created.run_id}/answers`, {
+      method: 'POST',
+      body: JSON.stringify({
+        answers: [
+          {
+            requirement_id: 'terraform',
+            answer: 'Yes, 60 modules.',
+            attribution: { kind: 'roles', role_keys: [roleKey(acme)] },
+          },
+        ],
+      }),
+      headers: { 'content-type': 'application/json' },
+    });
+    await answered.text();
+
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${created.run_id}`),
+    );
+    expect(view.result?.resume_object.experience[0].bullets).toEqual([
+      'Ran the platform',
+      NEW_BULLET,
+    ]);
+  });
+});
+
 describe('POST /runs/:id/answers', () => {
   it('streams deltas then a result and persists the tailored resume', async () => {
     const store = createInMemoryRunStore();

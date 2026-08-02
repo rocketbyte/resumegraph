@@ -13,6 +13,7 @@ import {
   EmptyState,
   GlassPanel,
   Icon,
+  LoadingState,
   Spinner,
 } from '../ui/index.js';
 import { LetterView } from '../features/cover/LetterView.js';
@@ -154,9 +155,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
       <Card>
         <h2>Your cover letters</h2>
         {letters === null ? (
-          <p className="muted">
-            <Spinner /> Loading…
-          </p>
+          <LoadingState label="Loading your cover letters" />
         ) : letters.length === 0 ? (
           <EmptyState icon="mail" title="No cover letters yet">
             Open one of your resumes and write a letter for the same job — it
