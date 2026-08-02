@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
+  resumeObjectToText,
   resumeToText,
   type ResumeIntakeRequest,
+  type ResumeObject,
   type RunSummary,
 } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
 import { Button, Dropzone, GlassPanel, Icon, Textarea } from '../ui/index.js';
+import { ResumeBuilder } from './ResumeBuilder.js';
 
 async function fileToBase64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -54,6 +57,9 @@ export function IntakePanel({
   const [savedId, setSavedId] = useState<string | null>(null);
   const [jobText, setJobText] = useState('');
   const [loadError, setLoadError] = useState(false);
+  /** A resume typed in here rather than uploaded. */
+  const [built, setBuilt] = useState<ResumeObject | null>(null);
+  const [building, setBuilding] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -77,18 +83,36 @@ export function IntakePanel({
   function chooseFile(f: File) {
     setFile(f);
     setSavedId(null);
+    setBuilt(null);
     setLoadError(false);
   }
   function chooseSaved(id: string) {
     setSavedId(id);
     setFile(null);
+    setBuilt(null);
+    setLoadError(false);
+  }
+  function chooseBuilt(resume: ResumeObject) {
+    setBuilt(resume);
+    setFile(null);
+    setSavedId(null);
+    setBuilding(false);
     setLoadError(false);
   }
 
-  const hasResume = file !== null || savedId !== null;
+  const hasResume = file !== null || savedId !== null || built !== null;
   const canContinue = hasResume && jobText.trim().length > 0 && !disabled;
 
   async function submit() {
+    /*
+     * Typed in here: already structured, so it is serialized with the same
+     * helper every other path uses and needs no extraction step.
+     */
+    if (built) {
+      onContinue({ resume_text: resumeObjectToText(built) }, jobText);
+      return;
+    }
+
     if (file) {
       onContinue(
         {
@@ -125,24 +149,93 @@ export function IntakePanel({
       <div className="intake__cols">
         <GlassPanel className="intake__col">
           <h2 className="intake__title">Your resume</h2>
-          <Dropzone
-            label="Upload resume"
-            accept=".pdf,.txt,text/plain,application/pdf"
-            hasFile={file !== null}
-            onFile={chooseFile}
-          >
-            <span className="intake__drop-icon" aria-hidden="true">
-              <Icon name="upload" size={26} />
-            </span>
-            {file ? (
-              <strong>{file.name}</strong>
-            ) : (
-              <>
-                <strong>Upload your resume</strong>
-                <span className="intake__hint">PDF or .txt, up to 10MB</span>
-              </>
-            )}
-          </Dropzone>
+          {building ? (
+            <ResumeBuilder
+              initial={built}
+              onDone={chooseBuilt}
+              onCancel={() => setBuilding(false)}
+            />
+          ) : (
+            <>
+              <Dropzone
+                label="Upload resume"
+                accept=".pdf,.txt,text/plain,application/pdf"
+                hasFile={file !== null}
+                onFile={chooseFile}
+              >
+                <span className="intake__drop-icon" aria-hidden="true">
+                  <Icon name="upload" size={26} />
+                </span>
+                {file ? (
+                  <strong>{file.name}</strong>
+                ) : (
+                  <>
+                    <strong>Upload your resume</strong>
+                    <span className="intake__hint">
+                      PDF or .txt, up to 10MB
+                    </span>
+                  </>
+                )}
+              </Dropzone>
+
+              {/*
+                The other way in, for someone with no file at all. Until this
+                existed, a candidate without a CV on disk could not start —
+                every route into the product assumed a document they already
+                had.
+              */}
+              <p className="intake__or">
+                <span>or</span>
+              </p>
+              {built ? (
+                <div className="intake__built">
+                  <Icon name="check" size={18} />
+                  <span>
+                    <strong>{built.name}</strong>
+                    <span className="intake__hint">
+                      {built.experience.length}{' '}
+                      {built.experience.length === 1 ? 'role' : 'roles'} — typed
+                      in here
+                    </span>
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setBuilding(true)}
+                  >
+                    Edit
+                  </Button>
+                </div>
+              ) : (
+                /*
+                  Shaped like the dropzone above it, because the two are the
+                  same kind of choice. A small button beside a large drop target
+                  reads as a footnote to it, and for a candidate with no file
+                  this is not the footnote — it is the way in.
+                */
+                <button
+                  type="button"
+                  className="intake__create"
+                  onClick={() => setBuilding(true)}
+                >
+                  <span className="intake__create-icon" aria-hidden="true">
+                    <Icon name="sparkle" size={22} />
+                  </span>
+                  <span className="intake__create-text">
+                    <strong>Create a new one</strong>
+                    <span className="intake__hint">
+                      No CV to hand? Type in your roles — it takes a minute
+                    </span>
+                  </span>
+                  <Icon
+                    name="arrow_forward"
+                    size={18}
+                    className="intake__create-go"
+                  />
+                </button>
+              )}
+            </>
+          )}
 
           {saved.length > 0 && (
             <>
