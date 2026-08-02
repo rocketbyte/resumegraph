@@ -44,9 +44,9 @@ requirement_id }[]`. Only answers attributed to a role; nothing for `outside_wor
 
 - [x] 3b.1 No record, or one with no content, is seeded from `tailored.resume_object`
       verbatim. Nothing to merge against ⇒ no plan, no conflict, no review, no model call.
-- [x] 3b.2 `seededProvenance` moved to `libs/core` and shared with `POST
-    /career-profile/sources`: a record can now be seeded from two places, and two answers
-      to "what does this source support" would drift.
+- [x] 3b.2 `seededProvenance` moved to `libs/core` and shared with the ingestion route: a
+      record can now be seeded from two places, and two answers to "what does this source
+      support" would drift apart.
 - [x] 3b.3 An existing-but-empty record is updated at its own version, not recreated.
 - [x] 3b.4 Tests: created from the generated résumé exactly; created even when the answer
       was tied to no role; an empty record is filled and its version advances. (3 tests)
