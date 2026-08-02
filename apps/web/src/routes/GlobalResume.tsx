@@ -18,7 +18,6 @@ import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { AddSourcePanel } from '../features/profile/AddSourcePanel.js';
 import { MergeReview } from '../features/profile/MergeReview.js';
 import { SourcesPanel } from '../features/profile/SourcesPanel.js';
-import { StartFromScratch } from '../features/profile/StartFromScratch.js';
 import { useCareerProfile } from '../features/profile/useCareerProfile.js';
 import '../features/template/designer.css';
 import '../features/profile/profile.css';
@@ -85,39 +84,34 @@ export function GlobalResume({
     );
   }
 
+  /**
+   * Nothing tracked yet.
+   *
+   * One message and one way forward, rather than a shelf of builders. The record
+   * is a by-product of tailoring — the first resume you make becomes it — so the
+   * honest empty state says what is (not) being tracked and points at the thing
+   * that starts it, instead of asking the candidate to assemble one by hand
+   * before the product has done anything for them.
+   */
   if (p.load === 'absent' || !p.profile || !p.presented) {
     return (
-      <div className="section profile-empty">
-        <header className="section__head">
-          <h1>Global resume</h1>
-          <p className="muted">
-            One record of everything you have done — the single source every
-            tailored resume is written from. Build it once; every job after that
-            starts from it.
+      <div className="section profile-none">
+        <div className="profile-none__card">
+          <span className="profile-none__icon" aria-hidden="true">
+            <Icon name="description" size={40} />
+          </span>
+          <h1 className="profile-none__title">No global resume yet</h1>
+          <p className="profile-none__note">
+            Nothing about your career is being tracked yet. Your global resume
+            is one record of everything you have done — it builds itself from
+            the resumes you tailor, so every job after the first starts from
+            everything, not from a file you have to find again.
           </p>
-        </header>
-
-        <StartFromScratch
-          onCreate={(resume) => void p.create(resume)}
-          busy={p.save === 'saving'}
-        />
-
-        {p.save === 'error' && (
-          <Alert tone="danger">
-            Couldn’t create your global resume. Try again.
-          </Alert>
-        )}
-
-        {/*
-          The other way in, added by `profile-ingestion` (#41). It needs a record
-          to merge into, so it is offered here as the thing to do NEXT rather
-          than as an alternative first step — create the record, then fold your
-          existing resumes into it.
-        */}
-        <p className="profile-empty__next">
-          Already have resumes? Create your record above, then add them — the
-          ones you made here cost nothing to fold in.
-        </p>
+          <Link className="btn btn--primary" to="/resumes/new">
+            Tailor a resume to a job
+            <Icon name="arrow_forward" size={18} />
+          </Link>
+        </div>
       </div>
     );
   }

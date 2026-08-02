@@ -41,6 +41,7 @@ const tailored = {
     education: [],
   },
   changes: [],
+  answer_placements: [],
   still_missing: [],
 } as unknown as TailoredResume;
 

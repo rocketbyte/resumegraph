@@ -30,6 +30,7 @@ const tailored: TailoredResume = {
     certifications: [],
   },
   changes: ['surfaced kubernetes'],
+  answer_placements: [],
   still_missing: ['terraform in prod'],
 };
 

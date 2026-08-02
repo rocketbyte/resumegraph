@@ -347,6 +347,18 @@ export function useCareerProfile(
           setIngest('idle');
           return;
         }
+        if ('created' in result) {
+          /*
+           * The first source: there was no record to merge against, so the
+           * resume became the record. Nothing to review — show it.
+           */
+          setProfile(result.created);
+          setProposal(null);
+          // The screen was showing the empty state; the record exists now.
+          setLoad('present');
+          setIngest('idle');
+          return;
+        }
         setProposal(result.proposal);
         setIngest('reviewing');
       } catch {

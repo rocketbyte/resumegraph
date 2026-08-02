@@ -59,8 +59,18 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
       );
     }
 
+    /*
+     * No record yet is a FIRST SOURCE, not an error.
+     *
+     * This used to 409, which made the record's only possible beginning a
+     * hand-typed name — and since no surface can add a job by hand, a new record
+     * was a blank page with no way forward. There is nothing to merge against
+     * when nothing exists, so the first source simply becomes the record: no
+     * plan, no conflicts, no review to sit through, and no `profile_merger`
+     * call. From a finished run it costs no model call at all, because that
+     * resume is already structured.
+     */
     const profile = await deps.careerProfileStore.get(owner);
-    if (!profile) return c.json({ error: 'no_career_profile' }, 409);
 
     /*
      * Resolve the source BEFORE reserving. A request naming a run the caller does
@@ -138,6 +148,36 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
         const structured = await deps.profileStructurer(incomingText as string);
         logUsage(owner, 'profile_structurer', structured.usage);
         incoming = structured.resume;
+      }
+
+      if (!profile) {
+        /*
+         * Seeded, not merged. Every field of a record built from one source is
+         * supported by that source, so provenance names it for each section
+         * that actually carries content — an empty section attributed to a
+         * document it does not appear in would be a claim about nothing.
+         */
+        const seeded = await deps.careerProfileStore.put(
+          {
+            owner_id: owner,
+            resume: incoming,
+            sources: [source],
+            provenance: seededProvenance(incoming, source.id),
+            evidence: [],
+          },
+          0,
+        );
+        if (!seeded.ok) {
+          // Another tab created the record between the read and the write. The
+          // allowance is returned and the caller re-adds against the record that
+          // now exists, which is the merge path.
+          await deps.meter.release(reservation);
+          return c.json(
+            { error: 'conflict', current_version: seeded.current.version },
+            409,
+          );
+        }
+        return c.json(seeded.profile, 201);
       }
 
       const decision = await deps.profileMerger({
@@ -256,6 +296,25 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
   });
 
   return r;
+}
+
+/**
+ * Provenance for a record built from a single source.
+ *
+ * Only sections that actually carry content are attributed. Naming a source for
+ * an empty `education` would assert that the document said something about it,
+ * and the sources panel exists precisely to answer "what backs this?" honestly.
+ */
+function seededProvenance(
+  resume: ResumeObject,
+  sourceId: string,
+): { path: string; source_ids: string[] }[] {
+  const paths: string[] = [];
+  if (resume.summary.trim().length > 0) paths.push('summary');
+  resume.experience.forEach((_, i) => paths.push(`experience.${i}`));
+  resume.education.forEach((_, i) => paths.push(`education.${i}`));
+  resume.skills.forEach((_, i) => paths.push(`skills.${i}`));
+  return paths.map((path) => ({ path, source_ids: [sourceId] }));
 }
 
 /** Attribute every touched entry to the new source, keeping what was there. */

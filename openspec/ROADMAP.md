@@ -336,8 +336,10 @@ depend on retention (#28) or templates (#29-38).
   with **no TTL by design** — a career record that expired would silently destroy what the candidate
   built — so retention here is "until the owner deletes it", the owner is given a delete that does
   not require deleting their account, and account deletion must remove the record. #41 adds the
-  pending-merge collection, which is the opposite case: it holds two full résumés and expires on its
-  own, TTL'd from the start rather than retrofitted. #43 adds the statement that **interview answers
+  `pending_merges` collection, which is the opposite case: it holds two full résumés and expires on
+  its own, TTL'd from the start rather than retrofitted — the deployment needs a Firestore TTL policy
+  on its `expires_at` field, because a proposal the API merely refuses to return still holds the
+  resumes. Account deletion removes any outstanding proposals. #43 adds the statement that **interview answers
   captured as evidence are retained on the record's terms, not the run's** — the one place in the
   product where personal data's lifetime is deliberately extended, which the proposal must name
   rather than inherit.
@@ -541,10 +543,10 @@ and makes tailoring read it instead of asking for a file.
 
 Ordered so that each change lands something usable and nothing is exercised for the first time behind
 a model call: the record, then the way to build one by hand, then the way to build one from documents
-(the only change here that spends tokens), then the flow that reads it, then the loop that keeps it
-current. Depends on #37 for identity-addressed field paths — provenance on positional paths would
+(the only change here that spends tokens), then the rule that answered experience lands at the job the
+candidate names, then the flow that reads it, then the loop that keeps it current. Depends on #37 for identity-addressed field paths — provenance on positional paths would
 silently re-attribute one job's evidence to another — and on #40's surface being in place before #41
-merges anything into it.
+merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
 | #   | Change                    | Capabilities                           | Status |
 | --- | ------------------------- | -------------------------------------- | ------ |
@@ -555,9 +557,12 @@ merges anything into it.
 | 41  | `profile-ingestion`       | `profile-ingestion` (modifies          | ✍️     |
 |     |                           | `career-profile`, `usage-metering`,    |        |
 |     |                           | `billing-plans`)                       |        |
-| 42  | `profile-first-tailoring` | (modifies `tailoring-ux`, `runs-api`,  | ✍️     |
+| 42  | `answer-attribution`      | `answer-attribution` (modifies         | 🔨     |
+|     |                           | `tailoring-pipeline`, `runs-api`,      |        |
+|     |                           | `tailoring-ux`, `career-profile`)      |        |
+| 43  | `profile-first-tailoring` | (modifies `tailoring-ux`, `runs-api`,  | ✍️     |
 |     |                           | `tailoring-pipeline`)                  |        |
-| 43  | `profile-learning-loop`   | (modifies `career-profile`,            | ✍️     |
+| 44  | `profile-learning-loop`   | (modifies `career-profile`,            | ✍️     |
 |     |                           | `tailoring-ux`, `global-resume`,       |        |
 |     |                           | `user-preferences`)                    |        |
 
@@ -604,6 +609,25 @@ merges anything into it.
   Metered as its **own allowance**, not the tailoring run's: a plan advertising 30 tailored résumés
   that spends one on an upload has made its own advertisement false. #28 gains the pending-merge
   collection.
+- `answer-attribution`: the interview learns to ask **where**. Until #41 the `writer`'s choice of
+  which job to hang an answered experience on was contained on one tailored résumé; #41 folds a
+  finished run into the record, and the merge matches _entries_ by employer/title/dates without ever
+  re-examining whether a bullet belongs inside the one it arrived in — so the guess became a fact in
+  the record with **no TTL**, with provenance attesting it. Which job an experience happened at is
+  not derivable from the answer and is not a judgement call; it is something only the candidate
+  knows. So each question now carries the roles the run is grounded in as a **closed list drawn from
+  the record**, the candidate names one, several or none, and **nothing is pre-selected** — a default
+  here is a guess wearing their confirmation. An answer tied to no role may colour the summary and
+  the skills and may **never** become a bullet under an employer nobody named. The writer then
+  **declares** what it used (`answer_placements`: entry index + requirement ids, a closed vocabulary
+  carrying no prose), and a declaration the attribution does not support is **rejected into the
+  node's existing repair budget** rather than written. Roles are addressed by a key derived through
+  the **same normalizers the merge matches on**, so attribution and merging cannot disagree about
+  what one job is, and a key that stops resolving degrades to **unplaced, never to a guess**.
+  **Zero additional LLM calls, no new node, no new port**; the check is a pure function and the
+  prompt grows by one line per answer, with `cvgs.placements_rejected` on the span so a regression
+  is visible before it is expensive (#11's lesson). Does not depend on #37: `roleKey` is the honest
+  interim for durable entry ids, and #37 replaces it in exactly one function.
 - `profile-first-tailoring`: the flow the phase exists for. With a record, tailoring **opens on the
   job** — the stepper loses a step and **#20's three-most-recent picker is REMOVED**, both controls,
   because the reason it existed is now solved properly. What grounds the run is **stated with its
@@ -635,7 +659,7 @@ merges anything into it.
 
 | #   | Change                 | Capabilities      | Status |
 | --- | ---------------------- | ----------------- | ------ |
-| 44  | `latex-render-service` | `latex-rendering` | ⬜     |
+| 45  | `latex-render-service` | `latex-rendering` | ⬜     |
 
 - `latex-render-service`: a **separately deployed, stateless** service (Tectonic /
   containerized TeX) producing an Overleaf-ready `.tex` project and a LaTeX-compiled PDF;
@@ -668,6 +692,7 @@ single owning change so features never overlap:
 | `resumeToText` (pure, over `ResumeObject`)             | `career-profile-core` (39)     | moved from `apps/web`; used by the review copy path and by (42)'s grounding text                              |
 | `PendingMergeStore` → Firestore, TTL from the start    | `profile-ingestion` (41)       | port in `libs/core`; called by `apps/api`; deletion added to (28)                                             |
 | `profile_structurer` / `profile_merger` nodes          | `profile-ingestion` (41)       | routing reused from (6); the merger's output vocabulary is identifiers, never prose                           |
+| `roleKey` + answer attribution / placement check       | `answer-attribution` (42)      | captured by the interview (42), enforced on the writer (5), read by the merge path (41) and evidence (44)     |
 
 ## Cross-cutting (woven through, not a single change)
 

@@ -26,6 +26,7 @@ const RESUME = {
     certifications: [],
   },
   changes: [],
+  answer_placements: [],
   still_missing: [],
 };
 

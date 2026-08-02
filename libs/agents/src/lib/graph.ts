@@ -3,6 +3,7 @@ import type {
   CoverLetter,
   GapReport,
   JobSpec,
+  ResumeObject,
   TailoredResume,
 } from '@cvgs/core';
 import { AnalyzeState, type NodeUsage, type PipelineDeps } from './state.js';
@@ -28,6 +29,8 @@ export interface WriteInput {
   job_spec: JobSpec;
   gap_report: GapReport;
   answers: WriterAnswer[];
+  /** The structured record the answers were attributed against, when there is one. */
+  grounding?: ResumeObject;
 }
 
 /** Streamed events from the `write` segment. */

@@ -45,6 +45,12 @@ export * from './lib/career-profile.js';
 // Folding a resume into that record: the plan, its validation, its application.
 export * from './lib/merge.js';
 
+// Where an answered experience happened — the role the candidate named.
+export * from './lib/attribution.js';
+
+// Checking the writer put answered experience under the role that was named.
+export * from './lib/placement.js';
+
 // A merge worked out but not yet applied (server-side, expiring).
 export * from './lib/pending-merge.js';
 

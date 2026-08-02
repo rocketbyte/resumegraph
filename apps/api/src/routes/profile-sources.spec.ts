@@ -7,6 +7,7 @@ import { createTestMetering } from '../testing/in-memory-meter.js';
 import { FakeLlm, sampleTailored } from '../testing/fake-llm.js';
 import {
   planSourceAdditions,
+  sourcesFor,
   type CareerProfile,
   type CareerProfileStore,
   type MergeProposal,
@@ -282,10 +283,68 @@ describe('proposing a merge', () => {
     expect(JSON.stringify(body)).not.toContain(tailored.resume_object.summary);
   });
 
-  it('refuses when there is no record to merge into', async () => {
-    const { app } = appWith();
+  /*
+   * No record used to be a 409, which made the record's only possible beginning
+   * a hand-typed name. There is nothing to merge against when nothing exists,
+   * so the first source becomes the record.
+   */
+  it('makes the first source the record itself, with no merge to review', async () => {
+    // The structurer transcribes the document; nothing else is called.
+    const structured = resume({ experience: [role({ company: 'Acme' })] });
+    const { app, careerProfileStore, llm } = appWith({
+      llm: new FakeLlm([structured]),
+    });
     const res = await app.request(addSource({ resume_text: 'anything' }));
-    expect(res.status).toBe(409);
+
+    expect(res.status).toBe(201);
+    const created = (await res.json()) as CareerProfile;
+    expect(created.version).toBe(1);
+    expect(created.resume.experience.length).toBeGreaterThan(0);
+    // A record, not a proposal: nothing is pending review.
+    expect(created).not.toHaveProperty('merge_id');
+    expect(await careerProfileStore.get('owner-1')).not.toBeNull();
+    // One structuring call for a document, and NO merger call — there is
+    // nothing to match it against.
+    expect(llm.calls).toHaveLength(1);
+  });
+
+  it('records the source it was built from, and what that source supports', async () => {
+    const structured = resume({ experience: [role({ company: 'Acme' })] });
+    const { app } = appWith({ llm: new FakeLlm([structured]) });
+    const res = await app.request(addSource({ resume_text: 'anything' }));
+    const created = (await res.json()) as CareerProfile;
+
+    expect(created.sources).toHaveLength(1);
+    expect(created.sources[0].kind).toBe('upload');
+    // Every experience entry traces to the document it came from.
+    const sourceId = created.sources[0].id;
+    for (let i = 0; i < created.resume.experience.length; i++) {
+      expect(sourcesFor(created, `experience.${i}`)).toEqual([sourceId]);
+    }
+  });
+
+  it('builds the record from a finished run without a single model call', async () => {
+    const ctx = appWith();
+    const run = await ctx.runStore.create({
+      owner_id: 'owner-1',
+      resume_text: 'x',
+      job_text: 'y',
+    });
+    await ctx.runStore.update(run.run_id, 'owner-1', {
+      status: 'done',
+      result: sampleTailored,
+    });
+
+    const res = await ctx.app.request(addSource({ run_id: run.run_id }));
+
+    expect(res.status).toBe(201);
+    const created = (await res.json()) as CareerProfile;
+    expect(created.resume.experience[0].company).toBe(
+      sampleTailored.resume_object.experience[0].company,
+    );
+    // A finished run is already structured, so seeding from one is free.
+    expect(ctx.llm.calls).toEqual([]);
+    expect(created.sources[0].kind).toBe('run');
   });
 });
 

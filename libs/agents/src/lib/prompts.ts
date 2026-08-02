@@ -1,8 +1,10 @@
 import {
   GUIDE,
+  type AnswerAttribution,
   type GapReport,
   type JobSpec,
   type LlmMessage,
+  type RoleOption,
 } from '@cvgs/core';
 
 /**
@@ -34,7 +36,22 @@ export const WRITER_SYSTEM = withGuide(
     'STRUCTURED resume object (name, contact, links, headline, summary, skills grouped ' +
     'by category, experience entries with company/title/start/end/bullets/tech, ' +
     'education, certifications) — not a text blob. NEVER invent an employer, title, ' +
-    'date, degree, or metric.',
+    'date, degree, or metric.\n\n' +
+    'WHERE AN ANSWER GOES IS NOT YOURS TO DECIDE. Each answer states the role ' +
+    'the candidate says the experience happened at. An answer may become a ' +
+    'bullet ONLY under a role it names. An answer marked "not tied to one role" ' +
+    'may inform the summary or the skills and may NEVER become a bullet under ' +
+    'any employer. Never move, rename, or re-date a role to make an answer fit ' +
+    'somewhere else — if the experience does not belong to any listed role, ' +
+    'leave it out of the experience section.\n\n' +
+    'A named role may not appear in the resume you are rewriting — the candidate ' +
+    'chose from their full career record, and this resume may be shorter. Do NOT ' +
+    'add the role to make the answer fit: adding an employer this resume does not ' +
+    'list is inventing an employer. Put that answer in still_missing, or let it ' +
+    'inform the summary or the skills without naming a job.\n\n' +
+    'Then record what you did: in answer_placements, for every experience entry ' +
+    'you drew an answer into, list that entry’s index and the requirement ids of ' +
+    'the answers you used. Every answer you work into a bullet must appear there.',
 );
 
 export function jobAnalystMessages(jobText: string): LlmMessage[] {
@@ -92,6 +109,52 @@ export interface WriterAnswer {
   requirement_id: string;
   question: string;
   answer: string;
+  /** Where the candidate said it happened. Absent ⇒ they were never asked. */
+  attribution?: AnswerAttribution;
+  /** The roles the attribution names, as the candidate saw them when choosing. */
+  roles?: readonly RoleOption[];
+}
+
+/**
+ * Where one answer happened, as a line the writer can act on.
+ *
+ * Rendered as the employer and title the writer is already holding in the
+ * resume, not as the role key: the key is an identity for our pure functions,
+ * and asking a model to match opaque strings buys nothing but repair attempts.
+ * A key the record no longer resolves is reported as unplaced rather than
+ * guessed at — the same degradation `reconcileAttribution` applies everywhere.
+ */
+/**
+ * Rendered for BOTH grounded writers. A cover letter names employers in prose —
+ * "at Acme I ran the estate" — so an answer attributed to the wrong job is the
+ * same misstatement there as in a bullet, in the document a human reads most
+ * closely. One helper, one format, one rule.
+ */
+export function renderAttribution(answer: WriterAnswer): string {
+  const attribution = answer.attribution;
+  if (!attribution)
+    return 'WHERE: not tied to one role (the candidate was not asked)';
+  switch (attribution.kind) {
+    case 'outside_work':
+      return 'WHERE: outside employment (personal project, open source, volunteering) — not tied to one role';
+    case 'role_not_in_record':
+      return 'WHERE: a job not listed in this resume — not tied to one role';
+    case 'general':
+      return 'WHERE: across their career, not tied to one role';
+    case 'roles': {
+      const byKey = new Map((answer.roles ?? []).map((r) => [r.role_key, r]));
+      const named = attribution.role_keys
+        .map((key) => byKey.get(key))
+        .filter((role): role is RoleOption => role !== undefined)
+        .map(
+          (role) =>
+            `${role.title} @ ${role.company} (${role.start} – ${role.end})`,
+        );
+      return named.length > 0
+        ? `WHERE: ${named.join('; ')}`
+        : 'WHERE: a role no longer in this resume — not tied to one role';
+    }
+  }
 }
 
 export function writerMessages(
@@ -102,7 +165,10 @@ export function writerMessages(
 ): LlmMessage[] {
   const answerBlock =
     answers
-      .map((a) => `[${a.requirement_id}] Q: ${a.question}\nA: ${a.answer}`)
+      .map(
+        (a) =>
+          `[${a.requirement_id}] Q: ${a.question}\nA: ${a.answer}\n${renderAttribution(a)}`,
+      )
       .join('\n\n') || '(none)';
   // Same stable-prefix-first ordering as `gapAnalystMessages`: the resume is
   // the part one candidate reuses across postings, so it leads and carries the

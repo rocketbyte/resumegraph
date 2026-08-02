@@ -33,6 +33,55 @@ describe('coverLetterMessages', () => {
     expect(joined).toContain('provisioned prod infra');
     expect(joined).toContain(sampleJobSpec.title);
   });
+
+  /*
+   * A cover letter names employers in prose. An answer placed at the wrong job
+   * is the same false claim here as in a bullet, in the document a hiring
+   * manager reads most closely — so the attribution travels with the answer.
+   */
+  it('tells the letter which job an answer happened at', () => {
+    const messages = coverLetterMessages(
+      sampleJobSpec,
+      [
+        {
+          ...answers[0],
+          attribution: {
+            kind: 'roles',
+            role_keys: ['acme|sre|2020-01|Present'],
+          },
+          roles: [
+            {
+              role_key: 'acme|sre|2020-01|Present',
+              company: 'Acme Corp',
+              title: 'SRE',
+              start: '2020-01',
+              end: 'Present',
+            },
+          ],
+        },
+      ],
+      'RESUME TEXT',
+    );
+
+    const joined = messages.map((m) => m.content).join('\n');
+    expect(joined).toContain('WHERE:');
+    expect(joined).toContain('SRE @ Acme Corp');
+  });
+
+  it('marks an answer the candidate tied to no job as untied', () => {
+    const messages = coverLetterMessages(
+      sampleJobSpec,
+      [{ ...answers[0], attribution: { kind: 'outside_work' } }],
+      'RESUME TEXT',
+    );
+
+    const joined = messages.map((m) => m.content).join('\n');
+    expect(joined).toContain('not tied to one role');
+    // And the rule that makes that marking mean something.
+    expect(messages[0].content).toMatch(
+      /never attribute .* they did not name/i,
+    );
+  });
 });
 
 describe('makeCoverLetterWriter', () => {

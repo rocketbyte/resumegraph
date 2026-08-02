@@ -69,11 +69,16 @@
 
 ## 6. Keeping a one-off résumé (`apps/web`)
 
-- [ ] 6.1 After a run grounded on a one-off document, the review step offers to add it to the record.
+- [x] 6.1 After a run grounded on a one-off document, the review step offers to add it to the record.
+      `AddToRecordCard` in the review aside. Today every run qualifies, since runs are not yet
+      grounded on the record; when they are, the offer narrows to the one-off path.
       One line, declinable, never automatic.
-- [ ] 6.2 Accepting routes into #41's ingestion with its normal review and its normal allowance.
-- [ ] 6.3 Tests: the offer appears only for one-off runs; declining consumes nothing; accepting lands
-      on the merge review.
+- [x] 6.2 Accepting routes into #41's ingestion with its normal review and its normal allowance.
+      `POST /career-profile/sources { run_id }` → the existing `MergeReview` on the record's screen.
+      Nothing is written here: the proposal is reviewed before it lands.
+- [x] 6.3 Tests: the offer appears, accepting sends the run id and hands off to the merge review
+      without writing, no-record points at starting one, quota says tailoring is unaffected, and a
+      failure says the record is untouched. (5 tests)
 
 ## 7. Cost (`apps/api`, measurement)
 

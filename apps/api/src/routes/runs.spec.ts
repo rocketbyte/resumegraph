@@ -2,6 +2,7 @@ import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
 import { createTestMetering } from '../testing/in-memory-meter.js';
+import { createInMemoryCareerProfileStore } from '../dev/memory.js';
 import {
   FakeLlm,
   sampleGapReport,
@@ -9,8 +10,11 @@ import {
   sampleTailored,
 } from '../testing/fake-llm.js';
 import {
+  roleKey,
   UnauthorizedError,
+  type CareerProfileStore,
   type CreateRunResponse,
+  type ResumeObject,
   type RunStore,
   type RunSummary,
   type RunView,
@@ -27,14 +31,22 @@ const jsonOf = async <T>(res: Response): Promise<T> => (await res.json()) as T;
 
 function appWith(
   responses: unknown[],
-  opts: { runStore?: RunStore; meter?: UsageMeter; owner?: string } = {},
+  opts: {
+    runStore?: RunStore;
+    meter?: UsageMeter;
+    owner?: string;
+    careerProfileStore?: CareerProfileStore;
+  } = {},
 ) {
   const llm = new FakeLlm(responses);
   const runStore = opts.runStore ?? createInMemoryRunStore();
+  const careerProfileStore =
+    opts.careerProfileStore ?? createInMemoryCareerProfileStore();
   const app = createApp(
     buildDeps({
       llm,
       runStore,
+      careerProfileStore,
       routing,
       meter: opts.meter ?? createTestMetering().meter,
       usageView: async () => ({
@@ -49,7 +61,7 @@ function appWith(
       owner: () => opts.owner ?? 'user-1',
     }),
   );
-  return { app, llm, runStore };
+  return { app, llm, runStore, careerProfileStore };
 }
 
 const createBody = { resume_text: 'RESUME', job_text: 'JOB' };
@@ -163,6 +175,190 @@ describe('POST /runs', () => {
     });
     expect(res.status).toBe(500);
     expect(released).toBe(1);
+  });
+});
+
+/**
+ * Where an answered experience happened.
+ *
+ * The record is the only structured resume that exists before the writer runs,
+ * so it is the only thing the interview can offer roles from — and what the
+ * candidate picks has to survive the round trip, because the writer acts on it
+ * and #41 folds the result into a record with no TTL.
+ */
+describe('answer attribution', () => {
+  const acme = {
+    company: 'Acme Corp',
+    title: 'Senior Engineer',
+    start: '2021-03',
+    end: 'Present',
+    bullets: ['Ran the platform'],
+    tech: [],
+  };
+  const record: ResumeObject = {
+    name: 'Ada Lovelace',
+    contact: {},
+    links: [],
+    summary: 'SRE',
+    skills: [],
+    experience: [acme],
+    education: [],
+    certifications: [],
+  };
+
+  async function withRecord() {
+    const careerProfileStore = createInMemoryCareerProfileStore();
+    await careerProfileStore.put(
+      {
+        owner_id: 'user-1',
+        resume: record,
+        sources: [],
+        provenance: [],
+        evidence: [],
+      },
+      0,
+    );
+    return careerProfileStore;
+  }
+
+  it('offers the roles the record holds', async () => {
+    const { app } = appWith([sampleJobSpec, sampleGapReport], {
+      careerProfileStore: await withRecord(),
+    });
+
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    expect(created.questions[0].role_options).toEqual([
+      {
+        role_key: roleKey(acme),
+        company: 'Acme Corp',
+        title: 'Senior Engineer',
+        start: '2021-03',
+        end: 'Present',
+      },
+    ]);
+  });
+
+  it('offers no roles to a candidate with no record', async () => {
+    const { app } = appWith([sampleJobSpec, sampleGapReport]);
+
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    expect(created.questions[0].role_options).toEqual([]);
+  });
+
+  it('stores the role the candidate named, resolved for later readers', async () => {
+    const store = createInMemoryRunStore();
+    const { app } = appWith([sampleJobSpec, sampleGapReport, sampleTailored], {
+      runStore: store,
+      careerProfileStore: await withRecord(),
+    });
+
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    await app.request(`/runs/${created.run_id}/answers`, {
+      method: 'POST',
+      body: JSON.stringify({
+        answers: [
+          {
+            requirement_id: 'terraform',
+            answer: 'Yes, 3 years',
+            attribution: { kind: 'roles', role_keys: [roleKey(acme)] },
+          },
+        ],
+      }),
+      headers: { 'content-type': 'application/json' },
+    });
+
+    const run = await store.get(created.run_id, 'user-1');
+    expect(run?.answers?.[0].attribution).toEqual({
+      kind: 'roles',
+      role_keys: [roleKey(acme)],
+    });
+    // Resolved once and carried, so the cover letter and the review read a
+    // label rather than re-resolving a key against a record edited since.
+    expect(run?.answers?.[0].attributed_roles?.[0].company).toBe('Acme Corp');
+  });
+
+  it('refuses a role the record does not hold', async () => {
+    const store = createInMemoryRunStore();
+    const { app } = appWith([sampleJobSpec, sampleGapReport, sampleTailored], {
+      runStore: store,
+      careerProfileStore: await withRecord(),
+    });
+
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    await app.request(`/runs/${created.run_id}/answers`, {
+      method: 'POST',
+      body: JSON.stringify({
+        answers: [
+          {
+            requirement_id: 'terraform',
+            answer: 'Yes, 3 years',
+            // A key the caller made up. It must not reach the writer as though
+            // the candidate had chosen it.
+            attribution: { kind: 'roles', role_keys: ['fabricated|role|x|y'] },
+          },
+        ],
+      }),
+      headers: { 'content-type': 'application/json' },
+    });
+
+    const run = await store.get(created.run_id, 'user-1');
+    expect(run?.answers?.[0].attribution).toEqual({
+      kind: 'role_not_in_record',
+    });
+    expect(run?.answers?.[0].attributed_roles).toBeUndefined();
+  });
+
+  it('accepts an answer with no attribution, from an older client', async () => {
+    const store = createInMemoryRunStore();
+    const { app } = appWith([sampleJobSpec, sampleGapReport, sampleTailored], {
+      runStore: store,
+      careerProfileStore: await withRecord(),
+    });
+
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    const res = await app.request(`/runs/${created.run_id}/answers`, {
+      method: 'POST',
+      body: JSON.stringify({
+        answers: [{ requirement_id: 'terraform', answer: 'Yes, 3 years' }],
+      }),
+      headers: { 'content-type': 'application/json' },
+    });
+
+    expect(res.status).toBe(200);
+    const run = await store.get(created.run_id, 'user-1');
+    expect(run?.answers?.[0].attribution).toBeUndefined();
   });
 });
 

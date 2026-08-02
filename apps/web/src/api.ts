@@ -193,9 +193,18 @@ export type CareerProfileWriteResult =
   | { ok: true; profile: CareerProfile }
   | { ok: false; reason: 'conflict'; currentVersion: number };
 
-/** Adding a source can be refused for a reason the candidate can act on. */
+/**
+ * Adding a source can be refused for a reason the candidate can act on.
+ *
+ * `created` is the FIRST source: with no record there is nothing to merge
+ * against, so the resume becomes the record outright and there is no proposal to
+ * review. Distinguished from `proposal` rather than collapsed into it, because
+ * the two mean different things on screen — one is "here is your global resume",
+ * the other is "here is what would change".
+ */
 export type AddSourceResult =
   | { ok: true; proposal: MergeProposal }
+  | { ok: true; created: CareerProfile }
   | { ok: false; reason: 'quota_exceeded' | 'no_career_profile' | 'failed' };
 
 export interface CareerProfileClient {
@@ -276,6 +285,10 @@ export function createCareerProfileClient(): CareerProfileClient {
       if (res.status === 402) return { ok: false, reason: 'quota_exceeded' };
       if (res.status === 409) return { ok: false, reason: 'no_career_profile' };
       if (!res.ok) return { ok: false, reason: 'failed' };
+      // 201 is the first source: the record was created, not proposed.
+      if (res.status === 201) {
+        return { ok: true, created: (await res.json()) as CareerProfile };
+      }
       return { ok: true, proposal: (await res.json()) as MergeProposal };
     },
 

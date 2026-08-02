@@ -100,65 +100,40 @@ function mount(client: CareerProfileClient) {
 }
 
 describe('a candidate with no record', () => {
-  it('is told what the record is and offered a way to start one', async () => {
+  /*
+   * One message and one way forward. The record is a by-product of tailoring —
+   * the first resume made becomes it — so the empty state says what is not being
+   * tracked and points at the thing that starts it, rather than asking the
+   * candidate to assemble one by hand before the product has done anything.
+   */
+  it('is told nothing is tracked yet', async () => {
     mount(clientWith());
     expect(
-      await screen.findByRole('heading', { level: 1, name: /global resume/i }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /no global resume yet/i,
+      }),
     ).toBeTruthy();
-    expect(await screen.findByText(/start your global resume/i)).toBeTruthy();
+    expect(
+      screen.getByText(/nothing about your career is being tracked/i),
+    ).toBeTruthy();
   });
 
-  it('is not offered the build-from-a-document path that does not exist yet', async () => {
-    // Absent, not disabled. A control that does nothing is worse than none —
-    // `profile-ingestion` (#41) adds it.
+  it('is pointed at tailoring, which is what creates it', async () => {
     mount(clientWith());
-    await screen.findByText(/start your global resume/i);
-    expect(screen.queryByText(/upload/i)).toBeNull();
+    const link = await screen.findByRole('link', {
+      name: /tailor a resume to a job/i,
+    });
+    expect(link.getAttribute('href')).toBe('/resumes/new');
   });
 
-  it('creates the record from a name alone, asking for nothing else', async () => {
-    const put: CareerProfileClient['putCareerProfile'] = vi.fn(async (req) => ({
-      ok: true as const,
-      profile: profile({ version: req.base_version + 1 }),
-    }));
-    mount(clientWith({ putCareerProfile: put }));
-    await screen.findByText(/start your global resume/i);
-
-    fireEvent.change(screen.getByLabelText(/your name/i), {
-      target: { value: 'Grace Hopper' },
-    });
-    fireEvent.click(
-      screen.getByRole('button', { name: /create my global resume/i }),
-    );
-
-    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
-    const req = vi.mocked(put).mock.calls[0][0];
-    expect(req.base_version).toBe(0);
-    expect(req.resume.name).toBe('Grace Hopper');
-  });
-
-  it('starts the record with honestly empty sections, not example text', async () => {
-    // Guidance that could be stored as a value would be indistinguishable from
-    // something the candidate wrote, and would reach an employer.
-    const put: CareerProfileClient['putCareerProfile'] = vi.fn(async () => ({
-      ok: true as const,
-      profile: profile(),
-    }));
-    mount(clientWith({ putCareerProfile: put }));
-    await screen.findByText(/start your global resume/i);
-
-    fireEvent.change(screen.getByLabelText(/your name/i), {
-      target: { value: 'Grace Hopper' },
-    });
-    fireEvent.click(
-      screen.getByRole('button', { name: /create my global resume/i }),
-    );
-
-    await waitFor(() => expect(put).toHaveBeenCalled());
-    const { resume } = vi.mocked(put).mock.calls[0][0];
-    expect(resume.summary).toBe('');
-    expect(resume.experience).toEqual([]);
-    expect(resume.skills).toEqual([]);
+  it('is not asked to assemble a record by hand', async () => {
+    // No builders on this screen: no source picker, no dropzone, no name form.
+    mount(clientWith());
+    await screen.findByRole('heading', { name: /no global resume yet/i });
+    expect(screen.queryByText(/upload a resume/i)).toBeNull();
+    expect(screen.queryByLabelText(/your name/i)).toBeNull();
+    expect(document.querySelector('input[type="file"]')).toBeNull();
   });
 });
 
@@ -272,7 +247,9 @@ describe('deleting the record', () => {
     fireEvent.click(screen.getByRole('button', { name: /delete it/i }));
 
     await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText(/start your global resume/i)).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: /no global resume yet/i }),
+    ).toBeTruthy();
   });
 });
 
@@ -385,7 +362,9 @@ describe('folding a resume into the record', () => {
   });
 
   it('sends the candidate’s choice, exactly', async () => {
-    const applyMerge = vi.fn(async () => profile());
+    const applyMerge: CareerProfileClient['applyMerge'] = vi.fn(async () =>
+      profile(),
+    );
     await reviewing({ applyMerge });
     await screen.findByText(/these two documents disagree/i);
     fireEvent.click(screen.getAllByRole('radio')[1]); // the incoming value

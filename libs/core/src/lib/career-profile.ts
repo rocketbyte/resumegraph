@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  AnswerAttributionSchema,
+  attributedRoles,
+  reconcileAttribution,
+} from './attribution.js';
 import { ResumeObjectSchema } from './resume.js';
 import { ResumeFieldPathSchema } from './template.js';
 
@@ -101,8 +106,55 @@ export const EvidenceEntrySchema = z.object({
   answer: z.string().min(1),
   run_id: z.string().min(1).optional(),
   captured_at: z.string().min(1),
+  /**
+   * Where the candidate said this happened.
+   *
+   * Optional because evidence captured before attribution existed has none, and
+   * inventing one for it retroactively is the exact move this field exists to
+   * prevent. Absent reads as unplaced, which is true of that evidence: nobody
+   * ever asked.
+   */
+  attribution: AnswerAttributionSchema.optional(),
 });
 export type EvidenceEntry = z.infer<typeof EvidenceEntrySchema>;
+
+/**
+ * Evidence the record cannot place under a role.
+ *
+ * Either nobody asked (captured before attribution existed), or the candidate
+ * said it happened somewhere the record does not hold, or the role it named has
+ * since been edited out from under it. All three are the same thing to a reader
+ * — "you told us this and we do not know where it belongs" — and all three are
+ * fixed the same way, by the candidate placing it.
+ *
+ * Surfaced rather than swept away, because unplaced evidence is the only honest
+ * destination for an answer whose home the system does not know, and an honest
+ * destination nobody can see is a bin.
+ */
+export function unplacedEvidence(
+  profile: CareerProfile,
+): readonly EvidenceEntry[] {
+  return profile.evidence.filter(
+    (entry) =>
+      reconcileAttribution(
+        entry.attribution ?? { kind: 'role_not_in_record' },
+        profile.resume,
+      ).kind !== 'roles',
+  );
+}
+
+/** The evidence the candidate placed at one role, addressed by its role key. */
+export function evidenceAtRole(
+  profile: CareerProfile,
+  key: string,
+): readonly EvidenceEntry[] {
+  return profile.evidence.filter((entry) =>
+    attributedRoles(
+      entry.attribution &&
+        reconcileAttribution(entry.attribution, profile.resume),
+    ).includes(key),
+  );
+}
 
 /**
  * The record itself.

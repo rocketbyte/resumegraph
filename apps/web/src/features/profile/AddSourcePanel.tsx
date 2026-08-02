@@ -24,6 +24,10 @@ export interface AddSourcePanelProps {
   resumeClient?: Pick<ResumeClient, 'listRuns'>;
   onAdd: (input: AddSourceRequest) => void;
   onCancel?: () => void;
+  /** Overridden on the empty state, where this panel CREATES the record. */
+  heading?: string;
+  /** Said above the choices when the wording needs to differ from adding. */
+  note?: string;
 }
 
 /**
@@ -41,6 +45,8 @@ export function AddSourcePanel({
   resumeClient,
   onAdd,
   onCancel,
+  heading = 'Add a resume to your record',
+  note,
 }: AddSourcePanelProps) {
   const [runs, setRuns] = useState<RunSummary[]>([]);
 
@@ -62,7 +68,8 @@ export function AddSourcePanel({
 
   return (
     <GlassPanel className="add-source">
-      <h2 className="add-source__title">Add a resume to your record</h2>
+      <h2 className="add-source__title">{heading}</h2>
+      {note && <p className="add-source__note">{note}</p>}
 
       {runs.length > 0 && (
         <section className="add-source__section">

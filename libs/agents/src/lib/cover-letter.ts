@@ -7,13 +7,13 @@ import {
 } from '@cvgs/core';
 import { callWithRepair } from './structured.js';
 import { nodeSpan, usageAttributes } from './node-span.js';
-import type { WriterAnswer } from './prompts.js';
+import { renderAttribution, type WriterAnswer } from './prompts.js';
 import type { NodeUsage, PipelineDeps } from './state.js';
 
 /** Usage for the cover-letter call (same shape as a node, without the node tag). */
 export type CoverLetterUsage = Omit<NodeUsage, 'node'>;
 
-export const COVER_LETTER_SYSTEM = `You write a concise, honest cover letter for a target role.\n\nUse ONLY what the candidate's resume states and what they confirmed in their answers. NEVER invent an employer, title, date, metric, or claim. Anything the posting wants that you cannot ground goes in still_missing — never in the letter. Write in the candidate's voice, connect their real experience to the role's needs using the posting's keywords where honestly applicable, and keep it to a few tight paragraphs. Output a STRUCTURED cover letter object (recipient?, greeting, paragraphs, closing, signature, still_missing) — not a text blob.\n\n${GUIDE}`;
+export const COVER_LETTER_SYSTEM = `You write a concise, honest cover letter for a target role.\n\nUse ONLY what the candidate's resume states and what they confirmed in their answers. NEVER invent an employer, title, date, metric, or claim. Anything the posting wants that you cannot ground goes in still_missing — never in the letter.\n\nEach answer states the role the candidate says the experience happened at. NEVER attribute an answer's experience to an employer they did not name: if an answer is marked as not tied to one role, you may describe it, but not as something they did at any particular employer. Write in the candidate's voice, connect their real experience to the role's needs using the posting's keywords where honestly applicable, and keep it to a few tight paragraphs. Output a STRUCTURED cover letter object (recipient?, greeting, paragraphs, closing, signature, still_missing) — not a text blob.\n\n${GUIDE}`;
 
 export interface CoverLetterInput {
   resume_text: string;
@@ -38,7 +38,10 @@ export function coverLetterMessages(
 ): LlmMessage[] {
   const answerBlock =
     answers
-      .map((a) => `[${a.requirement_id}] Q: ${a.question}\nA: ${a.answer}`)
+      .map(
+        (a) =>
+          `[${a.requirement_id}] Q: ${a.question}\nA: ${a.answer}\n${renderAttribution(a)}`,
+      )
       .join('\n\n') || '(none)';
   return [
     { role: 'system', content: COVER_LETTER_SYSTEM },

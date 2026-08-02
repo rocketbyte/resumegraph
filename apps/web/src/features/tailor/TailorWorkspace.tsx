@@ -1,7 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { resumeToText } from '@cvgs/core';
-import { createTailorClient, type TailorClient } from '../../api.js';
+import {
+  createCareerProfileClient,
+  createTailorClient,
+  type CareerProfileClient,
+  type TailorClient,
+} from '../../api.js';
 import { useRun, type Phase } from '../../hooks/useRun.js';
 import { IntakePanel } from '../../components/IntakePanel.js';
 import { InterviewPanel } from '../../components/InterviewPanel.js';
@@ -17,6 +22,7 @@ import {
   type StepItem,
 } from '../../ui/index.js';
 import { MatchScoreCard } from '../../components/MatchScoreCard.js';
+import { AddToRecordCard } from './AddToRecordCard.js';
 import './tailor.css';
 
 const STEPS: readonly StepItem[] = [
@@ -35,11 +41,20 @@ function stepIndexForPhase(phase: Phase): number {
 export interface TailorWorkspaceProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
   client?: TailorClient;
+  /** The career-record client, for the review step's offer. Injectable too. */
+  profileClient?: CareerProfileClient;
 }
 
 /** The staged tailoring workspace: Upload → Interview → Review, in the shell. */
-export function TailorWorkspace({ client }: TailorWorkspaceProps) {
+export function TailorWorkspace({
+  client,
+  profileClient,
+}: TailorWorkspaceProps) {
   const tailorClient = useMemo(() => client ?? createTailorClient(), [client]);
+  const recordClient = useMemo(
+    () => profileClient ?? createCareerProfileClient(),
+    [profileClient],
+  );
   const run = useRun(tailorClient);
   const current = stepIndexForPhase(run.phase);
 
@@ -110,6 +125,7 @@ export function TailorWorkspace({ client }: TailorWorkspaceProps) {
               matchScoreAfter={run.matchScoreAfter}
               result={run.result}
               runId={run.runId}
+              profileClient={recordClient}
             />
           )}
 
@@ -130,6 +146,7 @@ interface ReviewStepProps {
   result: import('@cvgs/core').TailoredResume;
   /** The run this resume belongs to, for the link into its editor (#29). */
   runId: string | null;
+  profileClient: CareerProfileClient;
 }
 
 /**
@@ -142,6 +159,7 @@ function ReviewStep({
   matchScoreAfter,
   result,
   runId,
+  profileClient,
 }: ReviewStepProps) {
   const [copied, setCopied] = useState(false);
 
@@ -185,6 +203,8 @@ function ReviewStep({
 
       <aside className="interview-aside" aria-label="Insights">
         <MatchScoreCard before={matchScore} after={matchScoreAfter ?? null} />
+
+        {runId && <AddToRecordCard runId={runId} client={profileClient} />}
 
         {result.changes.length > 0 && (
           <GlassPanel className="aside-card">
