@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   UnauthorizedError,
+  type AnswerAttribution,
   type JobSummary,
   type Question,
   type ResumeIntakeRequest,
@@ -12,9 +13,17 @@ export type Phase =
   'intake' | 'analyzing' | 'interview' | 'writing' | 'review' | 'error';
 
 /** One completed exchange in the interview transcript. */
+/** One answer as the interview collected it: the words, and where they happened. */
+export interface GivenAnswer {
+  answer: string;
+  attribution?: AnswerAttribution;
+}
+
 export interface AnsweredPair {
   question: Question;
   answer: string;
+  /** The role the candidate placed this answer at, when they placed it. */
+  attribution?: AnswerAttribution;
   /** 0-based position in the question set, for the "Question N of M" label. */
   index: number;
 }
@@ -47,7 +56,7 @@ export interface UseRun {
   error: string | null;
   signedOut: boolean;
   start(resume: ResumeIntakeRequest, jobText: string): Promise<void>;
-  answer(text: string): void;
+  answer(text: string, attribution?: AnswerAttribution): void;
 }
 
 /** The tailoring flow state machine, driven by an injected client. */
@@ -70,7 +79,7 @@ export function useRun(client: TailorClient): UseRun {
    * answer lands. The submit path still reads a plain record and still posts
    * ONE batch — the wire contract is unchanged.
    */
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, GivenAnswer>>({});
 
   const fail = useCallback((e: unknown) => {
     if (e instanceof UnauthorizedError) setSignedOut(true);
@@ -79,7 +88,7 @@ export function useRun(client: TailorClient): UseRun {
   }, []);
 
   const submit = useCallback(
-    async (collected: Record<string, string>) => {
+    async (collected: Record<string, GivenAnswer>) => {
       setPhase('writing');
       setProgress('');
       try {
@@ -87,9 +96,12 @@ export function useRun(client: TailorClient): UseRun {
           runId.current as string,
           {
             answers: Object.entries(collected).map(
-              ([requirement_id, answer]) => ({
+              ([requirement_id, given]) => ({
                 requirement_id,
-                answer,
+                answer: given.answer,
+                ...(given.attribution
+                  ? { attribution: given.attribution }
+                  : {}),
               }),
             ),
           },
@@ -140,10 +152,13 @@ export function useRun(client: TailorClient): UseRun {
   );
 
   const answer = useCallback(
-    (text: string) => {
+    (text: string, attribution?: AnswerAttribution) => {
       const q = questions[cursor];
       if (!q) return;
-      const collected = { ...answers, [q.requirement_id]: text };
+      const collected = {
+        ...answers,
+        [q.requirement_id]: { answer: text, attribution },
+      };
       setAnswers(collected);
       if (cursor + 1 < questions.length) {
         setCursor(cursor + 1);
@@ -161,7 +176,8 @@ export function useRun(client: TailorClient): UseRun {
     () =>
       questions.slice(0, cursor).map((question, index) => ({
         question,
-        answer: answers[question.requirement_id] ?? '',
+        answer: answers[question.requirement_id]?.answer ?? '',
+        attribution: answers[question.requirement_id]?.attribution,
         index,
       })),
     [questions, cursor, answers],

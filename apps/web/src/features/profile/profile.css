@@ -1,0 +1,246 @@
+/*
+ * The Global resume screen (`global-resume-surface`, #40).
+ *
+ * The document itself is styled by the template's own stylesheet and by
+ * `designer.css`; everything here is the chrome around it — the empty state, the
+ * provenance panel, and the retention statement.
+ */
+
+.profile-empty {
+  max-width: 44rem;
+}
+
+.profile-start {
+  padding: var(--space-6);
+}
+
+.profile-start__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.profile-start__lede {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.profile-start__form {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.profile-start__form > * {
+  width: 100%;
+}
+
+.profile-start__form button {
+  width: auto;
+}
+
+/* Beside the canvas, like the interview's insights column. */
+.profile-aside {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.profile-sources {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-sources__item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.profile-sources__item span {
+  display: grid;
+  min-width: 0;
+}
+
+.profile-sources__item small {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.profile-retention {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+}
+
+.profile-retention p {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/*
+ * The record is not a document to send, so it is not printed either. Without
+ * this the browser's own print would produce exactly the artifact the screen
+ * spends a sentence explaining it will not give you.
+ */
+@media print {
+  .profile-aside,
+  .profile-retention {
+    display: none;
+  }
+}
+
+/* Folding a resume into the record (`profile-ingestion`, #41). */
+
+.add-source,
+.merge-review {
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+}
+
+.add-source__title,
+.merge-review__title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-lg);
+}
+
+.add-source__section {
+  margin-bottom: var(--space-5);
+}
+
+.add-source__section h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.add-source__note,
+.merge-conflicts__note {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.add-source__runs {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.add-source__run {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.add-source__run:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.add-source__run:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.add-source__working {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.merge-review__summary {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+}
+
+.merge-conflicts__title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.merge-conflict {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.merge-conflict legend {
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+
+.merge-conflict__option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2);
+  align-items: start;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.merge-conflict__option--selected {
+  border-color: var(--color-accent);
+  background: var(--color-surface-raised);
+}
+
+.merge-conflict__option span {
+  display: grid;
+  min-width: 0;
+}
+
+.merge-conflict__option small {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.merge-review__actions {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+.profile-empty__next {
+  margin-top: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

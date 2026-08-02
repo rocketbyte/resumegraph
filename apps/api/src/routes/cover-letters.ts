@@ -35,10 +35,17 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
     if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
 
     const jobSpec = run.job_spec;
+    /*
+     * The attribution travels with the answer. A cover letter names employers in
+     * prose, so an answer placed at the wrong job is the same false claim here
+     * as in a bullet — and this is the document a hiring manager actually reads.
+     */
     const answers: WriterAnswer[] = run.answers.map((a) => ({
       requirement_id: a.requirement_id,
       question: a.question,
       answer: a.answer,
+      ...(a.attribution ? { attribution: a.attribution } : {}),
+      ...(a.attributed_roles ? { roles: a.attributed_roles } : {}),
     }));
 
     return streamSSE(c, async (stream) => {

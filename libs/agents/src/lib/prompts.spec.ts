@@ -73,7 +73,8 @@ describe('stable content leads and declares the cache boundary', () => {
     ['gap_analyst', () => gapAnalystMessages(sampleJobSpec, 'RESUME TEXT')],
     [
       'writer',
-      () => writerMessages(sampleJobSpec, sampleGapReport, answers, 'RESUME TEXT'),
+      () =>
+        writerMessages(sampleJobSpec, sampleGapReport, answers, 'RESUME TEXT'),
     ],
   ] as const) {
     it(`${label}: resume precedes posting-specific content`, () => {

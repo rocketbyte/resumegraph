@@ -3,6 +3,11 @@ import {
   currentPeriod,
   DEFAULT_PLAN,
   toRunSummary,
+  type CareerProfile,
+  type CareerProfileStore,
+  type CareerProfileWrite,
+  type PendingMerge,
+  type PendingMergeStore,
   type CoverLetterStore,
   type CoverLetterView,
   type CreateRunInput,
@@ -147,6 +152,7 @@ export function createInMemoryUsageCounters(
           plan: existing?.plan ?? DEFAULT_PLAN,
           period,
           count: 0,
+          source_additions: 0,
           credit_balance,
         };
   };
@@ -248,6 +254,79 @@ export function createInMemoryPaymentState(
       }
       void now;
       return true;
+    },
+  };
+}
+
+/**
+ * In-memory `CareerProfileStore`.
+ *
+ * Implements the conflict rule too, not just the happy path: a fake that always
+ * accepts a write would let every route test pass while the one behavior the
+ * version field exists for went untested.
+ */
+export function createInMemoryCareerProfileStore(): CareerProfileStore {
+  const store = new Map<string, CareerProfile>();
+
+  return {
+    async get(owner_id): Promise<CareerProfile | null> {
+      const found = store.get(owner_id);
+      return found ? structuredClone(found) : null;
+    },
+
+    async put(profile, base_version): Promise<CareerProfileWrite> {
+      const current = store.get(profile.owner_id);
+      const expected = current?.version ?? 0;
+      if (expected !== base_version) {
+        // `current` exists whenever expected !== 0; a mismatch against 0 means
+        // someone else created the record between the caller's read and write.
+        return {
+          ok: false,
+          reason: 'conflict',
+          current: structuredClone(current as CareerProfile),
+        };
+      }
+      const now = new Date().toISOString();
+      const next: CareerProfile = {
+        ...profile,
+        version: expected + 1,
+        created_at: current?.created_at ?? now,
+        updated_at: now,
+      };
+      store.set(profile.owner_id, next);
+      return { ok: true, profile: structuredClone(next) };
+    },
+
+    async remove(owner_id): Promise<void> {
+      store.delete(owner_id);
+    },
+  };
+}
+
+/**
+ * In-memory `PendingMergeStore`.
+ *
+ * Enforces expiry on read exactly as the Firestore adapter does, so a test can
+ * exercise the forgotten-proposal path without waiting for a TTL.
+ */
+export function createInMemoryPendingMergeStore(
+  now: () => Date = () => new Date(),
+): PendingMergeStore {
+  const store = new Map<string, PendingMerge>();
+  return {
+    async create(merge) {
+      store.set(merge.id, structuredClone(merge));
+      return structuredClone(merge);
+    },
+    async get(id, owner_id) {
+      const found = store.get(id);
+      if (!found || found.owner_id !== owner_id) return null;
+      if (Date.parse(found.expires_at) <= now().getTime()) return null;
+      return structuredClone(found);
+    },
+    async remove(id, owner_id) {
+      const found = store.get(id);
+      if (found?.owner_id === owner_id) store.delete(id);
     },
   };
 }

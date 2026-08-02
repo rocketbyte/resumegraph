@@ -41,6 +41,7 @@ const tailored = {
     education: [],
   },
   changes: [],
+  answer_placements: [],
   still_missing: [],
 } as unknown as TailoredResume;
 
@@ -224,5 +225,127 @@ describe('IntakePanel', () => {
 
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(onContinue).not.toHaveBeenCalled();
+  });
+});
+
+/*
+ * Creating a resume here, for someone with no file at all. Every other route in
+ * assumed a document the candidate already had, so a first-time user without a
+ * CV on disk could not start the product.
+ */
+describe('IntakePanel — create a resume', () => {
+  /** Fill the builder with one role and hand it back. */
+  function fillOneRole() {
+    fireEvent.change(screen.getByLabelText('Your name'), {
+      target: { value: 'Grace Hopper' },
+    });
+    fireEvent.change(screen.getByLabelText('Company'), {
+      target: { value: 'US Navy' },
+    });
+    fireEvent.change(screen.getByLabelText('Job title'), {
+      target: { value: 'Rear Admiral' },
+    });
+    fireEvent.change(screen.getByLabelText('Started'), {
+      target: { value: '1944-07' },
+    });
+    fireEvent.change(screen.getByLabelText('What you did'), {
+      target: { value: 'Wrote the first compiler\nInvented COBOL' },
+    });
+  }
+
+  it('offers creating one beside uploading', async () => {
+    renderPanel();
+    expect(
+      await screen.findByRole('button', { name: /create a new one/i }),
+    ).toBeTruthy();
+    expect(screen.getByText('or')).toBeTruthy();
+  });
+
+  it('will not save a resume with no name or no role', async () => {
+    renderPanel();
+    fireEvent.click(
+      await screen.findByRole('button', { name: /create a new one/i }),
+    );
+    const save = screen.getByRole('button', { name: /use this resume/i });
+    expect(save.hasAttribute('disabled')).toBe(true);
+
+    // A name alone is not a career.
+    fireEvent.change(screen.getByLabelText('Your name'), {
+      target: { value: 'Grace Hopper' },
+    });
+    expect(save.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('sends what was typed, serialized like every other path', async () => {
+    const { onContinue } = renderPanel();
+    fireEvent.click(
+      await screen.findByRole('button', { name: /create a new one/i }),
+    );
+    fillOneRole();
+    fireEvent.click(screen.getByRole('button', { name: /use this resume/i }));
+
+    fireEvent.change(screen.getByLabelText('Job description'), {
+      target: { value: 'senior SRE' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue to interview/i }),
+    );
+
+    await waitFor(() => expect(onContinue).toHaveBeenCalledTimes(1));
+    const [resume] = onContinue.mock.calls[0];
+    expect('resume_text' in resume).toBe(true);
+    const text = (resume as { resume_text: string }).resume_text;
+    expect(text).toContain('Grace Hopper');
+    expect(text).toContain('US Navy');
+    expect(text).toContain('Wrote the first compiler');
+    // One bullet per line, not one blob.
+    expect(text).toContain('Invented COBOL');
+  });
+
+  it('treats a current role as ongoing rather than undated', async () => {
+    const { onContinue } = renderPanel();
+    fireEvent.click(
+      await screen.findByRole('button', { name: /create a new one/i }),
+    );
+    fillOneRole();
+    fireEvent.click(screen.getByLabelText(/i still work here/i));
+    fireEvent.click(screen.getByRole('button', { name: /use this resume/i }));
+
+    fireEvent.change(screen.getByLabelText('Job description'), {
+      target: { value: 'senior SRE' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue to interview/i }),
+    );
+
+    await waitFor(() => expect(onContinue).toHaveBeenCalled());
+    const [resume] = onContinue.mock.calls[0];
+    expect((resume as { resume_text: string }).resume_text).toContain(
+      'Present',
+    );
+  });
+
+  it('summarises what was created, and lets it be edited again', async () => {
+    renderPanel();
+    fireEvent.click(
+      await screen.findByRole('button', { name: /create a new one/i }),
+    );
+    fillOneRole();
+    fireEvent.click(screen.getByRole('button', { name: /use this resume/i }));
+
+    expect(screen.getByText('Grace Hopper')).toBeTruthy();
+    expect(screen.getByText(/1 role/)).toBeTruthy();
+    // Re-opening must show what they typed. A form that clears itself loses
+    // work the candidate cannot get back from anywhere else.
+    fireEvent.click(screen.getByRole('button', { name: /edit/i }));
+    expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe(
+      'Grace Hopper',
+    );
+    expect((screen.getByLabelText('Company') as HTMLInputElement).value).toBe(
+      'US Navy',
+    );
+    expect(
+      (screen.getByLabelText('What you did') as HTMLTextAreaElement).value,
+    ).toContain('Invented COBOL');
   });
 });

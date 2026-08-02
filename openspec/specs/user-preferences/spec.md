@@ -1,0 +1,180 @@
+# user-preferences Specification
+
+## Purpose
+
+TBD - created by archiving change web-app-shell. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: Preferences screen shows account and plan
+
+The account screen SHALL display the signed-in user's account identity (email) and their plan with
+remaining monthly quota, sourced from the profile and usage endpoints, scoped to the caller.
+
+It SHALL additionally present the plan's **name, price, billing cadence, and what the plan
+includes**, read from the plan catalog, and SHALL show quota as used against the plan's limit. The
+email SHALL be shown but SHALL NOT be editable on this screen, with the reason stated.
+
+When the caller holds purchased credits, the screen SHALL show the balance and state that credits
+are used after the monthly allowance and do not expire. When the caller holds a subscription, the
+screen SHALL show its renewal date, and — if cancellation is pending — the date access ends.
+
+#### Scenario: Account and plan are shown
+
+- **WHEN** a signed-in user opens the account screen
+- **THEN** their email and their plan with remaining quota are shown
+
+#### Scenario: The plan card states price and inclusions
+
+- **WHEN** the plan card renders for the caller's plan
+- **THEN** it shows that plan's name, price, cadence, and the list of what it includes
+
+#### Scenario: The email is displayed but not editable
+
+- **WHEN** the profile card renders
+- **THEN** the email is shown in a disabled control with the reason it cannot be changed here
+
+#### Scenario: A credit balance is explained where it is shown
+
+- **WHEN** the caller holds purchased credits
+- **THEN** the balance is shown together with a statement that credits apply after the monthly
+  allowance and do not expire
+
+#### Scenario: A pending cancellation states when access ends
+
+- **WHEN** the caller's subscription is pending cancellation
+- **THEN** the plan card states the date the plan's allowance ends
+
+### Requirement: Appearance preference control
+
+The Preferences screen SHALL provide a control to choose the appearance preference — Light,
+System, or Dark — bound to the theme controller, and the choice SHALL take effect immediately and
+persist across reloads.
+
+#### Scenario: Changing appearance applies and persists
+
+- **WHEN** the user selects a different appearance option in Preferences
+- **THEN** the app theme updates immediately and the choice persists on reload
+
+### Requirement: Session control
+
+The Preferences screen SHALL provide a sign-out action that ends the session and returns to the
+signed-out entry.
+
+#### Scenario: Sign out from Preferences
+
+- **WHEN** the user signs out from Preferences
+- **THEN** the session ends and the app returns to the signed-out entry
+
+### Requirement: Delete-account affordance routes to the deletion capability
+
+The Preferences screen SHALL present a clearly separated, danger-styled entry point to delete the
+account. This entry point SHALL route to the account-deletion capability when available and SHALL
+NOT itself perform any deletion; when that capability is not yet available it SHALL be presented
+as unavailable rather than silently doing nothing.
+
+#### Scenario: Delete-account is signposted, not a silent no-op
+
+- **WHEN** the user views the danger zone in Preferences
+- **THEN** a delete-account affordance is shown that either routes to the deletion flow or is
+  clearly marked as not yet available
+
+#### Scenario: The affordance never deletes on its own
+
+- **WHEN** the delete-account affordance is activated before the deletion capability exists
+- **THEN** no deletion occurs and the user is informed it is not yet available
+
+### Requirement: The user can edit their name from the account screen
+
+The account screen SHALL let the signed-in user edit their first and last name and save them,
+SHALL disable the save control until an edit differs from the loaded profile, and SHALL report the
+outcome — success or failure — without navigating away. A successful save SHALL be reflected
+immediately everywhere the app displays the user's name, without a reload.
+
+#### Scenario: Saving a name reports success
+
+- **WHEN** the user edits a name and saves
+- **THEN** the update is submitted and a success message is shown
+
+#### Scenario: Save is inert until something changes
+
+- **WHEN** the profile card loads and nothing has been edited
+- **THEN** the save control is disabled
+
+#### Scenario: A failed save is reported and keeps the edit
+
+- **WHEN** saving fails
+- **THEN** an error is shown and the user's typed values remain in the form
+
+#### Scenario: The saved name appears elsewhere immediately
+
+- **WHEN** a name is saved successfully
+- **THEN** the app's other displays of the user's name show the new value without a reload
+
+### Requirement: The user can buy, change, and cancel from the account screen
+
+The account screen SHALL let a signed-in user reach the purchase of any plan or one-time product,
+and SHALL let them cancel an active subscription.
+
+The account screen SHALL NOT present its own list of the catalog. It SHALL instead offer a control
+that opens the app's single plan selection surface, so that the catalog is presented in one shape
+in one place. The account screen retains what is account state rather than catalog content: the
+current plan card, the quota, the credit balance, renewal or wind-down, cancellation, and history.
+
+Starting a checkout SHALL send the user to the provider's approval flow. On return, the screen
+SHALL confirm the purchase and reflect the new entitlement without requiring a reload. A cancelled
+or abandoned approval SHALL return the user to the account screen with nothing changed and no
+error presented as a failure.
+
+Cancelling SHALL require an explicit confirmation that states the date access ends.
+
+#### Scenario: Changing plan opens the shared surface
+
+- **WHEN** the user chooses to change their plan from the account screen
+- **THEN** the app's plan selection surface is presented
+
+#### Scenario: The account screen lists no catalog of its own
+
+- **WHEN** the account screen renders
+- **THEN** it presents the caller's current plan and no separate list of purchasable plans
+
+#### Scenario: Upgrading starts a checkout
+
+- **WHEN** the user chooses a plan other than their current one
+- **THEN** they are sent to the provider's approval flow for that plan
+
+#### Scenario: A completed purchase is reflected immediately
+
+- **WHEN** the user returns from a completed approval
+- **THEN** the purchase is confirmed and the new plan or credit balance is shown without a reload
+
+#### Scenario: An abandoned checkout changes nothing
+
+- **WHEN** the user cancels at the provider and returns
+- **THEN** the account screen is unchanged and no failure is reported
+
+#### Scenario: Cancelling states the end date before acting
+
+- **WHEN** the user asks to cancel a subscription
+- **THEN** a confirmation states the date the plan's allowance ends, and cancellation proceeds only
+  on confirmation
+
+#### Scenario: The current plan is not offered for purchase
+
+- **WHEN** the plan options render
+- **THEN** the caller's current plan is shown as current and is not purchasable
+
+### Requirement: The account screen shows purchase history
+
+The account screen SHALL list the caller's completed purchases — what was bought, the amount, and
+the date — scoped to the caller.
+
+#### Scenario: Past purchases are listed
+
+- **WHEN** a user with completed purchases opens the account screen
+- **THEN** each purchase's item, amount, and date are shown
+
+#### Scenario: No purchases reads as empty, not broken
+
+- **WHEN** a user with no purchases opens the account screen
+- **THEN** the history area states that there are no purchases yet

@@ -2,6 +2,8 @@ export * from './llm.js';
 export * from './run-store.js';
 export * from './cover-letter-store.js';
 export * from './profile-store.js';
+export * from './career-profile-store.js';
+export * from './pending-merge-store.js';
 export * from './payments.js';
 export * from './subscription-store.js';
 export * from './purchase-store.js';

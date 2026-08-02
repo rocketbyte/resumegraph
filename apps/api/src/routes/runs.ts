@@ -2,14 +2,19 @@ import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import {
   applyPresentation,
+  attributedRoles,
+  careerProfileHasContent,
   CreateRunRequestSchema,
   deriveMatchScoreAfter,
   PutPresentationRequestSchema,
+  reconcileAttribution,
   scoreAfterTailoring,
   SubmitAnswersRequestSchema,
   summarizeJob,
   type InterviewAnswer,
+  type ResumeObject,
   type ResumePresentation,
+  type RoleOption,
   type RunView,
 } from '@cvgs/core';
 import {
@@ -52,6 +57,24 @@ function logUsage(runId: string, usage: readonly NodeUsage[]): void {
 export function runsRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
 
+  /**
+   * The structured record an interview can attribute answers to.
+   *
+   * The career profile is the only structured resume that exists before the
+   * writer runs — `resume_text` is a blob, and structuring it would be a model
+   * call `profile-ingestion` already meters as its own allowance, so spending
+   * one here would charge a tailoring run for an ingestion.
+   *
+   * No record, or an empty one, yields nothing: the interview then offers no
+   * roles, and every answer stays unplaced. That is the honest state rather than
+   * a broken one — placement is what having a record buys.
+   */
+  async function grounding(owner: string): Promise<ResumeObject | undefined> {
+    const profile = await deps.careerProfileStore.get(owner).catch(() => null);
+    if (!profile || !careerProfileHasContent(profile)) return undefined;
+    return profile.resume;
+  }
+
   // POST /runs — analyze; returns the batched form. Metering gate lives here.
   r.post('/runs', async (c) => {
     const owner = await deps.owner(c);
@@ -88,7 +111,11 @@ export function runsRoutes(deps: RunsDeps): Hono {
       return c.json({
         run_id: run.run_id,
         match_score: gap_report.match_score,
-        questions: deriveQuestions(gap_report, job_spec),
+        questions: deriveQuestions(
+          gap_report,
+          job_spec,
+          await grounding(owner),
+        ),
         // Projection of the spec analyze already produced — no extra LLM call.
         job: summarizeJob(job_spec),
       });
@@ -122,17 +149,51 @@ export function runsRoutes(deps: RunsDeps): Hono {
 
     const jobSpec = run.job_spec;
     const gapReport = run.gap_report;
-    const questionById = new Map(
-      deriveQuestions(gapReport, jobSpec).map((q) => [q.requirement_id, q]),
+    /*
+     * Re-read rather than trusted from the client. An attribution names a role,
+     * and a role key the record does not hold must not survive the trip — a
+     * fabricated one would otherwise reach the writer as if the candidate had
+     * chosen it. `reconcileAttribution` drops what no longer resolves, so a
+     * record edited mid-interview degrades the answer to unplaced instead of
+     * silently pointing it at whatever now sits in that slot.
+     */
+    const groundingResume = await grounding(owner);
+    const questions = deriveQuestions(gapReport, jobSpec, groundingResume);
+    const questionById = new Map(questions.map((q) => [q.requirement_id, q]));
+    const roles = questions[0]?.role_options ?? [];
+
+    const byKey = new Map(roles.map((role) => [role.role_key, role]));
+    const writerAnswers: WriterAnswer[] = parsed.data.answers.map((a) => {
+      const attribution =
+        a.attribution && groundingResume
+          ? reconcileAttribution(a.attribution, groundingResume)
+          : a.attribution;
+      /*
+       * Resolved once, here, and carried on the run from now on. Every later
+       * reader — the writer, the cover letter, the review — needs the label
+       * rather than the key, and re-resolving it later against a record the
+       * owner has edited since would show them a choice they never made.
+       */
+      const named = attributedRoles(attribution)
+        .map((key) => byKey.get(key))
+        .filter((role): role is RoleOption => role !== undefined);
+      return {
+        requirement_id: a.requirement_id,
+        question: questionById.get(a.requirement_id)?.question ?? '',
+        answer: a.answer,
+        attribution,
+        roles: named,
+      };
+    });
+    const storedAnswers: InterviewAnswer[] = writerAnswers.map(
+      ({ requirement_id, question, answer, attribution, roles: named }) => ({
+        requirement_id,
+        question,
+        answer,
+        ...(attribution ? { attribution } : {}),
+        ...(named && named.length > 0 ? { attributed_roles: [...named] } : {}),
+      }),
     );
-    const writerAnswers: WriterAnswer[] = parsed.data.answers.map((a) => ({
-      requirement_id: a.requirement_id,
-      question: questionById.get(a.requirement_id)?.question ?? '',
-      answer: a.answer,
-    }));
-    const storedAnswers: InterviewAnswer[] = writerAnswers.map((a) => ({
-      ...a,
-    }));
 
     await deps.runStore.update(run.run_id, owner, {
       status: 'writing',
@@ -147,6 +208,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
           job_spec: jobSpec,
           gap_report: gapReport,
           answers: writerAnswers,
+          grounding: groundingResume,
         })) {
           if (ev.type === 'delta') {
             await stream.writeSSE({ event: 'delta', data: ev.text });

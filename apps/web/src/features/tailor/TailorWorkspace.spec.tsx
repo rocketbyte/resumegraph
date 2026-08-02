@@ -1,9 +1,18 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import type { Question, TailoredResume } from '@cvgs/core';
+import type {
+  Question,
+  RoleOption,
+  SubmitAnswersRequest,
+  TailoredResume,
+} from '@cvgs/core';
 import { TailorWorkspace } from './TailorWorkspace';
-import type { TailorClient } from '../../api';
+import type {
+  AddSourceResult,
+  CareerProfileClient,
+  TailorClient,
+} from '../../api';
 
 const tailored: TailoredResume = {
   resume_object: {
@@ -17,22 +26,43 @@ const tailored: TailoredResume = {
     certifications: [],
   },
   changes: ['Added Terraform to skills (terraform)'],
+  answer_placements: [],
   still_missing: ['terraform'],
 };
 
-function question(id: string, text: string): Question {
+const ACME: RoleOption = {
+  role_key: 'acme|senior engineer|2021-03|Present',
+  company: 'Acme Corp',
+  title: 'Senior Engineer',
+  start: '2021-03',
+  end: 'Present',
+};
+const GLOBEX: RoleOption = {
+  role_key: 'globex|engineer|2018-01|2021-02',
+  company: 'Globex',
+  title: 'Engineer',
+  start: '2018-01',
+  end: '2021-02',
+};
+
+function question(
+  id: string,
+  text: string,
+  role_options: RoleOption[] = [],
+): Question {
   return {
     requirement_id: id,
     requirement: id,
     priority: 'must_have',
     evidence: 'none',
     question: text,
+    role_options,
   };
 }
 
 interface MockOptions {
   questions?: Question[];
-  onSubmit?: () => void;
+  onSubmit?: (request: SubmitAnswersRequest) => void;
   /** The tailored resume's match the stream reports (#27); omit for none. */
   scoreAfter?: number;
 }
@@ -58,8 +88,8 @@ function mockClient({
         keywords: ['Terraform', 'Kubernetes'],
       },
     }),
-    submitAnswers: async (_id, _req, onDelta, onScore) => {
-      onSubmit?.();
+    submitAnswers: async (_id, req, onDelta, onScore) => {
+      onSubmit?.(req);
       onDelta('drafting…');
       if (scoreAfter != null) onScore?.(scoreAfter);
       return tailored;
@@ -68,10 +98,48 @@ function mockClient({
   };
 }
 
-function renderWorkspace(client: TailorClient = mockClient()) {
+/** A career-record client that accepts the run, unless told otherwise. */
+function mockProfileClient(
+  addSource: CareerProfileClient['addSource'] = async () => ({
+    ok: true,
+    proposal: {
+      merge_id: 'merge-1',
+      summary: {
+        new_entries: 1,
+        matched_entries: 0,
+        duplicate_bullets: 0,
+        new_bullets: 2,
+        conflicts: 0,
+      },
+      conflicts: [],
+      source_label: 'Senior SRE',
+      expires_at: '2026-08-03T00:00:00.000Z',
+    },
+  }),
+): CareerProfileClient {
+  return {
+    getCareerProfile: async () => null,
+    putCareerProfile: async () => ({
+      ok: false,
+      reason: 'conflict',
+      currentVersion: 1,
+    }),
+    deleteCareerProfile: async () => undefined,
+    addSource,
+    applyMerge: async () => {
+      throw new Error('not used');
+    },
+    discardMerge: async () => undefined,
+  };
+}
+
+function renderWorkspace(
+  client: TailorClient = mockClient(),
+  profileClient: CareerProfileClient = mockProfileClient(),
+) {
   return render(
     <MemoryRouter>
-      <TailorWorkspace client={client} />
+      <TailorWorkspace client={client} profileClient={profileClient} />
     </MemoryRouter>,
   );
 }
@@ -210,6 +278,230 @@ describe('TailorWorkspace', () => {
 
     await screen.findByText('Ada Lovelace');
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  /*
+   * Where an answered experience happened. The interview is the only moment the
+   * candidate is present to say, and the writer — and then the career record —
+   * both act on what they say here.
+   */
+  describe('placing an answer at a role', () => {
+    const withRoles = (onSubmit?: (r: SubmitAnswersRequest) => void) =>
+      mockClient({
+        questions: [
+          question('terraform', 'Have you used Terraform?', [ACME, GLOBEX]),
+        ],
+        onSubmit,
+      });
+
+    it('will not send an answer until the candidate says where it happened', async () => {
+      renderWorkspace(withRoles());
+      await startRun();
+      await screen.findByText('Have you used Terraform?');
+
+      fireEvent.change(screen.getByLabelText(/your answer to question/i), {
+        target: { value: 'ran a 200-node cluster' },
+      });
+
+      // Answered, but unplaced: the product does not choose the job for them.
+      const send = screen.getByRole('button', { name: /generate resume/i });
+      expect(send.hasAttribute('disabled')).toBe(true);
+
+      fireEvent.click(screen.getByLabelText(/Senior Engineer — Acme Corp/));
+      expect(send.hasAttribute('disabled')).toBe(false);
+    });
+
+    it('sends the role the candidate named', async () => {
+      const onSubmit = vi.fn();
+      renderWorkspace(withRoles(onSubmit));
+      await startRun();
+      await screen.findByText('Have you used Terraform?');
+
+      fireEvent.change(screen.getByLabelText(/your answer to question/i), {
+        target: { value: 'ran a 200-node cluster' },
+      });
+      fireEvent.click(screen.getByLabelText(/Senior Engineer — Acme Corp/));
+      fireEvent.click(screen.getByRole('button', { name: /generate resume/i }));
+
+      await screen.findByText('Ada Lovelace');
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(onSubmit.mock.calls[0][0].answers[0]).toEqual({
+        requirement_id: 'terraform',
+        answer: 'ran a 200-node cluster',
+        attribution: { kind: 'roles', role_keys: [ACME.role_key] },
+      });
+    });
+
+    it('sends both roles when the work spanned two jobs', async () => {
+      const onSubmit = vi.fn();
+      renderWorkspace(withRoles(onSubmit));
+      await startRun();
+      await screen.findByText('Have you used Terraform?');
+
+      fireEvent.change(screen.getByLabelText(/your answer to question/i), {
+        target: { value: 'at both, actually' },
+      });
+      fireEvent.click(screen.getByLabelText(/Senior Engineer — Acme Corp/));
+      fireEvent.click(screen.getByLabelText(/Engineer — Globex/));
+      fireEvent.click(screen.getByRole('button', { name: /generate resume/i }));
+
+      await screen.findByText('Ada Lovelace');
+      expect(onSubmit.mock.calls[0][0].answers[0].attribution).toEqual({
+        kind: 'roles',
+        role_keys: [ACME.role_key, GLOBEX.role_key],
+      });
+    });
+
+    it('lets the candidate say it happened at no listed job', async () => {
+      const onSubmit = vi.fn();
+      renderWorkspace(withRoles(onSubmit));
+      await startRun();
+      await screen.findByText('Have you used Terraform?');
+
+      fireEvent.change(screen.getByLabelText(/your answer to question/i), {
+        target: { value: 'on an open-source project' },
+      });
+      fireEvent.click(screen.getByLabelText(/Outside work/));
+      fireEvent.click(screen.getByRole('button', { name: /generate resume/i }));
+
+      await screen.findByText('Ada Lovelace');
+      expect(onSubmit.mock.calls[0][0].answers[0].attribution).toEqual({
+        kind: 'outside_work',
+      });
+    });
+
+    it('does not ask a candidate with no record where it happened', async () => {
+      // Nothing to choose from, so the question would have one possible answer.
+      renderWorkspace();
+      await startRun();
+      await screen.findByText('Have you used Terraform?');
+
+      expect(screen.queryByText(/where did you do this/i)).toBeNull();
+      fireEvent.change(screen.getByLabelText(/your answer to question/i), {
+        target: { value: 'yes, 3 years' },
+      });
+      expect(
+        screen
+          .getByRole('button', { name: /generate resume/i })
+          .hasAttribute('disabled'),
+      ).toBe(false);
+    });
+  });
+
+  /*
+   * The record only accumulates if a finished run can reach it. The endpoint and
+   * the merge review both existed; the review step never offered them, so the
+   * record stayed empty for anyone who did not go hunting on another screen.
+   */
+  describe('adding the finished resume to the global resume', () => {
+    async function reachReview(profile?: CareerProfileClient) {
+      renderWorkspace(mockClient(), profile ?? mockProfileClient());
+      await startRun();
+      await screen.findByText('Have you used Terraform?');
+      answerWith('yes, 3 years');
+      await screen.findByText('Ada Lovelace');
+    }
+
+    it('offers it at review', async () => {
+      await reachReview();
+      expect(screen.getByText(/add to your global resume/i)).toBeTruthy();
+      expect(
+        screen.getByRole('button', { name: /add this experience/i }),
+      ).toBeTruthy();
+    });
+
+    it('sends the run and hands off to the merge review', async () => {
+      const addSource = vi.fn(async () => ({
+        ok: true as const,
+        proposal: {
+          merge_id: 'merge-1',
+          summary: {
+            new_entries: 1,
+            matched_entries: 0,
+            duplicate_bullets: 0,
+            new_bullets: 2,
+            conflicts: 0,
+          },
+          conflicts: [],
+          source_label: 'Senior SRE',
+          expires_at: '2026-08-03T00:00:00.000Z',
+        },
+      }));
+      await reachReview(mockProfileClient(addSource));
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /add this experience/i }),
+      );
+
+      await screen.findByText(/ready to review/i);
+      expect(addSource).toHaveBeenCalledWith({ run_id: 'run-1' });
+      // Nothing is written here — the candidate reviews the merge first.
+      expect(screen.getByText(/nothing has changed/i)).toBeTruthy();
+      expect(
+        screen.getByRole('link', { name: /review the changes/i }),
+      ).toBeTruthy();
+    });
+
+    it('makes the record out of this resume when there is none yet', async () => {
+      /*
+       * The first tailoring is where most people meet the record. With nothing
+       * to merge against, the resume they just made simply becomes it — no
+       * proposal, no review, and no dead end telling them to go create one.
+       */
+      const created: AddSourceResult = {
+        ok: true,
+        created: {
+          owner_id: 'user-1',
+          version: 1,
+          resume: tailored.resume_object,
+          sources: [],
+          provenance: [],
+          evidence: [],
+          created_at: '2026-08-02T00:00:00.000Z',
+          updated_at: '2026-08-02T00:00:00.000Z',
+        },
+      };
+      await reachReview(mockProfileClient(async () => created));
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /add this experience/i }),
+      );
+
+      expect(
+        await screen.findByText(/your global resume is ready/i),
+      ).toBeTruthy();
+      // And it is honest about what it copied: a resume written for one job.
+      expect(screen.getByText(/written for/i)).toBeTruthy();
+      expect(
+        screen.getByRole('link', { name: /open your global resume/i }),
+      ).toBeTruthy();
+    });
+
+    it('says the tailored resumes are unaffected when the allowance is spent', async () => {
+      const quota: AddSourceResult = { ok: false, reason: 'quota_exceeded' };
+      await reachReview(mockProfileClient(async () => quota));
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /add this experience/i }),
+      );
+
+      expect(
+        await screen.findByText(/allowance for adding to your global resume/i),
+      ).toBeTruthy();
+    });
+
+    it('says the record is untouched when it fails', async () => {
+      const failed: AddSourceResult = { ok: false, reason: 'failed' };
+      await reachReview(mockProfileClient(async () => failed));
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /add this experience/i }),
+      );
+
+      expect(
+        await screen.findByText(/nothing on your global resume has changed/i),
+      ).toBeTruthy();
+    });
   });
 
   it('shows the tailored resume’s score and what it gained (#27)', async () => {

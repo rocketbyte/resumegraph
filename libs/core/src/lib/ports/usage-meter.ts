@@ -1,8 +1,13 @@
-import type { ReservationSource } from '../plans.js';
+import type { MeteredOperation, ReservationSource } from '../plans.js';
 
 export interface Reservation {
   id: string;
   owner_id: string;
+  /**
+   * Which allowance this drew against (#41). `release` refunds the same one, so
+   * a failed source addition cannot hand back a tailoring run.
+   */
+  operation: MeteredOperation;
   /**
    * Which bucket the unit came from. `release` refunds this one — returning a
    * credit-drawn reservation to the allowance counter would hand back a free run
@@ -23,7 +28,19 @@ export interface Reservation {
  * cap holding one credit could spend it twice.
  */
 export interface UsageMeter {
-  /** Returns null when the plan allowance is spent and no credit remains. */
-  reserve(owner_id: string): Promise<Reservation | null>;
+  /**
+   * Returns null when the allowance for `operation` is spent and no credit
+   * remains. Defaults to `'run'`, so every existing call site means what it
+   * always meant.
+   *
+   * Allowances are **independent**: exhausting the career-record allowance must
+   * leave the tailoring allowance untouched, because a plan advertising a number
+   * of tailored resumes has to deliver that number regardless of how many
+   * documents the candidate folded in.
+   */
+  reserve(
+    owner_id: string,
+    operation?: MeteredOperation,
+  ): Promise<Reservation | null>;
   release(reservation: Reservation): Promise<void>;
 }

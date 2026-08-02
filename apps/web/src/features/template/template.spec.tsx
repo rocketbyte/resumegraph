@@ -452,6 +452,27 @@ describe('pagination', () => {
     ).toBe('true');
   });
 
+  it('holds the paper open to a full page when the record is nearly empty', () => {
+    /*
+     * The sheets are absolutely positioned decoration and contribute no height,
+     * so `.tpl-pages` used to collapse to the text — a record with only a name
+     * rendered as a strip of paper cut off mid-page. It reserves every sheet the
+     * paginator drew, which is the state every new global resume starts in.
+     */
+    const { container } = renderEditor(resume());
+    const pages = container.querySelector('.tpl-pages') as HTMLElement;
+    const drawn = container.querySelectorAll('.tpl-sheet').length;
+
+    // The stylesheet reserves `--pages * (--page-h + --page-gap) - --page-gap`.
+    // jsdom loads no CSS, so what is pinned here is the contract that rule
+    // depends on: the count matches the sheets actually drawn, against the same
+    // two custom properties the sheets are positioned with — so the paper and
+    // the height reserved for it cannot disagree.
+    expect(pages.style.getPropertyValue('--pages')).toBe(String(drawn));
+    expect(pages.style.getPropertyValue('--page-h')).toBe(`${11 * 96}px`);
+    expect(pages.style.getPropertyValue('--page-gap')).toBe('28px');
+  });
+
   it('reports no unsaved change for paginating', () => {
     // Pagination writes margins onto elements; it must never look like an edit.
     const { reported } = renderEditor(resume());

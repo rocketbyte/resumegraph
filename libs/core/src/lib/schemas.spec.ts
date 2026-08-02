@@ -146,6 +146,7 @@ describe('ResumeObject', () => {
     const result = parse(TailoredResumeSchema, {
       resume_object: minimal,
       changes: ['reframed lead bullet for kubernetes'],
+      answer_placements: [],
       still_missing: ['terraform'],
     });
     expect(result.still_missing).toContain('terraform');

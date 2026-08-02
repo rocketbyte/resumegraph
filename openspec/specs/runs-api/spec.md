@@ -1,0 +1,355 @@
+# runs-api Specification
+
+## Purpose
+
+TBD - created by archiving change runs-api. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: Create-run endpoint runs analyze and returns the batched form
+
+`apps/api` SHALL expose `POST /runs` that validates a `CreateRunRequest` (resume text + job
+text), runs the `analyze` segment, persists a run record keyed by `run_id`, and returns
+`{ run_id, match_score, questions[], job? }` where `questions` is derived from the gap report via
+`deriveQuestions`. All gap questions are returned together (the batched form).
+
+The optional `job` field SHALL be a summary — title, company, seniority, and the de-duplicated
+requirement keywords — **projected from the `JobSpec` the analyze segment already produced**. It
+SHALL NOT trigger any additional model call, prompt, or output field, and the run's token cost
+SHALL be identical with and without it.
+
+#### Scenario: A run is created and returns questions
+
+- **WHEN** `POST /runs` is called with a valid resume and job text
+- **THEN** it responds with a `run_id`, the `match_score`, and the derived `questions`, and a
+  run record is persisted
+
+#### Scenario: The response carries the analyzed job summary
+
+- **WHEN** `POST /runs` completes analysis
+- **THEN** the response includes a `job` summary whose title, company, and seniority are those of
+  the produced `JobSpec` and whose keywords are drawn from that spec's requirements
+
+#### Scenario: The job summary costs no additional tokens
+
+- **WHEN** a run is created
+- **THEN** the analyze segment issues exactly the model calls it issued before, with the same
+  prompts and the same output schemas
+
+#### Scenario: Invalid request body is rejected at the boundary
+
+- **WHEN** `POST /runs` is called with a body missing `resume_text`
+- **THEN** it responds with a 4xx validation error and no run is created and no LLM call is made
+
+### Requirement: Resume text and answers never round-trip through the client
+
+The server SHALL hold resume text and interview answers only in the owner-scoped run record.
+No response body SHALL contain the resume text, and the write step SHALL read the resume from
+the stored run rather than from the client.
+
+#### Scenario: Create response omits resume text
+
+- **WHEN** `POST /runs` responds
+- **THEN** the response body contains no resume text
+
+#### Scenario: Answers submission does not carry the resume
+
+- **WHEN** `POST /runs/:id/answers` is called
+- **THEN** the request contains only answers (no resume text), and the server reads the resume
+  from the stored run
+
+### Requirement: Answers endpoint streams the writer output
+
+`apps/api` SHALL expose `POST /runs/:id/answers` that validates a `SubmitAnswersRequest`, loads
+the owner's run, runs the `write` segment with the answers, persists the resulting
+`TailoredResume`, and streams the writer output to the client as a sequence of incremental
+events followed by a terminal result event.
+
+After the result event, the endpoint SHALL emit an **additional event carrying the run's
+post-tailoring match score**, so a client watching the stream can show the finished score without a
+further request. That event SHALL be additive: the incremental, result and error events SHALL keep
+their existing names and payloads, and a client that does not recognize the new event SHALL be
+unaffected by it.
+
+The score SHALL be derived, not requested from a model, and emitting it SHALL NOT make an LLM call.
+
+#### Scenario: Writer output is streamed then finalized
+
+- **WHEN** `POST /runs/:id/answers` is called with valid answers
+- **THEN** the client receives incremental streamed events and then a terminal event carrying
+  the `TailoredResume`, and the run record is updated with the result and a `done` status
+
+#### Scenario: Answers for an unknown or foreign run are refused
+
+- **WHEN** `POST /runs/:id/answers` targets a `run_id` that does not belong to the caller
+- **THEN** the request is refused and no LLM call is made
+
+#### Scenario: The finished score arrives on the stream
+
+- **WHEN** the writer completes and the result event has been sent
+- **THEN** a further event carries the run's post-tailoring match score
+
+#### Scenario: The added event costs no model call
+
+- **WHEN** the post-tailoring score is emitted
+- **THEN** it is derived from the run's own data and no additional LLM request is made
+
+#### Scenario: An older client is unaffected
+
+- **WHEN** a client that recognizes only the incremental, result and error events reads the stream
+- **THEN** it completes the run exactly as before, ignoring the added event
+
+#### Scenario: A failed write emits no score
+
+- **WHEN** the writer fails and the error event is sent
+- **THEN** no post-tailoring score is emitted, because there is no tailored resume to score
+
+### Requirement: Owner-scoped access to runs
+
+Every run operation SHALL be scoped to the authenticated owner, so a caller SHALL only read or
+mutate runs owned by that caller. `GET /runs/:id` SHALL return the run status and result to its
+owner and SHALL NOT return a run owned by another user. In addition, `GET /runs` SHALL return a
+list of the caller's own runs as **summaries only** — `{ id, created_at, target_role?,
+match_score?, status }` — ordered most recent first, and the `RunStore` SHALL expose a
+`listByOwner` operation backing it. The list SHALL NOT include resume text or interview answers,
+and SHALL NOT include runs owned by another user.
+
+Both `GET /runs/:id` and `GET /runs` SHALL additionally carry the **post-tailoring match score** for
+a run that has finished, as an optional field alongside the existing pre-tailoring score. The field
+SHALL be absent for a run that has not produced a tailored resume, and SHALL NOT replace or overwrite
+the pre-tailoring score.
+
+The post-tailoring score SHALL be **derived when the run is read** rather than stored on the run
+record, so that a run completed before this capability existed carries the score without any
+migration, and so that the score can never disagree with the run data it summarizes.
+
+#### Scenario: A user cannot read another user's run
+
+- **WHEN** `GET /runs/:id` requests a run owned by a different user
+- **THEN** the API does not return that run
+
+#### Scenario: Owner sees only their own runs in the list
+
+- **WHEN** an authenticated user calls `GET /runs`
+- **THEN** the response contains only that caller's runs, as summaries, newest first
+
+#### Scenario: The list never leaks resume text
+
+- **WHEN** `GET /runs` returns run summaries
+- **THEN** no resume text or interview answers appear in the response
+
+#### Scenario: A finished run reports both scores
+
+- **WHEN** `GET /runs/:id` returns a run that has a tailored resume
+- **THEN** the response carries both the pre-tailoring score and the post-tailoring score
+
+#### Scenario: An unfinished run reports only the original score
+
+- **WHEN** `GET /runs/:id` returns a run that has not produced a tailored resume
+- **THEN** the post-tailoring score is absent and the pre-tailoring score is unchanged
+
+#### Scenario: A run completed before the capability existed is still scored
+
+- **WHEN** `GET /runs/:id` returns a run finished before post-tailoring scoring existed
+- **THEN** the post-tailoring score is present, derived from that run's stored data
+
+#### Scenario: Listing a finished run shows its post-tailoring score
+
+- **WHEN** `GET /runs` includes a finished run
+- **THEN** that summary carries the post-tailoring score in addition to the pre-tailoring one
+
+#### Scenario: Reading a run stores nothing
+
+- **WHEN** the post-tailoring score is derived to answer a read
+- **THEN** the run record is not modified
+
+### Requirement: Metering gate is wired at the create-run call site
+
+`POST /runs` SHALL call `UsageMeter.reserve` for the owner before any LLM call, proceed only on
+a successful reservation, `commit` on success, and `release` when analyze fails before
+completing. The reservation happens together with run creation so no run reaches an LLM call
+without passing the meter.
+
+#### Scenario: A refused reservation blocks the run
+
+- **WHEN** the injected `UsageMeter.reserve` returns no reservation (over limit)
+- **THEN** `POST /runs` responds with a quota error and makes no LLM call
+
+#### Scenario: Failed analyze releases the reservation
+
+- **WHEN** the analyze step throws after a reservation was made
+- **THEN** the reservation is released so quota is not consumed
+
+### Requirement: LlmPort implemented by an Anthropic adapter
+
+`apps/api` SHALL provide an `LlmPort` adapter backed by the Anthropic SDK that returns output
+validated against the caller's schema, throws a validation error on non-conforming output,
+reports token usage, and forwards streamed text deltas to `onDelta` when streaming. The
+Anthropic SDK SHALL appear only in this adapter — never in `libs/agents` or `libs/core`.
+
+The validation error raised for non-conforming output SHALL carry the rejected value so the
+caller's repair loop can re-prompt with it.
+
+The adapter SHALL set an ephemeral prompt-cache breakpoint on the **last user content block**,
+so that the cached prefix spans the tool schema, the system prompt, and the request body.
+Placing the breakpoint on the system block instead would leave the cacheable prefix below the
+model's minimum cacheable length and silently cache nothing. The adapter SHALL additionally
+honor an `LlmMessage`'s `cacheBreakpoint` flag, marking that message's content so a
+caller-declared stable prefix is reusable across runs. The adapter SHALL NOT request an
+extended cache TTL; the default ephemeral lifetime is used, because the reuse this targets —
+repair attempts within a single node — occurs within seconds, and resume text is personal data
+that MUST NOT be held provider-side longer than the mechanism requires.
+
+The adapter SHALL report the provider's cache-read and cache-creation token counts in the usage
+it returns.
+
+#### Scenario: Adapter is the only place importing the LLM SDK
+
+- **WHEN** the sources are inspected
+- **THEN** the Anthropic SDK is imported only by the adapter, and `libs/agents`/`libs/core` do
+  not import it
+
+#### Scenario: Cache breakpoint spans the whole request prefix
+
+- **WHEN** the adapter issues a structured call
+- **THEN** the cache breakpoint is set on the final user content block, not on the system block
+
+#### Scenario: A declared stable boundary gets its own breakpoint
+
+- **WHEN** a message carries `cacheBreakpoint`
+- **THEN** that message's content is marked in addition to the final block, and the system
+  block remains unmarked
+
+#### Scenario: Repeat call within the cache lifetime reads the prefix
+
+- **WHEN** a repair attempt re-issues a call whose prefix is byte-identical to the previous one
+- **THEN** the returned usage reports a non-zero cache-read token count
+
+#### Scenario: Rejected output travels with the validation error
+
+- **WHEN** the model returns a value that fails the caller's schema
+- **THEN** the raised validation error carries both the schema issues and the rejected value
+
+### Requirement: RunStore implemented by a Firestore adapter
+
+`apps/api` SHALL provide a `RunStore` adapter backed by Firestore that creates, fetches, and
+updates run records keyed by `run_id`, enforcing owner scoping so a fetch or update for a run
+owned by another user yields nothing.
+
+#### Scenario: Run round-trips through Firestore, not the client
+
+- **WHEN** a run is created and later fetched by its owner
+- **THEN** the full server-side state is recovered from Firestore without the client having
+  resent the resume text
+
+### Requirement: Auth and metering seams have dev defaults
+
+The owner resolver and the `UsageMeter` SHALL be injected seams with dev defaults (a dev owner
+and an allow-all meter), so the flow runs offline while their call sites stay in place for the
+real implementations — `auth-accounts` (#7) and `usage-metering-billing` (#8), which land
+later — to replace without changing the routes.
+
+#### Scenario: Flow runs with dev defaults offline
+
+- **WHEN** the API runs with the dev owner resolver and allow-all meter and an injected fake
+  `LlmPort` and in-memory `RunStore`
+- **THEN** a full create-run then submit-answers flow completes without auth, Stripe, a real
+  key, or the emulator
+
+### Requirement: A run carries the presentation chosen for it
+
+`GET /runs/:id` SHALL carry the run's stored **presentation** — its template identifier and its
+edits — as an **optional** field. A run for which no presentation has been stored SHALL omit it,
+and a client that does not know the field SHALL parse the response exactly as before.
+
+The presentation SHALL be stored on the run record itself, beside the tailored result, rather than
+in a new collection — so it shares the run's owner scope, its retention, and its deletion.
+
+Storing a presentation SHALL NOT alter the tailored result. `result.resume_object` SHALL remain
+exactly what the writer produced, for every run, forever.
+
+The run **list** (`GET /runs`) SHALL remain summary-only and SHALL NOT carry edits or any other
+resume text.
+
+#### Scenario: A run with no presentation omits the field
+
+- **WHEN** the owner fetches a run that has never been designed
+- **THEN** the response carries no presentation and is otherwise unchanged
+
+#### Scenario: A stored presentation is returned to its owner
+
+- **WHEN** the owner fetches a run after storing a presentation
+- **THEN** the response carries that template identifier and those edits
+
+#### Scenario: The writer's output survives editing
+
+- **WHEN** a presentation is stored for a run
+- **THEN** the run's `result.resume_object` is byte-for-byte what it was before
+
+#### Scenario: A record written before this change still parses
+
+- **WHEN** a run stored before presentations existed is fetched
+- **THEN** it parses and returns successfully with no presentation
+
+### Requirement: Storing a presentation is owner-scoped, validated, and unmetered
+
+The API SHALL expose an endpoint that stores the presentation for one run.
+
+It SHALL be **owner-scoped**: a caller who does not own the run SHALL receive the same
+not-found response they receive for a run that does not exist, disclosing nothing about its
+existence.
+
+It SHALL **validate** the request against the domain's presentation schema — rejecting an unknown
+template identifier, a malformed field path, and any edit set that would produce a resume the
+schema refuses — and SHALL reject with a client error rather than storing partial data.
+
+It SHALL make **no model call** and SHALL NOT consume run quota or credits. Presenting a resume the
+run already produced is a data operation, not a billable one, so it SHALL NOT pass through the
+metering transaction.
+
+A subsequent store for the same run SHALL replace the previous presentation.
+
+#### Scenario: A non-owner cannot store a presentation
+
+- **WHEN** a caller who does not own a run stores a presentation for it
+- **THEN** the response is not-found and nothing is written
+
+#### Scenario: An unknown template is refused
+
+- **WHEN** a presentation names a template that is not in the catalog
+- **THEN** the request is rejected with a client error and nothing is written
+
+#### Scenario: An edit that breaks the resume schema is refused
+
+- **WHEN** a presentation's edits would produce an invalid resume object
+- **THEN** the request is rejected with a client error and nothing is written
+
+#### Scenario: Storing a presentation consumes no quota
+
+- **WHEN** a presentation is stored
+- **THEN** the caller's remaining run allowance and credit balance are unchanged, and no model
+  call is made
+
+#### Scenario: Storing twice replaces rather than accumulates
+
+- **WHEN** a presentation is stored and then a different one is stored for the same run
+- **THEN** the run carries only the second
+
+### Requirement: Presentation telemetry records no resume text
+
+The presentation write SHALL be observed the way every other store write is — through the
+composition root's decorator, which records the collection, the operation, and a result count, and
+records no argument. The route SHALL NOT import an observability SDK to add attributes of its own,
+so there is no code path through which an edit value could reach a span.
+
+#### Scenario: The route adds no instrumentation of its own
+
+- **WHEN** the presentation route's imports are inspected
+- **THEN** they include no observability SDK, and the write is traced only by the decorator applied
+  in the composition root
+
+#### Scenario: No edit value reaches a span
+
+- **WHEN** a presentation is stored with tracing enabled
+- **THEN** the recorded span attributes name the collection and the operation, and contain no path
+  and no edit value

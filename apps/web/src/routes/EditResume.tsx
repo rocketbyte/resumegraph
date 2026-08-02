@@ -6,10 +6,8 @@ import {
   resumeFileName,
 } from '../features/tailor/resumeText.js';
 import { Alert, Card, Icon, Spinner } from '../ui/index.js';
+import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
-import { FormatToolbar } from '../features/template/FormatToolbar.js';
-import { TemplateEditor } from '../features/template/TemplateEditor.js';
-import { TemplateRail } from '../features/template/TemplateRail.js';
 import {
   useDesignerState,
   usePresentedResume,
@@ -133,80 +131,62 @@ export function EditResume({
 
   return (
     <div className="section">
-      <div className="designer">
-        <TemplateRail
-          selected={templateId}
-          onSelect={chooseTemplate}
-          client={templateClient}
-        />
-
-        <div className="designer__main">
-          <FormatToolbar
-            style={style}
-            onStyleChange={setStyle}
-            selected={selectedFormat}
-            onFieldChange={formatSelection}
-            actions={
-              <>
-                {/*
-                 * The state, for assistive tech. The visible cue is the control
-                 * itself; this is what keeps that from being a purely visual
-                 * signal.
-                 */}
-                <span className="sr-only" role="status">
-                  {SAVE_LABEL[status]}
-                </span>
-
-                <button
-                  type="button"
-                  className="fmt__action"
-                  data-tone={status === 'error' ? 'error' : undefined}
-                  data-pending={status === 'dirty' || undefined}
-                  aria-label={SAVE_LABEL[status]}
-                  title={SAVE_LABEL[status]}
-                  disabled={status === 'idle' || status === 'saved'}
-                  onClick={() => void save()}
-                >
-                  {status === 'saving' ? (
-                    <Spinner />
-                  ) : (
-                    <Icon name="save" size={16} />
-                  )}
-                </button>
-
-                <DownloadMenu
-                  canExport={canExport}
-                  onExportPdf={() => window.print()}
-                  onExportText={() => downloadText(run, edits, templateId)}
-                />
-              </>
-            }
-          />
-
-          <p className="designer__hint">
+      <DocumentWorkbench
+        documentKey={run.run_id}
+        templateId={templateId}
+        onChooseTemplate={chooseTemplate}
+        templateClient={templateClient}
+        base={base}
+        presented={presented}
+        onEditsChange={setEdits}
+        style={style}
+        onStyleChange={setStyle}
+        formats={formats}
+        selectedFormat={selectedFormat}
+        onFieldChange={formatSelection}
+        onSelectionChange={setSelection}
+        hint={
+          <>
             Click any line to edit it, then format it above. Margins, columns
             and page geometry belong to the template and stay as they are.
-          </p>
-
-          <div className="designer__canvas">
+          </>
+        }
+        actions={
+          <>
             {/*
-             * Remounting on template change is what re-projects the same resume
-             * and the same overlay through a different renderer — the overlay is
-             * template-independent, so nothing is lost across the switch.
+             * The state, for assistive tech. The visible cue is the control
+             * itself; this is what keeps that from being a purely visual
+             * signal.
              */}
-            <TemplateEditor
-              key={`${run.run_id}:${templateId}`}
-              templateId={templateId}
-              base={base}
-              presented={presented}
-              onEditsChange={setEdits}
-              style={style}
-              formats={formats}
-              onSelectionChange={setSelection}
+            <span className="sr-only" role="status">
+              {SAVE_LABEL[status]}
+            </span>
+
+            <button
+              type="button"
+              className="fmt__action"
+              data-tone={status === 'error' ? 'error' : undefined}
+              data-pending={status === 'dirty' || undefined}
+              aria-label={SAVE_LABEL[status]}
+              title={SAVE_LABEL[status]}
+              disabled={status === 'idle' || status === 'saved'}
+              onClick={() => void save()}
+            >
+              {status === 'saving' ? (
+                <Spinner />
+              ) : (
+                <Icon name="save" size={16} />
+              )}
+            </button>
+
+            <DownloadMenu
+              canExport={canExport}
+              onExportPdf={() => window.print()}
+              onExportText={() => downloadText(run, edits, templateId)}
             />
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
     </div>
   );
 }

@@ -47,6 +47,7 @@ const RESUME: RunView['result'] = {
     certifications: [],
   },
   changes: [],
+  answer_placements: [],
   still_missing: [],
 };
 

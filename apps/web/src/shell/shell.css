@@ -100,6 +100,15 @@
   color: var(--color-text-subtle);
 }
 
+/* The record sits apart from the single-purpose sections: everything above the
+   rule is made for one job, this is the career they all draw on. The rule is
+   decoration — the separate group heading is what carries the meaning. */
+.shell__nav-group--ruled {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
 .shell__sidebar {
   flex: 1;
   display: flex;
@@ -151,7 +160,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--color-text-subtle);
 }
-.shell__nav-link:hover {
+.shell__nav-link:not(.shell__nav-link--soon):hover {
   background: var(--color-surface-3);
   color: var(--color-text);
 }
@@ -729,4 +738,33 @@
   align-items: baseline;
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--color-border);
+}
+
+/* Announced but not built. Inert content, not a disabled control: dimmed, with
+   no hover and no pointer, so nothing about it invites a click. The reason it
+   cannot be used rides in the row rather than in a tooltip. */
+.shell__nav-link--soon {
+  color: var(--color-text-subtle);
+  cursor: default;
+}
+.shell__nav-link--soon .shell__nav-label {
+  /* The icon stays at full strength; only the wording recedes, so the row still
+     scans as part of the list rather than as something failing to load. */
+  opacity: 0.85;
+}
+/* Scoped to the row rather than left to stylesheet order: this and `.ui-badge`
+   have equal specificity, so which one won would depend on import order. */
+.shell__nav-link--soon .shell__nav-soon {
+  margin-left: auto;
+  flex: 0 0 auto;
+  /* Sized against `.shell__nav-count`, not the default Badge, so this row is
+     exactly as tall as the ones carrying a number beside it. */
+  padding: 0 0.375rem;
+  font-size: 0.5625rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--color-surface-3);
+  color: var(--color-text-subtle);
 }

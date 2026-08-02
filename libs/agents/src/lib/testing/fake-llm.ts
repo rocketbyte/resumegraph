@@ -135,5 +135,6 @@ export const sampleTailored: TailoredResume = {
     certifications: [],
   },
   changes: ['surfaced Kubernetes keyword in the lead bullet'],
+  answer_placements: [],
   still_missing: ['terraform'],
 };

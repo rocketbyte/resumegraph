@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AnswerAttributionSchema, RoleOptionSchema } from './attribution.js';
 import { TailoredResumeSchema } from './tailoring.js';
 import { ResumePresentationSchema } from './template.js';
 import type { JobSpec } from './job.js';
@@ -9,13 +10,21 @@ import type { JobSpec } from './job.js';
  * request/response shapes have one source across server and UI.
  */
 
-/** One gap question enriched with its requirement context, for the batched form. */
+/**
+ * One gap question enriched with its requirement context, for the batched form.
+ *
+ * `role_options` are the roles the run is grounded in, so the form can ask where
+ * the experience happened without the client having to hold the resume to build
+ * the list. Costs bytes on the wire, not tokens: it is projected from the
+ * grounding resume by a pure function and never enters a prompt.
+ */
 export const QuestionSchema = z.object({
   requirement_id: z.string(),
   requirement: z.string(),
   priority: z.enum(['must_have', 'nice_to_have']),
   evidence: z.enum(['strong', 'partial', 'none']),
   question: z.string(),
+  role_options: z.array(RoleOptionSchema).default([]),
 });
 export type Question = z.infer<typeof QuestionSchema>;
 
@@ -87,10 +96,20 @@ export const CreateRunResponseSchema = z.object({
 });
 export type CreateRunResponse = z.infer<typeof CreateRunResponseSchema>;
 
-/** One answer keyed to the requirement it addresses. */
+/**
+ * One answer keyed to the requirement it addresses, and where it happened.
+ *
+ * `attribution` is optional on the wire so a tab open across the deploy finishes
+ * its interview instead of failing at submit — the same deprecation window
+ * `profile-first-tailoring` gives `POST /runs`. Optional does NOT mean it may be
+ * skipped in the UI: an answer that arrives without one is treated as placed
+ * nowhere, so it can strengthen the summary and the skills and can never become
+ * a bullet under an employer. Absent is the safe reading, not the permissive one.
+ */
 export const AnswerSchema = z.object({
   requirement_id: z.string(),
   answer: z.string(),
+  attribution: AnswerAttributionSchema.optional(),
 });
 export type Answer = z.infer<typeof AnswerSchema>;
 

@@ -37,7 +37,8 @@ observability (Prometheus/Grafana). Kubernetes and Terraform are hard requiremen
       const routing: ModelRouting = {
         writerModel: process.env['CVGS_WRITER_MODEL'] ?? 'claude-sonnet-5',
         analystModel: process.env['CVGS_ANALYST_MODEL'] ?? 'claude-sonnet-5',
-        extractorModel: process.env['CVGS_EXTRACTOR_MODEL'] ?? 'claude-haiku-4-5',
+        extractorModel:
+          process.env['CVGS_EXTRACTOR_MODEL'] ?? 'claude-haiku-4-5',
       };
       const pipeline = createPipeline({ llm: mod.createLlmPort(), routing });
 

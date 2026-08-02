@@ -49,6 +49,7 @@ const tailored: TailoredResume = {
     certifications: [],
   },
   changes: ['surfaced kubernetes'],
+  answer_placements: [],
   still_missing: ['terraform'],
 };
 
@@ -69,6 +70,7 @@ function mockClient(overrides: Partial<TailorClient> = {}): TailorClient {
           priority: 'must_have',
           evidence: 'none',
           question: 'Have you used Terraform?',
+          role_options: [],
         },
         {
           requirement_id: 'k8s',
@@ -76,6 +78,7 @@ function mockClient(overrides: Partial<TailorClient> = {}): TailorClient {
           priority: 'must_have',
           evidence: 'partial',
           question: 'How deep is your Kubernetes experience?',
+          role_options: [],
         },
       ],
     }),

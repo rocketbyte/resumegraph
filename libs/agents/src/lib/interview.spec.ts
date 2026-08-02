@@ -13,6 +13,8 @@ describe('deriveQuestions', () => {
     expect(questions[0].priority).toBe('must_have');
     expect(questions[0].question.length).toBeGreaterThan(0);
     // the strongly-matched kubernetes requirement produces no question
-    expect(questions.some((q) => q.requirement_id === 'kubernetes')).toBe(false);
+    expect(questions.some((q) => q.requirement_id === 'kubernetes')).toBe(
+      false,
+    );
   });
 });

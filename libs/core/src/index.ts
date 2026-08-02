@@ -36,6 +36,24 @@ export * from './lib/match-score.js';
 // Resume templates + the presentation overlay (no LLM, no framework).
 export * from './lib/template.js';
 
+// Plain-text serialization of a resume (one definition; server and client).
+export * from './lib/resume-text.js';
+
+// The candidate's accumulated career record — NOT the account profile.
+export * from './lib/career-profile.js';
+
+// Folding a resume into that record: the plan, its validation, its application.
+export * from './lib/merge.js';
+
+// Where an answered experience happened — the role the candidate named.
+export * from './lib/attribution.js';
+
+// Checking the writer put answered experience under the role that was named.
+export * from './lib/placement.js';
+
+// A merge worked out but not yet applied (server-side, expiring).
+export * from './lib/pending-merge.js';
+
 // Billing plans + usage.
 export * from './lib/plans.js';
 
