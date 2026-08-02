@@ -222,13 +222,15 @@ describe('IntakePanel — tailoring from the record', () => {
   };
 
   function renderWithRecord(onContinue = vi.fn()) {
-    render(<IntakePanel record={record} onContinue={onContinue} />);
-    return { onContinue };
+    const view = render(
+      <IntakePanel record={record} onContinue={onContinue} />,
+    );
+    return { onContinue, container: view.container };
   }
 
   it('leads with the record and hides the document intake', async () => {
     renderWithRecord();
-    expect(await screen.findByText('Your global resume')).toBeTruthy();
+    expect(await screen.findByText(/tailoring from/i)).toBeTruthy();
     expect(screen.getByText(/Ada Lovelace/)).toBeTruthy();
 
     // No dropzone, no builder, no saved-resume picker.
@@ -239,9 +241,32 @@ describe('IntakePanel — tailoring from the record', () => {
     expect(screen.queryByRole('radio')).toBeNull();
   });
 
+  it('states what will happen, then rules off how to change it', async () => {
+    /*
+     * The record is not an option that won a selection — it is simply what the
+     * run is tailored from. So it reads as a sentence, and the rule is what
+     * separates "this is what happens" from "here is how to change it".
+     */
+    const { container } = renderWithRecord();
+    const statement = await screen.findByText(/tailoring from/i);
+    const rule = container.querySelector('.intake__rule');
+    const checkbox = screen.getByLabelText(/use a different resume/i);
+
+    expect(rule).toBeTruthy();
+    // Statement, then rule, then the way to override it.
+    expect(
+      statement.compareDocumentPosition(rule as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      (rule as Node).compareDocumentPosition(checkbox) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('sends no document — the server reads the record it already holds', async () => {
     const { onContinue } = renderWithRecord();
-    await screen.findByText('Your global resume');
+    await screen.findByText(/tailoring from/i);
 
     fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'senior SRE' },
@@ -256,7 +281,7 @@ describe('IntakePanel — tailoring from the record', () => {
 
   it('reveals the document intake only when the owner overrides', async () => {
     renderWithRecord();
-    await screen.findByText('Your global resume');
+    await screen.findByText(/tailoring from/i);
 
     fireEvent.click(screen.getByLabelText(/use a different resume/i));
 
@@ -268,7 +293,7 @@ describe('IntakePanel — tailoring from the record', () => {
 
   it('does not leave an overriding choice armed after unchecking', async () => {
     const { onContinue } = renderWithRecord();
-    await screen.findByText('Your global resume');
+    await screen.findByText(/tailoring from/i);
 
     fireEvent.click(screen.getByLabelText(/use a different resume/i));
     fireEvent.change(
@@ -296,6 +321,6 @@ describe('IntakePanel — tailoring from the record', () => {
   it('asks for a document when there is no record', async () => {
     render(<IntakePanel onContinue={vi.fn()} />);
     expect(await screen.findByText(/upload your resume/i)).toBeTruthy();
-    expect(screen.queryByText('Your global resume')).toBeNull();
+    expect(screen.queryByText(/tailoring from/i)).toBeNull();
   });
 });

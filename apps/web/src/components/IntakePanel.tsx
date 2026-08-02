@@ -105,21 +105,25 @@ export function IntakePanel({
           */}
           {record && (
             <>
-              <div className="intake__record">
-                <span className="intake__record-icon" aria-hidden="true">
-                  <Icon name="check" size={20} />
+              {/*
+                A sentence, not a card. The record is not a thing being SELECTED
+                from a set — it is simply what happens, so it should read as a
+                statement of fact rather than as an option that won. The rule
+                below it is what separates "this is what will happen" from "here
+                is how to change it".
+              */}
+              <p className="intake__from">
+                Tailoring from <strong>your global resume</strong>
+                <span className="intake__from-detail">
+                  {record.resume.name}
+                  {record.resume.experience.length > 0 &&
+                    ` · ${record.resume.experience.length} ${
+                      record.resume.experience.length === 1 ? 'role' : 'roles'
+                    }`}
                 </span>
-                <span className="intake__record-text">
-                  <strong>Your global resume</strong>
-                  <span className="intake__hint">
-                    {record.resume.name}
-                    {record.resume.experience.length > 0 &&
-                      ` · ${record.resume.experience.length} ${
-                        record.resume.experience.length === 1 ? 'role' : 'roles'
-                      }`}
-                  </span>
-                </span>
-              </div>
+              </p>
+
+              <hr className="intake__rule" />
 
               <label className="intake__override">
                 <input
