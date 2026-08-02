@@ -81,11 +81,25 @@
   flex-direction: column;
   gap: var(--space-5);
 }
+/* Source, the mark where they meet, then the posting. Explicit columns rather
+   than `auto-fit`, because the middle one must stay exactly as wide as its
+   content and never claim a share of the row. */
 .intake__cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  gap: var(--space-5);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+/* Narrow: the halves stack, so the arrows turn to point down the page —
+   still inward, still meeting in the middle. */
+@media (max-width: 60rem) {
+  .intake__cols {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .intake__combine-mark {
+    transform: rotate(90deg);
+  }
 }
 .intake__col {
   display: flex;
@@ -652,27 +666,28 @@
   }
 }
 
-/* --- The record as the default source ---------------------------------
-   A statement of what will happen, then a rule, then how to change it. Not a
-   card: the record is not an option that won a selection, it is simply what
-   the run is tailored from. */
+/* --- The source side: one soft sentence, then how to change it --------- */
 .intake__from {
-  font-size: var(--text-base);
-  color: var(--color-text);
+  max-width: 24rem;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 .intake__from strong {
   font-weight: var(--weight-semibold);
+  color: var(--color-text);
 }
-
-/* One column when the record is the source. The resume side is a sentence and a
-   checkbox; half a row beside a full-height textarea reads as a field someone
-   forgot to fill in. */
-.intake__cols--stacked {
-  grid-template-columns: minmax(0, 1fr);
+/* Ticked: quietened, not removed. The candidate should see what they turned
+   off rather than infer it from something disappearing. */
+.intake__from[data-inactive] {
+  opacity: 0.45;
 }
-.intake__col--centered {
-  align-items: center;
-  text-align: center;
+.intake__from[data-inactive] strong {
+  color: inherit;
+  font-weight: var(--weight-medium);
 }
 .intake__rule {
   width: 100%;
@@ -681,6 +696,30 @@
   border: 0;
   border-top: 1px solid var(--color-border);
 }
+
+/* The source side is a sentence and a checkbox — centred, so it reads as a
+   statement rather than as a form with the fields missing. */
+.intake__col--source {
+  align-items: center;
+  text-align: center;
+}
+
+/* --- Where the two halves meet ----------------------------------------- */
+.intake__combine {
+  display: grid;
+  place-items: center;
+  align-self: center;
+}
+.intake__combine-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-2);
+  color: var(--color-text-subtle);
+}
+
 .intake__override {
   display: flex;
   align-items: center;

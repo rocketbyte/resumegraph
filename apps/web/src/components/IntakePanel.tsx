@@ -94,17 +94,8 @@ export function IntakePanel({
 
   return (
     <section className="intake" aria-label="Resume and job intake">
-      <div
-        className={
-          usingRecord ? 'intake__cols intake__cols--stacked' : 'intake__cols'
-        }
-      >
-        <GlassPanel
-          className={
-            usingRecord ? 'intake__col intake__col--centered' : 'intake__col'
-          }
-        >
-          {!usingRecord && <h2 className="intake__title">Your resume</h2>}
+      <div className="intake__cols">
+        <GlassPanel className="intake__col intake__col--source">
           {/*
             With a record, that IS the resume. The document intake is not hidden
             to save space — it is hidden because offering it as an equal choice
@@ -114,14 +105,18 @@ export function IntakePanel({
           {record && (
             <>
               {/*
-                A sentence, not a card. The record is not a thing being SELECTED
-                from a set — it is simply what happens, so it should read as a
-                statement of fact rather than as an option that won. The rule
-                below it is what separates "this is what will happen" from "here
-                is how to change it".
+                Dimmed rather than removed once the box is ticked. Taking the
+                sentence away would leave the candidate to infer what the tick
+                did; leaving it there, quietened, shows them what they turned
+                off — which is the same reason a disabled control stays on
+                screen instead of vanishing.
               */}
-              <p className="intake__from">
-                Tailoring from <strong>your global resume</strong>
+              <p
+                className="intake__from"
+                data-inactive={overriding || undefined}
+              >
+                We’ll use <strong>your global resume</strong> — everything you
+                have told us so far.
               </p>
 
               <hr className="intake__rule" />
@@ -141,9 +136,16 @@ export function IntakePanel({
                     }
                   }}
                 />
-                <span>Use a different resume for this job</span>
+                <span>Upload a different resume instead</span>
               </label>
             </>
+          )}
+
+          {/* No record: there is one way in, so it is stated rather than chosen. */}
+          {!record && !building && (
+            <p className="intake__from">
+              Upload the resume you want <strong>tailored to this job</strong>.
+            </p>
           )}
 
           {!usingRecord &&
@@ -235,6 +237,23 @@ export function IntakePanel({
               </>
             ))}
         </GlassPanel>
+
+        {/*
+          The two halves meet here. Arrows point INWARD from each side because
+          nothing is being sent one way — the resume and the posting are read
+          together to produce one document, and a single arrow would suggest a
+          direction that does not exist.
+        */}
+        <div className="intake__combine">
+          <span className="intake__combine-mark" aria-hidden="true">
+            <Icon name="arrow_forward" size={14} />
+            <Icon name="arrow_back" size={14} />
+          </span>
+          <span className="ui-visually-hidden">
+            Your resume and the target job are read together to produce one
+            tailored resume.
+          </span>
+        </div>
 
         <GlassPanel className="intake__col">
           <h2 className="intake__title">Target job</h2>

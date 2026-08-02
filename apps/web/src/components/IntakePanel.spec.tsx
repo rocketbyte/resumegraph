@@ -230,7 +230,7 @@ describe('IntakePanel — tailoring from the record', () => {
 
   it('leads with the record and hides the document intake', async () => {
     renderWithRecord();
-    expect(await screen.findByText(/tailoring from/i)).toBeTruthy();
+    expect(await screen.findByText(/we’ll use/i)).toBeTruthy();
     // It says WHICH resume, not what is in it — the record's own screen is
     // where its contents belong.
     expect(screen.queryByText(/Ada Lovelace/)).toBeNull();
@@ -251,9 +251,9 @@ describe('IntakePanel — tailoring from the record', () => {
      * separates "this is what happens" from "here is how to change it".
      */
     const { container } = renderWithRecord();
-    const statement = await screen.findByText(/tailoring from/i);
+    const statement = await screen.findByText(/we’ll use/i);
     const rule = container.querySelector('.intake__rule');
-    const checkbox = screen.getByLabelText(/use a different resume/i);
+    const checkbox = screen.getByLabelText(/upload a different resume/i);
 
     expect(rule).toBeTruthy();
     // Statement, then rule, then the way to override it.
@@ -267,37 +267,41 @@ describe('IntakePanel — tailoring from the record', () => {
     ).toBeTruthy();
   });
 
-  it('stacks into one column, with the job posting below', async () => {
+  it('shows the two halves meeting in the middle', async () => {
     /*
-     * The resume side is a sentence and a checkbox. Half a row beside a
-     * full-height textarea reads as a field someone forgot to fill in, so with
-     * the record as the source the intake becomes one column.
+     * Arrows point INWARD from each side: nothing is sent one way, the resume
+     * and the posting are read together to produce one document. A single arrow
+     * would suggest a direction that does not exist.
      */
     const { container } = renderWithRecord();
-    await screen.findByText(/tailoring from/i);
+    await screen.findByText(/we’ll use/i);
 
-    expect(container.querySelector('.intake__cols--stacked')).toBeTruthy();
-    expect(container.querySelector('.intake__col--centered')).toBeTruthy();
-
-    const statement = screen.getByText(/tailoring from/i);
-    const job = screen.getByLabelText('Job description');
+    expect(container.querySelector('.intake__combine')).toBeTruthy();
+    // Decorative to the eye, explained to a screen reader.
     expect(
-      statement.compareDocumentPosition(job) & Node.DOCUMENT_POSITION_FOLLOWING,
+      screen.getByText(/read together to produce one tailored resume/i),
     ).toBeTruthy();
   });
 
-  it('goes back to two columns when a document is supplied instead', async () => {
-    const { container } = renderWithRecord();
-    await screen.findByText(/tailoring from/i);
-    fireEvent.click(screen.getByLabelText(/use a different resume/i));
+  it('quietens the source line when a different resume is chosen', async () => {
+    /*
+     * Dimmed rather than removed. Taking the sentence away would leave the
+     * candidate to infer what the tick did; leaving it there, quietened, shows
+     * them what they turned off.
+     */
+    renderWithRecord();
+    const line = await screen.findByText(/we’ll use/i);
+    expect(line.hasAttribute('data-inactive')).toBe(false);
 
-    expect(container.querySelector('.intake__cols--stacked')).toBeNull();
-    expect(screen.getByText(/upload your resume/i)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
+    expect(line.hasAttribute('data-inactive')).toBe(true);
+    // Still on screen, still readable.
+    expect(screen.getByText(/we’ll use/i)).toBeTruthy();
   });
 
   it('sends no document — the server reads the record it already holds', async () => {
     const { onContinue } = renderWithRecord();
-    await screen.findByText(/tailoring from/i);
+    await screen.findByText(/we’ll use/i);
 
     fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'senior SRE' },
@@ -312,9 +316,9 @@ describe('IntakePanel — tailoring from the record', () => {
 
   it('reveals the document intake only when the owner overrides', async () => {
     renderWithRecord();
-    await screen.findByText(/tailoring from/i);
+    await screen.findByText(/we’ll use/i);
 
-    fireEvent.click(screen.getByLabelText(/use a different resume/i));
+    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
 
     expect(screen.getByText(/upload your resume/i)).toBeTruthy();
     expect(
@@ -324,9 +328,9 @@ describe('IntakePanel — tailoring from the record', () => {
 
   it('does not leave an overriding choice armed after unchecking', async () => {
     const { onContinue } = renderWithRecord();
-    await screen.findByText(/tailoring from/i);
+    await screen.findByText(/we’ll use/i);
 
-    fireEvent.click(screen.getByLabelText(/use a different resume/i));
+    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
     fireEvent.change(
       document.querySelector('input[type="file"]') as HTMLInputElement,
       {
@@ -335,7 +339,7 @@ describe('IntakePanel — tailoring from the record', () => {
         },
       },
     );
-    fireEvent.click(screen.getByLabelText(/use a different resume/i));
+    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
 
     fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'senior SRE' },
@@ -352,6 +356,6 @@ describe('IntakePanel — tailoring from the record', () => {
   it('asks for a document when there is no record', async () => {
     render(<IntakePanel onContinue={vi.fn()} />);
     expect(await screen.findByText(/upload your resume/i)).toBeTruthy();
-    expect(screen.queryByText(/tailoring from/i)).toBeNull();
+    expect(screen.queryByText(/we’ll use/i)).toBeNull();
   });
 });
