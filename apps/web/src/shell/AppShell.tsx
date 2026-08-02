@@ -309,6 +309,15 @@ export function AppShell({
                   (#40). Its own address, above Documents in the nav. */}
               <Route path="/global-resume" element={<GlobalResume />} />
               <Route path="/resumes/new" element={<TailorWorkspace />} />
+              {/*
+                An interview that was never finished, picked up again. Its own
+                path rather than a query flag, so it is linkable and so the
+                saved-resume page keeps meaning "a finished document".
+              */}
+              <Route
+                path="/resumes/:id/interview"
+                element={<TailorWorkspace />}
+              />
               <Route path="/resumes/:id" element={<SavedResume />} />
               {/* The editor has its own address so a chosen template can be
                   linked and survives a reload (#29). */}

@@ -56,6 +56,16 @@ export interface UseRun {
   error: string | null;
   signedOut: boolean;
   start(resume: ResumeIntakeRequest | null, jobText: string): Promise<void>;
+  /**
+   * Pick up a run whose interview was never finished.
+   *
+   * The questions come back from the server; the ANSWERS do not, because none
+   * were stored — the interview posts one batch at the end, so a run left
+   * mid-way has nothing saved to restore. What is recovered is the run itself:
+   * the posting is still analyzed, the questions still derived, and the
+   * allowance already spent is not spent again.
+   */
+  resume(runId: string): Promise<void>;
   answer(text: string, attribution?: AnswerAttribution): void;
 }
 
@@ -157,6 +167,35 @@ export function useRun(client: TailorClient): UseRun {
     [client, fail, submit],
   );
 
+  const resume = useCallback(
+    async (id: string) => {
+      setPhase('analyzing');
+      setError(null);
+      setSignedOut(false);
+      try {
+        const view = await client.getRun(id);
+        if (view.status !== 'awaiting_answers' || !view.questions?.length) {
+          // Finished, failed, or still analyzing: there is no interview to
+          // resume, and pretending otherwise would strand the candidate on an
+          // empty step.
+          throw new Error('That resume has no interview waiting.');
+        }
+        runId.current = id;
+        setRunIdValue(id);
+        setAnswers({});
+        setCursor(0);
+        setMatchScore(view.match_score ?? null);
+        setMatchScoreAfter(null);
+        setJob(view.job ?? null);
+        setQuestions(view.questions);
+        setPhase('interview');
+      } catch (e) {
+        fail(e);
+      }
+    },
+    [client, fail],
+  );
+
   const answer = useCallback(
     (text: string, attribution?: AnswerAttribution) => {
       const q = questions[cursor];
@@ -204,6 +243,7 @@ export function useRun(client: TailorClient): UseRun {
     error,
     signedOut,
     start,
+    resume,
     answer,
   };
 }

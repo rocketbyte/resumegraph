@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { resumeToText, type CareerProfile } from '@cvgs/core';
 import {
   createCareerProfileClient,
@@ -57,6 +57,17 @@ export function TailorWorkspace({
   );
   const run = useRun(tailorClient);
   const current = stepIndexForPhase(run.phase);
+
+  /*
+   * Entered on an existing run: pick its interview up rather than starting a
+   * new one. Guarded on the id so a re-render does not re-enter the flow, and
+   * `resume` reports its own failure through the same error phase as `start`.
+   */
+  const { id: resumeRunId } = useParams<{ id: string }>();
+  const { resume } = run;
+  useEffect(() => {
+    if (resumeRunId) void resume(resumeRunId);
+  }, [resumeRunId, resume]);
 
   /*
    * The record, so the intake can default to it. Read once here rather than

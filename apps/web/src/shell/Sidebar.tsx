@@ -42,6 +42,14 @@ interface NavItem {
 /** Creating a new document belongs to Tailor to Job, not to the library. */
 const TAILOR_PATH = '/resumes/new';
 
+/**
+ * Picking an unfinished interview back up is the same flow, not the library —
+ * the candidate is tailoring, they are simply doing it on a run that already
+ * exists.
+ */
+const isTailoring = (p: string): boolean =>
+  p === TAILOR_PATH || /^\/resumes\/[^/]+\/interview$/.test(p);
+
 /** The candidate's career record — the source every document is made from. */
 const GLOBAL_RESUME_PATH = '/global-resume';
 
@@ -72,13 +80,13 @@ export function Sidebar({ usage, profile, open, onNavigate }: SidebarProps) {
       icon: 'description',
       // The library and any saved document in it — but not the new-run flow.
       owns: (p) =>
-        p === '/resumes' || (p.startsWith('/resumes/') && p !== TAILOR_PATH),
+        p === '/resumes' || (p.startsWith('/resumes/') && !isTailoring(p)),
     },
     {
       to: TAILOR_PATH,
       label: 'Tailor to Job',
       icon: 'auto_fix',
-      owns: (p) => p === TAILOR_PATH,
+      owns: isTailoring,
     },
     {
       to: '/cover-letters',

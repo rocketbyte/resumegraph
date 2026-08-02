@@ -623,6 +623,64 @@ describe('a finished run enriches the record', () => {
   });
 });
 
+/*
+ * An interview the candidate walked away from. The questions lived only in the
+ * create-run response, so closing the tab lost them — and with them the run and
+ * the allowance it had already spent.
+ */
+describe('picking an unfinished interview back up', () => {
+  it('returns the waiting interview with the run', async () => {
+    const { app } = appWith([sampleJobSpec, sampleGapReport]);
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${created.run_id}`),
+    );
+
+    expect(view.status).toBe('awaiting_answers');
+    expect(view.questions?.map((q) => q.requirement_id)).toEqual(
+      created.questions.map((q) => q.requirement_id),
+    );
+    expect(view.job?.title).toBe(sampleJobSpec.title);
+    // Derived from what the run already holds, never a second analysis.
+    expect(JSON.stringify(view)).not.toContain('RESUME');
+  });
+
+  it('carries no interview once the run has produced a resume', async () => {
+    const store = createInMemoryRunStore();
+    const { app } = appWith([sampleJobSpec, sampleGapReport, sampleTailored], {
+      runStore: store,
+    });
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    const answered = await app.request(`/runs/${created.run_id}/answers`, {
+      method: 'POST',
+      body: JSON.stringify({
+        answers: [{ requirement_id: 'terraform', answer: 'Yes' }],
+      }),
+      headers: { 'content-type': 'application/json' },
+    });
+    await answered.text();
+
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${created.run_id}`),
+    );
+    expect(view.status).toBe('done');
+    expect(view.questions).toBeUndefined();
+  });
+});
+
 describe('POST /runs/:id/answers', () => {
   it('streams deltas then a result and persists the tailored resume', async () => {
     const store = createInMemoryRunStore();

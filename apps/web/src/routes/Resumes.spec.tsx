@@ -135,3 +135,29 @@ describe('Resumes library', () => {
     expect(screen.queryByText(/let’s make your first resume/i)).toBeNull();
   });
 });
+
+/*
+ * A run whose interview never finished has no document to open. Sending it to
+ * the saved-resume page would show an empty shell of something the candidate
+ * has already spent an allowance on.
+ */
+describe('an unfinished interview in the library', () => {
+  it('offers to continue it, back in the tailoring flow', async () => {
+    renderResumes(stubClient());
+    const link = await screen.findByRole('link', { name: /continue/i });
+    expect(link.getAttribute('href')).toBe('/resumes/run-1/interview');
+  });
+
+  it('still opens a finished one as a document', async () => {
+    renderResumes(stubClient());
+    const link = await screen.findByRole('link', { name: /^open$/i });
+    expect(link.getAttribute('href')).toBe('/resumes/run-2');
+  });
+
+  it('does not offer Open for the unfinished one', async () => {
+    renderResumes(stubClient());
+    await screen.findByRole('link', { name: /continue/i });
+    // Exactly one Open, and it belongs to the finished run.
+    expect(screen.getAllByRole('link', { name: /^open$/i })).toHaveLength(1);
+  });
+});

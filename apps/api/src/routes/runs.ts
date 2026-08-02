@@ -419,6 +419,21 @@ export function runsRoutes(deps: RunsDeps): Hono {
       // what the writer produced, so an edit is reversible and the grounding
       // record survives. Absent until the owner designs the resume.
       presentation: run.presentation,
+      /*
+       * A waiting interview, so it can be picked up again. Derived from what
+       * the run already holds — no model call — and only while it is actually
+       * waiting, so a finished run's response is unchanged.
+       */
+      ...(run.status === 'awaiting_answers' && run.job_spec && run.gap_report
+        ? {
+            questions: deriveQuestions(
+              run.gap_report,
+              run.job_spec,
+              await grounding(owner),
+            ),
+            job: summarizeJob(run.job_spec),
+          }
+        : {}),
     };
     return c.json(view);
   });
