@@ -1,9 +1,13 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
+import { randomUUID } from 'node:crypto';
 import {
+  applyEnrichment,
   applyPresentation,
   attributedRoles,
+  harvestAnswerBullets,
   careerProfileHasContent,
+  seededProvenance,
   CreateRunRequestSchema,
   deriveMatchScoreAfter,
   PutPresentationRequestSchema,
@@ -11,11 +15,13 @@ import {
   scoreAfterTailoring,
   SubmitAnswersRequestSchema,
   summarizeJob,
+  type AnswerAttribution,
   type InterviewAnswer,
   type ResumeObject,
   type ResumePresentation,
   type RoleOption,
   type RunView,
+  type TailoredResume,
 } from '@cvgs/core';
 import {
   deriveQuestions,
@@ -129,6 +135,103 @@ export function runsRoutes(deps: RunsDeps): Hono {
     }
   });
 
+  /**
+   * Fold what the interview learned into the career record.
+   *
+   * Runs AFTER the tailored resume is stored and streamed, and swallows its own
+   * failures: the candidate came for a resume, they have one, and a record that
+   * missed one run is repaired by the next. A run must never fail because a
+   * second aggregate was busy.
+   *
+   * Costs no model call. The bullets are the writer's own sentences, addressed
+   * by the placements it already declared, and duplication is refused by a
+   * normalized comparison against the one role each bullet belongs to.
+   */
+  async function enrichRecord(
+    owner: string,
+    runId: string,
+    tailored: TailoredResume,
+    answers: readonly WriterAnswer[],
+    ctx: { grounding?: ResumeObject; label?: string },
+  ): Promise<void> {
+    try {
+      const profile = await deps.careerProfileStore.get(owner);
+      const now = new Date().toISOString();
+      const source = {
+        id: randomUUID(),
+        kind: 'run' as const,
+        label: ctx.label ?? `Interview on ${now.slice(0, 10)}`,
+        ref: runId,
+        added_at: now,
+      };
+
+      /*
+       * No record yet, or one that says nothing: the résumé just generated
+       * BECOMES the record, exactly as written.
+       *
+       * There is nothing to merge against, so there is no plan, no conflict and
+       * no review — the same reasoning `POST /career-profile/sources` uses for a
+       * first source, and it costs no model call because this résumé is already
+       * structured.
+       *
+       * Worth knowing what is being kept: a tailored résumé is shaped by the
+       * posting it was written for — the headline mirrors that job title and the
+       * summary argues for it. Seeding from it verbatim is the product decision,
+       * and the record is editable afterwards.
+       */
+      if (!profile || !careerProfileHasContent(profile)) {
+        await deps.careerProfileStore.put(
+          {
+            owner_id: owner,
+            resume: tailored.resume_object,
+            sources: [...(profile?.sources ?? []), source],
+            provenance: seededProvenance(tailored.resume_object, source.id),
+            evidence: profile?.evidence ?? [],
+          },
+          profile?.version ?? 0,
+        );
+        console.info('[enrich]', { run_id: runId, created: true });
+        return;
+      }
+
+      if (!ctx.grounding) return;
+      const attributions = new Map<string, AnswerAttribution | undefined>(
+        answers.map((a) => [a.requirement_id, a.attribution]),
+      );
+      const harvested = harvestAnswerBullets(
+        tailored.resume_object,
+        tailored.answer_placements,
+        attributions,
+        ctx.grounding,
+      );
+      if (harvested.length === 0) return;
+      const result = applyEnrichment(profile, harvested, source);
+      if (result.added.length === 0) return;
+
+      const written = await deps.careerProfileStore.put(
+        {
+          owner_id: owner,
+          resume: result.profile.resume,
+          sources: result.profile.sources,
+          provenance: result.profile.provenance,
+          evidence: result.profile.evidence,
+        },
+        profile.version,
+      );
+
+      // Counts only. Never a bullet, an employer, or a requirement.
+      console.info('[enrich]', {
+        run_id: runId,
+        added: result.added.length,
+        duplicates: result.duplicates.length,
+        unplaced: result.unplaced.length,
+        conflict: !written.ok,
+      });
+    } catch (err) {
+      console.error('[enrich] record not updated for run', runId, err);
+    }
+  }
+
   // POST /runs/:id/answers — write; streams the writer over SSE.
   r.post('/runs/:id/answers', async (c) => {
     const owner = await deps.owner(c);
@@ -222,6 +325,13 @@ export function runsRoutes(deps: RunsDeps): Hono {
           await deps.runStore.update(run.run_id, owner, {
             status: 'done',
             result: tailored,
+          });
+
+          // The record hears what the interview learned. After the result is
+          // stored, so a failure here costs the candidate nothing.
+          await enrichRecord(owner, run.run_id, tailored, writerAnswers, {
+            grounding: groundingResume,
+            label: run.job_spec?.title,
           });
           await stream.writeSSE({
             event: 'result',

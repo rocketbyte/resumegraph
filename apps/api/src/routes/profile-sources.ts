@@ -6,6 +6,7 @@ import {
   UnsupportedMediaTypeError,
   applyMergePlan,
   findConflicts,
+  seededProvenance,
   pendingMergeExpiry,
   summarizeMerge,
   type CareerProfile,
@@ -296,25 +297,6 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
   });
 
   return r;
-}
-
-/**
- * Provenance for a record built from a single source.
- *
- * Only sections that actually carry content are attributed. Naming a source for
- * an empty `education` would assert that the document said something about it,
- * and the sources panel exists precisely to answer "what backs this?" honestly.
- */
-function seededProvenance(
-  resume: ResumeObject,
-  sourceId: string,
-): { path: string; source_ids: string[] }[] {
-  const paths: string[] = [];
-  if (resume.summary.trim().length > 0) paths.push('summary');
-  resume.experience.forEach((_, i) => paths.push(`experience.${i}`));
-  resume.education.forEach((_, i) => paths.push(`education.${i}`));
-  resume.skills.forEach((_, i) => paths.push(`skills.${i}`));
-  return paths.map((path) => ({ path, source_ids: [sourceId] }));
 }
 
 /** Attribute every touched entry to the new source, keeping what was there. */

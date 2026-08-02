@@ -49,9 +49,11 @@ export const WRITER_SYSTEM = withGuide(
     'add the role to make the answer fit: adding an employer this resume does not ' +
     'list is inventing an employer. Put that answer in still_missing, or let it ' +
     'inform the summary or the skills without naming a job.\n\n' +
-    'Then record what you did: in answer_placements, for every experience entry ' +
-    'you drew an answer into, list that entry’s index and the requirement ids of ' +
-    'the answers you used. Every answer you work into a bullet must appear there.',
+    'Then record what you did: in answer_placements, give ONE entry per bullet ' +
+    'you wrote from an answer — that bullet’s entry index, its index within ' +
+    'that entry’s bullets, and the requirement ids of the answers it came from. ' +
+    'Number them as they appear in your own output. Every answer you work into ' +
+    'a bullet must appear there.',
 );
 
 export function jobAnalystMessages(jobText: string): LlmMessage[] {
