@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { TemplateId } from '@cvgs/core';
 import { HarvardThumb } from './templates/harvard/HarvardThumb.js';
 import { ExecutiveThumb } from './templates/executive/ExecutiveThumb.js';
+import { MeridianThumb } from './templates/meridian/MeridianThumb.js';
 
 /**
  * A miniature per template, for the chooser.
@@ -19,4 +20,5 @@ import { ExecutiveThumb } from './templates/executive/ExecutiveThumb.js';
 export const TEMPLATE_THUMBS: Record<TemplateId, ComponentType> = {
   harvard: HarvardThumb,
   executive: ExecutiveThumb,
+  meridian: MeridianThumb,
 };
