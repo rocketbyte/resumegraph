@@ -14,6 +14,8 @@
   --t-faint: #d0d0d0;
   --t-grey: #9a9a9a;
   --t-navy: #26314a;
+  --t-charcoal: #383838;
+  --t-accent: #a84026;
 
   display: flex;
   flex-direction: column;
@@ -131,4 +133,56 @@
   flex-direction: column;
   gap: 3px;
   min-width: 0;
+}
+
+/* ── Meridian's crown, accent rule and split body ───────────────────────── */
+
+.thumb__crown {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  padding: 6px;
+  background: var(--t-charcoal);
+}
+
+.thumb__crown-mono {
+  width: 40%;
+  height: 1px;
+  background: #9b9b9b;
+}
+
+/* The one coloured thing on the page, as it is in the document. */
+.thumb__accent {
+  flex: none;
+  height: 4px;
+  background: var(--t-accent);
+}
+
+.thumb__split {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+  padding: 6px;
+}
+
+.thumb__split-main {
+  display: flex;
+  flex: 344;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* The divider is this element's border — the same way the document draws it, so
+   the miniature cannot show a line the page does not have. */
+.thumb__split-rail {
+  display: flex;
+  flex: 174;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-left: 4px;
+  border-left: 1px solid var(--t-ink);
 }

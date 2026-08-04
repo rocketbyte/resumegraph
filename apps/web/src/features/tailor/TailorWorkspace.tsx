@@ -25,8 +25,21 @@ import { MatchScoreCard } from '../../components/MatchScoreCard.js';
 import { AddToRecordCard } from './AddToRecordCard.js';
 import './tailor.css';
 
+/*
+ * The first step is named for the STAGE, not for an action or an input.
+ *
+ * It does two things — establish what we tailor from, and what we tailor it for
+ * — and only the second is always required. So every input-shaped label is
+ * wrong somewhere: `Upload` names an action that is one of three routes and is
+ * skipped entirely when there is a record; `Resume` names the half that usually
+ * needs nothing, leaving the mandatory half unnamed.
+ *
+ * `Prepare` covers both halves without claiming either, and keeps the parallel
+ * the other two already have: three stages of one process, in the order they
+ * happen.
+ */
 const STEPS: readonly StepItem[] = [
-  { label: 'Upload', icon: 'upload' },
+  { label: 'Prepare', icon: 'description' },
   { label: 'Interview', icon: 'forum' },
   { label: 'Review', icon: 'fact_check' },
 ] as const;
@@ -45,7 +58,7 @@ export interface TailorWorkspaceProps {
   profileClient?: CareerProfileClient;
 }
 
-/** The staged tailoring workspace: Upload → Interview → Review, in the shell. */
+/** The staged tailoring workspace: Prepare → Interview → Review, in the shell. */
 export function TailorWorkspace({
   client,
   profileClient,

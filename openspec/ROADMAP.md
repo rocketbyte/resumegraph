@@ -663,11 +663,40 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   questions and less writer input. PII: this is where answers stop expiring with their run and start
   being kept until deleted, which #28's scope must state.
 
+## Phase 6.5 — A third template
+
+| #   | Change              | Capabilities                    | Status |
+| --- | ------------------- | ------------------------------- | ------ |
+| 45  | `meridian-template` | (modifies `template-rendering`) | 🔨     |
+
+- `meridian-template`: the **third** template, and the first that is genuinely **two columns** — a
+  full-bleed charcoal crown band with a rule-flanked monogram over the name in serif small capitals,
+  a terracotta contact rule beneath it, then a body divided by a full-height hairline into a main
+  column and a keyword sidebar, with a marker on the hairline beside every sidebar heading. Built to
+  a supplied reference and to its **measured** geometry and sampled palette, not to an estimate of
+  them. Its ATS guarantees are its own and are a **disclosure rather than a reassurance**: Executive
+  (#32) could truthfully say its columns are visual and its extracted text linear, and that phrasing
+  would be a lie here — so Meridian states that it is two columns and that the main column is
+  written first, and a test holds the renderer to it. Forces `PagedSheet` to grow the notion of
+  **independent flows**: pagination has always pushed blocks down one continuous flow with a single
+  running offset, which is not an approximation for a side-by-side page but wrong for one, so a
+  block's flow is now its nearest `[data-flow]` ancestor and each flow carries its own offset and
+  sheet counter. A template declaring no flow is one flow, which is the arithmetic already there —
+  Harvard and Executive are measured by the same code path, not a new one. **Zero LLM spend change**;
+  no schema, endpoint, collection or stored-document shape moves, and an overlay written under any of
+  the three templates applies unchanged under the others. No PII added.
+- **Why it is appended rather than inserted beside #29–#38.** It depends only on applied work
+  (#29 the renderer contract, #30 the paged canvas, #31 the chooser, #32 the second template) and on
+  nothing in #33–#44. Inserting it at #33 would renumber eleven authored changes and rewrite ~130
+  `#nn` cross-references in their proposals and designs — churn with a real chance of silently
+  wrong references, bought for nothing. The ordering rule's binding constraint is dependency, and
+  this change has none pending.
+
 ## Phase 7 — LaTeX
 
 | #   | Change                 | Capabilities      | Status |
 | --- | ---------------------- | ----------------- | ------ |
-| 45  | `latex-render-service` | `latex-rendering` | ⬜     |
+| 46  | `latex-render-service` | `latex-rendering` | ⬜     |
 
 - `latex-render-service`: a **separately deployed, stateless** service (Tectonic /
   containerized TeX) producing an Overleaf-ready `.tex` project and a LaTeX-compiled PDF;

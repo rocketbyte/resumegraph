@@ -195,18 +195,23 @@ function answerWith(text: string) {
 function currentStepName(): string {
   const step = document.querySelector('li[aria-current="step"]');
   const label = within(step as HTMLElement).getByText(
-    /^(Upload|Interview|Review)$/,
+    /^(Prepare|Interview|Review)$/,
   ).textContent as string;
   return label.replace(/\s*\(.*\)$/, ''); // drop the visually-hidden state suffix
 }
 
 describe('TailorWorkspace', () => {
-  it('starts on the Upload step', () => {
+  it('starts on the Prepare step', () => {
+    /*
+     * Named for the stage, not an input: the step covers both the resume and
+     * the posting, and only the posting is always required — so any
+     * input-shaped label is wrong in one path or another.
+     */
     renderWorkspace();
-    expect(currentStepName()).toBe('Upload');
+    expect(currentStepName()).toBe('Prepare');
   });
 
-  it('walks Upload → Interview → Review with a copy affordance', async () => {
+  it('walks Prepare → Interview → Review with a copy affordance', async () => {
     renderWorkspace();
     await startRun();
 
