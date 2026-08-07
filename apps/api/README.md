@@ -145,10 +145,25 @@ require a manual approval or restrict them to `main` in repo settings.
 | Secret   | `FIREBASE_SERVICE_ACCOUNT`  | JSON key of a deploy service account (below)                                                |
 | Variable | `VITE_API_BASE_URL`         | the function's direct URL (e.g. the Cloud Run URL)                                          |
 | Variable | `VITE_FIREBASE_API_KEY`     | Firebase web API key (public client value)                                                  |
-| Variable | `VITE_FIREBASE_AUTH_DOMAIN` | `<project>.firebaseapp.com`                                                                 |
+| Variable | `VITE_FIREBASE_AUTH_DOMAIN` | the host serving the SPA, e.g. `app.resumegraph.io` (see below)                             |
 | Variable | `VITE_FIREBASE_PROJECT_ID`  | `resume-graph-stack`                                                                        |
 | Variable | `CVGS_CORS_ORIGIN`          | comma-separated origins, e.g. `https://app.resumegraph.io,https://resume-graph-app.web.app` |
 | Variable | `MARKETING_APP_URL`         | optional — where the marketing CTAs point (default `https://app.resumegraph.io`)            |
+
+**`VITE_FIREBASE_AUTH_DOMAIN`** is the domain Google shows during sign-in, so it is user-facing,
+not just plumbing. Point it at the host that serves the SPA (`app.resumegraph.io`) rather than
+`<project>.firebaseapp.com`: the popup host then matches the address bar the user is already
+looking at, and it is same-site with the app, which `firebaseapp.com` is not. Whatever host you
+choose must be a Firebase Hosting site **of this project** — Hosting serves the `/__/auth/*`
+handler on the reserved path — and must appear both in Auth → Settings → Authorized domains and
+on the OAuth client's JavaScript origins + redirect URIs (`https://<host>/__/auth/handler`).
+
+Prefer the app's own subdomain over the apex: the apex serves the *marketing* site, so pointing
+auth there would break sign-in the day marketing moves off Firebase Hosting.
+
+The headline on the consent screen ("continue to …") is separate — it comes from the OAuth
+consent screen's app name (Firebase Console → Authentication → Sign-in method → Google →
+public-facing name), not from this variable.
 
 **Observability (#24)** — all optional. Every one of these may be left unset: with no DSN the SDK
 is never initialized, each wrapper degrades to a plain call, and the app runs exactly as it did
