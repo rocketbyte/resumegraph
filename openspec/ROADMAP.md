@@ -663,11 +663,12 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   questions and less writer input. PII: this is where answers stop expiring with their run and start
   being kept until deleted, which #28's scope must state.
 
-## Phase 6.5 — A third template
+## Phase 6.5 — Two more templates
 
 | #   | Change              | Capabilities                    | Status |
 | --- | ------------------- | ------------------------------- | ------ |
 | 45  | `meridian-template` | (modifies `template-rendering`) | 🔨     |
+| 46  | `cobalt-template`   | (modifies `template-rendering`) | ✅     |
 
 - `meridian-template`: the **third** template, and the first that is genuinely **two columns** — a
   full-bleed charcoal crown band with a rule-flanked monogram over the name in serif small capitals,
@@ -691,12 +692,34 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   `#nn` cross-references in their proposals and designs — churn with a real chance of silently
   wrong references, bought for nothing. The ordering rule's binding constraint is dependency, and
   this change has none pending.
+- `cobalt-template`: the **fourth** template and the second that is genuinely two columns — a
+  cobalt hexagonal **crest** carrying derived initials beside the name in a display serif, a
+  hairline closing the header, then a body of two columns with **no divider**: a narrow rail on the
+  **left** carrying the summary, the technical skills and the education, and a wide column carrying
+  the work history. Every section heading is set in the accent and underlined by a hairline
+  spanning its own column. Built to a supplied two-page reference and to its **measured** geometry
+  and sampled palette (`#1f58bc` / `#252525` / `#e9e9e9`), read off the images rather than judged.
+  Two things make it more than a fourth arrangement. **It is the first template that makes no
+  printed mark that is not ink** — no band, no fill, no reversed type, every mark a glyph, a border
+  or a stroked outline — so it prints completely with background graphics **disabled**, which is a
+  guarantee Executive and Meridian cannot make and which is checked in the stylesheet rather than
+  by eye. And **its rail is on the left and carries the candidate's degrees**, so it rewrites the
+  reading-order requirement #45 authored: "the main column is written first" was statable only
+  because Meridian's main column is also its left one, and the property that was doing the work is
+  that a structural two-column template writes its columns **in the order the page shows them** —
+  making document order, extracted text, the printed text layer and the editor's keyboard order one
+  order. Meridian satisfies the generalised rule with no code change. **Consumes** #45's paginator
+  vocabulary (`data-flow`, `data-split`, `data-keep-with-next`) and adds none — asserted by a task,
+  because needing none is the evidence that #45 generalised in the right direction. **Zero LLM
+  spend change**; no schema, endpoint, collection or stored-document shape moves, `TemplateIdSchema`
+  gains a member additively, and an overlay written under any of the four templates applies
+  unchanged under the others. No PII added.
 
 ## Phase 7 — LaTeX
 
 | #   | Change                 | Capabilities      | Status |
 | --- | ---------------------- | ----------------- | ------ |
-| 46  | `latex-render-service` | `latex-rendering` | ⬜     |
+| 47  | `latex-render-service` | `latex-rendering` | ⬜     |
 
 - `latex-render-service`: a **separately deployed, stateless** service (Tectonic /
   containerized TeX) producing an Overleaf-ready `.tex` project and a LaTeX-compiled PDF;
