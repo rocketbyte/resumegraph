@@ -162,14 +162,14 @@ and it cost the first render. The reference sets "Professional Summary" **148pt
 wide at an 11pt cap** — a width-per-cap of **13.45**, narrower than any face a
 system stack can reach on either platform:
 
-| Face                | Width per cap | "Professional Summary" at an 11pt cap |
-| ------------------- | ------------- | ------------------------------------- |
-| _the reference_     | **13.45**     | **148pt**                             |
-| Cambria             | 14.32         | 157pt                                 |
-| Times New Roman     | 14.61         | 161pt                                 |
-| Palatino            | 15.17         | 167pt                                 |
-| Iowan Old Style     | 15.43         | 170pt                                 |
-| Georgia             | 16.97         | 187pt                                 |
+| Face            | Width per cap | "Professional Summary" at an 11pt cap |
+| --------------- | ------------- | ------------------------------------- |
+| _the reference_ | **13.45**     | **148pt**                             |
+| Cambria         | 14.32         | 157pt                                 |
+| Times New Roman | 14.61         | 161pt                                 |
+| Palatino        | 15.17         | 167pt                                 |
+| Iowan Old Style | 15.43         | 170pt                                 |
+| Georgia         | 16.97         | 187pt                                 |
 
 The rail is **160pt**. Georgia — the obvious first choice, and Meridian's
 fallback — overruns it by 27pt, so the first render wrapped that heading onto two
@@ -276,23 +276,23 @@ baselines and glyph ink — the same metric the reference scan produced, not
 element boxes, which sit above the ink by a half-leading and would have made
 every rhythm look correct while none of it was:
 
-| Metric                                | Reference | Built  |
-| ------------------------------------- | --------- | ------ |
-| Margins, text width                   | 50 / 512  | 50 / 512 |
-| Rail / gutter / main                  | 160 / 40 / 312 | 160 / 40 / 312 |
-| Crest, and crest top → header rule    | 107 × 93, 118 | 107 × 93, 118 |
-| Header rule → first heading ink       | 27        | 26.87  |
-| Heading ink → its rule                | 18        | 17.54  |
-| Heading rule → first body ink         | 10        | 10.04  |
-| Body line pitch                       | 14        | 14     |
-| Entry pitch (baseline to baseline)    | 30        | 29.99  |
-| Section pitch (baseline to baseline)  | 34        | 33.87  |
-| Employer → meta, meta → first bullet  | 14 / 17   | 14 / 17 |
-| Dates gap                             | 25        | 25     |
-| Contact line pitch, name line pitch   | 20 / 34   | 20 / 34 |
-| Initials cap height                   | 25        | 25.06  |
-| Name ascender height                  | 25        | 24.4   |
-| Heading cap height                    | 11        | 10.26  |
+| Metric                               | Reference      | Built          |
+| ------------------------------------ | -------------- | -------------- |
+| Margins, text width                  | 50 / 512       | 50 / 512       |
+| Rail / gutter / main                 | 160 / 40 / 312 | 160 / 40 / 312 |
+| Crest, and crest top → header rule   | 107 × 93, 118  | 107 × 93, 118  |
+| Header rule → first heading ink      | 27             | 26.87          |
+| Heading ink → its rule               | 18             | 17.54          |
+| Heading rule → first body ink        | 10             | 10.04          |
+| Body line pitch                      | 14             | 14             |
+| Entry pitch (baseline to baseline)   | 30             | 29.99          |
+| Section pitch (baseline to baseline) | 34             | 33.87          |
+| Employer → meta, meta → first bullet | 14 / 17        | 14 / 17        |
+| Dates gap                            | 25             | 25             |
+| Contact line pitch, name line pitch  | 20 / 34        | 20 / 34        |
+| Initials cap height                  | 25             | 25.06          |
+| Name ascender height                 | 25             | 24.4           |
+| Heading cap height                   | 11             | 10.26          |
 
 Every row but the last two is within a point. The heading's cap is the face
 trade-off recorded in decision 4. Four numbers were **wrong on the first render

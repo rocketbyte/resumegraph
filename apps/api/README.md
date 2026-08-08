@@ -158,7 +158,7 @@ choose must be a Firebase Hosting site **of this project** — Hosting serves th
 handler on the reserved path — and must appear both in Auth → Settings → Authorized domains and
 on the OAuth client's JavaScript origins + redirect URIs (`https://<host>/__/auth/handler`).
 
-Prefer the app's own subdomain over the apex: the apex serves the *marketing* site, so pointing
+Prefer the app's own subdomain over the apex: the apex serves the _marketing_ site, so pointing
 auth there would break sign-in the day marketing moves off Firebase Hosting.
 
 The headline on the consent screen ("continue to …") is separate — it comes from the OAuth

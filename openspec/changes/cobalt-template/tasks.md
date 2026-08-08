@@ -118,5 +118,5 @@
       background graphics are disabled.
 - [ ] 7.7 **NOT DONE — needs a printer.** Print the document with background graphics disabled and
       confirm on paper: the crest strokes, both hairline weights, every heading rule, and every
-      bullet marker. 7.6 establishes that nothing *can* be lost; only paper establishes that the
+      bullet marker. 7.6 establishes that nothing _can_ be lost; only paper establishes that the
       2pt `#e9e9e9` rules are actually visible on it, which is the risk `design.md` records.
