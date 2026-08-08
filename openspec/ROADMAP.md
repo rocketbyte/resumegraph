@@ -715,11 +715,60 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   gains a member additively, and an overlay written under any of the four templates applies
   unchanged under the others. No PII added.
 
+## Phase 6.6 — The editor's controls
+
+| #   | Change                | Capabilities                  | Status |
+| --- | --------------------- | ----------------------------- | ------ |
+| 47  | `editor-control-rail` | (modifies `template-editing`) | ✅     |
+
+- `editor-control-rail`: the editor splits "how this document looks" across two surfaces and has
+  **starved one and overloaded the other**. The rail (`13rem`) holds the template chooser and
+  nothing else, running out of content about a third of the way down; the action bar holds
+  everything else, including two groups that both end in **six identical ink swatches, adjacent in
+  one strip** — labelled, and the labels were not enough — one of which is **disabled for most of a
+  session**. #36 makes it worse by adding density, accent and a theme picker to that same bar. This
+  change makes the rail the document's **control column**: labelled sections for the **template**
+  (chooser, description, guarantees — internal order untouched), the **typography**, and the
+  **selected line**. **Sections, not tabs**: the vertical room already exists, a tab hides the
+  document's settings behind a click, and a "this line" tab would be empty most of the time. The
+  structural fix for the ink rows is that a document control and a line control **never share a
+  group** — the honest claim, not the neater "never on screen together", which is false while a line
+  is selected. The line section is **always named** and carries the instruction in place of its
+  controls, which is how the affordance survives losing its disabled state and how the instructional
+  line above the document is deleted. It is **pinned to the foot of the rail** while a line is
+  selected, so formatting is never a scroll away from the click that asked for it. The bar reduces
+  to **save and export**. Overlaps #36, which is ordered first and whose requirement is
+  placement-agnostic: no spec conflict, a task-level sequencing note instead. **Zero LLM spend**; no
+  schema, endpoint or stored-document shape moves; no PII.
+
+| 48 | `editor-tabbed-rail` | (modifies `template-editing`, | ✅ |
+| | | `template-rendering`) | |
+
+- `editor-tabbed-rail`: **reverses #47's central decision, with a reason rather than a
+  re-argument.** #47 rejected tabs because a tab hides state and a "this line" tab would be blank
+  most of a session; seen in use, the stacked column runs chooser → description → guarantees → type
+  → note → line, which is longer than a laptop viewport and pushes the document below the fold. The
+  objection is answered by a mechanism that was not on the table then: **the tab follows the
+  selection.** Two tabs — **Templates** and **Design** — and selecting an editable part of the
+  document brings forward the controls that act on it, so the hidden tab is never the one you want.
+  The switch is deliberately **asymmetric**: deselection moves nothing, and a tab the candidate
+  opened by hand holds until the selection changes, or the tab bar would be a control that does not
+  work. The **ATS disclosure becomes a badge** on each card stating the one property that
+  distinguishes the templates and that a screener reads differently — how many columns — and the
+  badge is also how the full guarantees are read, so the product's trust claim moves rather than
+  lapses. That badge forces `columns` into the catalog as **structured data**: it is a
+  renderer-bound fact, and producing it by matching `/two columns/i` against guarantee prose would
+  make it silently wrong the first time a sentence was reworded. Also: the document becomes the
+  first substantial thing on the screen, and **nothing the chrome does may move it** — not a tab of
+  a different height, not the line controls appearing, not scrolling. **Zero LLM spend**; no schema,
+  collection or stored-document shape moves (`columns` is a response shape, never anything at rest);
+  no PII.
+
 ## Phase 7 — LaTeX
 
 | #   | Change                 | Capabilities      | Status |
 | --- | ---------------------- | ----------------- | ------ |
-| 47  | `latex-render-service` | `latex-rendering` | ⬜     |
+| 49  | `latex-render-service` | `latex-rendering` | ⬜     |
 
 - `latex-render-service`: a **separately deployed, stateless** service (Tectonic /
   containerized TeX) producing an Overleaf-ready `.tex` project and a LaTeX-compiled PDF;

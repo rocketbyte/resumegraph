@@ -22,6 +22,7 @@ import { SourcesPanel } from '../features/profile/SourcesPanel.js';
 import { useCareerProfile } from '../features/profile/useCareerProfile.js';
 import '../features/template/designer.css';
 import '../features/profile/profile.css';
+import { TopBarActions } from '../shell/TopBarActions.js';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -110,6 +111,37 @@ export function GlobalResume({
 
   return (
     <div className="section">
+      <TopBarActions>
+        <span className="sr-only" role="status">
+          {SAVE_LABEL[p.save]}
+        </span>
+
+        <button
+          type="button"
+          className="fmt__action"
+          aria-label="Add a resume to this record"
+          title="Add a resume to this record"
+          disabled={p.ingest !== 'idle'}
+          onClick={() => setAdding((open) => !open)}
+        >
+          <Icon name="upload" size={16} />
+        </button>
+
+        <button
+          type="button"
+          className="fmt__action"
+          data-tone={
+            p.save === 'error' || p.save === 'conflict' ? 'error' : undefined
+          }
+          data-pending={p.save === 'dirty' || undefined}
+          aria-label={SAVE_LABEL[p.save]}
+          title={SAVE_LABEL[p.save]}
+          disabled={p.save === 'idle' || p.save === 'saved'}
+          onClick={() => void p.commit()}
+        >
+          {p.save === 'saving' ? <Spinner /> : <Icon name="save" size={16} />}
+        </button>
+      </TopBarActions>
       <DocumentWorkbench
         documentKey={`career:${profile.owner_id}`}
         templateId={p.templateId}
@@ -133,48 +165,9 @@ export function GlobalResume({
         }
         hint={
           <>
-            This is your record, not a document to send. Click any line to edit
-            it. <Link to="/resumes/new">Tailor it to a job</Link> to get a
-            resume you can download.
-          </>
-        }
-        actions={
-          <>
-            <span className="sr-only" role="status">
-              {SAVE_LABEL[p.save]}
-            </span>
-
-            <button
-              type="button"
-              className="fmt__action"
-              aria-label="Add a resume to this record"
-              title="Add a resume to this record"
-              disabled={p.ingest !== 'idle'}
-              onClick={() => setAdding((open) => !open)}
-            >
-              <Icon name="upload" size={16} />
-            </button>
-
-            <button
-              type="button"
-              className="fmt__action"
-              data-tone={
-                p.save === 'error' || p.save === 'conflict'
-                  ? 'error'
-                  : undefined
-              }
-              data-pending={p.save === 'dirty' || undefined}
-              aria-label={SAVE_LABEL[p.save]}
-              title={SAVE_LABEL[p.save]}
-              disabled={p.save === 'idle' || p.save === 'saved'}
-              onClick={() => void p.commit()}
-            >
-              {p.save === 'saving' ? (
-                <Spinner />
-              ) : (
-                <Icon name="save" size={16} />
-              )}
-            </button>
+            This is your record, not a document to send.{' '}
+            <Link to="/resumes/new">Tailor it to a job</Link> to get a resume
+            you can download.
           </>
         }
       />

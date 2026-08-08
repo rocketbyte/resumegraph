@@ -6,33 +6,271 @@
  * `templates/harvard/harvard.css`.
  */
 
+/*
+ * Two panes that scroll independently, inside a page that does not scroll.
+ *
+ * The editor is the one screen where the content is taller than the viewport by
+ * design — a résumé is pages — and letting the whole app scroll to reach the
+ * bottom of it drags the rail, the top bar and the sidebar along with it. So the
+ * screen is pinned to the viewport and each pane owns its own scrollbar: the
+ * canvas scrolls the document, the rail scrolls its own controls, and neither
+ * moves the other.
+ *
+ * `overscroll-behavior: contain` on both is what stops a flick past the end of
+ * one pane from chaining into whatever is behind it.
+ */
 .designer {
+  height: 100%;
+  min-height: 0;
   display: grid;
-  /* Narrower than it was: the rail is a picker beside the document, not a
-     gallery of it. See `compact-template-rail`. */
-  grid-template-columns: 13rem minmax(0, 1fr);
+  /*
+   * Narrowed by `compact-template-rail` when this was a picker; widened again by
+   * `editor-control-rail` (#47), which made it the document's whole control
+   * column — 13rem holds a chooser and a paragraph, and does not hold a font
+   * picker, a stepper and a six-swatch row.
+   *
+   * The document does not pay for the difference: `.tpl-editor` is a fixed
+   * 8.5in and is already scaled below 75rem, so the space comes out of the
+   * canvas's slack margin.
+   *
+   * FIXED, not fluid, and that is the point: the rail holds a 2-up card grid
+   * and a column of labelled controls, both of which have one arrangement that
+   * looks right. A rail that resizes with the viewport reflows the cards from
+   * two per row to three and back, which is how four templates ended up drawn
+   * 3 + 1.
+   */
+  grid-template-columns: 17rem minmax(0, 1fr);
   gap: var(--space-5);
-  align-items: start;
+  /*
+   * STRETCH, not `start`. `start` was right while the rail was sticky and the
+   * page scrolled — it let the column be shorter than the row. Now both panes
+   * own their own scrollbar, and a pane that shrink-wraps its content is a pane
+   * with nothing to scroll: the canvas grew past the viewport and the overflow
+   * was simply clipped by the shell, putting the foot of the résumé out of
+   * reach entirely.
+   */
+  align-items: stretch;
 }
 
 @media (max-width: 60rem) {
   .designer {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /*
+   * Stacked above the document, the rail is not a column beside anything — so
+   * the three properties that make it one are wrong here. A `max-height` would
+   * turn a full-width rail into a short scrolling box, and a section pinned to
+   * the bottom of THAT box pins to the box rather than to the screen, which is
+   * the opposite of what pinning it was for.
+   */
+  /*
+   * Below the breakpoint the panes stack, and two fixed-height scrollers on a
+   * phone-width screen is worse than a page that simply scrolls. The whole
+   * containment is lifted here rather than adjusted.
+   */
+  .designer {
+    height: auto;
+  }
+
+  .rail {
+    height: auto;
+    overflow: visible;
+  }
+
+  .designer__canvas {
+    flex: none;
+    overflow-x: auto;
+  }
+
+  .rail__tabs {
+    position: static;
+  }
 }
 
-/* ── Rail: chooser, description, reassurance ────────────────────────────── */
+/* ── Rail: the document's control column ────────────────────────────────── */
 
+/*
+ * Two tabs, and the rail stays in view while the document scrolls under it —
+ * a control column that scrolls away from the thing it controls is a column you
+ * have to chase.
+ *
+ * `align-self: start` on the grid item plus a sticky box is what keeps this
+ * column's height from participating in the row: a tall Templates panel and a
+ * short Design panel therefore cannot move the canvas beside them, which is the
+ * "the document does not move" requirement, held by layout rather than by
+ * matching heights.
+ */
 .rail {
+  /*
+   * Not sticky any more, and it does not need to be: the page it used to stick
+   * against no longer scrolls. It is a full-height pane with its own scrollbar,
+   * which is the same effect without the position trickery.
+   */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ── Tabs ───────────────────────────────────────────────────────────────── */
+
+.rail__tabs {
   position: sticky;
-  top: var(--space-4);
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1);
+  padding: 3px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 0.5rem);
+}
+
+.rail__tab {
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-subtle);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: calc(var(--radius-md, 0.5rem) - 3px);
+  transition:
+    background 150ms ease,
+    color 150ms ease;
+}
+
+.rail__tab:hover {
+  color: var(--color-text);
+}
+
+.rail__tab[aria-selected='true'] {
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-1, 0 1px 3px rgb(0 0 0 / 10%));
+}
+
+.rail__tab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/*
+ * The inactive panel is `hidden`, so it costs nothing and holds no focus — but
+ * it stays MOUNTED, so switching tabs does not remount the chooser and refetch
+ * the offered list.
+ */
+.rail__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  animation: rail-panel-in 150ms ease;
+}
+
+.rail__panel[hidden] {
+  display: none;
+}
+
+@keyframes rail-panel-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.rail__section {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.rail__title,
-.rail__subtitle {
+/*
+ * The selected line's controls sit in the Design panel, under the document's
+ * own.
+ *
+ * #47 pinned this to the foot of the rail because it was the sixth block down a
+ * column longer than the viewport. In the Design panel it is the second block of
+ * two, so it is already in view and the pin has nothing left to solve — and a
+ * sticky box inside a panel that is itself short reads as a stuck element rather
+ * than a helpful one.
+ */
+.rail__section--line {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+/* A section's own heading and the line that says what it governs. */
+.rail__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rail__lede {
+  margin: 0;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  color: var(--color-text-subtle);
+}
+
+/*
+ * A note under a group of controls, explaining the thing a candidate would
+ * otherwise have to discover: that size is a multiplier, and that pressing an
+ * active control again clears it.
+ */
+.rail__hint {
+  margin: 0;
+  font-size: 0.6875rem;
+  line-height: 1.45;
+  color: var(--color-text-subtle);
+}
+
+/* A control and the scope it acts on, on one line. */
+.rail__row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rail__row-label {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--color-text-subtle);
+}
+
+/*
+ * What stands in for the line controls when no line is selected.
+ *
+ * The section keeps its heading and says how to reach its controls, rather than
+ * showing them greyed or vanishing: a disabled control teaches that it exists,
+ * and losing that was the one real cost of removing it.
+ */
+.rail__empty {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--color-text-subtle);
+}
+
+/* The screen's framing of its own document — see `ControlRail`'s `note`. */
+.rail__note {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--color-text-subtle);
+}
+
+.rail__title {
   margin: 0;
   font-size: 0.6875rem;
   font-weight: 600;
@@ -41,14 +279,18 @@
   color: var(--color-text-subtle);
 }
 
+/*
+ * Two per row, always.
+ *
+ * `auto-fill` used to decide this from the available width, which settled at
+ * two in a 13rem rail and at THREE once the rail widened — so four templates
+ * drew as 3 + 1, with a lone card on its own row. Two is the arrangement that
+ * is right for an even catalog and tolerable for an odd one, and the rail's
+ * fixed width is what lets it be stated rather than derived.
+ */
 .rail__grid {
   display: grid;
-  /*
-   * Several to a row. `auto-fill` rather than a fixed two columns: at the
-   * rail's width it settles at two, and a wider rail or a narrow-screen reflow
-   * gets more without a media query per breakpoint.
-   */
-  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -75,53 +317,13 @@
   border-radius: 999px;
 }
 
-/* ── Guarantees, disclosed on demand ────────────────────────────────────── */
-
-.rail__ats-panel {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
-}
-
-.rail__ats-panel .rail__subtitle {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  cursor: pointer;
-  /* The default marker is replaced by the chevron below, which can be
-     positioned and rotated. Both syntaxes, because neither is universal. */
-  list-style: none;
-}
-
-.rail__ats-panel .rail__subtitle::-webkit-details-marker {
-  display: none;
-}
-
-.rail__ats-panel .rail__subtitle::after {
-  width: 0.375rem;
-  height: 0.375rem;
-  margin-left: auto;
-  content: '';
-  border-right: 1.5px solid currentcolor;
-  border-bottom: 1.5px solid currentcolor;
-  transform: translateY(-1px) rotate(45deg);
-  transition: transform 120ms ease;
-}
-
-.rail__ats-panel[open] .rail__subtitle::after {
-  transform: translateY(1px) rotate(-135deg);
-}
-
-.rail__ats-panel .rail__subtitle:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
+/* ── Guarantees, behind the badge ───────────────────────────────────────── */
 
 .rail__ats {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: var(--space-3) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -227,12 +429,7 @@
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
-}
-
-.designer__hint {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--color-text-subtle);
+  min-height: 0;
 }
 
 /*
@@ -241,7 +438,10 @@
  * phone is no longer the document that prints.
  */
 .designer__canvas {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: var(--space-4);
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
@@ -296,4 +496,236 @@
     background: none;
     border: 0;
   }
+}
+
+/* ── The badge, and the guarantees behind it ────────────────────────────── */
+
+.rail__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: stretch;
+}
+
+.tcard__ats {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+/*
+ * The structural badge: how many columns this template is.
+ *
+ * Drawn as a quiet chip rather than as the operator's `tcard__badge`, which is
+ * an emphasis marker ("Popular") and means the opposite kind of thing — one is
+ * a fact about the renderer, the other is a business decision. Two things
+ * called badge looking alike is the confusion the catalog separates them to
+ * avoid.
+ */
+/*
+ * A quiet chip under the card, not a second box beside it.
+ *
+ * Bordered and full-width it read as a separate control stacked under the
+ * template rather than as a note about it — two outlined boxes per cell, in a
+ * grid of four. Borderless, centred and only as wide as its words, it belongs
+ * to the card above it.
+ */
+.tcard__cols {
+  padding: 1px 6px;
+  font: inherit;
+  font-size: 0.625rem;
+  /* One line, always: "2 columns" wrapping to "2 / columns" under a 4.75rem
+     card is what a fluid rail produced. */
+  white-space: nowrap;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-text-subtle);
+  text-align: center;
+  cursor: pointer;
+  background: var(--color-surface-2);
+  border: 0;
+  border-radius: 999px;
+  transition:
+    color 150ms ease,
+    background 150ms ease;
+}
+
+.tcard__cols:hover,
+.tcard__cols[aria-expanded='true'] {
+  color: var(--color-text);
+  background: var(--color-border);
+}
+
+.tcard__cols:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/*
+ * The guarantees. Positioned out of the flow, so opening them cannot resize the
+ * rail — which would move nothing (the rail does not size the row) but would
+ * shove the cards under the candidate's cursor.
+ */
+.tcard__pop {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  width: max-content;
+  max-width: 15rem;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 0.5rem);
+  box-shadow: var(--elevation-2, 0 2px 12px rgb(0 0 0 / 18%));
+  animation: tcard-pop-in 150ms ease;
+}
+
+.tcard__pop-title {
+  margin: 0 0 var(--space-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+@keyframes tcard-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * Reduced motion means NONE, not less.
+ *
+ * A vestibular trigger is not fixed by being brief, so these become
+ * instantaneous rather than merely faster.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .rail__panel,
+  .tcard__pop {
+    animation: none;
+  }
+
+  .rail__tab,
+  .tcard__cols {
+    transition: none;
+  }
+}
+
+/* ── The document, as high on the screen as the shell allows ─────────────── */
+
+/*
+ * The editor is the one screen whose content IS the point: everything else here
+ * is a control for it. So the shell's generous top padding is pulled in, and the
+ * résumé becomes the first substantial thing a candidate sees.
+ *
+ * `:has()` rather than a prop threaded down through `AppShell`: the padding
+ * belongs to the shell and the exception belongs to this screen, so the
+ * knowledge stays in the stylesheet that owns the layout instead of adding a
+ * prop only one route would ever set.
+ */
+.shell__main:has(.designer) {
+  padding-top: var(--space-3);
+}
+
+/* ── Base theme cards ───────────────────────────────────────────────────── */
+
+/*
+ * Two per row, like the templates above them, so the Style panel reads as the
+ * same kind of surface rather than as a different one.
+ *
+ * No card holds a "selected" state, and that is the theme model showing
+ * through rather than an omission: applying a theme writes concrete values and
+ * stores no theme id, so the moment a candidate changes the typeface
+ * afterwards, any highlight would be claiming something untrue.
+ */
+.rail__themes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--space-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 0.5rem);
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
+}
+
+.theme-card:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-2);
+}
+
+.theme-card:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.theme-card__name {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.theme-card__desc {
+  font-size: 0.625rem;
+  line-height: 1.35;
+  color: var(--color-text-subtle);
+}
+
+/* The accent is a decision about the page, so its swatches are not a detail. */
+.fmt__inks--large {
+  gap: var(--space-2);
+}
+
+.fmt__inks--large .fmt__ink {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+/* Line spacing: three named steps, not a measurement. */
+.fmt__density {
+  padding: 0 0.4rem;
+  font-size: 0.6875rem;
+}
+
+/* ── The selected template, described ───────────────────────────────────── */
+
+.tinfo {
+  padding: var(--space-3);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 0.5rem);
+}
+
+.tinfo__head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 var(--space-2);
+}
+
+.tinfo__name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text);
 }

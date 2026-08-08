@@ -13,6 +13,7 @@ import {
   usePresentedResume,
 } from '../features/template/useDesignerState.js';
 import '../features/template/designer.css';
+import { TopBarActions } from '../shell/TopBarActions.js';
 
 export interface EditResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -127,6 +128,35 @@ export function EditResume({
 
   return (
     <div className="section">
+      <TopBarActions>
+        {/*
+         * The state, for assistive tech. The visible cue is the control
+         * itself; this is what keeps that from being a purely visual
+         * signal.
+         */}
+        <span className="sr-only" role="status">
+          {SAVE_LABEL[status]}
+        </span>
+
+        <button
+          type="button"
+          className="fmt__action"
+          data-tone={status === 'error' ? 'error' : undefined}
+          data-pending={status === 'dirty' || undefined}
+          aria-label={SAVE_LABEL[status]}
+          title={SAVE_LABEL[status]}
+          disabled={status === 'idle' || status === 'saved'}
+          onClick={() => void save()}
+        >
+          {status === 'saving' ? <Spinner /> : <Icon name="save" size={16} />}
+        </button>
+
+        <DownloadMenu
+          canExport={canExport}
+          onExportPdf={() => window.print()}
+          onExportText={() => downloadText(run, edits, templateId)}
+        />
+      </TopBarActions>
       <DocumentWorkbench
         documentKey={run.run_id}
         templateId={templateId}
@@ -143,43 +173,8 @@ export function EditResume({
         onSelectionChange={setSelection}
         hint={
           <>
-            Click any line to edit it, then format it above. Margins, columns
-            and page geometry belong to the template and stay as they are.
-          </>
-        }
-        actions={
-          <>
-            {/*
-             * The state, for assistive tech. The visible cue is the control
-             * itself; this is what keeps that from being a purely visual
-             * signal.
-             */}
-            <span className="sr-only" role="status">
-              {SAVE_LABEL[status]}
-            </span>
-
-            <button
-              type="button"
-              className="fmt__action"
-              data-tone={status === 'error' ? 'error' : undefined}
-              data-pending={status === 'dirty' || undefined}
-              aria-label={SAVE_LABEL[status]}
-              title={SAVE_LABEL[status]}
-              disabled={status === 'idle' || status === 'saved'}
-              onClick={() => void save()}
-            >
-              {status === 'saving' ? (
-                <Spinner />
-              ) : (
-                <Icon name="save" size={16} />
-              )}
-            </button>
-
-            <DownloadMenu
-              canExport={canExport}
-              onExportPdf={() => window.print()}
-              onExportText={() => downloadText(run, edits, templateId)}
-            />
+            Margins, columns and page geometry belong to the template and stay
+            as they are.
           </>
         }
       />

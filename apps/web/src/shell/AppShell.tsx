@@ -36,6 +36,7 @@ import {
 import { currentUserEmail } from '../auth.js';
 import { Icon, LoadingState, cx } from '../ui/index.js';
 import { TopBar } from './TopBar.js';
+import { TopBarSlotProvider } from './TopBarActions.js';
 import { Sidebar } from './Sidebar.js';
 import { Resumes } from '../routes/Resumes.js';
 import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
@@ -127,6 +128,12 @@ export function AppShell({
   const [usage, setUsage] = useState<UsageView | null>(null);
   const [usageError, setUsageError] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  /*
+   * The node a screen's own actions are portalled into. State rather than a
+   * ref, because a portal target has to make React re-render once the node
+   * exists — a ref would still be null on the pass that mounts the screen.
+   */
+  const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
 
   const on401 = useCallback(
     (err: unknown) => {
@@ -289,108 +296,111 @@ export function AppShell({
           onNavigate={() => setDrawerOpen(false)}
         />
       </div>
-      <div className="shell__body">
-        <TopBar
-          email={profile?.email}
-          signOut={signOut}
-          onToggleNav={() => setDrawerOpen((o) => !o)}
-        />
-        <main className="shell__main">
-          <Suspense fallback={<RouteFallback />}>
-            <Routes location={background ?? location}>
-              {/* Documents is the landing section — there is no separate
+      <TopBarSlotProvider value={actionSlot}>
+        <div className="shell__body">
+          <TopBar
+            email={profile?.email}
+            signOut={signOut}
+            onToggleNav={() => setDrawerOpen((o) => !o)}
+            actionSlotRef={setActionSlot}
+          />
+          <main className="shell__main">
+            <Suspense fallback={<RouteFallback />}>
+              <Routes location={background ?? location}>
+                {/* Documents is the landing section — there is no separate
                   dashboard, and /resumes stays the canonical path for it. */}
-              <Route path="/" element={<Navigate to="/resumes" replace />} />
-              <Route
-                path="/resumes"
-                element={<Resumes client={resumeClient} />}
-              />
-              {/* The career record — the source every document is made from
+                <Route path="/" element={<Navigate to="/resumes" replace />} />
+                <Route
+                  path="/resumes"
+                  element={<Resumes client={resumeClient} />}
+                />
+                {/* The career record — the source every document is made from
                   (#40). Its own address, above Documents in the nav. */}
-              <Route path="/global-resume" element={<GlobalResume />} />
-              <Route path="/resumes/new" element={<TailorWorkspace />} />
-              {/*
+                <Route path="/global-resume" element={<GlobalResume />} />
+                <Route path="/resumes/new" element={<TailorWorkspace />} />
+                {/*
                 An interview that was never finished, picked up again. Its own
                 path rather than a query flag, so it is linkable and so the
                 saved-resume page keeps meaning "a finished document".
               */}
-              <Route
-                path="/resumes/:id/interview"
-                element={<TailorWorkspace />}
-              />
-              <Route path="/resumes/:id" element={<SavedResume />} />
-              {/* The editor has its own address so a chosen template can be
+                <Route
+                  path="/resumes/:id/interview"
+                  element={<TailorWorkspace />}
+                />
+                <Route path="/resumes/:id" element={<SavedResume />} />
+                {/* The editor has its own address so a chosen template can be
                   linked and survives a reload (#29). */}
-              <Route
-                path="/resumes/:id/editor"
-                element={<EditResume client={resumeClient} />}
-              />
-              {/* The address this screen occupied until #31, kept working:
+                <Route
+                  path="/resumes/:id/editor"
+                  element={<EditResume client={resumeClient} />}
+                />
+                {/* The address this screen occupied until #31, kept working:
                   it was called "design" and somebody may have bookmarked it. */}
-              <Route
-                path="/resumes/:id/design"
-                element={<RedirectToEditor />}
-              />
-              <Route
-                path="/cover-letters"
-                element={
-                  <CoverLetters
-                    coverClient={coverClient}
-                    resumeClient={resumeClient}
-                  />
-                }
-              />
-              <Route
-                path="/preferences"
-                element={
-                  <Preferences
-                    profile={profile}
-                    onSaveProfile={saveProfile}
-                    usage={usage}
-                    usageError={usageError}
-                    onRetryUsage={loadUsage}
-                    purchases={purchases}
-                    onCancelSubscription={cancelSubscription}
-                    signOut={signOut}
-                  />
-                }
-              />
-              <Route
-                path="/billing/return"
-                element={
-                  <BillingReturn
-                    onConfirm={confirmCheckout}
-                    onDone={() => navigate('/preferences')}
-                  />
-                }
-              />
-              {/* Arrived directly at /plans (a marketing deep link): Documents
+                <Route
+                  path="/resumes/:id/design"
+                  element={<RedirectToEditor />}
+                />
+                <Route
+                  path="/cover-letters"
+                  element={
+                    <CoverLetters
+                      coverClient={coverClient}
+                      resumeClient={resumeClient}
+                    />
+                  }
+                />
+                <Route
+                  path="/preferences"
+                  element={
+                    <Preferences
+                      profile={profile}
+                      onSaveProfile={saveProfile}
+                      usage={usage}
+                      usageError={usageError}
+                      onRetryUsage={loadUsage}
+                      purchases={purchases}
+                      onCancelSubscription={cancelSubscription}
+                      signOut={signOut}
+                    />
+                  }
+                />
+                <Route
+                  path="/billing/return"
+                  element={
+                    <BillingReturn
+                      onConfirm={confirmCheckout}
+                      onDone={() => navigate('/preferences')}
+                    />
+                  }
+                />
+                {/* Arrived directly at /plans (a marketing deep link): Documents
                   renders beneath the modal. With a background it never matches. */}
-              <Route
-                path="/plans"
-                element={<Resumes client={resumeClient} />}
-              />
-              <Route path="*" element={<Navigate to="/resumes" replace />} />
-            </Routes>
-          </Suspense>
+                <Route
+                  path="/plans"
+                  element={<Resumes client={resumeClient} />}
+                />
+                <Route path="*" element={<Navigate to="/resumes" replace />} />
+              </Routes>
+            </Suspense>
 
-          {planRouteOpen && (
-            <PlanDialog
-              usage={usage}
-              intent={planIntent}
-              onCheckout={startCheckout}
-              onClose={() =>
-                // Back to what was underneath. Without a background there is no
-                // in-app history entry to pop, so fall back to the landing
-                // section rather than leaving the site.
-                background
-                  ? navigate(-1)
-                  : navigate('/resumes', { replace: true })
-              }
-            />
-          )}
-        </main>
-      </div>
+            {planRouteOpen && (
+              <PlanDialog
+                usage={usage}
+                intent={planIntent}
+                onCheckout={startCheckout}
+                onClose={() =>
+                  // Back to what was underneath. Without a background there is no
+                  // in-app history entry to pop, so fall back to the landing
+                  // section rather than leaving the site.
+                  background
+                    ? navigate(-1)
+                    : navigate('/resumes', { replace: true })
+                }
+              />
+            )}
+          </main>
+        </div>
+      </TopBarSlotProvider>
     </div>
   );
 }
