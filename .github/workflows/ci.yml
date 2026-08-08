@@ -302,12 +302,69 @@ jobs:
       # (`pnpm nx run api:package`) builds/prunes/packages the artifact.
       # ANTHROPIC_API_KEY (and STRIPE_SECRET_KEY) come from Secret Manager, bound
       # via `secrets:` in apps/api/src/main.ts — not from here.
+      # `firebase deploy` can report a FAILED function update as a warning and
+      # still exit 0. That is not hypothetical: run 31280881414 deployed Hosting,
+      # failed to update the function with
+      #
+      #   HTTP Error: 503, Could not verify permissions for service account
+      #   failed to update function projects/.../functions/api
+      #
+      # and reported the job green. Production then served a new SPA against an
+      # old API for hours — the template chooser showed a template the API had
+      # never heard of, which flickered in and vanished on every page load.
+      #
+      # So the output is captured and the exit code is not trusted on its own.
       - name: Deploy
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-key.json
-        run: >-
-          pnpm exec firebase deploy --project prod --non-interactive --force
-          --only hosting:app,functions,firestore,storage
+        run: |
+          set -o pipefail
+          pnpm exec firebase deploy --project prod --non-interactive --force \
+            --only hosting:app,functions,firestore,storage 2>&1 | tee deploy.log
+          if grep -qE 'failed to (update|create|delete) function' deploy.log; then
+            echo "::error::firebase reported a failed function deploy and still exited 0."
+            echo "::error::Production is now a new SPA against an old API. See the log above."
+            exit 1
+          fi
+
+      # The deploy said it worked. This asks the deployed API.
+      #
+      # The invariant is narrow on purpose: the template catalog is compiled into
+      # BOTH the SPA bundle and the API, and the web chooser replaces its local
+      # list with whatever the API serves. When the two disagree, a template the
+      # bundle can render is dropped from the chooser a beat after it appears.
+      # That has now happened twice, so it is checked rather than remembered.
+      - name: Verify the deployed API serves this build's catalog
+        env:
+          API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${API_BASE_URL}" ]; then
+            echo "::error::VITE_API_BASE_URL is unset — cannot verify the deploy."
+            exit 1
+          fi
+          expected=$(node -e "
+            const { TEMPLATES } = require('./libs/core/dist/lib/template.js');
+            process.stdout.write(Object.keys(TEMPLATES).sort().join(','));
+          ")
+          # A cold Cloud Run instance can take a few seconds to answer.
+          for attempt in 1 2 3 4 5; do
+            served=$(curl -fsS --max-time 20 "${API_BASE_URL}/templates" \
+              | node -e "
+                let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{
+                  const t=JSON.parse(s).templates.map(x=>x.id).sort();
+                  process.stdout.write(t.join(','));
+                });
+              ") && break
+            echo "attempt ${attempt}: API not answering yet"; sleep 10
+          done
+          echo "catalog in this build: ${expected}"
+          echo "catalog served by API:  ${served}"
+          if [ "${expected}" != "${served}" ]; then
+            echo "::error::The deployed API serves a different template catalog than this build."
+            echo "::error::The chooser will show a template the API does not know, then drop it."
+            exit 1
+          fi
 
       - name: Remove credentials
         if: always()
