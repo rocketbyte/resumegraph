@@ -1,16 +1,17 @@
 import type { CSSProperties } from 'react';
 import { Element, useNode } from '@craftjs/core';
 import {
+  DENSITIES,
   DOCUMENT_FONTS,
   INK_COLORS,
   type DocumentStyle,
   type ResumeObject,
-  type SkillGroup,
 } from '@cvgs/core';
 import { EditableText } from '../../nodes/EditableText.js';
 import { EditableBulletList } from '../../nodes/EditableBulletList.js';
 import { LOCKED_RULES } from '../../nodes/locked.js';
 import { useDocumentStyle } from '../../presentation-context.js';
+import { isLanguages } from '../skills.js';
 import './meridian.css';
 
 /**
@@ -38,11 +39,6 @@ import './meridian.css';
  * here: entry locations are omitted, and Languages is read from the skills group
  * that names them. See #32's `design.md`, decision 1.
  */
-
-/** Which skills group, if any, is the languages one. */
-function isLanguages(group: SkillGroup): boolean {
-  return /^\s*languages?\b/i.test(group.category);
-}
 
 /**
  * The monogram, derived from the name rather than stored.
@@ -72,6 +68,15 @@ function documentStyle(style: DocumentStyle | undefined): CSSProperties {
     '--m-font': DOCUMENT_FONTS[style.font].stack,
     '--m-ink': INK_COLORS[style.ink].hex,
     '--m-scale': String(style.scale),
+    /*
+     * Absent means the template's own — `document-styling` (#36) requires a
+     * document that sets neither to render exactly as the template defines it,
+     * so these are written only when the candidate has chosen.
+     */
+    ...(style.accent ? { '--m-accent': INK_COLORS[style.accent].hex } : {}),
+    ...(style.density
+      ? { '--m-density': String(DENSITIES[style.density].factor) }
+      : {}),
   } as CSSProperties;
 }
 

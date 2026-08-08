@@ -7,9 +7,8 @@ import type {
   ResumeObject,
   TemplateId,
 } from '@cvgs/core';
-import { FormatToolbar } from './FormatToolbar.js';
+import { ControlRail } from './ControlRail.js';
 import { TemplateEditor } from './TemplateEditor.js';
-import { TemplateRail } from './TemplateRail.js';
 import type { TemplateClient } from '../../api.js';
 
 export interface DocumentWorkbenchProps {
@@ -31,16 +30,22 @@ export interface DocumentWorkbenchProps {
   onFieldChange: (patch: Partial<Omit<FieldFormat, 'path'>>) => void;
   onSelectionChange: (path: string | null) => void;
 
-  /** Save, export and anything else the calling screen owns. */
-  actions: ReactNode;
-  /** The sentence under the toolbar. Each screen explains its own document. */
+  /**
+   * The screen's framing of its own document — what it IS, which differs
+   * between a tailored résumé and the career record.
+   *
+   * It sits in the RAIL, with the controls it accompanies, rather than as a
+   * line above the document: #47 removed that line, and the instruction for
+   * formatting a line is now the rail's own words in the section where the
+   * controls appear.
+   */
   hint: ReactNode;
   /** Optional panel beside the canvas — provenance, for the career record. */
   aside?: ReactNode;
 }
 
 /**
- * The editing surface: template rail, formatting bar, canvas.
+ * The editing surface: control rail and canvas.
  *
  * It takes the document it edits, the presentation to display it with, and the
  * means of changing both — and **fetches nothing**. Two screens supply their own:
@@ -53,6 +58,12 @@ export interface DocumentWorkbenchProps {
  * That is the whole of the change: WHAT this depends on, not what it does. The
  * rail, the bar and the canvas behave exactly as they did when this markup lived
  * inside `EditResume` — which the unchanged editor tests are the evidence for.
+ *
+ * #47 moved the formatting controls from the bar into the rail, and #48 then
+ * moved save and export into the SHELL's top bar — so the bar is gone entirely
+ * and this component no longer knows that saving exists. The screens own their
+ * own actions and portal them into the bar the shell already draws; there is now
+ * nothing above the document but the document.
  */
 export function DocumentWorkbench({
   documentKey,
@@ -68,29 +79,23 @@ export function DocumentWorkbench({
   selectedFormat,
   onFieldChange,
   onSelectionChange,
-  actions,
   hint,
   aside,
 }: DocumentWorkbenchProps) {
   return (
     <div className="designer">
-      <TemplateRail
-        selected={templateId}
-        onSelect={onChooseTemplate}
-        client={templateClient}
+      <ControlRail
+        templateId={templateId}
+        onChooseTemplate={onChooseTemplate}
+        templateClient={templateClient}
+        style={style}
+        onStyleChange={onStyleChange}
+        selectedFormat={selectedFormat}
+        onFieldChange={onFieldChange}
+        note={hint}
       />
 
       <div className="designer__main">
-        <FormatToolbar
-          style={style}
-          onStyleChange={onStyleChange}
-          selected={selectedFormat}
-          onFieldChange={onFieldChange}
-          actions={actions}
-        />
-
-        <p className="designer__hint">{hint}</p>
-
         <div className="designer__canvas">
           {/*
            * Remounting on template change is what re-projects the same document

@@ -25,22 +25,39 @@
 
 ## 2. Templates resolve the tokens (`apps/web`)
 
-- [ ] 2.1 `harvard.css` / `executive.css` — `--h-density` and `--h-accent` custom properties
+- [x] 2.1 `harvard.css` / `executive.css` — `--h-density` and `--h-accent` custom properties
       alongside the existing `--h-font` / `--h-ink` / `--h-scale`, each template assigning its own
       measurements so `roomy` can mean different things in different rhythms.
 - [ ] 2.2 Section spacing applied as a custom property on the section, resolved by the template.
-- [ ] 2.3 The accent replaces the hard-coded colour on Harvard's heading rules and Executive's
+- [x] 2.3 The accent replaces the hard-coded colour on Harvard's heading rules and Executive's
       header band, keeping each template's paired foreground so white-on-navy stays legible.
-- [ ] 2.4 Defaults chosen so both templates render **byte-identically to today** with no style set.
+- [x] 2.4 Defaults chosen so both templates render **byte-identically to today** with no style set.
+      `--h-accent` defaults to `currentColor` and `--h-density` to `1`, so an unstyled document
+      takes the rule colour and the rhythm it always took. Meridian and Cobalt were wired the same
+      way; Cobalt already read both from birth (#46).
 
 ## 3. Controls (`apps/web`)
 
-- [ ] 3.1 `FormatToolbar` — density and accent in the Document group; a theme picker that writes
+> **Landed in the rail, not the toolbar — and out of order.** #47 and #48 were implemented before
+> this change's web tasks, so the toolbar these tasks name no longer exists: it gave up its
+> formatting groups to the rail (#47) and the rail became two tabs (#48). The controls below were
+> therefore built directly in the rail's **Style** tab, which is where #47's note said they would
+> end up. The deviation from ascending order is recorded rather than tidied away: the surface was
+> redesigned twice while this change sat unimplemented, and building the controls into a toolbar
+> that was about to be deleted would have been work done to be thrown away.
+>
+> The **section-spacing** control is the one task still open. This change requires it to be
+> presented with its section in the document rather than in a global panel, so it is not part of
+> the rail and was not built with the rest.
+
+- [x] 3.1 The rail's **Style** tab, not `FormatToolbar` — see the note above. Density as a named
+      three-step control, accent as its own group drawn from the ink palette, and a theme picker
+      that writes
       values.
 - [ ] 3.2 Section spacing presented **with the section**, not in the global bar.
-- [ ] 3.3 Every control populated from the `libs/core` catalogs; none accepts a typed measurement or
+- [x] 3.3 Every control populated from the `libs/core` catalogs; none accepts a typed measurement or
       a free colour.
-- [ ] 3.4 Changes participate in the existing dirty/save rule, and are reversible by returning the
+- [x] 3.4 Changes participate in the existing dirty/save rule, and are reversible by returning the
       control to its previous value.
 
 ## 4. The guarantee test (`apps/web`)

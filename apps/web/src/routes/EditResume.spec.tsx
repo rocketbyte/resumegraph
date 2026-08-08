@@ -152,12 +152,14 @@ const click = (el: Element | HTMLElement) =>
   });
 
 describe('the editor route', () => {
-  it('renders the run in a template with the chooser beside it', async () => {
+  it('renders the run in a template with its controls beside it', async () => {
     renderRoute({ result: RESUME });
 
     expect(await screen.findByText('Harvard')).toBeTruthy();
     expect(screen.getByText('Designed NestJS microservices.')).toBeTruthy();
-    expect(screen.getByLabelText('Resume templates')).toBeTruthy();
+    // The rail stopped being a template chooser and became the document's
+    // control column (#47), so it is named for what it now holds.
+    expect(screen.getByLabelText('Document controls')).toBeTruthy();
   });
 
   it('starts clean, so Save is not offered until something changes', async () => {
@@ -225,7 +227,14 @@ describe('the editor route', () => {
     click(await screen.findByLabelText('Remove bullet 2'));
 
     await readySaveButton();
-    click(screen.getByRole('button', { name: /Harvard/ }));
+    // Editing a line brought the Style tab forward (#48), so the chooser is one
+    // tab away — which is the feature working, not the test working around it.
+    click(screen.getByRole('tab', { name: 'Templates' }));
+    click(
+      screen
+        .getAllByRole('button')
+        .find((b) => b.classList.contains('tcard')) as HTMLElement,
+    );
 
     expect(screen.queryByText('Improved API security.')).toBeNull();
     expect(screen.getByText('Designed NestJS microservices.')).toBeTruthy();
@@ -320,6 +329,7 @@ describe('the editor names itself consistently', () => {
     renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
     expect(screen.queryByText('Design')).toBeNull();
+    expect(screen.queryByText('Designer')).toBeNull();
   });
 
   it('shows the document without a title block or a duplicate back link', async () => {
@@ -332,14 +342,45 @@ describe('the editor names itself consistently', () => {
     expect(container.querySelector('.section__head')).toBeNull();
   });
 
-  it('puts save and download in the same bar as the formatting controls', async () => {
-    renderRoute({ result: RESUME });
+  it('keeps save and download together, and out of the editor’s own chrome', async () => {
+    /*
+     * Rewritten twice. #47 emptied the bar down to the two verbs; #48 then moved
+     * those into the SHELL's top bar and deleted the bar outright, so there is
+     * no longer any band of chrome between the controls and the document.
+     *
+     * What survives is the part that was always the point: the two actions stay
+     * together, and nothing else joins them. Rendered outside a shell — as here
+     * — `TopBarActions` renders them in place rather than dropping them, which
+     * is what keeps this assertion meaningful without standing up the whole app.
+     */
+    const { container } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
-    const bar = screen.getByRole('toolbar', { name: 'Formatting' });
-    expect(bar.querySelector('[aria-label="Bold"]')).toBeTruthy();
-    expect(within(bar).getByRole('button', { name: /sav/i })).toBeTruthy();
-    expect(within(bar).getByRole('button', { name: /Download/ })).toBeTruthy();
+    const save = screen.getByRole('button', { name: /sav/i });
+    const download = screen.getByRole('button', { name: /Download/ });
+    // Adjacent, not merely both present: the download control brings its own
+    // menu wrapper, so they are siblings rather than sharing a parent element.
+    expect(save.nextElementSibling?.contains(download)).toBe(true);
+
+    // The editor draws no bar of its own any more.
+    expect(container.querySelector('.fmt')).toBeNull();
+    expect(
+      screen.queryByRole('toolbar', { name: 'Document actions' }),
+    ).toBeNull();
+  });
+
+  it('puts no instructional line above the document', async () => {
+    // The guidance for formatting a line now sits in the rail's section, where
+    // the controls appear — so the line between the bar and the document that
+    // used to explain it is gone.
+    const { container } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+
+    expect(container.querySelector('.designer__hint')).toBeNull();
+    expect(screen.queryByText(/then format it above/i)).toBeNull();
+    // …and the instruction itself is in the rail, not above the canvas.
+    const rail = container.querySelector('.rail') as HTMLElement;
+    expect(within(rail).getByText(/click any line/i)).toBeTruthy();
   });
 });
 
@@ -350,17 +391,24 @@ describe('the template rail', () => {
 
     const rail = container.querySelector('.rail') as HTMLElement;
     const order = Array.from(
-      rail.querySelectorAll('.rail__grid, .rail__desc, .rail__ats-panel'),
+      rail.querySelectorAll('.rail__grid, .rail__desc'),
     ).map((el) => el.className.split(' ')[0]);
-    expect(order).toEqual(['rail__grid', 'rail__desc', 'rail__ats-panel']);
-    // Read once per account, and the rail's longest block — so it waits to be
-    // asked. The rail's own suite asserts what opening it shows.
-    expect(rail.querySelector('details')?.open).toBe(false);
+    expect(order).toEqual(['rail__grid', 'rail__desc']);
+    // The reassurance no longer occupies the rail at all (#48): the panel is
+    // gone and the guarantees sit behind each card's badge. The rail's own
+    // suite asserts what operating it shows.
+    expect(rail.querySelector('details')).toBeNull();
+    expect(rail.querySelector('.tcard__cols')).toBeTruthy();
   });
 
   it('marks the selected template and describes that one', async () => {
     const { container } = renderRoute({ result: RESUME });
-    const card = await screen.findByRole('button', { name: /Harvard/ });
+    await screen.findByText('Harvard');
+    // Scoped to the card: each card now also carries a badge button naming its
+    // template, so `/Harvard/` alone matches two controls.
+    const card = screen
+      .getAllByRole('button')
+      .find((b) => b.classList.contains('tcard')) as HTMLElement;
     expect(card.getAttribute('aria-pressed')).toBe('true');
     expect(container.querySelector('.rail__desc')?.textContent).toMatch(
       /single-column/i,
@@ -386,6 +434,7 @@ describe('the template rail', () => {
             name: 'Harvard',
             description: 'Served description.',
             page: 'letter',
+            columns: 1,
             ats: ['Single column'],
             badge: 'Popular',
           },

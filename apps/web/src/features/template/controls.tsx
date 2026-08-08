@@ -1,0 +1,101 @@
+import { INK_COLORS, type FieldAlign, type InkId } from '@cvgs/core';
+
+/**
+ * The control primitives the rail's sections are built from.
+ *
+ * Lifted out of `FormatToolbar` when the controls moved into the rail
+ * (`editor-control-rail`, #47). They are shared rather than duplicated because
+ * the document's ink and a line's ink are the *same control* pointed at
+ * different targets — two copies would be two chances for them to drift, and
+ * the whole point of the redesign is that the difference between them is
+ * structural rather than accidental.
+ */
+
+export const ALIGNMENTS: { id: FieldAlign; label: string }[] = [
+  { id: 'left', label: 'Align left' },
+  { id: 'center', label: 'Centre' },
+  { id: 'right', label: 'Align right' },
+];
+
+/**
+ * The alignment glyphs, drawn rather than borrowed: the shared icon set has no
+ * alignment marks, and three buttons showing the same icon would be worse than
+ * no icon at all. Four rules, with the short ones placed to show the alignment.
+ */
+export function AlignIcon({ align }: { align: FieldAlign }) {
+  const short: Record<FieldAlign, { x: number; w: number }> = {
+    left: { x: 1, w: 8 },
+    center: { x: 3, w: 8 },
+    right: { x: 5, w: 8 },
+  };
+  const { x, w } = short[align];
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      {[2, 5, 8, 11].map((y, i) => {
+        const isShort = i % 2 === 1;
+        return (
+          <rect
+            key={y}
+            x={isShort ? x : 1}
+            y={y}
+            width={isShort ? w : 12}
+            height="1.4"
+            rx="0.7"
+            fill="currentColor"
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+export interface InkSwatchesProps {
+  /**
+   * Names the SCOPE this row acts on — "Document colour", "Line colour".
+   *
+   * Load-bearing, not decoration. Two rows of the same six swatches is exactly
+   * the confusion #47 exists to fix, and the group's accessible name is what
+   * tells them apart for a screen reader in the same way the section heading
+   * does for a sighted reader.
+   */
+  label: string;
+  value: InkId | undefined;
+  /** Whether re-picking the active ink clears it back to the document's. */
+  clearable?: boolean;
+  /** The accent's row, which is a choice about the page rather than a detail. */
+  large?: boolean;
+  onSelect: (ink: InkId) => void;
+}
+
+export function InkSwatches({
+  label,
+  value,
+  clearable,
+  large,
+  onSelect,
+}: InkSwatchesProps) {
+  return (
+    <div
+      className={large ? 'fmt__inks fmt__inks--large' : 'fmt__inks'}
+      role="group"
+      aria-label={label}
+    >
+      {Object.entries(INK_COLORS).map(([id, ink]) => (
+        <button
+          key={id}
+          type="button"
+          className="fmt__ink"
+          style={{ background: ink.hex }}
+          title={
+            clearable && value === id
+              ? `${ink.name} — click to clear`
+              : ink.name
+          }
+          aria-label={ink.name}
+          aria-pressed={value === id}
+          onClick={() => onSelect(id as InkId)}
+        />
+      ))}
+    </div>
+  );
+}

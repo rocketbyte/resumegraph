@@ -84,6 +84,29 @@ describe('template catalog', () => {
     expect(orderedTemplates().map((t) => t.id)).toEqual(templateIds);
   });
 
+  it('states a column count that agrees with what the guarantees say', () => {
+    /*
+     * AGREES WITH, not derived from. The badge in the chooser is drawn from the
+     * number, and the number exists precisely so nobody has to match a regex
+     * against a sentence written for a candidate — but the two must not be
+     * allowed to drift, so the test that keeps them together is here.
+     */
+    for (const id of templateIds) {
+      const t = TEMPLATES[id];
+      expect([1, 2], id).toContain(t.columns);
+      const saysTwo = /^two columns/i.test(t.ats[0]);
+      expect(t.columns === 2, `${id}: "${t.ats[0]}"`).toBe(saysTwo);
+    }
+  });
+
+  it('counts Executive as one column, whatever its skills list looks like', () => {
+    // Its skills run in CSS `columns` over ONE list, so the body is a single
+    // column and the extracted text is linear. The badge must say what a
+    // screener sees, not what the eye sees.
+    expect(TEMPLATES.executive.columns).toBe(1);
+    expect(TEMPLATES.executive.description).toMatch(/two-column skills/);
+  });
+
   it('gives every template its own guarantees', () => {
     // A guarantee describes what a renderer does. Two templates sharing one
     // list means at least one of them is being described by the other's code.
@@ -105,6 +128,45 @@ describe('template catalog', () => {
     expect(TEMPLATES.meridian.ats.join(' ').toLowerCase()).not.toMatch(
       /linear/,
     );
+  });
+
+  it('makes Cobalt name the sections its extracted text reaches first', () => {
+    /*
+     * Not `/first/` — Meridian's phrasing, and it works there because its main
+     * column is also its left one. This template's rail is on the left, so
+     * "main first" and "left first" point in opposite directions and the
+     * useful thing to state is the ORDER, in section names a candidate
+     * recognises.
+     */
+    const claims = TEMPLATES.cobalt.ats.join(' ').toLowerCase();
+    expect(claims).toMatch(/two columns/);
+    expect(claims).not.toMatch(/linear/);
+    expect(claims).not.toMatch(/single column/);
+
+    const order = ['summary', 'skills', 'education', 'work history'];
+    const at = order.map((section) => claims.indexOf(section));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+
+  it('lets only the templates that force a print colour claim one', () => {
+    // The claim is checkable and it is not shared: a template that paints a
+    // band must say so, and one that paints none may say THAT — but neither
+    // may borrow the other's sentence.
+    expect(TEMPLATES.cobalt.ats.join(' ').toLowerCase()).toMatch(
+      /background graphics off/,
+    );
+    expect(TEMPLATES.cobalt.ats.join(' ').toLowerCase()).not.toMatch(
+      /forced to print/,
+    );
+    for (const id of ['executive', 'meridian'] as const) {
+      expect(TEMPLATES[id].ats.join(' ').toLowerCase()).toMatch(
+        /forced to print/,
+      );
+      expect(TEMPLATES[id].ats.join(' ').toLowerCase()).not.toMatch(
+        /background graphics off/,
+      );
+    }
   });
 });
 
@@ -499,6 +561,7 @@ describe('resolveTemplates', () => {
     expect(first.badge).toBe('Popular');
     // The renderer-bound facts still come from the catalog.
     expect(first.page).toBe(TEMPLATES[DEFAULT_TEMPLATE_ID].page);
+    expect(first.columns).toBe(TEMPLATES[DEFAULT_TEMPLATE_ID].columns);
     expect(first.ats).toEqual([...TEMPLATES[DEFAULT_TEMPLATE_ID].ats]);
   });
 
@@ -513,6 +576,7 @@ describe('resolveTemplates', () => {
     const [first] = resolveTemplates([rogue]);
     expect(first.ats).toEqual([...TEMPLATES[DEFAULT_TEMPLATE_ID].ats]);
     expect(first.page).toBe(TEMPLATES[DEFAULT_TEMPLATE_ID].page);
+    expect(first.columns).toBe(TEMPLATES[DEFAULT_TEMPLATE_ID].columns);
   });
 
   it('orders by configuration, falling back to catalog order', () => {

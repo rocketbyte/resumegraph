@@ -7,6 +7,11 @@ export interface TopBarProps {
   email?: string;
   signOut?: () => Promise<void>;
   onToggleNav: () => void;
+  /**
+   * Receives the node a screen's own actions are portalled into — see
+   * `TopBarActions`. The bar owns where they sit; the screen owns what they are.
+   */
+  actionSlotRef?: (node: HTMLDivElement | null) => void;
 }
 
 /**
@@ -22,7 +27,12 @@ function isFocusedRoute(pathname: string): boolean {
  * reduces to "Back to documents" plus the account cluster; on the library
  * screens it carries search and the primary create action.
  */
-export function TopBar({ email, signOut, onToggleNav }: TopBarProps) {
+export function TopBar({
+  email,
+  signOut,
+  onToggleNav,
+  actionSlotRef,
+}: TopBarProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [query, setQuery] = useState('');
@@ -73,6 +83,11 @@ export function TopBar({ email, signOut, onToggleNav }: TopBarProps) {
       </div>
 
       <div className="shell__topbar-right">
+        {/* The current screen's own actions — save and export in the editor —
+            before the account cluster, which is the shell's and not the
+            screen's. Empty on every screen that has none. */}
+        <div className="shell__topbar-actions" ref={actionSlotRef} />
+
         {!focused && (
           <Link
             to="/resumes/new"

@@ -758,3 +758,57 @@
   background: var(--color-surface-3);
   color: var(--color-text-subtle);
 }
+
+/*
+ * The current screen's own actions, in the bar the shell already draws.
+ *
+ * The editor used to stack a save/export strip of its own above the document —
+ * one more row between a candidate and the only thing on the screen they came
+ * for. The screen portals its actions in here instead (`TopBarActions`), so
+ * there is now nothing above the résumé but the résumé.
+ *
+ * Empty on every screen that has none, and `:empty` keeps it from spending a
+ * gap on nothing.
+ */
+.shell__topbar-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.shell__topbar-actions:empty {
+  display: none;
+}
+
+/*
+ * The editor screen is pinned to the viewport, so the app itself does not
+ * scroll — its two panes do. See `designer.css`.
+ *
+ * `:has()` for the same reason the editor's top padding uses it: the height
+ * belongs to the shell and the exception belongs to that one screen, so the
+ * knowledge stays in the stylesheet that owns the layout rather than becoming a
+ * prop only one route would ever set.
+ */
+@media (min-width: 60.0625rem) {
+  .shell:has(.designer) {
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .shell__body:has(.designer) {
+    min-height: 0;
+  }
+
+  .shell__main:has(.designer) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .shell__main:has(.designer) > .section {
+    flex: 1;
+    min-height: 0;
+  }
+}

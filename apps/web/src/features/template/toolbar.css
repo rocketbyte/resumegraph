@@ -16,7 +16,21 @@
   white-space: nowrap;
 }
 
-/* ── Toolbar ────────────────────────────────────────────────────────────── */
+/*
+ * ── The action bar, and the control primitives the rail is built from ─────
+ *
+ * `editor-control-rail` (#47) moved the formatting controls into the rail, so
+ * `.fmt` is now the bar carrying save and export alone. The `.fmt__select`,
+ * `.fmt__btn`, `.fmt__stepper`, `.fmt__segmented` and `.fmt__ink*` rules stayed:
+ * they style the CONTROLS, which moved, rather than the bar, which did not — and
+ * one definition of a swatch is what keeps the document's ink and a line's ink
+ * from drifting apart in appearance while the whole point of #47 is that the
+ * difference between them is structural.
+ *
+ * What went with the groups: `.fmt__group`, `.fmt__label` and `.fmt__divider`.
+ * They laid two groups out side by side in one strip, which is the arrangement
+ * #47 exists to end.
+ */
 
 .fmt {
   position: sticky;
@@ -31,29 +45,6 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md, 0.5rem);
   box-shadow: var(--elevation-1, 0 1px 3px rgb(0 0 0 / 10%));
-}
-
-.fmt__group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.fmt__label {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-subtle);
-  white-space: nowrap;
-}
-
-.fmt__divider {
-  flex: none;
-  width: 1px;
-  align-self: stretch;
-  margin: 0 var(--space-1);
-  background: var(--color-border);
 }
 
 .fmt__select {
