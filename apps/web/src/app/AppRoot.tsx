@@ -3,7 +3,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { onAuthChange, signOut } from '../auth.js';
 import { AuthPage } from '../features/auth/AuthPage.js';
 import { AppShell } from '../shell/AppShell.js';
-import { Alert, Spinner } from '../ui/index.js';
+import { Alert, LoadingState } from '../ui/index.js';
 import type { AccountClient } from '../api.js';
 
 /** Auth actions the gate needs, injectable so tests avoid Firebase. */
@@ -82,11 +82,7 @@ export function AppRoot({
   }
 
   if (signedIn === null) {
-    return (
-      <div className="app-loading">
-        <Spinner size="2rem" label="Loading" />
-      </div>
-    );
+    return <LoadingState scope="app" label="Loading" />;
   }
 
   if (!signedIn) return <AuthPage />;

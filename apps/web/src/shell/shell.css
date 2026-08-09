@@ -3,14 +3,21 @@
  * web-stitch-redesign, #19). Token-only.
  */
 
+/* Sidebar column (full height) + content column. */
+/*
+ * Anything centred in the viewport before the shell exists — the auth-failure
+ * alert and the crash screen. NOT a loading rule despite the name: the wait
+ * indicator centres itself through `.ui-loading--app`, which is the one place
+ * that decides how a wait is laid out.
+ */
 .app-loading {
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
 }
 
-/* Sidebar column (full height) + content column. */
 .shell {
   min-height: 100vh;
   display: grid;
@@ -289,12 +296,65 @@
   box-shadow: 0 0 0 3px var(--color-accent-weak);
 }
 
+/*
+ * A flex column, so a child that asks to fill the routed area actually can.
+ *
+ * It was a plain block, which made `flex: 1` on `.ui-loading` inert: a wait
+ * took its own min-height, sat at the top of the content area, and centred 125px
+ * above the middle of the region it was supposed to be centred in. Anything that
+ * does not ask to grow is unaffected — a block child of a flex column lays out
+ * at its natural height either way.
+ */
 .shell__main {
   flex: 1;
+  /* The containing block for a wait, which centres against this region rather
+     than against whatever siblings happen to sit above it. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
   padding: var(--space-6) var(--space-5);
   max-width: var(--container-wide);
   width: 100%;
   margin: 0 auto;
+}
+
+/*
+ * A wait centres on the ROUTED REGION, not on what is left over below its
+ * siblings.
+ *
+ * Several pages render a header above the wait — the résumé list keeps its
+ * title and filter visible while loading — so an in-flow indicator centres in
+ * the gap beneath them, which is not the middle of the screen. Taking it out of
+ * flow makes its box the region itself, whatever else is on the page.
+ *
+ * `pointer-events: none` because the box now overlays that header: it is a
+ * transparent sheet with a drawing in the middle, and it must not swallow a
+ * click meant for the filter underneath it.
+ */
+.shell__main > .ui-loading:not(.ui-loading--app),
+.shell__main > * > .ui-loading:not(.ui-loading--app) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/*
+ * A wrapper between the routed area and a wait grows to fill it.
+ *
+ * Without this the indicator MOVES mid-load, which is what it did: the Suspense
+ * fallback renders `LoadingState` as a direct child of this element, so it
+ * filled and centred — then the route mounted and rendered its own inside a
+ * `.section`, which does not grow, so the same indicator jumped 125px up to the
+ * top of the region. Two waits in a row, two different positions, for a
+ * candidate who has not finished waiting for either.
+ *
+ * Scoped to wrappers that actually contain a wait, so no content page changes
+ * shape. A wrapper that is not a flex column still leaves its child at the
+ * min-height floor, which is why that floor is small enough to sit sensibly.
+ */
+.shell__main > :has(.ui-loading) {
+  flex: 1;
+  min-height: 0;
 }
 
 /* --- Account menu --- */
@@ -801,8 +861,6 @@
   }
 
   .shell__main:has(.designer) {
-    display: flex;
-    flex-direction: column;
     min-height: 0;
     overflow: hidden;
   }

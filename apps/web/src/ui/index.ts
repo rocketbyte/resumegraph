@@ -13,6 +13,7 @@ export {
   type ButtonSize,
 } from './Button.js';
 export { Spinner, type SpinnerProps } from './Spinner.js';
+export { DocumentLoader, type DocumentLoaderProps } from './DocumentLoader.js';
 export {
   Field,
   Input,
