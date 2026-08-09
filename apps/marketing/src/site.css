@@ -144,6 +144,8 @@ svg {
   height: 1rem;
 }
 .brand__name {
+  /* One line, always — the name is not two words to be broken apart. */
+  white-space: nowrap;
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
   font-size: var(--text-base);
@@ -772,6 +774,7 @@ svg {
   color: var(--color-text-subtle);
 }
 .site-foot__brand {
+  white-space: nowrap;
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
   color: var(--color-text);

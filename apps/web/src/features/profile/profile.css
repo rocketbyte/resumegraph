@@ -38,39 +38,6 @@
   width: auto;
 }
 
-/* Beside the canvas, like the interview's insights column. */
-.profile-aside {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.profile-sources {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.profile-sources__item {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-2);
-  align-items: start;
-}
-
-.profile-sources__item span {
-  display: grid;
-  min-width: 0;
-}
-
-.profile-sources__item small {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-}
-
 .profile-retention {
   display: flex;
   flex-wrap: wrap;
@@ -96,7 +63,6 @@
  * spends a sentence explaining it will not give you.
  */
 @media print {
-  .profile-aside,
   .profile-retention {
     display: none;
   }

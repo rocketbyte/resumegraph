@@ -131,7 +131,43 @@
   border-radius: var(--radius-md, 0.5rem);
 }
 
+/*
+ * The selected-tab background, lifted off the button and onto ONE element that
+ * moves between them.
+ *
+ * Painting it on whichever button is selected means it can only ever cut and
+ * reappear — there is nothing continuous to interpolate. A single pill that
+ * slides is the same picture at rest and a connected one in motion, and it says
+ * which way the panel underneath is about to go before the panel says it.
+ *
+ * `sticky` already makes the tab bar a containing block, so this needs no
+ * `position: relative` of its own. Widths resolve against the PADDING box, so
+ * the 6px of padding comes back out by hand; the transform's `100%` is the
+ * pill's own width, which is exactly one column.
+ */
+.rail__tabs::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  bottom: 3px;
+  width: calc((100% - 6px - var(--space-1)) / 2);
+  background: var(--color-surface);
+  border-radius: calc(var(--radius-md, 0.5rem) - 3px);
+  box-shadow: var(--elevation-1, 0 1px 3px rgb(0 0 0 / 10%));
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+/* Which tab is selected is already in the DOM — no state has to be duplicated
+   onto the container to read it. */
+.rail__tabs:has(.rail__tab:nth-child(2)[aria-selected='true'])::before {
+  transform: translateX(calc(100% + var(--space-1)));
+}
+
 .rail__tab {
+  /* Above the pill, which is painted on the bar behind them. */
+  position: relative;
+  z-index: 1;
   padding: 0.4rem 0.5rem;
   font: inherit;
   font-size: 0.8125rem;
@@ -150,10 +186,10 @@
   color: var(--color-text);
 }
 
+/* Colour only. The background and its shadow belong to the sliding pill now —
+   leaving them here would paint a second, stationary copy of it. */
 .rail__tab[aria-selected='true'] {
   color: var(--color-text);
-  background: var(--color-surface);
-  box-shadow: var(--elevation-1, 0 1px 3px rgb(0 0 0 / 10%));
 }
 
 .rail__tab:focus-visible {
@@ -170,20 +206,55 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  animation: rail-panel-in 150ms ease;
+}
+
+/*
+ * Each panel enters from its own side of the tab bar, so the movement agrees
+ * with the pill instead of contradicting it.
+ *
+ * Enter only, and that is a limitation rather than a choice: `hidden` resolves
+ * to `display: none`, and an element that is not in the rendering tree has
+ * nothing to animate out. Un-hiding re-inserts it, which is what restarts the
+ * animation on every switch. Buying the exit would mean keeping the outgoing
+ * panel laid out until its animation finished — two panels occupying the column
+ * at once, in a rail whose width is the scarce thing on this screen.
+ *
+ * The travel is deliberately short. This is a 17rem column: a slide long enough
+ * to read as a slide here reads as a lurch.
+ */
+.rail__panel[data-panel='templates'] {
+  animation: rail-panel-in-left var(--dur-base) var(--ease-out);
+}
+
+.rail__panel[data-panel='style'] {
+  animation: rail-panel-in-right var(--dur-base) var(--ease-out);
 }
 
 .rail__panel[hidden] {
   display: none;
 }
 
-@keyframes rail-panel-in {
+@keyframes rail-panel-in-left {
   from {
     opacity: 0;
+    transform: translateX(-8px);
   }
 
   to {
     opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rail-panel-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -609,12 +680,16 @@
  * instantaneous rather than merely faster.
  */
 @media (prefers-reduced-motion: reduce) {
-  .rail__panel,
+  /* Matched on the attribute, not on the class alone: the panel animations are
+     `.rail__panel[data-panel='…']`, and a bare `.rail__panel` here loses the
+     specificity contest and silently leaves the motion running. */
+  .rail__panel[data-panel],
   .tcard__pop {
     animation: none;
   }
 
   .rail__tab,
+  .rail__tabs::before,
   .tcard__cols {
     transition: none;
   }
