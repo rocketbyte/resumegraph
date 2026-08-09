@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../ui/index.js';
+import './controls.css';
 
 export interface DownloadMenuProps {
   /** Whether the account's plan includes exporting a designed resume. */

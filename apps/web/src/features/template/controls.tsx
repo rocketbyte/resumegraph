@@ -1,4 +1,5 @@
 import { INK_COLORS, type FieldAlign, type InkId } from '@cvgs/core';
+import './controls.css';
 
 /**
  * The control primitives the rail's sections are built from.
