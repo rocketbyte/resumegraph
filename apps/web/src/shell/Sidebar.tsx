@@ -6,6 +6,7 @@ import {
 } from '@cvgs/core';
 import { Avatar, Badge, cx, Icon, type IconName } from '../ui/index.js';
 import { PlanChip } from './PlanChip.js';
+import { useSidebarCollapse } from './SidebarCollapse.js';
 
 export interface SidebarProps {
   usage: UsageView | null;
@@ -64,6 +65,14 @@ export const displayName = (email: string | undefined): string =>
 /** Primary navigation. Collapses to a drawer on narrow viewports. */
 export function Sidebar({ usage, profile, open, onNavigate }: SidebarProps) {
   const { pathname } = useLocation();
+  /*
+   * The ONLY thing the collapsed rail needs React for. Labels are withdrawn in
+   * CSS — visually, so they stay in the accessibility tree — but the plan chip
+   * is prose rather than a destination, and the requirement is that it be
+   * ABSENT when collapsed rather than truncated or hidden. Absent is a render
+   * decision, so it is made here.
+   */
+  const { collapsed } = useSidebarCollapse();
 
   /*
    * Only sections that exist. The reference also shows Templates and Job
@@ -142,7 +151,10 @@ export function Sidebar({ usage, profile, open, onNavigate }: SidebarProps) {
     if (item.soon) {
       return (
         <li key={item.to}>
-          <span className="shell__nav-link shell__nav-link--soon">
+          <span
+            className="shell__nav-link shell__nav-link--soon"
+            aria-label={item.label}
+          >
             <Icon name={item.icon} size={20} />
             <span className="shell__nav-label">{item.label}</span>
             <Badge tone="neutral" className="shell__nav-soon">
@@ -158,6 +170,13 @@ export function Sidebar({ usage, profile, open, onNavigate }: SidebarProps) {
           to={item.to}
           onClick={onNavigate}
           aria-current={active ? 'page' : undefined}
+          /*
+           * Belt and braces with the visually-hidden label beside it. The label
+           * text alone already names the row, and this survives anyone later
+           * reaching for `display: none` — which is how a rail of anonymous
+           * glyphs gets shipped by accident.
+           */
+          aria-label={item.label}
           className={cx('shell__nav-link', active && 'shell__nav-link--active')}
         >
           <Icon name={item.icon} size={20} />
@@ -169,6 +188,7 @@ export function Sidebar({ usage, profile, open, onNavigate }: SidebarProps) {
 
   return (
     <nav
+      id="shell-sidebar"
       className={cx('shell__sidebar', open && 'shell__sidebar--open')}
       aria-label="Primary"
     >
@@ -198,7 +218,7 @@ export function Sidebar({ usage, profile, open, onNavigate }: SidebarProps) {
         {record.map(row)}
       </ul>
 
-      <PlanChip usage={usage} />
+      {!collapsed && <PlanChip usage={usage} />}
 
       <ul className="shell__nav shell__nav--foot">{foot.map(row)}</ul>
     </nav>

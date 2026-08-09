@@ -764,11 +764,38 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   collection or stored-document shape moves (`columns` is a response shape, never anything at rest);
   no PII.
 
+## Phase 6.7 — The shell
+
+| #   | Change                      | Capabilities           | Status |
+| --- | --------------------------- | ---------------------- | ------ |
+| 49  | `shell-collapsible-sidebar` | (modifies `app-shell`) | ✅     |
+
+- `shell-collapsible-sidebar`: the sidebar collapses to an **icon rail** on wide viewports, the
+  choice persists on the device, and a top-bar control and a keyboard shortcut both reach it. The
+  **expanded** sidebar is untouched — a candidate who never collapses it cannot tell the change
+  happened. Proposed as "adopt `shadcn/ui`"; the review that gated it is recorded in `design.md`,
+  decision 1 and is worth reading before anyone proposes it again. **Security was not the
+  objection**: every package `shadcn init` installs is advisory-clean, and shadcn is not even a
+  runtime dependency — the CLI copies source in. **Performance was not the objection either.** The
+  objection is duplication: shadcn components ARE Tailwind utility classes, this app has no Tailwind
+  and a complete applied design system (`web-design-system` #14 — 261 lines of tokens, 925 of
+  primitives, 20 components), so adopting it ships a **second styling system** and then overrides
+  nearly all of its tokens to arrive back at the design already in the repo. So the change takes the
+  behaviour and leaves the library: **no new dependency, no bundle growth**, which is a requirement
+  rather than a hope and is checked at close-out. The collapsed width is `--sidebar-w` itself, so
+  the shell grid, the drawer and the editor's layout follow without being told. The one requirement
+  that is not about layout is that a collapsed row keeps its **accessible name** — an icon rail that
+  drops its labels is the failure mode of this pattern, and `display: none` is how it is usually
+  shipped by accident. Deliberately leaves open whether **Radix** should back the hand-rolled
+  interactive components (`Dialog`, `Tabs`, `SegmentedControl`, the download menu), where
+  focus-trapping and roving tabindex are genuinely hard — that is a real question and its own
+  change. **Zero LLM spend**; no schema, endpoint or stored-document shape moves; no PII.
+
 ## Phase 7 — LaTeX
 
 | #   | Change                 | Capabilities      | Status |
 | --- | ---------------------- | ----------------- | ------ |
-| 49  | `latex-render-service` | `latex-rendering` | ⬜     |
+| 50  | `latex-render-service` | `latex-rendering` | ⬜     |
 
 - `latex-render-service`: a **separately deployed, stateless** service (Tectonic /
   containerized TeX) producing an Overleaf-ready `.tex` project and a LaTeX-compiled PDF;
