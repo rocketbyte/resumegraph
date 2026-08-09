@@ -45,8 +45,6 @@ export interface CareerProfileState {
   formats: ResumeFormats;
   selection: string | null;
   selectedFormat: FieldFormat | null;
-  /** Sources supporting the selected line, resolved from the record. */
-  selectedSources: readonly ProfileSource[];
 
   reload: () => void;
   setEdits: (edits: ResumeEdits) => void;
@@ -196,30 +194,6 @@ export function useCareerProfile(
     selection === null
       ? null
       : (formatFor(formats, selection) ?? { path: selection });
-
-  /**
-   * What supports the selected line.
-   *
-   * A line the candidate has typed **in this session** reports their own
-   * editing straight away, before the record has been written — otherwise the
-   * panel would keep crediting an uploaded document for text that document does
-   * not contain, for as long as the save took.
-   */
-  const selectedSources = useMemo((): readonly ProfileSource[] => {
-    if (selection === null || !profile) return [];
-    if (edits.some((e) => e.path === selection)) return [MANUAL_SOURCE];
-    const ids = profile.provenance.find(
-      (p) => p.path === selection,
-    )?.source_ids;
-    if (!ids) return [];
-    return ids.map(
-      (id) =>
-        profile.sources.find((s) => s.id === id) ??
-        (id === MANUAL_SOURCE_ID
-          ? MANUAL_SOURCE
-          : { id, kind: 'upload', label: id, added_at: '' }),
-    );
-  }, [selection, profile, edits]);
 
   const formatSelection = useCallback(
     (patch: Partial<Omit<FieldFormat, 'path'>>) => {
@@ -423,7 +397,6 @@ export function useCareerProfile(
     formats,
     selection,
     selectedFormat,
-    selectedSources,
     reload: () => setReloads((n) => n + 1),
     setEdits,
     setStyle,

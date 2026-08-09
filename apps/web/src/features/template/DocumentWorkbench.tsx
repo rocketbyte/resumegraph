@@ -40,8 +40,6 @@ export interface DocumentWorkbenchProps {
    * controls appear.
    */
   hint: ReactNode;
-  /** Optional panel beside the canvas — provenance, for the career record. */
-  aside?: ReactNode;
 }
 
 /**
@@ -80,7 +78,6 @@ export function DocumentWorkbench({
   onFieldChange,
   onSelectionChange,
   hint,
-  aside,
 }: DocumentWorkbenchProps) {
   return (
     <div className="designer">
@@ -114,8 +111,6 @@ export function DocumentWorkbench({
           />
         </div>
       </div>
-
-      {aside}
     </div>
   );
 }

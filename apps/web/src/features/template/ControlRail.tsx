@@ -181,6 +181,10 @@ export function ControlRail({
         id={`${base}-templates-panel`}
         aria-labelledby={`${base}-templates`}
         className="rail__panel"
+        /* Which side this panel enters from. Templates sits left of Style, so
+           each one always arrives from its own side of the tab bar — with two
+           tabs the direction is a property of the panel, not of the history. */
+        data-panel="templates"
         hidden={tab !== 'templates'}
       >
         <TemplateRail
@@ -195,6 +199,7 @@ export function ControlRail({
         id={`${base}-style-panel`}
         aria-labelledby={`${base}-style`}
         className="rail__panel"
+        data-panel="style"
         hidden={tab !== 'style'}
       >
         <ThemeSection style={style} onStyleChange={onStyleChange} />

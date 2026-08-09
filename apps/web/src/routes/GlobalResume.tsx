@@ -18,7 +18,6 @@ import {
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { AddSourcePanel } from '../features/profile/AddSourcePanel.js';
 import { MergeReview } from '../features/profile/MergeReview.js';
-import { SourcesPanel } from '../features/profile/SourcesPanel.js';
 import { useCareerProfile } from '../features/profile/useCareerProfile.js';
 import '../features/template/designer.css';
 import '../features/profile/profile.css';
@@ -156,13 +155,6 @@ export function GlobalResume({
         selectedFormat={p.selectedFormat}
         onFieldChange={p.formatSelection}
         onSelectionChange={p.setSelection}
-        aside={
-          <SourcesPanel
-            profile={profile}
-            selection={p.selection}
-            selectedSources={p.selectedSources}
-          />
-        }
         hint={
           <>
             This is your record, not a document to send.{' '}

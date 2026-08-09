@@ -138,10 +138,9 @@ describe('a candidate with no record', () => {
 });
 
 describe('a candidate with a record', () => {
-  it('shows the document and what it was built from', async () => {
+  it('shows the document', async () => {
     mount(clientWith({ getCareerProfile: async () => profile() }));
     expect(await screen.findByText('Ada Lovelace')).toBeTruthy();
-    expect(screen.getByText('resume-2024.pdf')).toBeTruthy();
   });
 
   it('offers no way to export, download or print the record', async () => {
