@@ -152,34 +152,43 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
 
       {current && <LetterView letter={current} />}
 
-      <Card>
-        <h2>Your cover letters</h2>
-        {letters === null ? (
-          <LoadingState label="Loading your cover letters" />
-        ) : letters.length === 0 ? (
-          <EmptyState icon="mail" title="No cover letters yet">
-            Open one of your resumes and write a letter for the same job — it
-            uses what you already told us, so there is nothing to fill in again.
-          </EmptyState>
-        ) : (
-          <ul className="cover-list">
-            {letters.map((l) => (
-              <li key={l.id}>
-                <button
-                  type="button"
-                  className="cover-list__item"
-                  onClick={() => void open(l.id)}
-                >
-                  <strong>{l.target_role ?? 'Cover letter'}</strong>
-                  <span className="muted">
-                    {new Date(l.created_at).toLocaleDateString()}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      {/*
+        The wait replaces the card rather than sitting inside it, so it centres
+        where every other page's does. Nested in the card it centred on the
+        card instead — correct in its own terms, and inconsistent with the rest
+        of the app for no reason a candidate could see.
+      */}
+      {letters === null ? (
+        <LoadingState label="Loading your cover letters" />
+      ) : (
+        <Card>
+          <h2>Your cover letters</h2>
+          {letters.length === 0 ? (
+            <EmptyState icon="mail" title="No cover letters yet">
+              Open one of your resumes and write a letter for the same job — it
+              uses what you already told us, so there is nothing to fill in
+              again.
+            </EmptyState>
+          ) : (
+            <ul className="cover-list">
+              {letters.map((l) => (
+                <li key={l.id}>
+                  <button
+                    type="button"
+                    className="cover-list__item"
+                    onClick={() => void open(l.id)}
+                  >
+                    <strong>{l.target_role ?? 'Cover letter'}</strong>
+                    <span className="muted">
+                      {new Date(l.created_at).toLocaleDateString()}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

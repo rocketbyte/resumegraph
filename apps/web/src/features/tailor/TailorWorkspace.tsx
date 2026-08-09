@@ -17,7 +17,7 @@ import {
   Button,
   GlassPanel,
   Icon,
-  Spinner,
+  DocumentLoader,
   Stepper,
   type StepItem,
 } from '../../ui/index.js';
@@ -122,7 +122,9 @@ export function TailorWorkspace({
         <>
           {run.phase === 'analyzing' ? (
             <GlassPanel className="tailor-ws__working" aria-live="polite">
-              <Spinner />
+              {/* Decorative: the panel is the live region and the caption below
+                  is what gets announced. */}
+              <DocumentLoader decorative size="3.5rem" />
               <p>Analyzing the posting against your resume…</p>
             </GlassPanel>
           ) : (
@@ -159,7 +161,7 @@ export function TailorWorkspace({
         <>
           {run.phase === 'writing' && (
             <GlassPanel className="tailor-ws__working" aria-live="polite">
-              <Spinner />
+              <DocumentLoader decorative size="3.5rem" />
               <p>Writing your tailored resume…</p>
               <pre className="tailor-ws__stream">{run.progress}</pre>
             </GlassPanel>

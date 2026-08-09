@@ -104,7 +104,7 @@ function RedirectToEditor() {
 
 /** Shown while a code-split route module loads. */
 function RouteFallback() {
-  return <LoadingState />;
+  return <LoadingState scope="app" />;
 }
 
 /** Authenticated layout: top bar + sidebar + routed section outlet. */
