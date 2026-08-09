@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../ui/index.js';
 import { AccountMenu } from './AccountMenu.js';
+import { useSidebarCollapse } from './SidebarCollapse.js';
 
 export interface TopBarProps {
   email?: string;
@@ -37,6 +38,7 @@ export function TopBar({
   const { pathname } = useLocation();
   const [query, setQuery] = useState('');
   const focused = isFocusedRoute(pathname);
+  const { collapsed, toggle } = useSidebarCollapse();
 
   return (
     <header className="shell__topbar">
@@ -48,6 +50,27 @@ export function TopBar({
           onClick={onToggleNav}
         >
           <Icon name="menu" />
+        </button>
+
+        {/*
+          The wide-viewport rail toggle, beside the narrow-viewport drawer
+          toggle rather than replacing it: they are two different controls for
+          two different sidebars, and exactly one of them is ever on screen.
+
+          It lives here, on a bar present on every authenticated screen, so a
+          collapsed sidebar is never a trap — the way back is always in reach
+          even for someone who does not know the shortcut.
+        */}
+        <button
+          type="button"
+          className="ui-btn ui-btn--ghost ui-btn--sm shell__rail-toggle"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          aria-controls="shell-sidebar"
+          title="Toggle sidebar (⌘B)"
+          onClick={toggle}
+        >
+          <Icon name="left_panel" />
         </button>
 
         {focused ? (

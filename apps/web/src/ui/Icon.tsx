@@ -30,6 +30,7 @@ export type IconName =
   | 'add'
   | 'search'
   | 'menu'
+  | 'left_panel'
   | 'lightbulb'
   | 'target'
   | 'copy'
@@ -61,6 +62,11 @@ const PATHS: Record<IconName, string> = {
   add: 'M12 5v14M5 12h14',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  // The sidebar itself, drawn: a panel with its rail marked off. One glyph
+  // for both directions — which way it would go is in the label, and a
+  // chevron that flips is a smaller target for the same information.
+  left_panel:
+    'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM9.5 4v16',
   lightbulb:
     'M9 18h6M10 21h4M12 3a6 6 0 0 1 3.5 10.9c-.5.4-.8 1-.8 1.6V16h-5.4v-.5c0-.6-.3-1.2-.8-1.6A6 6 0 0 1 12 3',
   target:

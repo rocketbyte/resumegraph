@@ -12,7 +12,9 @@ import { LoadingState } from './LoadingState.js';
  */
 describe('DocumentLoader', () => {
   it('announces what is happening, and the drawing says nothing', () => {
-    const { container } = render(<DocumentLoader label="Loading this resume" />);
+    const { container } = render(
+      <DocumentLoader label="Loading this resume" />,
+    );
 
     const status = screen.getByRole('status');
     expect(status.textContent).toBe('Loading this resume');
@@ -63,9 +65,9 @@ describe('LoadingState', () => {
      * that region exists and has to centre in the window.
      */
     const page = render(<LoadingState />);
-    expect(
-      page.container.querySelector('.ui-loading')?.className,
-    ).not.toMatch(/ui-loading--app/);
+    expect(page.container.querySelector('.ui-loading')?.className).not.toMatch(
+      /ui-loading--app/,
+    );
 
     const app = render(<LoadingState scope="app" />);
     expect(app.container.querySelector('.ui-loading')?.className).toMatch(
