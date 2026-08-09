@@ -615,18 +615,14 @@
    * short window was TALLER than the region it was meant to centre in, so the
    * indicator overflowed and sat below the middle.
    */
-  min-height: min(16rem, 40vh);
   /*
-   * Vertically centred on the SCREEN, horizontally centred on the page.
-   *
-   * The box this centres in starts below the top bar, so centring inside it
-   * puts the indicator half the bar's height too low — visibly off on every
-   * page. The extra bottom padding is exactly the bar's height, which lifts the
-   * centring midpoint back onto the viewport's. Horizontal centring is
-   * untouched and stays the content area's, which is what makes it sit under
-   * the page rather than under the window.
+   * Fills the window by default, which is what the boot state needs: it renders
+   * before the shell exists, so there is no region for it to fill instead.
+   * Inside the shell this is overridden — `shell.css` owns that, because the
+   * top bar it has to compensate for is the shell's and not this primitive's.
    */
-  padding: var(--space-6) var(--space-4) calc(var(--space-6) + var(--topbar-h));
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-4);
   text-align: center;
 }
 .ui-empty__inner {
@@ -694,18 +690,14 @@
    * short window was TALLER than the region it was meant to centre in, so the
    * indicator overflowed and sat below the middle.
    */
-  min-height: min(16rem, 40vh);
   /*
-   * Vertically centred on the SCREEN, horizontally centred on the page.
-   *
-   * The box this centres in starts below the top bar, so centring inside it
-   * puts the indicator half the bar's height too low — visibly off on every
-   * page. The extra bottom padding is exactly the bar's height, which lifts the
-   * centring midpoint back onto the viewport's. Horizontal centring is
-   * untouched and stays the content area's, which is what makes it sit under
-   * the page rather than under the window.
+   * Fills the window by default, which is what the boot state needs: it renders
+   * before the shell exists, so there is no region for it to fill instead.
+   * Inside the shell this is overridden — `shell.css` owns that, because the
+   * top bar it has to compensate for is the shell's and not this primitive's.
    */
-  padding: var(--space-6) var(--space-4) calc(var(--space-6) + var(--topbar-h));
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-4);
   color: var(--color-text-subtle);
 }
 
@@ -716,12 +708,6 @@
  * taller measurement, putting the indicator below the middle of what is
  * actually visible.
  */
-.ui-loading--app {
-  min-height: 100dvh;
-  /* No top bar exists yet at boot, so there is nothing to compensate for. */
-  padding-bottom: var(--space-6);
-}
-
 /* ---------- Document loader ---------- */
 
 /*

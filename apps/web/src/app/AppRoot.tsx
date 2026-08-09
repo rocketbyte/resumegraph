@@ -82,7 +82,7 @@ export function AppRoot({
   }
 
   if (signedIn === null) {
-    return <LoadingState scope="app" label="Loading" />;
+    return <LoadingState label="Loading" />;
   }
 
   if (!signedIn) return <AuthPage />;

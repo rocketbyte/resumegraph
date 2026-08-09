@@ -4,25 +4,19 @@ import { DocumentLoader } from './DocumentLoader.js';
 export interface LoadingStateProps {
   /** Announced to assistive tech; never drawn. Defaults to "Loading". */
   label?: string;
-  /**
-   * Which surface is waiting — and therefore what the indicator centres in.
-   *
-   * `page` (the default) fills the content area it is placed in, so a route
-   * waiting for its data centres inside the routed region, beside the sidebar
-   * and under the top bar. `app` fills the viewport, for the boot states that
-   * render BEFORE any of that chrome exists.
-   *
-   * The distinction is the container, not the indicator: this component is the
-   * one place that decides how a wait is centred, so a screen never re-invents
-   * it — `AppRoot` used to hand-roll its own centred wrapper around a bare
-   * `Spinner`.
-   */
-  scope?: 'page' | 'app';
   className?: string;
 }
 
 /**
- * A page waiting for its content.
+ * A page waiting for its content — the SAME wait everywhere.
+ *
+ * There used to be a `scope` prop choosing between a page-sized indicator and a
+ * boot-sized one. Two indicators for one meaning is a choice every caller had to
+ * get right, and the app-scoped one was measurably wrong inside the shell: it
+ * asks for `100dvh` in a region that is `100dvh` MINUS the top bar, so it landed
+ * 104px below the middle and gave the routed area a scrollbar. Now there is one
+ * indicator at one size, and WHERE it centres is decided by the container in
+ * CSS rather than by an argument at the call site.
  *
  * The sibling of `EmptyState`, and centred for the same reason: an indicator
  * stranded in the top-left of an otherwise blank screen reads as a fragment of a
@@ -42,21 +36,11 @@ export interface LoadingStateProps {
  */
 export function LoadingState({
   label = 'Loading',
-  scope = 'page',
   className,
 }: LoadingStateProps) {
   return (
-    <div
-      className={cx(
-        'ui-loading',
-        scope === 'app' && 'ui-loading--app',
-        className,
-      )}
-    >
-      <DocumentLoader
-        label={label}
-        size={scope === 'app' ? '6.5rem' : '5rem'}
-      />
+    <div className={cx('ui-loading', className)}>
+      <DocumentLoader label={label} size="6.5rem" />
     </div>
   );
 }

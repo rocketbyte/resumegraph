@@ -58,20 +58,19 @@ describe('LoadingState', () => {
     expect(screen.getByRole('status').textContent).toBe('Loading your resumes');
   });
 
-  it('centres in its container by default, and in the viewport for boot', () => {
+  it('is the same wait wherever it is used', () => {
     /*
-     * The distinction the `scope` exists for: a route waiting for data centres
-     * inside the routed region, beside the sidebar; a boot state renders before
-     * that region exists and has to centre in the window.
+     * There is one indicator and one class, so no caller can pick the wrong
+     * one. Where it centres is the container's business — `shell.css` positions
+     * it inside the routed region, and a boot state fills the window — which is
+     * a thing CSS can know and a call site cannot.
      */
     const page = render(<LoadingState />);
-    expect(page.container.querySelector('.ui-loading')?.className).not.toMatch(
-      /ui-loading--app/,
-    );
+    const boot = render(<LoadingState label="Loading" />);
+    const cls = (r: { container: HTMLElement }) =>
+      r.container.querySelector('.ui-loading')?.className;
 
-    const app = render(<LoadingState scope="app" />);
-    expect(app.container.querySelector('.ui-loading')?.className).toMatch(
-      /ui-loading--app/,
-    );
+    expect(cls(page)).toBe(cls(boot));
+    expect(cls(page)).not.toMatch(/--/);
   });
 });
