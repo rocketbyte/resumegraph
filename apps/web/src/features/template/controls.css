@@ -5,31 +5,24 @@
  * inside it, which is paper and takes none of them.
  */
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /*
- * ── The action bar, and the control primitives the rail is built from ─────
+ * ── The editor's control primitives ───────────────────────────────────────
  *
- * `editor-control-rail` (#47) moved the formatting controls into the rail, so
- * `.fmt` is now the bar carrying save and export alone. The `.fmt__select`,
- * `.fmt__btn`, `.fmt__stepper`, `.fmt__segmented` and `.fmt__ink*` rules stayed:
- * they style the CONTROLS, which moved, rather than the bar, which did not — and
- * one definition of a swatch is what keeps the document's ink and a line's ink
- * from drifting apart in appearance while the whole point of #47 is that the
- * difference between them is structural.
+ * Named `controls.css` because that is what it styles. It was `toolbar.css`
+ * while a toolbar existed; #47 moved the formatting controls into the rail and
+ * #48 moved save and export into the shell's bar, and the file kept its old
+ * name and its old importer — `ActionBar.tsx`.
  *
- * What went with the groups: `.fmt__group`, `.fmt__label` and `.fmt__divider`.
- * They laid two groups out side by side in one strip, which is the arrangement
- * #47 exists to end.
+ * Deleting that component therefore deleted the ONLY import of this file, and
+ * every rule below silently stopped applying: the ink swatches became 16×6px
+ * unstyled buttons, the stepper and the segmented control lost their sizing,
+ * and `.sr-only` text became visible on screen. Nothing failed — the classes
+ * were still in the markup, and CSS has no way to say a rule was expected.
+ *
+ * So it is imported by the modules that USE it — `controls.tsx` for the
+ * primitives, `DownloadMenu.tsx` for the export menu — rather than by whichever
+ * component happens to sit near it. `stylesheets.spec.ts` fails if any
+ * stylesheet in this app loses its last importer again.
  */
 
 .fmt {

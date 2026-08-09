@@ -117,3 +117,23 @@
 .missing li {
   color: var(--color-warning);
 }
+
+/*
+ * Visible to a screen reader, not to the eye.
+ *
+ * Moved here from the editor's stylesheet, where it had no business being: it
+ * is an app-wide accessibility utility, and it was invisible-by-accident for as
+ * long as that file happened to be imported. When the file lost its importer,
+ * every `sr-only` string — including the save-state announcement — rendered on
+ * screen.
+ */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
