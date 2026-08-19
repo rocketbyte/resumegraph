@@ -27,17 +27,26 @@ export function PlanChip({ usage }: PlanChipProps) {
 
   return (
     <div className="shell__plan">
-      <p className="shell__plan-name">{usage.plan} plan</p>
-      <p className="shell__plan-note">
-        {usage.remaining} of {usage.limit} tailoring runs left
-      </p>
+      {/*
+        Plan and remaining share one row, on a common baseline — the two halves
+        of a single sentence ("Free Plan: 2 of 3 left"), which is how the eye
+        reads them anyway. Stacked, the count read as a second, unrelated fact.
+      */}
+      <div className="shell__plan-head">
+        <span className="shell__plan-name">{usage.plan} plan</span>
+        <span className="shell__plan-count">
+          {usage.remaining} of {usage.limit} left
+        </span>
+      </div>
       <div
         className="shell__plan-bar"
         role="meter"
         aria-valuenow={used}
         aria-valuemin={0}
         aria-valuemax={usage.limit}
-        aria-label="Runs used this period"
+        /* The row above is terse by design, so the meter carries the full
+           sentence for anyone who cannot see it beside the bar. */
+        aria-label={`${usage.remaining} of ${usage.limit} tailoring runs left this period`}
       >
         <span
           className="shell__plan-bar-fill"
@@ -45,12 +54,15 @@ export function PlanChip({ usage }: PlanChipProps) {
           style={{ width: `${pct}%` }}
         />
       </div>
+      {/* Says when the allowance comes back, so "2 of 3 left" reads as a cycle
+          rather than as a countdown to nothing. */}
+      <p className="shell__plan-note">Tailoring runs refresh each month.</p>
       {/* Straight to the plans, not to Settings: "Upgrade" that lands on an
           account screen makes the reader hunt for the thing they asked for. */}
       <Link
         to="/plans"
         state={{ background: location }}
-        className="ui-btn ui-btn--primary ui-btn--sm shell__plan-cta"
+        className="ui-btn ui-btn--primary shell__plan-cta"
       >
         Upgrade
       </Link>

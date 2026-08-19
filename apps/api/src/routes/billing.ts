@@ -1,9 +1,12 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
+  BillingTermSchema,
+  CREDITS,
   isPurchasablePlan,
-  PackIdSchema,
+  isValidCreditQuantity,
   PaymentUnavailableError,
+  planTerms,
   PlanIdSchema,
   PriceMismatchError,
 } from '@cvgs/core';
@@ -16,9 +19,24 @@ import type { RunsDeps } from '../composition.js';
 
 const CheckoutRequestSchema = z
   .object({
+    /*
+     * Each member is `.strict()` too, not just the envelope. An amount smuggled
+     * INSIDE `item` would otherwise be silently dropped rather than refused —
+     * and a total in a request body is a discount waiting to be typed by hand,
+     * so the right answer is 400, not "ignored".
+     */
     item: z.discriminatedUnion('kind', [
-      z.object({ kind: z.literal('subscription'), plan: PlanIdSchema }),
-      z.object({ kind: z.literal('one_time'), pack: PackIdSchema }),
+      z
+        .object({
+          kind: z.literal('subscription'),
+          plan: PlanIdSchema,
+          term: BillingTermSchema,
+        })
+        .strict(),
+      /* A quantity, and deliberately no amount: the total is computed server-side. */
+      z
+        .object({ kind: z.literal('credits'), quantity: z.int() })
+        .strict(),
     ]),
   })
   .strict();
@@ -51,12 +69,38 @@ export function billingRoutes(deps: RunsDeps): Hono {
     }
     const { item } = parsed.data;
 
+    if (item.kind === 'credits') {
+      /*
+       * Bounds live in the catalog, so this is the same number the page and the
+       * intent parser enforce. Refused, never clamped: charging for a quantity
+       * the buyer did not name is the one thing this route must not do.
+       */
+      if (!isValidCreditQuantity(item.quantity)) {
+        return c.json(
+          {
+            error: 'invalid_quantity',
+            message: `between ${CREDITS.min_quantity} and ${CREDITS.max_quantity} credits`,
+          },
+          400,
+        );
+      }
+    }
+
     if (item.kind === 'subscription') {
-      // Free is the absence of a subscription, not a $0 one — downgrading is
-      // cancellation, and the provider should never be asked to model it.
+      /*
+       * Free is the absence of a subscription, not a $0 one — downgrading is
+       * cancellation, and the provider should never be asked to model it. A
+       * RETIRED plan is refused here too: people hold it, nobody new buys it.
+       */
       if (!isPurchasablePlan(item.plan)) {
         return c.json(
-          { error: 'not_purchasable', message: 'the free plan is not bought' },
+          { error: 'not_purchasable', message: 'this plan cannot be bought' },
+          400,
+        );
+      }
+      if (!planTerms(item.plan)?.[item.term]) {
+        return c.json(
+          { error: 'unknown_term', message: 'this plan does not offer that term' },
           400,
         );
       }

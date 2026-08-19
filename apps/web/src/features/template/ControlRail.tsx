@@ -23,6 +23,7 @@ import {
   type ThemeId,
 } from '@cvgs/core';
 import type { TemplateClient } from '../../api.js';
+import { SidePanel } from '../../ui/index.js';
 import { TemplateRail } from './TemplateRail.js';
 import { ALIGNMENTS, AlignIcon, InkSwatches } from './controls.js';
 import './designer.css';
@@ -82,6 +83,18 @@ export interface ControlRailProps {
    * and states it where the controls appear.
    */
   note?: ReactNode;
+
+  /**
+   * The document's own actions — save and export — carried at the head of the
+   * panel, above the controls that govern how the same document looks.
+   *
+   * A **slot**, not a set of props: the screen owns what the actions ARE (a
+   * tailored résumé saves an overlay, the career record saves itself) and the
+   * panel owns where they SIT. They were portalled into the shell's bar while
+   * there was one; there is not, and every other control acting on this
+   * document is already here.
+   */
+  actions?: ReactNode;
 }
 
 type Tab = 'templates' | 'style';
@@ -109,6 +122,7 @@ export function ControlRail({
   selectedFormat,
   onFieldChange,
   note,
+  actions,
 }: ControlRailProps) {
   const [tab, setTab] = useState<Tab>('templates');
   const base = useId();
@@ -148,29 +162,38 @@ export function ControlRail({
   };
 
   return (
-    <div className="rail" role="region" aria-label="Document controls">
-      {/* Its own name: the region is already "Document controls", and two
-          landmarks answering to one label is a screen reader reading the same
-          words twice and meaning different things. */}
-      <div className="rail__tabs" role="tablist" aria-label="Control panels">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            id={`${base}-${t.id}`}
-            className="rail__tab"
-            aria-selected={tab === t.id}
-            aria-controls={`${base}-${t.id}-panel`}
-            tabIndex={tab === t.id ? 0 : -1}
-            onKeyDown={onTabKey}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
+    <SidePanel
+      className="rail"
+      label="Document controls"
+      /*
+       * A focus target, so the skip link at the head of the editor can land
+       * here. The panel follows the document in the markup — reading order and
+       * visual order agree — which puts every editable field in the résumé
+       * between a keyboard and these controls without it.
+       */
+      id="document-controls"
+      header={
+        <div className="rail__tabs" role="tablist" aria-label="Control panels">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`${base}-${t.id}`}
+              className="rail__tab"
+              aria-selected={tab === t.id}
+              aria-controls={`${base}-${t.id}-panel`}
+              tabIndex={tab === t.id ? 0 : -1}
+              onKeyDown={onTabKey}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      }
+      footer={actions}
+    >
       {/*
        * Both panels stay mounted and the inactive one is hidden, so switching
        * tabs neither remounts the chooser (which would refetch the offered
@@ -218,7 +241,7 @@ export function ControlRail({
        * built. It belongs to the rail, not to either half of it.
        */}
       {note && <p className="rail__note">{note}</p>}
-    </div>
+    </SidePanel>
   );
 }
 

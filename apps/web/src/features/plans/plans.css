@@ -1,5 +1,5 @@
 /*
- * The plan cards (web-plan-selector, #26).
+ * The plans page and its cards (plans-pricing-page).
  *
  * Class names are shared with `apps/marketing/src/site.css` on purpose: the two
  * surfaces render the same catalog from two runtimes (React here, a build-time
@@ -11,16 +11,23 @@
   font-size: var(--text-sm);
 }
 
+/*
+ * Two cards, so they are wide enough to hold a tablist and a calculator.
+ * `auto-fit` still means the count comes from the catalog rather than from
+ * here — a third sellable plan would lay itself out without an edit.
+ */
 .plans {
   display: grid;
-  gap: var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   align-items: stretch;
   margin: var(--space-4) 0;
+  max-width: 56rem;
 }
 
 .plan {
   position: relative;
+  /* Soft and rounded, per the reference — from the token scale, not a new one. */
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -41,11 +48,6 @@
   box-shadow: var(--shadow-md, none);
 }
 
-/* A one-off is a different KIND of thing, not a cheaper plan. A visitor
-   comparing $2 against $20 must see at a glance that only one recurs. */
-.plan--oneoff {
-  border-style: dashed;
-}
 
 .plan__flag {
   position: absolute;
@@ -62,14 +64,12 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
-.plan__flag--oneoff {
-  background: var(--color-text-subtle);
-}
 
 .plan__head {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 .plan__name {
   font-size: var(--text-xl);
@@ -138,11 +138,152 @@
   color: var(--color-danger, var(--color-warning));
 }
 
+
+/* ---------------------------------------------------------------------------
+ * The page.
+ *
+ * `/plans` is a section like any other, so it inherits the shell's padding and
+ * only adds what a pricing surface needs: a centred column and a heading that
+ * reads as a destination rather than an interruption.
+ * ------------------------------------------------------------------------ */
+
+.plans-page__head {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+.plans-page__title {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+}
+.plans-page__notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+/* Grandfathering is stated as a fact, so it is styled as one — muted prose,
+   not a warning tone that would read as something to fix. */
+.plans-page__grandfathered {
+  max-width: 56rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.plan__current-tag {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------
+ * Billing terms.
+ *
+ * Every tab is styled identically; only the selected one is filled. The nudge
+ * in this design is which term is pre-selected, and the styling must not add a
+ * second one by making a term look like the wrong answer.
+ * ------------------------------------------------------------------------ */
+
+.plan__terms {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  overflow-x: auto;
+}
+.plan__term {
+  flex: 1;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.plan__term--on {
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+  font-weight: var(--weight-semibold);
+}
+
+.plan__pricing {
+  display: grid;
+  gap: var(--space-1);
+}
 /*
- * The dialog holding these is sized for a row of cards rather than the prose
- * width its other uses want.
+ * The billed figure is adjacent readable text at body size, deliberately NOT a
+ * footnote: it is the number that appears on the statement, and shrinking it is
+ * the exact deception this page exists to avoid.
  */
-.ui-dialog:has(.plans) {
-  max-width: min(60rem, calc(100vw - var(--space-6)));
-  width: 100%;
+.plan__billed {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.plan__saving {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+}
+
+/* ---------------------------------------------------------------------------
+ * On demand.
+ * ------------------------------------------------------------------------ */
+
+.plan__ondemand {
+  display: grid;
+  gap: var(--space-3);
+}
+.plan__qty-label {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.plan__qty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.plan__slider {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--color-accent);
+}
+.plan__qty-input {
+  width: 5rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+.plan__total {
+  font-size: var(--text-lg);
+}
+.plan__qty-min {
+  font-size: var(--text-xs);
+}
+/* The honest comparison, given the same weight whichever way it points. */
+.plan__breakeven {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
 }

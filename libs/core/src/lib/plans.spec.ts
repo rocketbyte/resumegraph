@@ -3,21 +3,23 @@ import {
   featuredPlan,
   formatPrice,
   isPurchasablePlan,
-  orderedPacks,
   orderedPlans,
-  packDetails,
-  PACKS,
+  offeredPlans,
+  CREDITS,
+  creditsAmountCents,
+  isValidCreditQuantity,
+  termSaving,
+  planTerms,
+  defaultTerm,
   planGrants,
   planHasGrant,
   planLimit,
   PLANS,
   type Entitlement,
-  type PackId,
   type PlanId,
 } from './plans.js';
 
 const planIds = Object.keys(PLANS) as PlanId[];
-const packIds = Object.keys(PACKS) as PackId[];
 
 /**
  * Entitlements no shipped feature reads yet. A grant may precede its feature —
@@ -155,14 +157,39 @@ describe('plan catalog', () => {
 
   it('treats free as the absence of a subscription, not a $0 one', () => {
     expect(isPurchasablePlan('free')).toBe(false);
-    expect(isPurchasablePlan('starter')).toBe(true);
-    expect(isPurchasablePlan('pro')).toBe(true);
   });
 
-  it('prices the paid tiers above the free one', () => {
+  it('sells only what is sellable', () => {
+    expect(isPurchasablePlan('pro')).toBe(true);
+    // Retired: people hold it, nobody new may buy it.
+    expect(isPurchasablePlan('starter')).toBe(false);
+  });
+
+  it('shows free as a card even though it is never bought', () => {
+    // Three different questions: shown, checked out, enforced.
+    expect(offeredPlans().map((e) => e.id)).toContain('free');
+    expect(isPurchasablePlan('free')).toBe(false);
+  });
+
+  it('keeps a retired plan fully enforceable', () => {
+    /*
+     * The bug this exists to prevent: delete Starter and `planLimit('starter')`
+     * stops resolving, so accounts still paying for it silently fall to the free
+     * allowance while their subscription keeps renewing.
+     */
+    expect(planLimit('starter')).toBe(30);
+    expect(planGrants('starter')).toContain('template_export');
+    expect(orderedPlans().map((e) => e.id)).toContain('starter');
+    expect(offeredPlans().map((e) => e.id)).not.toContain('starter');
+    expect(isPurchasablePlan('starter')).toBe(false);
+  });
+
+  it('offers exactly the two cards the page renders', () => {
+    expect(offeredPlans().map((e) => e.id)).toEqual(['free', 'pro']);
+  });
+
+  it('prices the paid tier above the free one', () => {
     expect(PLANS.free.price_cents).toBe(0);
-    expect(PLANS.starter.price_cents).toBe(2000);
-    expect(PLANS.pro.price_cents).toBe(5000);
     // A bigger allowance for a smaller price would be a pricing bug nobody sees
     // until a customer picks the cheaper one and gets more.
     expect(PLANS.pro.limit).toBeGreaterThan(PLANS.starter.limit);
@@ -184,7 +211,7 @@ describe('plan catalog', () => {
       else if (value && typeof value === 'object')
         Object.values(value).forEach(walk);
     };
-    walk({ PLANS, PACKS });
+    walk({ PLANS, CREDITS });
 
     for (const value of strings) {
       expect(value).not.toMatch(/^P-[A-Z0-9]{10,}$/); // PayPal plan id
@@ -236,38 +263,128 @@ describe('catalog ordering', () => {
     expect(sorted).toEqual(orderedPlans().map((e) => e.details.name));
   });
 
-  it('lists packs cheapest first and completely', () => {
-    const prices = orderedPacks().map((e) => e.details.price_cents);
+  it('lists only offered plans for a pricing surface', () => {
+    const prices = offeredPlans().map((e) => e.details.price_cents);
     expect(prices).toEqual([...prices].sort((a, b) => a - b));
-    expect([...orderedPacks().map((e) => e.id)].sort()).toEqual(
-      [...packIds].sort(),
-    );
+    expect(offeredPlans().every((e) => !e.details.retired)).toBe(true);
   });
 });
 
-describe('one-time packs', () => {
-  it.each(packIds)('%s grants at least one credit', (id) => {
-    expect(packDetails(id).credits).toBeGreaterThan(0);
+describe('billing terms', () => {
+  it('prices Pro on three terms, cheapest per month on the longest', () => {
+    const terms = planTerms('pro');
+    expect(terms?.monthly.per_month_cents).toBe(2995);
+    expect(terms?.quarterly.per_month_cents).toBe(2295);
+    expect(terms?.annual.per_month_cents).toBe(2095);
   });
 
-  it.each(packIds)('%s costs something', (id) => {
-    expect(packDetails(id).price_cents).toBeGreaterThan(0);
+  it('bills each term for its own span', () => {
+    const terms = planTerms('pro');
+    expect(terms?.monthly.billed_cents).toBe(2995);
+    expect(terms?.quarterly.billed_cents).toBe(6885);
+    expect(terms?.annual.billed_cents).toBe(25140);
   });
 
-  it('prices a single resume at $2 for one credit', () => {
-    expect(PACKS.single.price_cents).toBe(200);
-    expect(PACKS.single.credits).toBe(1);
+  it('bills exactly the per-month rate times the months', () => {
+    // The two figures the card shows side by side must agree, or the page is
+    // quoting a rate the statement will not match.
+    for (const [, t] of Object.entries(planTerms('pro') ?? {})) {
+      expect(t.billed_cents).toBe(t.per_month_cents * t.months);
+    }
   });
 
-  it.each(packIds)('%s carries no cadence and no monthly limit', (id) => {
-    // A pack is not a plan. Sharing a shape would let one be passed where the
+  it('marks exactly one default term', () => {
+    expect(defaultTerm('pro')).toBe('quarterly');
+    expect(planTerms('pro')?.[defaultTerm('pro')!]).toBeDefined();
+  });
+
+  it('does not vary the enforced allowance by term', () => {
+    // A longer term is a cheaper way to pay for the same plan, not a bigger one.
+    // This is what keeps the meter's monthly period out of this entirely.
+    expect(planLimit('pro')).toBe(150);
+    expect(Object.keys(planTerms('pro') ?? {})).toHaveLength(3);
+  });
+});
+
+describe('term savings are derived', () => {
+  it('computes the quarterly saving rather than storing it', () => {
+    const saving = termSaving('pro', 'quarterly');
+    // 3 x $29.95 = $89.85 against $68.85 billed.
+    expect(saving?.saved_cents).toBe(2100);
+    expect(saving?.saved_percent).toBeCloseTo(23.37, 2);
+    expect(saving?.billed_cents).toBe(6885);
+  });
+
+  it('computes the annual saving', () => {
+    const saving = termSaving('pro', 'annual');
+    // 12 x $29.95 = $359.40 against $251.40 billed.
+    expect(saving?.saved_cents).toBe(10800);
+    expect(saving?.saved_percent).toBeCloseTo(30.05, 2);
+  });
+
+  it('claims no saving on the monthly term', () => {
+    // Zero or negative presented as a discount is the failure mode here.
+    expect(termSaving('pro', 'monthly')).toBeNull();
+  });
+
+  it('follows a price change with no other edit', () => {
+    /*
+     * The point of deriving: the reference design prints "SAVE 41.03%" as a
+     * literal, which becomes false the next time a price moves, on the one page
+     * whose whole job is to be trusted about money.
+     */
+    const terms = planTerms('pro');
+    const atMonthlyRate = terms!.monthly.per_month_cents * terms!.quarterly.months;
+    expect(termSaving('pro', 'quarterly')!.saved_cents).toBe(
+      atMonthlyRate - terms!.quarterly.billed_cents,
+    );
+  });
+
+  it('stores no saving figure in the catalog', () => {
+    expect(JSON.stringify(PLANS)).not.toMatch(/saved|save_|discount|percent/i);
+  });
+});
+
+describe('on-demand credits', () => {
+  it('prices one credit at 39 cents', () => {
+    expect(CREDITS.unit_price_cents).toBe(39);
+  });
+
+  it('computes an amount as unit price times quantity', () => {
+    expect(creditsAmountCents(10)).toBe(390);
+    expect(creditsAmountCents(50)).toBe(1950);
+  });
+
+  it('sets a minimum that clears payment processing', () => {
+    /*
+     * A provider takes roughly $0.49 plus a percentage per transaction, so a
+     * single 39-cent credit sells at a loss. Catalog data, so every surface and
+     * the server enforce one number.
+     */
+    expect(CREDITS.min_quantity).toBe(10);
+    expect(creditsAmountCents(CREDITS.min_quantity)).toBeGreaterThan(300);
+  });
+
+  it('refuses a quantity outside the range or not whole', () => {
+    expect(isValidCreditQuantity(CREDITS.min_quantity)).toBe(true);
+    expect(isValidCreditQuantity(CREDITS.max_quantity)).toBe(true);
+    expect(isValidCreditQuantity(CREDITS.min_quantity - 1)).toBe(false);
+    expect(isValidCreditQuantity(CREDITS.max_quantity + 1)).toBe(false);
+    expect(isValidCreditQuantity(12.5)).toBe(false);
+    expect(isValidCreditQuantity(Number.NaN)).toBe(false);
+  });
+
+  it('carries no cadence and no monthly limit', () => {
+    // Credits are not a plan. Sharing a shape would let one be passed where the
     // meter expects the other.
-    const pack = packDetails(id) as unknown as Record<string, unknown>;
-    expect(pack['cadence']).toBeUndefined();
-    expect(pack['limit']).toBeUndefined();
+    const credits = CREDITS as unknown as Record<string, unknown>;
+    expect(credits['cadence']).toBeUndefined();
+    expect(credits['limit']).toBeUndefined();
   });
 
-  it('says plainly that credits do not expire', () => {
-    expect(PACKS.single.includes.join(' ')).toMatch(/never expires/i);
+  it('says plainly what a credit grants and that it does not expire', () => {
+    expect(CREDITS.grants).toMatch(/cover letter/i);
+    expect(CREDITS.includes.join(' ')).toMatch(/never expires/i);
+    expect(CREDITS.includes.join(' ')).toMatch(/after your monthly allowance/i);
   });
 });

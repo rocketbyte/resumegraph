@@ -26,16 +26,28 @@ export const PLANS_PATH = '/plans';
  * table and picked Pro signed in and landed on a document list with nothing
  * remembered.
  *
- * The destination carries a catalog id and nothing else: no visitor identity, no
- * amount, no tracking parameter. That is what makes a plan link safe to share,
- * and it is also all the app needs — it validates the id against the catalog and
- * prices the plan itself.
+ * The destination carries a catalog entry and nothing else: no visitor identity,
+ * no amount, no tracking parameter. That is what makes a plan link safe to
+ * share, and it is also all the app needs — it validates every parameter against
+ * the catalog and prices the purchase itself.
+ *
+ * It SELECTS and does not buy. The app page opens with this card and tab chosen
+ * and waits for the buyer to press the button; a link that redirects somebody to
+ * a payment provider is not a thing this page should be able to do to them.
  */
-export function entryUrl(
-  appUrl: string,
-  kind: 'plan' | 'pack',
-  id: string,
-): string {
-  const base = appUrl.replace(/\/+$/, '');
-  return `${base}${PLANS_PATH}?${kind}=${encodeURIComponent(id)}`;
+export function planUrl(appUrl: string, plan: string, term?: string): string {
+  const query = new URLSearchParams({ plan });
+  if (term) query.set('term', term);
+  return `${appUrl.replace(/\/+$/, '')}${PLANS_PATH}?${query}`;
+}
+
+/**
+ * Where the on-demand card sends a visitor: the page, with the slider at a
+ * quantity. The static page cannot compute a total, so it opens the calculator
+ * rather than pretending to be one.
+ */
+export function creditsUrl(appUrl: string, quantity: number): string {
+  return `${appUrl.replace(/\/+$/, '')}${PLANS_PATH}?credits=${encodeURIComponent(
+    String(quantity),
+  )}`;
 }

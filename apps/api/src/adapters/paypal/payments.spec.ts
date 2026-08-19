@@ -10,7 +10,16 @@ const config: PayPalConfig = {
   baseUrl: 'https://api-m.sandbox.paypal.com',
 };
 
-const PLAN_IDS = { starter: 'P-STARTER', pro: 'P-PRO' };
+/*
+ * Keyed by plan AND term: each term is its own PayPal plan, because a provider
+ * plan carries its own billing interval and amount.
+ */
+const PLAN_IDS = {
+  'pro:monthly': 'P-PRO-M',
+  'pro:quarterly': 'P-PRO-Q',
+  'pro:annual': 'P-PRO-A',
+  'starter:monthly': 'P-STARTER',
+};
 
 interface Call {
   method: string;
@@ -42,11 +51,12 @@ function fakeClient(routes: Record<string, unknown>): PayPalClient & {
 }
 
 /** A plan priced to match the catalog's Starter ($20 USD). */
-const matchingStarterPlan = {
+/** Pro quarterly bills $68.85 for the quarter — the TERM's amount, not a rate. */
+const matchingProQuarterly = {
   billing_cycles: [
     {
       tenure_type: 'REGULAR',
-      pricing_scheme: { fixed_price: { value: '20.00', currency_code: 'USD' } },
+      pricing_scheme: { fixed_price: { value: '68.85', currency_code: 'USD' } },
     },
   ],
 };
@@ -56,7 +66,7 @@ const verified = { verification_status: 'SUCCESS' };
 describe('checkout', () => {
   it('creates a subscription carrying the uid in custom_id', async () => {
     const client = fakeClient({
-      'GET /v1/billing/plans/P-STARTER': matchingStarterPlan,
+      'GET /v1/billing/plans/P-PRO-Q': matchingProQuarterly,
       'POST /v1/billing/subscriptions': {
         id: 'I-ABC',
         links: [{ rel: 'approve', href: 'https://paypal.test/approve' }],
@@ -66,7 +76,7 @@ describe('checkout', () => {
 
     const checkout = await port.createCheckout({
       owner_id: 'uid-1',
-      item: { kind: 'subscription', plan: 'starter' },
+      item: { kind: 'subscription', plan: 'pro', term: 'quarterly' },
       return_url: 'https://app.test/billing/return',
       cancel_url: 'https://app.test/settings',
     });
@@ -85,7 +95,7 @@ describe('checkout', () => {
 
   it('refuses when the provider price differs from the catalog', async () => {
     const client = fakeClient({
-      'GET /v1/billing/plans/P-STARTER': {
+      'GET /v1/billing/plans/P-PRO-Q': {
         billing_cycles: [
           {
             tenure_type: 'REGULAR',
@@ -101,7 +111,7 @@ describe('checkout', () => {
     await expect(
       port.createCheckout({
         owner_id: 'uid-1',
-        item: { kind: 'subscription', plan: 'starter' },
+        item: { kind: 'subscription', plan: 'pro', term: 'quarterly' },
         return_url: 'https://app.test/r',
         cancel_url: 'https://app.test/c',
       }),
@@ -116,12 +126,12 @@ describe('checkout', () => {
 
   it('refuses on a currency mismatch even when the number matches', async () => {
     const client = fakeClient({
-      'GET /v1/billing/plans/P-STARTER': {
+      'GET /v1/billing/plans/P-PRO-Q': {
         billing_cycles: [
           {
             tenure_type: 'REGULAR',
             pricing_scheme: {
-              fixed_price: { value: '20.00', currency_code: 'EUR' },
+              fixed_price: { value: '68.85', currency_code: 'EUR' },
             },
           },
         ],
@@ -130,14 +140,45 @@ describe('checkout', () => {
     await expect(
       createPayPalPayments(client, PLAN_IDS).createCheckout({
         owner_id: 'uid-1',
-        item: { kind: 'subscription', plan: 'starter' },
+        item: { kind: 'subscription', plan: 'pro', term: 'quarterly' },
         return_url: 'https://app.test/r',
         cancel_url: 'https://app.test/c',
       }),
     ).rejects.toBeInstanceOf(PriceMismatchError);
   });
 
-  it('creates a one-time order carrying uid and pack', async () => {
+  it('compares against the term billed amount, not a per-month rate', async () => {
+    /*
+     * The failure this guards: an annual plan checked against $29.95 mismatches
+     * every time and refuses every legitimate purchase.
+     */
+    const client = fakeClient({
+      'GET /v1/billing/plans/P-PRO-A': {
+        billing_cycles: [
+          {
+            tenure_type: 'REGULAR',
+            pricing_scheme: {
+              fixed_price: { value: '251.40', currency_code: 'USD' },
+            },
+          },
+        ],
+      },
+      'POST /v1/billing/subscriptions': {
+        id: 'I-YEAR',
+        links: [{ rel: 'approve', href: 'https://paypal.test/approve' }],
+      },
+    });
+
+    const checkout = await createPayPalPayments(client, PLAN_IDS).createCheckout({
+      owner_id: 'uid-1',
+      item: { kind: 'subscription', plan: 'pro', term: 'annual' },
+      return_url: 'https://app.test/r',
+      cancel_url: 'https://app.test/c',
+    });
+    expect(checkout.reference).toBe('I-YEAR');
+  });
+
+  it('creates a credit order carrying uid and quantity', async () => {
     const client = fakeClient({
       'POST /v2/checkout/orders': {
         id: 'ORDER-1',
@@ -150,7 +191,7 @@ describe('checkout', () => {
       PLAN_IDS,
     ).createCheckout({
       owner_id: 'uid-1',
-      item: { kind: 'one_time', pack: 'single' },
+      item: { kind: 'credits', quantity: 50 },
       return_url: 'https://app.test/billing/return',
       cancel_url: 'https://app.test/settings',
     });
@@ -161,10 +202,14 @@ describe('checkout', () => {
         purchase_units: { custom_id: string; amount: { value: string } }[];
       }
     ).purchase_units[0];
-    // The pack rides alongside the uid: an amount alone stops identifying the
-    // pack the moment two packs share a price.
-    expect(unit.custom_id).toBe('uid-1:single');
-    expect(unit.amount.value).toBe('2.00');
+    /*
+     * The quantity rides alongside the uid. It is what the buyer is owed, and
+     * recovering it by dividing the captured amount by the unit price would
+     * silently change every past purchase the day the unit price moves.
+     */
+    expect(unit.custom_id).toBe('uid-1:50');
+    // 50 x $0.39, computed from the catalog — never sent by the client.
+    expect(unit.amount.value).toBe('19.50');
   });
 });
 
@@ -253,7 +298,7 @@ describe('webhook translation', () => {
       event_type: 'BILLING.SUBSCRIPTION.ACTIVATED',
       resource: {
         id: 'I-ABC',
-        plan_id: 'P-PRO',
+        plan_id: 'P-PRO-Q',
         custom_id: 'uid-1',
         billing_info: { next_billing_time: '2026-08-28T00:00:00Z' },
       },
@@ -268,6 +313,7 @@ describe('webhook translation', () => {
       event_id: 'sub:I-ABC:active',
       owner_id: 'uid-1',
       plan: 'pro',
+      term: 'quarterly',
       provider_subscription_id: 'I-ABC',
       current_period_end: '2026-08-28T00:00:00Z',
     });
@@ -277,7 +323,7 @@ describe('webhook translation', () => {
     const build = (event_type: string) =>
       JSON.stringify({
         event_type,
-        resource: { id: 'I-ABC', plan_id: 'P-PRO', custom_id: 'uid-1' },
+        resource: { id: 'I-ABC', plan_id: 'P-PRO-Q', custom_id: 'uid-1' },
       });
     const p = port({
       'POST /v1/notifications/verify-webhook-signature': verified,
@@ -299,13 +345,13 @@ describe('webhook translation', () => {
     ).toBe('subscription_ended');
   });
 
-  it('maps a capture to a credits purchase with the pack it names', async () => {
+  it('maps a capture to a credits purchase with the quantity it names', async () => {
     const raw = JSON.stringify({
       event_type: 'PAYMENT.CAPTURE.COMPLETED',
       resource: {
         id: 'CAP-1',
-        custom_id: 'uid-1:single',
-        amount: { value: '2.00', currency_code: 'USD' },
+        custom_id: 'uid-1:50',
+        amount: { value: '19.50', currency_code: 'USD' },
       },
     });
 
@@ -317,9 +363,10 @@ describe('webhook translation', () => {
       kind: 'credits_purchased',
       event_id: 'cap:CAP-1:completed',
       owner_id: 'uid-1',
-      pack: 'single',
-      credits: 1,
-      amount_cents: 200,
+      // Taken from the reference, not derived by dividing the amount by the
+      // unit price — that would rewrite history the day the price moves.
+      credits: 50,
+      amount_cents: 1950,
       provider_reference: 'CAP-1',
     });
   });
@@ -363,7 +410,7 @@ describe('confirm', () => {
         status: 'COMPLETED',
         purchase_units: [
           {
-            custom_id: 'uid-1:single',
+            custom_id: 'uid-1:50',
             payments: {
               captures: [
                 {
@@ -392,7 +439,7 @@ describe('confirm', () => {
       'GET /v1/billing/subscriptions/I-ABC': {
         id: 'I-ABC',
         status: 'APPROVAL_PENDING',
-        plan_id: 'P-PRO',
+        plan_id: 'P-PRO-Q',
         custom_id: 'uid-1',
       },
     });
@@ -406,7 +453,7 @@ describe('confirm', () => {
       'GET /v1/billing/subscriptions/I-ABC': {
         id: 'I-ABC',
         status: 'ACTIVE',
-        plan_id: 'P-PRO',
+        plan_id: 'P-PRO-Q',
         custom_id: 'uid-1',
       },
     });

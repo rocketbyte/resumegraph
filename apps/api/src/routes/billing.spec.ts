@@ -111,7 +111,7 @@ describe('POST /billing/checkout', () => {
     });
 
     const res = await post(app, '/billing/checkout', {
-      item: { kind: 'subscription', plan: 'pro' },
+      item: { kind: 'subscription', plan: 'pro', term: 'quarterly' },
     });
 
     expect(res.status).toBe(200);
@@ -128,7 +128,7 @@ describe('POST /billing/checkout', () => {
     // model a $0 one.
     const { app } = build();
     const res = await post(app, '/billing/checkout', {
-      item: { kind: 'subscription', plan: 'free' },
+      item: { kind: 'subscription', plan: 'free', term: 'monthly' },
     });
     expect(res.status).toBe(400);
     expect((await jsonOf<{ error: string }>(res)).error).toBe(
@@ -136,10 +136,58 @@ describe('POST /billing/checkout', () => {
     );
   });
 
+  it('refuses a plan retired from sale', async () => {
+    /*
+     * Starter is still enforced for the accounts holding it and still renews at
+     * the provider. What it may no longer do is be bought by somebody new.
+     */
+    const { app } = build();
+    const res = await post(app, '/billing/checkout', {
+      item: { kind: 'subscription', plan: 'starter', term: 'monthly' },
+    });
+    expect(res.status).toBe(400);
+    expect((await jsonOf<{ error: string }>(res)).error).toBe(
+      'not_purchasable',
+    );
+  });
+
+  it('refuses a term the plan does not offer', async () => {
+    const { app } = build();
+    const res = await post(app, '/billing/checkout', {
+      item: { kind: 'subscription', plan: 'pro', term: 'weekly' },
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it('refuses a credit quantity outside the catalog range', async () => {
+    // Refused, never clamped: charging for a quantity the buyer did not name is
+    // the one thing this route must not do.
+    const { app } = build();
+    for (const quantity of [1, 9, 100000, 12.5]) {
+      const res = await post(app, '/billing/checkout', {
+        item: { kind: 'credits', quantity },
+      });
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it('never accepts a total from the client', async () => {
+    /*
+     * The request schema is strict, so an amount alongside the quantity is a
+     * 400 rather than a silently ignored field — a total in a request body is a
+     * discount waiting to be typed by hand.
+     */
+    const { app } = build();
+    const res = await post(app, '/billing/checkout', {
+      item: { kind: 'credits', quantity: 50, amount_cents: 1 },
+    });
+    expect(res.status).toBe(400);
+  });
+
   it('rejects an unknown plan rather than guessing', async () => {
     const { app } = build();
     const res = await post(app, '/billing/checkout', {
-      item: { kind: 'subscription', plan: 'enterprise' },
+      item: { kind: 'subscription', plan: 'enterprise', term: 'monthly' },
     });
     expect(res.status).toBe(400);
   });
@@ -151,7 +199,7 @@ describe('POST /billing/checkout', () => {
       },
     });
     const res = await post(app, '/billing/checkout', {
-      item: { kind: 'subscription', plan: 'pro' },
+      item: { kind: 'subscription', plan: 'pro', term: 'quarterly' },
     });
 
     expect(res.status).toBe(503);
@@ -167,7 +215,7 @@ describe('POST /billing/checkout', () => {
     // The rest of the API must keep working — this is a state, not a fault.
     const { app } = build({}, { payments: false });
     const res = await post(app, '/billing/checkout', {
-      item: { kind: 'one_time', pack: 'single' },
+      item: { kind: 'credits', quantity: 50 },
     });
     expect(res.status).toBe(503);
     expect((await app.request('/health')).status).toBe(200);

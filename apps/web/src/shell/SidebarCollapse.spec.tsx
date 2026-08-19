@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UsageView, UserProfile } from '@cvgs/core';
 import { SidebarCollapseProvider } from './SidebarCollapse';
 import { Sidebar } from './Sidebar';
-import { TopBar } from './TopBar';
+import { RailToggle } from './ShellControls';
 
 const profile: UserProfile = {
   uid: 'u1',
@@ -25,12 +25,16 @@ const usage: UsageView = {
  * The two components that consume the flag, under the provider that owns it —
  * the real integration, without the whole shell's client stubs. Anything the
  * flag does beyond these two is CSS, and CSS is verified in a browser.
+ *
+ * The toggle is `RailToggle` now that there is no top bar to hold it: it is
+ * docked on the sidebar's own edge, which is the same control in a better
+ * place, so what this file asserts is unchanged.
  */
 function renderShellParts() {
   return render(
     <MemoryRouter initialEntries={['/resumes']}>
       <SidebarCollapseProvider>
-        <TopBar onToggleNav={() => undefined} />
+        <RailToggle />
         <Sidebar
           usage={usage}
           profile={profile}
@@ -89,13 +93,20 @@ describe('collapsing the sidebar', () => {
    */
   it('does not steal the keystroke from a field', () => {
     renderShellParts();
-    const search = screen.getByRole('searchbox', { name: /search/i });
-    search.focus();
+    /*
+     * Any field will do — the guard reads the event target's ancestry, not a
+     * particular control. Rendered here rather than borrowed from the shell so
+     * the test keeps working whatever inputs the shell happens to carry.
+     */
+    const field = document.createElement('input');
+    document.body.append(field);
+    field.focus();
 
-    fireEvent.keyDown(search, { key: 'b', metaKey: true });
-    fireEvent.keyDown(search, { key: 'b' });
+    fireEvent.keyDown(field, { key: 'b', metaKey: true });
+    fireEvent.keyDown(field, { key: 'b' });
 
     expect(expanded()).toBe('true');
+    field.remove();
   });
 
   /*

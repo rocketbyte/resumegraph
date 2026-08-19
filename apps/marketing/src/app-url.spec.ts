@@ -1,4 +1,9 @@
-import { DEFAULT_APP_URL, entryUrl, resolveAppUrl } from './app-url.js';
+import {
+  creditsUrl,
+  DEFAULT_APP_URL,
+  planUrl,
+  resolveAppUrl,
+} from './app-url.js';
 
 describe('resolveAppUrl', () => {
   it('uses an explicitly configured URL', () => {
@@ -17,25 +22,37 @@ describe('resolveAppUrl', () => {
   );
 });
 
-describe('entryUrl', () => {
-  it('addresses the plan the card advertises', () => {
-    expect(entryUrl('https://app.example.test', 'plan', 'pro')).toBe(
-      'https://app.example.test/plans?plan=pro',
+describe('planUrl', () => {
+  it('addresses the plan and the term the card advertises', () => {
+    expect(planUrl('https://app.example.test', 'pro', 'quarterly')).toBe(
+      'https://app.example.test/plans?plan=pro&term=quarterly',
     );
-    expect(entryUrl('https://app.example.test', 'pack', 'single')).toBe(
-      'https://app.example.test/plans?pack=single',
+  });
+
+  it('omits the term when the plan is not sold by one', () => {
+    expect(planUrl('https://app.example.test', 'free')).toBe(
+      'https://app.example.test/plans?plan=free',
     );
   });
 
   it('does not double the separator on a trailing slash', () => {
-    expect(entryUrl('https://app.example.test/', 'plan', 'starter')).toBe(
-      'https://app.example.test/plans?plan=starter',
+    expect(planUrl('https://app.example.test/', 'pro')).toBe(
+      'https://app.example.test/plans?plan=pro',
     );
   });
 
   it('encodes the id rather than trusting it into a URL', () => {
-    expect(entryUrl('https://app.example.test', 'plan', 'a b&c')).toBe(
-      'https://app.example.test/plans?plan=a%20b%26c',
+    expect(planUrl('https://app.example.test', 'a b&c')).toBe(
+      'https://app.example.test/plans?plan=a+b%26c',
     );
+  });
+});
+
+describe('creditsUrl', () => {
+  it('opens the calculator at a quantity, and states no total', () => {
+    // A quantity is not an amount. The page prices it; the link never does.
+    const url = creditsUrl('https://app.example.test', 10);
+    expect(url).toBe('https://app.example.test/plans?credits=10');
+    expect(url).not.toMatch(/amount|total|price/);
   });
 });

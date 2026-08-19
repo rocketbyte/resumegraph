@@ -67,7 +67,8 @@ export function Resumes({ client }: ResumesProps) {
               : 'Each one is written for a single job, from what you have actually done.'}
           </p>
         </div>
-        {/* "Create new" lives in the top bar on library screens — not repeated here. */}
+        {/* Tailoring is reached from the sidebar's own row, so this screen
+            does not repeat it as a second control for one destination. */}
         <div className="resumes-head__tools">
           <SegmentedControl<Filter>
             options={FILTERS}

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
-  packDetails,
+  CREDITS,
+  planTerms,
   planDetails,
   type PaymentEvent,
   type Purchase,
@@ -33,9 +34,16 @@ export function makeApplyPaymentEvent(
       case 'subscription_activated':
         return state.applyOnce(event.event_id, event.owner_id, () => {
           const plan = planDetails(event.plan);
+          /*
+           * Absent means monthly. A provider event predating terms describes a
+           * monthly subscription, which is what it was — so this is a default,
+           * not a guess, and no migration is owed.
+           */
+          const term = event.term ?? 'monthly';
           const subscription: Subscription = {
             uid: event.owner_id,
             plan: event.plan,
+            term,
             provider,
             provider_subscription_id: event.provider_subscription_id,
             status: 'active',
@@ -48,8 +56,9 @@ export function makeApplyPaymentEvent(
           const purchase: Purchase = {
             id: randomUUID(),
             owner_id: event.owner_id,
-            item: { kind: 'subscription', plan: event.plan },
-            amount_cents: plan.price_cents,
+            item: { kind: 'subscription', plan: event.plan, term },
+            /* What was actually charged for this term, not a per-month rate. */
+            amount_cents: planTerms(event.plan)?.[term]?.billed_cents ?? plan.price_cents,
             currency: plan.currency,
             status: 'completed',
             provider,
@@ -104,9 +113,9 @@ export function makeApplyPaymentEvent(
           const purchase: Purchase = {
             id: randomUUID(),
             owner_id: event.owner_id,
-            item: { kind: 'one_time', pack: event.pack },
+            item: { kind: 'credits', quantity: event.credits },
             amount_cents: event.amount_cents,
-            currency: packDetails(event.pack).currency,
+            currency: CREDITS.currency,
             status: 'completed',
             provider,
             provider_reference: event.provider_reference,
@@ -133,8 +142,8 @@ export function makeApplyPaymentEvent(
             // Reverse only what a refund can reverse. Clamped at zero: a user who
             // already spent the credit is not pushed into a negative balance that
             // would silently eat their next allowance.
-            if (purchase.item.kind === 'one_time') {
-              const credits = packDetails(purchase.item.pack).credits;
+            if (purchase.item.kind === 'credits') {
+              const credits = purchase.item.quantity;
               change.usage = {
                 ...usage,
                 credit_balance: Math.max(0, usage.credit_balance - credits),

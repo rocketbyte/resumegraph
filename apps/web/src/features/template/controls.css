@@ -185,15 +185,50 @@
   height: 1.875rem;
   padding: 0;
   color: var(--color-text-muted);
-  background: var(--color-surface-2);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm, 0.375rem);
   cursor: pointer;
+  /*
+   * Raised, and it presses.
+   *
+   * A control that only changes colour on hover reads as a coloured rectangle;
+   * one that lifts and then sinks under the pointer reads as a button. The
+   * shadow is an existing token and the movement is a single pixel — enough to
+   * be felt, not enough to shift the row it sits in.
+   */
+  box-shadow: var(--shadow-sm);
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .fmt__action:hover:not(:disabled) {
   color: var(--color-text);
-  background: var(--color-surface-3);
+  background: var(--color-surface-2);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+/* Pressed: back down to the surface, below where it started. */
+.fmt__action:active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(0);
+}
+
+/* A control with no work to do should not look raised either. */
+.fmt__action:disabled {
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fmt__action {
+    transition: none;
+  }
+  .fmt__action:hover:not(:disabled) {
+    transform: none;
+  }
 }
 
 .fmt__action:focus-visible {

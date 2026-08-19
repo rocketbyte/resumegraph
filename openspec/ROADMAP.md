@@ -791,17 +791,92 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   focus-trapping and roving tabindex are genuinely hard — that is a real question and its own
   change. **Zero LLM spend**; no schema, endpoint or stored-document shape moves; no PII.
 
-## Phase 7 — LaTeX
+## Phase 6.9 — Commerce
 
-| #   | Change                 | Capabilities      | Status |
-| --- | ---------------------- | ----------------- | ------ |
-| 50  | `latex-render-service` | `latex-rendering` | ⬜     |
+| #   | Change               | Capabilities                          | Status |
+| --- | -------------------- | ------------------------------------- | ------ |
+| 50  | `plans-pricing-page` | `plan-selection` (takes ownership     | ✅     |
+|     |                      | from `app-shell`; modifies            |        |
+|     |                      | `billing-plans`, `payments`,          |        |
+|     |                      | `marketing-site`, `user-preferences`) |        |
 
-- `latex-render-service`: a **separately deployed, stateless** service (Tectonic /
-  containerized TeX) producing an Overleaf-ready `.tex` project and a LaTeX-compiled PDF;
-  guards the ATS LaTeX traps (ligatures, hyphenation); TTL on rendered artifacts. Ordered last
-  deliberately: it is a second export path for documents that already export (#38), where Phase 6 is
-  the product's model of the candidate.
+- `plans-pricing-page`: plan selection stops being a **modal** and becomes a **page**. #26 was
+  right that there must be exactly one surface — it was wrong that a dialog could be it: the screen
+  where money is decided has no address to link, share, crawl, or point an ad at, and the marketing
+  site was already deep-linking into a dialog opening over whatever happened to be behind it. The
+  one-surface rule, the catalog-driven order and emphasis, and "your current plan is not
+  purchasable" are all **kept**, restated by the new `plan-selection` capability, which **takes
+  ownership from `app-shell`** — the shell now routes and owns nothing commercial. Deliberately
+  deleted rather than moved: **a URL that starts a checkout**. `?plan=pro` selects and highlights;
+  the buyer presses the button. Commercially it becomes **two cards** — Free, and Pro with the term
+  chosen on the card (monthly $29.95, quarterly $22.95, annual $20.95 per month) — because a third
+  tier differing only by allowance makes the buyer do arithmetic before they can choose, and the
+  usual result of that arithmetic is a closed tab. **Starter is retired, not deleted**: `sellable`
+  and enforceable are separated, because deleting it stops `planLimit('starter')` resolving and
+  drops paying subscribers to the free allowance while their subscription keeps renewing. Every
+  savings figure is **derived** — the reference design's "SAVE 41.03%" is a typed string that
+  becomes a lie on the next price change, on the one page whose whole job is to be trusted about
+  money. A fourth **On demand** tab answers the largest reason a job seeker bounces off a
+  subscription ("I only need one resume") with a slider at **$0.39 a credit**, cover letter
+  included; `min_quantity` is catalog data because a provider's per-transaction fee exceeds a
+  one-credit sale. And the calculator **says when Pro is cheaper** — above ~77/month it is, below it
+  on-demand genuinely is, and a product whose central promise is that it never invents anything
+  about your history cannot quietly take the larger number. **Zero LLM spend**; no stored-document
+  migration (a subscription without a term reads as monthly, which is what it is); no PII.
+
+## Phase 7 — Shared surfaces
+
+| #   | Change                   | Capabilities                           | Status |
+| --- | ------------------------ | -------------------------------------- | ------ |
+| 51  | `billing-components-lib` | `billing-components` (new; modifies    | ⬜     |
+|     |                          | `marketing-site`, `monorepo-workspace`)|        |
+
+- `billing-components-lib`: #50 shipped **two renderers over one catalog** and said so — its
+  `design.md` decision 8 accepted duplicated markup because the app renders React and the
+  commercial page renders a build-time HTML string. That was defensible when a marketing card was
+  a name, a price, and a bullet list. It is not now: the card carries a per-month rate **and** the
+  billed amount, a derived saving, a retired-plan filter, and an acknowledgment of the terms the
+  static page cannot switch to — every one of them written twice, styled twice, and asserted
+  twice. This is the failure #26 was created to fix, reintroduced one layer below where #26 was
+  looking: #26 unified the **data** and left the **markup** duplicated, and the markup is now
+  where the pricing rules live. A shared library owns the card; both surfaces render it. The
+  commercial page renders it **at build time** with `renderToStaticMarkup` — deliberately **not**
+  RSC and **not** a framework migration, because RSC exists to draw a server/client boundary in a
+  running app and this page has neither a server nor a request. It keeps shipping **no framework
+  runtime**, held by a test rather than by discipline. The call to action is a **slot**: the app
+  passes a control that starts a checkout, and the static entry point accepts no action at all and
+  builds its own link — so "the commercial page starts no checkout" becomes a fact about a type
+  signature rather than a rule someone has to remember. A new `scope:ui` tag lets the library
+  reach `libs/core` and the tokens while **`scope:design` stays exactly as strict as it is**.
+  **Zero LLM spend**; no schema, endpoint, or stored-document shape moves; no PII; prices, terms,
+  allowances, and the meter are all untouched — this is a move, not a redesign.
+
+## Phase 8 — The editor's placement
+
+| #   | Change                   | Capabilities                           | Status |
+| --- | ------------------------ | -------------------------------------- | ------ |
+| 52  | `editor-floating-rail`   | (modifies `template-editing`)          | ⬜     |
+
+- `editor-floating-rail`: #48 got the rail's **content** right — two tabs, the tab follows the
+  selection, changing tab never moves the document — and left its **placement** where #47 found it:
+  a full-height slab welded to the left edge, flush against the sidebar. Three things are wrong with
+  that. The **left edge is where the eye returns on every line**, so a control column there competes
+  for the one position the reader keeps coming back to, and the résumé becomes the second thing on a
+  screen that exists to show it. Two flush panes read as **three vertical bands of grey** before
+  they read as a document. And **save and export have nowhere to be**: `template-editing` still
+  requires them "in the surrounding shell's own bar", a bar the shell no longer draws, so they sit
+  in a floating dock in exactly the corner a right-hand rail wants. The rail moves to the
+  **trailing side** and becomes a **soft, inset, elevated panel** carrying the document's actions at
+  its head. Two distinctions are held by requirement rather than by memory: the panel **does not
+  move** — not when the document scrolls, not when the tab changes, not when its own content grows —
+  **and its contents stay reachable**, because "never scrolls" taken literally deletes every control
+  below the fold, which is the clipping bug #48 fixed from the other direction. **Markup order
+  follows visual order** (never CSS `order`), and because that puts hundreds of editable fields
+  between a keyboard and the controls, the panel must be reachable **without traversing the
+  document** — shipped in the same change as the reorder, not after it. Deliberately **not** copied
+  from the reference: a **Print** control (the page-accurate PDF *is* the print path — two controls
+  for one action) and **Email** (no such feature, and advertising one is already forbidden).
+  **Zero LLM spend**; no schema, endpoint, or stored-document shape moves; no PII.
 
 ## Capability & adapter ownership (overlap reconciliation)
 

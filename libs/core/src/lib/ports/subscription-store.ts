@@ -1,4 +1,4 @@
-import type { PlanId, SubscriptionStatus } from '../plans.js';
+import type { BillingTerm, PlanId, SubscriptionStatus } from '../plans.js';
 
 /**
  * An account's subscription. The **source of truth for the plan the meter
@@ -17,6 +17,15 @@ import type { PlanId, SubscriptionStatus } from '../plans.js';
 export interface Subscription {
   uid: string;
   plan: PlanId;
+  /**
+   * How the plan is paid for. Records written before terms existed carry none,
+   * and read as monthly — which is what they are, so no migration is owed.
+   *
+   * The meter never reads this: the term is how you pay, the plan is what is
+   * enforced. It exists so the account screen can state the amount that will
+   * actually appear on a statement, and when.
+   */
+  term?: BillingTerm;
   /** Which provider holds it, so a later migration can tell records apart. */
   provider: string;
   provider_subscription_id: string;

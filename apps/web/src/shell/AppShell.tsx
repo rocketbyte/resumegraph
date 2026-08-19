@@ -14,10 +14,8 @@ import {
   useLocation,
   useNavigate,
   useParams,
-  type Location,
 } from 'react-router-dom';
 import {
-  parseCheckoutIntent,
   UnauthorizedError,
   type CheckoutItem,
   type PurchaseView,
@@ -35,8 +33,8 @@ import {
 } from '../api.js';
 import { currentUserEmail } from '../auth.js';
 import { Icon, LoadingState, cx } from '../ui/index.js';
-import { TopBar } from './TopBar.js';
-import { TopBarSlotProvider } from './TopBarActions.js';
+import { ScreenActionSlotProvider } from './ScreenActions.js';
+import { DrawerToggle, RailToggle } from './ShellControls.js';
 import { Sidebar } from './Sidebar.js';
 import { SidebarCollapseProvider } from './SidebarCollapse.js';
 import { Resumes } from '../routes/Resumes.js';
@@ -44,7 +42,7 @@ import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
 import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
 import { BillingReturn } from '../routes/BillingReturn.js';
-import { PlanDialog } from '../features/plans/PlanDialog.js';
+import { Plans } from '../routes/Plans.js';
 import './shell.css';
 
 /*
@@ -246,26 +244,15 @@ export function AppShell({
   }, [initialDestination]);
 
   /*
-   * Plan selection is a route that renders a modal OVER the current section
-   * (#26), so it can be linked to and shared while still reading as an
-   * interruption rather than a place you go.
+   * Plan selection is a SECTION, not a modal.
    *
-   * `background` is react-router's modal-route pattern: an in-app navigation
-   * carries the location it opened from, so the section behind stays rendered
-   * and closing returns to it. A deep link from the marketing site has no
-   * background, so Documents renders beneath.
+   * #26 made it a modal route rendered over whatever was behind it, with a
+   * `background` location so closing returned there, and an effect that started
+   * a checkout when the address named a plan. All three are gone: the page where
+   * money is decided is a place you go, and a URL must not be able to redirect
+   * somebody to a payment provider. The address selects; `Plans` reads it and
+   * the buyer presses the button.
    */
-  const background = (
-    location.state as { background?: Location } | null | undefined
-  )?.background;
-  const planRouteOpen = location.pathname === '/plans';
-  const planIntent = useMemo(() => {
-    const params = new URLSearchParams(location.search);
-    return parseCheckoutIntent({
-      plan: params.get('plan'),
-      pack: params.get('pack'),
-    });
-  }, [location.search]);
 
   /*
    * No nav counts, and so no fetch for them.
@@ -288,8 +275,10 @@ export function AppShell({
     <SidebarCollapseProvider>
       <div className="shell">
         {/*
-        The sidebar owns the full viewport height and carries the brand, per the
-        design; the top bar spans only the content column beside it.
+        The sidebar owns the full viewport height, the brand, the primary
+        action, search, and the account menu. There is no top bar: a band of
+        chrome on every screen cost the workspace its height everywhere,
+        including the editor, and nothing it carried needed a band.
       */}
         <div className={cx('shell__aside', drawerOpen && 'shell__aside--open')}>
           <div className="shell__brand">
@@ -297,25 +286,33 @@ export function AppShell({
               <Icon name="description" size={20} />
             </span>
             <strong className="shell__brand-name">Resume Graph</strong>
+            <RailToggle />
           </div>
           <Sidebar
             usage={usage}
             profile={profile}
             open={drawerOpen}
             onNavigate={() => setDrawerOpen(false)}
+            email={profile?.email}
+            signOut={signOut}
           />
         </div>
-        <TopBarSlotProvider value={actionSlot}>
+        <ScreenActionSlotProvider value={actionSlot}>
           <div className="shell__body">
-            <TopBar
-              email={profile?.email}
-              signOut={signOut}
-              onToggleNav={() => setDrawerOpen((o) => !o)}
-              actionSlotRef={setActionSlot}
+            {/* Narrow viewports only; the rail toggle covers the wide case. */}
+            <DrawerToggle
+              open={drawerOpen}
+              onToggle={() => setDrawerOpen((o) => !o)}
             />
+            {/*
+              A screen's own actions — save and export in the editor — float
+              over the content rather than reserving a row of it. Empty on every
+              screen that has none, and then it is not there at all.
+            */}
+            <div className="shell__screen-actions" ref={setActionSlot} />
             <main className="shell__main">
               <Suspense fallback={<RouteFallback />}>
-                <Routes location={background ?? location}>
+                <Routes>
                   {/* Documents is the landing section — there is no separate
                   dashboard, and /resumes stays the canonical path for it. */}
                   <Route
@@ -385,11 +382,16 @@ export function AppShell({
                       />
                     }
                   />
-                  {/* Arrived directly at /plans (a marketing deep link): Documents
-                  renders beneath the modal. With a background it never matches. */}
                   <Route
                     path="/plans"
-                    element={<Resumes client={resumeClient} />}
+                    element={
+                      <Plans
+                        usage={usage}
+                        usageError={usageError}
+                        onRetryUsage={loadUsage}
+                        onCheckout={startCheckout}
+                      />
+                    }
                   />
                   <Route
                     path="*"
@@ -397,25 +399,9 @@ export function AppShell({
                   />
                 </Routes>
               </Suspense>
-
-              {planRouteOpen && (
-                <PlanDialog
-                  usage={usage}
-                  intent={planIntent}
-                  onCheckout={startCheckout}
-                  onClose={() =>
-                    // Back to what was underneath. Without a background there is no
-                    // in-app history entry to pop, so fall back to the landing
-                    // section rather than leaving the site.
-                    background
-                      ? navigate(-1)
-                      : navigate('/resumes', { replace: true })
-                  }
-                />
-              )}
             </main>
           </div>
-        </TopBarSlotProvider>
+        </ScreenActionSlotProvider>
       </div>
     </SidebarCollapseProvider>
   );

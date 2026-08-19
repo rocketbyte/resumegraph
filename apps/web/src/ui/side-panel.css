@@ -1,0 +1,127 @@
+/*
+ * The floating side panel (see `SidePanel.tsx`).
+ *
+ * Token-only. The shape the redesign is built on: a rounded, blurred card
+ * docked to one edge, centred on the height, resting over the page rather than
+ * bolted into the layout.
+ */
+
+:root {
+  /*
+   * The canvas's floating panel: 272px, 20px off the edge.
+   *
+   * Published so a host screen can reserve the width the panel takes out of
+   * flow. A fixed panel that nothing accounts for covers the content behind
+   * it — the résumé's right-hand column disappears underneath it.
+   */
+  --side-panel-w: 272px;
+  --side-panel-gutter: 20px;
+  --side-panel-reserve: 0px;
+}
+
+.side-panel {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 25;
+
+  width: var(--side-panel-w);
+  /* Bounded by the viewport, so tall contents scroll INSIDE rather than
+     growing the panel past the screen and off the end of it. */
+  /*
+   * `--side-panel-reserve` is what a screen stacking another floating card in
+   * this column claims back. Zero by default; the global résumé's retention
+   * card sets it, because a centred panel at full height would otherwise sit on
+   * top of the thing beneath it.
+   */
+  max-height: calc(100vh - 40px - var(--side-panel-reserve, 0px));
+
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 16px;
+
+  background: var(--panel-glass-bg, var(--color-surface));
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  border-radius: var(--radius-2xl);
+  /*
+   * The canvas's exact stack: a tight contact shadow, a wide ambient one pulled
+   * hard inward, and a hairline ring drawn INSIDE the radius. The ring is what
+   * keeps the edge legible in dark mode, where a shadow on a dark ground has
+   * almost nothing to fall on.
+   */
+  box-shadow:
+    0 2px 6px oklch(0.4 0.03 60 / 0.06),
+    0 22px 50px -22px oklch(0.4 0.03 60 / 0.45),
+    var(--ring-inset);
+
+  /* The panel itself never scrolls — `.side-panel__body` does. */
+  overflow: hidden;
+}
+
+.side-panel--right {
+  right: var(--side-panel-gutter);
+}
+.side-panel--left {
+  left: var(--side-panel-gutter);
+}
+
+/* Chrome. Stays put while the middle moves. */
+.side-panel__head,
+.side-panel__foot {
+  flex: 0 0 auto;
+}
+
+.side-panel__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+/*
+ * The only part that moves. `contain` stops a flick past the end of the
+ * controls chaining into whatever is behind the panel.
+ */
+.side-panel__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Clear of the scrollbar, so controls are not flush against it. */
+  padding-inline-end: var(--space-1);
+  margin-inline-end: calc(var(--space-1) * -1);
+}
+
+.side-panel:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/*
+ * Below the breakpoint there is no room beside the content for a docked panel,
+ * so it stops being one: an ordinary block in the flow, full width, no longer
+ * fixed and no longer bounded. A card floating over a phone is the wrong shape,
+ * and a fixed panel in a stacked layout pins to the wrong thing.
+ */
+@media (max-width: 60rem) {
+  :root {
+    --side-panel-w: auto;
+  }
+  .side-panel {
+    position: static;
+    transform: none;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .side-panel__body {
+    overflow: visible;
+  }
+}
