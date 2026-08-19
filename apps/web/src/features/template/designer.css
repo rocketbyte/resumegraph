@@ -20,6 +20,7 @@
  * one pane from chaining into whatever is behind it.
  */
 .designer {
+  position: relative;
   height: 100%;
   min-height: 0;
   display: grid;
@@ -39,7 +40,19 @@
    * two per row to three and back, which is how four templates ended up drawn
    * 3 + 1.
    */
-  grid-template-columns: 17rem minmax(0, 1fr);
+  /*
+   * Document FIRST. The left edge is where the eye returns at the start of
+   * every line, and a control column there competes for the one position the
+   * reader keeps coming back to — the résumé becomes the second thing on a
+   * screen that exists to show it.
+   *
+   * The panel's track is reserved, not overlaid: floating is a presentation,
+   * and a panel that leaves the layout covers the right-hand column of every
+   * line of the document underneath it.
+   */
+  grid-template-columns: minmax(0, 1fr);
+  /* The panel's width is reserved by `.shell__main:has(.side-panel)`, so that
+     every sibling on the screen clears it — not just this grid. */
   gap: var(--space-5);
   /*
    * STRETCH, not `start`. `start` was right while the rail was sticky and the
@@ -73,9 +86,19 @@
     height: auto;
   }
 
+  /*
+   * Stacked, the panel is not a column beside anything, so the properties that
+   * make it one are wrong here: a bounded height would turn a full-width panel
+   * into a short scrolling box, and a card floating over a phone-width screen
+   * is the wrong shape entirely. It becomes an ordinary block.
+   */
   .rail {
     height: auto;
+    max-height: none;
     overflow: visible;
+    margin-inline: 0;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
   }
 
   .designer__canvas {
@@ -91,29 +114,38 @@
 /* ── Rail: the document's control column ────────────────────────────────── */
 
 /*
- * Two tabs, and the rail stays in view while the document scrolls under it —
- * a control column that scrolls away from the thing it controls is a column you
- * have to chase.
+ * The rail IS a `SidePanel` now — fixed, vertically centred, blurred, rounded,
+ * with chrome that stays and a middle that scrolls. Every one of those
+ * properties moved to `ui/side-panel.css`, because the shape is not specific to
+ * a résumé and a second screen wanting one should not rebuild it.
  *
- * `align-self: start` on the grid item plus a sticky box is what keeps this
- * column's height from participating in the row: a tall Templates panel and a
- * short Design panel therefore cannot move the canvas beside them, which is the
- * "the document does not move" requirement, held by layout rather than by
- * matching heights.
+ * What stays here is only what is specific to THIS panel's contents.
  */
-.rail {
-  /*
-   * Not sticky any more, and it does not need to be: the page it used to stick
-   * against no longer scrolls. It is a full-height pane with its own scrollbar,
-   * which is the same effect without the position trickery.
-   */
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  height: 100%;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+
+/*
+ * The way to the controls that does not cross the document.
+ *
+ * The panel follows the résumé in the markup so that reading order, tab order
+ * and visual order agree — which puts hundreds of editable fields between a
+ * keyboard and these controls. Off-screen until focused, then a real target.
+ */
+.designer__skip {
+  position: absolute;
+  left: var(--space-4);
+  top: var(--space-4);
+  z-index: 48;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transform: translateY(-200%);
+}
+.designer__skip:focus-visible {
+  transform: none;
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 /* ── Tabs ───────────────────────────────────────────────────────────────── */
@@ -124,11 +156,11 @@
   z-index: 2;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-1);
-  padding: 3px;
+  gap: 4px;
+  padding: 4px;
   background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md, 0.5rem);
+  border: 0;
+  border-radius: 15px;
 }
 
 /*
@@ -148,31 +180,32 @@
 .rail__tabs::before {
   content: '';
   position: absolute;
-  top: 3px;
-  left: 3px;
-  bottom: 3px;
-  width: calc((100% - 6px - var(--space-1)) / 2);
-  background: var(--color-surface);
-  border-radius: calc(var(--radius-md, 0.5rem) - 3px);
-  box-shadow: var(--elevation-1, 0 1px 3px rgb(0 0 0 / 10%));
+  top: 4px;
+  left: 4px;
+  bottom: 4px;
+  width: calc((100% - 8px - 4px) / 2);
+  background: #fff;
+  border-radius: 12px;
+  /* The canvas's pill shadow. */
+  box-shadow: 0 2px 6px -3px oklch(0.4 0.03 60 / 0.35);
   transition: transform var(--dur-base) var(--ease-out);
 }
 
 /* Which tab is selected is already in the DOM — no state has to be duplicated
    onto the container to read it. */
 .rail__tabs:has(.rail__tab:nth-child(2)[aria-selected='true'])::before {
-  transform: translateX(calc(100% + var(--space-1)));
+  transform: translateX(calc(100% + 4px));
 }
 
 .rail__tab {
   /* Above the pill, which is painted on the bar behind them. */
   position: relative;
   z-index: 1;
-  padding: 0.4rem 0.5rem;
+  padding: 9px;
   font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-text-subtle);
+  font-size: 13px;
+  font-weight: 500;
+  color: oklch(0.6 0.02 285);
   cursor: pointer;
   background: none;
   border: 0;
@@ -189,7 +222,8 @@
 /* Colour only. The background and its shadow belong to the sliding pill now —
    leaving them here would paint a second, stationary copy of it. */
 .rail__tab[aria-selected='true'] {
-  color: var(--color-text);
+  color: oklch(0.4 0.09 290);
+  font-weight: 600;
 }
 
 .rail__tab:focus-visible {
@@ -341,13 +375,20 @@
   color: var(--color-text-subtle);
 }
 
+/*
+ * Sentence case at reading size, per the canvas — not a small-caps eyebrow.
+ *
+ * Uppercasing it made "SELECT A TEMPLATE" shout the least interesting thing in
+ * the panel, and small-caps at 11px is the least legible way to set a heading.
+ * The canvas sets it as a plain 14px title with its explanation beneath, which
+ * is what the group actually is.
+ */
 .rail__title {
   margin: 0;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-subtle);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
 }
 
 /*
@@ -513,10 +554,23 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: var(--space-4);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md, 0.5rem);
+  padding: var(--space-5);
+  /*
+   * Near-white, not a tinted field. This took `--color-surface-2`, which the
+   * reskin re-pointed at an accent-tinted lavender — correct for a hover track
+   * or a tab groove, wrong as several hundred square pixels behind a document.
+   * The card it sits in already supplies the surface, so this adds none.
+   */
+  background: transparent;
+  border: 0;
+}
+
+/* The document as a card on that surface, per the canvas. */
+.designer__canvas .tpl-editor {
+  border-radius: var(--radius-xl);
+  box-shadow:
+    0 2px 4px oklch(0.4 0.03 60 / 0.05),
+    0 26px 60px -30px oklch(0.4 0.03 60 / 0.35);
 }
 
 .tpl-editor {

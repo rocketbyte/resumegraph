@@ -8,7 +8,8 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import {
-  PACKS,
+  creditsAmountCents,
+  formatPrice,
   PLANS,
   type PurchaseView,
   type UsageView,
@@ -286,8 +287,8 @@ describe('Account settings — purchase history', () => {
       purchases: [
         {
           id: 'p1',
-          item: { kind: 'one_time', pack: 'single' },
-          amount_cents: 200,
+          item: { kind: 'credits', quantity: 10 },
+          amount_cents: creditsAmountCents(10),
           currency: 'USD',
           status: 'completed',
           created_at: '2026-07-20T00:00:00.000Z',
@@ -299,8 +300,11 @@ describe('Account settings — purchase history', () => {
       .closest('div');
     expect(history).toBeTruthy();
     const list = within(history as HTMLElement);
-    expect(list.getByText(PACKS.single.name)).toBeTruthy();
-    expect(list.getByText('$2')).toBeTruthy();
+    /* The row says what was received, and the amount is the catalog's. */
+    expect(list.getByText('10 resume credits')).toBeTruthy();
+    expect(
+      list.getByText(formatPrice(creditsAmountCents(10))),
+    ).toBeTruthy();
   });
 
   it('reads as empty rather than broken with no purchases', () => {

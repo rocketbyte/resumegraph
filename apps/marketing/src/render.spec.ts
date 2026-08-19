@@ -1,10 +1,14 @@
+import { readFileSync } from 'node:fs';
 import {
+  BILLING_TERMS,
+  CREDITS,
+  defaultTerm,
   formatPrice,
-  orderedPacks,
-  orderedPlans,
-  PACKS,
+  offeredPlans,
+  orderedTerms,
   PLANS,
-  type PackId,
+  planTerms,
+  termSaving,
   type PlanId,
 } from '@cvgs/core';
 import { FAQ, SITE_URL, STEPS, TRANSFORM } from './content.js';
@@ -16,10 +20,22 @@ import {
   renderTransform,
 } from './render.js';
 
-const catalog = { PLANS, PACKS, formatPrice, orderedPlans, orderedPacks };
+const catalog = {
+  PLANS,
+  CREDITS,
+  formatPrice,
+  offeredPlans,
+  orderedTerms,
+  defaultTerm,
+  termSaving,
+};
 const APP = 'https://app.resumegraph.io';
-const planIds = Object.keys(PLANS) as PlanId[];
-const packIds = Object.keys(PACKS) as PackId[];
+/** What may be advertised — which is NOT every entry in the catalog. */
+const offered = offeredPlans();
+const planIds = offered.map((e) => e.id);
+const retired = (Object.keys(PLANS) as PlanId[]).filter(
+  (id) => !planIds.includes(id),
+);
 
 describe('pricing section', () => {
   const html = renderPricing(catalog, APP);
@@ -27,8 +43,86 @@ describe('pricing section', () => {
   it.each(planIds)('renders %s exactly as the catalog states it', (id) => {
     const plan = PLANS[id];
     expect(html).toContain(plan.name);
-    expect(html).toContain(formatPrice(plan.price_cents, plan.currency));
     for (const item of plan.includes) expect(html).toContain(item);
+  });
+
+  /*
+   * The grandfathering rule, from the page's side: a plan people still hold and
+   * still pay for must not be advertised to somebody who could then try to buy
+   * it. The meter's side of the same rule is asserted in `libs/core`.
+   */
+  it('advertises no plan that has been retired from sale', () => {
+    expect(retired.length).toBeGreaterThan(0);
+    for (const id of retired) {
+      expect(html).not.toContain(`data-plan="${id}"`);
+      expect(html).not.toContain(PLANS[id].tagline);
+    }
+  });
+
+  it('prices each plan at its default term, per month AND billed', () => {
+    for (const id of planIds) {
+      const term = defaultTerm(id);
+      if (!term) continue;
+      const details = planTerms(id)?.[term];
+      expect(details).toBeTruthy();
+      expect(html).toContain(formatPrice(details!.per_month_cents));
+      // The figure that appears on a statement is on the card, not implied.
+      expect(html).toContain(
+        `${formatPrice(details!.billed_cents)} billed every ${details!.months} months`,
+      );
+    }
+  });
+
+  it('offers every term as a control the visitor can actually use', () => {
+    for (const id of planIds) {
+      const term = defaultTerm(id);
+      if (!term) continue;
+      for (const { term: t } of orderedTerms(id)) {
+        // A radio per term — a control that works with no script at all.
+        expect(html).toContain(`value="${t}"`);
+      }
+      // The catalog's default is the one pre-selected.
+      expect(html).toContain(`value="${term}"${' checked'}`);
+    }
+  });
+
+  it('states per-month and billed for every term, not just the default', () => {
+    for (const id of planIds) {
+      if (!defaultTerm(id)) continue;
+      for (const { details } of orderedTerms(id)) {
+        expect(html).toContain(formatPrice(details.per_month_cents));
+        // Hidden behind a tab is still on the page, and still has to be honest.
+        expect(html).toContain(
+          `${formatPrice(details.billed_cents)} billed every ${
+            details.months === 1 ? 'month' : `${details.months} months`
+          }`,
+        );
+      }
+    }
+  });
+
+  it('gives every term its own call to action', () => {
+    for (const id of planIds) {
+      if (!defaultTerm(id)) continue;
+      for (const { term } of orderedTerms(id)) {
+        // The term chosen here survives the trip into the app.
+        expect(html).toContain(`/plans?plan=${id}&amp;term=${term}`);
+      }
+    }
+  });
+
+  it('computes every saving from the catalog rather than quoting one', () => {
+    for (const id of planIds) {
+      if (!defaultTerm(id)) continue;
+      for (const { term } of orderedTerms(id)) {
+        const saving = termSaving(id, term);
+        // Monthly is the baseline and correctly has none — no zero "discount".
+        if (!saving) continue;
+        expect(html).toContain(
+          `Saves ${formatPrice(saving.saved_cents)} (${saving.saved_percent.toFixed(0)}%)`,
+        );
+      }
+    }
   });
 
   it('advertises no allowance the meter would not honor', () => {
@@ -39,24 +133,28 @@ describe('pricing section', () => {
     }
   });
 
-  it.each(packIds)('renders the %s pack with what it grants', (id) => {
-    const pack = PACKS[id];
-    expect(html).toContain(pack.name);
-    expect(html).toContain(formatPrice(pack.price_cents, pack.currency));
-    for (const item of pack.includes) expect(html).toContain(item);
+  it('states the unit price and what one credit grants', () => {
+    expect(html).toContain(CREDITS.name);
+    expect(html).toContain(formatPrice(CREDITS.unit_price_cents));
+    for (const item of CREDITS.includes) expect(html).toContain(item);
+    // The minimum is stated where a buyer meets it, not enforced in silence.
+    expect(html).toContain(`from ${CREDITS.min_quantity} up`);
+  });
+
+  it('offers no control that needs a script to work', () => {
+    // The term tabs are radios revealed by CSS, so they work with scripting
+    // disabled. What must never appear is a control whose value only a script
+    // could compute — the quantity slider is the one this page cannot have.
+    expect(html).not.toContain('type="range"');
+    expect(html).not.toContain('<script');
+    expect(html).not.toContain('onclick');
   });
 
   it('distinguishes a single charge from a recurring one', () => {
     // The one thing a pricing page must never let a visitor confuse.
-    for (const id of planIds) {
-      expect(html).toContain(`/ ${PLANS[id].cadence}`);
-    }
-    expect(html).toContain('one-time payment');
-    for (const id of packIds) {
-      expect(html).toContain(`data-pack="${id}"`);
-      // A pack has no cadence to advertise.
-      expect(PACKS[id]).not.toHaveProperty('cadence');
-    }
+    expect(html).toContain('per resume');
+    expect(html).toContain('You pay once.');
+    expect(html).toContain('data-credits="unit"');
   });
 
   it('states who each plan is for', () => {
@@ -67,7 +165,7 @@ describe('pricing section', () => {
     const rendered = [...html.matchAll(/data-plan="([^"]+)"/g)].map(
       (m) => m[1],
     );
-    expect(rendered).toEqual(orderedPlans().map((e) => e.id));
+    expect(rendered).toEqual(planIds);
   });
 
   it('emphasizes the plan the catalog features, not one it names itself', () => {
@@ -77,29 +175,39 @@ describe('pricing section', () => {
       ...html.matchAll(/class="plan plan--featured"[^>]*data-plan="([^"]+)"/g),
     ].map((m) => m[1]);
     expect(featured).toEqual(
-      orderedPlans()
-        .filter((e) => e.details.featured)
-        .map((e) => e.id),
+      offered.filter((e) => e.details.featured).map((e) => e.id),
     );
     expect(html).toContain('Most popular');
   });
 
-  it('sends every CTA to the app for the entry it advertises', () => {
+  it('sends every CTA to the plans page for the entry it advertises', () => {
     // The commercial page holds no session, so it cannot start a checkout — but
-    // it must not throw away the choice the visitor just made either.
+    // it must not throw away the choice the visitor just made either. A plan
+    // sold by term contributes one destination per term, each naming its own.
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
     expect(hrefs).toEqual([
-      ...orderedPlans().map((e) => `${APP}/plans?plan=${e.id}`),
-      ...orderedPacks().map((e) => `${APP}/plans?pack=${e.id}`),
+      ...offered.flatMap(({ id }) => {
+        const terms = orderedTerms(id);
+        return terms.length
+          ? terms.map((t) => `${APP}/plans?plan=${id}&amp;term=${t.term}`)
+          : [`${APP}/plans?plan=${id}`];
+      }),
+      `${APP}/plans?credits=${CREDITS.min_quantity}`,
     ]);
   });
 
-  it('puts nothing but a catalog id in the destination', () => {
+  it('puts nothing but a catalog entry in the destination', () => {
     // What makes a plan link safe to share: no visitor, no amount, no tracking.
     for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
-      const query = new URLSearchParams(href.split('?')[1] ?? '');
-      expect([...query.keys()]).toHaveLength(1);
-      expect(['plan', 'pack']).toContain([...query.keys()][0]);
+      const query = new URLSearchParams(
+        (href.split('?')[1] ?? '').replace(/&amp;/g, '&'),
+      );
+      for (const key of query.keys()) {
+        expect(['plan', 'term', 'credits']).toContain(key);
+      }
+      // A quantity is not an amount: the page states no total anywhere.
+      expect(query.has('amount')).toBe(false);
+      expect(query.has('total')).toBe(false);
     }
   });
 });
@@ -168,20 +276,39 @@ describe('structured data', () => {
     expect(app.url).toBe(SITE_URL);
   });
 
-  it('offers exactly the catalog’s plans, packs and prices', () => {
-    expect(app.offers).toHaveLength(planIds.length + packIds.length);
-    const priced = [
-      ...planIds.map((id) => PLANS[id]),
-      ...packIds.map((id) => PACKS[id]),
-    ];
-    for (const item of priced) {
+  it('offers exactly the plans on sale, at the amount actually billed', () => {
+    expect(app.offers).toHaveLength(planIds.length + 1);
+
+    for (const id of planIds) {
+      const term = defaultTerm(id);
+      const billed = term ? planTerms(id)?.[term] : undefined;
       const offer = app.offers.find(
-        (o: { name: string }) => o.name === item.name,
+        (o: { name: string }) => o.name === PLANS[id].name,
       );
-      expect(offer.price).toBe((item.price_cents / 100).toFixed(2));
-      expect(offer.priceCurrency).toBe(item.currency);
+      /*
+       * The BILLED amount, not the per-month rate. A rich result quoting
+       * $22.95 for a charge of $68.85 is the same deception the visible card
+       * is written to avoid, somewhere the buyer cannot see the correction.
+       */
+      expect(offer.price).toBe(
+        ((billed?.billed_cents ?? PLANS[id].price_cents) / 100).toFixed(2),
+      );
+      expect(offer.priceCurrency).toBe(PLANS[id].currency);
       // A rich result's link lands where the visible card's does.
-      expect(offer.url).toMatch(/\/plans\?(plan|pack)=/);
+      expect(offer.url).toMatch(/\/plans\?(plan|credits)=/);
+    }
+
+    const credits = app.offers.find(
+      (o: { name: string }) => o.name === CREDITS.name,
+    );
+    expect(credits.price).toBe((CREDITS.unit_price_cents / 100).toFixed(2));
+  });
+
+  it('lists no plan a visitor could no longer buy', () => {
+    for (const id of retired) {
+      expect(
+        app.offers.find((o: { name: string }) => o.name === PLANS[id].name),
+      ).toBeUndefined();
     }
   });
 
@@ -195,5 +322,29 @@ describe('structured data', () => {
   it('cannot break out of the script tag', () => {
     expect(tag).not.toMatch(/<\/script>.*<\/script>/);
     expect(tag.slice(0, -9)).not.toContain('</script');
+  });
+});
+
+describe('the term tabs work without a script', () => {
+  const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
+
+  /*
+   * The reveal is one CSS rule per term. A term added to the catalog with no
+   * rule here would render a panel nothing can ever show — a price silently
+   * missing from a pricing page, which is the worst place for one to hide.
+   */
+  it('reveals every term the catalog defines', () => {
+    for (const term of BILLING_TERMS) {
+      expect(css).toContain(`[value='${term}']:checked`);
+      expect(css).toContain(`[data-panel='${term}']`);
+    }
+  });
+
+  it('keeps the radios focusable rather than display:none', () => {
+    // `display: none` would drop them out of the tab order and hand keyboard
+    // users a control they can see and cannot reach.
+    const block = css.slice(css.indexOf('.plan__term-input {'));
+    expect(block.slice(0, 260)).not.toContain('display: none');
+    expect(block).toContain('clip-path');
   });
 });

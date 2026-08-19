@@ -585,10 +585,14 @@ svg {
 
 .plans {
   display: grid;
-  gap: var(--space-4);
+  /* Roomier than the page's other grids: these cards carry a decision, and
+     crowding them is what makes a pricing table feel like a form. */
+  gap: var(--space-5);
   width: 100%;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   align-items: stretch;
+  /* The featured card lifts, so the row needs headroom for it to lift into. */
+  padding-top: var(--space-3);
 }
 .plan {
   position: relative;
@@ -597,20 +601,66 @@ svg {
   gap: var(--space-4);
   padding: var(--space-6) var(--space-5);
   background: var(--color-surface);
+  /*
+   * Soft, not boxy. A generous radius and a low, wide shadow do the work the
+   * hairline border used to do alone — the card reads as a surface resting on
+   * the page rather than a cell in a table. The border stays, at a weight that
+   * defines the edge in high-contrast and dark modes where a shadow cannot.
+   */
   border: var(--rule);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
 }
+@media (hover: hover) {
+  .plan:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan,
+  .plan:hover {
+    transform: none;
+    transition: none;
+  }
+}
+/*
+ * The recommended card is warmer and slightly raised, not bigger. Size would
+ * make the comparison harder, which is the opposite of what a pricing grid is
+ * for; a tint and a soft accent shadow say "this one" without distorting the row.
+ */
 .plan--featured {
   border-color: var(--color-accent);
+  background: linear-gradient(
+    180deg,
+    var(--color-accent-weak) 0%,
+    var(--color-surface) 55%
+  );
+  box-shadow: var(--shadow-accent);
+  transform: translateY(-6px);
+}
+@media (hover: hover) {
+  .plan--featured:hover {
+    transform: translateY(-8px);
+  }
 }
 /*
  * The one-off card reads as a different KIND of thing, not a cheaper plan:
- * dashed edge, muted surface, and its own flag. A visitor comparing $2 against
- * $20 must be able to see at a glance that only one of them recurs.
+ * dashed edge, muted surface, and its own flag. A visitor comparing a per-resume
+ * price against a monthly one must see at a glance that only one of them
+ * recurs.
+ */
+/*
+ * Softened from a dashed edge to a tinted surface. Dashed read as "disabled"
+ * at this radius — the distinction it carries is "not a subscription", which
+ * the flag and the "per resume" cadence already say in words.
  */
 .plan--oneoff {
-  border-style: dashed;
-  background: var(--color-surface-subtle, var(--color-surface));
+  background: var(--color-surface-2, var(--color-surface));
+  border-style: solid;
 }
 .plan__flag--oneoff {
   background: var(--color-text-subtle);
@@ -629,6 +679,8 @@ svg {
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   white-space: nowrap;
+  /* Lifts the pill off the card edge it straddles, in both themes. */
+  box-shadow: 0 0 0 4px var(--color-bg);
 }
 /*
  * Name and tagline read as one block: the plan, then who it is for. The name
@@ -666,26 +718,169 @@ svg {
   font-size: var(--text-sm);
   color: var(--color-text-subtle);
 }
+/*
+ * The billed figure and the per-month rate are the same kind of text at the
+ * same size. Shrinking the amount that actually leaves a bank account is the
+ * deception this page is written to avoid, and a smaller font is how it gets
+ * made without anyone deciding to make it.
+ */
+.plan__billed {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.plan__saving {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+}
+/* ----------------------------------------------------- billing terms ----- *
+ *
+ * Real, working tabs on a page that runs NO JavaScript.
+ *
+ * Every term's figures are rendered into the page and CSS reveals the one whose
+ * radio is checked — so nothing has to be computed at click time, because
+ * nothing needs to be: all three answers are already in the markup. This is why
+ * the control can exist here at all. A tab strip that needed a script would be
+ * dead on this page, and a dead control that looks live is worse than no
+ * control.
+ *
+ * Radios rather than ARIA tabs: ARIA tabs promise a script that manages panels
+ * and focus, and there is none. A radio group is what this actually is, and it
+ * brings native grouping and native arrow-key navigation with it.
+ */
+
+.plan__terms {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-2);
+}
+.plan--featured .plan__terms {
+  /* The featured card is tinted, so its track needs its own contrast. */
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+
+.plan__term {
+  flex: 1;
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-full);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+/*
+ * The radio stays in the accessibility tree and stays focusable — it is only
+ * visually replaced by its label. `display: none` would take it out of the tab
+ * order and hand keyboard users a control they cannot reach.
+ */
+.plan__term-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* One rule for the selected pill, whatever the term is called. */
+.plan__term:has(.plan__term-input:checked) {
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: var(--weight-semibold);
+}
+/* Focus lands on the label, because that is what the visitor sees. */
+.plan__term:has(.plan__term-input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .plan__term:hover:not(:has(.plan__term-input:checked)) {
+    background: var(--color-surface);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan__term {
+    transition: none;
+  }
+}
+
+/*
+ * The reveal.
+ *
+ * One pair of rules per term. If the catalog ever gains a term with no rule
+ * here its panel would never show, so a test asserts every `BILLING_TERMS`
+ * entry is covered — the drift fails a test rather than silently hiding a price.
+ */
+.plan__panel,
+.plan__cta {
+  display: none;
+}
+.plan__panel--flat,
+.plan:has(.plan__term-input[value='monthly']:checked) [data-panel='monthly'],
+.plan:has(.plan__term-input[value='quarterly']:checked) [data-panel='quarterly'],
+.plan:has(.plan__term-input[value='annual']:checked) [data-panel='annual'] {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Keeps the card from resizing as terms are compared. */
+.plan__panel {
+  min-height: 6.5rem;
+  align-content: start;
+}
+.plan__saving--base {
+  color: var(--color-text-subtle);
+  font-weight: var(--weight-regular, 400);
+}
+
 .plan__includes {
   display: grid;
   gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
+  /*
+   * Grows to push the call to action to the bottom so every card's button
+   * lines up — but PACKS its rows at the top.
+   *
+   * Without `align-content`, a grid told to fill space distributes that space
+   * between its rows, so the card with the fewest inclusions got the largest
+   * gaps: three items floating half a card apart, which read as broken rather
+   * than as airy. The stretch belongs to the container, never to the spacing.
+   */
   flex: 1;
+  align-content: start;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 .plan__includes li {
   display: grid;
-  grid-template-columns: 1.1rem 1fr;
-  gap: var(--space-2);
+  grid-template-columns: 1.35rem 1fr;
+  gap: var(--space-3);
   align-items: start;
+  line-height: 1.5;
 }
+/* A tinted disc behind the check — the smallest possible softening, and the
+   one that stops a list of ticks reading as a compliance checklist. */
 .plan__includes svg {
-  width: 1.1rem;
-  height: 1.1rem;
-  margin-top: 0.15em;
+  box-sizing: content-box;
+  width: 0.8rem;
+  height: 0.8rem;
+  padding: 0.27rem;
+  margin-top: 0.05em;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-weak);
   color: var(--color-accent);
 }
 .fineprint {

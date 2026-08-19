@@ -38,23 +38,66 @@
   width: auto;
 }
 
-.profile-retention {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  align-items: center;
-  justify-content: space-between;
-  margin-top: var(--space-5);
-  padding: var(--space-4);
+/*
+ * Floating, in the same right-hand column as the control panel and beneath it.
+ *
+ * It used to be a full-width band in the flow under the document — which put a
+ * destructive action in the reader's path on the way down the résumé, and made
+ * the screen a document with a bar bolted below it rather than a document with
+ * a panel beside it. Stacked under the panel it belongs to the same column of
+ * chrome, and the document gets the whole width it is not using.
+ *
+ * Its own card, matching the panel: same width, same gutter, same rounding,
+ * same glass.
+ */
+/*
+ * Just the control, floating below the panel it belongs beside.
+ *
+ * It reserves its own height from the panel above so the two can never overlap
+ * — a button plus the column's gap, which is a small and PREDICTABLE number now
+ * that no prose sits in here to reflow. The explanation it used to carry lives
+ * in the panel's note, where it is read before the button rather than beside it.
+ */
+.shell__main:has(.profile-retention) {
+  --side-panel-reserve: 62px;
 }
 
-.profile-retention p {
+.profile-retention {
+  position: fixed;
+  right: var(--side-panel-gutter);
+  bottom: var(--side-panel-gutter);
+  z-index: 25;
+  width: var(--side-panel-w);
   display: flex;
-  gap: var(--space-2);
-  align-items: center;
   margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  padding: 0;
+}
+
+.profile-retention .ui-btn {
+  width: 100%;
+  justify-content: center;
+  /* Reads as a peer of the panel above: same rounding, same glass, same lift. */
+  padding: 11px;
+  border-radius: var(--radius-lg);
+  background: var(--panel-glass-bg, var(--color-surface));
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  color: oklch(0.53 0.14 25);
+  box-shadow:
+    0 1px 3px oklch(0.4 0.03 60 / 0.1),
+    inset 0 0 0 1px oklch(0.9 0.03 25);
+}
+
+/*
+ * Below the breakpoint the panel is an ordinary block again, so this is too —
+ * a fixed card pinned to the corner of a phone covers the document it is about.
+ */
+@media (max-width: 60rem) {
+  .profile-retention {
+    position: static;
+    width: auto;
+    margin-top: var(--space-5);
+  }
 }
 
 /*

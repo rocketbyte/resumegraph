@@ -1,4 +1,4 @@
-import type { PackId, PlanId } from '../plans.js';
+import type { BillingTerm, PlanId } from '../plans.js';
 
 /**
  * The payment provider, as the domain sees it.
@@ -14,9 +14,16 @@ import type { PackId, PlanId } from '../plans.js';
  * the catalog.
  */
 
-/** What is being bought. A plan recurs; a pack is a single charge granting credits. */
+/**
+ * What is being bought. A plan recurs on its term; credits are a single charge.
+ *
+ * The credit branch carries a QUANTITY and no amount. The amount is derived
+ * server-side from the catalog — a total in a request body is a discount waiting
+ * to be typed by hand.
+ */
 export type CheckoutItem =
-  { kind: 'subscription'; plan: PlanId } | { kind: 'one_time'; pack: PackId };
+  | { kind: 'subscription'; plan: PlanId; term: BillingTerm }
+  | { kind: 'credits'; quantity: number };
 
 export interface CheckoutRequest {
   /**
@@ -56,6 +63,8 @@ export type PaymentEvent =
   | (PaymentEventBase & {
       kind: 'subscription_activated';
       plan: PlanId;
+      /** How it is paid for. Absent on records predating terms — they are monthly. */
+      term?: BillingTerm;
       provider_subscription_id: string;
       /** ISO-8601. Absent when the provider did not state one. */
       current_period_end?: string;
@@ -72,7 +81,6 @@ export type PaymentEvent =
     })
   | (PaymentEventBase & {
       kind: 'credits_purchased';
-      pack: PackId;
       credits: number;
       amount_cents: number;
       provider_reference: string;

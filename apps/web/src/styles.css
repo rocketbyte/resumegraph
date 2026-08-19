@@ -3,6 +3,7 @@
  * for the tailoring screen. All values come from tokens (no literals). */
 @import '@cvgs/ui-tokens/tokens.css';
 @import './ui/primitives.css';
+@import './ui/side-panel.css';
 
 .tailor {
   max-width: var(--container-max);
@@ -136,4 +137,30 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/*
+ * Scrollbars, at the canvas's values.
+ *
+ * A 10px track with a pill thumb inset by a 3px transparent border — the border
+ * plus `background-clip` is what makes the thumb read as floating in the track
+ * rather than filling it. Firefox gets the standard properties; neither is a
+ * fallback for the other, so both are declared.
+ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.9 0.012 75) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: oklch(0.9 0.012 75);
+  border-radius: 99px;
+  border: 3px solid transparent;
+  background-clip: content-box;
 }

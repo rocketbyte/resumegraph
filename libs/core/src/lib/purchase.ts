@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PACKS, PackIdSchema, PLANS, PlanIdSchema } from './plans.js';
+import { BillingTermSchema, PLANS, PlanIdSchema } from './plans.js';
 
 /**
  * A completed purchase.
@@ -18,8 +18,20 @@ export const PurchaseSchema = z.object({
   id: z.string().min(1),
   owner_id: z.string().min(1),
   item: z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('subscription'), plan: PlanIdSchema }),
-    z.object({ kind: z.literal('one_time'), pack: PackIdSchema }),
+    z.object({
+      kind: z.literal('subscription'),
+      plan: PlanIdSchema,
+      /*
+       * How it was paid for. Optional so a purchase recorded before terms
+       * existed still parses — it was monthly, which is what absence means.
+       */
+      term: BillingTermSchema.optional(),
+    }),
+    z.object({
+      kind: z.literal('credits'),
+      /* How many were bought, so a history line says what was received. */
+      quantity: z.int().min(1),
+    }),
   ]),
   amount_cents: z.int().min(0),
   currency: z.string(),
@@ -44,7 +56,9 @@ export type PurchaseView = z.infer<typeof PurchaseViewSchema>;
  * quoting a name the product no longer uses.
  */
 export function purchaseItemLabel(item: Purchase['item']): string {
-  return item.kind === 'subscription'
-    ? `${PLANS[item.plan].name} subscription`
-    : PACKS[item.pack].name;
+  if (item.kind === 'credits') {
+    return `${item.quantity} resume ${item.quantity === 1 ? 'credit' : 'credits'}`;
+  }
+  const plan = `${PLANS[item.plan].name} subscription`;
+  return item.term ? `${plan}, billed ${item.term}` : plan;
 }

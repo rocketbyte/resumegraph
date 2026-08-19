@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { RunView, UsageView, UserProfile } from '@cvgs/core';
@@ -236,29 +242,40 @@ describe('AppShell', () => {
     expect(listCoverLetters).not.toHaveBeenCalled();
   });
 
-  it('collapses the top bar to a way back out inside a document', async () => {
-    renderShell({ path: '/resumes/new' });
-    expect(
-      await screen.findByRole('link', { name: /back to documents/i }),
-    ).toBeTruthy();
-    // The library-level controls step aside on this route.
+  /*
+   * There is no top bar. It used to carry search, the create action, the
+   * account menu and two toggles in a band on every authenticated screen, and
+   * the workspace paid its height on all of them — including the editor, where
+   * a row of chrome is a row the résumé is pushed down by.
+   */
+  it('draws no band of chrome above the content', async () => {
+    renderShell({ path: '/resumes' });
+    await screen.findByRole('heading', { name: 'My documents' });
+
+    // The account menu is the only shell-level control left, and it sits on
+    // the identity it opens rather than in a bar of its own.
+    const nav = within(screen.getByRole('navigation', { name: 'Primary' }));
+    expect(nav.getByRole('button', { name: 'Account menu' })).toBeTruthy();
+
+    // Nothing carries a search or a create action: the sidebar's Tailor to Job
+    // row already goes where a create button would have, and a second control
+    // for one destination is the duplication this shell keeps removing.
     expect(screen.queryByRole('searchbox')).toBeNull();
     expect(screen.queryByRole('link', { name: /create new/i })).toBeNull();
   });
 
-  it('carries search and the create action on the library screens', async () => {
-    renderShell({ path: '/resumes' });
-    expect(await screen.findByRole('searchbox')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /create new/i })).toBeTruthy();
+  it('offers the way out through the persistent navigation, once', async () => {
+    renderShell({ path: '/resumes/new' });
+    // The bar's "Back to documents" link is gone: the Documents row is on
+    // screen the whole time and does the same job, so a second control saying
+    // the same thing was the thing worth removing.
+    const documents = await screen.findAllByRole('link', {
+      name: /^Documents$/,
+    });
+    expect(documents).toHaveLength(1);
     expect(
       screen.queryByRole('link', { name: /back to documents/i }),
     ).toBeNull();
-  });
-
-  it('offers exactly one way back out of a document, not two', async () => {
-    renderShell({ path: '/resumes/new' });
-    await screen.findByRole('link', { name: /back to documents/i });
-    expect(screen.getAllByRole('link', { name: /back to/i })).toHaveLength(1);
   });
 
   it('keeps the appearance control reachable from the account menu', async () => {
@@ -294,11 +311,20 @@ describe('AppShell', () => {
   ])('marks exactly one section current on %s', async (path, expected) => {
     renderShell({ path });
     await screen.findByRole('link', { name: 'Documents' });
-    // `/resumes` is a prefix of `/resumes/new`; prefix matching used to light
-    // up Documents and Tailor to Job together.
-    const current = [...document.querySelectorAll('.shell__nav-link')].filter(
-      (l) => l.getAttribute('aria-current') === 'page',
-    );
+    /*
+     * `/resumes` is a prefix of `/resumes/new`; prefix matching used to light
+     * up Documents and Tailor to Job together.
+     *
+     * Scanned across the whole navigation rather than across `.shell__nav-link`
+     * alone: Settings is a control on the identity row now, not a nav row, and
+     * the invariant worth holding is "exactly one destination in the rail is
+     * current" — not "exactly one element with this class is".
+     */
+    const current = [
+      ...screen
+        .getByRole('navigation', { name: 'Primary' })
+        .querySelectorAll('[aria-current="page"]'),
+    ];
     expect(current).toHaveLength(1);
     expect(
       current[0].getAttribute('aria-label') ?? current[0].textContent,
@@ -384,43 +410,42 @@ describe('AppShell', () => {
   });
 });
 
-describe('AppShell — the plan surface (#26)', () => {
-  it('opens the plan modal at its own address', async () => {
+describe('AppShell — the plan surface', () => {
+  it('renders plan selection as a section at its own address', async () => {
     renderShell({ path: '/plans' });
     expect(
       await screen.findByRole('heading', { name: 'Choose your plan' }),
     ).toBeTruthy();
-    // Rendered OVER a section, not instead of one: arriving from a marketing
-    // link still lands in the app rather than on a bare modal.
+    // A place you go, not something laid over what you were doing. The nav is
+    // still there — you can leave by navigating, as with any other section.
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('link', { name: /Documents/ })).toBeTruthy();
   });
 
-  it('starts the checkout named in the address, once', async () => {
+  /*
+   * The behavior this change deliberately DELETES.
+   *
+   * `/plans?plan=pro` used to start a checkout on arrival, which made a link
+   * able to redirect somebody to a payment provider they never asked for. The
+   * address now selects, and the buyer presses the button.
+   */
+  it('starts no checkout from the address alone', async () => {
     const checkout = vi.fn(async () => ({
       reference: 'ref-1',
       approval_url: 'https://paypal.test/approve',
     }));
-    // Swallow the leave-for-the-provider navigation; jsdom cannot perform it.
-    vi.spyOn(window, 'location', 'get').mockReturnValue({
-      ...window.location,
-      set href(_url: string) {
-        /* navigated away */
-      },
-    } as unknown as Location);
 
     renderShell({
-      path: '/plans?plan=pro',
+      path: '/plans?plan=pro&term=annual',
       billingClient: stubBilling({ checkout }),
     });
 
-    await waitFor(() =>
-      expect(checkout).toHaveBeenCalledWith({
-        kind: 'subscription',
-        plan: 'pro',
-      }),
-    );
-    expect(checkout).toHaveBeenCalledTimes(1);
-    vi.restoreAllMocks();
+    await screen.findByRole('heading', { name: 'Choose your plan' });
+    // The choice is not thrown away either: it is selected and one press away.
+    expect(
+      screen.getByRole('tab', { name: 'Annual', selected: true }),
+    ).toBeTruthy();
+    expect(checkout).not.toHaveBeenCalled();
   });
 
   it('ignores an address naming a plan that cannot be bought', async () => {
@@ -432,7 +457,7 @@ describe('AppShell — the plan surface (#26)', () => {
       path: '/plans?plan=enterprise',
       billingClient: stubBilling({ checkout }),
     });
-    // A stale or hand-edited link opens the picker; it is not an error.
+    // A stale or hand-edited link opens the page; it is not an error.
     expect(
       await screen.findByRole('heading', { name: 'Choose your plan' }),
     ).toBeTruthy();
@@ -440,11 +465,11 @@ describe('AppShell — the plan surface (#26)', () => {
     expect(checkout).not.toHaveBeenCalled();
   });
 
-  it('closes back to the landing section on a direct arrival', async () => {
+  it('leaves the page by navigation, like any other section', async () => {
     renderShell({ path: '/plans' });
     await screen.findByRole('heading', { name: 'Choose your plan' });
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
+    expect(await screen.findByLabelText('First name')).toBeTruthy();
   });
 });
 
@@ -461,21 +486,20 @@ describe('AppShell — the requested destination (#26)', () => {
   it('is a no-op when the address already survived sign-in', async () => {
     renderShell({ path: '/preferences', initialDestination: '/preferences' });
     expect(await screen.findByLabelText('First name')).toBeTruthy();
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('does not drag the user back after they navigate away', async () => {
     renderShell({ path: '/', initialDestination: '/plans' });
     await screen.findByRole('heading', { name: 'Choose your plan' });
 
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
+    expect(await screen.findByLabelText('First name')).toBeTruthy();
 
     // A re-render (auth state re-reported, a fetch landing) must not re-apply
     // the destination the user has already left.
-    fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
-    expect(await screen.findByLabelText('First name')).toBeTruthy();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      screen.queryByRole('heading', { name: 'Choose your plan' }),
+    ).toBeNull();
   });
 });
 

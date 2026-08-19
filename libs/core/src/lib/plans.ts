@@ -46,11 +46,41 @@ export type Entitlement = (typeof ENTITLEMENTS)[number];
  * framework-free layer would carry one merchant account's identifiers and the
  * sandbox catalog would differ from the production one.
  */
+/**
+ * How long a subscription is paid for up front.
+ *
+ * A term is HOW a plan is paid for, never WHICH plan it is: the meter reads the
+ * plan and is blind to this. Splitting Pro into `pro_monthly`/`pro_quarterly`
+ * ids instead would have tripled the surface every `PlanId` consumer handles —
+ * `PLAN_LIMITS`, `planLimit`, `planSourceAdditions`, the enforced-plan
+ * derivation, `SubscriptionStore.plan` — to express a fact none of them read,
+ * and would make "is this the plan I hold?" a question with three answers.
+ */
+export const BILLING_TERMS = ['monthly', 'quarterly', 'annual'] as const;
+export type BillingTerm = (typeof BILLING_TERMS)[number];
+export const BillingTermSchema = z.enum(BILLING_TERMS);
+
+/** How many months each term bills for at once. */
+export const TERM_MONTHS: Record<BillingTerm, number> = {
+  monthly: 1,
+  quarterly: 3,
+  annual: 12,
+};
+
+export interface PlanTerm {
+  /** What the buyer sees as the headline rate. */
+  per_month_cents: number;
+  /** What actually leaves their account, and how often. Never shown alone. */
+  billed_cents: number;
+  months: number;
+}
+
 export const PLANS = {
   free: {
     name: 'Free',
     tagline: 'See what it does before you pay anything.',
     featured: false,
+    retired: false,
     price_cents: 0,
     currency: 'USD',
     cadence: 'month',
@@ -66,10 +96,19 @@ export const PLANS = {
       'ATS-safe plain-text copy out',
     ],
   },
+  /*
+   * RETIRED FROM SALE, deliberately still here.
+   *
+   * Deleting it would stop `planLimit('starter')` resolving for accounts that
+   * are still paying for it — they would silently fall to the free allowance
+   * while their subscription kept renewing. A retired plan stays a complete,
+   * fully enforceable catalog entry that simply cannot be bought.
+   */
   starter: {
     name: 'Starter',
     tagline: 'Perfect for a focused job search.',
     featured: false,
+    retired: true,
     price_cents: 2000,
     currency: 'USD',
     cadence: 'month',
@@ -90,9 +129,26 @@ export const PLANS = {
     name: 'Pro',
     tagline: 'For a search running at full pace.',
     featured: true,
-    price_cents: 5000,
+    retired: false,
+    /*
+     * The default term's per-month rate. Ordering and every "from" price read
+     * this, so selecting a different term on a surface cannot reorder the
+     * catalog underneath the buyer.
+     */
+    price_cents: 2295,
     currency: 'USD',
     cadence: 'month',
+    /*
+     * The allowance does NOT vary by term. A longer term is a cheaper way to pay
+     * for the same plan, not a bigger one — which is what keeps the meter's
+     * monthly period untouched by any of this.
+     */
+    terms: {
+      monthly: { per_month_cents: 2995, billed_cents: 2995, months: 1 },
+      quarterly: { per_month_cents: 2295, billed_cents: 6885, months: 3 },
+      annual: { per_month_cents: 2095, billed_cents: 25140, months: 12 },
+    } as Record<BillingTerm, PlanTerm>,
+    default_term: 'quarterly' as BillingTerm,
     limit: 150,
     source_additions: 150,
     grants: ['template_export'] as readonly Entitlement[],
@@ -122,24 +178,49 @@ export const PlanIdSchema = z.enum(['free', 'starter', 'pro']);
  * covering both would make half the fields meaningless in each case and would let
  * a pack be passed where the meter expects a plan.
  */
-export const PACKS = {
-  single: {
-    name: 'Single resume',
-    price_cents: 200,
-    currency: 'USD',
-    credits: 1,
-    includes: [
-      'One tailored resume, whenever you need it',
-      'Used only after your monthly allowance runs out',
-      'Never expires',
-    ],
-  },
+export const CREDITS = {
+  name: 'On demand',
+  unit_price_cents: 39,
+  currency: 'USD',
+  /**
+   * A buyer names a number; they do not pick from bundles we guessed at. So this
+   * is a unit price and a range, not a table — a slider cannot select from a
+   * table without inventing entries for the values it can already express.
+   */
+  min_quantity: 10,
+  max_quantity: 500,
+  /** What one credit buys. Bound by the same honesty rule as `includes`. */
+  grants: 'One tailored resume with its cover letter',
+  includes: [
+    'One tailored resume with its cover letter, per credit',
+    'Used only after your monthly allowance runs out',
+    'Never expires',
+  ],
 } as const;
 
-export type PackId = keyof typeof PACKS;
-export type PackDetails = (typeof PACKS)[PackId];
+/**
+ * The smallest purchase that clears payment processing.
+ *
+ * A provider takes roughly $0.49 plus a percentage per transaction, so a single
+ * $0.39 credit sells at a loss. This is catalog data rather than a floor in the
+ * slider so that every surface, the intent parser and the server enforce one
+ * number — and so moving it is one line.
+ */
+export const MIN_CREDIT_QUANTITY = CREDITS.min_quantity;
 
-export const PackIdSchema = z.enum(['single']);
+/** What a quantity of credits costs. The only place this arithmetic lives. */
+export function creditsAmountCents(quantity: number): number {
+  return CREDITS.unit_price_cents * quantity;
+}
+
+/** Whether a quantity may be bought. Integer, and inside the catalog's range. */
+export function isValidCreditQuantity(quantity: number): boolean {
+  return (
+    Number.isInteger(quantity) &&
+    quantity >= CREDITS.min_quantity &&
+    quantity <= CREDITS.max_quantity
+  );
+}
 
 /** Monthly run limit per plan. Kept as a projection of the catalog, not a second source. */
 export const PLAN_LIMITS: Record<PlanId, number> = {
@@ -209,10 +290,99 @@ export function orderedPlans(): OrderedEntry<PlanId, PlanDetails>[] {
     .sort((a, b) => a.details.price_cents - b.details.price_cents);
 }
 
-export function orderedPacks(): OrderedEntry<PackId, PackDetails>[] {
-  return (Object.keys(PACKS) as PackId[])
-    .map((id) => ({ id, details: PACKS[id] }))
-    .sort((a, b) => a.details.price_cents - b.details.price_cents);
+/**
+ * The plans a surface may SHOW, as opposed to the plans the meter may enforce.
+ *
+ * Three different questions, and conflating them is where grandfathering breaks:
+ *
+ * - shown on a pricing surface — every plan not retired, INCLUDING free, which
+ *   is a card a buyer must be able to read even though it is never bought;
+ * - checked out — `isPurchasablePlan`, which is narrower: not retired AND
+ *   actually priced;
+ * - enforced — `planLimit` and friends, which answer for EVERY entry including
+ *   retired ones, because people are still paying for those.
+ */
+export function offeredPlans(): OrderedEntry<PlanId, PlanDetails>[] {
+  return orderedPlans().filter((e) => !e.details.retired);
+}
+
+/** The terms a plan offers, cheapest per-month first. */
+export function orderedTerms(
+  plan: PlanId,
+): { term: BillingTerm; details: PlanTerm }[] {
+  const terms = planTerms(plan);
+  if (!terms) return [];
+  return BILLING_TERMS.filter((t) => terms[t])
+    .map((term) => ({ term, details: terms[term] }))
+    .sort((a, b) => b.details.per_month_cents - a.details.per_month_cents);
+}
+
+/** A plan's billing terms, or `undefined` for one that is not sold by term. */
+export function planTerms(plan: PlanId): Record<BillingTerm, PlanTerm> | undefined {
+  return 'terms' in PLANS[plan]
+    ? (PLANS[plan] as { terms: Record<BillingTerm, PlanTerm> }).terms
+    : undefined;
+}
+
+/** The term a surface pre-selects. */
+export function defaultTerm(plan: PlanId): BillingTerm | undefined {
+  return 'default_term' in PLANS[plan]
+    ? (PLANS[plan] as { default_term: BillingTerm }).default_term
+    : undefined;
+}
+
+export interface TermSaving {
+  billed_cents: number;
+  saved_cents: number;
+  saved_percent: number;
+}
+
+/**
+ * What a term saves against paying monthly for the same span.
+ *
+ * DERIVED, never stored. The reference design this was modelled on prints
+ * "SAVE 41.03%" as a typed string, which becomes false on the next price change
+ * — on the one page whose entire job is to be trusted about money — and nothing
+ * fails when it does.
+ *
+ * Returns `null` when the term is not actually cheaper, so a zero or negative
+ * "discount" can never reach a surface.
+ */
+export function termSaving(
+  plan: PlanId,
+  term: BillingTerm,
+): TermSaving | null {
+  const terms = planTerms(plan);
+  const chosen = terms?.[term];
+  const monthly = terms?.monthly;
+  if (!chosen || !monthly) return null;
+
+  const atMonthlyRate = monthly.per_month_cents * chosen.months;
+  const saved = atMonthlyRate - chosen.billed_cents;
+  if (saved <= 0) return null;
+
+  return {
+    billed_cents: chosen.billed_cents,
+    saved_cents: saved,
+    saved_percent: (saved / atMonthlyRate) * 100,
+  };
+}
+
+/**
+ * The monthly volume above which a plan costs less than buying that many
+ * credits outright.
+ *
+ * The page states this in both directions. Below the line on-demand really is
+ * cheaper, and a product whose central promise is that it never invents
+ * anything about your history cannot quietly take the larger number.
+ */
+export function creditBreakEvenQuantity(
+  plan: PlanId,
+  term: BillingTerm,
+): number | null {
+  const chosen = planTerms(plan)?.[term];
+  if (!chosen) return null;
+  return Math.ceil(chosen.per_month_cents / CREDITS.unit_price_cents);
 }
 
 /** The plan a surface emphasizes, or `undefined` when none is marked. */
@@ -220,9 +390,6 @@ export function featuredPlan(): PlanId | undefined {
   return (Object.keys(PLANS) as PlanId[]).find((id) => PLANS[id].featured);
 }
 
-export function packDetails(pack: PackId): PackDetails {
-  return PACKS[pack];
-}
 
 /** The entitlements a plan grants. Empty for free. */
 export function planGrants(plan: PlanId): readonly Entitlement[] {
@@ -234,12 +401,20 @@ export function planHasGrant(plan: PlanId, entitlement: Entitlement): boolean {
 }
 
 /**
- * Whether a plan can be bought. Free is the absence of a subscription, so
- * "subscribing to free" is downgrading — expressed as cancellation, never as a
- * $0 checkout the provider would have to model.
+ * Whether a plan can be bought — SELLABLE, not merely priced.
+ *
+ * Free is the absence of a subscription, so "subscribing to free" is
+ * downgrading, expressed as cancellation rather than a $0 checkout the provider
+ * would have to model — yet it is still SHOWN, via `offeredPlans`. Starter is
+ * priced and enforced but retired: people hold it, nobody new may buy it.
+ *
+ * Note what this deliberately does NOT gate — `planLimit`,
+ * `planSourceAdditions` and `planGrants` answer for every entry in the catalog,
+ * retired or not, which is what keeps a grandfathered subscriber on the
+ * allowance they are paying for.
  */
 export function isPurchasablePlan(plan: PlanId): boolean {
-  return PLANS[plan].price_cents > 0;
+  return !PLANS[plan].retired && PLANS[plan].price_cents > 0;
 }
 
 /** The plan an account falls back to with no active subscription. */
@@ -303,6 +478,12 @@ export type SubscriptionStatus = z.infer<typeof SubscriptionStatusSchema>;
 /** The owner-facing subscription summary. Carries no provider reference. */
 export const SubscriptionViewSchema = z.object({
   status: SubscriptionStatusSchema,
+  /**
+   * How the plan is paid for, so the account screen can state the amount that
+   * will actually appear on a statement rather than a per-month rate nobody is
+   * charged. Absent on records written before terms existed — they are monthly.
+   */
+  term: BillingTermSchema.optional(),
   current_period_end: z.string().optional(),
   cancel_at_period_end: z.boolean(),
 });

@@ -40,6 +40,9 @@ export interface DocumentWorkbenchProps {
    * controls appear.
    */
   hint: ReactNode;
+
+  /** The document's own actions — save and export — for the panel's head. */
+  actions?: ReactNode;
 }
 
 /**
@@ -57,11 +60,16 @@ export interface DocumentWorkbenchProps {
  * rail, the bar and the canvas behave exactly as they did when this markup lived
  * inside `EditResume` — which the unchanged editor tests are the evidence for.
  *
- * #47 moved the formatting controls from the bar into the rail, and #48 then
- * moved save and export into the SHELL's top bar — so the bar is gone entirely
- * and this component no longer knows that saving exists. The screens own their
- * own actions and portal them into the bar the shell already draws; there is now
- * nothing above the document but the document.
+ * #47 moved the formatting controls from the bar into the rail and #48 moved
+ * save and export into the shell's top bar. The shell no longer draws one, so
+ * the actions come back here — into the HEAD of the panel, beside every other
+ * control that acts on this document. The screens still own what the actions
+ * are; the panel owns where they sit.
+ *
+ * The canvas is FIRST in this markup and the panel second, matching what is
+ * seen and the order focus moves in. Placing the panel on the trailing side by
+ * reordering the presentation instead would leave a keyboard user meeting the
+ * controls before the document they act on.
  */
 export function DocumentWorkbench({
   documentKey,
@@ -78,19 +86,18 @@ export function DocumentWorkbench({
   onFieldChange,
   onSelectionChange,
   hint,
+  actions,
 }: DocumentWorkbenchProps) {
   return (
     <div className="designer">
-      <ControlRail
-        templateId={templateId}
-        onChooseTemplate={onChooseTemplate}
-        templateClient={templateClient}
-        style={style}
-        onStyleChange={onStyleChange}
-        selectedFormat={selectedFormat}
-        onFieldChange={onFieldChange}
-        note={hint}
-      />
+      {/*
+       * The document comes first, so the controls are past the whole résumé in
+       * the tab order. This is the way back to them without traversing it —
+       * visible on focus, and the reason the panel carries a focus target.
+       */}
+      <a className="designer__skip" href="#document-controls">
+        Skip to document controls
+      </a>
 
       <div className="designer__main">
         <div className="designer__canvas">
@@ -111,6 +118,18 @@ export function DocumentWorkbench({
           />
         </div>
       </div>
+
+      <ControlRail
+        templateId={templateId}
+        onChooseTemplate={onChooseTemplate}
+        templateClient={templateClient}
+        style={style}
+        onStyleChange={onStyleChange}
+        selectedFormat={selectedFormat}
+        onFieldChange={onFieldChange}
+        note={hint}
+        actions={actions}
+      />
     </div>
   );
 }

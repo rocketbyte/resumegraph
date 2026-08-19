@@ -52,9 +52,26 @@ describe('applying a subscription activation', () => {
     expect(view.limit).toBe(PLAN_LIMITS.pro);
     expect(view.subscription).toEqual({
       status: 'active',
+      /*
+       * An activation that names no term describes a monthly subscription —
+       * which is what it is. The owner-facing view carries it so the account
+       * screen can state the amount that reaches a statement, and the METER
+       * still reads only `plan`, which is why the cap above is unaffected.
+       */
+      term: 'monthly',
       current_period_end: '2026-08-28T00:00:00Z',
       cancel_at_period_end: false,
     });
+  });
+
+  it('carries the term the provider named, and meters the plan regardless', async () => {
+    const s = stack();
+    await s.apply({ ...activation, term: 'annual' });
+
+    const view = await s.view('uid-1');
+    expect(view.subscription?.term).toBe('annual');
+    // A longer term is a cheaper way to pay for the same plan, not a bigger one.
+    expect(view.limit).toBe(PLAN_LIMITS.pro);
   });
 
   it('records a purchase without any payer detail', async () => {
@@ -62,8 +79,14 @@ describe('applying a subscription activation', () => {
     await s.apply(activation);
 
     const [row] = await s.purchases.listByOwner('uid-1');
-    expect(row.item).toEqual({ kind: 'subscription', plan: 'pro' });
-    expect(row.amount_cents).toBe(5000);
+    // The term is recorded, and the amount is what the term actually bills —
+    // not a per-month rate, so a history line matches the statement.
+    expect(row.item).toEqual({
+      kind: 'subscription',
+      plan: 'pro',
+      term: 'monthly',
+    });
+    expect(row.amount_cents).toBe(2995);
     // The owner-facing row carries no provider reference and no payer identity.
     expect(JSON.stringify(row)).not.toContain('I-1');
     expect(JSON.stringify(row)).not.toMatch(/payer|email|card/i);

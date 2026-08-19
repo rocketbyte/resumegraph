@@ -12,12 +12,20 @@
  *
  *   pnpm nx run api:sync-payment-plans
  */
-import { formatPrice, isPurchasablePlan, PLANS, type PlanId } from '@cvgs/core';
+import {
+  formatPrice,
+  planTerms,
+  PLANS,
+  TERM_MONTHS,
+  type BillingTerm,
+  type PlanId,
+} from '@cvgs/core';
 import {
   createPayPalClient,
   readPayPalConfig,
   type PayPalClient,
 } from '../adapters/paypal/client.js';
+import { plansLeftAlone, plansToProvision } from './provisioning.js';
 
 const PRODUCT_NAME = 'ResumeGraph';
 const PRODUCT_ID_ENV = 'PAYPAL_PRODUCT_ID';
@@ -34,8 +42,24 @@ interface PayPalPlan {
   }[];
 }
 
-/** The catalog's own name for a plan, used to recognize it at the provider. */
-const planName = (id: PlanId): string => `ResumeGraph ${PLANS[id].name}`;
+/**
+ * The catalog's own name for a plan-and-term, used to recognize it at the
+ * provider. The term is part of the name because each term is a SEPARATE PayPal
+ * plan — they carry different intervals and amounts.
+ */
+const planName = (id: PlanId, term: BillingTerm): string =>
+  `ResumeGraph ${PLANS[id].name} ${term}`;
+
+/** The env var an operator pastes the resulting id into. */
+const envVar = (id: PlanId, term: BillingTerm): string =>
+  `PAYPAL_PLAN_ID_${id.toUpperCase()}_${term.toUpperCase()}`;
+
+/** What PayPal should charge, and how often, for one term. */
+function cycle(id: PlanId, term: BillingTerm) {
+  const months = TERM_MONTHS[term];
+  const billed = planTerms(id)?.[term]?.billed_cents ?? PLANS[id].price_cents;
+  return { months, billed };
+}
 
 async function ensureProduct(client: PayPalClient): Promise<string> {
   const configured = process.env[PRODUCT_ID_ENV];
@@ -97,23 +121,24 @@ async function syncPlan(
   client: PayPalClient,
   productId: string,
   planId: PlanId,
+  term: BillingTerm,
   existing: PayPalPlan[],
 ): Promise<void> {
   const catalog = PLANS[planId];
-  const name = planName(planId);
+  const { months, billed } = cycle(planId, term);
+  const name = planName(planId, term);
   const match = existing.find((p) => p.name === name);
+  const label = `${planId} ${term}`;
 
   if (match) {
     const current = await priceOf(client, match.id);
-    if (current === catalog.price_cents) {
-      console.log(
-        `${planId}: ${match.id} (unchanged, ${formatPrice(catalog.price_cents)})`,
-      );
+    if (current === billed) {
+      console.log(`${label}: ${match.id} (unchanged, ${formatPrice(billed)})`);
     } else if (current === null) {
       // The plan exists but its price could not be read. Repricing blind could
       // overwrite something deliberate, so say so and change nothing.
       console.log(
-        `${planId}: ${match.id} (price unreadable — left alone; check it in the dashboard)`,
+        `${label}: ${match.id} (price unreadable — left alone; check it in the dashboard)`,
       );
     } else {
       // The price drifted. Push the catalog's value — the catalog is what the
@@ -127,7 +152,7 @@ async function syncPlan(
               billing_cycle_sequence: 1,
               pricing_scheme: {
                 fixed_price: {
-                  value: (catalog.price_cents / 100).toFixed(2),
+                  value: (billed / 100).toFixed(2),
                   currency_code: catalog.currency,
                 },
               },
@@ -136,10 +161,10 @@ async function syncPlan(
         },
       );
       console.log(
-        `${planId}: ${match.id} (repriced ${formatPrice(current)} → ${formatPrice(catalog.price_cents)})`,
+        `${label}: ${match.id} (repriced ${formatPrice(current)} → ${formatPrice(billed)})`,
       );
     }
-    console.log(`  PAYPAL_PLAN_ID_${planId.toUpperCase()}=${match.id}`);
+    console.log(`  ${envVar(planId, term)}=${match.id}`);
     return;
   }
 
@@ -153,14 +178,19 @@ async function syncPlan(
       status: 'ACTIVE',
       billing_cycles: [
         {
-          frequency: { interval_unit: 'MONTH', interval_count: 1 },
+          /*
+           * The term's own interval. A quarterly plan bills every 3 months for
+           * the whole quarter, which is why each term is a separate provider
+           * plan rather than a price variant of one.
+           */
+          frequency: { interval_unit: 'MONTH', interval_count: months },
           tenure_type: 'REGULAR',
           sequence: 1,
           // 0 = until cancelled.
           total_cycles: 0,
           pricing_scheme: {
             fixed_price: {
-              value: (catalog.price_cents / 100).toFixed(2),
+              value: (billed / 100).toFixed(2),
               currency_code: catalog.currency,
             },
           },
@@ -173,10 +203,8 @@ async function syncPlan(
       },
     },
   );
-  console.log(
-    `${planId}: ${created.id} (created, ${formatPrice(catalog.price_cents)})`,
-  );
-  console.log(`  PAYPAL_PLAN_ID_${planId.toUpperCase()}=${created.id}`);
+  console.log(`${label}: ${created.id} (created, ${formatPrice(billed)})`);
+  console.log(`  ${envVar(planId, term)}=${created.id}`);
 }
 
 async function main(): Promise<void> {
@@ -197,15 +225,19 @@ async function main(): Promise<void> {
   const productId = await ensureProduct(client);
   const existing = await existingPlans(client, productId);
 
-  // Only the purchasable ones. Free is the absence of a subscription, so there
-  // is nothing at the provider for it to be.
-  const paid = (Object.keys(PLANS) as PlanId[]).filter(isPurchasablePlan);
-  for (const planId of paid) {
-    await syncPlan(client, productId, planId, existing);
+  for (const { plan, term } of plansToProvision()) {
+    await syncPlan(client, productId, plan, term, existing);
+  }
+
+  const skipped = plansLeftAlone();
+  if (skipped.length) {
+    console.log(
+      `\nLeft alone (retired, still renewing for existing subscribers): ${skipped.join(', ')}`,
+    );
   }
 
   console.log(
-    '\nOne-time packs need no provider plan — an order carries its amount inline.',
+    '\nOn-demand credits need no provider plan — an order carries its amount inline.',
   );
 }
 

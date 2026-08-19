@@ -72,9 +72,9 @@ context: |
   writer emits a structured resume object (name, contact, links, summary, skills,
   experience[] with company/title/dates/bullets/tech, education[], certifications).
   Each template is a renderer over that object, so "same resume, different template" is
-  a data operation, not a reparse. Template switching costs ZERO LLM tokens. The LaTeX
-  render path is a separately deployed service (needs a TeX toolchain); it sits inside
-  the PII boundary with a TTL on rendered artifacts.
+  a data operation, not a reparse. Template switching costs ZERO LLM tokens. Export is
+  rendered in-process (#38); it sits inside the PII boundary with a TTL on rendered
+  artifacts.
 
   ## Tech stack (DECIDED)
   | Concern        | Choice                                             |
@@ -91,7 +91,6 @@ context: |
   | Auth           | Firebase Auth                                      |
   | File storage   | Cloud Storage (private)                            |
   | Payments       | PayPal (subscriptions + one-time) behind a port     |
-  | LaTeX render   | Separate service (Tectonic / containerized TeX)    |
 
   Platform rationale: infra optimized for lowest cost. Firebase pay-as-you-go scales to
   $0 when idle; Cloud Functions v2 (Node) is the natural home for LangGraph.js and its

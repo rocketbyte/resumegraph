@@ -4,7 +4,8 @@ import {
   type UsageView,
   type UserProfile,
 } from '@cvgs/core';
-import { Avatar, Badge, cx, Icon, type IconName } from '../ui/index.js';
+import { Badge, cx, Icon, type IconName } from '../ui/index.js';
+import { AccountMenu } from './AccountMenu.js';
 import { PlanChip } from './PlanChip.js';
 import { useSidebarCollapse } from './SidebarCollapse.js';
 
@@ -15,6 +16,9 @@ export interface SidebarProps {
   open: boolean;
   /** Called when a nav item is chosen (closes the mobile drawer). */
   onNavigate: () => void;
+  /** Signed-in identity, for the account menu the profile row now opens. */
+  email?: string;
+  signOut?: () => Promise<void>;
 }
 
 interface NavItem {
@@ -63,7 +67,14 @@ export const displayName = (email: string | undefined): string =>
   profileDisplayName({ email });
 
 /** Primary navigation. Collapses to a drawer on narrow viewports. */
-export function Sidebar({ usage, profile, open, onNavigate }: SidebarProps) {
+export function Sidebar({
+  usage,
+  profile,
+  open,
+  onNavigate,
+  email,
+  signOut,
+}: SidebarProps) {
   const { pathname } = useLocation();
   /*
    * The ONLY thing the collapsed rail needs React for. Labels are withdrawn in
@@ -130,14 +141,6 @@ export function Sidebar({ usage, profile, open, onNavigate }: SidebarProps) {
     },
   ];
 
-  const foot: NavItem[] = [
-    {
-      to: '/preferences',
-      label: 'Settings',
-      icon: 'settings',
-      owns: (p) => p.startsWith('/preferences'),
-    },
-  ];
 
   function row(item: NavItem) {
     const active = item.owns(pathname);
@@ -192,14 +195,6 @@ export function Sidebar({ usage, profile, open, onNavigate }: SidebarProps) {
       className={cx('shell__sidebar', open && 'shell__sidebar--open')}
       aria-label="Primary"
     >
-      <div className="shell__profile">
-        <Avatar size="2.5rem" name={profileDisplayName(profile)} />
-        <span className="shell__profile-text">
-          <strong>{profileDisplayName(profile)}</strong>
-          <small>{profile?.email ?? 'Signed in'}</small>
-        </span>
-      </div>
-
       <p className="shell__nav-group" id="nav-workspace">
         Workspace
       </p>
@@ -218,9 +213,39 @@ export function Sidebar({ usage, profile, open, onNavigate }: SidebarProps) {
         {record.map(row)}
       </ul>
 
+      {/* Pushes identity and the plan card to the foot of the rail. */}
+      <div className="shell__nav-spacer" />
+
       {!collapsed && <PlanChip usage={usage} />}
 
-      <ul className="shell__nav shell__nav--foot">{foot.map(row)}</ul>
+      {/*
+        Identity and the account menu are ONE control now that the top bar is
+        gone. Before, the bar carried an avatar button and the sidebar carried a
+        profile card showing the same person — two places saying the same thing,
+        one of which was also a menu. The card is the menu.
+      */}
+      <div className="shell__profile">
+        <AccountMenu email={email ?? profile?.email} signOut={signOut} />
+        <span className="shell__profile-text">
+          <strong>{profileDisplayName(profile)}</strong>
+          <small>{profile?.email ?? 'Signed in'}</small>
+        </span>
+        {/*
+          Settings sits ON the identity it belongs to, rather than as a nav row
+          of its own at the foot of the list. It is not a section of the
+          workspace — it is what you do to the account named beside it.
+        */}
+        <Link
+          to="/preferences"
+          onClick={onNavigate}
+          className="shell__profile-settings"
+          aria-label="Settings"
+          title="Settings"
+          aria-current={pathname.startsWith('/preferences') ? 'page' : undefined}
+        >
+          <Icon name="settings" size={16} />
+        </Link>
+      </div>
     </nav>
   );
 }

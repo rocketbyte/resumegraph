@@ -18,41 +18,98 @@
   justify-content: center;
 }
 
+/*
+ * Every surface is a rounded card resting on the page.
+ *
+ * The shell used to be two flush columns divided by a hairline — a sidebar
+ * bolted to the viewport edge and a content area filling what was left. The
+ * redesign makes both of them objects ON a background instead: the page itself
+ * is the ground, and the shell insets its children off it by one gutter.
+ *
+ * That is the single structural idea the whole reskin rests on, which is why
+ * it lives here rather than being restated per screen.
+ */
 .shell {
   min-height: 100vh;
+  height: 100vh;
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  /* The canvas's frame: 14px of ground on every side, 14px between the cards. */
+  gap: 14px;
+  padding: 14px;
+  background: var(--color-bg);
 }
 
 /* --- Sidebar column --- */
 .shell__aside {
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  position: relative;
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-5);
+  /* 26px between groups, 22px/18px inside — the canvas's own rhythm. */
+  gap: 26px;
+  padding: 22px 18px;
   background: var(--color-surface);
-  border-right: 1px solid var(--color-border);
+  /* A card, not a column: rounded, lifted, and no longer welded to the edge
+     of the screen by a border. */
+  border-radius: var(--radius-2xl);
+  /*
+   * A defined edge, not only a shadow.
+   *
+   * The rail sits on an off-white ground barely lighter than itself, so the
+   * elevation alone left it reading as an area rather than as a panel. The ring
+   * is drawn inside the radius, so it follows the corners exactly instead of
+   * boxing them.
+   */
+  box-shadow:
+    inset 0 0 0 1px var(--color-border),
+    var(--shadow-sm),
+    var(--shadow-md);
+  /*
+   * NO SCROLLING. A navigation rail that scrolls is one where a section can be
+   * off screen while the thing telling you it exists is the rail itself — and
+   * it had scrolled Documents, the landing section, out of view behind the
+   * group label above it.
+   *
+   * Everything fits instead: the spacer below collapses before anything else
+   * has to give, so tightening the viewport eats the empty middle rather than
+   * the rows.
+   */
+  overflow: visible;
   z-index: 45;
 }
+/*
+ * The brand row holds the mark and the name. Nothing else.
+ *
+ * The collapse toggle briefly lived here and squeezed the name to
+ * "Resume …" — which breaks the standing rule stated on `.shell__brand-name`
+ * below, and which this file already had a comment about. A product's name is
+ * not a flexible item; anything that competes with it for the row loses.
+ */
 .shell__brand {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: 0 var(--space-2);
+  align-items: center;
+  gap: 11px;
+  padding: 0 6px;
 }
 .shell__brand-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-md);
-  background: var(--color-accent-weak);
-  color: var(--color-accent);
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  /* Filled and reversed out, per the canvas — a tinted chip with a coloured
+     glyph reads as a disabled control rather than as a brand mark. */
+  background: linear-gradient(
+    150deg,
+    oklch(0.72 0.11 288),
+    oklch(0.6 0.13 292)
+  );
+  color: #fff;
+  box-shadow: 0 6px 14px -6px oklch(0.6 0.13 292 / 0.7);
 }
 /*
  * One line, always. The product's name is "Resume Graph" — breaking it puts
@@ -70,8 +127,14 @@
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
   line-height: var(--leading-snug);
-  letter-spacing: var(--tracking-snug);
-  color: var(--color-accent);
+  letter-spacing: -0.02em;
+  /*
+   * Near-black with a violet cast, not the accent. Set in the accent it
+   * competed with the one genuinely coloured thing in the rail — the mark
+   * beside it — and two violets at different lightnesses next to each other
+   * read as a mistake rather than as a pair.
+   */
+  color: oklch(0.33 0.055 290);
 }
 
 /* --- Signed-in profile card --- */
@@ -110,11 +173,16 @@
      rows it labels — 12px below, 40px above. */
   margin-bottom: calc(var(--space-3) - var(--space-5));
   padding: 0 var(--space-3);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-caps);
+  font-size: 11px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-text-subtle);
+  /*
+   * A step darker than `--color-text-subtle`, which measured 2.89:1 — under AA.
+   * A caps label at 11px is the least legible text on the screen and the worst
+   * place to be spending contrast, so it does not use that token.
+   */
+  color: oklch(0.6 0.02 285);
 }
 
 /* The record sits apart from the single-purpose sections: everything above the
@@ -141,24 +209,36 @@
   flex-direction: column;
   gap: var(--space-1);
 }
-/* The workspace group takes the slack so the plan card and Settings row sit
-   against the bottom, with Settings last. */
-.shell__nav:not(.shell__nav--foot) {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-.shell__nav--foot {
+/*
+ * Natural height. Every row is on screen.
+ *
+ * This list used to take the column's slack and scroll it (`flex: 1` +
+ * `overflow-y: auto`) so the plan card would sit against the bottom — which
+ * meant the first thing to disappear on a shallow window was Documents, the
+ * landing section, hidden inside the very rail that advertises it.
+ *
+ * Pushing the foot of the rail down is `.shell__nav-spacer`'s job now, and it
+ * yields space rather than taking it, so nothing here has to scroll to make
+ * room for anything.
+ */
+.shell__nav {
   flex: 0 0 auto;
 }
 .shell__nav-link {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  /*
+   * Full text colour, not the muted step.
+   *
+   * These are the product's primary destinations; setting them in the same grey
+   * as supporting copy made the whole rail recede, and the icons went with it
+   * because they inherit `currentColor`. Darkening the row darkens both.
+   */
+  color: var(--color-text);
+  font-size: 14px;
   font-weight: var(--weight-medium);
   transition:
     background var(--dur-fast) var(--ease-out),
@@ -177,9 +257,13 @@
 /* Active state differs by weight and background as well as hue, so it survives
    a monochrome render and a color-vision deficiency. */
 .shell__nav-link--active {
-  background: var(--color-accent-weak);
-  color: var(--color-accent);
-  font-weight: var(--weight-bold);
+  background: oklch(0.955 0.025 290);
+  /* Darker than `--color-accent`: the row is already carrying a tinted
+     background, so the text on it does not also have to be the accent to read
+     as current — it has to be legible. */
+  color: oklch(0.42 0.11 290);
+  font-weight: var(--weight-semibold);
+  box-shadow: inset 0 0 0 1px oklch(0.9 0.035 290);
 }
 .shell__nav-link--active svg {
   stroke-width: 2.25;
@@ -189,10 +273,17 @@
 .shell__plan {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  background: var(--color-accent-weak);
-  border-radius: var(--radius-lg);
+  gap: 11px;
+  padding: 16px;
+  /* A tinted gradient panel rather than a flat block — the canvas's one piece
+     of colour in an otherwise white rail, which is what makes it read as an
+     offer instead of another nav group. */
+  background: linear-gradient(
+    165deg,
+    oklch(0.972 0.018 288),
+    oklch(0.958 0.028 296)
+  );
+  border-radius: 20px;
 }
 .shell__plan-name {
   font-size: var(--text-sm);
@@ -204,17 +295,20 @@
   color: var(--color-text-muted);
 }
 .shell__plan-bar {
-  height: 6px;
-  margin-bottom: var(--space-1);
+  height: 7px;
   border-radius: var(--radius-full);
-  background: var(--color-surface);
+  background: oklch(0.92 0.02 292);
   overflow: hidden;
 }
 .shell__plan-bar-fill {
   display: block;
   height: 100%;
   border-radius: var(--radius-full);
-  background: var(--color-accent);
+  background: linear-gradient(
+    90deg,
+    oklch(0.74 0.1 292),
+    oklch(0.66 0.13 288)
+  );
   transition: width var(--dur-base) var(--ease-out);
 }
 .shell__plan-bar-fill[data-low] {
@@ -222,94 +316,175 @@
 }
 .shell__plan-cta {
   justify-content: center;
+  /* Full width, filled with the accent gradient. */
+  width: 100%;
+  padding: 11px;
+  border-radius: var(--radius-lg);
+  font-size: 13.5px;
+  font-weight: var(--weight-semibold);
+  background: var(--gradient-accent);
+  border: 0;
+  color: #fff;
+  box-shadow: var(--shadow-accent);
 }
 
 /* --- Content column --- */
+/*
+ * The content column is a card too, so the routed screen sits on its own
+ * rounded surface rather than bleeding into the page.
+ */
 .shell__body {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  /* The canvas's content card: a near-white page with a hairline ring rather
+     than a shadow — it is the ground the document sits on, not an object. */
+  background: #fffdfd;
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--ring-inset);
+  overflow: hidden;
 }
-.shell__topbar {
-  position: sticky;
-  top: 0;
-  height: var(--topbar-h);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: 0 var(--space-5);
-  background: var(--panel-glass-bg);
-  backdrop-filter: var(--panel-blur);
-  -webkit-backdrop-filter: var(--panel-blur);
-  border-bottom: 1px solid var(--color-border);
-  z-index: 40;
-}
-.shell__topbar-left,
-.shell__topbar-right {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-/* Scoped so it beats `.ui-btn`'s own `display`, whatever order the bundler
-   emits the two stylesheets in. */
-.shell__topbar .shell__nav-toggle {
-  display: none;
-}
-/* The rail toggle is the drawer toggle's opposite number: hidden wherever the
-   drawer toggle is shown, and shown wherever it is hidden. Below the
-   breakpoint the sidebar IS a drawer and there is no rail to collapse. */
-.shell__topbar .shell__rail-toggle {
-  display: none;
-}
-.shell__back {
+/*
+ * The shell has NO top bar.
+ *
+ * It used to sticky a full-width band on every authenticated screen carrying
+ * four controls, and the workspace paid its height on all of them — including
+ * the editor, where a row of chrome is a row the résumé is pushed down by.
+ * Nothing it carried needed a band: search and the primary action sit beside
+ * the navigation, the account menu sits on the identity it opens, and the two
+ * toggles are placed against what they act on.
+ */
+
+/*
+ * Collapse / expand, docked on the sidebar's own trailing edge.
+ *
+ * Half on the panel and half off it, so it reads as the panel's handle rather
+ * than as a button that happens to be nearby. It stays put when the rail
+ * collapses, which is what keeps a collapsed sidebar from being a trap for
+ * someone who does not know ⌘B.
+ */
+.shell__rail-toggle {
+  /*
+   * A handle on the seam between the two cards.
+   *
+   * It has been three places and each failed for the same reason: it was
+   * competing for space that belonged to something else. Docked to the rail's
+   * edge, the card's scroll region cut it in half; inside the brand row, it
+   * truncated the product's name.
+   *
+   * The gutter belongs to nothing, so it can have it. Straddling the seam it
+   * also says what it does without a label — it is the handle between the two
+   * panels — and it tracks `--sidebar-w`, so collapsing the rail carries it
+   * along for free.
+   *
+   * At the TOP of that seam, level with the brand: 14px of shell padding, plus
+   * the rail's 22px, plus half the 38px brand mark, less half this control's
+   * own height. Derived rather than eyeballed, so it stays level if the rail's
+   * padding changes — see the short-viewport block at the foot of this file,
+   * which changes exactly that and re-derives this with it.
+   */
+  position: fixed;
+  left: calc(var(--sidebar-w) + 7px);
+  top: calc(14px + 22px + 19px - 0.875rem);
+  z-index: 46;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-text-muted);
-  transition:
-    background var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
-}
-.shell__back:hover {
-  background: var(--color-surface-2);
-  color: var(--color-accent);
-}
-
-.shell__search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-4);
-  min-width: 0;
-  width: min(20rem, 40vw);
-  background: var(--color-surface-2);
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
+  background: var(--color-surface);
   color: var(--color-text-subtle);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
-.shell__search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--text-sm);
-  padding: var(--space-2) 0;
-}
-.shell__search input:focus {
-  outline: none;
-}
-.shell__search:focus-within {
+/*
+ * Always visible, not revealed on hover.
+ *
+ * Fading in on approach suited a control that overhung the rail's edge and
+ * would otherwise have been clutter. As a member of the brand row it is part of
+ * the furniture — and a control that only appears on hover is one a keyboard
+ * user, and anyone on a touch screen, never finds at all.
+ */
+.shell__rail-toggle:hover {
+  color: var(--color-accent);
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px var(--color-accent-weak);
+}
+.shell__rail-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell__rail-toggle {
+    transition: none;
+  }
+}
+
+/*
+ * The narrow-viewport drawer toggle. Floats over the content, because below the
+ * breakpoint there is no sidebar edge to dock to — the sidebar is off-canvas.
+ * Hidden on wide viewports, where the rail toggle is the control.
+ */
+.shell__drawer-toggle {
+  position: fixed;
+  top: var(--space-4);
+  left: var(--space-4);
+  z-index: 47;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--panel-glass-bg, var(--color-surface));
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+}
+.shell__drawer-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/*
+ * A screen's own actions — save and export in the editor — floating over the
+ * content rather than reserving a row of it.
+ *
+ * `:empty` collapses it entirely, so on the dozen screens with no actions there
+ * is nothing there at all: no node catching pointer events over the content,
+ * and no empty box in the corner.
+ */
+.shell__screen-actions {
+  position: sticky;
+  top: var(--space-4);
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: var(--space-4) var(--space-5) calc(var(--space-4) * -1);
+  padding: var(--space-2);
+  width: fit-content;
+  margin-left: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--panel-glass-bg, var(--color-surface));
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  box-shadow: var(--shadow-md);
+}
+.shell__screen-actions:empty {
+  display: none;
 }
 
 /*
@@ -321,6 +496,19 @@
  * does not ask to grow is unaffected — a block child of a flex column lays out
  * at its natural height either way.
  */
+/*
+ * A screen hosting a floating side panel reserves its width here, once.
+ *
+ * The panel is `position: fixed` and therefore out of flow, so anything that
+ * does not account for it passes underneath — which is what put the global
+ * résumé's retention bar behind the translucent panel, its Delete button
+ * showing through the blur. Reserving on the screen rather than on the editor's
+ * own grid covers every sibling, which is what that bar is.
+ */
+.shell__main:has(.side-panel) {
+  padding-inline-end: calc(var(--side-panel-w) + var(--side-panel-gutter));
+}
+
 .shell__main {
   flex: 1;
   /* The containing block for a wait, which centres against this region rather
@@ -404,9 +592,14 @@
   text-transform: uppercase;
   color: var(--color-text-subtle);
 }
+/*
+ * Opens from the profile row in the sidebar, so it drops from the LEFT edge and
+ * downward. It used to hang off the right of a bar in the top-right corner;
+ * anchored right here, it would run off the rail.
+ */
 .shell__account-menu {
   position: absolute;
-  right: 0;
+  left: 0;
   top: calc(100% + var(--space-2));
   min-width: 12rem;
   background: var(--color-surface);
@@ -589,7 +782,10 @@
    collapses it sees exactly what they saw" is true by construction instead of
    by comparison. */
 @media (min-width: 901px) {
-  .shell__topbar .shell__rail-toggle {
+  /* The rail toggle is the drawer toggle's opposite number: shown wherever
+     the drawer toggle is hidden. Below the breakpoint the sidebar IS a drawer
+     and there is no rail to collapse. */
+  .shell__rail-toggle {
     display: inline-flex;
   }
 
@@ -606,6 +802,14 @@
     .shell {
       transition: grid-template-columns var(--dur-base) var(--ease-out);
     }
+  }
+
+  /* Identity collapses to the avatar the menu already opens from. */
+  :root[data-sidebar='collapsed'] .shell__profile-text {
+    display: none;
+  }
+  :root[data-sidebar='collapsed'] .shell__profile {
+    justify-content: center;
   }
 
   /* 5rem less 2x12px leaves 56px of track; a row is a 20px glyph in 12px of
@@ -667,34 +871,27 @@
   .shell {
     grid-template-columns: 1fr;
   }
-  .shell__topbar .shell__nav-toggle {
+  /* Below the breakpoint the sidebar slides away entirely, so the floating
+     drawer toggle is the only way back to it — and the edge-docked rail
+     toggle has no edge to dock to. */
+  .shell__drawer-toggle {
     display: inline-flex;
   }
-  .shell__back {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out);
+  .shell__rail-toggle {
+    display: none;
   }
-  .shell__back:hover {
-    background: var(--color-surface-2);
-    color: var(--color-accent);
+  /* The drawer overlays the content, so the floating toggle must not sit on
+     top of it. */
+  .shell__aside--open ~ * .shell__drawer-toggle,
+  .shell__aside--open + * .shell__drawer-toggle {
+    left: calc(var(--sidebar-w) + var(--space-4));
   }
 
-  .shell__search {
-    width: 100%;
+  /* Clear of the floating toggle, which occupies the top-left corner. */
+  .shell__main {
+    padding-top: calc(2.5rem + var(--space-4));
   }
-  .shell__create span,
-  .shell__create {
-    white-space: nowrap;
-  }
+
   .shell__aside {
     position: fixed;
     left: 0;
@@ -918,26 +1115,6 @@
   color: var(--color-text-subtle);
 }
 
-/*
- * The current screen's own actions, in the bar the shell already draws.
- *
- * The editor used to stack a save/export strip of its own above the document —
- * one more row between a candidate and the only thing on the screen they came
- * for. The screen portals its actions in here instead (`TopBarActions`), so
- * there is now nothing above the résumé but the résumé.
- *
- * Empty on every screen that has none, and `:empty` keeps it from spending a
- * gap on nothing.
- */
-.shell__topbar-actions {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.shell__topbar-actions:empty {
-  display: none;
-}
 
 /*
  * The editor screen is pinned to the viewport, so the app itself does not
@@ -967,5 +1144,89 @@
   .shell__main:has(.designer) > .section {
     flex: 1;
     min-height: 0;
+  }
+}
+
+/* --- Identity at the foot of the rail (the canvas's arrangement) --------- */
+
+/*
+ * Pushes the plan card and the identity row to the bottom of the card — and
+ * gives the space BACK first when the viewport is short.
+ *
+ * `min-height` here used to reserve a floor the rows then had to overflow to
+ * find, which is what put the rail into a scroll. Nothing else in the column
+ * shrinks, so this is the one thing that must.
+ */
+.shell__nav-spacer {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/*
+ * Settings, on the identity it acts on.
+ *
+ * A 30px square inside the profile row rather than a nav row of its own:
+ * Settings is not a section of the workspace, it is what you do to the account
+ * named beside it, and the canvas places it accordingly.
+ */
+.shell__profile-settings {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.shell__profile-settings:hover,
+.shell__profile-settings[aria-current='page'] {
+  color: var(--color-accent);
+}
+.shell__profile-settings:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* The row itself: a tinted, rounded block, per the canvas. */
+.shell__profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px 9px 9px;
+  border-radius: var(--radius-xl);
+  background: oklch(0.968 0.014 288);
+}
+
+/* Collapsed to a rail, identity is the avatar the menu opens from. */
+:root[data-sidebar='collapsed'] .shell__profile-settings {
+  display: none;
+}
+
+/*
+ * Short viewports give up spacing, never rows.
+ *
+ * The rail does not scroll, so on a laptop with a shallow window the column
+ * has to fit by tightening. Gaps and the plan card's padding are what yield;
+ * every navigation row stays exactly where it is and stays the same size.
+ */
+@media (max-height: 820px) {
+  .shell__aside {
+    gap: 16px;
+    padding: 16px 14px;
+  }
+  .shell__plan {
+    padding: 12px;
+    gap: 8px;
+  }
+  .shell__nav-group {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  /* The rail's padding tightened above, so the brand row moved up and the
+     handle level with it has to move too. */
+  .shell__rail-toggle {
+    top: calc(14px + 16px + 19px - 0.875rem);
   }
 }

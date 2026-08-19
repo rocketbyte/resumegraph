@@ -45,13 +45,24 @@ export function readPayPalConfig(
   };
 }
 
-/** Provider plan id per catalog plan. Configuration — never catalog data. */
+/**
+ * Provider plan id per catalog plan AND term. Configuration — never catalog data.
+ *
+ * Keyed `plan:term` because a provider plan carries its own billing interval and
+ * amount: monthly, quarterly and annual Pro are three plans at PayPal even
+ * though they are one plan here.
+ *
+ * `starter` is retired from sale — nobody new can buy it — but its id stays
+ * configurable so the subscriptions that still renew against it keep resolving.
+ */
 export function readPlanIdMap(
   env: NodeJS.ProcessEnv = process.env,
 ): Record<string, string | undefined> {
   return {
-    starter: env['PAYPAL_PLAN_ID_STARTER'],
-    pro: env['PAYPAL_PLAN_ID_PRO'],
+    'pro:monthly': env['PAYPAL_PLAN_ID_PRO_MONTHLY'],
+    'pro:quarterly': env['PAYPAL_PLAN_ID_PRO_QUARTERLY'],
+    'pro:annual': env['PAYPAL_PLAN_ID_PRO_ANNUAL'],
+    'starter:monthly': env['PAYPAL_PLAN_ID_STARTER'],
   };
 }
 

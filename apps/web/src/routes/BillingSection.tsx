@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   formatPrice,
+  isPurchasablePlan,
   planDetails,
+  planTerms,
   purchaseItemLabel,
   type PurchaseView,
   type UsageView,
@@ -30,10 +32,10 @@ function formatDate(iso: string | undefined): string | null {
  * renewal or wind-down, cancellation, and history.
  *
  * The catalog is deliberately NOT here (#26). What plans exist is commercial
- * content shared with the marketing site and presented in one modal reached from
- * `/plans`; what plan *you* are on is account state and belongs on this screen.
- * Before that split this component held a second, differently-shaped list of the
- * same plans, and the two had already drifted apart.
+ * content shared with the marketing site and presented on one page, `/plans`;
+ * what plan *you* are on is account state and belongs on this screen. Before
+ * that split this component held a second, differently-shaped list of the same
+ * plans, and the two had already drifted apart.
  *
  * Checkout still leaves for the provider's own domain, which is what keeps this
  * app out of scope for payment data: it never sees a card number, and the
@@ -46,7 +48,6 @@ export function BillingSection({
   purchases,
   onCancel,
 }: BillingSectionProps) {
-  const location = useLocation();
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -55,6 +56,27 @@ export function BillingSection({
   const subscription = usage?.subscription ?? null;
   const pendingCancel = subscription?.cancel_at_period_end === true;
   const endsOn = formatDate(subscription?.current_period_end);
+
+  /*
+   * What is actually billed, not a per-month rate nobody is charged.
+   *
+   * A record with no term is monthly — that is what absence means — so the
+   * lookup falls back rather than hiding the figure. A plan sold at one flat
+   * price has no terms map and keeps its own price.
+   */
+  const term = usage ? (subscription?.term ?? 'monthly') : null;
+  const billing = usage && term ? planTerms(usage.plan)?.[term] : undefined;
+
+  /*
+   * A plan we no longer sell, held by someone who is still paying for it.
+   *
+   * Stated as a fact about their account, not as a problem to fix: they are
+   * grandfathered at their price and their allowance for as long as they want
+   * it, and nothing on this screen should read as a prompt to give that up.
+   */
+  const grandfathered = usage
+    ? !isPurchasablePlan(usage.plan) && subscription !== null
+    : false;
 
   async function cancel(): Promise<void> {
     if (!onCancel) return;
@@ -83,9 +105,28 @@ export function BillingSection({
               <h2 className="account__plan-name">{plan.name}</h2>
               <p className="muted">{plan.tagline}</p>
               <p className="account__plan-price">
-                {formatPrice(plan.price_cents, plan.currency)}
+                {formatPrice(
+                  billing?.per_month_cents ?? plan.price_cents,
+                  plan.currency,
+                )}
                 <span className="muted"> / {plan.cadence}</span>
               </p>
+
+              {/* The figure that appears on a statement, and how often. Beside
+                  the per-month rate, never instead of it. */}
+              {billing && (
+                <p className="muted account__plan-billed">
+                  {formatPrice(billing.billed_cents, plan.currency)} billed every{' '}
+                  {billing.months === 1 ? 'month' : `${billing.months} months`}
+                </p>
+              )}
+
+              {grandfathered && (
+                <p className="account__plan-note muted" role="status">
+                  {plan.name} is no longer sold. Yours keeps working exactly as
+                  it does today, at this price, for as long as you want it.
+                </p>
+              )}
 
               <ul className="account__includes">
                 {plan.includes.map((item) => (
@@ -169,18 +210,13 @@ export function BillingSection({
         <GlassPanel className="account__card">
           <h2 className="account__card-title">Change plan</h2>
           <p className="muted">
-            Compare every plan side by side, or buy a single resume when you
-            just need one. You’ll approve the payment on PayPal — we never see
-            your card.
+            Compare the plans side by side, or buy just the resumes you need.
+            You’ll approve the payment on PayPal — we never see your card.
           </p>
 
-          {/* Carries where it was opened from, so closing the modal comes back
-              here rather than to the landing section. */}
-          <Link
-            to="/plans"
-            state={{ background: location }}
-            className="ui-btn ui-btn--primary ui-btn--md"
-          >
+          {/* A page, so this is ordinary navigation: it can be opened in a new
+              tab, bookmarked, and returned from with the back button. */}
+          <Link to="/plans" className="ui-btn ui-btn--primary ui-btn--md">
             See plans
           </Link>
 

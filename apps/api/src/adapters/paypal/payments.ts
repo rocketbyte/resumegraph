@@ -1,11 +1,13 @@
 import {
-  packDetails,
+  CREDITS,
+  creditsAmountCents,
   planDetails,
+  planTerms,
   PriceMismatchError,
   WebhookVerificationError,
+  type BillingTerm,
   type Checkout,
   type CheckoutRequest,
-  type PackId,
   type PaymentEvent,
   type PaymentPort,
   type PlanId,
@@ -48,34 +50,49 @@ const eventId = (kind: string, reference: string, state: string): string =>
   `${kind}:${reference}:${state}`;
 
 /**
- * A one-time order carries `uid:pack` in `custom_id`; a subscription carries just
- * the uid, because its plan is recoverable from `plan_id`. An order's amount
- * alone would not identify the pack once two packs share a price.
+ * A credit order carries `uid:quantity` in `custom_id`; a subscription carries
+ * just the uid, because its plan and term are recoverable from `plan_id`.
+ *
+ * The quantity has to travel here rather than be inferred from the amount: it is
+ * what the buyer is owed, and deriving it by dividing the captured amount by the
+ * unit price would silently change every past purchase the day the unit price
+ * moves.
  */
-const encodeOrderRef = (uid: string, pack: PackId): string => `${uid}:${pack}`;
+const encodeOrderRef = (uid: string, quantity: number): string =>
+  `${uid}:${quantity}`;
 
 function decodeOrderRef(
   custom_id: string | undefined,
-): { uid: string; pack: PackId } | null {
-  const [uid, pack] = (custom_id ?? '').split(':');
-  if (!uid || !pack) return null;
-  return { uid, pack: pack as PackId };
+): { uid: string; quantity: number } | null {
+  const [uid, raw] = (custom_id ?? '').split(':');
+  const quantity = Number(raw);
+  if (!uid || !Number.isInteger(quantity) || quantity <= 0) return null;
+  return { uid, quantity };
 }
+
+/** Provider plan ids are keyed by plan AND term — each term is its own PayPal plan. */
+const planKey = (plan: PlanId, term: BillingTerm): string => `${plan}:${term}`;
 
 export function createPayPalPayments(
   client: PayPalClient,
   planIds: Record<string, string | undefined>,
 ): PaymentPort {
-  function providerPlanId(plan: PlanId): string {
-    const id = planIds[plan];
-    if (!id) throw new Error(`no provider plan configured for ${plan}`);
+  function providerPlanId(plan: PlanId, term: BillingTerm): string {
+    const id = planIds[planKey(plan, term)];
+    if (!id) {
+      throw new Error(`no provider plan configured for ${plan} ${term}`);
+    }
     return id;
   }
 
   /** Reverse lookup for notifications, which name PayPal's plan id, not ours. */
-  function catalogPlan(providerId: string): PlanId | null {
+  function catalogPlan(
+    providerId: string,
+  ): { plan: PlanId; term: BillingTerm } | null {
     const hit = Object.entries(planIds).find(([, id]) => id === providerId);
-    return hit ? (hit[0] as PlanId) : null;
+    if (!hit) return null;
+    const [plan, term] = hit[0].split(':');
+    return { plan: plan as PlanId, term: term as BillingTerm };
   }
 
   /**
@@ -83,11 +100,20 @@ export function createPayPalPayments(
    * price. Provider plan ids are configuration, so the two CAN drift; this is
    * what makes shipping that drift impossible rather than merely unlikely.
    */
-  async function assertPriceMatches(plan: PlanId): Promise<void> {
+  async function assertPriceMatches(
+    plan: PlanId,
+    term: BillingTerm,
+  ): Promise<void> {
     const catalog = planDetails(plan);
+    /*
+     * Compare against the TERM'S billed amount, not a per-month rate. An annual
+     * plan checked against a monthly price mismatches every time and would
+     * refuse every legitimate purchase.
+     */
+    const expected = planTerms(plan)?.[term]?.billed_cents ?? catalog.price_cents;
     const remote = await client.request<PayPalPlan>(
       'GET',
-      `/v1/billing/plans/${providerPlanId(plan)}`,
+      `/v1/billing/plans/${providerPlanId(plan, term)}`,
     );
 
     const regular = remote.billing_cycles?.find(
@@ -99,11 +125,11 @@ export function createPayPalPayments(
 
     if (
       !Number.isFinite(cents) ||
-      cents !== catalog.price_cents ||
+      cents !== expected ||
       currency !== catalog.currency
     ) {
       throw new PriceMismatchError(
-        catalog.price_cents,
+        expected,
         Number.isFinite(cents) ? cents : -1,
         currency,
       );
@@ -111,13 +137,14 @@ export function createPayPalPayments(
   }
 
   function activationEvent(sub: PayPalSubscription): PaymentEvent | null {
-    const plan = catalogPlan(sub.plan_id);
-    if (!plan || !sub.custom_id) return null;
+    const matched = catalogPlan(sub.plan_id);
+    if (!matched || !sub.custom_id) return null;
     return {
       kind: 'subscription_activated',
       event_id: eventId('sub', sub.id, 'active'),
       owner_id: sub.custom_id,
-      plan,
+      plan: matched.plan,
+      term: matched.term,
       provider_subscription_id: sub.id,
       current_period_end: sub.billing_info?.next_billing_time,
     };
@@ -129,13 +156,11 @@ export function createPayPalPayments(
   ): PaymentEvent | null {
     const ref = decodeOrderRef(custom_id);
     if (!ref) return null;
-    const pack = packDetails(ref.pack);
     return {
       kind: 'credits_purchased',
       event_id: eventId('cap', capture.id, 'completed'),
       owner_id: ref.uid,
-      pack: ref.pack,
-      credits: pack.credits,
+      credits: ref.quantity,
       amount_cents: Math.round(Number(capture.amount?.value ?? '0') * 100),
       provider_reference: capture.id,
     };
@@ -144,14 +169,14 @@ export function createPayPalPayments(
   return {
     async createCheckout(request: CheckoutRequest): Promise<Checkout> {
       if (request.item.kind === 'subscription') {
-        const plan = request.item.plan;
-        await assertPriceMatches(plan);
+        const { plan, term } = request.item;
+        await assertPriceMatches(plan, term);
 
         const created = await client.request<{ id: string; links: Link[] }>(
           'POST',
           '/v1/billing/subscriptions',
           {
-            plan_id: providerPlanId(plan),
+            plan_id: providerPlanId(plan, term),
             // The uid, echoed back on every notification. This is what makes a
             // pending-checkout table unnecessary.
             custom_id: request.owner_id,
@@ -163,7 +188,7 @@ export function createPayPalPayments(
             },
           },
           {
-            'PayPal-Request-Id': `sub-${request.owner_id}-${plan}-${Date.now()}`,
+            'PayPal-Request-Id': `sub-${request.owner_id}-${plan}-${term}-${Date.now()}`,
           },
         );
         return {
@@ -172,8 +197,13 @@ export function createPayPalPayments(
         };
       }
 
-      const packId = request.item.pack;
-      const pack = packDetails(packId);
+      /*
+       * The amount is computed HERE, from the catalog and the quantity. The
+       * request carries a quantity and never a total — a total supplied by the
+       * client is a discount waiting to be typed by hand.
+       */
+      const quantity = request.item.quantity;
+      const amountCents = creditsAmountCents(quantity);
       const created = await client.request<{ id: string; links: Link[] }>(
         'POST',
         '/v2/checkout/orders',
@@ -181,11 +211,11 @@ export function createPayPalPayments(
           intent: 'CAPTURE',
           purchase_units: [
             {
-              custom_id: encodeOrderRef(request.owner_id, packId),
-              description: pack.name,
+              custom_id: encodeOrderRef(request.owner_id, quantity),
+              description: `${quantity} × ${CREDITS.grants}`,
               amount: {
-                currency_code: pack.currency,
-                value: (pack.price_cents / 100).toFixed(2),
+                currency_code: CREDITS.currency,
+                value: (amountCents / 100).toFixed(2),
               },
             },
           ],
@@ -197,7 +227,7 @@ export function createPayPalPayments(
           },
         },
         {
-          'PayPal-Request-Id': `ord-${request.owner_id}-${packId}-${Date.now()}`,
+          'PayPal-Request-Id': `ord-${request.owner_id}-${quantity}-${Date.now()}`,
         },
       );
       return {

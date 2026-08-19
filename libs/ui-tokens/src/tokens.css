@@ -9,23 +9,38 @@
 :root {
   /* --- Private palette scales (do not use directly in components) --- */
   /* Indigo, anchored on the reference's primary #4441c4 / container #5d5cde. */
-  --indigo-50: #f1eeff;
-  --indigo-100: #e2dfff;
-  --indigo-200: #c2c1ff;
-  --indigo-300: #a5a3f2;
-  --indigo-400: #8280e6;
-  --indigo-500: #5d5cde;
-  --indigo-600: #4441c4;
-  --indigo-700: #3530b6;
-  --indigo-800: #0b006b;
+  /*
+   * Violet, per the redesign's canvas (hue ≈ 290 in oklch).
+   *
+   * The 500/600 steps are held DARK enough to stay legible as text on white —
+   * `--color-accent` is used for links, savings figures and section headings,
+   * not only for filled buttons, so lifting it to the canvas's brighter fill
+   * value would have quietly failed AA everywhere it is set as a colour.
+   * The brighter value lives on `--color-accent-alt`, which only ever fills.
+   */
+  --indigo-50: #f3f0fd;
+  --indigo-100: #e7e2fb;
+  --indigo-200: #cec6f6;
+  --indigo-300: #ad9ff0;
+  --indigo-400: #8c78e6;
+  --indigo-500: #6f56d8;
+  --indigo-600: #5940bd;
+  --indigo-700: #4732a0;
+  --indigo-800: #1f1170;
 
   /* Neutrals: the reference's surface-container ramp + on-surface pair. */
+  /*
+   * Warmed to the redesign, which sits on a faintly warm off-white rather than
+   * the cool blue-grey this ramp used to be. Only the SURFACE steps move: the
+   * text ramp below carries documented AA ratios and is left alone, so no
+   * contrast measurement in this file is invalidated by the reskin.
+   */
   --neutral-0: #ffffff;
-  --neutral-50: #f8f9fb;
-  --neutral-100: #f2f4f6;
-  --neutral-150: #edeef0;
-  --neutral-200: #e7e8ea;
-  --neutral-250: #e1e2e4;
+  --neutral-50: #f9f8f6;
+  --neutral-100: #f4f2ef;
+  --neutral-150: #efedea;
+  --neutral-200: #e9e7e3;
+  --neutral-250: #e3e1dd;
   /* Container hairline. The reference's `outline-variant` (#c7c4d6) draws a
      harder, visibly purple line than the design renders; softened so panel
      edges read as separation rather than as strokes. */
@@ -49,51 +64,113 @@
   --red-500: #ef4444;
   --red-600: #ba1a1a;
 
-  /* --- Semantic tokens (light) --- */
-  --color-bg: var(--neutral-50);
-  --color-surface: var(--neutral-0);
-  /* Layered container ramp — a panel on a panel steps up, never invents a color. */
-  --color-surface-2: var(--neutral-100);
-  --color-surface-3: var(--neutral-150);
-  --color-surface-4: var(--neutral-200);
+  /*
+   * --- Semantic tokens (light) ---
+   *
+   * Values taken EXACTLY from the "Resume editor design refresh" canvas, in the
+   * colour space it authored them in. They are oklch literals rather than
+   * references into the private ramps above because the canvas is the source of
+   * truth for the reskin — rounding them into the nearest hex step is how a
+   * "pixel perfect" pass stops being one.
+   *
+   * The private ramps stay for anything that has not been restyled yet.
+   */
+  --color-bg: #fdfdfd;
+  --color-surface: oklch(0.995 0.004 75);
+  /* Layered container ramp — a panel on a panel steps up, never invents a color.
+     The canvas tints these toward the accent rather than toward grey, which is
+     most of why its chrome reads warm instead of technical. */
+  --color-surface-2: oklch(0.965 0.016 288);
+  --color-surface-3: oklch(0.945 0.02 288);
+  --color-surface-4: oklch(0.92 0.02 292);
   /* `border` is decorative separation (cards, panels, dividers) and has no
      contrast minimum; `border-strong` bounds interactive controls and does. */
-  --color-border: var(--neutral-300);
+  /*
+   * Settled by eye across a few passes: darker than the canvas's 0.94 so the
+   * rail reads as a panel rather than an area, then walked back lighter twice.
+   *
+   * Decorative only: `--color-border-strong` remains the one with a contrast
+   * floor to meet, so nothing that bounds a control moves with this.
+   */
+  --color-border: oklch(0.935 0.012 70);
   --color-border-strong: var(--neutral-450);
-  --color-text: var(--neutral-900);
-  --color-text-muted: var(--neutral-700);
-  --color-text-subtle: var(--neutral-500);
-  --color-accent: var(--indigo-600);
-  --color-accent-alt: var(--indigo-500);
-  --color-accent-hover: var(--indigo-700);
-  --color-accent-weak: var(--indigo-50);
-  --color-accent-fixed: var(--indigo-100);
+  --color-text: oklch(0.32 0.02 285);
+  /*
+   * MEASURED against `--color-surface`, because "pixel perfect" and "AA" are
+   * not the same requirement and this is where they part company:
+   *
+   *   --color-text        12.74:1  passes
+   *   --color-text-muted   4.67:1  passes
+   *   --color-text-subtle  2.89:1  FAILS AA for body text
+   *
+   * `--color-text-subtle` is the canvas's value for section eyebrows
+   * ("WORKSPACE") and secondary captions. It is reproduced faithfully here and
+   * it does not clear 4.5:1. See the note above `--color-on-accent`.
+   */
+  --color-text-muted: oklch(0.56 0.02 285);
+  --color-text-subtle: oklch(0.68 0.02 285);
+  /* The canvas's LINK violet — 5.07:1 on surface, so accent-as-text passes. */
+  --color-accent: oklch(0.55 0.13 288);
+  /* Its FILL violet. Lighter, and only ever a background. */
+  --color-accent-alt: oklch(0.6 0.13 292);
+  --color-accent-hover: oklch(0.46 0.14 288);
+  --color-accent-weak: oklch(0.965 0.016 288);
+  --color-accent-fixed: oklch(0.94 0.028 288);
   --color-on-accent-fixed: var(--indigo-800);
-  --color-on-accent: var(--neutral-0);
-  --color-focus-ring: var(--indigo-400);
+  /*
+   * White on the canvas's accent gradient measures 3.24:1 at its light end and
+   * 4.90:1 at its dark end — so a filled button's label FAILS AA across the
+   * top of the gradient. Reproduced as authored; flagged rather than silently
+   * darkened, because the alternative is not being pixel perfect.
+   */
+  --color-on-accent: #ffffff;
+  --color-focus-ring: oklch(0.6 0.13 292);
   --color-success: var(--green-500);
   --color-warning: var(--amber-500);
   --color-danger: var(--red-600);
   --color-danger-weak: #ffdad6;
   --color-scrim: rgba(25, 28, 30, 0.45);
 
-  /* Translucent panel + brand gradient (the reference's glass-panel / ai-gradient). */
-  --panel-glass-bg: rgba(255, 255, 255, 0.7);
-  --panel-glass-border: rgba(228, 228, 234, 0.65);
-  --panel-blur: blur(12px);
-  --gradient-ai: linear-gradient(
-    135deg,
-    var(--color-accent) 0%,
-    var(--color-accent-alt) 100%
+  /* Translucent panel + brand gradient, at the canvas's own values. */
+  --panel-glass-bg: oklch(0.995 0.004 75 / 0.92);
+  --panel-glass-border: oklch(0.95 0.008 70);
+  --panel-blur: blur(14px);
+  /*
+   * The fill every primary action takes — Upgrade, Save, the brand mark. The
+   * canvas draws it at 160deg and the brand mark at 150deg; the extra ten
+   * degrees are not worth a second token.
+   */
+  --gradient-accent: linear-gradient(
+    160deg,
+    oklch(0.66 0.13 290),
+    oklch(0.56 0.14 292)
   );
+  --gradient-ai: var(--gradient-accent);
 
-  /* --- Typography --- */
+  /*
+   * --- Typography ---
+   *
+   * One sans for the whole product interface and one serif for documents,
+   * retuned to the "Resume editor design refresh" canvas. Both surfaces read
+   * these tokens, so the two properties cannot drift into two typefaces.
+   *
+   * Plus Jakarta Sans is the softer, rounder grotesque the redesign is built
+   * on — it is what makes the chrome read as friendly rather than technical,
+   * and it is why `--font-display` and `--font-sans` are now the SAME family
+   * at different weights rather than two families.
+   */
   --font-display:
-    'Hanken Grotesk', 'Inter', ui-sans-serif, system-ui, -apple-system,
-    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    'Plus Jakarta Sans', 'Hanken Grotesk', 'Inter', ui-sans-serif, system-ui,
+    -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-sans:
-    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    Helvetica, Arial, sans-serif;
+    'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  /*
+   * For DOCUMENT typography — a résumé's name block and section headings.
+   * Deliberately separate from the interface family: a document that looks
+   * like the app it is edited in reads as a screen, not as a page.
+   */
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
 
   --text-xs: 0.75rem; /* 12 — label-caps */
@@ -128,19 +205,35 @@
   --space-8: 4rem; /* 64 */
   --space-12: 6rem; /* 96 */
 
-  /* --- Radius --- */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 24px;
-  --radius-full: 999px;
+  /*
+   * --- Radius ---
+   *
+   * Retuned upward to the redesign, where every surface is a rounded card
+   * resting on the page: 26px for a full panel, 18px for a card inside one,
+   * 14px for a row or a button. Because every surface in both apps styles
+   * against these, the softening is one edit rather than a sweep.
+   */
+  --radius-sm: 10px; /* small square controls */
+  --radius-md: 12px; /* tab pill */
+  --radius-lg: 14px; /* nav row, button */
+  --radius-xl: 18px; /* card inside a panel */
+  --radius-2xl: 26px; /* a whole panel */
+  --radius-full: 99px;
 
-  /* --- Elevation (light) --- */
-  --shadow-sm: 0 1px 2px rgba(25, 28, 30, 0.06);
-  --shadow-md: 0 4px 12px rgba(25, 28, 30, 0.08);
-  --shadow-lg: 0 12px 32px rgba(25, 28, 30, 0.12);
-  --shadow-accent: 0 12px 24px rgba(68, 65, 196, 0.2);
+  /*
+   * --- Elevation (light) ---
+   *
+   * The canvas's shadows verbatim. The negative spreads are the whole
+   * character of them: a tight contact shadow plus a wide ambient one pulled
+   * hard inward, which reads as a card resting on paper rather than as a box
+   * with a grey blur behind it.
+   */
+  --shadow-sm: 0 1px 2px oklch(0.4 0.03 60 / 0.04);
+  --shadow-md: 0 12px 30px -18px oklch(0.4 0.03 60 / 0.18);
+  --shadow-lg: 0 22px 50px -22px oklch(0.4 0.03 60 / 0.45);
+  --shadow-accent: 0 8px 18px -10px oklch(0.56 0.14 292 / 0.9);
+  /* The panel ring, drawn inside the radius — see the canvas's `inset 0 0 0 1px`. */
+  --ring-inset: inset 0 0 0 1px oklch(0.95 0.008 70);
 
   /* --- Motion --- */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -151,7 +244,7 @@
   /* --- Layout --- */
   --container-max: 1200px;
   --container-wide: 1400px;
-  --sidebar-w: 280px;
+  --sidebar-w: 268px; /* the canvas's rail width */
   --topbar-h: 64px;
 
   color-scheme: light dark;

@@ -13,7 +13,6 @@ import {
   usePresentedResume,
 } from '../features/template/useDesignerState.js';
 import '../features/template/designer.css';
-import { TopBarActions } from '../shell/TopBarActions.js';
 
 export interface EditResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -128,7 +127,9 @@ export function EditResume({
 
   return (
     <div className="section">
-      <TopBarActions>
+      <DocumentWorkbench
+        actions={
+          <>
         {/*
          * The state, for assistive tech. The visible cue is the control
          * itself; this is what keeps that from being a purely visual
@@ -156,8 +157,8 @@ export function EditResume({
           onExportPdf={() => window.print()}
           onExportText={() => downloadText(run, edits, templateId)}
         />
-      </TopBarActions>
-      <DocumentWorkbench
+          </>
+        }
         documentKey={run.run_id}
         templateId={templateId}
         onChooseTemplate={chooseTemplate}

@@ -1,5 +1,11 @@
-import type { PackDetails, PackId, PlanDetails, PlanId } from '@cvgs/core';
-import { entryUrl } from './app-url.js';
+import type {
+  BillingTerm,
+  PlanDetails,
+  PlanId,
+  PlanTerm,
+  TermSaving,
+} from '@cvgs/core';
+import { creditsUrl, planUrl } from './app-url.js';
 import {
   DESCRIPTION,
   FAQ,
@@ -29,7 +35,15 @@ import {
  */
 export interface PricingCatalog {
   PLANS: Record<PlanId, PlanDetails>;
-  PACKS: Record<PackId, PackDetails>;
+  /** One price for one credit, plus the minimum a purchase may name. */
+  CREDITS: {
+    name: string;
+    unit_price_cents: number;
+    currency: string;
+    min_quantity: number;
+    grants: string;
+    includes: readonly string[];
+  };
   formatPrice: (cents: number, currency?: string) => string;
   /**
    * Cheapest first, and which plan to emphasize — both decided by the catalog
@@ -37,9 +51,16 @@ export interface PricingCatalog {
    * featured card, so a pricing change could reorder the grid without anyone
    * touching it, and the in-app picker could emphasize a different plan than the
    * page that sold it.
+   *
+   * `offeredPlans` and not `orderedPlans`: a retired plan is still enforced for
+   * the people who hold it, and must never be advertised to somebody who could
+   * then try to buy it.
    */
-  orderedPlans: () => { id: PlanId; details: PlanDetails }[];
-  orderedPacks: () => { id: PackId; details: PackDetails }[];
+  offeredPlans: () => { id: PlanId; details: PlanDetails }[];
+  orderedTerms: (plan: PlanId) => { term: BillingTerm; details: PlanTerm }[];
+  defaultTerm: (plan: PlanId) => BillingTerm | undefined;
+  /** Derived, never typed — see `design.md` E2. */
+  termSaving: (plan: PlanId, term: BillingTerm) => TermSaving | null;
 }
 
 /**
@@ -57,14 +78,8 @@ export function esc(value: string): string {
 
 /* ---------------------------------------------------------------- pricing -- */
 
-function planCard(
-  id: string,
-  plan: PlanDetails,
-  formatPrice: PricingCatalog['formatPrice'],
-  ctaHref: string,
-): string {
-  const featured = plan.featured;
-  const items = plan.includes
+function includes(items: readonly string[]): string {
+  return items
     .map(
       (item) => `<li>
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>
@@ -72,6 +87,135 @@ function planCard(
             </li>`,
     )
     .join('\n            ');
+}
+
+/** Tab labels. Title case, because these are controls rather than prose. */
+const TERM_TABS: Record<BillingTerm, string> = {
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+  annual: 'Annual',
+};
+
+/**
+ * One term's figures, as a panel the term tabs reveal.
+ *
+ * Every term's panel is rendered into the page; CSS shows the one whose radio
+ * is checked. That is what lets a statically built page carry a real control:
+ * nothing is computed at click time because nothing needs to be — all three
+ * answers are already here.
+ */
+function termPanel(
+  id: PlanId,
+  plan: PlanDetails,
+  catalog: PricingCatalog,
+  entry: { term: BillingTerm; details: PlanTerm },
+  appUrl: string,
+): string {
+  const { formatPrice } = catalog;
+  const { term, details } = entry;
+  const saving = catalog.termSaving(id, term);
+  const every = details.months === 1 ? 'month' : `${details.months} months`;
+
+  /*
+   * The monthly panel states why it shows no saving rather than leaving a gap.
+   * It is also the honest framing: monthly is the baseline the other terms are
+   * measured against, which is exactly how `termSaving` computes them.
+   */
+  const savingLine = saving
+    ? `<p class="plan__saving">Saves ${esc(formatPrice(saving.saved_cents, plan.currency))} (${saving.saved_percent.toFixed(0)}%) against paying monthly</p>`
+    : `<p class="plan__saving plan__saving--base">The rate the other terms are measured against.</p>`;
+
+  return `<div class="plan__panel" data-panel="${esc(term)}">
+            <p class="plan__price">
+              <span class="plan__amount">${esc(formatPrice(details.per_month_cents, plan.currency))}</span>
+              <span class="plan__cadence">/ month</span>
+            </p>
+            <p class="plan__billed">${esc(formatPrice(details.billed_cents, plan.currency))} billed every ${every}</p>
+            ${savingLine}
+          </div>`;
+}
+
+/**
+ * One plan card.
+ *
+ * A plan sold by several terms carries them as **tabs the visitor can actually
+ * use** — built from radio inputs and revealed by CSS, so the control works on a
+ * page that runs no script. Each term states its per-month rate together with
+ * the amount actually billed, because quoting a per-month figure for a charge
+ * that is not monthly is the deception both surfaces exist to avoid.
+ *
+ * Each term also carries its own call to action, addressing that term, so the
+ * choice made here survives the trip into the application.
+ */
+function planCard(
+  id: PlanId,
+  plan: PlanDetails,
+  catalog: PricingCatalog,
+  appUrl: string,
+  defaultTerm: BillingTerm | undefined,
+  terms: { term: BillingTerm; details: PlanTerm }[],
+): string {
+  const { formatPrice } = catalog;
+  const featured = plan.featured;
+  const btn = `btn ${featured ? 'btn--primary' : 'btn--secondary'} btn--block`;
+
+  /* A plan sold at one flat price has no term to choose. */
+  if (!terms.length) {
+    return `<article class="plan${featured ? ' plan--featured' : ''}" data-plan="${esc(id)}">
+          ${featured ? '<span class="plan__flag">Most popular</span>' : ''}
+          <div class="plan__head">
+            <h3 class="plan__name">${esc(plan.name)}</h3>
+            <p class="plan__tagline">${esc(plan.tagline)}</p>
+          </div>
+          <div class="plan__panel plan__panel--flat">
+            <p class="plan__price">
+              <span class="plan__amount">${esc(formatPrice(plan.price_cents, plan.currency))}</span>
+              <span class="plan__cadence">/ ${esc(plan.cadence)}</span>
+            </p>
+          </div>
+          <ul class="plan__includes">
+            ${includes(plan.includes)}
+          </ul>
+          <a class="${btn}" href="${esc(planUrl(appUrl, id))}"
+            >Start on ${esc(plan.name)}</a
+          >
+        </article>`;
+  }
+
+  /*
+   * A fieldset of radios, not ARIA tabs. ARIA tabs promise a script that
+   * manages panels and focus; there is none here. A radio group is what this
+   * actually is — native grouping, native arrow-key navigation, and it works
+   * with scripting disabled.
+   */
+  const tabs = terms
+    .map(
+      ({ term }) => `<label class="plan__term" data-term="${esc(term)}">
+              <input
+                class="plan__term-input"
+                type="radio"
+                name="term-${esc(id)}"
+                value="${esc(term)}"${term === defaultTerm ? ' checked' : ''}
+              />
+              <span>${esc(TERM_TABS[term])}</span>
+            </label>`,
+    )
+    .join('\n            ');
+
+  const panels = terms
+    .map((entry) => termPanel(id, plan, catalog, entry, appUrl))
+    .join('\n          ');
+
+  /* One call to action per term, each addressing the term it belongs to. */
+  const ctas = terms
+    .map(
+      ({ term }) => `<div class="plan__cta" data-panel="${esc(term)}">
+            <a class="${btn}" href="${esc(planUrl(appUrl, id, term))}"
+              >Start on ${esc(plan.name)}</a
+            >
+          </div>`,
+    )
+    .join('\n          ');
 
   return `<article class="plan${featured ? ' plan--featured' : ''}" data-plan="${esc(id)}">
           ${featured ? '<span class="plan__flag">Most popular</span>' : ''}
@@ -79,87 +223,77 @@ function planCard(
             <h3 class="plan__name">${esc(plan.name)}</h3>
             <p class="plan__tagline">${esc(plan.tagline)}</p>
           </div>
-          <p class="plan__price">
-            <span class="plan__amount">${esc(formatPrice(plan.price_cents, plan.currency))}</span>
-            <span class="plan__cadence">/ ${esc(plan.cadence)}</span>
-          </p>
+          <fieldset class="plan__terms">
+            <legend class="sr-only">Billing period for ${esc(plan.name)}</legend>
+            ${tabs}
+          </fieldset>
+          ${panels}
           <ul class="plan__includes">
-            ${items}
+            ${includes(plan.includes)}
           </ul>
-          <a class="btn ${featured ? 'btn--primary' : 'btn--secondary'} btn--block" href="${esc(ctaHref)}"
-            >Start on ${esc(plan.name)}</a
-          >
+          ${ctas}
         </article>`;
 }
 
 /**
- * A one-time pack, rendered beside the subscriptions but visually distinct.
+ * Buying resumes outright, rendered beside the subscriptions but distinct.
  *
- * Recurring and single charges are the two things a pricing page must never let
- * a visitor confuse, so the cadence line says "one-time payment" in the same slot
- * where a plan says "per month", and the card carries its own modifier class.
+ * Deliberately NOT a calculator. This page is built to static HTML and runs no
+ * script, so a slider here would move without a total following it — a control
+ * that looks live and is not is worse than a sentence. It states the unit price,
+ * what a credit grants, and the minimum, then links to the page that can
+ * actually compute.
  */
-function packCard(
-  id: string,
-  pack: PackDetails,
-  formatPrice: PricingCatalog['formatPrice'],
-  ctaHref: string,
-): string {
-  const items = pack.includes
-    .map(
-      (item) => `<li>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>
-              ${esc(item)}
-            </li>`,
-    )
-    .join('\n            ');
-
-  return `<article class="plan plan--oneoff" data-pack="${esc(id)}">
+function creditsCard(catalog: PricingCatalog, ctaHref: string): string {
+  const { CREDITS, formatPrice } = catalog;
+  return `<article class="plan plan--oneoff" data-credits="unit">
           <span class="plan__flag plan__flag--oneoff">No subscription</span>
-          <h3 class="plan__name">${esc(pack.name)}</h3>
+          <h3 class="plan__name">${esc(CREDITS.name)}</h3>
           <p class="plan__price">
-            <span class="plan__amount">${esc(formatPrice(pack.price_cents, pack.currency))}</span>
-            <span class="plan__cadence">one-time payment</span>
+            <span class="plan__amount">${esc(formatPrice(CREDITS.unit_price_cents, CREDITS.currency))}</span>
+            <span class="plan__cadence">per resume</span>
           </p>
+          <p class="plan__billed">Buy as many as you need, from ${CREDITS.min_quantity} up. You pay once.</p>
           <ul class="plan__includes">
-            ${items}
+            ${includes(CREDITS.includes)}
           </ul>
           <a class="btn btn--secondary btn--block" href="${esc(ctaHref)}"
-            >Buy ${esc(pack.name.toLowerCase())}</a
+            >Choose how many</a
           >
         </article>`;
 }
 
 /**
  * The pricing grid. Generated so the page can never advertise a price or an
- * allowance the product does not honor — the same discipline the in-app plan
- * card follows.
+ * allowance the product does not honor — the same discipline the in-app plans
+ * page follows.
  *
  * The call to action leads INTO the app rather than starting a checkout: this
  * page holds no session, so it does not know who the visitor is and has no
- * account to attach a purchase to. What it CAN do — and now does (#26) — is name
- * the entry the visitor chose, so the app picks the decision up instead of
- * asking again.
+ * account to attach a purchase to. What it CAN do is name the entry the visitor
+ * chose, so the app page opens with it selected instead of asking again.
  *
- * Order and emphasis both come from the catalog, so this renderer no longer has
- * an opinion about which plan matters.
+ * Order, emphasis, and which plans may be shown at all come from the catalog, so
+ * this renderer has no opinion about which plan matters and cannot advertise one
+ * that has been retired from sale.
  */
 export function renderPricing(catalog: PricingCatalog, appUrl: string): string {
   const cards = catalog
-    .orderedPlans()
+    .offeredPlans()
     .map(({ id, details }) =>
-      planCard(id, details, catalog.formatPrice, entryUrl(appUrl, 'plan', id)),
-    )
-    .join('\n        ');
-  const packs = catalog
-    .orderedPacks()
-    .map(({ id, details }) =>
-      packCard(id, details, catalog.formatPrice, entryUrl(appUrl, 'pack', id)),
+      planCard(
+        id,
+        details,
+        catalog,
+        appUrl,
+        catalog.defaultTerm(id),
+        catalog.orderedTerms(id),
+      ),
     )
     .join('\n        ');
   return `<div class="plans">
         ${cards}
-        ${packs}
+        ${creditsCard(catalog, creditsUrl(appUrl, catalog.CREDITS.min_quantity))}
       </div>`;
 }
 
@@ -222,25 +356,39 @@ export function renderStructuredData(
   catalog: PricingCatalog,
   appUrl: string,
 ): string {
-  // Each offer points at its own entry, so a rich result's "buy" link lands
-  // where the visible card's does rather than at the app's front door.
+  /*
+   * Each offer points at its own entry, so a rich result's "buy" link lands
+   * where the visible card's does rather than at the app's front door — and a
+   * retired plan appears in neither, because `offeredPlans` is what both read.
+   *
+   * A subscription's `price` is what is actually BILLED on its default term,
+   * not the per-month rate. A rich result showing $22.95 for a charge of $68.85
+   * is the same deception the visible card is written to avoid, in a place the
+   * buyer cannot see the correction.
+   */
   const offers = [
-    ...catalog.orderedPlans().map(({ id, details }) => ({
+    ...catalog.offeredPlans().map(({ id, details }) => {
+      const term = catalog.defaultTerm(id);
+      const billed = term
+        ? catalog.orderedTerms(id).find((t) => t.term === term)?.details
+        : undefined;
+      return {
+        '@type': 'Offer',
+        name: details.name,
+        price: ((billed?.billed_cents ?? details.price_cents) / 100).toFixed(2),
+        priceCurrency: details.currency,
+        category: id,
+        url: planUrl(appUrl, id, term),
+      };
+    }),
+    {
       '@type': 'Offer',
-      name: details.name,
-      price: (details.price_cents / 100).toFixed(2),
-      priceCurrency: details.currency,
-      category: id,
-      url: entryUrl(appUrl, 'plan', id),
-    })),
-    ...catalog.orderedPacks().map(({ id, details }) => ({
-      '@type': 'Offer',
-      name: details.name,
-      price: (details.price_cents / 100).toFixed(2),
-      priceCurrency: details.currency,
-      category: id,
-      url: entryUrl(appUrl, 'pack', id),
-    })),
+      name: catalog.CREDITS.name,
+      price: (catalog.CREDITS.unit_price_cents / 100).toFixed(2),
+      priceCurrency: catalog.CREDITS.currency,
+      category: 'credits',
+      url: creditsUrl(appUrl, catalog.CREDITS.min_quantity),
+    },
   ];
 
   const graph = [

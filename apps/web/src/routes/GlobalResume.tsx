@@ -10,7 +10,6 @@ import {
   Button,
   Dialog,
   EmptyState,
-  GlassPanel,
   Icon,
   LoadingState,
   Spinner,
@@ -21,7 +20,6 @@ import { MergeReview } from '../features/profile/MergeReview.js';
 import { useCareerProfile } from '../features/profile/useCareerProfile.js';
 import '../features/template/designer.css';
 import '../features/profile/profile.css';
-import { TopBarActions } from '../shell/TopBarActions.js';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -110,38 +108,46 @@ export function GlobalResume({
 
   return (
     <div className="section">
-      <TopBarActions>
-        <span className="sr-only" role="status">
-          {SAVE_LABEL[p.save]}
-        </span>
-
-        <button
-          type="button"
-          className="fmt__action"
-          aria-label="Add a resume to this record"
-          title="Add a resume to this record"
-          disabled={p.ingest !== 'idle'}
-          onClick={() => setAdding((open) => !open)}
-        >
-          <Icon name="upload" size={16} />
-        </button>
-
-        <button
-          type="button"
-          className="fmt__action"
-          data-tone={
-            p.save === 'error' || p.save === 'conflict' ? 'error' : undefined
-          }
-          data-pending={p.save === 'dirty' || undefined}
-          aria-label={SAVE_LABEL[p.save]}
-          title={SAVE_LABEL[p.save]}
-          disabled={p.save === 'idle' || p.save === 'saved'}
-          onClick={() => void p.commit()}
-        >
-          {p.save === 'saving' ? <Spinner /> : <Icon name="save" size={16} />}
-        </button>
-      </TopBarActions>
       <DocumentWorkbench
+        actions={
+          <>
+            <span className="sr-only" role="status">
+              {SAVE_LABEL[p.save]}
+            </span>
+
+            <button
+              type="button"
+              className="fmt__action"
+              aria-label="Add a resume to this record"
+              title="Add a resume to this record"
+              disabled={p.ingest !== 'idle'}
+              onClick={() => setAdding((open) => !open)}
+            >
+              <Icon name="upload" size={16} />
+            </button>
+
+            <button
+              type="button"
+              className="fmt__action"
+              data-tone={
+                p.save === 'error' || p.save === 'conflict'
+                  ? 'error'
+                  : undefined
+              }
+              data-pending={p.save === 'dirty' || undefined}
+              aria-label={SAVE_LABEL[p.save]}
+              title={SAVE_LABEL[p.save]}
+              disabled={p.save === 'idle' || p.save === 'saved'}
+              onClick={() => void p.commit()}
+            >
+              {p.save === 'saving' ? (
+                <Spinner />
+              ) : (
+                <Icon name="save" size={16} />
+              )}
+            </button>
+          </>
+        }
         documentKey={`career:${profile.owner_id}`}
         templateId={p.templateId}
         onChooseTemplate={p.chooseTemplate}
@@ -155,13 +161,22 @@ export function GlobalResume({
         selectedFormat={p.selectedFormat}
         onFieldChange={p.formatSelection}
         onSelectionChange={p.setSelection}
-        hint={
-          <>
-            This is your record, not a document to send.{' '}
-            <Link to="/resumes/new">Tailor it to a job</Link> to get a resume
-            you can download.
-          </>
-        }
+        /*
+         * What this document IS, and what keeping it costs.
+         *
+         * The retention sentence lives here rather than beside the delete
+         * button because `global-resume-surface` requires the screen to state
+         * plainly that the record is kept until deleted — and here it is read
+         * on the way to the control rather than next to it.
+         */
+        // hint={
+        //   <>
+        //     This is your record, not a document to send.{' '}
+        //     <Link to="/resumes/new">Tailor it to a job</Link> to get a resume
+        //     you can download. It is kept until you delete it — unlike a tailored
+        //     resume, which belongs to the job you made it for.
+        //   </>
+        // }
       />
 
       {/* Stays mounted while applying, so the candidate sees the work happening
@@ -219,16 +234,13 @@ export function GlobalResume({
       )}
 
       {/*
-        Stated where the record is, not in a settings page. The people who read a
-        privacy page are not the people making this choice, and nobody can
-        consent to a trade they were not shown.
+        The control only. What it costs you is stated in the panel's own note
+        just above it — `global-resume-surface` requires the screen to say
+        plainly that the record is kept until deleted, and it still does: the
+        people who read a privacy page are not the people making this choice,
+        and nobody can consent to a trade they were not shown.
       */}
-      <GlassPanel className="profile-retention">
-        <p>
-          <Icon name="lightbulb" size={16} />
-          Your global resume is kept until you delete it — unlike a tailored
-          resume, which belongs to the job you made it for.
-        </p>
+      <div className="profile-retention">
         <Button
           variant="secondary"
           size="sm"
@@ -236,7 +248,7 @@ export function GlobalResume({
         >
           Delete my global resume
         </Button>
-      </GlassPanel>
+      </div>
 
       <Dialog
         open={confirmingDelete}

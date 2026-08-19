@@ -126,6 +126,8 @@ function toView(subscription: Subscription | null): SubscriptionView | null {
   if (!subscription) return null;
   return {
     status: subscription.status,
+    /* How it is billed, not what is enforced — the meter never reads this. */
+    term: subscription.term,
     current_period_end: subscription.current_period_end,
     cancel_at_period_end: subscription.cancel_at_period_end,
   };
