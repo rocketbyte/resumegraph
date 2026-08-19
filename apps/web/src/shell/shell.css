@@ -7,8 +7,8 @@
 /*
  * Anything centred in the viewport before the shell exists — the auth-failure
  * alert and the crash screen. NOT a loading rule despite the name: the wait
- * indicator centres itself through `.ui-loading--app`, which is the one place
- * that decides how a wait is laid out.
+ * indicator centres itself through `.ui-loading`, which is the one place that
+ * decides how a wait is laid out.
  */
 .app-loading {
   min-height: 100vh;
@@ -347,11 +347,31 @@
  * transparent sheet with a drawing in the middle, and it must not swallow a
  * click meant for the filter underneath it.
  */
-.shell__main > .ui-loading:not(.ui-loading--app),
-.shell__main > * > .ui-loading:not(.ui-loading--app) {
+.shell__main > .ui-loading,
+.shell__main > * > .ui-loading {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /*
+   * `inset: 0` already gives it the region's exact height, so the primitive's
+   * window-filling floor has to come back off — left on, it would make the wait
+   * taller than the area it sits in and hand the routed region a scrollbar.
+   */
+  min-height: 0;
+  /*
+   * Vertically centred on the SCREEN, horizontally on the PAGE.
+   *
+   * This region starts below the top bar, so centring inside it puts the
+   * indicator half the bar's height too low — visibly off on every screen. The
+   * extra bottom padding is exactly the bar's height and lifts the midpoint
+   * back onto the window's. Horizontal centring is left alone, which is what
+   * keeps it under the page rather than under the window.
+   *
+   * It lives here rather than in `primitives.css` because `--topbar-h` is a
+   * fact about the shell; a wait rendered outside the shell must not pay for a
+   * bar that is not there.
+   */
+  padding-bottom: calc(var(--space-6) + var(--topbar-h));
 }
 
 /*
