@@ -122,6 +122,9 @@
  * comes down; the line does not break.
  */
 .shell__brand-name {
+  /* Never shrinks and never truncates — the standing rule for the product's
+     name, and the thing that was missing when a control last shared this row. */
+  flex: 0 0 auto;
   white-space: nowrap;
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -285,14 +288,29 @@
   );
   border-radius: 20px;
 }
+.shell__plan-head {
+  display: flex;
+  /* Baseline, not centre: the two are different sizes and a shared baseline is
+     what makes them read as one line rather than as two stacked labels. */
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.shell__plan-count {
+  font-size: 11.5px;
+  color: oklch(0.55 0.05 292);
+  white-space: nowrap;
+}
 .shell__plan-name {
-  font-size: var(--text-sm);
+  font-size: 13px;
   font-weight: var(--weight-bold);
   text-transform: capitalize;
 }
 .shell__plan-note {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: oklch(0.53 0.035 292);
 }
 .shell__plan-bar {
   height: 7px;
@@ -366,28 +384,21 @@
  */
 .shell__rail-toggle {
   /*
-   * A handle on the seam between the two cards.
+   * Top-right of the rail, in the brand row.
    *
-   * It has been three places and each failed for the same reason: it was
-   * competing for space that belonged to something else. Docked to the rail's
-   * edge, the card's scroll region cut it in half; inside the brand row, it
-   * truncated the product's name.
+   * Straddling the seam between the two cards it sat across both of their
+   * rounded corners, and a control laid over two radii reads as a collision
+   * rather than as a handle. Inside the rail it collides with nothing.
    *
-   * The gutter belongs to nothing, so it can have it. Straddling the seam it
-   * also says what it does without a label — it is the handle between the two
-   * panels — and it tracks `--sidebar-w`, so collapsing the rail carries it
-   * along for free.
-   *
-   * At the TOP of that seam, level with the brand: 14px of shell padding, plus
-   * the rail's 22px, plus half the 38px brand mark, less half this control's
-   * own height. Derived rather than eyeballed, so it stays level if the rail's
-   * padding changes — see the short-viewport block at the foot of this file,
-   * which changes exactly that and re-derives this with it.
+   * It lives in the brand row and it FITS: 268px less 36px of padding leaves
+   * 232px; the mark and the name take about 167px of that, so a 28px control
+   * and its gap have 65px to sit in. The reason this truncated the name the
+   * first time was not width — it was that the name had been made shrinkable.
+   * It is not any more (see `.shell__brand-name`), so the control takes its own
+   * width and nothing is squeezed.
    */
-  position: fixed;
-  left: calc(var(--sidebar-w) + 7px);
-  top: calc(14px + 22px + 19px - 0.875rem);
-  z-index: 46;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1223,10 +1234,5 @@
   .shell__nav-group {
     padding-top: 4px;
     padding-bottom: 4px;
-  }
-  /* The rail's padding tightened above, so the brand row moved up and the
-     handle level with it has to move too. */
-  .shell__rail-toggle {
-    top: calc(14px + 16px + 19px - 0.875rem);
   }
 }

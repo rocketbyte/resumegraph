@@ -118,10 +118,7 @@ attributing a line the candidate typed themselves to their own editing rather th
 - **WHEN** the candidate types a line themselves and then selects it
 - **THEN** it is attributed to their own editing, not to a document
 
-### Requirement: The record's retention is stated where the candidate can act on it
-
-The screen SHALL state plainly that the career record is kept until the candidate deletes it, which
-differs from how a tailored run is retained.
+### Requirement: The record can be deleted on its own
 
 The screen SHALL offer **deleting the career record on its own**, without deleting the account. The
 action SHALL be confirmed before it takes effect, and the confirmation SHALL name what will be
@@ -129,11 +126,6 @@ removed and what will remain.
 
 After deletion the candidate's account, their runs, and their tailored documents SHALL be unaffected,
 and the screen SHALL return to the state offered to a candidate with no record.
-
-#### Scenario: The retention trade is visible at the point of decision
-
-- **WHEN** the candidate views their record
-- **THEN** the screen states that it is kept until deleted
 
 #### Scenario: Deleting the record is confirmed and scoped
 
@@ -151,16 +143,22 @@ and the screen SHALL return to the state offered to a candidate with no record.
 
 The screen SHALL NOT offer to export, download, or print the career record.
 
-The screen SHALL say why — the record is longer than the template guarantees hold for and is not a
-document to send an employer — and SHALL point at the flow that does produce one.
-
 #### Scenario: No export control exists
 
 - **WHEN** the Global resume screen is inspected
 - **THEN** it offers no export, download, or print action for the record
 
-#### Scenario: The absence is explained, not silent
+## Notes — amended after implementation
 
-- **WHEN** the candidate looks for a way to download their record
-- **THEN** the screen explains that the record is not a document to send, and links to tailoring it
-  to a job
+Two requirements were **removed by the product owner's decision**, and the screen no longer carries
+the copy that satisfied them:
+
+- *"The screen SHALL state plainly that the career record is kept until the candidate deletes it"* —
+  a personal-data retention disclosure. What the deletion removes and leaves is still named in the
+  **confirmation dialog**, which the requirement above still holds; what is gone is the standing
+  statement on the screen.
+- *"The screen SHALL say why"* there is no export, and link to tailoring. The absence of an export
+  control is still required; the explanation beside it is not.
+
+Recorded here rather than left as a spec describing a screen that no longer says these things. The
+retention removal is worth revisiting against the workspace's PII-by-default rule.

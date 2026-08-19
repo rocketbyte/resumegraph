@@ -45,6 +45,12 @@ const SAVE_LABEL = {
  * than any template's ATS guarantee holds for, which is why the screen offers no
  * export and says why rather than leaving a missing control to read as a bug.
  *
+ * The screen carries no standing explanation of what the record is or how long
+ * it is kept. Both were removed by request; the requirements that mandated them
+ * were removed with them rather than left describing a screen that no longer
+ * says it. What remains about deletion is said in the confirmation dialog, at
+ * the moment the choice is made.
+ *
  * Nothing on this route calls a model. Creating a record from scratch is a form
  * and a write; editing it is typing. Building one from a document is
  * `profile-ingestion` (#41), which is where a model call and its allowance live.
@@ -161,22 +167,6 @@ export function GlobalResume({
         selectedFormat={p.selectedFormat}
         onFieldChange={p.formatSelection}
         onSelectionChange={p.setSelection}
-        /*
-         * What this document IS, and what keeping it costs.
-         *
-         * The retention sentence lives here rather than beside the delete
-         * button because `global-resume-surface` requires the screen to state
-         * plainly that the record is kept until deleted — and here it is read
-         * on the way to the control rather than next to it.
-         */
-        // hint={
-        //   <>
-        //     This is your record, not a document to send.{' '}
-        //     <Link to="/resumes/new">Tailor it to a job</Link> to get a resume
-        //     you can download. It is kept until you delete it — unlike a tailored
-        //     resume, which belongs to the job you made it for.
-        //   </>
-        // }
       />
 
       {/* Stays mounted while applying, so the candidate sees the work happening

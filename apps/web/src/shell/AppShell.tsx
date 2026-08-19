@@ -286,6 +286,7 @@ export function AppShell({
               <Icon name="description" size={20} />
             </span>
             <strong className="shell__brand-name">Resume Graph</strong>
+            <RailToggle />
           </div>
           <Sidebar
             usage={usage}
@@ -296,9 +297,6 @@ export function AppShell({
             signOut={signOut}
           />
         </div>
-        {/* On the seam between the rail and the content — see
-            `.shell__rail-toggle`, which explains the two places it is not. */}
-        <RailToggle />
         <ScreenActionSlotProvider value={actionSlot}>
           <div className="shell__body">
             {/* Narrow viewports only; the rail toggle covers the wide case. */}

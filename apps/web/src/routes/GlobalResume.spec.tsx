@@ -153,20 +153,6 @@ describe('a candidate with a record', () => {
     expect(screen.queryByRole('button', { name: /print/i })).toBeNull();
   });
 
-  it('explains the absence rather than leaving it to read as a bug', async () => {
-    mount(clientWith({ getCareerProfile: async () => profile() }));
-    await screen.findByText('Ada Lovelace');
-    expect(screen.getByText(/not a document to send/i)).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: /tailor it to a job/i }),
-    ).toBeTruthy();
-  });
-
-  it('states the retention where the candidate can act on it', async () => {
-    mount(clientWith({ getCareerProfile: async () => profile() }));
-    await screen.findByText('Ada Lovelace');
-    expect(screen.getByText(/kept until you delete it/i)).toBeTruthy();
-  });
 });
 
 describe('failures', () => {

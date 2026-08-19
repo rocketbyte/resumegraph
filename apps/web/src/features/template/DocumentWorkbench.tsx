@@ -39,7 +39,7 @@ export interface DocumentWorkbenchProps {
    * formatting a line is now the rail's own words in the section where the
    * controls appear.
    */
-  hint: ReactNode;
+  hint?: ReactNode;
 
   /** The document's own actions — save and export — for the panel's head. */
   actions?: ReactNode;
