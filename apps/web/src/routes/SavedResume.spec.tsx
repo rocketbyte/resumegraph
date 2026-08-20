@@ -84,7 +84,9 @@ describe('what the résumé was tailored for', () => {
       }),
     );
     await ready();
-    expect(screen.getByText(/Senior Backend Engineer · Acme Health/)).toBeTruthy();
+    expect(
+      screen.getByText(/Senior Backend Engineer · Acme Health/),
+    ).toBeTruthy();
   });
 
   it('omits provenance rather than showing an empty field', async () => {

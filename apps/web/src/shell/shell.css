@@ -319,11 +319,7 @@
   display: block;
   height: 100%;
   border-radius: var(--radius-full);
-  background: linear-gradient(
-    90deg,
-    oklch(0.74 0.1 292),
-    oklch(0.66 0.13 288)
-  );
+  background: linear-gradient(90deg, oklch(0.74 0.1 292), oklch(0.66 0.13 288));
   transition: width var(--dur-base) var(--ease-out);
 }
 .shell__plan-bar-fill[data-low] {
@@ -1154,7 +1150,6 @@
   background: var(--color-surface-3);
   color: var(--color-text-subtle);
 }
-
 
 /*
  * The editor screen is pinned to the viewport, so the app itself does not

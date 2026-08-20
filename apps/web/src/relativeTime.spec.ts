@@ -20,9 +20,9 @@ describe('relativeTime', () => {
    * and "in 3 seconds" would read as a bug about something that does not matter.
    */
   it('never reports a résumé as edited in the future', () => {
-    expect(relativeTime(new Date(NOW.getTime() + 3000).toISOString(), NOW)).toBe(
-      'just now',
-    );
+    expect(
+      relativeTime(new Date(NOW.getTime() + 3000).toISOString(), NOW),
+    ).toBe('just now');
   });
 
   /*

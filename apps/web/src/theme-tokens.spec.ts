@@ -52,9 +52,7 @@ function blockOf(css: string, selector: string): string {
 
 function declarationsOf(block: string): Map<string, string> {
   const out = new Map<string, string>();
-  for (const [, name, value] of block.matchAll(
-    /(--[\w-]+)\s*:\s*([^;]+);/g,
-  )) {
+  for (const [, name, value] of block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
     out.set(name, value.trim());
   }
   return out;
@@ -117,7 +115,9 @@ function palest(value: string, root: Map<string, string>, depth = 0): number {
     const target = root.get(indirect[1]);
     return target ? palest(target, root, depth + 1) : -1;
   }
-  const colors = value.match(/oklch\([^)]*\)|#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)/g);
+  const colors = value.match(
+    /oklch\([^)]*\)|#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)/g,
+  );
   if (!colors) return -1;
   const lums: number[] = [];
   for (const color of colors) {
@@ -212,7 +212,8 @@ describe('theme ownership', () => {
     expect(
       offenders,
       'a colour set in a component :root applies to BOTH themes — it belongs in ' +
-        'the token library:\n  ' + offenders.join('\n  '),
+        'the token library:\n  ' +
+        offenders.join('\n  '),
     ).toEqual([]);
   });
 });

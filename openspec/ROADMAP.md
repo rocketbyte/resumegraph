@@ -826,10 +826,10 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
 ## Phase 7 — Shared surfaces
 
-| #   | Change                   | Capabilities                           | Status |
-| --- | ------------------------ | -------------------------------------- | ------ |
-| 51  | `billing-components-lib` | `billing-components` (new; modifies    | ⬜     |
-|     |                          | `marketing-site`, `monorepo-workspace`)|        |
+| #   | Change                   | Capabilities                            | Status |
+| --- | ------------------------ | --------------------------------------- | ------ |
+| 51  | `billing-components-lib` | `billing-components` (new; modifies     | ⬜     |
+|     |                          | `marketing-site`, `monorepo-workspace`) |        |
 
 - `billing-components-lib`: #50 shipped **two renderers over one catalog** and said so — its
   `design.md` decision 8 accepted duplicated markup because the app renders React and the
@@ -853,9 +853,9 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
 ## Phase 8 — The editor's placement
 
-| #   | Change                   | Capabilities                           | Status |
-| --- | ------------------------ | -------------------------------------- | ------ |
-| 52  | `editor-floating-rail`   | (modifies `template-editing`)          | ⬜     |
+| #   | Change                 | Capabilities                  | Status |
+| --- | ---------------------- | ----------------------------- | ------ |
+| 52  | `editor-floating-rail` | (modifies `template-editing`) | ⬜     |
 
 - `editor-floating-rail`: #48 got the rail's **content** right — two tabs, the tab follows the
   selection, changing tab never moves the document — and left its **placement** where #47 found it:
@@ -874,15 +874,15 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   follows visual order** (never CSS `order`), and because that puts hundreds of editable fields
   between a keyboard and the controls, the panel must be reachable **without traversing the
   document** — shipped in the same change as the reorder, not after it. Deliberately **not** copied
-  from the reference: a **Print** control (the page-accurate PDF *is* the print path — two controls
+  from the reference: a **Print** control (the page-accurate PDF _is_ the print path — two controls
   for one action) and **Email** (no such feature, and advertising one is already forbidden).
   **Zero LLM spend**; no schema, endpoint, or stored-document shape moves; no PII.
 
 ## Phase 9 — The preview
 
-| #   | Change                    | Capabilities                          | Status |
-| --- | ------------------------- | ------------------------------------- | ------ |
-| 53  | `resume-preview-redesign` | (modifies `resume-library`)           | ⬜     |
+| #   | Change                    | Capabilities                | Status |
+| --- | ------------------------- | --------------------------- | ------ |
+| 53  | `resume-preview-redesign` | (modifies `resume-library`) | ⬜     |
 
 - `resume-preview-redesign`: the saved-résumé page is where a candidate first sees what the product
   built for them, and it is now the least considered surface in the app — a bare `<h1>` and a loose
@@ -905,8 +905,8 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
 ## Phase 10 — Two themes, one product
 
-| #   | Change             | Capabilities              | Status |
-| --- | ------------------ | ------------------------- | ------ |
+| #   | Change             | Capabilities               | Status |
+| --- | ------------------ | -------------------------- | ------ |
 | 54  | `dark-mode-tokens` | (modifies `design-system`) | ⬜     |
 
 - `dark-mode-tokens`: the reskin (#48, #52, #53 and the untracked work around them) built its cards

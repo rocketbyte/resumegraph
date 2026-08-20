@@ -44,7 +44,7 @@ column carrying the score **and** the improvements that produced it.
 - **The two counts become figures on the score panel** — changes made, and
   requirements still unmet. `still_missing` is a list on the page today; as a
   count beside the score it becomes the honesty rule made visible: the product
-  states what it could *not* do next to the number saying how well it did.
+  states what it could _not_ do next to the number saying how well it did.
 
 - **The column never scrolls with the document**; the improvements list scrolls
   inside its own panel. `SidePanel` gains a **stacked, full-height column**

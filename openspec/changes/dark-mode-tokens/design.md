@@ -49,8 +49,8 @@ Inherited constraints:
 
 **Why.** A token called `--violet-50` tells the next person nothing about what its
 dark value should be, so they guess "a darker violet" and the text on it stops
-working. A token called `--color-accent-ink` states the job — *readable text on a
-tinted surface* — and the dark value follows from it: light ink on a dark tint,
+working. A token called `--color-accent-ink` states the job — _readable text on a
+tinted surface_ — and the dark value follows from it: light ink on a dark tint,
 which is not a darker version of anything.
 
 **Consequence.** Some near-identical literals merged. Three greens
@@ -65,8 +65,8 @@ step **lighter** than the dark ground, exactly as it sits a step **darker** than
 the light ground.
 
 **Why.** What the tint means is "this is a distinct object carrying the accent" —
-the plan card, the current nav row, the score panel. Preserving the *hue* while
-inverting the *relationship* keeps that meaning; preserving the value loses it
+the plan card, the current nav row, the score panel. Preserving the _hue_ while
+inverting the _relationship_ keeps that meaning; preserving the value loses it
 entirely, which is the bug.
 
 **Measured.** Ink on the score panel's gradient: 6.76:1 light / 10.46:1 dark.

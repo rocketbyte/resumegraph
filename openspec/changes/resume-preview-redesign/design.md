@@ -9,14 +9,14 @@ page has not.
 
 What the run already carries, and what the page does with it:
 
-| Field | Exists | Shown today |
-| --- | --- | --- |
-| `match_score` / `match_score_after` | yes | yes, via `MatchScoreCard` |
-| `result.changes[]` | yes | yes — in an aside that scrolls away |
-| `result.still_missing[]` | yes | yes — as a list, never as a figure |
-| `job.title` / `job.company` | yes | **no** |
-| `status` | yes | partially |
-| keyword coverage count | **no** | — |
+| Field                               | Exists | Shown today                         |
+| ----------------------------------- | ------ | ----------------------------------- |
+| `match_score` / `match_score_after` | yes    | yes, via `MatchScoreCard`           |
+| `result.changes[]`                  | yes    | yes — in an aside that scrolls away |
+| `result.still_missing[]`            | yes    | yes — as a list, never as a figure  |
+| `job.title` / `job.company`         | yes    | **no**                              |
+| `status`                            | yes    | partially                           |
+| keyword coverage count              | **no** | —                                   |
 
 The last row is the whole of D3.
 
@@ -48,7 +48,7 @@ Inherited constraints:
 
 ## Decisions
 
-### D1. The header is a card, and it says what the document is *for*
+### D1. The header is a card, and it says what the document is _for_
 
 **Decision.** A header card carrying the title, a status pill, a subtitle of
 **role · company · last updated**, and the two actions.
@@ -67,7 +67,7 @@ above a document.
 **Decision.** A second panel in the side column, under the score, listing
 `result.changes[]`.
 
-**Why.** The score says the résumé improved. The changes say *how*, in the
+**Why.** The score says the résumé improved. The changes say _how_, in the
 writer's own words, each tied to a requirement. The page already shows them —
 in an aside that scrolls away with the document, so on the second page of a
 résumé the account of what was done to it is simply gone. Pinning it is the
@@ -78,7 +78,7 @@ audited claim. The panel is titled for what changed rather than asserting each
 change helped, and the spec says so — otherwise the page is making a quality
 claim it cannot support.
 
-**Why in the column and not under the document.** It is commentary *about* the
+**Why in the column and not under the document.** It is commentary _about_ the
 document, read alongside it. Below the résumé it would be found only by someone
 who scrolled past the thing they came for.
 
@@ -144,7 +144,7 @@ second component would be two implementations of "floating chrome docked to an
 edge", disagreeing about radius and gutter within a release — the thing
 `billing-components-lib` was written to stop happening with plan cards.
 
-**Consequence.** The generic guarantee widens: the *column* never moves and each
+**Consequence.** The generic guarantee widens: the _column_ never moves and each
 panel's contents stay reachable, rather than a single panel doing both.
 
 ### D5. The document is framed, not restyled

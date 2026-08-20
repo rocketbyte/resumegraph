@@ -40,12 +40,12 @@
 ## 4. Score and improvements
 
 - [~] 4.1 `MatchScoreCard` is placed in the canvas's gradient panel and given its stat tiles. Its
-      internals are now partly restyled — the caption moved below the ring row, and the moved-to
-      figure is green rather than the product accent (4.96:1 on the card's gradient), because that
-      row's only job is to say the number went up. Its ring and its fallback are untouched, so the
-      live review it is shared with keeps working. Its **inputs and its fallback are untouched**:
-      #27 requires the labelled before-score fallback when there is no after-score, and requires
-      this stay one shared component rather than a per-page copy.
+  internals are now partly restyled — the caption moved below the ring row, and the moved-to
+  figure is green rather than the product accent (4.96:1 on the card's gradient), because that
+  row's only job is to say the number went up. Its ring and its fallback are untouched, so the
+  live review it is shared with keeps working. Its **inputs and its fallback are untouched**:
+  #27 requires the labelled before-score fallback when there is no after-score, and requires
+  this stay one shared component rather than a per-page copy.
 - [x] 4.2 The existing **Key improvements** panel moves into the pinned column, restyled. It already
       renders `result.changes[]`; what changes is that it stops scrolling away with the document.
 - [x] 4.3 Title and frame it as **what changed**, never as verified improvement (`design.md` D2).
@@ -87,9 +87,9 @@
 - [x] 5.6 #27's fallback still holds: no after-score renders the before-score, labelled as the
       original's, and never an unlabelled number.
 - [~] 5.7 NOT asserted — layout, and this app does not unit-test CSS. **Verify in a browser.**
-      Original note: the column's contents stay reachable when taller than the screen. Position under scroll is
-      layout — this app does not unit-test CSS (`stylesheets.spec.ts` says why) — so **verify that
-      in a browser**, not in jsdom.
+  Original note: the column's contents stay reachable when taller than the screen. Position under scroll is
+  layout — this app does not unit-test CSS (`stylesheets.spec.ts` says why) — so **verify that
+  in a browser**, not in jsdom.
 
 ## 6. Close-out
 

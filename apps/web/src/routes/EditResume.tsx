@@ -114,33 +114,37 @@ export function EditResume({
       <DocumentWorkbench
         actions={
           <>
-        {/*
-         * The state, for assistive tech. The visible cue is the control
-         * itself; this is what keeps that from being a purely visual
-         * signal.
-         */}
-        <span className="sr-only" role="status">
-          {SAVE_LABEL[status]}
-        </span>
+            {/*
+             * The state, for assistive tech. The visible cue is the control
+             * itself; this is what keeps that from being a purely visual
+             * signal.
+             */}
+            <span className="sr-only" role="status">
+              {SAVE_LABEL[status]}
+            </span>
 
-        <button
-          type="button"
-          className="fmt__action"
-          data-tone={status === 'error' ? 'error' : undefined}
-          data-pending={status === 'dirty' || undefined}
-          aria-label={SAVE_LABEL[status]}
-          title={SAVE_LABEL[status]}
-          disabled={status === 'idle' || status === 'saved'}
-          onClick={() => void save()}
-        >
-          {status === 'saving' ? <Spinner /> : <Icon name="save" size={16} />}
-        </button>
+            <button
+              type="button"
+              className="fmt__action"
+              data-tone={status === 'error' ? 'error' : undefined}
+              data-pending={status === 'dirty' || undefined}
+              aria-label={SAVE_LABEL[status]}
+              title={SAVE_LABEL[status]}
+              disabled={status === 'idle' || status === 'saved'}
+              onClick={() => void save()}
+            >
+              {status === 'saving' ? (
+                <Spinner />
+              ) : (
+                <Icon name="save" size={16} />
+              )}
+            </button>
 
-        <DownloadMenu
-          canExport={canExport}
-          onExportPdf={() => window.print()}
-          onExportText={() => downloadResumeText(run, edits, templateId)}
-        />
+            <DownloadMenu
+              canExport={canExport}
+              onExportPdf={() => window.print()}
+              onExportText={() => downloadResumeText(run, edits, templateId)}
+            />
           </>
         }
         documentKey={run.run_id}
