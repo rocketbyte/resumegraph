@@ -10,6 +10,17 @@ export interface DownloadMenuProps {
   onExportPdf: () => void;
   /** Downloads the presented resume as ATS-safe plain text. */
   onExportText: () => void;
+  /**
+   * A visible label on the trigger.
+   *
+   * Absent in the editor, where this sits in a row of icon controls and a text
+   * button wrapped the bar onto a second line. The preview has one pair of
+   * buttons and room for words, and an unlabelled icon in a header of two
+   * actions is a guess the reader should not have to make.
+   */
+  label?: string;
+  /** Extra classes on the trigger, so a host can style it as its own button. */
+  triggerClassName?: string;
 }
 
 interface Format {
@@ -62,6 +73,8 @@ export function DownloadMenu({
   canExport,
   onExportPdf,
   onExportText,
+  label,
+  triggerClassName,
 }: DownloadMenuProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -91,21 +104,28 @@ export function DownloadMenu({
   return (
     <div className="dl" ref={root}>
       {/*
-       * Icon-only, like Save beside it: the bar is a row of controls, and two
-       * text buttons at the end of it wrapped onto a second line. The label
-       * survives as the accessible name and the tooltip, and the menu itself
-       * names every format the moment it opens.
+       * Icon-only by default, like Save beside it: the editor's bar is a row of
+       * controls, and two text buttons at the end of it wrapped onto a second
+       * line. There the word survives as the accessible name and the tooltip,
+       * and the menu names every format the moment it opens. A host with room
+       * for words passes `label`, and then the visible word IS the accessible
+       * name — an `aria-label` over it would be a second, competing one.
        */}
       <button
         type="button"
-        className="fmt__action dl__trigger"
+        className={
+          triggerClassName
+            ? `dl__trigger ${triggerClassName}`
+            : 'fmt__action dl__trigger'
+        }
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Download"
-        title="Download"
+        aria-label={label ? undefined : 'Download'}
+        title={label ?? 'Download'}
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="download" size={16} />
+        {label}
         <span className="dl__caret" aria-hidden="true" />
       </button>
 

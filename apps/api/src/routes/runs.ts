@@ -10,6 +10,7 @@ import {
   seededProvenance,
   CreateRunRequestSchema,
   deriveMatchScoreAfter,
+  deriveRequirementCoverage,
   PutPresentationRequestSchema,
   reconcileAttribution,
   resumeObjectToText,
@@ -406,6 +407,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
     const owner = await deps.owner(c);
     const run = await deps.runStore.get(c.req.param('id'), owner);
     if (!run) return c.json({ error: 'not_found' }, 404);
+    const coverage = deriveRequirementCoverage(run);
     const view: RunView = {
       run_id: run.run_id,
       status: run.status,
@@ -419,6 +421,30 @@ export function runsRoutes(deps: RunsDeps): Hono {
       // what the writer produced, so an edit is reversible and the grounding
       // record survives. Absent until the owner designs the resume.
       presentation: run.presentation,
+      // When this run last moved. The candidate holding ten of these is asking
+      // which one is current, and only the record could answer that.
+      updated_at: run.updated_at,
+      /*
+       * What the resume was built against, for ANY run whose posting was
+       * parsed.
+       *
+       * This used to be sent only alongside a waiting interview, which left the
+       * finished-resume screen unable to name the job it was tailored for — the
+       * one place the answer matters most. It describes the POSTING, so
+       * widening it exposes no personal data.
+       */
+      ...(run.job_spec ? { job: summarizeJob(run.job_spec) } : {}),
+      /*
+       * Requirement coverage, derived on read from the audit the run already
+       * stored — no model call, and every finished run carries it without a
+       * backfill. Absent until there is a tailored resume to describe.
+       */
+      ...(coverage
+        ? {
+            requirements_total: coverage.total,
+            requirements_evidenced: coverage.evidenced,
+          }
+        : {}),
       /*
        * A waiting interview, so it can be picked up again. Derived from what
        * the run already holds — no model call — and only while it is actually
@@ -431,7 +457,6 @@ export function runsRoutes(deps: RunsDeps): Hono {
               run.job_spec,
               await grounding(owner),
             ),
-            job: summarizeJob(run.job_spec),
           }
         : {}),
     };

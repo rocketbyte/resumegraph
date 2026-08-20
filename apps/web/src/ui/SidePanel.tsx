@@ -17,6 +17,69 @@ export interface SidePanelProps {
   className?: string;
 }
 
+export interface SidePanelColumnProps {
+  /** Names the column as a landmark. */
+  label: string;
+  side?: 'right' | 'left';
+  children: ReactNode;
+  className?: string;
+}
+
+/**
+ * A full-height column of stacked panels docked to the side of the screen.
+ *
+ * The sibling of `SidePanel`, not a rival to it: one screen needs a single
+ * centred panel (the editor), another needs two in sequence (the résumé
+ * preview — the score, then the account of what produced it). Both are "chrome
+ * floating at an edge", and building the second separately is how two of them
+ * end up disagreeing about a radius inside one release.
+ *
+ * The COLUMN is what never moves. A panel inside it may take the remaining
+ * height and scroll its own contents — pass `grow` on that one. Everything
+ * else keeps its natural height, because a scrollbar on a four-line card is
+ * worse than no scrollbar at all.
+ */
+export function SidePanelColumn({
+  label,
+  side = 'right',
+  children,
+  className,
+}: SidePanelColumnProps) {
+  return (
+    <div
+      role="region"
+      aria-label={label}
+      className={cx('side-column', `side-column--${side}`, className)}
+    >
+      {children}
+    </div>
+  );
+}
+
+export interface SidePanelCardProps {
+  children: ReactNode;
+  /** Takes the column's remaining height and scrolls inside itself. */
+  grow?: boolean;
+  /** Chrome above the scrolling area. Only meaningful with `grow`. */
+  header?: ReactNode;
+  className?: string;
+}
+
+/** One panel within a {@link SidePanelColumn}. */
+export function SidePanelCard({
+  children,
+  grow,
+  header,
+  className,
+}: SidePanelCardProps) {
+  return (
+    <div className={cx('side-card', grow && 'side-card--grow', className)}>
+      {header && <div className="side-card__head">{header}</div>}
+      {grow ? <div className="side-card__body">{children}</div> : children}
+    </div>
+  );
+}
+
 /**
  * A floating panel docked to the side of the screen, vertically centred.
  *

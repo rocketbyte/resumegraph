@@ -262,8 +262,14 @@
   position: relative;
 }
 
-.dl__trigger {
-  /* Wider than a plain action: it carries a caret as well as its glyph. */
+/*
+ * Wider than a plain action: it carries a caret as well as its glyph.
+ *
+ * Scoped to the ICON-ONLY trigger. A host that gives the menu a visible label
+ * ("Export" on the résumé preview) passes its own button classes instead, and a
+ * 2.375rem box would crop the word to about two letters.
+ */
+.fmt__action.dl__trigger {
   width: 2.375rem;
 }
 

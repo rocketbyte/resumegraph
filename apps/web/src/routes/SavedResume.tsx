@@ -1,25 +1,61 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { RunView } from '@cvgs/core';
-import { createResumeClient, type ResumeClient } from '../api.js';
-import { Alert, Card, GlassPanel, Icon, LoadingState } from '../ui/index.js';
+import {
+  DEFAULT_TEMPLATE_ID,
+  planHasGrant,
+  type RunView,
+  type UsageView,
+} from '@cvgs/core';
+import {
+  createAccountClient,
+  createResumeClient,
+  type AccountClient,
+  type ResumeClient,
+} from '../api.js';
+import {
+  Alert,
+  Card,
+  Icon,
+  LoadingState,
+  SidePanelCard,
+  SidePanelColumn,
+} from '../ui/index.js';
 import { TemplateDocument } from '../features/template/TemplateDocument.js';
+import { DownloadMenu } from '../features/template/DownloadMenu.js';
+import { downloadResumeText } from '../features/template/downloadResume.js';
 import { MatchScoreCard } from '../components/MatchScoreCard.js';
+import { relativeTime } from '../relativeTime.js';
+import './saved-resume.css';
 
 export interface SavedResumeProps {
-  /** Injectable for tests; defaults to the real fetch-backed client. */
+  /** Injectable for tests; defaults to the real fetch-backed clients. */
   client?: ResumeClient;
+  accountClient?: AccountClient;
 }
 
 /**
- * Opens one saved run's review, fetching only that run's detail. Uses the same
- * split document + insights layout as the live review step, so a resume looks
- * the same whether you just made it or came back to it.
+ * One saved run: the document it produced, and the account of how it was made.
+ *
+ * Both halves matter. The score says the résumé improved; the changes say how,
+ * in the writer's own words, and `still_missing` says what it refused to
+ * fabricate. Those live in a column that does NOT scroll with the document —
+ * they used to, so on the second page of a résumé the account of what was done
+ * to it was simply gone.
+ *
+ * The coverage figure is REQUIREMENTS, not keywords. The reference design shows
+ * "KEYWORDS 28 / 34" and this page cannot honestly show it: `job.keywords` is
+ * capped at eight for display, so the denominator would mean "how many we show"
+ * rather than "how many the posting has", and matching keyword text against the
+ * résumé puts a precise number on a crude test ("Go" matching "Google") on the
+ * one page whose whole subject is not overstating things. Requirements are what
+ * the audit actually scored, and the count shares its rule with the score beside
+ * it. See `resume-preview-redesign`.
  */
-export function SavedResume({ client }: SavedResumeProps) {
+export function SavedResume({ client, accountClient }: SavedResumeProps) {
   const { id } = useParams<{ id: string }>();
   const [run, setRun] = useState<RunView | null>(null);
   const [error, setError] = useState(false);
+  const [usage, setUsage] = useState<UsageView | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -33,91 +69,255 @@ export function SavedResume({ client }: SavedResumeProps) {
     };
   }, [id, client]);
 
-  return (
-    <div className="section">
-      {/* The way back out lives in the top bar on this route — not repeated here. */}
-      <header className="section__head">
-        <h1>Tailored resume</h1>
-        {/* A finished resume can be corrected and re-templated without
-            re-running the tailoring (#29). An unfinished one has nothing to
-            edit, so the entry is absent rather than disabled. */}
-        {run?.result && (
-          <Link
-            to={`/resumes/${id}/editor`}
-            className="ui-btn ui-btn--secondary ui-btn--md"
-          >
-            <Icon name="auto_fix" size={16} />
-            Edit
-          </Link>
-        )}
-      </header>
+  const account = useMemo(
+    () => accountClient ?? createAccountClient(),
+    [accountClient],
+  );
+  /*
+   * The export entitlement, read the same way the editor reads it. A product
+   * boundary rather than a security one, and it falls CLOSED: a failed read
+   * must not silently unlock a paid format.
+   */
+  useEffect(() => {
+    let alive = true;
+    account
+      .getUsage()
+      .then((u) => alive && setUsage(u))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [account]);
+  const canExport = usage ? planHasGrant(usage.plan, 'template_export') : false;
 
-      {error ? (
+  if (error) {
+    return (
+      <div className="section">
         <Alert tone="danger">Couldn’t load this resume.</Alert>
-      ) : run === null ? (
-        <LoadingState label="Loading this resume" />
-      ) : run.result ? (
-        <div className="tailor-ws__split tailor-ws__split--review">
-          {/* Rendered in the template stored for it, or the catalog default —
-              not in an unnamed generic layout (#29). */}
-          <section className="review-doc" aria-label="Resume preview">
-            <TemplateDocument
-              resume={run.result.resume_object}
-              presentation={run.presentation}
-            />
-          </section>
+      </div>
+    );
+  }
+  if (run === null) {
+    return <LoadingState label="Loading this resume" />;
+  }
 
-          <aside className="interview-aside" aria-label="Insights">
-            {/* The tailored resume's match, falling back to the original's
-                for a run saved before #27. Same card the live review uses. */}
-            <MatchScoreCard
-              before={run.match_score ?? null}
-              after={run.match_score_after ?? null}
-            />
-
-            {run.result.changes.length > 0 && (
-              <GlassPanel className="aside-card">
-                <h3 className="aside-card__title">
-                  <Icon name="auto_fix" size={16} />
-                  Key improvements
-                </h3>
-                <ul className="aside-tips">
-                  {run.result.changes.map((change, i) => (
-                    <li key={i}>
-                      <Icon name="check" size={16} />
-                      <span>{change}</span>
-                    </li>
-                  ))}
-                </ul>
-              </GlassPanel>
-            )}
-
-            {run.result.still_missing.length > 0 && (
-              <GlassPanel className="aside-card aside-card--warn">
-                <h3 className="aside-card__title">
-                  <Icon name="lightbulb" size={16} />
-                  Still not evidenced
-                </h3>
-                <ul className="aside-tips">
-                  {run.result.still_missing.map((item, i) => (
-                    <li key={i}>
-                      <Icon name="more" size={16} />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </GlassPanel>
-            )}
-          </aside>
-        </div>
-      ) : (
+  /*
+   * A run that produced nothing has no document to frame, no score to explain
+   * and nothing to edit. It gets the status and stops — the editor entry is
+   * ABSENT rather than disabled, which `resume-library` requires.
+   */
+  if (!run.result) {
+    return (
+      <div className="section">
+        <PreviewHeader run={run} id={id} canExport={canExport} />
         <Card>
           <p className="muted">
             This resume is <strong>{run.status}</strong> — no tailored result
             yet.
           </p>
         </Card>
-      )}
+      </div>
+    );
+  }
+
+  const { changes, still_missing: stillMissing } = run.result;
+
+  /*
+   * How much of the POSTING this résumé now evidences — the audit's own
+   * requirements, evidenced over total (`requirementCoverage`).
+   *
+   * NOT the keyword figure the reference design shows. `job.keywords` is capped
+   * at eight for display, so `n / 8` would print a denominator meaning "how many
+   * keywords we show you" while reading as "how many the posting has". Both or
+   * neither: a count with no denominator is a number nobody can read.
+   */
+  const coverage =
+    run.requirements_evidenced != null &&
+    run.requirements_total != null &&
+    run.requirements_total > 0;
+
+  return (
+    <div className="section preview">
+      <PreviewHeader run={run} id={id} canExport={canExport} />
+
+      {/* A page on its own ground, the way the editor presents the same
+          document — one résumé should not look like two objects. */}
+      <section className="preview__stage" aria-label="Resume preview">
+        <div className="preview__page">
+          <TemplateDocument
+            resume={run.result.resume_object}
+            presentation={run.presentation}
+          />
+        </div>
+      </section>
+
+      <SidePanelColumn label="How this resume was tailored">
+        <SidePanelCard className="preview__score">
+          {/* The same card the live review renders — #27 exists to stop this
+              page keeping a second copy of it. */}
+          <MatchScoreCard
+            before={run.match_score ?? null}
+            after={run.match_score_after ?? null}
+          />
+
+          {/*
+           * Figures the run genuinely produced. Absent rather than zeroed when
+           * it produced none: a run predating these fields showing "0 changes"
+           * would be reporting a failure that did not happen.
+           */}
+          {(coverage || changes.length > 0 || stillMissing.length > 0) && (
+            <div className="preview__stats">
+              {coverage ? (
+                <p className="preview__stat">
+                  <span className="preview__stat-label">Requirements</span>
+                  <span className="preview__stat-value">
+                    {run.requirements_evidenced} / {run.requirements_total}
+                  </span>
+                </p>
+              ) : (
+                changes.length > 0 && (
+                  <p className="preview__stat">
+                    <span className="preview__stat-label">Changes made</span>
+                    <span className="preview__stat-value">
+                      {changes.length}
+                    </span>
+                  </p>
+                )
+              )}
+              {stillMissing.length > 0 && (
+                <p className="preview__stat">
+                  <span className="preview__stat-label">Gaps left</span>
+                  <span className="preview__stat-value">
+                    {stillMissing.length}
+                  </span>
+                </p>
+              )}
+            </div>
+          )}
+        </SidePanelCard>
+
+        {changes.length > 0 && (
+          <SidePanelCard
+            grow
+            header={
+              <h2 className="preview__card-title">
+                <Icon name="auto_fix" size={15} />
+                Key improvements
+              </h2>
+            }
+          >
+            {/*
+             * The writer's own account of its work — evidence, not an audit.
+             * Titled for what it is: these are the changes it made, not a
+             * guarantee that each one improved the résumé.
+             */}
+            {changes.map((change, i) => (
+              <p className="preview__change" key={i}>
+                <span className="preview__change-tick" aria-hidden="true">
+                  <Icon name="check" size={11} />
+                </span>
+                <span>{change}</span>
+              </p>
+            ))}
+            {stillMissing.length > 0 && (
+              <>
+                <h3 className="preview__card-subtitle">Still not evidenced</h3>
+                {stillMissing.map((item, i) => (
+                  <p className="preview__change preview__change--gap" key={i}>
+                    <span className="preview__change-tick" aria-hidden="true">
+                      <Icon name="more" size={11} />
+                    </span>
+                    <span>{item}</span>
+                  </p>
+                ))}
+              </>
+            )}
+          </SidePanelCard>
+        )}
+      </SidePanelColumn>
     </div>
+  );
+}
+
+/**
+ * What the résumé is, what it was tailored for, and what can be done with it.
+ *
+ * The role and company are on the run and were going unused — for a candidate
+ * holding eleven résumés, which posting this one was built against is the most
+ * useful fact about it. Omitted entirely when the run carries neither, rather
+ * than rendered as an empty field.
+ */
+function PreviewHeader({
+  run,
+  id,
+  canExport,
+}: {
+  run: RunView;
+  id?: string;
+  canExport: boolean;
+}) {
+  /*
+   * Role, company, and when it last moved — each dropped rather than padded
+   * when the run does not carry it, so the line never ends on a dangling
+   * separator or an empty field.
+   */
+  const provenance = [
+    run.job?.title,
+    run.job?.company,
+    // Relative, because the question is "is this the current one?" and a date
+    // makes the reader do the subtraction.
+    run.updated_at && `updated ${relativeTime(run.updated_at)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <header className="preview__head">
+      <div className="preview__ident">
+        <div className="preview__title-row">
+          <h1 className="preview__title">Tailored resume</h1>
+          <span className="preview__status" data-status={run.status}>
+            {run.status === 'done' ? 'Generated' : run.status}
+          </span>
+        </div>
+        {provenance && <p className="preview__provenance">{provenance}</p>}
+      </div>
+
+      {/*
+       * A finished résumé can be exported and can be corrected and re-templated
+       * without re-running the tailoring (#29). An unfinished one has neither,
+       * so both controls are absent rather than disabled.
+       */}
+      {run.result && (
+        <div className="preview__actions">
+          {/*
+           * The editor's own export menu, not a second one: the format list,
+           * the file naming and the entitlement copy all live there, and a
+           * second copy on this page is how the two start offering different
+           * formats.
+           */}
+          <DownloadMenu
+            canExport={canExport}
+            label="Export"
+            triggerClassName="ui-btn ui-btn--md preview__export"
+            onExportPdf={() => window.print()}
+            onExportText={() =>
+              downloadResumeText(
+                run,
+                run.presentation?.edits ?? [],
+                run.presentation?.template_id ?? DEFAULT_TEMPLATE_ID,
+              )
+            }
+          />
+          <Link
+            to={`/resumes/${id}/editor`}
+            className="ui-btn ui-btn--primary ui-btn--md"
+          >
+            <Icon name="auto_fix" size={16} />
+            Edit resume
+          </Link>
+        </div>
+      )}
+    </header>
   );
 }

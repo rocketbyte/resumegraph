@@ -878,6 +878,49 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   for one action) and **Email** (no such feature, and advertising one is already forbidden).
   **Zero LLM spend**; no schema, endpoint, or stored-document shape moves; no PII.
 
+## Phase 9 — The preview
+
+| #   | Change                    | Capabilities                          | Status |
+| --- | ------------------------- | ------------------------------------- | ------ |
+| 53  | `resume-preview-redesign` | (modifies `resume-library`)           | ⬜     |
+
+- `resume-preview-redesign`: the saved-résumé page is where a candidate first sees what the product
+  built for them, and it is now the least considered surface in the app — a bare `<h1>` and a loose
+  link over an unframed document, on a shell that has been rounded and lifted around it. Worse, it
+  **shows the score and hides the receipts**: the writer records `changes[]` (what it changed, and
+  against which requirement) and `still_missing[]` (what it refused to fabricate), the page already
+  receives both, and it renders neither. A candidate is told their match went 54% → 72% and shown
+  nothing that moved it, by a product whose whole claim is that it never asks to be taken on trust.
+  This gives the page a header card carrying identity, status and its actions; frames the document
+  as a page; and adds a fixed side column holding the score **and** the evidence beside it.
+  The reference's `KEYWORDS 28 / 34` tile keeps its shape and loses its label: `job.keywords` is
+  capped at eight before it reaches a client, so `n / 8` would print a denominator meaning "how many
+  we show you", and matching keyword text to invent one has "Go" matching "Google". The tile shows
+  **requirements evidenced / total** instead, derived on read from the audit the run already stored
+  by the same rule that derives the score. Three fields are added to the run view — the last-changed
+  time, coverage, and the posting summary on a FINISHED run, which the API had been sending only
+  alongside a waiting interview, so this page could never name the job it was tailored for.
+  **Zero LLM spend**; no stored shape moves; the additions are a timestamp, two counts and a
+  description of the posting — no new PII.
+
+## Phase 10 — Two themes, one product
+
+| #   | Change             | Capabilities              | Status |
+| --- | ------------------ | ------------------------- | ------ |
+| 54  | `dark-mode-tokens` | (modifies `design-system`) | ⬜     |
+
+- `dark-mode-tokens`: the reskin (#48, #52, #53 and the untracked work around them) built its cards
+  out of hand-picked **light** `oklch()` values written straight into component stylesheets — 45 of
+  them across seven files. Dark mode overrides tokens, and these were not tokens, so a dark screen
+  painted the theme's light text onto those light cards: the score panel, the improvements list and
+  the signed-in identity row all went unreadable at once. `design-system` already required "every
+  token used by the surfaces has a dark value"; the reskin stepped around the sentence by making
+  surfaces out of things that were not tokens. This promotes them — the ground a document rests on,
+  the tinted panel family, the readable ink on a tinted surface, the success pairing, the panel ring
+  — and adds the check that was missing: **a token whose light value is pale and which dark does not
+  answer fails the build.** The résumé's own paper stays white in both themes; it is a document.
+  **Zero LLM spend**; no schema, endpoint or stored shape moves; no PII — this change is colour.
+
 ## Capability & adapter ownership (overlap reconciliation)
 
 Ports live once in `libs/core` (`domain-ports`, #2). Each adapter and shared helper has a

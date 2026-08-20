@@ -137,7 +137,7 @@
    * beside it — and two violets at different lightnesses next to each other
    * read as a mistake rather than as a pair.
    */
-  color: oklch(0.33 0.055 290);
+  color: var(--color-brand-ink);
 }
 
 /* --- Signed-in profile card --- */
@@ -181,11 +181,11 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   /*
-   * A step darker than `--color-text-subtle`, which measured 2.89:1 — under AA.
-   * A caps label at 11px is the least legible text on the screen and the worst
-   * place to be spending contrast, so it does not use that token.
+   * `--color-text-muted`, NOT `--color-text-subtle`: subtle measured 2.89:1 in
+   * light, under AA. A caps label at 11px is the least legible text on the
+   * screen and the worst place to be spending contrast.
    */
-  color: oklch(0.6 0.02 285);
+  color: var(--color-text-muted);
 }
 
 /* The record sits apart from the single-purpose sections: everything above the
@@ -260,13 +260,13 @@
 /* Active state differs by weight and background as well as hue, so it survives
    a monochrome render and a color-vision deficiency. */
 .shell__nav-link--active {
-  background: oklch(0.955 0.025 290);
+  background: var(--color-accent-surface);
   /* Darker than `--color-accent`: the row is already carrying a tinted
      background, so the text on it does not also have to be the accent to read
      as current — it has to be legible. */
-  color: oklch(0.42 0.11 290);
+  color: var(--color-accent-ink);
   font-weight: var(--weight-semibold);
-  box-shadow: inset 0 0 0 1px oklch(0.9 0.035 290);
+  box-shadow: inset 0 0 0 1px var(--color-accent-line);
 }
 .shell__nav-link--active svg {
   stroke-width: 2.25;
@@ -278,14 +278,11 @@
   flex-direction: column;
   gap: 11px;
   padding: 16px;
-  /* A tinted gradient panel rather than a flat block — the canvas's one piece
-     of colour in an otherwise white rail, which is what makes it read as an
-     offer instead of another nav group. */
-  background: linear-gradient(
-    165deg,
-    oklch(0.972 0.018 288),
-    oklch(0.958 0.028 296)
-  );
+  /* A tinted gradient panel rather than a flat block — the one piece of colour
+     in an otherwise plain rail, which is what makes it read as an offer instead
+     of another nav group. Themed, so the dark rail gets a dark tint rather than
+     a light card with light text on it. */
+  background: var(--gradient-accent-soft);
   border-radius: 20px;
 }
 .shell__plan-head {
@@ -298,7 +295,7 @@
 }
 .shell__plan-count {
   font-size: 11.5px;
-  color: oklch(0.55 0.05 292);
+  color: var(--color-accent-ink-soft);
   white-space: nowrap;
 }
 .shell__plan-name {
@@ -310,12 +307,12 @@
   margin: 0;
   font-size: 11.5px;
   line-height: 1.45;
-  color: oklch(0.53 0.035 292);
+  color: var(--color-accent-ink-soft);
 }
 .shell__plan-bar {
   height: 7px;
   border-radius: var(--radius-full);
-  background: oklch(0.92 0.02 292);
+  background: var(--color-accent-track);
   overflow: hidden;
 }
 .shell__plan-bar-fill {
@@ -358,10 +355,29 @@
   min-height: 0;
   /* The canvas's content card: a near-white page with a hairline ring rather
      than a shadow — it is the ground the document sits on, not an object. */
-  background: #fffdfd;
+  background: var(--color-canvas);
   border-radius: var(--radius-2xl);
   box-shadow: var(--ring-inset);
-  overflow: hidden;
+  /*
+   * THIS is what scrolls.
+   *
+   * The shell is exactly `100vh` — the cards are inset off a fixed ground, so
+   * the window itself has nothing to scroll. That makes the content card the
+   * scrollport, and it has to say so: as plain `overflow: hidden` it clipped
+   * every screen taller than the viewport instead, and the second page of a
+   * résumé was simply unreachable.
+   *
+   * Vertical only. Horizontal stays clipped so a wide child can never push the
+   * card sideways out of its own rounded frame.
+   */
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* Reserve the track, so a screen does not shift by a scrollbar's width the
+     moment its content passes the fold. */
+  scrollbar-gutter: stable;
+  /* A flick past the end of a screen stops there rather than chaining into
+     the page behind the shell. */
+  overscroll-behavior: contain;
 }
 /*
  * The shell has NO top bar.
@@ -384,21 +400,24 @@
  */
 .shell__rail-toggle {
   /*
-   * Top-right of the rail, in the brand row.
+   * OUTSIDE the rail, floating on the seam between the two cards.
    *
-   * Straddling the seam between the two cards it sat across both of their
-   * rounded corners, and a control laid over two radii reads as a collision
-   * rather than as a handle. Inside the rail it collides with nothing.
+   * It fits beside the brand at full width, but the rail collapses to 5rem —
+   * and 80px does not hold a 38px mark and a 28px control side by side, so it
+   * ended up on top of the logo. Anything sharing that row is only ever one
+   * collapse away from that, so nothing shares it.
    *
-   * It lives in the brand row and it FITS: 268px less 36px of padding leaves
-   * 232px; the mark and the name take about 167px of that, so a 28px control
-   * and its gap have 65px to sit in. The reason this truncated the name the
-   * first time was not width — it was that the name had been made shrinkable.
-   * It is not any more (see `.shell__brand-name`), so the control takes its own
-   * width and nothing is squeezed.
+   * Set DOWN the seam rather than at the top of it: at the top both cards are
+   * curving away, and a control laid across two radii reads as a collision.
+   * Level with the first group of rows, both edges are straight.
+   *
+   * `left` tracks `--sidebar-w`, so collapsing the rail carries the handle
+   * across with it and it stays centred on the gutter in both states.
    */
-  flex: 0 0 auto;
-  margin-inline-start: auto;
+  position: fixed;
+  left: calc(var(--sidebar-w) + 7px);
+  top: 96px;
+  z-index: 46;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -521,7 +540,17 @@
 }
 
 .shell__main {
-  flex: 1;
+  /*
+   * Fills the card when the screen is short, grows past it when the screen is
+   * tall — `flex: 1` alone (basis `0`) does only the first, which pins the box
+   * to the card's height and leaves the content hanging out of the bottom of
+   * it. That renders, because the card scrolls, but the region's own bottom
+   * padding sits at the end of a box the content has already left, so a long
+   * screen ends flush against the card's edge instead of breathing.
+   *
+   * The editor takes the basis back — see the `.designer` block at the foot.
+   */
+  flex: 1 0 auto;
   /* The containing block for a wait, which centres against this region rather
      than against whatever siblings happen to sit above it. */
   position: relative;
@@ -1143,11 +1172,21 @@
     overflow: hidden;
   }
 
+  /*
+   * The editor is the exception: it pins itself to the viewport and scrolls its
+   * two panes independently, so the card must NOT be a scrollport under it —
+   * otherwise the whole editor scrolls as one and the pane scrolling inside it
+   * has nothing left to do.
+   */
   .shell__body:has(.designer) {
     min-height: 0;
+    overflow: hidden;
   }
 
   .shell__main:has(.designer) {
+    /* Back to a zero basis: this screen is bounded BY the viewport rather than
+       sized by its contents, which are what scroll. */
+    flex: 1 1 0;
     min-height: 0;
     overflow: hidden;
   }
@@ -1207,7 +1246,7 @@
   gap: 10px;
   padding: 9px 10px 9px 9px;
   border-radius: var(--radius-xl);
-  background: oklch(0.968 0.014 288);
+  background: var(--color-accent-surface);
 }
 
 /* Collapsed to a rail, identity is the avatar the menu opens from. */
