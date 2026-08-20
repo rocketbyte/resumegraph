@@ -17,6 +17,13 @@
   --side-panel-w: 272px;
   --side-panel-gutter: 20px;
   --side-panel-reserve: 0px;
+  /*
+   * Layout only. A COLOUR set here would be set for both themes at once — this
+   * block is a plain `:root`, so it outranks nothing and is outranked by
+   * nothing, and whichever stylesheet loads last wins. `--color-bg` lived here
+   * briefly and made the dark app's ground light grey; it belongs in the token
+   * library, which is the one place a value can answer per theme.
+   */
 }
 
 .side-panel {

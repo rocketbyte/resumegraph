@@ -73,7 +73,27 @@ entirely, which is the bug.
 Secondary ink, used at 11.5px and therefore the least forgiving pairing in the
 set: 4.91:1 light / 7.23:1 dark. Success ink on that gradient: 6.44:1 / 9.79:1.
 
-### D3. The document's paper is not themed
+### D3. One token, one job — danger is ink OR fill, never both
+
+**Decision.** `--color-danger` stays the INK (error text, a field's border, a
+badge's label). `--color-danger-fill` and `--color-on-danger` are new, and the
+destructive button uses them.
+
+**Why.** The two jobs need opposite answers on a dark screen: ink on the page's
+ground has to be light, a fill under white text has to be dark. One token could
+satisfy only one of them, and it satisfied the ink — so dark mode drew Delete
+account as a pale salmon block, the loudest element on the page and the last one
+that should be shouting.
+
+**Measured.** White on the dark fill: 6.55:1, against light's 6.46:1. The control
+carries the same weight in both themes rather than the same hex.
+
+**Generalisation.** This is D1 again at a different scale. A token named for a
+role it does not have — "danger", meaning both "the colour danger is written in"
+and "the colour danger is drawn on" — is the thing that cannot survive a second
+theme.
+
+### D4. The document's paper is not themed
 
 **Decision.** The preview's page and the editor's sheet stay `#fff` in both
 themes.
@@ -83,7 +103,7 @@ choose the candidate's theme, and the template that renders it takes no tokens b
 an architectural rule this change does not touch. A dark résumé is also a résumé
 nobody can print.
 
-### D4. The guard is "a pale token has a dark answer"
+### D5. The guard is "a pale token has a dark answer"
 
 **Decision.** A test reads `tokens.css`, resolves each `--color-*` / `--gradient-*`
 / `--panel-*` / `--ring-*` value to its palest colour (following one `var()` hop,
@@ -102,9 +122,20 @@ component stylesheets. A component that writes a literal instead of using a toke
 is a different failure, invisible from here, and saying so is better than
 implying the file is now guarded.
 
-**One exemption, argued in the file.** `--color-on-accent` is white in both themes
-because it labels a saturated accent fill, which is the same colour whichever
-theme is showing.
+**Two exemptions, argued in the file.** `--color-on-accent` and `--color-on-danger`
+are white in both themes because they label a saturated fill, which is the same
+colour whichever theme is showing.
+
+**And a second guard, added after the first one missed a leak.** A colour token
+declared in a component stylesheet's `:root` applies to BOTH themes: that block
+has the same specificity as `[data-theme='dark']` in the token library and loads
+after it, so it silently wins everywhere. This shipped while the change was being
+written — `--color-bg: #f5f5f5` in `side-panel.css`, meant to soften the light
+app's ground, gave the dark app a light grey frame around every card. No
+stylesheet outside the token library may set a `--color-*` / `--gradient-*` /
+`--panel-*` / `--ring-*` / `--shadow-*` custom property. Layout customs in a
+component `:root` (`--side-panel-w`) are untouched: they are the same value in
+both themes by nature.
 
 **Alternatives considered.**
 

@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 
 /**
  * A pale token has a dark answer.
@@ -36,11 +36,12 @@ const TOKENS = CANDIDATES.find(existsSync) as string;
 const PALE = 0.6;
 
 /**
- * `--color-on-accent` is white in BOTH themes on purpose: it labels a saturated
- * accent fill, which is the same colour whichever theme is showing. Every other
- * exemption should be argued for here, in writing, rather than added silently.
+ * White in BOTH themes on purpose: these label a saturated fill — the accent
+ * button, the destructive one — and that fill is the same colour whichever
+ * theme is showing. Every other exemption should be argued for here, in
+ * writing, rather than added silently.
  */
-const THEME_INDEPENDENT = new Set(['--color-on-accent']);
+const THEME_INDEPENDENT = new Set(['--color-on-accent', '--color-on-danger']);
 
 function blockOf(css: string, selector: string): string {
   const start = css.indexOf(selector);
@@ -159,6 +160,59 @@ describe('theme tokens', () => {
     expect(
       orphans,
       `these dark-mode tokens have no light definition:\n  ${orphans.join('\n  ')}`,
+    ).toEqual([]);
+  });
+});
+
+/**
+ * A component stylesheet does not get to decide a theme's colour.
+ *
+ * The leak this caught: `--color-bg: #f5f5f5` was added to the `:root` block in
+ * `side-panel.css` to give the light app a softer ground. It worked — and it
+ * also set the ground in DARK mode, because a plain `:root` in a component
+ * sheet has the same specificity as `[data-theme='dark']` in the token library
+ * and loads after it. The dark app grew a light grey frame around every card.
+ *
+ * A component `:root` is still the right home for layout customs a host screen
+ * has to read — `--side-panel-w`, `--page`, `--measure`. It is never the right
+ * home for a colour, because a colour is the one kind of value that has to
+ * answer differently per theme, and this is the one place that cannot.
+ */
+describe('theme ownership', () => {
+  it('lets no stylesheet outside the token library set a colour token', () => {
+    const roots = [
+      resolve(process.cwd(), 'src'),
+      resolve(process.cwd(), 'apps/web/src'),
+    ].filter(existsSync);
+
+    const sheets: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (path.endsWith('.css')) sheets.push(path);
+      }
+    };
+    roots.forEach(walk);
+    expect(sheets.length).toBeGreaterThan(0);
+
+    const offenders: string[] = [];
+    for (const sheet of sheets) {
+      const css = readFileSync(sheet, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      // Every `:root { … }` block in the file, however it is qualified.
+      for (const [, body] of css.matchAll(/:root[^{]*\{([^}]*)\}/g)) {
+        for (const [, name] of body.matchAll(/(--[\w-]+)\s*:/g)) {
+          if (/^--(color|gradient|panel|ring|shadow)-/.test(name)) {
+            offenders.push(`${relative(roots[0], sheet)} sets ${name}`);
+          }
+        }
+      }
+    }
+
+    expect(
+      offenders,
+      'a colour set in a component :root applies to BOTH themes — it belongs in ' +
+        'the token library:\n  ' + offenders.join('\n  '),
     ).toEqual([]);
   });
 });

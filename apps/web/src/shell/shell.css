@@ -35,8 +35,8 @@
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   /* The canvas's frame: 14px of ground on every side, 14px between the cards. */
-  gap: 14px;
-  padding: 14px;
+  gap: 10px;
+  padding: 7px;
   background: var(--color-bg);
 }
 

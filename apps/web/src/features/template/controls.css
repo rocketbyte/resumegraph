@@ -251,9 +251,9 @@
 }
 
 .fmt__action[data-tone='error'] {
-  color: var(--color-on-accent);
-  background: var(--color-danger);
-  border-color: var(--color-danger);
+  color: var(--color-on-danger);
+  background: var(--color-danger-fill);
+  border-color: var(--color-danger-fill);
 }
 
 /* ── Download menu ──────────────────────────────────────────────────────── */

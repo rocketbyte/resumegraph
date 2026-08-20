@@ -31,9 +31,15 @@ rule ("token-only, no colour literals") that nothing enforced.
 - The dark values are chosen for the **job** each token does, not as a dimmed copy
   of the light one: a tinted panel is a step off the ground it rests on in both
   themes, and the direction of the step is what flips.
-- **A test makes the failure visible.** A token whose light value is pale and that
-  dark mode does not answer is exactly this bug, and it is checkable from the
-  stylesheet alone.
+- **A token that was doing two jobs is split.** `--color-danger` is the ink that
+  error text is written in, which on a dark screen must be light — so the
+  destructive button drew itself as a pale salmon block. The fill is its own
+  token now.
+- **Two tests make the failure visible.** A token whose light value is pale and
+  that dark mode does not answer is exactly this bug, and it is checkable from the
+  stylesheet alone. So is the leak that followed: a colour set in a component's
+  `:root` applies to both themes, and no stylesheet outside the token library may
+  set one.
 
 Deliberately unchanged: the résumé's own paper is white in both themes. It is a
 document, and a dark-mode résumé is a résumé nobody can print.
@@ -54,7 +60,10 @@ document, and a dark-mode résumé is a résumé nobody can print.
 - `apps/web/src/shell/shell.css`, `routes/saved-resume.css`,
   `features/template/designer.css`, `features/tailor/tailor.css`,
   `features/profile/profile.css`, `styles.css` — literals replaced by tokens.
-- `apps/web/src/theme-tokens.spec.ts` — **new**; the pale-token guard.
+- `apps/web/src/ui/primitives.css`, `features/template/controls.css` — the
+  destructive fill reads the fill token rather than the ink one.
+- `apps/web/src/theme-tokens.spec.ts` — **new**; the pale-token guard and the
+  token-ownership guard.
 
 **Contracts and data**
 
