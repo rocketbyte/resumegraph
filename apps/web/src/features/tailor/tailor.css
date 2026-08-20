@@ -328,10 +328,25 @@
   gap: var(--space-3);
   padding: var(--space-4);
 }
+/*
+ * A column now, not a row: the ring and the figures are one row INSIDE it, and
+ * the caption runs full width beneath them.
+ */
 .aside-card--score {
-  flex-direction: row;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+.aside-card__score-row {
+  display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: 15px;
+}
+.aside-card__score-figures {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 .aside-card--warn {
   border-left: 4px solid var(--color-warning);
@@ -348,11 +363,16 @@
   color: var(--color-text-muted);
 }
 .aside-card__role {
+  /* One line beside the ring. At body size it wrapped "Tailored match score"
+     onto two, which is what pushed the whole card out of shape in a rail. */
+  font-size: 13.5px;
+  line-height: 1.25;
   font-weight: var(--weight-bold);
-  color: var(--color-accent);
+  color: var(--color-text);
 }
 .aside-card__note {
-  font-size: var(--text-sm);
+  font-size: 12px;
+  line-height: 1.6;
   color: var(--color-text-muted);
 }
 /*
@@ -371,9 +391,16 @@
   color: var(--color-text-subtle);
   text-decoration: line-through;
 }
+/*
+ * The number that MOVED, in the colour of a good outcome rather than the
+ * product's own accent. The row reads "54% → 72%": the accent said "this is our
+ * brand" where green says "this went up", which is the only thing the row is
+ * for. `--color-success-ink` measures 6.44:1 on the card's gradient in light and
+ * 9.79:1 in dark.
+ */
 .aside-card__movement strong {
   font-size: var(--text-lg);
-  color: var(--color-accent);
+  color: var(--color-success-ink);
 }
 .aside-card__delta {
   font-size: var(--text-xs);

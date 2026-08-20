@@ -979,3 +979,90 @@ describe('GET /runs', () => {
     expect(res.status).toBe(401);
   });
 });
+
+/*
+ * What the résumé preview needs in order to say what a saved résumé IS — the
+ * posting it was built against, when it last moved, and how much of that
+ * posting it now evidences. All three are projections of the stored record: no
+ * model call, no migration, and nothing here that is not already on the run.
+ */
+describe('GET /runs/:id — what a saved résumé is', () => {
+  const finish = async () => {
+    const store = createInMemoryRunStore();
+    const grounded = { ...sampleTailored, still_missing: [] };
+    const { app } = appWith([sampleJobSpec, sampleGapReport, grounded], {
+      runStore: store,
+    });
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    // Drain the stream: the run is not finished until it has been read out.
+    await (
+      await app.request(`/runs/${created.run_id}/answers`, {
+        method: 'POST',
+        body: JSON.stringify({
+          answers: [{ requirement_id: 'terraform', answer: 'Yes, 3 years' }],
+        }),
+        headers: { 'content-type': 'application/json' },
+      })
+    ).text();
+    return jsonOf<RunView>(await app.request(`/runs/${created.run_id}`));
+  };
+
+  /*
+   * The regression this closes: `job` was sent ONLY while an interview was
+   * waiting, so the screen showing a finished résumé among ten others could
+   * never name the job it was for — the one place that fact matters most.
+   */
+  it('names the posting on a FINISHED run, not only a waiting one', async () => {
+    const view = await finish();
+    expect(view.status).toBe('done');
+    expect(view.job?.title).toBe(sampleJobSpec.title);
+    expect(view.job?.company).toBe(sampleJobSpec.company);
+  });
+
+  it('says when the run last moved', async () => {
+    const view = await finish();
+    expect(view.updated_at).toBeTruthy();
+    expect(Number.isNaN(Date.parse(view.updated_at as string))).toBe(false);
+  });
+
+  it('reports requirement coverage against the audit it already stored', async () => {
+    // Two requirements: kubernetes was already strong, terraform was answered
+    // and grounded. Both, therefore — and the denominator is the audit's own.
+    const view = await finish();
+    expect(view.requirements_total).toBe(2);
+    expect(view.requirements_evidenced).toBe(2);
+  });
+
+  it('leaves coverage absent for a run that produced no résumé', async () => {
+    // A count describing a résumé that does not exist would be a number about
+    // nothing. Absent, not zero — zero reads as "covered none of it".
+    const { app } = appWith([sampleJobSpec, sampleGapReport]);
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${created.run_id}`),
+    );
+    expect(view.result).toBeUndefined();
+    expect(view.requirements_total).toBeUndefined();
+    expect(view.requirements_evidenced).toBeUndefined();
+  });
+
+  it('still carries no resume text or answers', async () => {
+    // Three new fields, none of them personal data — the posting, a timestamp
+    // and two integers.
+    const view = await finish();
+    expect(JSON.stringify(view)).not.toContain('RESUME');
+    expect(JSON.stringify(view)).not.toContain('Yes, 3 years');
+  });
+});

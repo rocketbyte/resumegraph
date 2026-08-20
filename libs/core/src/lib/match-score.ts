@@ -47,6 +47,66 @@ function reportedMissing(
   });
 }
 
+export interface RequirementCoverage {
+  /** Every requirement `gap_analyst` scored — one per requirement in the spec. */
+  total: number;
+  /**
+   * How many the tailored resume evidences: the ones the ORIGINAL already
+   * proved, plus the weak ones the candidate answered and the writer did not
+   * report still missing.
+   */
+  evidenced: number;
+}
+
+/**
+ * How many of the posting's requirements the tailored resume evidences.
+ *
+ * The same rule `scoreAfterTailoring` runs on, reported as a count rather than
+ * folded into a percentage — a candidate reads "24 of 31" as a fact about the
+ * posting; they read a percentage as a grade. Sharing the rule is the point: a
+ * count that disagreed with the score beside it would make both suspect.
+ *
+ * This exists because the obvious figure does NOT: the client's `job.keywords`
+ * is capped at eight for display, so `n / 8` would put a denominator on screen
+ * that means "how many keywords we show" rather than "how many the posting has".
+ * Requirements are the real denominator, and they are what the audit is actually
+ * about.
+ *
+ * Reads no personal data — requirement ids, an evidence enum, whether an answer
+ * is non-empty, and the writer's list.
+ */
+export function requirementCoverage({
+  jobSpec,
+  gapReport,
+  answers,
+  stillMissing,
+}: ScoreAfterTailoringInput): RequirementCoverage {
+  const requirementById = new Map(
+    jobSpec.requirements.map((r) => [r.id, r] as const),
+  );
+  const answered = new Set(
+    answers
+      .filter((a) => a.answer.trim().length > 0)
+      .map((a) => a.requirement_id),
+  );
+
+  let evidenced = 0;
+  for (const match of gapReport.matches) {
+    if (match.evidence === 'strong') {
+      evidenced += 1;
+      continue;
+    }
+    const requirement = requirementById.get(match.requirement_id);
+    if (!answered.has(match.requirement_id)) continue;
+    if (reportedMissing(match.requirement_id, requirement, stillMissing)) {
+      continue;
+    }
+    evidenced += 1;
+  }
+
+  return { total: gapReport.matches.length, evidenced };
+}
+
 export interface ScoreAfterTailoringInput {
   jobSpec: JobSpec;
   gapReport: GapReport;

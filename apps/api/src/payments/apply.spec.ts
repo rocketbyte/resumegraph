@@ -36,7 +36,6 @@ const purchase: PaymentEvent = {
   kind: 'credits_purchased',
   event_id: 'cap:CAP-1:completed',
   owner_id: 'uid-1',
-  pack: 'single',
   credits: 1,
   amount_cents: 200,
   provider_reference: 'CAP-1',

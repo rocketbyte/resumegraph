@@ -17,6 +17,13 @@
   --side-panel-w: 272px;
   --side-panel-gutter: 20px;
   --side-panel-reserve: 0px;
+  /*
+   * Layout only. A COLOUR set here would be set for both themes at once — this
+   * block is a plain `:root`, so it outranks nothing and is outranked by
+   * nothing, and whichever stylesheet loads last wins. `--color-bg` lived here
+   * briefly and made the dark app's ground light grey; it belongs in the token
+   * library, which is the one place a value can answer per theme.
+   */
 }
 
 .side-panel {
@@ -122,6 +129,90 @@
     overflow: visible;
   }
   .side-panel__body {
+    overflow: visible;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * A COLUMN of stacked panels, docked to one edge.
+ *
+ * `SidePanel` above is one centred panel; this is a full-height column holding
+ * several. The column is what is pinned — panels inside it keep their natural
+ * height, except one that may take the remainder and scroll its own contents.
+ * ------------------------------------------------------------------------ */
+
+.side-column {
+  position: fixed;
+  top: var(--side-panel-gutter);
+  bottom: var(--side-panel-gutter);
+  z-index: 25;
+  width: var(--side-panel-w);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  /* The column never scrolls. A panel inside it does. */
+  overflow: hidden;
+}
+.side-column--right {
+  right: var(--side-panel-gutter);
+}
+.side-column--left {
+  left: var(--side-panel-gutter);
+}
+
+.side-card {
+  /* Natural height by default: a four-line card with its own scrollbar is
+     worse than one that simply ends. */
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 18px;
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm), var(--shadow-md);
+}
+
+/*
+ * The one panel that absorbs the leftover height. `min-height: 0` is what lets
+ * it actually shrink inside a flex column — without it the card grows past the
+ * column and its overflow is clipped rather than scrolled, which is the bug
+ * this whole arrangement exists to avoid.
+ */
+.side-card--grow {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-right: 6px;
+}
+.side-card--grow .side-card__head {
+  flex: 0 0 auto;
+  padding-right: 12px;
+}
+.side-card__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/*
+ * Narrow viewports stack. A column pinned over a phone covers the document it
+ * is commentary about, which is the opposite of being commentary.
+ */
+@media (max-width: 60rem) {
+  .side-column {
+    position: static;
+    width: auto;
+    overflow: visible;
+  }
+  .side-card--grow {
+    padding-right: 18px;
+  }
+  .side-card__body {
     overflow: visible;
   }
 }

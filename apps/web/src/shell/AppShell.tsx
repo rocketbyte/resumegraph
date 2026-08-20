@@ -232,6 +232,22 @@ export function AppShell({
    * Applied ONCE, guarded by a ref: `onAuthChange` can re-report, and re-running
    * this would drag someone back to /plans after they had already left it.
    */
+  /*
+   * The scrollport is the content card, not the window (see `.shell__body`),
+   * and a scroll position on a persistent element survives a route change: the
+   * browser resets nothing, because as far as it is concerned nothing was
+   * navigated. Opening a résumé from halfway down the library would land you
+   * halfway down the résumé.
+   *
+   * Only when the PATH changes. A query-string change is the same screen
+   * filtering or paginating itself, and yanking someone to the top for that is
+   * a different bug.
+   */
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    bodyRef.current?.scrollTo?.({ top: 0 });
+  }, [location.pathname]);
+
   const destinationApplied = useRef(false);
   useEffect(() => {
     if (destinationApplied.current) return;
@@ -286,7 +302,6 @@ export function AppShell({
               <Icon name="description" size={20} />
             </span>
             <strong className="shell__brand-name">Resume Graph</strong>
-            <RailToggle />
           </div>
           <Sidebar
             usage={usage}
@@ -297,8 +312,10 @@ export function AppShell({
             signOut={signOut}
           />
         </div>
+        {/* Outside the rail, on the seam — see `.shell__rail-toggle`. */}
+        <RailToggle />
         <ScreenActionSlotProvider value={actionSlot}>
-          <div className="shell__body">
+          <div className="shell__body" ref={bodyRef}>
             {/* Narrow viewports only; the rail toggle covers the wide case. */}
             <DrawerToggle
               open={drawerOpen}

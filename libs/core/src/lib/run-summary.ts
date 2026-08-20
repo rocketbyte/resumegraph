@@ -1,4 +1,8 @@
-import { scoreAfterTailoring } from './match-score.js';
+import {
+  requirementCoverage,
+  scoreAfterTailoring,
+  type RequirementCoverage,
+} from './match-score.js';
 import type { RunRecord } from './ports/run-store.js';
 import type { RunSummary } from './runs-contract.js';
 
@@ -16,6 +20,27 @@ export function deriveMatchScoreAfter(record: RunRecord): number | undefined {
   if (!record.result || !record.gap_report || !record.job_spec)
     return undefined;
   return scoreAfterTailoring({
+    jobSpec: record.job_spec,
+    gapReport: record.gap_report,
+    answers: record.answers ?? [],
+    stillMissing: record.result.still_missing,
+  });
+}
+
+/**
+ * How many of the posting's requirements the tailored resume evidences, for a
+ * stored run — `undefined` when the run has produced no tailored resume, since
+ * the figure is about that resume.
+ *
+ * Derived on read for the same reason as the score above: no migration, no
+ * backfill, and no second copy that can drift from the run it describes.
+ */
+export function deriveRequirementCoverage(
+  record: RunRecord,
+): RequirementCoverage | undefined {
+  if (!record.result || !record.gap_report || !record.job_spec)
+    return undefined;
+  return requirementCoverage({
     jobSpec: record.job_spec,
     gapReport: record.gap_report,
     answers: record.answers ?? [],

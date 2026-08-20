@@ -1,4 +1,4 @@
-import { scoreAfterTailoring } from './match-score.js';
+import { requirementCoverage, scoreAfterTailoring } from './match-score.js';
 import type { GapReport } from './gap.js';
 import type { JobSpec } from './job.js';
 
@@ -261,5 +261,97 @@ describe('scoreAfterTailoring', () => {
       stillMissing: [],
     });
     expect(Number.isInteger(after)).toBe(true);
+  });
+});
+
+describe('requirementCoverage', () => {
+  const jobSpec = spec([{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]);
+  const gapReport = report(50, [
+    { id: 'a', evidence: 'strong' },
+    { id: 'b', evidence: 'strong' },
+    { id: 'c', evidence: 'partial' },
+    { id: 'd', evidence: 'none' },
+  ]);
+
+  it('counts every requirement the audit scored as the denominator', () => {
+    const { total } = requirementCoverage({
+      jobSpec,
+      gapReport,
+      answers: [],
+      stillMissing: [],
+    });
+    expect(total).toBe(4);
+  });
+
+  it('counts what the original already proved, before any interview', () => {
+    const { evidenced } = requirementCoverage({
+      jobSpec,
+      gapReport,
+      answers: [],
+      stillMissing: [],
+    });
+    expect(evidenced).toBe(2);
+  });
+
+  it('adds the weak requirements the interview closed', () => {
+    const { evidenced } = requirementCoverage({
+      jobSpec,
+      gapReport,
+      answers: answersFor('c', 'd'),
+      stillMissing: [],
+    });
+    expect(evidenced).toBe(4);
+  });
+
+  /*
+   * The figure sits beside "gaps left", which comes from the SAME list. Counting
+   * a requirement the writer reported it could not ground would have the card
+   * claim a gap was closed and admit it was not, in two tiles ten pixels apart.
+   */
+  it('does not count what the writer reported it could not ground', () => {
+    const { evidenced } = requirementCoverage({
+      jobSpec,
+      gapReport,
+      answers: answersFor('c', 'd'),
+      stillMissing: ['Requirement d'],
+    });
+    expect(evidenced).toBe(3);
+  });
+
+  it('does not count an answer left blank', () => {
+    const { evidenced } = requirementCoverage({
+      jobSpec,
+      gapReport,
+      answers: [{ requirement_id: 'c', answer: '   ' }],
+      stillMissing: [],
+    });
+    expect(evidenced).toBe(2);
+  });
+
+  /*
+   * The count and the score are two readings of one rule. If they could
+   * disagree — full coverage beside a middling score — both become unreadable.
+   */
+  it('agrees with the score: everything covered is a full match', () => {
+    const input = {
+      jobSpec,
+      gapReport,
+      answers: answersFor('c', 'd'),
+      stillMissing: [],
+    };
+    const { total, evidenced } = requirementCoverage(input);
+    expect(evidenced).toBe(total);
+    expect(scoreAfterTailoring(input)).toBe(100);
+  });
+
+  it('is empty rather than wrong when the audit scored nothing', () => {
+    const { total, evidenced } = requirementCoverage({
+      jobSpec: spec([]),
+      gapReport: report(0, []),
+      answers: [],
+      stillMissing: [],
+    });
+    expect(total).toBe(0);
+    expect(evidenced).toBe(0);
   });
 });

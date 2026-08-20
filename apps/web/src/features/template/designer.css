@@ -205,7 +205,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 500;
-  color: oklch(0.6 0.02 285);
+  color: var(--color-text-muted);
   cursor: pointer;
   background: none;
   border: 0;
@@ -222,7 +222,7 @@
 /* Colour only. The background and its shadow belong to the sliding pill now —
    leaving them here would paint a second, stationary copy of it. */
 .rail__tab[aria-selected='true'] {
-  color: oklch(0.4 0.09 290);
+  color: var(--color-accent-ink);
   font-weight: 600;
 }
 

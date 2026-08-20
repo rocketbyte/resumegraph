@@ -1,13 +1,9 @@
 import { Link, useParams } from 'react-router-dom';
-import type { ResumeEdits, RunView } from '@cvgs/core';
 import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
-import {
-  presentedResumeText,
-  resumeFileName,
-} from '../features/tailor/resumeText.js';
 import { Alert, Card, Icon, LoadingState, Spinner } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
+import { downloadResumeText } from '../features/template/downloadResume.js';
 import {
   useDesignerState,
   usePresentedResume,
@@ -20,18 +16,6 @@ export interface EditResumeProps {
   accountClient?: AccountClient;
   /** Injectable for tests; supplies the templates the rail offers. */
   templateClient?: TemplateClient;
-}
-
-/** Hands the presented resume to the browser as a .txt download. */
-function downloadText(run: RunView, edits: ResumeEdits, templateId: string) {
-  const text = presentedResumeText(run, edits, templateId);
-  if (!text || !run.result) return;
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = resumeFileName(run.result, 'txt');
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 /**
@@ -130,33 +114,37 @@ export function EditResume({
       <DocumentWorkbench
         actions={
           <>
-        {/*
-         * The state, for assistive tech. The visible cue is the control
-         * itself; this is what keeps that from being a purely visual
-         * signal.
-         */}
-        <span className="sr-only" role="status">
-          {SAVE_LABEL[status]}
-        </span>
+            {/*
+             * The state, for assistive tech. The visible cue is the control
+             * itself; this is what keeps that from being a purely visual
+             * signal.
+             */}
+            <span className="sr-only" role="status">
+              {SAVE_LABEL[status]}
+            </span>
 
-        <button
-          type="button"
-          className="fmt__action"
-          data-tone={status === 'error' ? 'error' : undefined}
-          data-pending={status === 'dirty' || undefined}
-          aria-label={SAVE_LABEL[status]}
-          title={SAVE_LABEL[status]}
-          disabled={status === 'idle' || status === 'saved'}
-          onClick={() => void save()}
-        >
-          {status === 'saving' ? <Spinner /> : <Icon name="save" size={16} />}
-        </button>
+            <button
+              type="button"
+              className="fmt__action"
+              data-tone={status === 'error' ? 'error' : undefined}
+              data-pending={status === 'dirty' || undefined}
+              aria-label={SAVE_LABEL[status]}
+              title={SAVE_LABEL[status]}
+              disabled={status === 'idle' || status === 'saved'}
+              onClick={() => void save()}
+            >
+              {status === 'saving' ? (
+                <Spinner />
+              ) : (
+                <Icon name="save" size={16} />
+              )}
+            </button>
 
-        <DownloadMenu
-          canExport={canExport}
-          onExportPdf={() => window.print()}
-          onExportText={() => downloadText(run, edits, templateId)}
-        />
+            <DownloadMenu
+              canExport={canExport}
+              onExportPdf={() => window.print()}
+              onExportText={() => downloadResumeText(run, edits, templateId)}
+            />
           </>
         }
         documentKey={run.run_id}

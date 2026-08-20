@@ -75,7 +75,12 @@
    *
    * The private ramps stay for anything that has not been restyled yet.
    */
-  --color-bg: #fdfdfd;
+  /*
+   * A soft, faintly cool ground — not near-white. Every surface above it is a
+   * rounded card, and cards only read as cards when the ground is a step down
+   * from them: at #fdfdfd the frame between them disappeared.
+   */
+  --color-bg: #f8f9fb;
   --color-surface: oklch(0.995 0.004 75);
   /* Layered container ramp — a panel on a panel steps up, never invents a color.
      The canvas tints these toward the accent rather than toward grey, which is
@@ -127,7 +132,17 @@
   --color-focus-ring: oklch(0.6 0.13 292);
   --color-success: var(--green-500);
   --color-warning: var(--amber-500);
+  /*
+   * Danger comes in two jobs and they cannot share a value across themes.
+   * `--color-danger` is the INK — error text, a field's border, a badge's
+   * label — so on a dark screen it has to be light. `--color-danger-fill` is
+   * the destructive BUTTON, which has to be dark enough on a dark screen for
+   * white to sit on it. One token doing both meant dark mode drew Delete
+   * account as a pale salmon block, the loudest thing on the page.
+   */
   --color-danger: var(--red-600);
+  --color-danger-fill: var(--red-600);
+  --color-on-danger: #ffffff;
   --color-danger-weak: #ffdad6;
   --color-scrim: rgba(25, 28, 30, 0.45);
 
@@ -146,6 +161,66 @@
     oklch(0.56 0.14 292)
   );
   --gradient-ai: var(--gradient-accent);
+
+  /*
+   * --- Themed surfaces the reskin introduced ---
+   *
+   * The redesign built its cards out of hand-picked oklch values written
+   * directly into component stylesheets. Every one of them was a LIGHT value,
+   * so dark mode inherited a light card and painted the theme's light text on
+   * it: the score panel, the improvements list and the identity row all went
+   * unreadable at once — light-on-light, on a screen the candidate had chosen
+   * to make dark.
+   *
+   * They are tokens now, which is the only place a colour can be stated once
+   * and answer differently per theme. Named for the JOB each does, so the dark
+   * value is a decision about that job rather than a lighter version of a
+   * literal nobody can read.
+   */
+
+  /* The ground a document rests ON — the content card, and the sunken stage
+     inside it. Not the document's own paper, which is white in both themes
+     because it is paper. */
+  --color-canvas: #fffdfd;
+  /* --color-canvas-sunken: oklch(0.988 0.01 70); */
+  --color-canvas-sunken: #f8f9fb;
+
+  /* A violet-tinted surface: the current nav row, the plan card, the identity
+     row, the score panel. `-tint` is a row INSIDE one of those, `-tile` a tile
+     on one, `-line` the hairline around one. */
+  --color-accent-surface: oklch(0.968 0.014 288);
+  --color-accent-tint: oklch(0.978 0.01 288);
+  --color-accent-tile: oklch(0.995 0.004 290 / 0.8);
+  --color-accent-line: oklch(0.9 0.035 290);
+  --color-accent-track: oklch(0.92 0.02 292);
+  --gradient-accent-soft: linear-gradient(
+    165deg,
+    oklch(0.972 0.018 288),
+    oklch(0.958 0.028 296)
+  );
+  /*
+   * Text ON a tinted surface. Not `--color-accent`: the surface is already
+   * carrying the hue, so the text on it does not have to be the accent to read
+   * as current — it has to be legible. 6.76:1 light, 10.46:1 dark.
+   */
+  --color-accent-ink: oklch(0.45 0.1 290);
+  /* Secondary text on one. 4.91:1 light, 7.23:1 dark — this one is used at
+     11.5px, so it is the least forgiving pairing in the set. */
+  --color-accent-ink-soft: oklch(0.52 0.05 292);
+  /* The product's name, in the rail. Near-black with a violet cast rather than
+     the accent: set in the accent it competed with the mark beside it, and two
+     violets at different lightnesses read as a mistake rather than a pair. */
+  --color-brand-ink: oklch(0.33 0.055 290);
+
+  /* "This went up" / "this was grounded" — the score's movement, the finished
+     pill, the tick beside a change. 6.44:1 light, 9.79:1 dark. */
+  --color-success-weak: oklch(0.94 0.045 155);
+  --color-success-ink: oklch(0.44 0.11 155);
+  /* Text on a danger-tinted surface, as distinct from the danger fill. */
+  --color-danger-ink: oklch(0.53 0.14 25);
+
+  /* The scrollbar, which is chrome on every surface and therefore neither. */
+  --color-scrollbar: oklch(0.9 0.012 75);
 
   /*
    * --- Typography ---
@@ -217,7 +292,7 @@
   --radius-md: 12px; /* tab pill */
   --radius-lg: 14px; /* nav row, button */
   --radius-xl: 18px; /* card inside a panel */
-  --radius-2xl: 26px; /* a whole panel */
+  --radius-2xl: 10px; /* a whole panel */
   --radius-full: 99px;
 
   /*
@@ -274,6 +349,9 @@
   --color-on-accent: #0d0b23;
   --color-focus-ring: var(--indigo-300);
   --color-danger: #ff8f86;
+  /* White on this measures 6.55:1 — light's destructive button measures 6.46:1,
+     so the control reads with the same weight in both themes. */
+  --color-danger-fill: oklch(0.5 0.17 25);
   --color-danger-weak: #3b1512;
   --color-scrim: rgba(0, 0, 0, 0.6);
 
@@ -284,6 +362,46 @@
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
   --shadow-accent: 0 12px 24px rgba(0, 0, 0, 0.5);
+
+  /*
+   * The reskin's surfaces, answered for a dark screen.
+   *
+   * Each is the same JOB as its light counterpart, not the same colour dimmed:
+   * a tinted panel stays a step lighter than the ground it rests on in light
+   * and a step lighter than the ground in dark too — the tint carries the same
+   * meaning, the direction of the step is what flips.
+   */
+  /* A card ON the ground, at the same remove from it as in light: the content
+     card sits with `--color-surface`, and the stage inside it a step under. */
+  --color-canvas: #191c1f;
+  --color-canvas-sunken: #141619;
+
+  --color-accent-surface: oklch(0.28 0.03 288);
+  --color-accent-tint: oklch(0.24 0.02 288);
+  --color-accent-tile: oklch(0.34 0.03 292 / 0.55);
+  --color-accent-line: oklch(0.4 0.05 290);
+  --color-accent-track: oklch(0.36 0.03 292);
+  --gradient-accent-soft: linear-gradient(
+    165deg,
+    oklch(0.28 0.035 288),
+    oklch(0.25 0.05 296)
+  );
+  --color-accent-ink: oklch(0.86 0.06 290);
+  --color-accent-ink-soft: oklch(0.75 0.03 292);
+  --color-brand-ink: oklch(0.9 0.04 290);
+
+  --color-success-weak: oklch(0.3 0.06 155);
+  --color-success-ink: oklch(0.82 0.14 155);
+  --color-danger-ink: oklch(0.8 0.11 25);
+
+  --color-scrollbar: #3a3e45;
+
+  /*
+   * The panel ring, redrawn. A hairline whose whole job is to keep a card's
+   * edge legible where a shadow on a dark ground has almost nothing to fall
+   * on — so it cannot stay the light value, which was invisible.
+   */
+  --ring-inset: inset 0 0 0 1px oklch(0.32 0.01 285);
 }
 
 /* --- Base reset + element defaults --- */

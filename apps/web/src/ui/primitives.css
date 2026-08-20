@@ -67,8 +67,10 @@
   background: var(--color-surface-2);
 }
 .ui-btn--danger {
-  background: var(--color-danger);
-  color: var(--color-on-accent);
+  /* The FILL token, not the ink one: `--color-danger` is tuned to be read as
+     text on the page's ground, which on a dark screen means it is light. */
+  background: var(--color-danger-fill);
+  color: var(--color-on-danger);
 }
 .ui-btn--danger:hover:not(:disabled) {
   filter: brightness(1.05);

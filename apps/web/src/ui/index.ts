@@ -23,7 +23,14 @@ export {
   type TextareaProps,
 } from './Field.js';
 export { Card, type CardProps } from './Card.js';
-export { SidePanel, type SidePanelProps } from './SidePanel.js';
+export {
+  SidePanel,
+  SidePanelCard,
+  SidePanelColumn,
+  type SidePanelCardProps,
+  type SidePanelColumnProps,
+  type SidePanelProps,
+} from './SidePanel.js';
 export { EmptyState, type EmptyStateProps } from './EmptyState.js';
 export { LoadingState, type LoadingStateProps } from './LoadingState.js';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge.js';

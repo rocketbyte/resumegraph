@@ -172,7 +172,34 @@ export const RunViewSchema = z.object({
    * questions come back, the answers start again.
    */
   questions: z.array(QuestionSchema).optional(),
+  /**
+   * What this resume was built against — the posting's role, company and (a
+   * capped list of) keywords.
+   *
+   * Sent for ANY run whose posting was parsed, not only one with an interview
+   * waiting. It used to be scoped to `awaiting_answers`, which meant the one
+   * screen that most needs it — a finished resume among ten others — could
+   * never show which job it was for. Not personal data: it describes the
+   * posting, not the candidate.
+   */
   job: JobSummarySchema.optional(),
+  /**
+   * When the run last changed — created, tailored, or re-designed.
+   *
+   * Optional because the field is a projection of the stored record and an
+   * older client must keep parsing this response unchanged. `updated`, never
+   * `created`: what a candidate wants to know is when this document last moved.
+   */
+  updated_at: z.string().optional(),
+  /**
+   * How many of the posting's requirements the tailored resume evidences, and
+   * how many there were (`requirementCoverage`).
+   *
+   * Both or neither. A count without its denominator is a number nobody can
+   * read, and the pair is meaningless before there is a tailored resume.
+   */
+  requirements_total: z.int().min(0).optional(),
+  requirements_evidenced: z.int().min(0).optional(),
 });
 export type RunView = z.infer<typeof RunViewSchema>;
 
