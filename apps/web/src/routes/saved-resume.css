@@ -219,7 +219,13 @@
   background: var(--color-accent-tint);
   font-size: 12.5px;
   line-height: 1.55;
-  color: var(--color-text-muted);
+  /*
+   * Body copy, so full-strength text: this is the writer's account of what it
+   * changed, and it is the longest thing on the screen anyone actually reads.
+   * As muted-on-tint it measured 4.38:1 — under AA — and read as greyed-out
+   * rather than as content. 11.90:1 here.
+   */
+  color: var(--color-text);
   text-wrap: pretty;
 }
 .preview__change-tick {

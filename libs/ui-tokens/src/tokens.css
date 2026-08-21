@@ -101,18 +101,37 @@
   --color-border-strong: var(--neutral-450);
   --color-text: oklch(0.32 0.02 285);
   /*
-   * MEASURED against `--color-surface`, because "pixel perfect" and "AA" are
-   * not the same requirement and this is where they part company:
+   * MEASURED against every ground the token actually lands on — not only
+   * `--color-surface`, which is the lightest one there is.
    *
-   *   --color-text        12.74:1  passes
-   *   --color-text-muted   4.67:1  passes
-   *   --color-text-subtle  2.89:1  FAILS AA for body text
+   * Measuring against the lightest surface alone is what made `muted` look
+   * compliant while failing in the product. At its old `0.56` it read 4.67:1 on
+   * plain surface and passed on paper, but the panels tint their cards, and a
+   * tint spends exactly the headroom that measurement assumed:
    *
-   * `--color-text-subtle` is the canvas's value for section eyebrows
-   * ("WORKSPACE") and secondary captions. It is reproduced faithfully here and
-   * it does not clear 4.5:1. See the note above `--color-on-accent`.
+   *              old     new    ground
+   *   muted     4.60 →  6.19    --color-surface
+   *   muted     4.38 →  5.90    --color-accent-tint   (improvement tiles)
+   *   muted     4.21 →  5.66    --color-surface-2
+   *   muted     4.11 →  5.52    the score card's gradient  ← worst case
+   *   muted     4.50 →  6.05    --color-accent-tile, composited over it
+   *
+   * Three of those five failed AA and a fourth sat exactly on the line, all in
+   * light mode; dark was already 7:1+ and is unchanged. `0.49` clears 4.5:1 on
+   * all five with margin to spare, and stays a clear step lighter than
+   * `--color-text` (0.32) so "muted" still reads as muted.
+   *
+   * A TINTED ground is therefore part of this contract: re-measure here before
+   * moving this value, and use `--color-text` for body copy — sentences meant
+   * to be read are not secondary text. `--color-text` is 12.74:1 on surface and
+   * 11.90:1 on the tint.
+   *
+   * `--color-text-subtle` (2.89:1) is the canvas's value for section eyebrows
+   * ("WORKSPACE") and secondary captions. It is reproduced faithfully here, it
+   * does not clear 4.5:1, and it is deliberately NOT used for body text. See
+   * the note above `--color-on-accent`.
    */
-  --color-text-muted: oklch(0.56 0.02 285);
+  --color-text-muted: oklch(0.49 0.02 285);
   --color-text-subtle: oklch(0.68 0.02 285);
   /* The canvas's LINK violet — 5.07:1 on surface, so accent-as-text passes. */
   --color-accent: oklch(0.55 0.13 288);
