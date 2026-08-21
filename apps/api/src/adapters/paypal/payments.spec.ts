@@ -169,7 +169,10 @@ describe('checkout', () => {
       },
     });
 
-    const checkout = await createPayPalPayments(client, PLAN_IDS).createCheckout({
+    const checkout = await createPayPalPayments(
+      client,
+      PLAN_IDS,
+    ).createCheckout({
       owner_id: 'uid-1',
       item: { kind: 'subscription', plan: 'pro', term: 'annual' },
       return_url: 'https://app.test/r',

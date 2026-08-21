@@ -373,7 +373,9 @@ describe('the editor names itself consistently', () => {
     expect(
       tabs.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(panel.querySelector('.side-panel__body')?.contains(save)).toBe(false);
+    expect(panel.querySelector('.side-panel__body')?.contains(save)).toBe(
+      false,
+    );
 
     // The editor still draws no bar of its own, and needs none from the shell.
     expect(container.querySelector('.fmt')).toBeNull();
@@ -425,7 +427,9 @@ describe('the editor names itself consistently', () => {
     const { container } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
-    const skip = screen.getByRole('link', { name: /skip to document controls/i });
+    const skip = screen.getByRole('link', {
+      name: /skip to document controls/i,
+    });
     const panel = screen.getByRole('region', { name: 'Document controls' });
     expect(skip.getAttribute('href')).toBe(`#${panel.id}`);
     // A focus target, or the link lands somewhere focus cannot follow.

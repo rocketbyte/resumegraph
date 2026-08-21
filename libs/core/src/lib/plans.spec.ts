@@ -334,7 +334,8 @@ describe('term savings are derived', () => {
      * whose whole job is to be trusted about money.
      */
     const terms = planTerms('pro');
-    const atMonthlyRate = terms!.monthly.per_month_cents * terms!.quarterly.months;
+    const atMonthlyRate =
+      terms!.monthly.per_month_cents * terms!.quarterly.months;
     expect(termSaving('pro', 'quarterly')!.saved_cents).toBe(
       atMonthlyRate - terms!.quarterly.billed_cents,
     );

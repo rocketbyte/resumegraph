@@ -66,7 +66,7 @@ below, sitting over the page rather than being welded into it.
 
 - **No new controls, and no control without a feature behind it.** The reference
   panel offers **Download, Print and Email**. This product produces a
-  page-accurate PDF and ATS-safe plain text, and its PDF *is* the print path —
+  page-accurate PDF and ATS-safe plain text, and its PDF _is_ the print path —
   so "Download" and "Print" would be two controls for one action. There is no
   email feature at all, and `template-editing` already forbids presenting one
   that does not exist. Export keeps offering exactly what it offers today.
@@ -136,7 +136,7 @@ introducing a second owner for the same surface.
 **Risk**
 
 - **"Never scrolls" read literally clips the controls.** A panel that is pinned
-  *and* refuses internal scrolling loses everything below the fold on a short
+  _and_ refuses internal scrolling loses everything below the fold on a short
   viewport — which is the exact bug #48's pane-bounding requirement was written
   to fix. The distinction between the panel not moving and its contents
   scrolling is held by a requirement and a scenario, not by whoever implements

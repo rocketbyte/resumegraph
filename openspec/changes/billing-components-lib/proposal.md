@@ -35,8 +35,8 @@ layer below where #26 was looking. #26 unified the **data**. It left the
   are React components there. Both surfaces render those components; neither
   writes plan markup of its own.
 
-- **The call to action is a slot.** The card renders what a plan *is*; the
-  caller supplies what pressing it *does*. The marketing page passes an anchor
+- **The call to action is a slot.** The card renders what a plan _is_; the
+  caller supplies what pressing it _does_. The marketing page passes an anchor
   to `/plans?plan=pro&term=quarterly`; the app passes a control that starts the
   real checkout. The static page still holds no session and still starts no
   checkout — that rule is unchanged and is now structural rather than
@@ -60,8 +60,8 @@ layer below where #26 was looking. #26 unified the **data**. It left the
 - **Interactive parts stay in the app — except where CSS can carry them.**
   `OnDemand` holds state, and a component that calls `useState` cannot be
   statically rendered into a page with no runtime. The library exports the
-  stateless halves — the tab *strip* as markup, the price *display*, the total
-  *display* — and the app keeps the state that drives them.
+  stateless halves — the tab _strip_ as markup, the price _display_, the total
+  _display_ — and the app keeps the state that drives them.
 
   The **billing-term tabs are the exception worth naming**: the marketing page
   already renders them as a radio group revealed by CSS, with every term's
@@ -83,7 +83,7 @@ layer below where #26 was looking. #26 unified the **data**. It left the
 - **No hydrated island, and still no calculator, on the marketing page.** The
   billing-term tabs there are **radio inputs revealed by CSS** — every term's
   figures are already in the markup, so choosing one computes nothing and needs
-  no script. The on-demand *calculator* is different and stays absent: its total
+  no script. The on-demand _calculator_ is different and stays absent: its total
   depends on a quantity the visitor invents, which genuinely cannot be
   pre-rendered. That card keeps stating the unit price and linking to the page
   that can compute.
@@ -175,7 +175,7 @@ single one of them.
   central risk of sharing at all, and it is held by a requirement plus a test
   asserting the built HTML carries no module script — not by review.
 - **Collapsing two test suites can quietly delete coverage.** The pricing rules
-  are currently asserted twice. The library's suite must own each rule *before*
+  are currently asserted twice. The library's suite must own each rule _before_
   either app's suite stops asserting it, or the change silently trades
   duplication for absence.
 - **`renderToStaticMarkup` does not emit the HTML a human wrote.** Attribute
@@ -183,6 +183,6 @@ single one of them.
   on substrings of the built HTML. Rewriting those assertions carelessly is the
   easy way to weaken them into tests that pass on anything.
 - **A slot is a hole in the type system if it is typed loosely.** `action:
-  ReactNode` would let a surface pass anything, including a control that starts
+ReactNode` would let a surface pass anything, including a control that starts
   a checkout on the page that must not have one. The slot should be typed
   narrowly enough that the static surface cannot express a purchase.

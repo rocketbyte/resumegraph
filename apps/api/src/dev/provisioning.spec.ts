@@ -11,7 +11,9 @@ describe('what gets provisioned at the provider', () => {
   it('creates one plan for every sellable plan and every term', () => {
     const expected = (Object.keys(PLANS) as PlanId[])
       .filter(isPurchasablePlan)
-      .flatMap((plan) => orderedTerms(plan).map(({ term }) => ({ plan, term })));
+      .flatMap((plan) =>
+        orderedTerms(plan).map(({ term }) => ({ plan, term })),
+      );
     expect(plansToProvision()).toEqual(expected);
     expect(plansToProvision().length).toBeGreaterThan(1);
   });

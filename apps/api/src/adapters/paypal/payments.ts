@@ -110,7 +110,8 @@ export function createPayPalPayments(
      * plan checked against a monthly price mismatches every time and would
      * refuse every legitimate purchase.
      */
-    const expected = planTerms(plan)?.[term]?.billed_cents ?? catalog.price_cents;
+    const expected =
+      planTerms(plan)?.[term]?.billed_cents ?? catalog.price_cents;
     const remote = await client.request<PayPalPlan>(
       'GET',
       `/v1/billing/plans/${providerPlanId(plan, term)}`,

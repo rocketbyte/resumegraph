@@ -302,9 +302,7 @@ describe('Account settings — purchase history', () => {
     const list = within(history as HTMLElement);
     /* The row says what was received, and the amount is the catalog's. */
     expect(list.getByText('10 resume credits')).toBeTruthy();
-    expect(
-      list.getByText(formatPrice(creditsAmountCents(10))),
-    ).toBeTruthy();
+    expect(list.getByText(formatPrice(creditsAmountCents(10)))).toBeTruthy();
   });
 
   it('reads as empty rather than broken with no purchases', () => {

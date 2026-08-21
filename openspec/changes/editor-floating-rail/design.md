@@ -11,14 +11,14 @@ looks like.
 
 What is inherited and must not be broken:
 
-| From | Property |
-| --- | --- |
-| #48 | The tab follows the selection; a deliberate tab choice holds |
-| #48 | Changing tab never moves, resizes, or reflows the document |
-| #48 | The page does not scroll; each pane is bounded by the viewport |
-| #48 | Content taller than a pane is **reachable**, not clipped |
-| #47 | A control acting on the document and one acting on the selected line are never in the same group |
-| #47 | The rail's width is **fixed**, so its 2-up card grid does not reflow |
+| From | Property                                                                                         |
+| ---- | ------------------------------------------------------------------------------------------------ |
+| #48  | The tab follows the selection; a deliberate tab choice holds                                     |
+| #48  | Changing tab never moves, resizes, or reflows the document                                       |
+| #48  | The page does not scroll; each pane is bounded by the viewport                                   |
+| #48  | Content taller than a pane is **reachable**, not clipped                                         |
+| #47  | A control acting on the document and one acting on the selected line are never in the same group |
+| #47  | The rail's width is **fixed**, so its 2-up card grid does not reflow                             |
 
 One thing is inherited and is now false: save and export sit "in the surrounding
 shell's own bar". The shell no longer draws one — they are in a floating dock at
@@ -122,7 +122,7 @@ a stale requirement at once, and it is what the reference does.
 **What is deliberately not copied.** The reference panel offers **Download,
 Print and Email**:
 
-- **Print** is not a third thing. This product's page-accurate PDF *is* the
+- **Print** is not a third thing. This product's page-accurate PDF _is_ the
   print path (`window.print()`), so shipping both would be two controls for one
   action — with the two most likely to be confused for each other.
 - **Email** has no feature behind it at all. `template-editing` already forbids
@@ -142,7 +142,7 @@ how the next screen ends up inventing a private one.
 **Decision.** Generous radius, **layered** elevation, inset from the viewport
 edges, with the groups inside separated by space rather than by rules.
 
-Depth comes from a *relationship between surfaces*, not from a single shadow.
+Depth comes from a _relationship between surfaces_, not from a single shadow.
 The panel carries two shadows at once — a tight contact shadow saying it touches
 the page and a wide ambient one saying how far it stands off it — and inside it
 the tab track is **recessed** so the sliding pill reads as raised out of it. The

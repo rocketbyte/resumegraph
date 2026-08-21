@@ -828,7 +828,8 @@ svg {
 }
 .plan__panel--flat,
 .plan:has(.plan__term-input[value='monthly']:checked) [data-panel='monthly'],
-.plan:has(.plan__term-input[value='quarterly']:checked) [data-panel='quarterly'],
+.plan:has(.plan__term-input[value='quarterly']:checked)
+  [data-panel='quarterly'],
 .plan:has(.plan__term-input[value='annual']:checked) [data-panel='annual'] {
   display: grid;
   gap: var(--space-2);

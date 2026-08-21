@@ -141,7 +141,6 @@ export function Sidebar({
     },
   ];
 
-
   function row(item: NavItem) {
     const active = item.owns(pathname);
     /*
@@ -241,7 +240,9 @@ export function Sidebar({
           className="shell__profile-settings"
           aria-label="Settings"
           title="Settings"
-          aria-current={pathname.startsWith('/preferences') ? 'page' : undefined}
+          aria-current={
+            pathname.startsWith('/preferences') ? 'page' : undefined
+          }
         >
           <Icon name="settings" size={16} />
         </Link>

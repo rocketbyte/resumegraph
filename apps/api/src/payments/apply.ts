@@ -58,7 +58,8 @@ export function makeApplyPaymentEvent(
             owner_id: event.owner_id,
             item: { kind: 'subscription', plan: event.plan, term },
             /* What was actually charged for this term, not a per-month rate. */
-            amount_cents: planTerms(event.plan)?.[term]?.billed_cents ?? plan.price_cents,
+            amount_cents:
+              planTerms(event.plan)?.[term]?.billed_cents ?? plan.price_cents,
             currency: plan.currency,
             status: 'completed',
             provider,
