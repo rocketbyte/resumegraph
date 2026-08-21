@@ -34,9 +34,11 @@
   height: 100vh;
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-  /* The canvas's frame: 14px of ground on every side, 14px between the cards. */
+  /* The canvas's frame: ground on every side, and between the cards. The inset
+     is `--app-frame` because the docked side column and a screen that opens
+     with a card line up against it — see that token. */
   gap: 10px;
-  padding: 7px;
+  padding: var(--app-frame);
   background: var(--color-bg);
 }
 
@@ -349,11 +351,6 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  /* The canvas's content card: a near-white page with a hairline ring rather
-     than a shadow — it is the ground the document sits on, not an object. */
-  background: var(--color-canvas);
-  border-radius: var(--radius-2xl);
-  box-shadow: var(--ring-inset);
   /*
    * THIS is what scrolls.
    *
@@ -556,6 +553,30 @@
   max-width: var(--container-wide);
   width: 100%;
   margin: 0 auto;
+}
+
+/*
+ * A screen that OPENS WITH A CARD starts on the frame line, not below the
+ * routed padding.
+ *
+ * That padding is breathing room for a screen opening with bare text — an `h1`
+ * flush against the top of the window reads as clipped — and every other screen
+ * still gets it. The preview opens with a header card instead, and a card owns
+ * its own inset: adding the routed 40px on top of that put it 40px below the
+ * rail and 27px below the score panel docked beside it, three cards on one row
+ * starting on three different lines.
+ *
+ * Above the drawer breakpoint only. Below it the floating drawer toggle holds
+ * the top-left corner and the padding underneath is what clears it — see the
+ * `max-width: 900px` block.
+ */
+@media (min-width: 901px) {
+  /* Keyed on the CARD, not on the screen: `SavedResume` renders this header
+     outside `.preview` when the run produced no document, and the same card
+     must not sit 40px lower because the run failed. */
+  .shell__main:has(> .section > .preview__head) {
+    padding-top: 0;
+  }
 }
 
 /*

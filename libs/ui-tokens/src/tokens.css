@@ -319,6 +319,16 @@
   /* --- Layout --- */
   --container-max: 1200px;
   --container-wide: 1400px;
+  /*
+   * The ground the shell insets EVERY top-level card off the viewport by.
+   *
+   * One value, because the cards that share the top of the screen have to share
+   * a top edge: the sidebar rail, a screen that opens with a card, and a docked
+   * side column. Each of those used to carry its own inset — 7px here, 20px on
+   * the floating column, 40px of routed padding above the preview's header card
+   * — so three cards on one row started on three different lines.
+   */
+  --app-frame: 7px;
   --sidebar-w: 268px; /* the canvas's rail width */
   --topbar-h: 64px;
 
