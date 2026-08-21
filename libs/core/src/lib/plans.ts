@@ -318,7 +318,9 @@ export function orderedTerms(
 }
 
 /** A plan's billing terms, or `undefined` for one that is not sold by term. */
-export function planTerms(plan: PlanId): Record<BillingTerm, PlanTerm> | undefined {
+export function planTerms(
+  plan: PlanId,
+): Record<BillingTerm, PlanTerm> | undefined {
   return 'terms' in PLANS[plan]
     ? (PLANS[plan] as { terms: Record<BillingTerm, PlanTerm> }).terms
     : undefined;
@@ -348,10 +350,7 @@ export interface TermSaving {
  * Returns `null` when the term is not actually cheaper, so a zero or negative
  * "discount" can never reach a surface.
  */
-export function termSaving(
-  plan: PlanId,
-  term: BillingTerm,
-): TermSaving | null {
+export function termSaving(plan: PlanId, term: BillingTerm): TermSaving | null {
   const terms = planTerms(plan);
   const chosen = terms?.[term];
   const monthly = terms?.monthly;
@@ -389,7 +388,6 @@ export function creditBreakEvenQuantity(
 export function featuredPlan(): PlanId | undefined {
   return (Object.keys(PLANS) as PlanId[]).find((id) => PLANS[id].featured);
 }
-
 
 /** The entitlements a plan grants. Empty for free. */
 export function planGrants(plan: PlanId): readonly Entitlement[] {

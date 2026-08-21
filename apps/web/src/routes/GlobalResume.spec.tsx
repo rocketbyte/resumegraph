@@ -152,7 +152,6 @@ describe('a candidate with a record', () => {
     expect(screen.queryByRole('button', { name: /export/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /print/i })).toBeNull();
   });
-
 });
 
 describe('failures', () => {

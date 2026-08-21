@@ -153,11 +153,11 @@ The screen SHALL NOT offer to export, download, or print the career record.
 Two requirements were **removed by the product owner's decision**, and the screen no longer carries
 the copy that satisfied them:
 
-- *"The screen SHALL state plainly that the career record is kept until the candidate deletes it"* —
+- _"The screen SHALL state plainly that the career record is kept until the candidate deletes it"_ —
   a personal-data retention disclosure. What the deletion removes and leaves is still named in the
   **confirmation dialog**, which the requirement above still holds; what is gone is the standing
   statement on the screen.
-- *"The screen SHALL say why"* there is no export, and link to tailoring. The absence of an export
+- _"The screen SHALL say why"_ there is no export, and link to tailoring. The absence of an export
   control is still required; the explanation beside it is not.
 
 Recorded here rather than left as a spec describing a screen that no longer says these things. The

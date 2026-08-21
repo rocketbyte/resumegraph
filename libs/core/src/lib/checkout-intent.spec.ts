@@ -98,7 +98,11 @@ describe('parseCheckoutIntent', () => {
       plan: 'pro',
       ...({ amount: '1', price_cents: '1' } as object),
     });
-    expect(item).toEqual({ kind: 'subscription', plan: 'pro', term: 'quarterly' });
+    expect(item).toEqual({
+      kind: 'subscription',
+      plan: 'pro',
+      term: 'quarterly',
+    });
   });
 
   it('carries a catalog id and nothing else', () => {

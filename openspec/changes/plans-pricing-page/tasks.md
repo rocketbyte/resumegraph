@@ -55,12 +55,12 @@
 ## 3. The page (`apps/web`)
 
 - [~] 3.1 `apps/web` — `routes/Plans.tsx`, a **routed screen** at `/plans`. DONE. **Deleting
-      `PlanDialog.tsx`** (plus `PlanDialog.spec.tsx` and the now-unused `PlanCard.tsx`) is
-      OUTSTANDING — the files are unreferenced and no longer compile, and their removal was
-      blocked by the sandbox. Until they are removed `web:test` fails on `PlanDialog.spec.tsx`
-      and nothing else. Rather than flagging it off rather than flagging it off (`design.md` E8) — two surfaces presenting one
-      catalog is precisely what #26 existed to prevent, and its single-sourcing reason is fully
-      served by a page.
+  `PlanDialog.tsx`** (plus `PlanDialog.spec.tsx` and the now-unused `PlanCard.tsx`) is
+  OUTSTANDING — the files are unreferenced and no longer compile, and their removal was
+  blocked by the sandbox. Until they are removed `web:test` fails on `PlanDialog.spec.tsx`
+  and nothing else. Rather than flagging it off rather than flagging it off (`design.md` E8) — two surfaces presenting one
+  catalog is precisely what #26 existed to prevent, and its single-sourcing reason is fully
+  served by a page.
 - [x] 3.2 `apps/web` — `AppShell`: route `/plans` as a section; remove the modal render, the
       `background` handling for it, and **the auto-checkout effect**. A URL must not be able to
       redirect somebody to a payment provider.
@@ -114,8 +114,8 @@
 
 - [x] 5.1 `openspec validate plans-pricing-page --strict` passes.
 - [~] 5.2 `lint` passes for all four. `test` passes for `core` (316), `api` (223) and
-      `marketing` (35); `web` is 427 passed with the only failures in the dead
-      `PlanDialog.spec.tsx` — see 3.1.
+  `marketing` (35); `web` is 427 passed with the only failures in the dead
+  `PlanDialog.spec.tsx` — see 3.1.
 - [x] 5.3 Confirm **no new dependency**, and that no price, saving, or total appears as a literal
       in any surface — grep for the numbers.
 - [x] 5.4 Confirm a grandfathered `starter` account: still metered at 30, still billed, shown as

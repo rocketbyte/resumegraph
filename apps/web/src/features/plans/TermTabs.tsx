@@ -41,30 +41,33 @@ export function TermTabs({
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   /** All tabs including On demand, so arrow keys traverse the whole row. */
-  const all: { key: string; label: string; active: boolean; pick: () => void }[] =
-    [
-      ...terms.map(({ term }) => ({
-        key: term,
-        label: LABELS[term],
-        active: !onDemandSelected && selected === term,
-        pick: () => onSelect(term),
-      })),
-      ...(onSelectOnDemand
-        ? [
-            {
-              key: 'on-demand',
-              label: 'On demand',
-              active: onDemandSelected,
-              pick: onSelectOnDemand,
-            },
-          ]
-        : []),
-    ];
+  const all: {
+    key: string;
+    label: string;
+    active: boolean;
+    pick: () => void;
+  }[] = [
+    ...terms.map(({ term }) => ({
+      key: term,
+      label: LABELS[term],
+      active: !onDemandSelected && selected === term,
+      pick: () => onSelect(term),
+    })),
+    ...(onSelectOnDemand
+      ? [
+          {
+            key: 'on-demand',
+            label: 'On demand',
+            active: onDemandSelected,
+            pick: onSelectOnDemand,
+          },
+        ]
+      : []),
+  ];
 
   /* Roving arrow keys are what makes this a tablist rather than buttons in a row. */
   function onKeyDown(e: React.KeyboardEvent, index: number): void {
-    const delta =
-      e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    const delta = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!delta) return;
     e.preventDefault();
     const next = (index + delta + all.length) % all.length;
@@ -112,8 +115,7 @@ export function TermPrice({ plan, term }: TermPriceProps) {
   if (!details) return null;
 
   const saving = termSaving(plan, term);
-  const every =
-    details.months === 1 ? 'month' : `${details.months} months`;
+  const every = details.months === 1 ? 'month' : `${details.months} months`;
 
   return (
     <div className="plan__pricing">
@@ -132,7 +134,8 @@ export function TermPrice({ plan, term }: TermPriceProps) {
       {saving && (
         /* Derived, never typed — a price change cannot leave a false claim. */
         <p className="plan__saving">
-          Save {formatPrice(saving.saved_cents)} ({saving.saved_percent.toFixed(0)}
+          Save {formatPrice(saving.saved_cents)} (
+          {saving.saved_percent.toFixed(0)}
           %) against paying monthly
         </p>
       )}

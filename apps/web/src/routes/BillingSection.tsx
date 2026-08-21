@@ -116,7 +116,8 @@ export function BillingSection({
                   the per-month rate, never instead of it. */}
               {billing && (
                 <p className="muted account__plan-billed">
-                  {formatPrice(billing.billed_cents, plan.currency)} billed every{' '}
+                  {formatPrice(billing.billed_cents, plan.currency)} billed
+                  every{' '}
                   {billing.months === 1 ? 'month' : `${billing.months} months`}
                 </p>
               )}

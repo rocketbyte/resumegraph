@@ -62,9 +62,7 @@ describe('Plans — the cards come from the catalog', () => {
   it('shows exactly the plans on sale', () => {
     renderPlans();
     for (const { details } of offered) {
-      expect(
-        screen.getByRole('heading', { name: details.name }),
-      ).toBeTruthy();
+      expect(screen.getByRole('heading', { name: details.name })).toBeTruthy();
     }
   });
 
@@ -77,7 +75,9 @@ describe('Plans — the cards come from the catalog', () => {
     expect(retired.length).toBeGreaterThan(0);
     renderPlans();
     for (const id of retired) {
-      expect(screen.queryByRole('heading', { name: PLANS[id].name })).toBeNull();
+      expect(
+        screen.queryByRole('heading', { name: PLANS[id].name }),
+      ).toBeNull();
     }
   });
 
@@ -112,8 +112,7 @@ describe('Plans — billing terms', () => {
         screen.getByText(formatPrice(details.per_month_cents)),
       ).toBeTruthy();
       // The number that appears on a statement, in adjacent readable text.
-      const every =
-        details.months === 1 ? 'month' : `${details.months} months`;
+      const every = details.months === 1 ? 'month' : `${details.months} months`;
       expect(
         screen.getByText(
           `${formatPrice(details.billed_cents)} billed every ${every}`,
@@ -127,9 +126,7 @@ describe('Plans — billing terms', () => {
     for (const { term } of orderedTerms(paid.id)) {
       const saving = termSaving(paid.id, term);
       if (!saving) continue;
-      fireEvent.click(
-        screen.getByRole('tab', { name: new RegExp(term, 'i') }),
-      );
+      fireEvent.click(screen.getByRole('tab', { name: new RegExp(term, 'i') }));
       // Money AND percent: "$108" is concrete, "30%" is a feeling.
       const badge = screen.getByText(/Save /);
       expect(badge.textContent).toContain(formatPrice(saving.saved_cents));
@@ -157,22 +154,18 @@ describe('Plans — billing terms', () => {
       (t) => t.getAttribute('aria-selected') === 'true',
     );
     fireEvent.keyDown(tabs[selected], { key: 'ArrowRight' });
-    expect(tabs[(selected + 1) % tabs.length].getAttribute('aria-selected')).toBe(
-      'true',
-    );
+    expect(
+      tabs[(selected + 1) % tabs.length].getAttribute('aria-selected'),
+    ).toBe('true');
   });
 
   it('keeps one allowance whatever the term', () => {
     // A longer term is a cheaper way to pay for the same plan, not a bigger one.
     renderPlans();
     for (const { term } of orderedTerms(paid.id)) {
-      fireEvent.click(
-        screen.getByRole('tab', { name: new RegExp(term, 'i') }),
-      );
+      fireEvent.click(screen.getByRole('tab', { name: new RegExp(term, 'i') }));
       expect(
-        screen.getByText(
-          `${paid.details.limit} tailored resumes per month`,
-        ),
+        screen.getByText(`${paid.details.limit} tailored resumes per month`),
       ).toBeTruthy();
     }
   });
@@ -188,9 +181,7 @@ describe('Plans — buying resumes outright', () => {
     openOnDemand();
     const field = screen.getByLabelText('Number of resumes');
     fireEvent.change(field, { target: { value: '47' } });
-    expect(
-      screen.getByText(formatPrice(creditsAmountCents(47))),
-    ).toBeTruthy();
+    expect(screen.getByText(formatPrice(creditsAmountCents(47)))).toBeTruthy();
     expect(screen.getByText(/47 credits/)).toBeTruthy();
   });
 

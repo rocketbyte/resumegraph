@@ -4,14 +4,14 @@
 
 Two surfaces render the plan catalog today, from two implementations:
 
-| | `apps/web` | `apps/marketing` |
-| --- | --- | --- |
-| Runtime | React SPA, Vite | static HTML, Vite build hook |
-| Plan markup | JSX in `routes/Plans.tsx` | template literals in `src/render.ts` |
-| Styling | `features/plans/plans.css` | `src/site.css` |
-| Buttons | `ui-btn ui-btn--primary` | `btn btn--primary` |
-| Markers | `<Icon name="check">` from the web UI kit | inline `<svg>` |
-| Catalog | `@cvgs/core` | `@cvgs/core`, injected as an argument |
+|             | `apps/web`                                | `apps/marketing`                      |
+| ----------- | ----------------------------------------- | ------------------------------------- |
+| Runtime     | React SPA, Vite                           | static HTML, Vite build hook          |
+| Plan markup | JSX in `routes/Plans.tsx`                 | template literals in `src/render.ts`  |
+| Styling     | `features/plans/plans.css`                | `src/site.css`                        |
+| Buttons     | `ui-btn ui-btn--primary`                  | `btn btn--primary`                    |
+| Markers     | `<Icon name="check">` from the web UI kit | inline `<svg>`                        |
+| Catalog     | `@cvgs/core`                              | `@cvgs/core`, injected as an argument |
 
 They already share the **data** — that was `web-plan-selector` (#26). They do not
 share the **markup**, and since `plans-pricing-page` (#50) the markup is where
@@ -45,7 +45,7 @@ Three constraints bound every decision below.
 
 - React Server Components, a Next.js migration, or any bundler change.
 - Client JavaScript on the marketing page.
-- A live on-demand calculator on the marketing page. (Term *tabs* are in scope
+- A live on-demand calculator on the marketing page. (Term _tabs_ are in scope
   and already ship there — see D3a; they need no script.)
 - Unifying the two apps' button or icon systems. That is a larger design-system
   question and this change is deliberately narrower — see D3.
@@ -85,7 +85,7 @@ new bundler pipeline (`@vitejs/plugin-rsc`) or a framework migration.
 into the page. The marketing app gains React as a build dependency, which the
 proposal states plainly rather than hiding.
 
-### D2. The library splits *presentational* from *stateful*, and only ships the first
+### D2. The library splits _presentational_ from _stateful_, and only ships the first
 
 **Decision.** `libs/ui-billing` contains components that are pure functions of
 their props — no `useState`, no `useEffect`, no event handlers of their own.
@@ -97,7 +97,7 @@ checkout is in flight — stays in `apps/web`.
 **Why.** This is the whole safety property. A component with state cannot be
 statically rendered into a page that runs no script: it either crashes the build
 or, far worse, renders markup whose interactive half is silently dead. Making
-statelessness a property of the *library* rather than of *each call site* means
+statelessness a property of the _library_ rather than of _each call site_ means
 the constraint is checked once, in one place, by one lint rule and one test.
 
 **Alternatives considered.**
@@ -139,7 +139,7 @@ guarantee moves from a rule someone must remember into a function signature.
 **Alternatives considered.**
 
 - **`action: PlanAction` as a discriminated union (`link` | `purchase`).**
-  Rejected as the primary mechanism. It types the *shape* of the action but
+  Rejected as the primary mechanism. It types the _shape_ of the action but
   still lets the static caller construct a `purchase`; the check would have to
   be a runtime assertion. Narrowing the entry point is stronger and simpler.
 - **Two card components, `PlanCardLink` and `PlanCardPurchase`.** Rejected.
@@ -152,7 +152,7 @@ rendered into the card and CSS reveals the checked one. The library owns that
 markup; the marketing page ships it as-is, and the application binds React state
 to the same structure when it needs to know which term is selected.
 
-**Why.** It is what makes a *working* term selector possible on a page that runs
+**Why.** It is what makes a _working_ term selector possible on a page that runs
 no script, which is otherwise the sharpest edge of D2. Nothing is computed when a
 term is chosen, because nothing needs to be — all three answers are already in
 the markup, and the browser's own radio behaviour does the rest. It also brings
@@ -169,7 +169,7 @@ catalog: a term added with no matching rule would render a panel nothing can
 show. A test asserts every `BILLING_TERMS` entry is covered, so that drift fails
 a test rather than silently hiding a price.
 
-**Note.** The on-demand *calculator* does **not** get the same treatment and stays
+**Note.** The on-demand _calculator_ does **not** get the same treatment and stays
 off the static page. Its total depends on a quantity the visitor invents, so
 there is no finite set of answers to pre-render — the distinction is whether the
 control is choosing among known values or computing a new one.
@@ -227,7 +227,7 @@ checkout; marketing tests that the built page contains the rendered output and
 no script.
 
 **Why.** Collapsing two suites into one is where coverage quietly disappears.
-Sequencing it explicitly — library asserts it, *then* the app stops — makes the
+Sequencing it explicitly — library asserts it, _then_ the app stops — makes the
 deletion visible in review as a deletion, not as a refactor.
 
 ### D7. Marketing's HTML assertions parse rather than string-match
@@ -287,6 +287,6 @@ in zero places.
   fact about a plan.
 - **Should `libs/ui-billing` be named for the surface it serves rather than the
   domain?** `ui-billing` reads as "billing UI"; the components are really
-  *catalog presentation* and are used on a pricing page, not a billing screen.
+  _catalog presentation_ and are used on a pricing page, not a billing screen.
   `ui-pricing` may be the more accurate name. Worth settling before the
   directory exists, since renaming a published path alias afterwards is noise.

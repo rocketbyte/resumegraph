@@ -34,9 +34,7 @@ const CheckoutRequestSchema = z
         })
         .strict(),
       /* A quantity, and deliberately no amount: the total is computed server-side. */
-      z
-        .object({ kind: z.literal('credits'), quantity: z.int() })
-        .strict(),
+      z.object({ kind: z.literal('credits'), quantity: z.int() }).strict(),
     ]),
   })
   .strict();
@@ -100,7 +98,10 @@ export function billingRoutes(deps: RunsDeps): Hono {
       }
       if (!planTerms(item.plan)?.[item.term]) {
         return c.json(
-          { error: 'unknown_term', message: 'this plan does not offer that term' },
+          {
+            error: 'unknown_term',
+            message: 'this plan does not offer that term',
+          },
           400,
         );
       }

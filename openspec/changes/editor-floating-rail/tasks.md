@@ -54,7 +54,7 @@
       location**. Relocating a control is exactly the change that quietly drops a live region, and
       the state must never become a purely visual signal.
 - [x] 3.5 **No print control** beside the PDF export, and **no email control at all**
-      (`design.md` D4). The reference shows Download / Print / Email; this product's PDF *is* the
+      (`design.md` D4). The reference shows Download / Print / Email; this product's PDF _is_ the
       print path, so both would be two controls for one action, and there is no email feature —
       which `template-editing` already forbids presenting.
 - [x] 3.6 Export keeps offering exactly what it offers today, including naming the format the
@@ -67,10 +67,10 @@
 - [x] 4.2 The panel is reachable from the keyboard without focus passing through the document's
       editable fields.
 - [~] 4.3 NOT asserted by a test. Position under scroll is pure layout, and this app deliberately
-      does not unit-test CSS — `stylesheets.spec.ts` says so and explains why ("would need a real
-      browser and would be brittle"). **Verify in a browser**, and see 5.5.
+  does not unit-test CSS — `stylesheets.spec.ts` says so and explains why ("would need a real
+  browser and would be brittle"). **Verify in a browser**, and see 5.5.
 - [~] 4.4 Same: reachability of overflowing controls is layout. **Verify in a browser.** This is
-      the one most worth actually looking at, because it is the failure mode 2.3 warns about.
+  the one most worth actually looking at, because it is the failure mode 2.3 warns about.
 - [x] 4.5 Save and export are at the head of the panel, the editor draws no bar, and neither
       depends on the shell drawing one.
 - [x] 4.6 Save state still distinguishes dirty / saving / saved / failed on the control, and is
@@ -88,7 +88,7 @@
       existing scale — the same one the pricing cards were softened from.
 - [ ] 5.4 **Sequencing.** STILL OUTSTANDING — the `app-shell` delta for the top bar's removal is
       not written. Do not archive this change before it exists.
-      Original note:  This change assumes the shell draws no top bar. That removal is
+      Original note: This change assumes the shell draws no top bar. That removal is
       implemented but its `app-shell` delta is still unwritten — write it, or confirm it is written,
       before archiving this, so the two are not reconciled by accident (`design.md`, Risks).
 - [ ] 5.5 **Needs a person.** Open the editor on a laptop-height screen with a long résumé. Does the

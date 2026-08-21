@@ -97,8 +97,8 @@ export function OnDemand({
 
       {/* Stated where the buyer meets it, rather than refusing without saying why. */}
       <p className="muted plan__qty-min">
-        Minimum {CREDITS.min_quantity} resumes. {CREDITS.grants}, and credits are
-        used only after your monthly allowance runs out. They never expire.
+        Minimum {CREDITS.min_quantity} resumes. {CREDITS.grants}, and credits
+        are used only after your monthly allowance runs out. They never expire.
       </p>
 
       {subscriptionIsCheaper && (
