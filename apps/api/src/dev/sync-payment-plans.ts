@@ -13,6 +13,7 @@
  *   pnpm nx run api:sync-payment-plans
  */
 import {
+  BRAND_NAME,
   formatPrice,
   planTerms,
   PLANS,
@@ -27,7 +28,7 @@ import {
 } from '../adapters/paypal/client.js';
 import { plansLeftAlone, plansToProvision } from './provisioning.js';
 
-const PRODUCT_NAME = 'ResumeGraph';
+const PRODUCT_NAME = BRAND_NAME;
 const PRODUCT_ID_ENV = 'PAYPAL_PRODUCT_ID';
 
 interface PayPalPlan {

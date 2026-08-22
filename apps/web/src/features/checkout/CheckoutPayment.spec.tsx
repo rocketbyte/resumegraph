@@ -270,11 +270,18 @@ describe('a rejected submit is told to the buyer', () => {
     renderPayment({ kind: 'credits', quantity: 25 });
 
     fireEvent.click(screen.getByTestId('make-valid'));
-    fireEvent.click(screen.getByRole('button', { name: 'Pay by card' }));
+    const submit = screen.getByRole('button', {
+      name: 'Pay by card',
+    }) as HTMLButtonElement;
+    fireEvent.click(submit);
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Pay by card' })).toBeTruthy(),
-    );
+    /*
+     * Waits for the button to come back OUT of its busy state, not merely for
+     * it to exist — it always exists. Asserting on presence would let this pass
+     * before the submit had settled, which is the one moment it could not
+     * possibly have reported an error yet.
+     */
+    await waitFor(() => expect(submit.disabled).toBe(false));
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });

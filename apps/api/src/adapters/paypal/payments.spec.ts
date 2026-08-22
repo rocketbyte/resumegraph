@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PriceMismatchError, WebhookVerificationError } from '@cvgs/core';
+import {
+  PriceMismatchError,
+  WebhookVerificationError,
+  type PaymentPort,
+} from '@cvgs/core';
 import { PayPalError, type PayPalClient, type PayPalConfig } from './client.js';
 import { createPayPalPayments } from './payments.js';
 
@@ -636,5 +640,66 @@ describe('a payment the issuer disowned is not captured', () => {
 
     expect((await payments.confirm('ORDER-1'))?.kind).toBe('credits_purchased');
     expect(calls.some((c) => c.includes('/capture'))).toBe(true);
+  });
+});
+
+describe('the provider is told who the buyer is paying', () => {
+  /*
+   * The provider hosts its own card form for buyers without an account. With no
+   * brand name it renders a bare card form that never says who is being
+   * charged — indistinguishable from a phishing page, and abandoned like one.
+   */
+  async function contextOf(
+    item: Parameters<PaymentPort['createCheckout']>[0]['item'],
+  ) {
+    let sent: Record<string, unknown> | undefined;
+    const payments = createPayPalPayments(
+      {
+        async request(_m: string, path: string, body: Record<string, unknown>) {
+          if (path.includes('/plans/')) {
+            return {
+              billing_cycles: [
+                {
+                  tenure_type: 'REGULAR',
+                  pricing_scheme: {
+                    fixed_price: { value: '68.85', currency_code: 'USD' },
+                  },
+                },
+              ],
+            };
+          }
+          sent = body;
+          return {
+            id: 'X',
+            links: [{ rel: 'approve', href: 'https://x.test' }],
+          };
+        },
+        config: {} as never,
+      } as never,
+      { 'pro:quarterly': 'P-1' },
+    );
+    await payments.createCheckout({
+      owner_id: 'user-1',
+      item,
+      return_url: 'https://app.test/return',
+      cancel_url: 'https://app.test/cancel',
+    });
+    return sent?.['application_context'] as Record<string, unknown>;
+  }
+
+  it('names the merchant on a subscription', async () => {
+    const context = await contextOf({
+      kind: 'subscription',
+      plan: 'pro',
+      term: 'quarterly',
+    });
+    expect(context['brand_name']).toBeTruthy();
+    /* And asks the provider for subscribe wording, not "pay now". */
+    expect(context['user_action']).toBe('SUBSCRIBE_NOW');
+  });
+
+  it('names the merchant on a one-time purchase', async () => {
+    const context = await contextOf({ kind: 'credits', quantity: 10 });
+    expect(context['brand_name']).toBeTruthy();
   });
 });

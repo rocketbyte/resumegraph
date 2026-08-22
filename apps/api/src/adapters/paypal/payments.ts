@@ -1,4 +1,5 @@
 import {
+  BRAND_NAME,
   CREDITS,
   creditsAmountCents,
   planDetails,
@@ -193,8 +194,15 @@ export function createPayPalPayments(
             // pending-checkout table unnecessary.
             custom_id: request.owner_id,
             application_context: {
+              /*
+               * Names the merchant on the provider's own hosted pages. Absent,
+               * a buyer who leaves for the guest card form sees a bare card
+               * form that never says who they are paying.
+               */
+              brand_name: BRAND_NAME,
               return_url: request.return_url,
               cancel_url: request.cancel_url,
+              // Makes the provider say "subscribe", not "pay now".
               user_action: 'SUBSCRIBE_NOW',
               shipping_preference: 'NO_SHIPPING',
             },
@@ -232,6 +240,7 @@ export function createPayPalPayments(
             },
           ],
           application_context: {
+            brand_name: BRAND_NAME,
             return_url: request.return_url,
             cancel_url: request.cancel_url,
             shipping_preference: 'NO_SHIPPING',
