@@ -123,6 +123,28 @@ describe('POST /billing/checkout', () => {
     expect(seen[0].owner_id).toBe('user-1');
   });
 
+  /*
+   * The browser needs `reference` to complete the payment in the checkout page;
+   * `approval_url` is the provider-site fallback. The test above asserts the
+   * whole body, but its name claims only the URL — this one states the other
+   * half, so narrowing the response to just a URL fails a test that says why.
+   */
+  it('hands the browser both completion routes', async () => {
+    const { app } = build({
+      async createCheckout() {
+        return { reference: 'I-1', approval_url: 'https://paypal.test/go' };
+      },
+    });
+
+    const res = await post(app, '/billing/checkout', {
+      item: { kind: 'credits', quantity: 25 },
+    });
+
+    const body = await jsonOf<Checkout>(res);
+    expect(body.reference).toBe('I-1');
+    expect(body.approval_url).toBe('https://paypal.test/go');
+  });
+
   it('refuses the free plan', async () => {
     // Free is the absence of a subscription; the provider is never asked to
     // model a $0 one.
@@ -259,6 +281,38 @@ describe('POST /billing/confirm', () => {
     const res = await post(app, '/billing/confirm', { reference: 'ORDER-X' });
     expect(res.status).toBe(200);
     expect((await jsonOf<{ applied: boolean }>(res)).applied).toBe(false);
+  });
+});
+
+/*
+ * The browser is not the authority on payment.
+ *
+ * A completion reported by a page — or forged by anyone who can POST — must
+ * move nothing. Entitlement changes only when the PROVIDER, asked by the
+ * server, says the checkout is real.
+ */
+describe('a completion no provider event backs grants nothing', () => {
+  it('changes no plan, balance, subscription or purchase', async () => {
+    const { app, subscriptionStore, purchaseStore } = build({
+      // The provider does not recognize this as an approved checkout.
+      async confirm() {
+        return null;
+      },
+    });
+
+    const res = await post(app, '/billing/confirm', {
+      reference: 'REF-THE-BROWSER-MADE-UP',
+    });
+
+    expect(res.status).toBe(200);
+    const body = await jsonOf<{ applied: boolean; usage: UsageView }>(res);
+    expect(body.applied).toBe(false);
+
+    // Nothing moved anywhere.
+    expect(body.usage.plan).toBe('free');
+    expect(body.usage.credits).toBe(0);
+    expect(await subscriptionStore.get('user-1')).toBeNull();
+    expect(await purchaseStore.listByOwner('user-1')).toHaveLength(0);
   });
 });
 

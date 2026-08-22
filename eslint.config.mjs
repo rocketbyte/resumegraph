@@ -29,6 +29,7 @@ export default [
                 'scope:web',
                 'scope:core',
                 'scope:design',
+                'scope:billing',
               ],
             },
             // apps/marketing -> libs/core (the plan catalog) + tokens. It is a
@@ -39,6 +40,38 @@ export default [
                 'scope:marketing',
                 'scope:core',
                 'scope:design',
+                'scope:billing',
+              ],
+            },
+            // libs/ui-billing -> the catalog and the tokens, and nothing else.
+            // It renders a priced selection, so it must reach the catalog it
+            // derives every figure from and the tokens it is styled with. The
+            // bans are the point: a component library that could import a
+            // payment SDK, a router, or a data client would stop being
+            // presentation and start being a second place pricing rules live.
+            {
+              sourceTag: 'scope:billing',
+              onlyDependOnLibsWithTags: [
+                'scope:billing',
+                'scope:core',
+                'scope:design',
+              ],
+              bannedExternalImports: [
+                // no payment provider may be named in presentation
+                '@paypal/*',
+                'paypal-*',
+                '@stripe/*',
+                'stripe',
+                // no routing: a shared component does not own navigation
+                'react-router',
+                'react-router-dom',
+                // no data fetching: every figure comes from the catalog
+                'firebase',
+                'firebase/*',
+                'firebase-admin',
+                'firebase-admin/*',
+                '@tanstack/*',
+                'axios',
               ],
             },
             // libs/ui-tokens -> nothing. CSS custom properties depend on no code.

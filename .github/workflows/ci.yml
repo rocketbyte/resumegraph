@@ -86,6 +86,15 @@ jobs:
   #                                         listed under Auth → authorized domains
   #                                         and on the OAuth client.
   #     Variable VITE_FIREBASE_PROJECT_ID   <project id>
+  #     Variable VITE_PAYPAL_CLIENT_ID      PayPal PUBLIC client id, for the
+  #                                         in-page card fields and button. Unset
+  #                                         means /checkout reports payment
+  #                                         unavailable — never a failed deploy.
+  #                                         In-page CARD fields additionally need
+  #                                         Advanced Card Payments enabled on the
+  #                                         merchant account; without it the SDK
+  #                                         reports them ineligible and the
+  #                                         branded button is the route.
   #     Variable CVGS_CORS_ORIGIN           comma-separated app origins, e.g.
   #                                         https://app.resumegraph.io,https://resume-graph-app.web.app
   #     Variable MARKETING_APP_URL          (optional) where the marketing CTAs point;
@@ -103,8 +112,13 @@ jobs:
   #     Variable PAYPAL_ENV                 `live` for the real merchant account;
   #                                         anything else (or unset) is sandbox
   #     Variable PAYPAL_PLAN_ID_STARTER     from `nx run api:sync-payment-plans`
-  #     Variable PAYPAL_PLAN_ID_PRO         from `nx run api:sync-payment-plans`
-  #     Variable CVGS_APP_URL               where PayPal returns the buyer
+  #     Variable PAYPAL_PLAN_ID_PRO_MONTHLY    ditto — each TERM is its own
+  #     Variable PAYPAL_PLAN_ID_PRO_QUARTERLY  PayPal plan, because a plan there
+  #     Variable PAYPAL_PLAN_ID_PRO_ANNUAL     carries its own interval + amount
+  #     Variable CVGS_APP_URL               where PayPal returns the buyer; the
+  #                                         SPA origin, since /billing/return is
+  #                                         an apps/web route (defaults to
+  #                                         https://app.resumegraph.io)
   #   And once, from a machine with access:
   #     firebase functions:secrets:set ANTHROPIC_API_KEY
   #   plus, to enable payments (and add them to `secrets:` in main.ts):
@@ -195,6 +209,7 @@ jobs:
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_PAYPAL_CLIENT_ID: ${{ vars.VITE_PAYPAL_CLIENT_ID }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           VITE_SENTRY_TRACES_SAMPLE_RATE: ${{ vars.VITE_SENTRY_TRACES_SAMPLE_RATE }}
         run: |
@@ -203,6 +218,7 @@ jobs:
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
             echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"
+            echo "VITE_PAYPAL_CLIENT_ID=${VITE_PAYPAL_CLIENT_ID}"
             echo "VITE_SENTRY_DSN=${VITE_SENTRY_DSN}"
             echo "VITE_SENTRY_ENVIRONMENT=production"
             echo "VITE_SENTRY_RELEASE=${GITHUB_SHA}"
@@ -234,7 +250,13 @@ jobs:
           CVGS_SENTRY_TRACES_SAMPLE_RATE: ${{ vars.CVGS_SENTRY_TRACES_SAMPLE_RATE }}
           PAYPAL_ENV: ${{ vars.PAYPAL_ENV }}
           PAYPAL_PLAN_ID_STARTER: ${{ vars.PAYPAL_PLAN_ID_STARTER }}
-          PAYPAL_PLAN_ID_PRO: ${{ vars.PAYPAL_PLAN_ID_PRO }}
+          # Keyed by plan AND term: each term is its own PayPal plan, and these
+          # are the names readPlanIdMap() actually reads. A single
+          # PAYPAL_PLAN_ID_PRO resolves to nothing and every subscription
+          # checkout fails with "no provider plan configured".
+          PAYPAL_PLAN_ID_PRO_MONTHLY: ${{ vars.PAYPAL_PLAN_ID_PRO_MONTHLY }}
+          PAYPAL_PLAN_ID_PRO_QUARTERLY: ${{ vars.PAYPAL_PLAN_ID_PRO_QUARTERLY }}
+          PAYPAL_PLAN_ID_PRO_ANNUAL: ${{ vars.PAYPAL_PLAN_ID_PRO_ANNUAL }}
           CVGS_APP_URL: ${{ vars.CVGS_APP_URL || 'https://app.resumegraph.io' }}
         run: |
           set -euo pipefail
@@ -247,7 +269,9 @@ jobs:
             echo "CVGS_RELEASE=${GITHUB_SHA}"
             echo "PAYPAL_ENV=${PAYPAL_ENV}"
             echo "PAYPAL_PLAN_ID_STARTER=${PAYPAL_PLAN_ID_STARTER}"
-            echo "PAYPAL_PLAN_ID_PRO=${PAYPAL_PLAN_ID_PRO}"
+            echo "PAYPAL_PLAN_ID_PRO_MONTHLY=${PAYPAL_PLAN_ID_PRO_MONTHLY}"
+            echo "PAYPAL_PLAN_ID_PRO_QUARTERLY=${PAYPAL_PLAN_ID_PRO_QUARTERLY}"
+            echo "PAYPAL_PLAN_ID_PRO_ANNUAL=${PAYPAL_PLAN_ID_PRO_ANNUAL}"
             echo "CVGS_APP_URL=${CVGS_APP_URL}"
           } > apps/api/.env.deploy
           for key in CVGS_CORS_ORIGIN CVGS_RESUME_BUCKET; do
@@ -262,7 +286,7 @@ jobs:
           # Same posture as the DSN: an unset plan id must degrade to "cannot
           # buy", never to a failed deploy. Being unable to ship a fix because
           # payment configuration is incomplete is the worse outcome.
-          if ! grep -q '^PAYPAL_PLAN_ID_PRO=.' apps/api/.env.deploy; then
+          if ! grep -q '^PAYPAL_PLAN_ID_PRO_MONTHLY=.' apps/api/.env.deploy; then
             echo "::warning::PAYPAL_PLAN_ID_* unset — deploying with payments unavailable."
           fi
           # A live merchant account with sandbox plan ids would charge nobody and
@@ -482,6 +506,7 @@ jobs:
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_PAYPAL_CLIENT_ID: ${{ vars.VITE_PAYPAL_CLIENT_ID }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
         run: |
           {
@@ -489,6 +514,7 @@ jobs:
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
             echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"
+            echo "VITE_PAYPAL_CLIENT_ID=${VITE_PAYPAL_CLIENT_ID}"
             echo "VITE_SENTRY_DSN=${VITE_SENTRY_DSN}"
             echo "VITE_SENTRY_ENVIRONMENT=development"
             echo "VITE_SENTRY_RELEASE=${GITHUB_SHA}"

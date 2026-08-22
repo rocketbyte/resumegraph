@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import {
@@ -13,7 +13,6 @@ import {
   planLimit,
   planTerms,
   termSaving,
-  type CheckoutItem,
   type PlanId,
   type UsageView,
 } from '@cvgs/core';
@@ -33,22 +32,13 @@ function renderPlans(
   props: Partial<React.ComponentProps<typeof Plans>> = {},
   path = '/plans',
 ) {
-  /* Typed with its parameter, so the recorded calls are inspectable. */
-  const onCheckout = vi.fn(
-    async (_item: CheckoutItem) => 'https://paypal.test/approve',
-  );
   const navigate = vi.fn();
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Plans
-        usage={usage}
-        onCheckout={onCheckout}
-        navigate={navigate}
-        {...props}
-      />
+      <Plans usage={usage} navigate={navigate} {...props} />
     </MemoryRouter>,
   );
-  return { onCheckout, navigate };
+  return { navigate };
 }
 
 const offered = offeredPlans();
@@ -241,19 +231,21 @@ describe('Plans — the break-even message', () => {
 
 describe('Plans — the address selects and never buys', () => {
   it('opens with the plan and term the address names', () => {
-    const { onCheckout } = renderPlans({}, '/plans?plan=pro&term=annual');
+    const { navigate } = renderPlans({}, '/plans?plan=pro&term=annual');
     expect(
       screen.getByRole('tab', { name: 'Annual', selected: true }),
     ).toBeTruthy();
-    expect(onCheckout).not.toHaveBeenCalled();
+    // Opening an address selects; it never spends and never routes to spending.
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('opens the calculator at the quantity the address names', () => {
-    const { onCheckout } = renderPlans({}, '/plans?credits=42');
+    const { navigate } = renderPlans({}, '/plans?credits=42');
     expect(
       (screen.getByLabelText('Number of resumes') as HTMLInputElement).value,
     ).toBe('42');
-    expect(onCheckout).not.toHaveBeenCalled();
+    // Opening an address selects; it never spends and never routes to spending.
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -264,10 +256,11 @@ describe('Plans — the address selects and never buys', () => {
     '/plans?credits=1e9',
     '/plans?credits=4.5',
   ])('opens with nothing selected for %s, and no error', (path) => {
-    const { onCheckout } = renderPlans({}, path);
+    const { navigate } = renderPlans({}, path);
     // A stale or hand-edited link is a normal arrival, not a failure.
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(onCheckout).not.toHaveBeenCalled();
+    // Opening an address selects; it never spends and never routes to spending.
+    expect(navigate).not.toHaveBeenCalled();
     expect(
       screen.getByRole('tab', {
         name: new RegExp(defaultTerm(paid.id)!, 'i'),
@@ -277,72 +270,50 @@ describe('Plans — the address selects and never buys', () => {
   });
 });
 
-describe('Plans — purchase', () => {
-  it('names what is bought and for how it is billed', async () => {
-    const { onCheckout, navigate } = renderPlans();
+describe('Plans — choosing', () => {
+  /*
+   * Pressing a plan goes to the page where the amount is shown before it is
+   * charged. It does NOT start a checkout: a comparison grid is not the screen
+   * on which money is decided.
+   */
+  it('routes to checkout naming the plan and the term', () => {
+    const { navigate } = renderPlans();
     const term = defaultTerm(paid.id)!;
     fireEvent.click(
       screen.getByRole('button', {
         name: `Subscribe to ${paid.details.name}, billed ${term}`,
       }),
     );
-    await waitFor(() =>
-      expect(onCheckout).toHaveBeenCalledWith({
-        kind: 'subscription',
-        plan: paid.id,
-        term,
-      }),
-    );
-    await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith('https://paypal.test/approve'),
+    expect(navigate).toHaveBeenCalledWith(
+      `/checkout?plan=${paid.id}&term=${term}`,
     );
   });
 
-  it('sends a quantity and never an amount', async () => {
-    const { onCheckout } = renderPlans();
+  it('routes with a quantity and never an amount', () => {
+    const { navigate } = renderPlans();
     fireEvent.click(screen.getByRole('tab', { name: 'On demand' }));
     fireEvent.change(screen.getByLabelText('Number of resumes'), {
       target: { value: '25' },
     });
     fireEvent.click(screen.getByRole('button', { name: /^Buy 25 resume/ }));
-    await waitFor(() =>
-      expect(onCheckout).toHaveBeenCalledWith({
-        kind: 'credits',
-        quantity: 25,
-      }),
-    );
-    // The server prices it. A total in the request is a discount waiting to be
-    // typed by hand.
-    expect(onCheckout.mock.calls[0][0]).not.toHaveProperty('amount_cents');
+
+    expect(navigate).toHaveBeenCalledWith('/checkout?credits=25');
+    // The catalog prices it. A total in the address is a discount waiting to
+    // be typed by hand, so there must be no field it could go in.
+    const [path] = navigate.mock.calls[0] as [string];
+    const params = new URLSearchParams(path.split('?')[1]);
+    for (const named of ['amount', 'amount_cents', 'total', 'price']) {
+      expect(params.has(named)).toBe(false);
+    }
   });
 
-  it('starts one checkout however many times the button is pressed', async () => {
-    const onCheckout = vi.fn(
-      () => new Promise<string>(() => undefined), // never resolves
-    );
-    renderPlans({ onCheckout });
-    const button = screen.getByRole('button', { name: /^Subscribe to/ });
-    fireEvent.click(button);
-    fireEvent.click(button);
-    await waitFor(() => expect(onCheckout).toHaveBeenCalledTimes(1));
-  });
-
-  it('keeps the selection and says nothing was charged when it fails', async () => {
-    const onCheckout = vi.fn(async () => {
-      throw new Error('provider down');
-    });
-    renderPlans({ onCheckout });
+  it('starts no checkout from the plans page at all', () => {
+    const { navigate } = renderPlans();
     fireEvent.click(screen.getByRole('button', { name: /^Subscribe to/ }));
-
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toMatch(/nothing was charged/i);
-    // The choice survives the failure, so retrying is one press.
-    expect(
-      screen.getByRole('tab', {
-        name: new RegExp(defaultTerm(paid.id)!, 'i'),
-        selected: true,
-      }),
-    ).toBeTruthy();
+    // Everything it can do is navigate; there is no provider URL to follow.
+    for (const [path] of navigate.mock.calls as [string][]) {
+      expect(path.startsWith('/checkout?')).toBe(true);
+    }
   });
 });
 

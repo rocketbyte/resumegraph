@@ -101,15 +101,17 @@ layer below where #26 was looking. #26 unified the **data**. It left the
 
 ### New Capabilities
 
-- `billing-components`: one component source for the plan catalog's
-  presentation, consumable by an interactive application and by a build-time
-  static renderer alike. Owns the card's markup and its styling, the rule that
-  the same catalog entry renders identically on both surfaces, the call-to-action
-  slot that lets one card carry a link on one surface and a purchase control on
-  the other, and the constraint that nothing in the library may require a
-  client runtime to render its content.
+None. `billing-components` and `libs/ui-billing` are introduced by `checkout-page` (#51),
+which needed the priced-selection summary first and so created the library.
 
 ### Modified Capabilities
+
+- `billing-components`: the library gains the **plan card** — its markup, its styling, and the
+  rule that the same catalog entry renders identically on every surface — and gains the
+  constraint that nothing in it may require a client runtime to render its content, which is
+  what lets the build-time static renderer emit the card as HTML. The library itself, the
+  `OrderSummary`, the catalog-derivation rule, the dependency bounds, and the call-to-action
+  slot are #51's and are not restated here.
 
 - `marketing-site`: the pricing section is rendered from the shared components
   rather than from page-local markup. The existing guarantees — content present

@@ -714,9 +714,13 @@ svg {
   font-weight: var(--weight-bold);
   letter-spacing: -0.03em;
 }
+/*
+ * `--color-text-subtle` is documented as failing 4.5:1 and reserved for
+ * eyebrows; the per-month qualifier is part of the price, not a caption.
+ */
 .plan__cadence {
   font-size: var(--text-sm);
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
 }
 /*
  * The billed figure and the per-month rate are the same kind of text at the

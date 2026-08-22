@@ -12,7 +12,9 @@
   "dependencies": {
     "@craftjs/core": "^0.2.12",
     "@cvgs/core": "workspace:*",
+    "@cvgs/ui-billing": "workspace:*",
     "@cvgs/ui-tokens": "workspace:*",
+    "@paypal/react-paypal-js": "^10.3.0",
     "@sentry/react": "^10.68.0",
     "firebase": "^12.16.0"
   }
