@@ -216,6 +216,55 @@ describe('checkout', () => {
   });
 });
 
+/*
+ * The dual-route guarantee. Both fields are required together: `reference` is
+ * what the in-page SDK completes against, `approval_url` is the provider-site
+ * fallback. An adapter that returned only the URL would break in-page checkout
+ * without failing any other test here, which is why this is asserted directly.
+ */
+describe('checkout offers both completion routes', () => {
+  it('returns a reference and an approval url for a subscription', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/plans/P-PRO-Q': matchingProQuarterly,
+      'POST /v1/billing/subscriptions': {
+        id: 'I-ABC',
+        links: [{ rel: 'approve', href: 'https://paypal.test/approve' }],
+      },
+    });
+    const port = createPayPalPayments(client, PLAN_IDS);
+
+    const checkout = await port.createCheckout({
+      owner_id: 'uid-1',
+      item: { kind: 'subscription', plan: 'pro', term: 'quarterly' },
+      return_url: 'https://app.test/billing/return',
+      cancel_url: 'https://app.test/settings',
+    });
+
+    expect(checkout.reference).toBeTruthy();
+    expect(checkout.approval_url).toBeTruthy();
+  });
+
+  it('returns a reference and an approval url for credits', async () => {
+    const client = fakeClient({
+      'POST /v2/checkout/orders': {
+        id: 'ORDER-1',
+        links: [{ rel: 'payer-action', href: 'https://paypal.test/pay' }],
+      },
+    });
+    const port = createPayPalPayments(client, PLAN_IDS);
+
+    const checkout = await port.createCheckout({
+      owner_id: 'uid-1',
+      item: { kind: 'credits', quantity: 25 },
+      return_url: 'https://app.test/billing/return',
+      cancel_url: 'https://app.test/settings',
+    });
+
+    expect(checkout.reference).toBeTruthy();
+    expect(checkout.approval_url).toBeTruthy();
+  });
+});
+
 describe('webhook translation', () => {
   const headers = {
     'paypal-auth-algo': 'SHA256withRSA',

@@ -828,10 +828,35 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
 | #   | Change                   | Capabilities                            | Status |
 | --- | ------------------------ | --------------------------------------- | ------ |
-| 51  | `billing-components-lib` | `billing-components` (new; modifies     | ⬜     |
+| 51  | `checkout-page`          | `checkout`, `billing-components` (both  | ✍️     |
+|     |                          | new; modifies `payments`)               |        |
+| 52  | `billing-components-lib` | `billing-components` (modifies, with    | ⬜     |
 |     |                          | `marketing-site`, `monorepo-workspace`) |        |
 
-- `billing-components-lib`: #50 shipped **two renderers over one catalog** and said so — its
+- `checkout-page`: the product could be priced but not paid for in place — #50 ends at a button
+  that hands the buyer to the provider's own domain, because `PaymentPort.startCheckout` returns
+  an `approval_url` and nothing else. Everything worth checking before spending money is on the
+  page the buyer is leaving. This adds a **`/checkout` page** that reads its selection from the
+  link (`?plan=<id>&term=<term>` or `?credits=<n>`, through the `parseCheckoutIntent` that
+  already refuses stale, retired, ambiguous and out-of-range links) and derives **every amount
+  from the catalog, server-side**. No price is encoded in the URL, which is what makes a
+  hand-edited link harmless: there is no field in which a price can be named, so editing one
+  selects a different catalog entry at its own real price. The parameters stay **plain and
+  readable** — they are a shareable product link that lands in support tickets and logs, and
+  base64 would spend that legibility to buy no integrity, since anything a client can encode it
+  can re-encode. Payment is taken **in the page on provider-hosted frames** — the app never sees
+  a card number — with the provider's branded button beside them. **The port did not change:**
+  `Checkout` already returned a `reference` next to `approval_url` and the route already handed
+  both to the browser; what was missing was a surface that used them, so the spec makes that
+  dual-route guarantee normative instead. Card fields cover **one-time** purchases — the
+  provider's card component creates orders, not subscriptions — and the branded control covers
+  every shape including recurring, so card fields are never offered where they would fail. It
+  introduces **`libs/ui-billing`** and the `OrderSummary` that renders a plan or an editable
+  on-demand quantity, so the page keeps one responsibility; #52 then moves the plan **card** in
+  beside it. **Zero LLM spend**; no new stored personal data; the product does not become a
+  processor of payment data.
+
+- `billing-components-lib` (#52): #50 shipped **two renderers over one catalog** and said so — its
   `design.md` decision 8 accepted duplicated markup because the app renders React and the
   commercial page renders a build-time HTML string. That was defensible when a marketing card was
   a name, a price, and a bullet list. It is not now: the card carries a per-month rate **and** the
@@ -855,7 +880,7 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
 | #   | Change                 | Capabilities                  | Status |
 | --- | ---------------------- | ----------------------------- | ------ |
-| 52  | `editor-floating-rail` | (modifies `template-editing`) | ⬜     |
+| 53  | `editor-floating-rail` | (modifies `template-editing`) | ⬜     |
 
 - `editor-floating-rail`: #48 got the rail's **content** right — two tabs, the tab follows the
   selection, changing tab never moves the document — and left its **placement** where #47 found it:
@@ -882,7 +907,7 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
 | #   | Change                    | Capabilities                | Status |
 | --- | ------------------------- | --------------------------- | ------ |
-| 53  | `resume-preview-redesign` | (modifies `resume-library`) | ⬜     |
+| 54  | `resume-preview-redesign` | (modifies `resume-library`) | ⬜     |
 
 - `resume-preview-redesign`: the saved-résumé page is where a candidate first sees what the product
   built for them, and it is now the least considered surface in the app — a bare `<h1>` and a loose
@@ -907,7 +932,7 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
 | #   | Change             | Capabilities               | Status |
 | --- | ------------------ | -------------------------- | ------ |
-| 54  | `dark-mode-tokens` | (modifies `design-system`) | ⬜     |
+| 55  | `dark-mode-tokens` | (modifies `design-system`) | ⬜     |
 
 - `dark-mode-tokens`: the reskin (#48, #52, #53 and the untracked work around them) built its cards
   out of hand-picked **light** `oklch()` values written straight into component stylesheets — 45 of
@@ -938,6 +963,7 @@ single owning change so features never overlap:
 | `libs/resume-templates` (documents, CSS, paginator)    | `resume-pdf-export` (38)       | `apps/web` and `apps/render` render from one source; geometry defined by `editor-performance` (34)            |
 | `DocumentRenderer` → Cloud Run headless-Chromium       | `resume-pdf-export` (38)       | port in `libs/core`; called by `apps/api`; artifacts' deletion added to (28)                                  |
 | `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (28)                                                                  |
+| `libs/ui-billing` (priced-selection components)        | `checkout-page` (51)           | `OrderSummary` here; the plan **card** added by `billing-components-lib` (52)                                 |
 | `design-system` tokens (`libs/ui-tokens`) + primitives | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
 | `UsageMeter` → Firestore counters + credit balance     | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18); credit fallback added by (25)                |
 | `PaymentPort` → PayPal adapter + plan-id mapping       | `payments-checkout` (25)       | account settings (16/21); the mapping is config, never catalog data                                           |

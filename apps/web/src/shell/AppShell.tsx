@@ -43,6 +43,7 @@ import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
 import { BillingReturn } from '../routes/BillingReturn.js';
 import { Plans } from '../routes/Plans.js';
+import { Checkout } from '../routes/Checkout.js';
 import './shell.css';
 
 /*
@@ -207,8 +208,17 @@ export function AppShell({
 
   useEffect(() => loadPurchases(), [loadPurchases]);
 
-  const startCheckout = useCallback(
-    async (item: CheckoutItem) => (await billing.checkout(item)).approval_url,
+  /*
+   * Both completion routes, handed to the checkout page: the reference is what
+   * the in-page payment completes against, and `approval_url` is the
+   * provider-site fallback the page keeps available.
+   *
+   * No surface starts a checkout to merely follow a redirect any more — /plans
+   * navigates here instead, so the amount is on screen before anything is
+   * charged.
+   */
+  const beginCheckout = useCallback(
+    (item: CheckoutItem) => billing.checkout(item),
     [billing],
   );
 
@@ -400,13 +410,22 @@ export function AppShell({
                     }
                   />
                   <Route
+                    path="/checkout"
+                    element={
+                      <Checkout
+                        onStartCheckout={beginCheckout}
+                        onConfirm={confirmCheckout}
+                      />
+                    }
+                  />
+                  <Route
                     path="/plans"
                     element={
                       <Plans
                         usage={usage}
                         usageError={usageError}
                         onRetryUsage={loadUsage}
-                        onCheckout={startCheckout}
+                        navigate={navigate}
                       />
                     }
                   />

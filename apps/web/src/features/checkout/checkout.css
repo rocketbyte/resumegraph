@@ -1,0 +1,171 @@
+/*
+ * The checkout page.
+ *
+ * Tokens only. The order summary brings its own styling from `libs/ui-billing`;
+ * everything here is the page around it and the payment column beside it.
+ */
+
+.checkout-page {
+  max-width: 56rem;
+}
+
+.checkout-page__head {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+.checkout-page__title {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+}
+.checkout-page__lede {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/*
+ * Summary first, payment beside it — and summary FIRST in the source, so a
+ * narrow screen reads what is being bought before how to pay for it.
+ */
+.checkout-page__grid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: start;
+}
+
+.checkout-page__empty {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.checkout-pay {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--color-surface-2, var(--color-surface));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.checkout-pay__heading {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+.checkout-pay__submit {
+  width: 100%;
+  justify-content: center;
+}
+/* A separator between two real choices, so neither reads as the fallback. */
+.checkout-pay__or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+.checkout-pay__or::before,
+.checkout-pay__or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.checkout-pay__error {
+  font-size: var(--text-sm);
+  color: var(--color-danger, var(--color-warning));
+}
+.checkout-pay__done,
+.checkout-pay__unavailable {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* ---------------------------------------------------------------------------
+ * The card form.
+ *
+ * Each field is a provider-served frame, so everything here styles the space
+ * AROUND one: the box, the label, the layout. What the buyer types into is
+ * styled by the `style` prop the component passes across the frame boundary,
+ * because a stylesheet cannot reach into another document.
+ * ------------------------------------------------------------------------ */
+
+.card-fields {
+  display: grid;
+  gap: var(--space-3);
+}
+.card-fields__field {
+  display: grid;
+  gap: var(--space-1);
+}
+.card-fields__label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+/* Expiry and security code sit together: they are one line off the card. */
+.card-fields__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+/*
+ * The box is ours; the frame inside it only ever contributes text. Border,
+ * background and radius live out here because our stylesheet cannot reach into
+ * another document — and the provider's style contract has no background
+ * property to pass across either, only colour, font, padding and border.
+ *
+ * `color-scheme` is bound to the theme rather than left to the token library's
+ * `:root { color-scheme: light dark }`, which is never re-declared per theme —
+ * so an account that picks dark while the OS is light would otherwise resolve
+ * to LIGHT here.
+ *
+ * MEASURED CAVEAT: Chrome did NOT propagate this declaration into an embedded
+ * document in testing — the frame's inner `color-scheme` stayed `normal`, and
+ * an embedded document whose own backgrounds are all transparent still painted
+ * a white initial canvas. Setting the scheme INSIDE the frame rendered
+ * correctly in both themes. So this declaration is necessary and may not be
+ * sufficient: whether the provider's frames honour their embedder is theirs to
+ * decide, and it needs checking against real frames with live credentials. If
+ * they paint an opaque light canvas, the box background below is what has to
+ * give, not the frame.
+ */
+.card-fields__box {
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-sizing: border-box;
+  color-scheme: light;
+}
+[data-theme='dark'] .card-fields__box {
+  color-scheme: dark;
+}
+.card-fields__box iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.card-fields__errors {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--color-danger, var(--color-warning));
+}
+
+.card-fields__submit {
+  width: 100%;
+  justify-content: center;
+}

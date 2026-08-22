@@ -1,5 +1,13 @@
 ## ADDED Requirements
 
+<!--
+  `billing-components` and `libs/ui-billing` are INTRODUCED by `checkout-page` (#51), which
+  owns the library, `OrderSummary`, the catalog-derivation rule, the dependency bounds, and
+  the call-to-action slot. The requirements below are the ones THIS change adds on top: the
+  plan card itself, and rendering it without a client runtime so the static commercial page
+  can emit it at build time.
+-->
+
 ### Requirement: One component source renders the catalog on every surface
 
 The product SHALL present a plan catalog entry through **one** set of components,
@@ -60,59 +68,6 @@ catalog.
   billing term is chosen, or what quantity is set
 - **THEN** that state is held by the interactive application, and the library
   receives the current value as a prop
-
-### Requirement: The call to action is supplied by the surface
-
-The library SHALL render a plan card's call to action from a slot the calling
-surface supplies, rather than deciding what pressing it does. A card SHALL
-present what a plan is; the surface SHALL decide what choosing it means.
-
-The library's **static rendering entry point** SHALL NOT accept a caller-supplied
-action. It SHALL construct the call to action itself, as a link addressing the
-chosen catalog entry, so a statically rendered surface cannot express a purchase
-control.
-
-#### Scenario: The application supplies a purchase control
-
-- **WHEN** the interactive application renders a plan card
-- **THEN** it supplies the control that starts a checkout, and the card renders
-  it in the action position
-
-#### Scenario: The static surface supplies nothing
-
-- **WHEN** a surface renders the catalog through the static entry point
-- **THEN** it cannot supply an action, and the rendered call to action is a link
-  addressing the catalog entry
-
-#### Scenario: A static call to action carries only a catalog entry
-
-- **WHEN** a statically rendered call to action is inspected
-- **THEN** its destination names a catalog entry and carries no identity, no
-  amount, and no tracking parameter
-
-### Requirement: The library depends on the domain and the tokens, and on no application
-
-The library SHALL depend only on the shared domain library for catalog data and
-the shared token library for styling. It MUST NOT depend on any application, and
-no application SHALL be reachable from it.
-
-The token library's own constraint SHALL be unchanged: it continues to depend on
-nothing.
-
-#### Scenario: An application import is rejected
-
-- **WHEN** the library imports from an application project
-- **THEN** the boundary check fails
-
-#### Scenario: A surface may depend on the library
-
-- **WHEN** an application imports the library's components
-- **THEN** the boundary check passes
-
-#### Scenario: The token library stays dependency-free
-
-- **WHEN** the token library's permitted dependencies are inspected
-- **THEN** it may still depend on nothing but itself
 
 ### Requirement: The library asserts the presentation rules it owns
 

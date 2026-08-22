@@ -26,17 +26,23 @@ export interface PlansProps {
   /** True when the entitlement lookup failed; prices still render regardless. */
   usageError?: boolean;
   onRetryUsage?: () => void;
-  /** Starts a checkout; resolves with the provider URL to navigate to. */
-  onCheckout: (item: CheckoutItem) => Promise<string>;
-  /** Injected for tests; the browser navigation that leaves for the provider. */
-  navigate?: (url: string) => void;
+  /** Injected for tests; the navigation to the checkout page. */
+  navigate?: (path: string) => void;
 }
 
-/** Identifies an entry for the busy state. */
-function itemId(item: CheckoutItem): string {
-  return item.kind === 'subscription'
-    ? `${item.plan}:${item.term}`
-    : `credits:${item.quantity}`;
+/**
+ * Where a selection is paid for.
+ *
+ * The address names WHAT, never how much: there is no parameter here in which a
+ * price could be put, so a link that is edited selects a different catalog entry
+ * at its own real price rather than the same one cheaper.
+ */
+function checkoutPath(item: CheckoutItem): string {
+  const params: Record<string, string> =
+    item.kind === 'subscription'
+      ? { plan: item.plan, term: item.term }
+      : { credits: String(item.quantity) };
+  return `/checkout?${new URLSearchParams(params).toString()}`;
 }
 
 interface CardProps {
@@ -49,7 +55,6 @@ interface CardProps {
   onOnDemand: (on: boolean) => void;
   quantity: number;
   onQuantity: (quantity: number) => void;
-  busy: string | null;
   onStart: (item: CheckoutItem) => void;
 }
 
@@ -64,7 +69,6 @@ function PlanCard({
   onOnDemand,
   quantity,
   onQuantity,
-  busy,
   onStart,
 }: CardProps) {
   const terms = planTerms(id);
@@ -72,10 +76,25 @@ function PlanCard({
 
   return (
     <article className={`plan${details.featured ? ' plan--featured' : ''}`}>
-      <div className="plan__head">
-        <h2 className="plan__name">{details.name}</h2>
-        {isCurrent && <span className="plan__current-tag">Current plan</span>}
-      </div>
+      {/*
+       * Which plan the shopper is being pointed at. Stated as our own
+       * recommendation, not as a popularity claim: `featured` records an
+       * editorial choice, and "most popular" would assert a fact about other
+       * people's purchases that nothing on this page can substantiate.
+       */}
+      {details.featured && <span className="plan__flag">Recommended</span>}
+
+      <header className="plan__head">
+        <div className="plan__head-row">
+          <h2 className="plan__name">{details.name}</h2>
+          {isCurrent && <span className="plan__current-tag">Current plan</span>}
+        </div>
+        {/*
+         * Positioning sits with the name, ahead of the number: who a plan is
+         * for is what tells a shopper whether its price is even relevant.
+         */}
+        <p className="plan__tagline">{details.tagline}</p>
+      </header>
 
       {terms ? (
         <>
@@ -109,8 +128,6 @@ function PlanCard({
         </p>
       )}
 
-      <p className="plan__tagline muted">{details.tagline}</p>
-
       <ul className="plan__includes">
         {lines.map((line) => (
           <li key={line}>
@@ -134,8 +151,6 @@ function PlanCard({
       ) : onDemand ? (
         <Button
           className="plan__cta"
-          loading={busy === `credits:${quantity}`}
-          disabled={busy !== null}
           /* Names what it buys and for how much, not a bare verb. */
           aria-label={`Buy ${quantity} resume credits for ${formatPrice(
             creditsAmountCents(quantity),
@@ -149,8 +164,6 @@ function PlanCard({
       ) : (
         <Button
           className="plan__cta"
-          loading={busy === `${id}:${term}`}
-          disabled={busy !== null}
           aria-label={`Subscribe to ${details.name}, billed ${term}`}
           onClick={() => onStart({ kind: 'subscription', plan: id, term })}
         >
@@ -182,9 +195,8 @@ export function Plans({
   usage,
   usageError,
   onRetryUsage,
-  onCheckout,
-  navigate = (url) => {
-    window.location.href = url;
+  navigate = (path) => {
+    window.location.href = path;
   },
 }: PlansProps) {
   const [params] = useSearchParams();
@@ -210,19 +222,14 @@ export function Plans({
   const [quantity, setQuantity] = useState(
     intent?.kind === 'credits' ? intent.quantity : CREDITS.min_quantity,
   );
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function start(item: CheckoutItem): Promise<void> {
-    if (busy) return; // One activation is one checkout.
-    setBusy(itemId(item));
-    setError(null);
-    try {
-      navigate(await onCheckout(item));
-    } catch {
-      setError('Couldn’t start checkout. Nothing was charged — try again.');
-      setBusy(null);
-    }
+  /*
+   * Pressing a plan goes to the checkout page; it does not start a checkout.
+   * The screen where money is decided shows the amount that will be charged
+   * BEFORE anything is charged, and a button on a comparison grid is not that
+   * screen. Nothing here can fail, so there is no busy or error state to hold.
+   */
+  function start(item: CheckoutItem): void {
+    navigate(checkoutPath(item));
   }
 
   /* Prices do not depend on who is asking, so they render before we know. */
@@ -264,8 +271,7 @@ export function Plans({
             onOnDemand={setOnDemand}
             quantity={quantity}
             onQuantity={setQuantity}
-            busy={busy}
-            onStart={(item) => void start(item)}
+            onStart={start}
           />
         ))}
       </div>
@@ -278,12 +284,6 @@ export function Plans({
         <p className="plans-page__grandfathered" role="status">
           You’re on {planDetails(currentPlan).name}, which we no longer sell. It
           keeps working exactly as it does today, for as long as you want it.
-        </p>
-      )}
-
-      {error && (
-        <p className="plans__error" role="alert">
-          {error}
         </p>
       )}
     </div>

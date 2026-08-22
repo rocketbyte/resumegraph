@@ -39,10 +39,28 @@ export interface CheckoutRequest {
   cancel_url: string;
 }
 
+/**
+ * A started checkout, offering BOTH ways to finish it.
+ *
+ * The two fields are one checkout described twice, not two checkouts. A buyer
+ * who begins in the page and finishes on the provider's site is charged once —
+ * `event_id` is derived so the same outcome reached by two paths collapses to
+ * one application.
+ *
+ * Both are REQUIRED. An adapter that returned only `approval_url` would break
+ * in-page checkout without failing anything else, so the obligation is stated
+ * here rather than left to whichever adapter happens to satisfy it.
+ */
 export interface Checkout {
-  /** The provider's reference for this checkout, echoed back on return. */
+  /**
+   * The provider's reference for this checkout.
+   *
+   * Echoed back on return, AND the handle the buyer completes against inside
+   * the product's own page. What it identifies is the provider's business —
+   * callers pass it to the provider's client and never parse it.
+   */
   reference: string;
-  /** Where to send the buyer to approve. */
+  /** Where to send the buyer to approve on the provider's own site instead. */
   approval_url: string;
 }
 
