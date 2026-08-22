@@ -513,3 +513,128 @@ describe('confirm', () => {
     expect(event?.event_id).toBe('sub:I-ABC:active');
   });
 });
+
+describe('a payment the issuer disowned is not captured', () => {
+  /*
+   * 3-D Secure runs by default, but the default only obtains an answer — it
+   * does not decide what to do with a bad one. An issuer saying "this is not
+   * the cardholder" and us capturing anyway is the worst combination available:
+   * the money moves and the chargeback is guaranteed.
+   */
+  function orderWith(authentication_status: string) {
+    return {
+      id: 'ORDER-1',
+      status: 'APPROVED',
+      payment_source: {
+        card: {
+          authentication_result: {
+            three_d_secure: { enrollment_status: 'Y', authentication_status },
+          },
+        },
+      },
+      purchase_units: [{ custom_id: 'user-1:5' }],
+    };
+  }
+
+  it.each([
+    ['N', 'failed'],
+    ['R', 'rejected'],
+  ])('does not capture when authentication is %s (%s)', async (status) => {
+    const calls: string[] = [];
+    const payments = createPayPalPayments(
+      {
+        async request(method: string, path: string) {
+          calls.push(`${method} ${path}`);
+          return orderWith(status);
+        },
+        config: {} as never,
+      } as never,
+      {},
+    );
+
+    expect(await payments.confirm('ORDER-1')).toBeNull();
+    expect(calls.some((c) => c.includes('/capture'))).toBe(false);
+  });
+
+  /*
+   * Liability NOT shifting is a business risk, not a fraud signal — the payment
+   * is legitimate and refusing it would turn a chargeback exposure into a lost
+   * sale on every exempted transaction.
+   */
+  it('still captures when authentication succeeded without a liability shift', async () => {
+    const calls: string[] = [];
+    const payments = createPayPalPayments(
+      {
+        async request(method: string, path: string) {
+          calls.push(`${method} ${path}`);
+          if (path.includes('/capture')) {
+            return {
+              id: 'ORDER-1',
+              status: 'COMPLETED',
+              purchase_units: [
+                {
+                  custom_id: 'user-1:5',
+                  payments: {
+                    captures: [{ id: 'CAP-1', amount: { value: '1.95' } }],
+                  },
+                },
+              ],
+            };
+          }
+          return {
+            ...orderWith('Y'),
+            payment_source: {
+              card: {
+                authentication_result: {
+                  liability_shift: 'NO',
+                  three_d_secure: {
+                    enrollment_status: 'Y',
+                    authentication_status: 'Y',
+                  },
+                },
+              },
+            },
+          };
+        },
+        config: {} as never,
+      } as never,
+      {},
+    );
+
+    const event = await payments.confirm('ORDER-1');
+    expect(event?.kind).toBe('credits_purchased');
+    expect(calls.some((c) => c.includes('/capture'))).toBe(true);
+  });
+
+  /* No challenge at all is the ordinary case, not a failure. */
+  it('captures when no challenge took place', async () => {
+    const calls: string[] = [];
+    const payments = createPayPalPayments(
+      {
+        async request(method: string, path: string) {
+          calls.push(`${method} ${path}`);
+          if (path.includes('/capture')) {
+            return {
+              id: 'ORDER-1',
+              status: 'COMPLETED',
+              purchase_units: [
+                {
+                  custom_id: 'user-1:5',
+                  payments: {
+                    captures: [{ id: 'CAP-1', amount: { value: '1.95' } }],
+                  },
+                },
+              ],
+            };
+          }
+          return { id: 'ORDER-1', status: 'APPROVED' };
+        },
+        config: {} as never,
+      } as never,
+      {},
+    );
+
+    expect((await payments.confirm('ORDER-1'))?.kind).toBe('credits_purchased');
+    expect(calls.some((c) => c.includes('/capture'))).toBe(true);
+  });
+});

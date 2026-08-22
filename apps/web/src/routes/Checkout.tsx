@@ -20,8 +20,6 @@ export interface CheckoutProps {
   onStartCheckout: (item: CheckoutItem) => Promise<StartedCheckout>;
   /** Applies an approved checkout. Resolves true when it actually applied. */
   onConfirm: (reference: string) => Promise<boolean>;
-  /** Injected for tests; the browser navigation that leaves for the provider. */
-  navigate?: (url: string) => void;
 }
 
 /**
@@ -37,11 +35,7 @@ export interface CheckoutProps {
  * and reports whether the current selection can be bought; the page's single
  * responsibility is turning a confirmed selection into a payment.
  */
-export function Checkout({
-  onStartCheckout,
-  onConfirm,
-  navigate,
-}: CheckoutProps) {
+export function Checkout({ onStartCheckout, onConfirm }: CheckoutProps) {
   const [params] = useSearchParams();
 
   /*
@@ -112,7 +106,6 @@ export function Checkout({
           disabled={!purchasable}
           onStartCheckout={onStartCheckout}
           onConfirm={onConfirm}
-          navigate={navigate}
         />
       </div>
     </section>

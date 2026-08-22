@@ -19,7 +19,6 @@ export interface CheckoutPaymentProps {
    */
   onStartCheckout: (item: CheckoutItem) => Promise<Checkout>;
   onConfirm: (reference: string) => Promise<boolean>;
-  navigate?: (url: string) => void;
 }
 
 /**
@@ -53,10 +52,15 @@ export function CheckoutPayment({
   disabled,
   onStartCheckout,
   onConfirm,
-  navigate,
 }: CheckoutPaymentProps) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  /*
+   * Cancelling is a DECISION, not a failure, so it is reported as a status and
+   * never in the error tone — and it is cleared the moment another attempt
+   * starts, or the notice would outlive the thing it describes.
+   */
+  const [cancelled, setCancelled] = useState(false);
 
   /*
    * The reference comes from OUR server, which derives the amount from the
@@ -64,6 +68,8 @@ export function CheckoutPayment({
    * item and receives a reference to one already priced.
    */
   const createReference = useCallback(async () => {
+    setCancelled(false);
+    setError(null);
     const checkout = await onStartCheckout(item);
     return checkout.reference;
   }, [item, onStartCheckout]);
@@ -184,15 +190,15 @@ export function CheckoutPayment({
           onError={() =>
             setError('The payment could not be started. Please try again.')
           }
-          onCancel={() => {
-            /*
-             * Cancelling is a decision, not a failure. The provider-site route
-             * stays available for anyone the in-page flow does not work for.
-             */
-            if (navigate) return;
-          }}
+          onCancel={() => setCancelled(true)}
         />
       </PayPalScriptProvider>
+
+      {cancelled && !error && (
+        <p className="checkout-pay__cancelled" role="status">
+          Payment cancelled — you haven’t been charged.
+        </p>
+      )}
 
       {error && (
         <p className="checkout-pay__error" role="alert">
