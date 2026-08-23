@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CREDITS,
-  creditsAmountCents,
   defaultTerm,
   formatPrice,
   offeredPlans,
@@ -16,7 +15,8 @@ import {
   type UsageView,
 } from '@cvgs/core';
 import { Button, Icon } from '../ui/index.js';
-import { OnDemand } from '../features/plans/OnDemand.js';
+import { CreditsCard } from '../features/plans/CreditsCard.js';
+import { PlanLine } from '../features/plans/PlanLine.js';
 import { TermPrice, TermTabs } from '../features/plans/TermTabs.js';
 import '../features/plans/plans.css';
 
@@ -51,10 +51,6 @@ interface CardProps {
   isCurrent: boolean;
   term: BillingTerm;
   onTerm: (term: BillingTerm) => void;
-  onDemand: boolean;
-  onOnDemand: (on: boolean) => void;
-  quantity: number;
-  onQuantity: (quantity: number) => void;
   onStart: (item: CheckoutItem) => void;
 }
 
@@ -65,14 +61,9 @@ function PlanCard({
   isCurrent,
   term,
   onTerm,
-  onDemand,
-  onOnDemand,
-  quantity,
-  onQuantity,
   onStart,
 }: CardProps) {
   const terms = planTerms(id);
-  const lines = onDemand && terms ? CREDITS.includes : details.includes;
 
   return (
     <article className={`plan${details.featured ? ' plan--featured' : ''}`}>
@@ -98,27 +89,8 @@ function PlanCard({
 
       {terms ? (
         <>
-          {onDemand ? (
-            <OnDemand
-              quantity={quantity}
-              onQuantity={onQuantity}
-              plan={id}
-              term={term}
-              onChooseSubscription={() => onOnDemand(false)}
-            />
-          ) : (
-            <TermPrice plan={id} term={term} />
-          )}
-          <TermTabs
-            plan={id}
-            selected={term}
-            onSelect={(t) => {
-              onTerm(t);
-              onOnDemand(false);
-            }}
-            onDemandSelected={onDemand}
-            onSelectOnDemand={() => onOnDemand(true)}
-          />
+          <TermPrice plan={id} term={term} />
+          <TermTabs plan={id} selected={term} onSelect={onTerm} />
         </>
       ) : (
         <p className="plan__price">
@@ -129,10 +101,12 @@ function PlanCard({
       )}
 
       <ul className="plan__includes">
-        {lines.map((line) => (
+        {details.includes.map((line) => (
           <li key={line}>
             <Icon name={details.featured ? 'sparkle' : 'check'} size={18} />
-            {line}
+            <span>
+              <PlanLine text={line} />
+            </span>
           </li>
         ))}
       </ul>
@@ -148,17 +122,6 @@ function PlanCard({
             ? 'This is your current plan.'
             : 'Where your account returns if you cancel.'}
         </p>
-      ) : onDemand ? (
-        <Button
-          className="plan__cta"
-          /* Names what it buys and for how much, not a bare verb. */
-          aria-label={`Buy ${quantity} resume credits for ${formatPrice(
-            creditsAmountCents(quantity),
-          )}`}
-          onClick={() => onStart({ kind: 'credits', quantity })}
-        >
-          Buy {quantity} resumes
-        </Button>
       ) : isCurrent ? (
         <p className="plan__note muted">This is your current plan.</p>
       ) : (
@@ -218,7 +181,10 @@ export function Plans({
       ? intent.term
       : (paid && defaultTerm(paid.id)) || 'quarterly',
   );
-  const [onDemand, setOnDemand] = useState(intent?.kind === 'credits');
+  /*
+   * A `?credits=` address no longer has to REVEAL anything — the card is always
+   * on screen — so it only carries the quantity in.
+   */
   const [quantity, setQuantity] = useState(
     intent?.kind === 'credits' ? intent.quantity : CREDITS.min_quantity,
   );
@@ -267,13 +233,29 @@ export function Plans({
             isCurrent={currentPlan === id}
             term={term}
             onTerm={setTerm}
-            onDemand={onDemand}
-            onOnDemand={setOnDemand}
-            quantity={quantity}
-            onQuantity={setQuantity}
             onStart={start}
           />
         ))}
+
+        {/*
+         * Buying outright, last in the row. Last because it is the answer to an
+         * objection rather than the offer being made — a shopper who wants a
+         * plan should meet the plans first, and one who does not still finds
+         * this without a click.
+         *
+         * `paid` guards it only so the break-even message has something to
+         * compare against; there is no catalog in which credits exist and no
+         * plan does.
+         */}
+        {paid && (
+          <CreditsCard
+            quantity={quantity}
+            onQuantity={setQuantity}
+            plan={paid.id}
+            term={term}
+            onStart={start}
+          />
+        )}
       </div>
 
       {/*

@@ -658,6 +658,12 @@ svg {
  * at this radius — the distinction it carries is "not a subscription", which
  * the flag and the "per resume" cadence already say in words.
  */
+/* The quantity, lifted out of the muted prose around it. Mirrors plans.css. */
+.plan__figure {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
 .plan--oneoff {
   background: var(--color-surface-2, var(--color-surface));
   border-style: solid;

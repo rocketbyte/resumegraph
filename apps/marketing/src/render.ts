@@ -78,12 +78,43 @@ export function esc(value: string): string {
 
 /* ---------------------------------------------------------------- pricing -- */
 
+/**
+ * A leading quantity, brought forward out of the muted prose around it.
+ *
+ * Every plan lists nearly the same sentences, so the difference between them is
+ * a number — and in uniform text that number was the least visible thing on the
+ * card. Applied at RENDER, never in the catalog: `plans.spec.ts` asserts the
+ * advertised line equals the enforced cap exactly, and markup inside the string
+ * would break the equality that keeps the card and the meter honest.
+ *
+ * Escaped first, then wrapped, so the emphasis cannot be a way to smuggle
+ * markup in through catalog copy.
+ */
+function emphasiseFigure(item: string): string {
+  const safe = esc(item);
+  const match = /^(\d[\d,]*)\s+(.+)$/.exec(safe);
+  const inner = match
+    ? `<strong class="plan__figure">${match[1]}</strong> ${match[2]}`
+    : safe;
+  /*
+   * ONE element, always — the `<li>` is a two-column grid (tick, text), and a
+   * bare text run beside the `<strong>` becomes an ANONYMOUS grid item. That
+   * made three items where the template has two columns, so the sentence
+   * overflowed into the next row under the tick and wrapped at 1.35rem: one
+   * word per line, down the whole card.
+   *
+   * Wrapped in both branches rather than only the emphasised one, so the two
+   * cases cannot drift into different box models.
+   */
+  return `<span>${inner}</span>`;
+}
+
 function includes(items: readonly string[]): string {
   return items
     .map(
       (item) => `<li>
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>
-              ${esc(item)}
+              ${emphasiseFigure(item)}
             </li>`,
     )
     .join('\n            ');

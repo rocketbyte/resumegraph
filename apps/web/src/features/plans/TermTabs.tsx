@@ -12,9 +12,6 @@ export interface TermTabsProps {
   plan: PlanId;
   selected: BillingTerm;
   onSelect: (term: BillingTerm) => void;
-  /** The on-demand option sits in the same row — it is a way to pay, not a plan. */
-  onDemandSelected?: boolean;
-  onSelectOnDemand?: () => void;
 }
 
 const LABELS: Record<BillingTerm, string> = {
@@ -30,40 +27,21 @@ const LABELS: Record<BillingTerm, string> = {
  * an extra click and nothing is greyed out as the wrong answer — the nudge in
  * this design is which term is pre-selected, and that is as far as it goes.
  */
-export function TermTabs({
-  plan,
-  selected,
-  onSelect,
-  onDemandSelected = false,
-  onSelectOnDemand,
-}: TermTabsProps) {
+export function TermTabs({ plan, selected, onSelect }: TermTabsProps) {
   const terms = orderedTerms(plan);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  /** All tabs including On demand, so arrow keys traverse the whole row. */
-  const all: {
-    key: string;
-    label: string;
-    active: boolean;
-    pick: () => void;
-  }[] = [
-    ...terms.map(({ term }) => ({
-      key: term,
-      label: LABELS[term],
-      active: !onDemandSelected && selected === term,
-      pick: () => onSelect(term),
-    })),
-    ...(onSelectOnDemand
-      ? [
-          {
-            key: 'on-demand',
-            label: 'On demand',
-            active: onDemandSelected,
-            pick: onSelectOnDemand,
-          },
-        ]
-      : []),
-  ];
+  /*
+   * Terms only. Buying outright is no longer one of these: it is not a billing
+   * period, and sitting it in a row labelled "Billing period" made a way of
+   * paying look like a fourth cadence. It has its own card now.
+   */
+  const all = terms.map(({ term }) => ({
+    key: term,
+    label: LABELS[term],
+    active: selected === term,
+    pick: () => onSelect(term),
+  }));
 
   /* Roving arrow keys are what makes this a tablist rather than buttons in a row. */
   function onKeyDown(e: React.KeyboardEvent, index: number): void {

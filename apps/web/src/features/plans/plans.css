@@ -24,10 +24,41 @@
   display: grid;
   gap: var(--space-5);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  align-items: stretch;
-  /* Headroom for the featured card's flag, which hangs above its edge. */
-  margin: var(--space-5) 0 var(--space-4);
-  max-width: 48rem;
+  /*
+   * Each card takes its own content height and sits centred against the taller
+   * one, rather than every card stretching to the tallest.
+   *
+   * The trade is deliberate: stretching lined every card's button up on one
+   * row, which is tidy, but it paid for that by opening a dead gap inside any
+   * card listing fewer inclusions — Free showed six items and then a hand's
+   * width of nothing before its footer, which reads as a rendering fault
+   * rather than as breathing room. A shorter card that is obviously shorter is
+   * easier to understand than a tall one that looks broken.
+   */
+  align-items: center;
+  /*
+   * Headroom for the featured card's flag, which hangs above its edge; `auto`
+   * on the sides centres the grid.
+   *
+   * Only the CARDS are centred. Done here rather than with `align-items` on the
+   * page, because that would centre the heading and the trailing note too and
+   * pull them off the left edge every other screen starts from.
+   */
+  margin: var(--space-5) auto var(--space-4);
+  max-width: 64rem;
+  width: 100%;
+  /*
+   * The cards take the height the heading does not, and centre inside it —
+   * which is what puts them in the middle of the page WITHOUT dragging the
+   * title down with them.
+   *
+   * `safe` for the same reason as everywhere else on this page: this sits in a
+   * scroll container, and centred content taller than its box overflows in both
+   * directions, leaving the top unreachable. `safe` falls back to the top
+   * exactly then.
+   */
+  flex: 1;
+  align-content: safe center;
 }
 
 .plan {
@@ -48,6 +79,27 @@
  * physically larger makes the comparison harder, which is the opposite of what
  * a plan picker is for.
  */
+/*
+ * Buying outright is a different WAY to buy, not a lesser tier, so it is
+ * distinguished without being demoted: a tinted surface and its own flag colour,
+ * at the same size and weight as the plans beside it.
+ *
+ * Mirrors `apps/marketing/src/site.css`, which has rendered this card since the
+ * pricing page shipped. The class names are shared on purpose — one product
+ * should not look like two depending on which runtime drew it.
+ */
+.plan--oneoff {
+  background: var(--color-surface-2, var(--color-surface));
+  border-style: solid;
+}
+/*
+ * Not the accent: the accent is what marks the RECOMMENDED plan, and reusing it
+ * here would put two competing recommendations in one row.
+ */
+.plan__flag--oneoff {
+  background: var(--color-text-subtle);
+}
+
 .plan--featured {
   border-color: var(--color-accent);
   /* Mixed rather than a fixed value, so it tints whichever theme is mounted. */
@@ -122,20 +174,35 @@
   padding: 0;
   list-style: none;
   /*
-   * Grows to push the action to the bottom so every card's button lines up
-   * however many inclusions it lists — but PACKS its rows at the top.
+   * PACKS its rows at the top, and keeps doing so even if this list is ever
+   * given space to fill again.
    *
    * Without `align-content`, a grid told to fill space distributes that space
    * between its rows, so the card with the FEWEST inclusions gets the LARGEST
    * gaps. Free listing six items beside Pro's seven is what spread its list to
    * nearly double Pro's leading and read as broken rather than as airy. The
    * stretch belongs to the container, never to the spacing.
+   *
+   * `flex: 1` is gone with it: cards are now sized by their content, so there
+   * is no spare height for this to claim, and leaving it would only describe a
+   * behaviour that no longer happens.
    */
-  flex: 1;
   align-content: start;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
+/*
+ * The quantity, lifted out of the muted prose around it.
+ *
+ * Full-strength ink rather than a larger size: the lines have to stay one
+ * paragraph-like column, and a bigger figure would set the rows on different
+ * baselines and make the list ragged.
+ */
+.plan__figure {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
 .plan__includes li {
   display: grid;
   grid-template-columns: 1.35rem 1fr;
@@ -181,6 +248,33 @@
  * only adds what a pricing surface needs: a centred column and a heading that
  * reads as a destination rather than an interruption.
  * ------------------------------------------------------------------------ */
+
+/*
+ * The pricing surface is the one screen with nothing else on it, so it is
+ * composed as a poster rather than as a document: the whole block sits in the
+ * middle of the card instead of starting at the top-left like every other
+ * route.
+ *
+ * `flex: 1` claims the card's full height — `.shell__main` is a flex column, so
+ * this fills it when the screen is short and grows past it when the screen is
+ * tall, which is what keeps a long catalogue scrollable rather than squashed.
+ *
+ * `safe center` rather than plain `center`: in a scroll container, centred
+ * content that grows taller than its box overflows in BOTH directions, and the
+ * top half becomes unreachable because there is nothing above the scroll origin
+ * to scroll back to. `safe` falls back to start-alignment exactly then, so a
+ * short viewport or a third plan degrades to a normal top-aligned page instead
+ * of hiding the heading.
+ */
+.plans-page {
+  /*
+   * Claims the card's full height so the grid below has something to centre
+   * itself in. The heading is NOT centred with it — it stays at the top left
+   * where every other screen's heading starts, so moving between routes does
+   * not move the title.
+   */
+  flex: 1;
+}
 
 .plans-page__head {
   display: grid;

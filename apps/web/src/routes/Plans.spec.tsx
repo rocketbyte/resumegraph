@@ -155,15 +155,24 @@ describe('Plans — billing terms', () => {
     for (const { term } of orderedTerms(paid.id)) {
       fireEvent.click(screen.getByRole('tab', { name: new RegExp(term, 'i') }));
       expect(
-        screen.getByText(`${paid.details.limit} tailored resumes per month`),
+        /* `readAs`: the figure is emphasised, so the line spans two elements. */
+        screen.getByText(
+          readAs(`${paid.details.limit} tailored resumes per month`),
+        ),
       ).toBeTruthy();
     }
   });
 });
 
 describe('Plans — buying resumes outright', () => {
+  /*
+   * Buying outright used to be a tab inside the paid plan's card. It is its own
+   * card now and is on screen from the first paint, so there is nothing to open
+   * — this stays as a named no-op so each test still reads as "given the
+   * on-demand card".
+   */
   function openOnDemand() {
-    fireEvent.click(screen.getByRole('tab', { name: 'On demand' }));
+    expect(screen.getByRole('heading', { name: 'On demand' })).toBeTruthy();
   }
 
   it('computes the total from the catalog on every change', () => {
@@ -209,7 +218,6 @@ describe('Plans — the break-even message', () => {
 
   it('says the subscription costs less above the line', () => {
     renderPlans();
-    fireEvent.click(screen.getByRole('tab', { name: 'On demand' }));
     fireEvent.change(screen.getByLabelText('Number of resumes'), {
       target: { value: String(breakEven + 1) },
     });
@@ -221,7 +229,6 @@ describe('Plans — the break-even message', () => {
 
   it('does not claim it below the line, where on demand really is cheaper', () => {
     renderPlans();
-    fireEvent.click(screen.getByRole('tab', { name: 'On demand' }));
     fireEvent.change(screen.getByLabelText('Number of resumes'), {
       target: { value: String(breakEven - 1) },
     });
@@ -291,7 +298,6 @@ describe('Plans — choosing', () => {
 
   it('routes with a quantity and never an amount', () => {
     const { navigate } = renderPlans();
-    fireEvent.click(screen.getByRole('tab', { name: 'On demand' }));
     fireEvent.change(screen.getByLabelText('Number of resumes'), {
       target: { value: '25' },
     });
@@ -341,3 +347,111 @@ describe('Plans — when the account is unknown', () => {
     expect(onRetryUsage).toHaveBeenCalled();
   });
 });
+
+describe('Plans — buying outright is its own card', () => {
+  /*
+   * It used to be a fourth tab inside the paid plan's card, which put the answer
+   * to "I don't want a subscription" inside the subscription — the one place a
+   * buyer who does not want one has already stopped reading.
+   */
+  it('shows it without anything having to be clicked', () => {
+    renderPlans();
+    expect(screen.getByRole('heading', { name: 'On demand' })).toBeTruthy();
+    expect(screen.getByLabelText('Number of resumes')).toBeTruthy();
+  });
+
+  /* A way of paying is not a billing period, and must not sit in that row. */
+  it('is not a billing period', () => {
+    renderPlans();
+    const tabs = screen.getAllByRole('tab').map((t) => t.textContent?.trim());
+    expect(tabs).not.toContain('On demand');
+    expect(tabs.length).toBeGreaterThan(0);
+  });
+
+  it('states that it carries no subscription', () => {
+    renderPlans();
+    expect(screen.getByText('No subscription')).toBeTruthy();
+  });
+
+  /*
+   * The paid card is on screen beside it now, so the break-even comparison is
+   * made as a statement. A button offering to "compare" would point at
+   * something already in view.
+   */
+  it('compares without offering a detour', () => {
+    const term = defaultTerm(paid.id)!;
+    const breakEven = creditBreakEvenQuantity(paid.id, term)!;
+    renderPlans();
+    fireEvent.change(screen.getByLabelText('Number of resumes'), {
+      target: { value: String(breakEven + 1) },
+    });
+
+    expect(screen.getByRole('status').textContent).toContain(paid.details.name);
+    expect(screen.queryByRole('button', { name: /^Compare/ })).toBeNull();
+  });
+
+  /* Every figure still comes from the catalog, on its own card as before. */
+  it('prices from the catalog', () => {
+    renderPlans();
+    fireEvent.change(screen.getByLabelText('Number of resumes'), {
+      target: { value: '30' },
+    });
+    expect(screen.getByText(formatPrice(creditsAmountCents(30)))).toBeTruthy();
+  });
+});
+
+describe('Plans — the number is the comparison', () => {
+  /*
+   * Free and Pro list almost the same sentences; what separates them is `3`
+   * against `150`. In uniform muted prose those were the least visible
+   * characters on the card.
+   */
+  it('gives the allowance its own weight', () => {
+    renderPlans();
+    const figures = document.querySelectorAll('.plan__figure');
+    expect(figures.length).toBeGreaterThan(0);
+    for (const el of figures) {
+      expect(el.textContent).toMatch(/^\d[\d,]*$/);
+    }
+  });
+
+  /*
+   * The emphasis is presentational ONLY. `plans.spec.ts` in libs/core asserts
+   * the advertised line equals the enforced cap exactly, so the words a reader
+   * gets must still be the catalog's words, character for character.
+   */
+  it('changes no word of what the catalog promises', () => {
+    renderPlans();
+    for (const { id } of offeredPlans()) {
+      for (const line of PLANS[id].includes) {
+        expect(screen.getAllByText(readAs(line)).length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  /* A line with no leading quantity is left entirely alone. */
+  it('emphasises nothing in a line that names no number', () => {
+    renderPlans();
+    const prose = screen.getAllByText(
+      readAs('Cover letters from a finished resume'),
+    )[0];
+    expect(prose.querySelector('.plan__figure')).toBeNull();
+  });
+});
+
+/**
+ * Matches an element by the text it READS AS, ignoring how that text is split
+ * across children — which is the whole point once a figure is wrapped in its
+ * own element.
+ */
+function readAs(expected: string) {
+  return (_content: string, element: Element | null): boolean => {
+    if (!element) return false;
+    const own = element.textContent?.replace(/\s+/g, ' ').trim();
+    if (own !== expected) return false;
+    /* The innermost element that reads this way, not every ancestor too. */
+    return !Array.from(element.children).some(
+      (child) => child.textContent?.replace(/\s+/g, ' ').trim() === expected,
+    );
+  };
+}

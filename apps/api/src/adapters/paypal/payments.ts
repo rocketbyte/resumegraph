@@ -1,4 +1,5 @@
 import {
+  BRAND_NAME,
   CREDITS,
   creditsAmountCents,
   planDetails,
@@ -28,6 +29,17 @@ export const PAYPAL = 'paypal';
 interface Link {
   href: string;
   rel: string;
+}
+
+/**
+ * The issuer's verdict on a 3-D Secure challenge, when there was one.
+ *
+ * `undefined` means no challenge took place — not that one failed. Only an
+ * explicit 'N' (failed) or 'R' (rejected) is the issuer disowning the payment.
+ */
+function authenticationOf(order: PayPalOrder): string | undefined {
+  return order.payment_source?.card?.authentication_result?.three_d_secure
+    ?.authentication_status;
 }
 
 function approvalUrl(links: Link[] = []): string {
@@ -182,8 +194,15 @@ export function createPayPalPayments(
             // pending-checkout table unnecessary.
             custom_id: request.owner_id,
             application_context: {
+              /*
+               * Names the merchant on the provider's own hosted pages. Absent,
+               * a buyer who leaves for the guest card form sees a bare card
+               * form that never says who they are paying.
+               */
+              brand_name: BRAND_NAME,
               return_url: request.return_url,
               cancel_url: request.cancel_url,
+              // Makes the provider say "subscribe", not "pay now".
               user_action: 'SUBSCRIBE_NOW',
               shipping_preference: 'NO_SHIPPING',
             },
@@ -221,6 +240,7 @@ export function createPayPalPayments(
             },
           ],
           application_context: {
+            brand_name: BRAND_NAME,
             return_url: request.return_url,
             cancel_url: request.cancel_url,
             shipping_preference: 'NO_SHIPPING',
@@ -262,6 +282,29 @@ export function createPayPalPayments(
        * capture idempotent at PayPal's end.
        */
       if (order.status === 'APPROVED') {
+        /*
+         * Refuse to take the money when the ISSUER actively said this was not
+         * the cardholder.
+         *
+         * 3-D Secure runs by default (`SCA_WHEN_REQUIRED`), so a challenge
+         * happens wherever a regional mandate demands it. What the default does
+         * NOT do is decide what to make of the answer, and the two unhappy
+         * answers are very different:
+         *
+         *   - authentication FAILED ('N') or was REJECTED ('R') — the issuer is
+         *     saying this is not the cardholder. Capturing anyway is capturing a
+         *     transaction the issuer already disowned.
+         *   - liability did not shift — the payment is legitimate but a
+         *     chargeback would land on us. That is a business risk, not a
+         *     fraud signal, so it is recorded and allowed rather than refused.
+         *
+         * Checked HERE and not in the browser: the client reports a
+         * `liabilityShift` too, but a value the payer's own page supplies is
+         * exactly the value an attacker controls.
+         */
+        const auth = authenticationOf(order);
+        if (auth === 'N' || auth === 'R') return null;
+
         order = await client.request<PayPalOrder>(
           'POST',
           `/v2/checkout/orders/${reference}/capture`,
@@ -462,6 +505,21 @@ interface PayPalOrder {
     custom_id?: string;
     payments?: { captures?: PayPalCapture[] };
   }[];
+  /*
+   * Present only when the card was actually challenged. Absent means no
+   * challenge was required, which is an ordinary outcome and not a failure.
+   */
+  payment_source?: {
+    card?: {
+      authentication_result?: {
+        liability_shift?: string;
+        three_d_secure?: {
+          enrollment_status?: string;
+          authentication_status?: string;
+        };
+      };
+    };
+  };
 }
 
 interface PayPalNotification {

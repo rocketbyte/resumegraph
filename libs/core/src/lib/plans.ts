@@ -178,8 +178,28 @@ export const PlanIdSchema = z.enum(['free', 'starter', 'pro']);
  * covering both would make half the fields meaningless in each case and would let
  * a pack be passed where the meter expects a plan.
  */
+/**
+ * The name the buyer is paying, as the provider should display it.
+ *
+ * Sent to the provider so its own hosted pages identify the merchant. Without
+ * it a buyer reaches a card form that never says who is being charged, which is
+ * indistinguishable from a phishing page and is abandoned like one.
+ *
+ * Lives in the catalog because it is product identity, not adapter
+ * configuration — the same string names the merchant at the provider and the
+ * product it created there.
+ */
+export const BRAND_NAME = 'Resume Graph';
+
 export const CREDITS = {
   name: 'On demand',
+  /*
+   * The objection this answers, in the buyer's own words: "I only need one
+   * resume." Lives in the catalog rather than in a component because both the
+   * marketing page and the app render this card, and one product should not
+   * describe itself two ways.
+   */
+  tagline: 'One job to apply for, not a habit to commit to.',
   unit_price_cents: 39,
   currency: 'USD',
   /**
