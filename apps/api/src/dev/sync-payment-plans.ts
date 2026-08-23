@@ -47,9 +47,15 @@ interface PayPalPlan {
  * The catalog's own name for a plan-and-term, used to recognize it at the
  * provider. The term is part of the name because each term is a SEPARATE PayPal
  * plan — they carry different intervals and amounts.
+ *
+ * This string is the MATCH KEY, not decoration: `syncPlan` finds an existing
+ * plan by comparing it. Changing it — including by changing `BRAND_NAME` —
+ * makes every existing plan unrecognisable, and the next sync creates a full
+ * duplicate set rather than updating them. Rename the plans at the provider in
+ * the same change, or do not rename at all.
  */
 const planName = (id: PlanId, term: BillingTerm): string =>
-  `ResumeGraph ${PLANS[id].name} ${term}`;
+  `${BRAND_NAME} ${PLANS[id].name} ${term}`;
 
 /** The env var an operator pastes the resulting id into. */
 const envVar = (id: PlanId, term: BillingTerm): string =>

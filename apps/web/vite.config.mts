@@ -85,6 +85,24 @@ export default defineConfig(() => ({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
+    /*
+     * Well above vitest's 5s default, because this suite renders a real editor:
+     * mounting the resume, typing into it, switching template and waiting for
+     * the overlay to re-project takes seconds on an idle machine and 8-12s when
+     * `nx run-many` has four projects competing for CPU.
+     *
+     * That produced a flake with the worst possible signature — green when
+     * `web:test` runs alone, red inside `run-many`, and a DIFFERENT test each
+     * time, so whoever is handed the CI failure cannot reproduce it and the
+     * obvious fix (bump the one test that failed) just moves the flake to its
+     * neighbour.
+     *
+     * Set for the project rather than per test for that reason: the slowness is
+     * a property of the suite, not of one exceptional case. 20s is still far
+     * below anything a genuine hang would sit under, so a real deadlock still
+     * fails rather than passing slowly.
+     */
+    testTimeout: 20_000,
     include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     reporters: ['default'],
     coverage: {
