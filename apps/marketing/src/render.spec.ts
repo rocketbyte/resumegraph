@@ -140,9 +140,31 @@ describe('pricing section', () => {
 
   it('advertises no allowance the meter would not honor', () => {
     // Generated from the catalog precisely so this cannot drift.
-    expect(text).not.toMatch(/unlimited/i);
+    /*
+     * Same narrowing as the catalog's own guard: no unlimited claim about a
+     * CAPPED thing. Editing is deliberately unmetered, so a line saying so is a
+     * fact. Asserted per list item, because the rendered text runs items
+     * together and would otherwise read a claim across two of them.
+     */
+    for (const item of html.match(/<li>[\s\S]*?<\/li>/g) ?? []) {
+      const line = item.replace(/<[^>]+>/g, ' ');
+      if (!/unlimited/i.test(line)) continue;
+      expect(line).not.toMatch(
+        /tailored resume|cover letter|global resume|per month|each month|a month/i,
+      );
+    }
     for (const id of planIds) {
-      expect(text).toContain(`${PLANS[id].limit} tailored resumes per month`);
+      /*
+       * The NUMBER has to match the cap; the sentence around it is the
+       * catalog's to word. Pinning the whole phrase here meant the page could
+       * not say "1 tailored resume" without failing its own honesty test.
+       */
+      const advertised = PLANS[id].includes.find((line) =>
+        line.startsWith(`${PLANS[id].limit} `),
+      );
+      expect(advertised).toBeDefined();
+      expect(advertised!.startsWith(`${PLANS[id].limit} `)).toBe(true);
+      expect(text).toContain(advertised);
     }
   });
 

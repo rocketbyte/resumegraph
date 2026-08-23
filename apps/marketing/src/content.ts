@@ -1,3 +1,4 @@
+import { planLimit } from '@cvgs/core';
 /**
  * The page's prose, in one place.
  *
@@ -46,7 +47,7 @@ export const FAQ: FaqEntry[] = [
   },
   {
     q: 'Do I need a credit card to start?',
-    a: 'No. The free plan gives you three tailored resumes a month with no card and no trial countdown.',
+    a: `No. The free plan gives you ${planLimit('free') === 1 ? 'one tailored resume' : `${planLimit('free')} tailored resumes`} a month with no card and no trial countdown.`,
   },
   {
     q: 'Can it write the cover letter too?',

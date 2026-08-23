@@ -155,11 +155,22 @@ describe('Account settings — plan and payment', () => {
 
   it('advertises no allowance the meter would not honor', () => {
     renderPrefs({ usage: { ...usage, plan: 'pro', limit: PLANS.pro.limit } });
-    // The reference design said "Unlimited" — the meter caps every plan.
-    expect(screen.queryByText(/unlimited/i)).toBeNull();
-    expect(
-      screen.getByText(`${PLANS.pro.limit} tailored resumes per month`),
-    ).toBeTruthy();
+    /*
+     * The reference design said "Unlimited" for the ALLOWANCE, which the meter
+     * caps on every plan. Narrowed from "the word appears nowhere" to that:
+     * uncapped things — editing, template changes — may say so truthfully.
+     */
+    for (const el of screen.queryAllByText(/unlimited/i)) {
+      expect(el.textContent).not.toMatch(
+        /tailored resume|cover letter|per month|each month/i,
+      );
+    }
+    /* The catalog owns the sentence; this asserts the page shows THAT one. */
+    const advertised = PLANS.pro.includes.find((l) =>
+      l.startsWith(`${PLANS.pro.limit} `),
+    )!;
+    expect(advertised.startsWith(`${PLANS.pro.limit} `)).toBe(true);
+    expect(screen.getByText(readAs(advertised))).toBeTruthy();
   });
 
   it('offers a retry when the plan lookup failed', () => {
@@ -310,3 +321,18 @@ describe('Account settings — purchase history', () => {
     expect(screen.getByText(/no purchases yet/i)).toBeTruthy();
   });
 });
+
+/**
+ * Matches an element by the text it READS AS, ignoring how that text is split
+ * across children — a leading figure is wrapped in its own element.
+ */
+function readAs(expected: string) {
+  return (_content: string, element: Element | null): boolean => {
+    if (!element) return false;
+    const own = element.textContent?.replace(/\s+/g, ' ').trim();
+    if (own !== expected) return false;
+    return !Array.from(element.children).some(
+      (child) => child.textContent?.replace(/\s+/g, ' ').trim() === expected,
+    );
+  };
+}

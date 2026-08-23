@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { cheapestPlanGranting } from '@cvgs/core';
 import { Icon } from '../../ui/index.js';
 import './controls.css';
 
@@ -77,6 +78,8 @@ export function DownloadMenu({
   triggerClassName,
 }: DownloadMenuProps) {
   const [open, setOpen] = useState(false);
+  /* Which sellable plan unlocks export — asked of the catalog, never assumed. */
+  const unlock = cheapestPlanGranting('template_export');
   const root = useRef<HTMLDivElement>(null);
 
   // Close on an outside click or Escape — the two ways anyone dismisses a menu.
@@ -147,10 +150,31 @@ export function DownloadMenu({
             ))
           ) : (
             <div className="dl__locked">
-              <p>Exporting your résumé is included from Starter.</p>
-              <Link to="/plans?plan=starter" onClick={() => setOpen(false)}>
-                See plans →
-              </Link>
+              {/*
+               * The unlock is NAMED FROM THE CATALOG, never written here. This
+               * read "included from Starter" and linked to `?plan=starter` long
+               * after Starter was retired from sale — so the one moment a
+               * buyer's attention is undivided, having just made the thing they
+               * came for, pointed at a plan nobody could buy and a selection
+               * that parsed to nothing.
+               */}
+              {unlock ? (
+                <>
+                  <p>
+                    Exporting your résumé is included from {unlock.details.name}
+                    .
+                  </p>
+                  <Link
+                    to={`/upgrade?plan=${unlock.id}`}
+                    onClick={() => setOpen(false)}
+                  >
+                    See {unlock.details.name} →
+                  </Link>
+                </>
+              ) : (
+                /* Nothing sellable grants it — a state, not a sale. */
+                <p>Exporting your résumé isn’t available right now.</p>
+              )}
             </div>
           )}
         </div>

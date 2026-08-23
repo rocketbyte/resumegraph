@@ -7,7 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { resolveTemplates } from '@cvgs/core';
+import { cheapestPlanGranting, resolveTemplates } from '@cvgs/core';
 import type {
   PutPresentationRequest,
   ResumePresentation,
@@ -308,8 +308,14 @@ describe('the export entitlement', () => {
     renderRoute({ result: RESUME }, { plan: 'free' });
     click(await screen.findByRole('button', { name: /Download/ }));
 
-    const link = screen.getByText(/See plans/);
-    expect(link.getAttribute('href')).toBe('/plans?plan=starter');
+    /*
+     * Both the wording and the destination come from the catalog. Hard-coding
+     * `?plan=starter` here is what kept a link to a retired, unbuyable plan
+     * passing its own test.
+     */
+    const unlock = cheapestPlanGranting('template_export')!;
+    const link = screen.getByText(new RegExp(`See ${unlock.details.name}`));
+    expect(link.getAttribute('href')).toBe(`/upgrade?plan=${unlock.id}`);
     expect(screen.queryByText('PDF')).toBeNull();
   });
 
