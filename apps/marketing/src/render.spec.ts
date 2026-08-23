@@ -39,11 +39,24 @@ const retired = (Object.keys(PLANS) as PlanId[]).filter(
 
 describe('pricing section', () => {
   const html = renderPricing(catalog, APP);
+  /*
+   * What a READER sees, with the markup taken out.
+   *
+   * The catalog's promises are asserted against this rather than against the
+   * raw HTML: a figure is emphasised inside its line, so
+   * "150 tailored resumes per month" is delivered as
+   * `<strong>150</strong> tailored…` and no longer appears as one run of bytes
+   * — while still reading exactly as the catalog wrote it.
+   *
+   * Stripping tags keeps the guard pointed at the promise instead of at the
+   * encoding, which is what it was always meant to check.
+   */
+  const text = html.replace(/<[^>]+>/g, '');
 
   it.each(planIds)('renders %s exactly as the catalog states it', (id) => {
     const plan = PLANS[id];
-    expect(html).toContain(plan.name);
-    for (const item of plan.includes) expect(html).toContain(item);
+    expect(text).toContain(plan.name);
+    for (const item of plan.includes) expect(text).toContain(item);
   });
 
   /*
@@ -127,9 +140,9 @@ describe('pricing section', () => {
 
   it('advertises no allowance the meter would not honor', () => {
     // Generated from the catalog precisely so this cannot drift.
-    expect(html).not.toMatch(/unlimited/i);
+    expect(text).not.toMatch(/unlimited/i);
     for (const id of planIds) {
-      expect(html).toContain(`${PLANS[id].limit} tailored resumes per month`);
+      expect(text).toContain(`${PLANS[id].limit} tailored resumes per month`);
     }
   });
 
@@ -346,5 +359,32 @@ describe('the term tabs work without a script', () => {
     const block = css.slice(css.indexOf('.plan__term-input {'));
     expect(block.slice(0, 260)).not.toContain('display: none');
     expect(block).toContain('clip-path');
+  });
+});
+
+describe('an inclusion is one grid item, not several', () => {
+  const html = renderPricing(catalog, APP);
+
+  /*
+   * `.plan__includes li` is a two-column grid: the tick, then the sentence.
+   * CSS Grid promotes a bare text run into an ANONYMOUS grid item, so emitting
+   * `<strong>150</strong> tailored resumes…` as siblings made three items for
+   * two columns — the sentence dropped into the next row under the tick and
+   * wrapped at 1.35rem, one word per line, down the entire card.
+   *
+   * Asserted on STRUCTURE because no copy assertion can see it: every word was
+   * still present and in the right order while the card was unreadable.
+   */
+  it('puts the whole sentence in a single element after the tick', () => {
+    const items = html.match(/<li>[\s\S]*?<\/li>/g) ?? [];
+    expect(items.length).toBeGreaterThan(0);
+
+    for (const item of items) {
+      const after = item.slice(item.indexOf('</svg>') + '</svg>'.length);
+      const body = after.replace(/<\/li>$/, '').trim();
+      /* One element, and nothing loose beside it. */
+      expect(body.startsWith('<span>')).toBe(true);
+      expect(body.endsWith('</span>')).toBe(true);
+    }
   });
 });

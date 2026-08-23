@@ -8,6 +8,7 @@ import {
 } from '@cvgs/core';
 import { Button, Icon } from '../../ui/index.js';
 import { OnDemand } from './OnDemand.js';
+import { PlanLine } from './PlanLine.js';
 
 export interface CreditsCardProps {
   quantity: number;
@@ -75,7 +76,9 @@ export function CreditsCard({
         {CREDITS.includes.map((line) => (
           <li key={line}>
             <Icon name="check" size={18} />
-            {line}
+            <span>
+              <PlanLine text={line} />
+            </span>
           </li>
         ))}
       </ul>

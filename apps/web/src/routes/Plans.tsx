@@ -16,6 +16,7 @@ import {
 } from '@cvgs/core';
 import { Button, Icon } from '../ui/index.js';
 import { CreditsCard } from '../features/plans/CreditsCard.js';
+import { PlanLine } from '../features/plans/PlanLine.js';
 import { TermPrice, TermTabs } from '../features/plans/TermTabs.js';
 import '../features/plans/plans.css';
 
@@ -103,7 +104,9 @@ function PlanCard({
         {details.includes.map((line) => (
           <li key={line}>
             <Icon name={details.featured ? 'sparkle' : 'check'} size={18} />
-            {line}
+            <span>
+              <PlanLine text={line} />
+            </span>
           </li>
         ))}
       </ul>

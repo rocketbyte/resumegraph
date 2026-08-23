@@ -155,7 +155,10 @@ describe('Plans — billing terms', () => {
     for (const { term } of orderedTerms(paid.id)) {
       fireEvent.click(screen.getByRole('tab', { name: new RegExp(term, 'i') }));
       expect(
-        screen.getByText(`${paid.details.limit} tailored resumes per month`),
+        /* `readAs`: the figure is emphasised, so the line spans two elements. */
+        screen.getByText(
+          readAs(`${paid.details.limit} tailored resumes per month`),
+        ),
       ).toBeTruthy();
     }
   });
@@ -396,3 +399,59 @@ describe('Plans — buying outright is its own card', () => {
     expect(screen.getByText(formatPrice(creditsAmountCents(30)))).toBeTruthy();
   });
 });
+
+describe('Plans — the number is the comparison', () => {
+  /*
+   * Free and Pro list almost the same sentences; what separates them is `3`
+   * against `150`. In uniform muted prose those were the least visible
+   * characters on the card.
+   */
+  it('gives the allowance its own weight', () => {
+    renderPlans();
+    const figures = document.querySelectorAll('.plan__figure');
+    expect(figures.length).toBeGreaterThan(0);
+    for (const el of figures) {
+      expect(el.textContent).toMatch(/^\d[\d,]*$/);
+    }
+  });
+
+  /*
+   * The emphasis is presentational ONLY. `plans.spec.ts` in libs/core asserts
+   * the advertised line equals the enforced cap exactly, so the words a reader
+   * gets must still be the catalog's words, character for character.
+   */
+  it('changes no word of what the catalog promises', () => {
+    renderPlans();
+    for (const { id } of offeredPlans()) {
+      for (const line of PLANS[id].includes) {
+        expect(screen.getAllByText(readAs(line)).length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  /* A line with no leading quantity is left entirely alone. */
+  it('emphasises nothing in a line that names no number', () => {
+    renderPlans();
+    const prose = screen.getAllByText(
+      readAs('Cover letters from a finished resume'),
+    )[0];
+    expect(prose.querySelector('.plan__figure')).toBeNull();
+  });
+});
+
+/**
+ * Matches an element by the text it READS AS, ignoring how that text is split
+ * across children — which is the whole point once a figure is wrapped in its
+ * own element.
+ */
+function readAs(expected: string) {
+  return (_content: string, element: Element | null): boolean => {
+    if (!element) return false;
+    const own = element.textContent?.replace(/\s+/g, ' ').trim();
+    if (own !== expected) return false;
+    /* The innermost element that reads this way, not every ancestor too. */
+    return !Array.from(element.children).some(
+      (child) => child.textContent?.replace(/\s+/g, ' ').trim() === expected,
+    );
+  };
+}

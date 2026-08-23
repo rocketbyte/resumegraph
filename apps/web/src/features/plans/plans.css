@@ -191,6 +191,18 @@
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
+/*
+ * The quantity, lifted out of the muted prose around it.
+ *
+ * Full-strength ink rather than a larger size: the lines have to stay one
+ * paragraph-like column, and a bigger figure would set the rows on different
+ * baselines and make the list ragged.
+ */
+.plan__figure {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
 .plan__includes li {
   display: grid;
   grid-template-columns: 1.35rem 1fr;
