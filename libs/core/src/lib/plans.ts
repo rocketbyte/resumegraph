@@ -193,6 +193,13 @@ export const BRAND_NAME = 'Resume Graph';
 
 export const CREDITS = {
   name: 'On demand',
+  /*
+   * The objection this answers, in the buyer's own words: "I only need one
+   * resume." Lives in the catalog rather than in a component because both the
+   * marketing page and the app render this card, and one product should not
+   * describe itself two ways.
+   */
+  tagline: 'One job to apply for, not a habit to commit to.',
   unit_price_cents: 39,
   currency: 'USD',
   /**

@@ -15,8 +15,12 @@ export interface OnDemandProps {
   /** The plan compared against, for the break-even message. */
   plan: PlanId;
   term: BillingTerm;
-  /** Offers the subscription when it would cost less. */
-  onChooseSubscription: () => void;
+  /**
+   * Offers the subscription when it would cost less. OPTIONAL: where the paid
+   * card is already on screen beside this one, the offer is the message itself
+   * and a button would only point at something the buyer can already see.
+   */
+  onChooseSubscription?: () => void;
 }
 
 /**
@@ -108,13 +112,15 @@ export function OnDemand({
             {perMonth !== undefined && formatPrice(perMonth)}/mo for{' '}
             {planDetails(plan).limit} resumes.
           </p>
-          <button
-            type="button"
-            className="ui-btn ui-btn--secondary ui-btn--sm"
-            onClick={onChooseSubscription}
-          >
-            Compare {planDetails(plan).name}
-          </button>
+          {onChooseSubscription && (
+            <button
+              type="button"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
+              onClick={onChooseSubscription}
+            >
+              Compare {planDetails(plan).name}
+            </button>
+          )}
         </div>
       )}
     </div>

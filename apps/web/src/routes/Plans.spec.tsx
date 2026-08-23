@@ -162,8 +162,14 @@ describe('Plans — billing terms', () => {
 });
 
 describe('Plans — buying resumes outright', () => {
+  /*
+   * Buying outright used to be a tab inside the paid plan's card. It is its own
+   * card now and is on screen from the first paint, so there is nothing to open
+   * — this stays as a named no-op so each test still reads as "given the
+   * on-demand card".
+   */
   function openOnDemand() {
-    fireEvent.click(screen.getByRole('tab', { name: 'On demand' }));
+    expect(screen.getByRole('heading', { name: 'On demand' })).toBeTruthy();
   }
 
   it('computes the total from the catalog on every change', () => {
@@ -209,7 +215,6 @@ describe('Plans — the break-even message', () => {
 
   it('says the subscription costs less above the line', () => {
     renderPlans();
-    fireEvent.click(screen.getByRole('tab', { name: 'On demand' }));
     fireEvent.change(screen.getByLabelText('Number of resumes'), {
       target: { value: String(breakEven + 1) },
     });
@@ -221,7 +226,6 @@ describe('Plans — the break-even message', () => {
 
   it('does not claim it below the line, where on demand really is cheaper', () => {
     renderPlans();
-    fireEvent.click(screen.getByRole('tab', { name: 'On demand' }));
     fireEvent.change(screen.getByLabelText('Number of resumes'), {
       target: { value: String(breakEven - 1) },
     });
@@ -291,7 +295,6 @@ describe('Plans — choosing', () => {
 
   it('routes with a quantity and never an amount', () => {
     const { navigate } = renderPlans();
-    fireEvent.click(screen.getByRole('tab', { name: 'On demand' }));
     fireEvent.change(screen.getByLabelText('Number of resumes'), {
       target: { value: '25' },
     });
@@ -339,5 +342,57 @@ describe('Plans — when the account is unknown', () => {
       screen.getByRole('button', { name: 'Retry loading your plan' }),
     );
     expect(onRetryUsage).toHaveBeenCalled();
+  });
+});
+
+describe('Plans — buying outright is its own card', () => {
+  /*
+   * It used to be a fourth tab inside the paid plan's card, which put the answer
+   * to "I don't want a subscription" inside the subscription — the one place a
+   * buyer who does not want one has already stopped reading.
+   */
+  it('shows it without anything having to be clicked', () => {
+    renderPlans();
+    expect(screen.getByRole('heading', { name: 'On demand' })).toBeTruthy();
+    expect(screen.getByLabelText('Number of resumes')).toBeTruthy();
+  });
+
+  /* A way of paying is not a billing period, and must not sit in that row. */
+  it('is not a billing period', () => {
+    renderPlans();
+    const tabs = screen.getAllByRole('tab').map((t) => t.textContent?.trim());
+    expect(tabs).not.toContain('On demand');
+    expect(tabs.length).toBeGreaterThan(0);
+  });
+
+  it('states that it carries no subscription', () => {
+    renderPlans();
+    expect(screen.getByText('No subscription')).toBeTruthy();
+  });
+
+  /*
+   * The paid card is on screen beside it now, so the break-even comparison is
+   * made as a statement. A button offering to "compare" would point at
+   * something already in view.
+   */
+  it('compares without offering a detour', () => {
+    const term = defaultTerm(paid.id)!;
+    const breakEven = creditBreakEvenQuantity(paid.id, term)!;
+    renderPlans();
+    fireEvent.change(screen.getByLabelText('Number of resumes'), {
+      target: { value: String(breakEven + 1) },
+    });
+
+    expect(screen.getByRole('status').textContent).toContain(paid.details.name);
+    expect(screen.queryByRole('button', { name: /^Compare/ })).toBeNull();
+  });
+
+  /* Every figure still comes from the catalog, on its own card as before. */
+  it('prices from the catalog', () => {
+    renderPlans();
+    fireEvent.change(screen.getByLabelText('Number of resumes'), {
+      target: { value: '30' },
+    });
+    expect(screen.getByText(formatPrice(creditsAmountCents(30)))).toBeTruthy();
   });
 });
