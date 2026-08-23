@@ -157,7 +157,7 @@ describe('Plans — billing terms', () => {
       expect(
         /* `readAs`: the figure is emphasised, so the line spans two elements. */
         screen.getByText(
-          readAs(`${paid.details.limit} tailored resumes per month`),
+          readAs(paid.details.includes.find((l) => /tailored resume/.test(l))!),
         ),
       ).toBeTruthy();
     }
@@ -432,9 +432,13 @@ describe('Plans — the number is the comparison', () => {
   /* A line with no leading quantity is left entirely alone. */
   it('emphasises nothing in a line that names no number', () => {
     renderPlans();
-    const prose = screen.getAllByText(
-      readAs('Cover letters from a finished resume'),
-    )[0];
+    /*
+     * Taken FROM the catalog: naming a line here meant the test broke the day
+     * the copy was rewritten, for a reason that had nothing to do with what it
+     * checks — that a line without a leading number gets no emphasis.
+     */
+    const line = PLANS[offered[0].id].includes.find((l) => !/^\d/.test(l))!;
+    const prose = screen.getAllByText(readAs(line))[0];
     expect(prose.querySelector('.plan__figure')).toBeNull();
   });
 });

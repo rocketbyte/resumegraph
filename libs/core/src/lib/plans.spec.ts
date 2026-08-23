@@ -1,4 +1,5 @@
 import {
+  cheapestPlanGranting,
   ENTITLEMENTS,
   featuredPlan,
   formatPrice,
@@ -45,20 +46,63 @@ describe('plan catalog', () => {
     '%s advertises exactly the allowance the meter enforces',
     (id) => {
       const plan = PLANS[id];
+      /*
+       * Found by the NUMBER it opens with, not by a phrase. Matching on
+       * "tailored resume" tied the guard to one wording, and it stopped finding
+       * the line the day free's read "1 resume tailored to a job posting" —
+       * reporting a missing allowance where only the sentence had moved.
+       */
       const advertised = plan.includes.find((line) =>
-        /tailored resumes per month/.test(line),
+        line.startsWith(`${plan.limit} `),
       );
+      expect(advertised).toBeDefined();
+
       // The card and the cap read the same number, or the product lies about
-      // what it sells the moment one of them changes.
-      expect(advertised).toBe(`${plan.limit} tailored resumes per month`);
+      // what it sells the moment one of them changes. Asserted as a PREFIX
+      // rather than as a whole sentence: pinning the exact wording forced
+      // "1 tailored resumes per month" the day the free plan became one, and a
+      // guard that can only be satisfied ungrammatically gets edited away.
+      expect(advertised!.startsWith(`${plan.limit} `)).toBe(true);
+
+      // It is about resumes, and it agrees with itself about how many.
+      expect(advertised).toMatch(/resume/i);
+      expect(advertised).toMatch(
+        plan.limit === 1 ? /\bresume\b/ : /\bresumes\b/,
+      );
       expect(planLimit(id)).toBe(plan.limit);
     },
   );
 
-  it.each(planIds)('%s promises nothing unlimited', (id) => {
+  /*
+   * The rule is "no unlimited claim about a CAPPED thing", which is what the
+   * spec says: a plan may not advertise an unlimited allowance when a cap is
+   * enforced. A blanket ban on the word was a proxy for that, and it was
+   * accurate only while every advertised capability happened to be metered.
+   *
+   * Exactly two operations are metered — `run` (a tailoring, and a cover letter,
+   * which draws on the same allowance) and `source_addition`. Editing a resume
+   * you already made is deliberately NOT metered: `PUT /runs/:id/presentation`
+   * re-presents work the run already paid for, which is the same property that
+   * makes switching template free. Saying so is a true claim, and the honest
+   * thing to tell a reader deciding whether one free resume is enough.
+   */
+  const METERED_NOUNS =
+    /tailored resume|cover letter|global resume|per month|each month|a month/i;
+
+  it.each(planIds)('%s claims nothing unlimited that is capped', (id) => {
     for (const line of PLANS[id].includes) {
-      expect(line).not.toMatch(/unlimited/i);
+      if (!/unlimited/i.test(line)) continue;
+      expect(line).not.toMatch(METERED_NOUNS);
     }
+  });
+
+  /* The allowance itself is still stated as a number, never as "unlimited". */
+  it.each(planIds)('%s states its allowance as a figure', (id) => {
+    const advertised = PLANS[id].includes.find((l) =>
+      l.startsWith(`${PLANS[id].limit} `),
+    );
+    expect(advertised).toBeDefined();
+    expect(advertised).not.toMatch(/unlimited/i);
   });
 
   it.each(planIds)('%s grants only known entitlements', (id) => {
@@ -387,5 +431,81 @@ describe('on-demand credits', () => {
     expect(CREDITS.grants).toMatch(/cover letter/i);
     expect(CREDITS.includes.join(' ')).toMatch(/never expires/i);
     expect(CREDITS.includes.join(' ')).toMatch(/after your monthly allowance/i);
+  });
+});
+
+describe('a locked feature names an unlock somebody can buy', () => {
+  /*
+   * The export gate hard-coded "included from Starter" and linked to
+   * `?plan=starter`. Starter was retired from sale, so the one screen with a
+   * buyer's undivided attention — they have just made the résumé and want to
+   * download it — advertised a plan nobody could purchase and sent them to a
+   * selection that parses to null.
+   *
+   * Derived from the catalog now, so retiring a plan cannot leave a paywall
+   * pointing at it.
+   */
+  it.each(ENTITLEMENTS)('%s is unlocked by a plan on sale', (entitlement) => {
+    const unlock = cheapestPlanGranting(entitlement);
+    expect(unlock).toBeDefined();
+    expect(unlock && isPurchasablePlan(unlock.id)).toBe(true);
+    expect(unlock && unlock.details.retired).toBe(false);
+  });
+
+  it('never names a retired plan', () => {
+    for (const entitlement of ENTITLEMENTS) {
+      const unlock = cheapestPlanGranting(entitlement);
+      expect(unlock?.id).not.toBe('starter');
+    }
+  });
+
+  /* Cheapest, so the page never upsells past what the feature actually needs. */
+  it('names the cheapest plan that grants it', () => {
+    const unlock = cheapestPlanGranting('template_export');
+    const cheaper = orderedPlans().filter(
+      (e) =>
+        !e.details.retired &&
+        isPurchasablePlan(e.id) &&
+        e.details.price_cents < (unlock?.details.price_cents ?? 0),
+    );
+    for (const entry of cheaper) {
+      expect(entry.details.grants).not.toContain('template_export');
+    }
+  });
+});
+
+describe('the catalog reads like a person wrote it', () => {
+  /*
+   * An em dash splicing two clauses — "Editable templates — you set the type"
+   * — is a writing habit, not a sentence. In a bullet it reads as a stapled
+   * afterthought, and every line acquiring one made the cards sound machine
+   * generated. A bullet that needs two clauses can be two bullets, or a shorter
+   * one.
+   *
+   * Hyphens are untouched: "ATS-safe" is one word doing one job.
+   */
+  it.each(planIds)('%s uses no dash to splice a clause', (id) => {
+    for (const line of PLANS[id].includes) {
+      expect(line).not.toMatch(/[—–]/);
+    }
+    expect(PLANS[id].tagline).not.toMatch(/[—–]/);
+  });
+
+  it('the on-demand copy holds to the same rule', () => {
+    for (const line of CREDITS.includes) {
+      expect(line).not.toMatch(/[—–]/);
+    }
+    expect(CREDITS.tagline).not.toMatch(/[—–]/);
+  });
+
+  /*
+   * The product is described by what it DOES. "Never invents experience" makes
+   * the reader picture the failure before the feature, and leads with a denial
+   * of something they had not yet suspected.
+   */
+  it.each(planIds)('%s leads with the capability, not the denial', (id) => {
+    const copy = PLANS[id].includes.join(' ').toLowerCase();
+    expect(copy).not.toMatch(/\binvent/);
+    expect(copy).not.toMatch(/\bnever\b/);
   });
 });

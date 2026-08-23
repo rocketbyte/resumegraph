@@ -8,6 +8,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { RunView } from '@cvgs/core';
+import { cheapestPlanGranting } from '@cvgs/core';
 import type { AccountClient, ResumeClient } from '../api.js';
 import { SavedResume } from './SavedResume';
 
@@ -262,7 +263,17 @@ describe('what can be done with it', () => {
     mount(run(), 'free');
     await ready();
     fireEvent.click(screen.getByRole('button', { name: /export/i }));
-    expect(screen.getByText(/included from starter/i)).toBeTruthy();
+    /*
+     * Named from the CATALOG, not written into the test. Asserting the literal
+     * "Starter" is what let the paywall go on advertising a retired plan: the
+     * test agreed with the bug.
+     */
+    const unlock = cheapestPlanGranting('template_export');
+    expect(
+      screen.getByText(
+        new RegExp(`included from ${unlock!.details.name}`, 'i'),
+      ),
+    ).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: /pdf/i })).toBeNull();
   });
 });

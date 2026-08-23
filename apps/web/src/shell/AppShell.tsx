@@ -44,6 +44,8 @@ import { CoverLetters } from '../routes/CoverLetters.js';
 import { BillingReturn } from '../routes/BillingReturn.js';
 import { Plans } from '../routes/Plans.js';
 import { Checkout } from '../routes/Checkout.js';
+import { Upgrade } from '../routes/Upgrade.js';
+import { checkoutPath } from '../features/plans/checkoutPath.js';
 import './shell.css';
 
 /*
@@ -297,6 +299,26 @@ export function AppShell({
    * the sidebar therefore re-renders the sidebar and the toggle, and NOTHING
    * that is routed. See `SidebarCollapse.tsx`.
    */
+  /*
+   * The upgrade page is rendered OUTSIDE the shell, before it — it is a
+   * decision, not a workspace, and the rail beside it is a column of
+   * invitations to go and do something else instead.
+   *
+   * Returned here rather than added to the `<Routes>` below because everything
+   * below is already inside the rail's layout; a route there could hide the
+   * chrome only by fighting it. Every hook this component owns has already run
+   * at this point, so the early return costs no rule of hooks.
+   */
+  if (location.pathname === '/upgrade') {
+    return (
+      <Upgrade
+        usage={usage}
+        onStart={(item) => navigate(checkoutPath(item))}
+        onBack={() => navigate(-1)}
+      />
+    );
+  }
+
   return (
     <SidebarCollapseProvider>
       <div className="shell">

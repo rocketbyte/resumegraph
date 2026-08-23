@@ -84,16 +84,26 @@ export const PLANS = {
     price_cents: 0,
     currency: 'USD',
     cadence: 'month',
-    limit: 3,
+    limit: 1,
     source_additions: 5,
     grants: [] as readonly Entitlement[],
     includes: [
-      '3 tailored resumes per month',
+      /*
+       * "or a cover letter", not "with". A letter draws on the SAME allowance
+       * as a tailoring — `cover-letters.ts` reserves the default `run`
+       * operation — so at a limit of one, a free account can produce one or the
+       * other. Advertising both would be a promise the meter refuses to keep.
+       */
+      '1 resume tailored to a job posting each month, or a cover letter',
+      'Your own coach, to find the experience the posting is asking for',
+      /*
+       * True, and worth saying loudly: editing is not metered. `PUT
+       * /runs/:id/presentation` re-presents work the run already paid for.
+       */
+      'Unlimited edits and template changes on everything you make',
       '5 resumes added to your global resume per month',
-      'Interview-grounded rewriting — never invented experience',
-      'Cover letters from a finished resume',
-      'Editable resume templates — you set the type, the layout stays ATS-safe',
-      'ATS-safe plain-text copy out',
+      'Editable resume templates that stay ATS-safe',
+      'Copy your resume out as ATS-safe plain text',
     ],
   },
   /*
@@ -116,13 +126,13 @@ export const PLANS = {
     source_additions: 30,
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
-      '30 tailored resumes per month',
+      '30 tailored resumes or cover letters each month',
+      'Your own coach, to find the experience the posting is asking for',
+      'Unlimited edits and template changes on everything you make',
       '30 resumes added to your global resume per month',
-      'Interview-grounded rewriting — never invented experience',
-      'Cover letters from a finished resume',
-      'Editable resume templates — you set the type, the layout stays ATS-safe',
-      'Export your designed resume, print-ready',
-      'ATS-safe plain-text copy out',
+      'Editable resume templates that stay ATS-safe',
+      'Export your designed resume, ready to print',
+      'Copy your resume out as ATS-safe plain text',
     ],
   },
   pro: {
@@ -153,13 +163,13 @@ export const PLANS = {
     source_additions: 150,
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
-      '150 tailored resumes per month',
+      '150 tailored resumes or cover letters each month',
+      'Your own coach, to find the experience the posting is asking for',
+      'Unlimited edits and template changes on everything you make',
       '150 resumes added to your global resume per month',
-      'Interview-grounded rewriting — never invented experience',
-      'Cover letters from a finished resume',
-      'Editable resume templates — you set the type, the layout stays ATS-safe',
-      'Export your designed resume, print-ready',
-      'ATS-safe plain-text copy out',
+      'Editable resume templates that stay ATS-safe',
+      'Export your designed resume, ready to print',
+      'Copy your resume out as ATS-safe plain text',
     ],
   },
 } as const;
@@ -416,6 +426,67 @@ export function planGrants(plan: PlanId): readonly Entitlement[] {
 
 export function planHasGrant(plan: PlanId, entitlement: Entitlement): boolean {
   return PLANS[plan].grants.includes(entitlement);
+}
+
+/**
+ * What a plan ADDS over the next cheaper one on sale.
+ *
+ * Exists because a column of near-identical bullets is not a comparison. Four
+ * of Pro's seven lines are word-for-word Free's, so a shopper reading two full
+ * lists has to diff them to find the three that differ — and most will not.
+ * Naming the cheaper plan once and listing only the difference is the same
+ * information with the work already done.
+ *
+ * Order within the addition is preserved from the catalog, so a plan controls
+ * what it leads with by controlling its own `includes`.
+ *
+ * Undefined for the cheapest plan on sale, which adds nothing to anything and
+ * must render its list in full.
+ */
+export function planUpgradeFrom(
+  plan: PlanId,
+): { from: PlanDetails; adds: readonly string[] } | undefined {
+  const sellable = orderedPlans().filter((entry) => !entry.details.retired);
+  const index = sellable.findIndex((entry) => entry.id === plan);
+  if (index <= 0) return undefined;
+
+  const previous = sellable[index - 1].details;
+  /*
+   * Widened to `string` on purpose: the catalog is `as const`, so each plan's
+   * `includes` is a tuple of literal types and `.includes()` would only accept
+   * a line the CHEAPER plan already lists — which is the exact opposite of the
+   * question being asked here.
+   */
+  const carried: readonly string[] = previous.includes;
+  const adds = PLANS[plan].includes.filter((line) => !carried.includes(line));
+  /*
+   * A plan that adds nothing is a catalog mistake, not a card to render as
+   * empty — the caller falls back to the full list and the difference shows up
+   * as a duplicate rather than as a blank.
+   */
+  return adds.length > 0 ? { from: previous, adds } : undefined;
+}
+
+/**
+ * The cheapest plan a visitor could actually BUY that grants an entitlement.
+ *
+ * Exists because a locked feature has to name its unlock, and naming it by hand
+ * is how a paywall comes to advertise a plan nobody can purchase: the export
+ * gate said "included from Starter" and linked to `?plan=starter` long after
+ * Starter was retired from sale, so the one screen with a buyer's full
+ * attention sent them to a selection that resolves to nothing.
+ *
+ * Derived from the OFFERED list, which excludes retired plans, and returns the
+ * first match because that list is price-ascending. Undefined when nothing
+ * sellable grants it — a state a caller must render as "unavailable" rather
+ * than as a sale.
+ */
+export function cheapestPlanGranting(
+  entitlement: Entitlement,
+): { id: PlanId; details: PlanDetails } | undefined {
+  return orderedPlans()
+    .filter((entry) => !entry.details.retired && isPurchasablePlan(entry.id))
+    .find((entry) => entry.details.grants.includes(entitlement));
 }
 
 /**

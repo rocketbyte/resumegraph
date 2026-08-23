@@ -3,21 +3,17 @@ import { useSearchParams } from 'react-router-dom';
 import {
   CREDITS,
   defaultTerm,
-  formatPrice,
   offeredPlans,
   parseCheckoutIntent,
   planDetails,
   planTerms,
   type BillingTerm,
   type CheckoutItem,
-  type PlanDetails,
-  type PlanId,
   type UsageView,
 } from '@cvgs/core';
-import { Button, Icon } from '../ui/index.js';
+import { checkoutPath } from '../features/plans/checkoutPath.js';
 import { CreditsCard } from '../features/plans/CreditsCard.js';
-import { PlanLine } from '../features/plans/PlanLine.js';
-import { TermPrice, TermTabs } from '../features/plans/TermTabs.js';
+import { PlanCard } from '../features/plans/PlanCard.js';
 import '../features/plans/plans.css';
 
 export interface PlansProps {
@@ -28,113 +24,6 @@ export interface PlansProps {
   onRetryUsage?: () => void;
   /** Injected for tests; the navigation to the checkout page. */
   navigate?: (path: string) => void;
-}
-
-/**
- * Where a selection is paid for.
- *
- * The address names WHAT, never how much: there is no parameter here in which a
- * price could be put, so a link that is edited selects a different catalog entry
- * at its own real price rather than the same one cheaper.
- */
-function checkoutPath(item: CheckoutItem): string {
-  const params: Record<string, string> =
-    item.kind === 'subscription'
-      ? { plan: item.plan, term: item.term }
-      : { credits: String(item.quantity) };
-  return `/checkout?${new URLSearchParams(params).toString()}`;
-}
-
-interface CardProps {
-  id: PlanId;
-  details: PlanDetails;
-  isCurrent: boolean;
-  term: BillingTerm;
-  onTerm: (term: BillingTerm) => void;
-  onStart: (item: CheckoutItem) => void;
-}
-
-/** One card. Priced by term when the plan has terms; a flat price when not. */
-function PlanCard({
-  id,
-  details,
-  isCurrent,
-  term,
-  onTerm,
-  onStart,
-}: CardProps) {
-  const terms = planTerms(id);
-
-  return (
-    <article className={`plan${details.featured ? ' plan--featured' : ''}`}>
-      {/*
-       * Which plan the shopper is being pointed at. Stated as our own
-       * recommendation, not as a popularity claim: `featured` records an
-       * editorial choice, and "most popular" would assert a fact about other
-       * people's purchases that nothing on this page can substantiate.
-       */}
-      {details.featured && <span className="plan__flag">Recommended</span>}
-
-      <header className="plan__head">
-        <div className="plan__head-row">
-          <h2 className="plan__name">{details.name}</h2>
-          {isCurrent && <span className="plan__current-tag">Current plan</span>}
-        </div>
-        {/*
-         * Positioning sits with the name, ahead of the number: who a plan is
-         * for is what tells a shopper whether its price is even relevant.
-         */}
-        <p className="plan__tagline">{details.tagline}</p>
-      </header>
-
-      {terms ? (
-        <>
-          <TermPrice plan={id} term={term} />
-          <TermTabs plan={id} selected={term} onSelect={onTerm} />
-        </>
-      ) : (
-        <p className="plan__price">
-          <span className="plan__amount">
-            {formatPrice(details.price_cents)}
-          </span>
-        </p>
-      )}
-
-      <ul className="plan__includes">
-        {details.includes.map((line) => (
-          <li key={line}>
-            <Icon name={details.featured ? 'sparkle' : 'check'} size={18} />
-            <span>
-              <PlanLine text={line} />
-            </span>
-          </li>
-        ))}
-      </ul>
-
-      {/*
-       * Free is never bought — holding it is the absence of a subscription, and
-       * "choosing" it is cancellation, which lives on the account screen where
-       * the end date can be stated.
-       */}
-      {!terms ? (
-        <p className="plan__note muted">
-          {isCurrent
-            ? 'This is your current plan.'
-            : 'Where your account returns if you cancel.'}
-        </p>
-      ) : isCurrent ? (
-        <p className="plan__note muted">This is your current plan.</p>
-      ) : (
-        <Button
-          className="plan__cta"
-          aria-label={`Subscribe to ${details.name}, billed ${term}`}
-          onClick={() => onStart({ kind: 'subscription', plan: id, term })}
-        >
-          Choose {details.name}
-        </Button>
-      )}
-    </article>
-  );
 }
 
 /**

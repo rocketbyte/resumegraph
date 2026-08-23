@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import type { UsageView } from '@cvgs/core';
 
 export interface PlanChipProps {
@@ -10,8 +10,6 @@ export interface PlanChipProps {
  * a consumption bar, and the upgrade action.
  */
 export function PlanChip({ usage }: PlanChipProps) {
-  const location = useLocation();
-
   if (!usage) {
     return (
       <div className="shell__plan">
@@ -58,12 +56,11 @@ export function PlanChip({ usage }: PlanChipProps) {
           rather than as a countdown to nothing. */}
       <p className="shell__plan-note">Tailoring runs refresh each month.</p>
       {/* Straight to the plans, not to Settings: "Upgrade" that lands on an
-          account screen makes the reader hunt for the thing they asked for. */}
-      <Link
-        to="/plans"
-        state={{ background: location }}
-        className="ui-btn ui-btn--primary shell__plan-cta"
-      >
+          account screen makes the reader hunt for the thing they asked for.
+
+          `/upgrade` rather than `/plans`: the decision gets the whole viewport,
+          with no rail beside it offering somewhere else to go. */}
+      <Link to="/upgrade" className="ui-btn ui-btn--primary shell__plan-cta">
         Upgrade
       </Link>
     </div>
