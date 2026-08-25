@@ -11,7 +11,7 @@ import {
   termSaving,
   type PlanId,
 } from '@cvgs/core';
-import { FAQ, SITE_URL, STEPS, TRANSFORM } from './content.js';
+import { faqEntries, SITE_URL, STEPS, TRANSFORM } from './content.js';
 import {
   renderFaq,
   renderPricing,
@@ -30,6 +30,13 @@ const catalog = {
   termSaving,
 };
 const APP = 'https://app.resumegraph.io';
+/*
+ * Built from the same catalog the renderers are handed, so the allowance the
+ * copy quotes is the one the catalog states — these assertions cannot pass
+ * against a hard-coded number.
+ */
+const FAQ = faqEntries(catalog.PLANS.free.limit);
+
 /** What may be advertised — which is NOT every entry in the catalog. */
 const offered = offeredPlans();
 const planIds = offered.map((e) => e.id);
@@ -256,7 +263,7 @@ describe('escaping', () => {
 });
 
 describe('FAQ', () => {
-  const html = renderFaq();
+  const html = renderFaq(catalog);
 
   it('renders every question as native details markup', () => {
     expect(html.match(/<details/g)).toHaveLength(FAQ.length);
