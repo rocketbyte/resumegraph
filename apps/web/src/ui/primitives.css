@@ -911,3 +911,66 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * The back bar — the way out of a page rendered without the rail.
+ *
+ * Lives here rather than in one feature's stylesheet because the screens that
+ * use it (the plan decision, the checkout after it) are steps of one flow, and
+ * a back control that shifts between two consecutive screens is one the eye has
+ * to find twice. See `BackBar.tsx`.
+ * ------------------------------------------------------------------------ */
+
+/*
+ * Full width, so the control sits at the PAGE's left edge.
+ *
+ * Constraining it to the content column put it at the left edge of a centred
+ * block instead, which on a wide screen lands it a third of the way in —
+ * reading as a stray button in the middle of the page rather than as the way
+ * out. An exit belongs in the corner the eye already checks for one.
+ */
+.ui-backbar {
+  margin: 0 0 var(--space-6);
+}
+
+/*
+ * Deliberately prominent.
+ *
+ * Taking the rail away removes every other way off the screen, so the way back
+ * has to be more obvious than the one it replaced — not a bare chevron in a
+ * corner. It reads left-to-right as arrow-then-word because that is the order
+ * the eye travels when it is looking for an exit.
+ */
+.ui-backbar__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+.ui-backbar__btn:hover {
+  background: var(--color-surface-2, var(--color-surface));
+  border-color: var(--color-text-subtle);
+}
+/* The arrow leads the motion, so the control behaves like the word it carries. */
+.ui-backbar__btn:hover svg {
+  transform: translateX(-2px);
+}
+.ui-backbar__btn svg {
+  transition: transform 120ms ease;
+}
+.ui-backbar__btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

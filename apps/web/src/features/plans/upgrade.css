@@ -15,123 +15,115 @@
   padding: var(--space-5) var(--space-5) var(--space-8);
 }
 
-/* --- Getting out --- */
-
 /*
- * Full width, so the control sits at the PAGE's left edge.
- *
- * Constraining this to the content column put it at the left edge of a centred
- * 64rem block instead, which on a wide screen lands it a third of the way in —
- * reading as a stray button in the middle of the page rather than as the way
- * out. An exit belongs in the corner the eye already checks for one.
+ * The top line: the way out (`BackBar`, shared with checkout) and the reader's
+ * own numbers, at the page's full width. `BackBar` carries its own bottom
+ * margin for pages that use it alone, so the bar cancels it.
  */
 .upgrade__bar {
-  margin: 0 0 var(--space-6);
-}
-
-/*
- * Deliberately prominent.
- *
- * Taking the rail away removes every other way off this screen, so the way back
- * has to be more obvious than the one it replaced — not a bare chevron in a
- * corner. It reads left-to-right as arrow-then-word because that is the order
- * the eye travels when it is looking for an exit.
- */
-.upgrade__back {
-  display: inline-flex;
+  max-width: 75rem;
+  margin: 0 auto var(--space-6);
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  transition:
-    background 120ms ease,
-    border-color 120ms ease,
-    transform 120ms ease;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
 }
-.upgrade__back:hover {
-  background: var(--color-surface-2, var(--color-surface));
-  border-color: var(--color-text-subtle);
-}
-/* The arrow leads the motion, so the control behaves like the word it carries. */
-.upgrade__back:hover svg {
-  transform: translateX(-2px);
-}
-.upgrade__back svg {
-  transition: transform 120ms ease;
-}
-.upgrade__back:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+.upgrade__bar .ui-backbar {
+  margin: 0;
 }
 
 /* --- The pitch --- */
 
+/*
+ * Left-aligned, not centred. A centred headline over a left-aligned grid of
+ * cards gave the page two different starting edges; every screen in this app
+ * begins at the same left rule and this one now does too.
+ */
 .upgrade__head {
-  max-width: 44rem;
+  max-width: 75rem;
   margin: 0 auto var(--space-6);
-  text-align: center;
+  padding-right: var(--space-5);
 }
 .upgrade__title {
   font-size: var(--text-3xl, var(--text-2xl));
   font-weight: var(--weight-bold);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
   margin-bottom: var(--space-3);
 }
 .upgrade__lede {
+  max-width: 58ch;
+  font-size: var(--text-lg);
   color: var(--color-text-muted);
-  line-height: 1.6;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 /*
- * The reader's own numbers. A tinted band rather than a warning tone: it
- * carries good news as often as bad, and colouring it red would make "you have
- * plenty left" read as a problem.
+ * The reader's own numbers, as a pill in the top bar.
+ *
+ * A neutral surface rather than a warning tone: it carries good news as often
+ * as bad, and colouring the whole pill would make "you have plenty left" read
+ * as a problem. Only the DOT changes with the state, and even that is
+ * decorative — the words say everything.
  */
 .upgrade__context {
-  margin-top: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md, var(--radius-lg));
-  background: var(--color-surface-2, var(--color-surface));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   font-size: var(--text-sm);
   color: var(--color-text-muted);
-  line-height: 1.55;
+  line-height: 1.4;
 }
 .upgrade__context strong {
   color: var(--color-text);
   font-weight: var(--weight-semibold);
 }
-
-/* --- The options --- */
-
-.upgrade__plans {
-  /* Wider than the in-app grid: this page has no rail taking the room. */
-  max-width: 72rem;
+.upgrade__context-dot {
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: var(--radius-full);
+  background: var(--color-text-subtle);
 }
-/*
- * A card and the line above it move as one column, so the audience line cannot
- * drift away from the card it describes when the grid rewraps.
- */
-.upgrade__slot {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+/* Out, or nearly. Amber states a fact about the balance; it is not an alarm. */
+.upgrade__context--out .upgrade__context-dot,
+.upgrade__context--low .upgrade__context-dot {
+  background: var(--color-warning);
 }
-.upgrade__audience {
+.upgrade__context--ok .upgrade__context-dot {
+  background: var(--color-success-ink);
+}
+
+/* The page's closing line. */
+.upgrade__footnote {
+  max-width: 75rem;
+  margin: var(--space-6) auto 0;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
   text-align: center;
-  /* Reserves the line so cards start level whatever the copy lengths are. */
-  min-height: 2.6em;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+}
+
+/* --- The options --- */
+
+/*
+ * Wider than the in-app grid: this page has no rail taking the room.
+ *
+ * The cards STRETCH here, unlike the in-app grid which centres them. That was
+ * rejected once, for a good reason — a stretched card distributed its spare
+ * height into the gaps between inclusions, so the shortest list got the
+ * loosest leading and read as broken. `.plan__spacer` is what makes stretching
+ * work now: the slack collects in one place above the button instead of being
+ * shared out among the rows, and every card's action lands on the same line.
+ */
+.upgrade__plans {
+  max-width: 75rem;
+  align-items: stretch;
 }
 
 /*
@@ -145,98 +137,6 @@
   margin-bottom: calc(var(--space-3) * -1);
 }
 
-/* Answers "which cards do you take?" where it is asked, not in a footer. */
-.upgrade__payments {
-  max-width: 44rem;
-  margin: var(--space-6) auto 0;
-  text-align: center;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  line-height: 1.55;
-}
-
-/* --- Reassurance --- */
-
-.upgrade__promises {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: var(--space-5);
-  max-width: 72rem;
-  margin: var(--space-7) auto 0;
-  padding: 0;
-  list-style: none;
-}
-.upgrade__promise {
-  display: grid;
-  grid-template-columns: 1.35rem 1fr;
-  gap: var(--space-3);
-  align-items: start;
-}
-.upgrade__promise svg {
-  box-sizing: content-box;
-  width: 0.8rem;
-  height: 0.8rem;
-  padding: 0.27rem;
-  border-radius: var(--radius-full);
-  background: var(--color-accent-weak);
-  color: var(--color-accent);
-}
-.upgrade__promise-title {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  margin-bottom: var(--space-1);
-}
-.upgrade__promise-body {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  line-height: 1.55;
-}
-
-/* --- The awkward questions --- */
-
-.upgrade__faq {
-  max-width: 44rem;
-  margin: var(--space-8) auto 0;
-}
-.upgrade__faq-title {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  margin-bottom: var(--space-4);
-  text-align: center;
-}
-.upgrade__faq-item {
-  border-bottom: 1px solid var(--color-border);
-}
-.upgrade__faq-item summary {
-  padding: var(--space-4) 0;
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  /* The row is the target, so the marker sits at the end rather than the start. */
-  list-style: none;
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-.upgrade__faq-item summary::-webkit-details-marker {
-  display: none;
-}
-.upgrade__faq-item summary::after {
-  content: '+';
-  color: var(--color-text-muted);
-  font-size: var(--text-lg);
-  line-height: 1;
-}
-.upgrade__faq-item[open] summary::after {
-  content: '–';
-}
-.upgrade__faq-item p {
-  padding: 0 0 var(--space-4);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  line-height: 1.6;
-  max-width: 60ch;
-}
-
 .upgrade__grandfathered {
   max-width: 44rem;
   margin: var(--space-6) auto 0;
@@ -248,9 +148,5 @@
 @media (max-width: 700px) {
   .upgrade {
     padding: var(--space-4) var(--space-4) var(--space-7);
-  }
-  /* On one column the reserved line is dead space, not alignment. */
-  .upgrade__audience {
-    min-height: 0;
   }
 }

@@ -17,6 +17,12 @@ export interface CreditsCardProps {
   plan: PlanId;
   term: BillingTerm;
   onStart: (item: CheckoutItem) => void;
+  /**
+   * Positioning to show INSTEAD of the catalog's tagline. Optional for the
+   * same reason as `PlanCard`'s: the in-app grid keeps the catalog's line, the
+   * upgrade page says something sharper.
+   */
+  audience?: string;
 }
 
 /**
@@ -38,20 +44,25 @@ export function CreditsCard({
   plan,
   term,
   onStart,
+  audience,
 }: CreditsCardProps) {
   return (
     <article className="plan plan--oneoff">
-      {/*
-       * The one thing this card is FOR, said before the price. A shopper who
-       * came here to avoid a subscription can stop reading after four words.
-       */}
-      <span className="plan__flag plan__flag--oneoff">No subscription</span>
-
       <header className="plan__head">
         <div className="plan__head-row">
           <h2 className="plan__name">{CREDITS.name}</h2>
+          {/*
+           * The one thing this card is FOR, said before the price. A shopper
+           * who came here to avoid a subscription can stop reading after two
+           * words.
+           *
+           * An inline chip rather than a ribbon above the card: the ribbon slot
+           * belongs to RECOMMENDED, and two banners hanging over one row of
+           * cards made the page look like it was recommending both.
+           */}
+          <span className="plan__oneoff-tag">No subscription</span>
         </div>
-        <p className="plan__tagline">{CREDITS.tagline}</p>
+        <p className="plan__tagline">{audience ?? CREDITS.tagline}</p>
       </header>
 
       {/*
@@ -82,6 +93,8 @@ export function CreditsCard({
           </li>
         ))}
       </ul>
+
+      <div className="plan__spacer" />
 
       <Button
         className="plan__cta"

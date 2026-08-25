@@ -6,6 +6,7 @@ import {
 } from '@paypal/react-paypal-js';
 import type { Checkout, CheckoutItem } from '@cvgs/core';
 import { CardFields } from './CardFields.js';
+import { PROCESSOR_NOTE } from './checkoutCopy.js';
 
 export interface CheckoutPaymentProps {
   item: CheckoutItem;
@@ -205,6 +206,36 @@ export function CheckoutPayment({
           {error}
         </p>
       )}
+
+      {/*
+       * Who actually holds the card data, directly under the controls that
+       * send it. Named rather than asserted: "your payment is secure" is
+       * unfalsifiable, "processed by PayPal" is a fact about the integration.
+       */}
+      <p className="checkout-pay__processor">
+        <LockIcon />
+        {PROCESSOR_NOTE}
+      </p>
     </section>
+  );
+}
+
+/** The padlock beside the processor line. Inherits its colour from the text. */
+function LockIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="12"
+      height="12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="4" y="10" width="16" height="11" rx="2" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+    </svg>
   );
 }

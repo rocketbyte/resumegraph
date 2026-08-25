@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { planDetails, type UsageView } from '@cvgs/core';
 
 export interface UpgradeContextProps {
@@ -32,27 +33,27 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
    */
   if (remaining <= 0) {
     return (
-      <p className="upgrade__context" role="status">
+      <Pill tone="out">
         <strong>
           You’ve used all {limit} of your tailored resumes this month.
         </strong>{' '}
         {credits > 0
           ? `You still have ${credits} bought resume${credits === 1 ? '' : 's'} to use.`
           : 'Your allowance returns at the start of next month — or you can carry on now.'}
-      </p>
+      </Pill>
     );
   }
 
   /* Close to it. Stated as a fact, without an adjective doing the pushing. */
   if (limit > 0 && remaining <= Math.max(1, Math.floor(limit * 0.25))) {
     return (
-      <p className="upgrade__context" role="status">
+      <Pill tone="low">
         <strong>
           {remaining} of your {limit} tailored resumes{' '}
           {remaining === 1 ? 'is' : 'are'} left this month.
         </strong>{' '}
         They refresh at the start of next month.
-      </p>
+      </Pill>
     );
   }
 
@@ -62,9 +63,32 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
    * they are fine is what makes the other two messages worth believing.
    */
   return (
-    <p className="upgrade__context" role="status">
+    <Pill tone="ok">
       You’re on <strong>{name}</strong>, with {remaining} of {limit} tailored
       resumes left this month.
+    </Pill>
+  );
+}
+
+/**
+ * The band itself: a pill in the page's top bar, beside the way out.
+ *
+ * Moved out of the pitch and up here because it is CONTEXT, not a claim — it
+ * belongs with the chrome that says where you are, not in the column that
+ * argues for a purchase. Keeping it in the header also stops it reading as the
+ * page's opening argument, which is what a full-width tinted band under the
+ * headline had started to look like.
+ *
+ * `tone` colours the dot ONLY. The words are identical whichever state applies,
+ * and none of them is an alarm — a reader with plenty left gets the same
+ * treatment as one with none, which is what makes the empty case believable
+ * rather than a sales device.
+ */
+function Pill({ tone, children }: { tone: string; children: ReactNode }) {
+  return (
+    <p className={`upgrade__context upgrade__context--${tone}`} role="status">
+      <span className="upgrade__context-dot" aria-hidden="true" />
+      <span>{children}</span>
     </p>
   );
 }

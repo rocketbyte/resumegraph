@@ -3,7 +3,6 @@ import {
   BILLING_TERMS,
   formatPrice,
   orderedTerms,
-  termSaving,
   type BillingTerm,
   type PlanId,
 } from '@cvgs/core';
@@ -92,7 +91,6 @@ export function TermPrice({ plan, term }: TermPriceProps) {
   const details = orderedTerms(plan).find((t) => t.term === term)?.details;
   if (!details) return null;
 
-  const saving = termSaving(plan, term);
   const every = details.months === 1 ? 'month' : `${details.months} months`;
 
   return (
@@ -108,15 +106,12 @@ export function TermPrice({ plan, term }: TermPriceProps) {
       <p className="plan__billed">
         {formatPrice(details.billed_cents)} billed every {every}
       </p>
-
-      {saving && (
-        /* Derived, never typed — a price change cannot leave a false claim. */
-        <p className="plan__saving">
-          Save {formatPrice(saving.saved_cents)} (
-          {saving.saved_percent.toFixed(0)}
-          %) against paying monthly
-        </p>
-      )}
+      {/*
+       * The saving is NOT repeated here. It moved to a chip beside the plan
+       * name, where the card's two badges share one slot — stating it twice
+       * would put two "Save …" strings on one card, each derived from the same
+       * figure, and give a reader two chances to read the smaller one.
+       */}
     </div>
   );
 }

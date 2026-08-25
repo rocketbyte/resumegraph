@@ -519,3 +519,30 @@ describe('the editor address', () => {
     );
   });
 });
+
+/**
+ * The purchase flow renders outside the rail.
+ *
+ * Both steps of it — the plan decision and the checkout that completes it — are
+ * decisions rather than workspaces, and a sidebar full of invitations to go
+ * elsewhere is the wrong thing to put beside a payment. This is asserted rather
+ * than remembered because the way it is done is an early return ABOVE the
+ * `<Routes>`, which is easy to undo by adding a route in the obvious place and
+ * seeing it work.
+ */
+describe('the purchase flow is chromeless', () => {
+  it.each([
+    ['/upgrade', 'the plan decision'],
+    ['/checkout?plan=pro&term=monthly', 'the checkout that follows it'],
+  ])('renders %s (%s) without the rail', async (path) => {
+    renderShell({ path });
+    await waitFor(() =>
+      expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull(),
+    );
+  });
+
+  it('gives checkout a way out, since the rail is gone', async () => {
+    renderShell({ path: '/checkout?plan=pro&term=monthly' });
+    expect(await screen.findByRole('button', { name: /back/i })).toBeTruthy();
+  });
+});

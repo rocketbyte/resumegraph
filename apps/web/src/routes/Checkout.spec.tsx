@@ -37,13 +37,41 @@ function renderCheckout(path: string) {
     approval_url: 'https://paypal.test/approve',
   }));
   const onConfirm = vi.fn(async () => true);
+  const onBack = vi.fn();
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Checkout onStartCheckout={onStartCheckout} onConfirm={onConfirm} />
+      <Checkout
+        onStartCheckout={onStartCheckout}
+        onConfirm={onConfirm}
+        onBack={onBack}
+      />
     </MemoryRouter>,
   );
-  return { onStartCheckout, onConfirm };
+  return { onStartCheckout, onConfirm, onBack };
 }
+
+/*
+ * This page renders without the app's rail, so the back control is the only way
+ * off it that is not the browser's own — including when the link named nothing
+ * buyable, which is exactly when a reader most needs a way out.
+ */
+describe('the way out', () => {
+  it('offers a back control', () => {
+    renderCheckout('/checkout?plan=pro&term=monthly');
+    expect(screen.getByRole('button', { name: /back/i })).toBeTruthy();
+  });
+
+  it('leaves by context rather than to a fixed screen', () => {
+    const { onBack } = renderCheckout('/checkout?plan=pro&term=monthly');
+    fireEvent.click(screen.getByRole('button', { name: /back/i }));
+    expect(onBack).toHaveBeenCalled();
+  });
+
+  it('still offers it when the link names nothing buyable', () => {
+    renderCheckout('/checkout?plan=enterprise');
+    expect(screen.getByRole('button', { name: /back/i })).toBeTruthy();
+  });
+});
 
 describe('the link names the selection', () => {
   it('opens on the plan and term the address names', () => {
@@ -52,8 +80,21 @@ describe('the link names the selection', () => {
       (t) => t.term === 'quarterly',
     )!.details;
 
-    expect(screen.getByText(planDetails('pro').name)).toBeTruthy();
-    expect(screen.getByText('Quarterly')).toBeTruthy();
+    /*
+     * `getAllByText`: the page names the plan TWICE on purpose — once as the
+     * value panel's heading chip, once as the summary's `Plan` row. Same
+     * convention as the prices below, which appear as both a rate and a charge.
+     */
+    expect(screen.getAllByText(planDetails('pro').name).length).toBeGreaterThan(
+      0,
+    );
+    /*
+     * The term is named twice for the same reason the plan is: the value panel
+     * labels which term it describes, and the summary states it as the billing
+     * period. Both are the selection the address named, which is what this
+     * asserts — not how many places choose to show it.
+     */
+    expect(screen.getAllByText('Quarterly').length).toBeGreaterThan(0);
     expect(
       screen.getAllByText(formatPrice(quarterly.billed_cents)).length,
     ).toBeGreaterThan(0);
@@ -61,7 +102,9 @@ describe('the link names the selection', () => {
 
   it('uses the plan default when the address names no term', () => {
     renderCheckout('/checkout?plan=pro');
-    expect(screen.getByText(planDetails('pro').name)).toBeTruthy();
+    expect(screen.getAllByText(planDetails('pro').name).length).toBeGreaterThan(
+      0,
+    );
   });
 
   it('opens on the credit quantity the address names', () => {
@@ -168,5 +211,35 @@ describe('the page holds no pricing logic of its own', () => {
       .replace(/\/\/.*$/gm, '');
     expect(code).not.toMatch(/quantity\s*[*+\-/]/);
     expect(code).not.toMatch(/[*+\-/]\s*quantity/);
+  });
+});
+
+/**
+ * The two facts a buyer is most entitled to before paying.
+ *
+ * These assertions used to live in `Upgrade.spec`, against the plan page's
+ * reassurance list. That list was removed, and the facts now sit on THIS page
+ * — one step later, immediately above the control that charges, which is
+ * where a buyer is actually weighing them.
+ *
+ * They are asserted against the RENDERED page rather than the copy module, so
+ * a fact smuggled out by an edit to the markup is caught too. Kept as a pair
+ * because they are the two most likely to be quietly dropped in a redesign,
+ * and this page is now the only place in the app that states them.
+ */
+describe('the terms of the sale are on screen before it is made', () => {
+  function visibleText(): string {
+    renderCheckout('/checkout?plan=pro&term=monthly');
+    return (document.body.textContent ?? '').toLowerCase();
+  }
+
+  it('states that cancelling keeps the period already paid for', () => {
+    const text = visibleText();
+    expect(text).toContain('cancel');
+    expect(text).toMatch(/already paid|paid for ends|until the end/);
+  });
+
+  it('states that card details do not reach us', () => {
+    expect(visibleText()).toMatch(/never see your card|never reach (us|our)/);
   });
 });
