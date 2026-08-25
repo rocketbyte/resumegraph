@@ -300,20 +300,36 @@ export function AppShell({
    * that is routed. See `SidebarCollapse.tsx`.
    */
   /*
-   * The upgrade page is rendered OUTSIDE the shell, before it — it is a
-   * decision, not a workspace, and the rail beside it is a column of
-   * invitations to go and do something else instead.
+   * The upgrade page and the checkout that follows it are rendered OUTSIDE the
+   * shell, before it — they are a decision and its completion, not workspaces,
+   * and the rail beside them is a column of invitations to go and do something
+   * else instead. Keeping checkout inside the rail made the two consecutive
+   * steps of one purchase look like two unrelated screens.
    *
    * Returned here rather than added to the `<Routes>` below because everything
    * below is already inside the rail's layout; a route there could hide the
    * chrome only by fighting it. Every hook this component owns has already run
    * at this point, so the early return costs no rule of hooks.
+   *
+   * Both hand `navigate(-1)` down as the way out: the step before checkout is
+   * usually /upgrade, but it is a paywall or a pasted link often enough that a
+   * fixed destination would strand those readers.
    */
   if (location.pathname === '/upgrade') {
     return (
       <Upgrade
         usage={usage}
         onStart={(item) => navigate(checkoutPath(item))}
+        onBack={() => navigate(-1)}
+      />
+    );
+  }
+
+  if (location.pathname === '/checkout') {
+    return (
+      <Checkout
+        onStartCheckout={beginCheckout}
+        onConfirm={confirmCheckout}
         onBack={() => navigate(-1)}
       />
     );
@@ -431,15 +447,8 @@ export function AppShell({
                       />
                     }
                   />
-                  <Route
-                    path="/checkout"
-                    element={
-                      <Checkout
-                        onStartCheckout={beginCheckout}
-                        onConfirm={confirmCheckout}
-                      />
-                    }
-                  />
+                  {/* `/checkout` is NOT here — it renders outside the shell,
+                      above, alongside `/upgrade`. */}
                   <Route
                     path="/plans"
                     element={

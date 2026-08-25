@@ -11,16 +11,11 @@ import {
   type CheckoutItem,
   type UsageView,
 } from '@cvgs/core';
-import { Icon } from '../ui/index.js';
+import { BackBar } from '../ui/index.js';
 import { CreditsCard } from '../features/plans/CreditsCard.js';
 import { PlanCard } from '../features/plans/PlanCard.js';
 import { UpgradeContext } from '../features/plans/UpgradeContext.js';
-import {
-  AUDIENCE,
-  CARD_NETWORKS,
-  PRICING_FAQ,
-  PROMISES,
-} from '../features/plans/upgradeCopy.js';
+import { AUDIENCE } from '../features/plans/upgradeCopy.js';
 import '../features/plans/plans.css';
 import '../features/plans/upgrade.css';
 
@@ -84,11 +79,14 @@ export function Upgrade({ usage, onStart, onBack }: UpgradeProps) {
 
   return (
     <div className="upgrade">
+      {/*
+       * The way out and the reader's own numbers share the top line. The usage
+       * pill is chrome — where you stand — rather than part of the pitch, and
+       * under the headline it had begun to read as the page's opening argument.
+       */}
       <div className="upgrade__bar">
-        <button type="button" className="upgrade__back" onClick={goBack}>
-          <Icon name="arrow_back" size={18} />
-          Back
-        </button>
+        <BackBar onBack={goBack} />
+        <UpgradeContext usage={usage} />
       </div>
 
       <header className="upgrade__head">
@@ -103,98 +101,50 @@ export function Upgrade({ usage, onStart, onBack }: UpgradeProps) {
           experience. What changes is how many you need and how you would rather
           pay.
         </p>
-        {/*
-         * The reader's own numbers, before anything is sold to them. Somebody
-         * comfortably inside their allowance is told so rather than nudged —
-         * which is what makes it worth believing when it says they are out.
-         */}
-        <UpgradeContext usage={usage} />
       </header>
 
       <div className="plans upgrade__plans">
         {cards.map(({ id, details }) => (
-          <div key={id} className="upgrade__slot">
-            {/*
-             * Who it is for, ABOVE the card. A shopper scanning three prices is
-             * really asking "which of these is me?", and answering that first
-             * makes the number underneath mean something.
-             */}
-            <p className="upgrade__audience">
-              {AUDIENCE[id] ?? details.tagline}
-            </p>
-            <PlanCard
-              id={id}
-              details={details}
-              isCurrent={currentPlan === id}
-              term={term}
-              onTerm={setTerm}
-              onStart={onStart}
-              /* Side by side, so only the difference between them is listed. */
-              differential
-            />
-          </div>
+          /*
+           * Who it is for, INSIDE the card, as its tagline. It used to sit in a
+           * reserved line above each card, which needed a min-height hack to
+           * keep three cards starting level and still drifted from the card it
+           * described whenever the grid rewrapped.
+           */
+          <PlanCard
+            key={id}
+            id={id}
+            details={details}
+            isCurrent={currentPlan === id}
+            term={term}
+            onTerm={setTerm}
+            onStart={onStart}
+            audience={AUDIENCE[id]}
+            /* Side by side, so only the difference between them is listed. */
+            differential
+          />
         ))}
 
         {paid && (
-          <div className="upgrade__slot">
-            <p className="upgrade__audience">{AUDIENCE['credits']}</p>
-            <CreditsCard
-              quantity={quantity}
-              onQuantity={setQuantity}
-              plan={paid.id}
-              term={term}
-              onStart={onStart}
-            />
-          </div>
+          <CreditsCard
+            quantity={quantity}
+            onQuantity={setQuantity}
+            plan={paid.id}
+            term={term}
+            onStart={onStart}
+            audience={AUDIENCE['credits']}
+          />
         )}
       </div>
 
       {/*
-       * The three things a reader is quietly worried about, answered before
-       * they have to go looking. Placed after the prices rather than before:
-       * reassurance means nothing until there is something to be reassured
-       * about.
+       * The page's last line. Currency because every figure above is bare, and
+       * the way out because a pricing page that never says how to leave is
+       * quietly hoping you will not ask.
        */}
-      <ul className="upgrade__promises">
-        {PROMISES.map(({ title, body }) => (
-          <li key={title} className="upgrade__promise">
-            <Icon name="check" size={18} />
-            <div>
-              <h2 className="upgrade__promise-title">{title}</h2>
-              <p className="upgrade__promise-body">{body}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {/*
-       * "Which cards do you take?" is a real question, and an unanswered one
-       * costs a sale at the last step. Placed under the options, where it is
-       * asked, rather than in a footer nobody reaches.
-       */}
-      <p className="upgrade__payments">
-        Pay by {CARD_NETWORKS.slice(0, -1).join(', ')} or{' '}
-        {CARD_NETWORKS[CARD_NETWORKS.length - 1]}, or with a PayPal account.
-        Card details are entered on PayPal’s own page and never reach us.
+      <p className="upgrade__footnote">
+        Prices in USD. Change or cancel your plan any time from settings.
       </p>
-
-      <section className="upgrade__faq" aria-labelledby="upgrade-faq-title">
-        <h2 id="upgrade-faq-title" className="upgrade__faq-title">
-          Before you decide
-        </h2>
-        {/*
-         * Native `<details>`: it is open-able without script, keyboard
-         * operable, and findable by the browser's own in-page search — which is
-         * how somebody looking for the cancellation answer will actually look
-         * for it.
-         */}
-        {PRICING_FAQ.map(({ q, a }) => (
-          <details key={q} className="upgrade__faq-item">
-            <summary>{q}</summary>
-            <p>{a}</p>
-          </details>
-        ))}
-      </section>
 
       {currentPlan && !cards.some((c) => c.id === currentPlan) && (
         <p className="upgrade__grandfathered" role="status">

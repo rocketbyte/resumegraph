@@ -23,6 +23,7 @@ export {
   type TextareaProps,
 } from './Field.js';
 export { Card, type CardProps } from './Card.js';
+export { BackBar, type BackBarProps } from './BackBar.js';
 export {
   SidePanel,
   SidePanelCard,

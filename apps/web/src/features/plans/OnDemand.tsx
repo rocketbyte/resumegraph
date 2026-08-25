@@ -62,44 +62,79 @@ export function OnDemand({
         <span className="plan__cadence">per resume</span>
       </p>
 
-      <label className="plan__qty-label" htmlFor="ondemand-qty">
-        How many resumes do you need?
-      </label>
+      {/*
+       * The control, boxed.
+       *
+       * A sunken panel rather than three loose rows: the number, the slider and
+       * the running total are ONE instrument, and the buyer needs to see that
+       * moving any part of it moves the price. Loose in the card they read as
+       * three unrelated facts, and the total stopped looking like a consequence
+       * of the number above it.
+       */}
+      <div className="plan__qty-panel">
+        <div className="plan__qty-row">
+          <label className="plan__qty-label" htmlFor="ondemand-qty-num">
+            How many resumes?
+          </label>
+          {/*
+           * A paired number field, because a slider alone means only
+           * steady-handed mouse users can buy 47 credits.
+           */}
+          <input
+            id="ondemand-qty-num"
+            type="number"
+            className="plan__qty-input"
+            aria-label="Number of resumes"
+            min={CREDITS.min_quantity}
+            max={CREDITS.max_quantity}
+            value={quantity}
+            onChange={(e) => onQuantity(Number(e.target.value))}
+          />
+        </div>
 
-      <div className="plan__qty">
         <input
           id="ondemand-qty"
           type="range"
           className="plan__slider"
+          aria-label="How many resumes"
           min={CREDITS.min_quantity}
           max={CREDITS.max_quantity}
+          /*
+           * `step={1}`, NOT the coarse step a slider invites. The catalog
+           * accepts any integer in range and the number field beside this can
+           * express one, so snapping the slider to tens would make a quantity
+           * reachable by typing but not by dragging.
+           */
           step={1}
           value={quantity}
           /* The total, not the bare number: a slider position is not a price. */
           aria-valuetext={`${quantity} resumes, ${formatPrice(total)} total`}
           onChange={(e) => onQuantity(Number(e.target.value))}
         />
-        {/*
-         * A paired number field, because a slider alone means only steady-handed
-         * mouse users can buy 47 credits.
-         */}
-        <input
-          type="number"
-          className="plan__qty-input"
-          aria-label="Number of resumes"
-          min={CREDITS.min_quantity}
-          max={CREDITS.max_quantity}
-          value={quantity}
-          onChange={(e) => onQuantity(Number(e.target.value))}
-        />
+
+        <p className="plan__total">
+          <strong className="plan__total-amount">{formatPrice(total)}</strong>
+          <span className="plan__total-for">
+            for {quantity} resumes
+            {/*
+             * The unit named as well as the friendly noun. "Resumes" is what
+             * the buyer is thinking about; "credits" is what the meter spends
+             * and what the account screen will call the balance, so a buyer
+             * who later reads "7 credits left" can tell it is the same thing.
+             */}
+            <span className="muted"> — {quantity} credits</span>
+          </span>
+        </p>
       </div>
 
-      <p className="plan__total">
-        <strong>{formatPrice(total)}</strong> for {quantity} resumes
-        <span className="muted"> — {quantity} credits</span>
-      </p>
-
-      {/* Stated where the buyer meets it, rather than refusing without saying why. */}
+      {/*
+       * The calculator's own note, under the control that enforces it.
+       *
+       * Deliberately fuller than a bare "Minimum 10 resumes": what a credit
+       * buys, when it is spent, and that it does not expire are the three
+       * things a buyer needs before naming a number, and stating the floor
+       * without them refuses a quantity without saying why.
+       */}
       <p className="muted plan__qty-min">
         Minimum {CREDITS.min_quantity} resumes. {CREDITS.grants}, and credits
         are used only after your monthly allowance runs out. They never expire.

@@ -67,7 +67,15 @@ export function OrderSummary({
   action,
 }: OrderSummaryProps) {
   return (
-    <section className="order-summary" aria-label="Order summary">
+    <section className="order-summary" aria-labelledby="order-summary-title">
+      {/*
+       * `aria-labelledby` rather than `aria-label`: the name is now on screen,
+       * and a visible heading plus an invisible one of the same text is two
+       * names for one region.
+       */}
+      <h2 id="order-summary-title" className="order-summary__title">
+        Order summary
+      </h2>
       {item.kind === 'subscription' ? (
         <SubscriptionLines plan={item.plan} term={item.term} />
       ) : (

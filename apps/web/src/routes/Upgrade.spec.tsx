@@ -10,11 +10,7 @@ import {
   type UsageView,
 } from '@cvgs/core';
 import { Upgrade } from './Upgrade';
-import {
-  AUDIENCE,
-  PRICING_FAQ,
-  PROMISES,
-} from '../features/plans/upgradeCopy.js';
+import { AUDIENCE } from '../features/plans/upgradeCopy.js';
 
 const offered = offeredPlans();
 const paid = offered.find(({ id }) => planTerms(id))!;
@@ -193,48 +189,13 @@ describe('Upgrade — the selling is honest', () => {
   });
 
   /*
-   * The two facts most likely to be quietly dropped in a rewrite, and the two a
-   * buyer is most entitled to before paying.
+   * The two facts a buyer is most entitled to before paying — that cancelling
+   * keeps the period already paid for, and that card details never reach us —
+   * are no longer asserted HERE. They are stated on the checkout page instead,
+   * immediately above the button that charges, and `Checkout.spec` holds the
+   * same two assertions against that page. The guarantee moved with the copy;
+   * it was not dropped.
    */
-  it('states that cancelling keeps the period already paid for', () => {
-    const text = visibleText().toLowerCase();
-    expect(text).toContain('cancel');
-    expect(text).toMatch(/already paid|paid for ends|until the end/);
-  });
-
-  it('states that card details do not reach us', () => {
-    expect(visibleText().toLowerCase()).toMatch(
-      /never see your card|never reach us/,
-    );
-  });
-});
-
-describe('Upgrade — the awkward questions are answered', () => {
-  it('answers what happens when the allowance runs out, and how to leave', () => {
-    renderUpgrade();
-    for (const { q } of PRICING_FAQ) {
-      expect(screen.getByText(q)).toBeTruthy();
-    }
-  });
-
-  /*
-   * Native `<details>`, so the answers are reachable with no script and found
-   * by the browser's own in-page search — which is how somebody hunting for the
-   * cancellation answer will actually hunt for it.
-   */
-  it('renders them as native disclosures', () => {
-    renderUpgrade();
-    expect(document.querySelectorAll('details').length).toBe(
-      PRICING_FAQ.length,
-    );
-  });
-
-  it('shows the reassurances beside the prices', () => {
-    renderUpgrade();
-    for (const { title } of PROMISES) {
-      expect(screen.getByRole('heading', { name: title })).toBeTruthy();
-    }
-  });
 });
 
 describe('Upgrade — the address selects and never buys', () => {
@@ -363,15 +324,5 @@ describe('Upgrade — the reader is told where they stand', () => {
     expect(document.body.textContent).not.toMatch(
       /running out|hurry|last chance/i,
     );
-  });
-});
-
-describe('Upgrade — paying is answered before it is asked', () => {
-  it('names the card networks and where the details go', () => {
-    renderUpgrade();
-    const text = document.body.textContent ?? '';
-    expect(text).toContain('Visa');
-    expect(text).toContain('Mastercard');
-    expect(text).toMatch(/never reach us/i);
   });
 });

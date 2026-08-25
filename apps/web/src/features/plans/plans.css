@@ -68,9 +68,16 @@
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-6) var(--space-5);
-  background: var(--color-surface-2, var(--color-surface));
+  /*
+   * A plain surface card. The design lifts the cards off the page ground
+   * rather than tinting them: with a tinted card the boxed footer, the sunken
+   * calculator and the card itself were three shades of the same violet and
+   * none of them read as a distinct layer.
+   */
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-sm);
 }
 
 /*
@@ -89,33 +96,40 @@
  * should not look like two depending on which runtime drew it.
  */
 .plan--oneoff {
-  background: var(--color-surface-2, var(--color-surface));
   border-style: solid;
 }
 /*
  * Not the accent: the accent is what marks the RECOMMENDED plan, and reusing it
- * here would put two competing recommendations in one row.
+ * here would put two competing recommendations in one row. The design tints
+ * this chip with the accent; it is held neutral for that reason.
  */
-.plan__flag--oneoff {
-  background: var(--color-text-subtle);
+.plan__oneoff-tag {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-3, var(--color-surface-2));
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .plan--featured {
   border-color: var(--color-accent);
-  /* Mixed rather than a fixed value, so it tints whichever theme is mounted. */
-  background: color-mix(
-    in srgb,
-    var(--color-accent) 7%,
-    var(--color-surface-2)
-  );
-  box-shadow: var(--shadow-md, none);
+  border-width: 1.5px;
+  /*
+   * Lifted rather than tinted. Emphasis is the edge and the shadow, so the
+   * featured card stays the same colour as the ones beside it and the
+   * comparison is still between plans rather than between backgrounds.
+   */
+  box-shadow: var(--shadow-lg, var(--shadow-md));
 }
 
 .plan__flag {
   position: absolute;
   top: calc(var(--space-3) * -1);
-  left: 50%;
-  transform: translateX(-50%);
+  left: var(--space-5);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-full);
   background: var(--color-accent);
@@ -217,6 +231,15 @@
   padding: 0.27rem;
   margin-top: 0.05em;
   border-radius: var(--radius-full);
+  /*
+   * Neutral by default; the accent is spent on the featured card alone. Three
+   * columns of violet ticks gave every card the emphasis that is supposed to
+   * distinguish one of them.
+   */
+  background: var(--color-surface-3, var(--color-surface-2));
+  color: var(--color-text-muted);
+}
+.plan--featured .plan__includes svg {
   background: var(--color-accent-weak);
   color: var(--color-accent);
 }
@@ -434,4 +457,111 @@
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   font-size: var(--text-sm);
+}
+
+/* ---------------------------------------------------------------------------
+ * Card furniture added by the plans redesign.
+ *
+ * Scoped to the pieces the upgrade page introduced, so the in-app `/plans`
+ * grid — which shares every class above — keeps working unchanged.
+ * ------------------------------------------------------------------------ */
+
+/*
+ * Collects a stretched card's spare height in ONE place, immediately above the
+ * action. Without it a stretched grid hands that slack to `.plan__includes`,
+ * which shares it between rows and makes the shortest list the airiest — the
+ * exact failure that made stretching look like a rendering fault before.
+ */
+.plan__spacer {
+  flex: 1;
+  min-height: var(--space-3);
+}
+
+/*
+ * The saving, as a chip beside the plan name.
+ *
+ * Success-toned rather than accent-toned: the accent marks the RECOMMENDED
+ * card, and a second accent element on the same card would read as a second
+ * recommendation. This is a fact about money, so it takes the money colour.
+ */
+.plan__save-tag {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-success-weak);
+  color: var(--color-success-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+/* Under the CTA, where the commitment is made. */
+.plan__cta-note {
+  margin-top: calc(var(--space-2) * -1);
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+  text-align: center;
+}
+
+/*
+ * The Free card's footer, where a paid card has its button.
+ *
+ * A filled block rather than a bare line: it occupies the same visual slot as
+ * the buttons beside it, so the row of card footers reads as one row instead
+ * of two buttons and a stray sentence.
+ */
+.plan__note--boxed {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-canvas-sunken, var(--color-surface-2));
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+}
+
+/* ---------------------------------------------------------------------------
+ * The on-demand calculator, boxed.
+ * ------------------------------------------------------------------------ */
+
+/*
+ * A sunken panel: the number, the slider and the total are one instrument, and
+ * the buyer has to see that moving any part of it moves the price.
+ */
+.plan__qty-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-canvas-sunken, var(--color-surface-2));
+  border: 1px solid var(--color-border);
+}
+.plan__qty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.plan__qty-panel .plan__qty-input {
+  width: 4.75rem;
+  border-color: var(--color-border-strong);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
+.plan__qty-panel .plan__slider {
+  width: 100%;
+}
+
+/* The running total: the largest thing in the panel, because it is the answer. */
+.plan__total {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.plan__total-amount {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text);
+}
+.plan__total-for {
+  color: var(--color-text-muted);
 }

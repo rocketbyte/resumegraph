@@ -1,12 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   parseCheckoutIntent,
   type Checkout as StartedCheckout,
   type CheckoutItem,
 } from '@cvgs/core';
 import { OrderSummary } from '@cvgs/ui-billing';
+import { BackBar } from '../ui/index.js';
+import { CheckoutAssurances } from '../features/checkout/CheckoutAssurances.js';
 import { CheckoutPayment } from '../features/checkout/CheckoutPayment.js';
+import { FlowStatus } from '../features/checkout/FlowStatus.js';
+import { PaymentMarks } from '../features/checkout/PaymentMarks.js';
+import { PlanInclusions } from '../features/checkout/PlanInclusions.js';
 import '../features/checkout/checkout.css';
 
 export interface CheckoutProps {
@@ -20,10 +25,22 @@ export interface CheckoutProps {
   onStartCheckout: (item: CheckoutItem) => Promise<StartedCheckout>;
   /** Applies an approved checkout. Resolves true when it actually applied. */
   onConfirm: (reference: string) => Promise<boolean>;
+  /** Injected for tests; how leaving the page happens. */
+  onBack?: () => void;
 }
 
 /**
  * Where a selection becomes a payment.
+ *
+ * Rendered OUTSIDE the app's shell, like the plan decision that precedes it.
+ * The rail is a column of invitations to go and do something else, and putting
+ * it beside a payment is asking someone mid-transaction to reconsider — the
+ * two screens of this flow now read as one flow rather than as a decision page
+ * followed by a workspace screen that happens to take money.
+ *
+ * Taking the rail away removes every other way off the page, so the page owes
+ * the reader an exit: `BackBar` is that, and it returns them wherever they came
+ * from rather than to a fixed screen.
  *
  * The link names WHAT is being bought; every amount comes from the catalog,
  * here and again on the server when the checkout starts. There is no parameter
@@ -35,8 +52,22 @@ export interface CheckoutProps {
  * and reports whether the current selection can be bought; the page's single
  * responsibility is turning a confirmed selection into a payment.
  */
-export function Checkout({ onStartCheckout, onConfirm }: CheckoutProps) {
+export function Checkout({
+  onStartCheckout,
+  onConfirm,
+  onBack,
+}: CheckoutProps) {
   const [params] = useSearchParams();
+  const navigate = useNavigate();
+
+  /*
+   * Back goes wherever they came from, not to a fixed screen. This page is
+   * reached from the plan decision, from a locked feature's paywall, and from
+   * a link — sending everyone to /plans would strand two of those three, and
+   * would send someone who arrived from a paywall to a page they had already
+   * decided against.
+   */
+  const goBack = onBack ?? (() => navigate(-1));
 
   /*
    * The same parser the plans page uses. Everything ambiguous — an unknown id,
@@ -68,46 +99,103 @@ export function Checkout({ onStartCheckout, onConfirm }: CheckoutProps) {
 
   if (!item) {
     return (
-      <section className="checkout-page">
-        <header className="checkout-page__head">
-          <h1 className="checkout-page__title">Checkout</h1>
-        </header>
-        {/*
-         * A stale or hand-edited link is an ordinary event, not a failure. No
-         * error tone, no report to error tracking — just the way back to the
-         * one page where a plan can be chosen.
-         */}
-        <p className="checkout-page__empty">
-          This link doesn’t name anything we can sell right now — it may be for
-          a plan we’ve retired. <Link to="/plans">Choose a plan</Link> to
-          continue.
-        </p>
-      </section>
+      <div className="checkout">
+        <div className="checkout__bar">
+          <BackBar onBack={goBack} />
+        </div>
+        <section className="checkout-page">
+          <header className="checkout-page__head">
+            <h1 className="checkout-page__title">Checkout</h1>
+          </header>
+          {/*
+           * A stale or hand-edited link is an ordinary event, not a failure. No
+           * error tone, no report to error tracking — just the way back to the
+           * one page where a plan can be chosen.
+           */}
+          <p className="checkout-page__empty">
+            This link doesn’t name anything we can sell right now — it may be
+            for a plan we’ve retired. <Link to="/plans">Choose a plan</Link> to
+            continue.
+          </p>
+        </section>
+      </div>
     );
   }
 
   return (
-    <section className="checkout-page">
-      <header className="checkout-page__head">
-        <h1 className="checkout-page__title">Checkout</h1>
-        <p className="checkout-page__lede">
-          Review what you’re paying for, then complete the payment below.
-        </p>
-      </header>
-
-      <div className="checkout-page__grid">
-        <OrderSummary
-          item={item}
-          onQuantity={setQuantity}
-          onPurchasable={setPurchasable}
-        />
-        <CheckoutPayment
-          item={item}
-          disabled={!purchasable}
-          onStartCheckout={onStartCheckout}
-          onConfirm={onConfirm}
-        />
+    <div className="checkout">
+      {/*
+       * The exit and the reader's position, on one line. The exit is the only
+       * way off this page that is not the browser's own — the page renders
+       * without the rail, see the note above — so it stays first in the source
+       * and first in the corner the eye checks.
+       */}
+      <div className="checkout__bar">
+        <BackBar onBack={goBack} />
+        <FlowStatus />
       </div>
-    </section>
+
+      <section className="checkout-page">
+        <div className="checkout-page__grid">
+          {/*
+           * WHAT is being bought. First in the source, so a narrow screen
+           * reads the case for the purchase before the means of making it.
+           */}
+          <div className="checkout-page__main">
+            <header className="checkout-page__head">
+              <h1 className="checkout-page__title">Checkout</h1>
+              <p className="checkout-page__lede">
+                Review what you’re paying for, then complete the payment on the
+                right.
+              </p>
+            </header>
+
+            <PlanInclusions item={item} />
+            <CheckoutAssurances />
+          </div>
+
+          {/*
+           * The money and the means of paying it, in ONE docked panel.
+           *
+           * The payment controls are the summary's `action` rather than a card
+           * beside it — that prop exists precisely so the component can state
+           * what a selection IS while the surface supplies what acting on it
+           * DOES. Splitting them put the amount in one card and the button
+           * that charges it in another, which asks the buyer to hold a figure
+           * in their head while they reach for a control that never repeats
+           * it. Here the button sits directly under the number it charges.
+           */}
+          <aside className="checkout-page__aside">
+            <OrderSummary
+              item={item}
+              onQuantity={setQuantity}
+              onPurchasable={setPurchasable}
+              action={
+                <CheckoutPayment
+                  item={item}
+                  disabled={!purchasable}
+                  onStartCheckout={onStartCheckout}
+                  onConfirm={onConfirm}
+                />
+              }
+            />
+            {/*
+             * The design places an "agree to our Terms and Refund policy" line
+             * here. It is deliberately NOT rendered — see `checkoutCopy.ts`:
+             * neither page exists in this repository, so the line would assert
+             * an agreement to documents nobody can read, and both links would
+             * fall through the shell's catch-all into the Documents list.
+             */}
+          </aside>
+        </div>
+
+        {/*
+         * Centred under both columns rather than tucked into the payment
+         * panel. These marks answer "is this safe and will my card work",
+         * which is a question about the page, not about one control on it.
+         */}
+        <PaymentMarks />
+      </section>
+    </div>
   );
 }
