@@ -1,4 +1,3 @@
-import { planLimit } from '@cvgs/core';
 /**
  * The page's prose, in one place.
  *
@@ -28,32 +27,50 @@ export interface FaqEntry {
   a: string;
 }
 
-export const FAQ: FaqEntry[] = [
-  {
-    q: 'Will it invent experience I don’t have?',
-    a: 'No — that is the whole point. The rewrite may draw on exactly two sources: what your source resume already states, and what you confirmed when it interviewed you about the gaps. A requirement it cannot honestly cover is listed as still missing, visible to you and absent from the document.',
-  },
-  {
-    q: 'How long does one tailored resume take?',
-    a: 'About ten minutes. Most of that is you answering the interview questions in your own words — the analysis and the rewrite take under two minutes together.',
-  },
-  {
-    q: 'Is the output ATS-safe?',
-    a: 'Yes. Single column, no tables or graphics, standard section order, YYYY-MM dates, and the keyword surface forms taken from the posting itself. You can copy it out as plain text that survives any parser.',
-  },
-  {
-    q: 'What happens to my resume and my answers?',
-    a: 'They are stored privately against your account and used only to produce your own tailored resumes and cover letters. They are never shared, never sold, and never used to train a model.',
-  },
-  {
-    q: 'Do I need a credit card to start?',
-    a: `No. The free plan gives you ${planLimit('free') === 1 ? 'one tailored resume' : `${planLimit('free')} tailored resumes`} a month with no card and no trial countdown.`,
-  },
-  {
-    q: 'Can it write the cover letter too?',
-    a: 'Yes — generated from a finished tailored resume and grounded in the same confirmed answers, so the letter and the resume tell one consistent story.',
-  },
-];
+/**
+ * The FAQ, as a function of the free plan's allowance.
+ *
+ * A FUNCTION rather than a constant, and the number passed in rather than
+ * imported. `vite.config.mts` reaches this module at config-load time — Nx
+ * loads that config to compute the project graph, before any project is built —
+ * so a module-scope `import { planLimit } from '@cvgs/core'` here resolves to
+ * the package's `dist` entry, which does not exist on a clean checkout. It made
+ * the whole graph fail to load, and with it every job in CI.
+ *
+ * `render.ts` states the same rule for the pricing renderers and takes the
+ * catalog as an argument. This is that rule, applied to the one value the copy
+ * needs. The number is still DERIVED from the catalog — the caller reads it
+ * from the catalog it was handed — so the answer cannot drift from the limit
+ * the meter enforces.
+ */
+export function faqEntries(freeLimit: number): FaqEntry[] {
+  return [
+    {
+      q: 'Will it invent experience I don’t have?',
+      a: 'No — that is the whole point. The rewrite may draw on exactly two sources: what your source resume already states, and what you confirmed when it interviewed you about the gaps. A requirement it cannot honestly cover is listed as still missing, visible to you and absent from the document.',
+    },
+    {
+      q: 'How long does one tailored resume take?',
+      a: 'About ten minutes. Most of that is you answering the interview questions in your own words — the analysis and the rewrite take under two minutes together.',
+    },
+    {
+      q: 'Is the output ATS-safe?',
+      a: 'Yes. Single column, no tables or graphics, standard section order, YYYY-MM dates, and the keyword surface forms taken from the posting itself. You can copy it out as plain text that survives any parser.',
+    },
+    {
+      q: 'What happens to my resume and my answers?',
+      a: 'They are stored privately against your account and used only to produce your own tailored resumes and cover letters. They are never shared, never sold, and never used to train a model.',
+    },
+    {
+      q: 'Do I need a credit card to start?',
+      a: `No. The free plan gives you ${freeLimit === 1 ? 'one tailored resume' : `${freeLimit} tailored resumes`} a month with no card and no trial countdown.`,
+    },
+    {
+      q: 'Can it write the cover letter too?',
+      a: 'Yes — generated from a finished tailored resume and grounded in the same confirmed answers, so the letter and the resume tell one consistent story.',
+    },
+  ];
+}
 
 /** The three-step explanation, rendered as the "how it works" rail. */
 export const STEPS = [

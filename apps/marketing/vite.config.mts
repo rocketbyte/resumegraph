@@ -45,7 +45,7 @@ export default defineConfig(() => ({
         const transform = renderTransform();
         return html
           .replace('<!--PRICING-->', renderPricing(catalog, APP_URL))
-          .replace('<!--FAQ-->', renderFaq())
+          .replace('<!--FAQ-->', renderFaq(catalog))
           .replace('<!--STEPS-->', renderSteps())
           .replace('<!--TRANSFORM_BEFORE-->', transform.before)
           .replace('<!--TRANSFORM_AFTER-->', transform.after)

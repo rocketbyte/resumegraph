@@ -8,7 +8,7 @@ import type {
 import { creditsUrl, planUrl } from './app-url.js';
 import {
   DESCRIPTION,
-  FAQ,
+  faqEntries,
   PRODUCT_NAME,
   SITE_URL,
   STEPS,
@@ -330,17 +330,26 @@ export function renderPricing(catalog: PricingCatalog, appUrl: string): string {
 
 /* -------------------------------------------------------------------- faq -- */
 
-/** The FAQ as native `<details>` — open-able with no script, and crawlable. */
-export function renderFaq(): string {
-  return FAQ.map(
-    ({ q, a }) => `<details class="faq__item" name="faq">
+/**
+ * The FAQ as native `<details>` — open-able with no script, and crawlable.
+ *
+ * Takes the catalog for the same reason the pricing renderers do: the copy
+ * quotes the free allowance, and that number has to come from the catalog
+ * rather than from a static import this module cannot afford (see
+ * `PricingCatalog` above, and `faqEntries` in `content.ts`).
+ */
+export function renderFaq(catalog: PricingCatalog): string {
+  return faqEntries(catalog.PLANS.free.limit)
+    .map(
+      ({ q, a }) => `<details class="faq__item" name="faq">
           <summary>
             <span>${esc(q)}</span>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
           </summary>
           <p>${esc(a)}</p>
         </details>`,
-  ).join('\n        ');
+    )
+    .join('\n        ');
 }
 
 /* ------------------------------------------------------------------ steps -- */
@@ -434,7 +443,7 @@ export function renderStructuredData(
     },
     {
       '@type': 'FAQPage',
-      mainEntity: FAQ.map(({ q, a }) => ({
+      mainEntity: faqEntries(catalog.PLANS.free.limit).map(({ q, a }) => ({
         '@type': 'Question',
         name: q,
         acceptedAnswer: { '@type': 'Answer', text: a },

@@ -1,4 +1,4 @@
-import { planDetails, planLimit } from '@cvgs/core';
+import { planDetails } from '@cvgs/core';
 
 /**
  * The words on the upgrade page, in one place.
@@ -23,12 +23,6 @@ import { planDetails, planLimit } from '@cvgs/core';
  * for, what it costs in full, what happens if it goes wrong, and answer the
  * question the reader is actually stuck on.
  */
-
-/** The free plan's monthly allowance, worded for the number it actually is. */
-function freeAllowance(): string {
-  const limit = planLimit('free');
-  return limit === 1 ? 'one tailored resume' : `${limit} tailored resumes`;
-}
 
 /** Positioning for each option — who it is for, in the reader's own terms. */
 export const AUDIENCE: Record<string, string> = {
