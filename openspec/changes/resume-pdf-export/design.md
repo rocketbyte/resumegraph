@@ -120,14 +120,26 @@ Each catalog entry therefore gains a bundled, self-hosted font file, preferring 
 **metric-compatible** libre face where one exists, so a document set in it keeps
 the line breaks the named typeface would have produced:
 
-| Catalog entry | Shipped face | Why                                                        |
-| ------------- | ------------ | ---------------------------------------------------------- |
-| `helvetica`   | Nimbus Sans  | A true Helvetica metric clone (URW, libre)                 |
-| `arial`       | Arimo        | Arial-metric (Chrome OS core fonts)                        |
-| `calibri`     | Carlito      | Calibri-metric                                             |
-| `georgia`     | Gelasio      | Georgia-metric                                             |
-| `garamond`    | EB Garamond  | No metric standard exists for Garamond; this is the design |
-| `times`       | Tinos        | Times New Roman-metric                                     |
+| Catalog entry | Shipped face   | Why                                                        |
+| ------------- | -------------- | ---------------------------------------------------------- |
+| `helvetica`   | TeX Gyre Heros | A true Helvetica metric clone (GUST, LPPL 1.3c)            |
+| `arial`       | Arimo          | Arial-metric (Chrome OS core fonts)                        |
+| `calibri`     | Carlito        | Calibri-metric                                             |
+| `georgia`     | Gelasio        | Georgia-metric                                             |
+| `garamond`    | EB Garamond    | No metric standard exists for Garamond; this is the design |
+| `times`       | Tinos          | Times New Roman-metric                                     |
+
+**`helvetica` was specified as Nimbus Sans, and is not.** Nimbus Sans (URW, via
+Artifex's `urw-base35`) is AGPL v3 with an exception permitting the font to be
+included "in a Postscript or PDF file" — the PDF path only. Serving it to a
+browser as a webfont distributes the font program itself, which that exception
+does not reach, and this decision serves the same file to both sides on purpose.
+TeX Gyre Heros is GUST's derivative of that same Nimbus Sans under the LaTeX
+Project Public License 1.3c, which permits redistribution: the same Helvetica
+design and the same Helvetica metrics, without the conflict. It is preferred over
+the obvious OFL alternative, Liberation Sans, because Liberation Sans and Arimo
+are the same Arial design — choosing it would make `helvetica` and `arial` render
+identically and turn six catalog entries into five distinct documents.
 
 The same files are served to the browser as webfonts and installed into the
 render container, so screen and file resolve the same face. The stacks stay in

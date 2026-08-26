@@ -18,17 +18,27 @@
 
 ## 2. The product ships its typefaces
 
-- [ ] 2.1 Add the six font files to `libs/resume-templates` — Nimbus Sans, Arimo, Carlito, Gelasio,
-      EB Garamond, Tinos — with their licences recorded beside them.
-- [ ] 2.2 `@font-face` declarations in the library's stylesheet, subset to the Latin ranges a
+- [x] 2.1 Add the six font files to `libs/resume-templates` — TeX Gyre Heros (**not** Nimbus Sans:
+      AGPL, and its exception covers the PDF path only — see `design.md` decision 4), Arimo,
+      Carlito, Gelasio, EB Garamond, Tinos — with their licences recorded beside them.
+- [x] 2.2 `@font-face` declarations in the library's stylesheet, subset to the Latin ranges a
       résumé uses, `font-display: swap`, and each family listed **ahead of** its existing stack in
       `DOCUMENT_FONTS` so a failed load degrades to today's behaviour.
-- [ ] 2.3 `libs/core` — `DOCUMENT_FONTS` entries name the supplied family; the stacks stay as the
+- [x] 2.3 `libs/core` — `DOCUMENT_FONTS` entries name the supplied family; the stacks stay as the
       declared fallback. No entry is added or removed; no stored value changes.
-- [ ] 2.4 Test: every catalog entry names a font file the library ships, so a seventh typeface
+- [x] 2.4 Test: every catalog entry names a font file the library ships, so a seventh typeface
       cannot be added without one.
-- [ ] 2.5 Check both templates at every size scale for the shift the change can cause, and record
-      what moved.
+- [x] 2.5 Check both templates at every size scale for the shift the change can cause, and record
+      what moved. Recorded in `libs/resume-templates/src/fonts/README.md`, and confirmed in a
+      browser: `arial`, `georgia` and `times` are metric-identical to the faces they replace,
+      `helvetica` moves under 1%, and `calibri` and `garamond` narrow — the two entries macOS was
+      never drawing in the named typeface at all. Nothing overflows at any scale on any template.
+- [ ] 2.6 **The two template display faces are still the reader's.** Cobalt's `--c-display` and
+      Meridian's `--m-display` are system stacks — Cambria, Iowan Old Style, Palatino — and so
+      resolve from whatever is installed: Cambria on Windows, Times New Roman on macOS, neither in
+      the render container. They are not in `DOCUMENT_FONTS`, so section 2 did not reach them, but
+      a heading drawn in a face the server does not have breaks the fidelity guarantee 9.3 tests.
+      Supply them too, or state why a template's own face may differ between screen and file.
 
 ## 3. The render service (`apps/render`)
 
