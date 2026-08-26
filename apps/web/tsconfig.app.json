@@ -40,6 +40,9 @@
       "path": "../../libs/ui-billing/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/resume-templates/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/core/tsconfig.lib.json"
     }
   ]

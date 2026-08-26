@@ -203,6 +203,9 @@ importers:
       '@cvgs/core':
         specifier: workspace:*
         version: link:../../libs/core
+      '@cvgs/resume-templates':
+        specifier: workspace:*
+        version: link:../../libs/resume-templates
       '@cvgs/ui-billing':
         specifier: workspace:*
         version: link:../../libs/ui-billing
@@ -245,6 +248,21 @@ importers:
       zod:
         specifier: ^4.4.3
         version: 4.4.3
+
+  libs/resume-templates:
+    dependencies:
+      '@craftjs/core':
+        specifier: ^0.2.12
+        version: 0.2.12(react@19.2.8)
+      '@cvgs/core':
+        specifier: workspace:*
+        version: link:../core
+      react:
+        specifier: ^19.0.0
+        version: 19.2.8
+      tslib:
+        specifier: ^2.3.0
+        version: 2.8.1
 
   libs/ui-billing:
     dependencies:

@@ -17,10 +17,12 @@ import {
   type ResumeFormats,
   type ResumeObject,
 } from '@cvgs/core';
-import { TEMPLATE_RENDERERS } from './registry.js';
+import {
+  TEMPLATE_RENDERERS,
+  DocumentPresentationProvider,
+} from '@cvgs/resume-templates';
 import { TemplateEditor } from './TemplateEditor.js';
 import { editsFromSerialized, valuesFromSerialized } from './serialize.js';
-import { DocumentPresentationProvider } from './presentation-context.js';
 
 /**
  * The Harvard document and the editing affordances over it.

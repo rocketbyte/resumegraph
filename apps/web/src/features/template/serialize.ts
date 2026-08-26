@@ -1,5 +1,4 @@
 import {
-  applyPresentation,
   presentationEdits,
   type EditValue,
   type ResumeEdits,
@@ -100,26 +99,6 @@ export function editsFromNodes(
   structural: ResumeEdits = [],
 ): ResumeEdits {
   return presentationEdits(base, valuesFromNodes(nodes), structural);
-}
-
-/**
- * The resume as it should be drawn: the writer's output with the candidate's
- * corrections applied.
- *
- * Falls back to the writer's own resume if the overlay cannot be applied. An
- * overlay is data at rest that can outlive the schema it was written against,
- * and a resume that will not open is a worse failure than an edit that does not
- * show — so the document always renders.
- */
-export function presentedResume(
-  base: ResumeObject,
-  edits: ResumeEdits,
-): ResumeObject {
-  try {
-    return applyPresentation(base, edits);
-  } catch {
-    return base;
-  }
 }
 
 /** Whether two overlays are the same. Both are sorted, so text is enough. */

@@ -12,6 +12,7 @@
   "dependencies": {
     "@craftjs/core": "^0.2.12",
     "@cvgs/core": "workspace:*",
+    "@cvgs/resume-templates": "workspace:*",
     "@cvgs/ui-billing": "workspace:*",
     "@cvgs/ui-tokens": "workspace:*",
     "@paypal/react-paypal-js": "^10.3.0",

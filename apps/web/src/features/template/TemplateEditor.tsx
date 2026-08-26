@@ -7,9 +7,13 @@ import type {
   ResumeObject,
   TemplateId,
 } from '@cvgs/core';
-import { TEMPLATE_RENDERERS } from './registry.js';
-import { PagedSheet, useRepaginate } from './PagedSheet.js';
-import { DocumentPresentationProvider } from './presentation-context.js';
+import {
+  TEMPLATE_RENDERERS,
+  PagedSheet,
+  useRepaginate,
+  DocumentPresentationProvider,
+} from '@cvgs/resume-templates';
+import '@cvgs/resume-templates/document.css';
 import { editsFromNodes } from './serialize.js';
 
 export interface TemplateEditorProps {

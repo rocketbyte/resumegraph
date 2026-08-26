@@ -21,7 +21,7 @@ import {
   SidePanelCard,
   SidePanelColumn,
 } from '../ui/index.js';
-import { TemplateDocument } from '../features/template/TemplateDocument.js';
+import { TemplateDocument } from '@cvgs/resume-templates';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
 import { downloadResumeText } from '../features/template/downloadResume.js';
 import { MatchScoreCard } from '../components/MatchScoreCard.js';

@@ -20,6 +20,9 @@
     },
     {
       "path": "./libs/ui-billing"
+    },
+    {
+      "path": "./libs/resume-templates"
     }
   ],
   "compilerOptions": {}

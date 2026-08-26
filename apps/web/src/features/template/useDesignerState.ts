@@ -22,7 +22,8 @@ import {
   type AccountClient,
   type ResumeClient,
 } from '../../api.js';
-import { presentedResume, same, sameEdits } from './serialize.js';
+import { presentedResume } from '@cvgs/resume-templates';
+import { same, sameEdits } from './serialize.js';
 
 export type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 

@@ -1,19 +1,19 @@
 ## 1. One source for the document (`libs/resume-templates`)
 
-- [ ] 1.1 Create `libs/resume-templates` (tags `scope:templates`, `type:lib`), depending only on
+- [x] 1.1 Create `libs/resume-templates` (tags `scope:templates`, `type:lib`), depending only on
       `scope:core` and `scope:design`, with server SDKs and HTTP clients banned by
       `bannedExternalImports` — the same discipline `libs/core` and `libs/agents` already carry.
-- [ ] 1.2 `eslint.config.mjs` — `scope:web` may depend on `scope:templates`; add `scope:render`
+- [x] 1.2 `eslint.config.mjs` — `scope:web` may depend on `scope:templates`; add `scope:render`
       depending on `scope:templates` + `scope:core`; `scope:templates` depends on
       `scope:core` + `scope:design` and nothing else.
-- [ ] 1.3 Move the template documents, the editable nodes, their stylesheets, the page geometry and
+- [x] 1.3 Move the template documents, the editable nodes, their stylesheets, the page geometry and
       the paginator out of `apps/web/src/features/template` into the library. A pure move: no
       behaviour change, no rename beyond the import path.
-- [ ] 1.4 Keep in `apps/web` what is application rather than document — the rail, the format
+- [x] 1.4 Keep in `apps/web` what is application rather than document — the rail, the format
       toolbar, the download menu, `useDesignerState`, the route, the miniatures.
-- [ ] 1.5 The library exports what a renderer needs and nothing more: `renderDocument` (components
+- [x] 1.5 The library exports what a renderer needs and nothing more: `renderDocument` (components
       by template id), the stylesheet entry points, the page geometry, and the paginator.
-- [ ] 1.6 The existing editor suite passes unchanged against the moved code before anything else
+- [x] 1.6 The existing editor suite passes unchanged against the moved code before anything else
       starts. This is the gate on the rest of the change.
 
 ## 2. The product ships its typefaces
