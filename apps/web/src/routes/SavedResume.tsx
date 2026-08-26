@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
+  asResumeObject,
   DEFAULT_TEMPLATE_ID,
   planHasGrant,
   type RunView,
@@ -145,7 +146,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
       <section className="preview__stage" aria-label="Resume preview">
         <div className="preview__page">
           <TemplateDocument
-            resume={run.result.resume_object}
+            resume={asResumeObject(run.result.resume_object)}
             presentation={run.presentation}
           />
         </div>

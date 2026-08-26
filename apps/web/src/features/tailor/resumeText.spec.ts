@@ -36,7 +36,13 @@ describe('presentedResumeText', () => {
     // the uncorrected wording in the file they send to an employer.
     const text = presentedResumeText(
       { result: RESUME },
-      [{ path: 'experience.0.bullets', value: ['Corrected bullet.'] }],
+      [
+        {
+          kind: 'set',
+          path: 'experience.0.bullets',
+          value: ['Corrected bullet.'],
+        },
+      ],
       'harvard',
     );
     expect(text).toContain('Corrected bullet.');

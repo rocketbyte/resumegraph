@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { randomUUID } from 'node:crypto';
 import {
+  asResumeObject,
   AddSourceRequestSchema,
   ApplyMergeRequestSchema,
   UnsupportedMediaTypeError,
@@ -88,7 +89,7 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
       if (!run?.result) return c.json({ error: 'not_found' }, 404);
       // Already structured — this path makes NO structuring call, which is why
       // folding in work the candidate did here is nearly free.
-      incoming = run.result.resume_object;
+      incoming = asResumeObject(run.result.resume_object);
       source = {
         id: randomUUID(),
         kind: 'run',

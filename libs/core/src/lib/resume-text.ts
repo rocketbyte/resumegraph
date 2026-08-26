@@ -1,4 +1,4 @@
-import type { ResumeObject } from './resume.js';
+import { asResumeObject, type ResumeObject } from './resume.js';
 import type { TailoredResume } from './tailoring.js';
 import { applyPresentation, type ResumePresentation } from './template.js';
 
@@ -50,6 +50,24 @@ export function resumeObjectToText(r: ResumeObject): string {
     }
   }
 
+  /*
+   * The candidate's own sections, after the ones this format already knows —
+   * the same order the templates draw them in, so the text export and the
+   * document describe one résumé rather than two.
+   *
+   * Optional-chained: a writer résumé read straight out of storage has never
+   * been through the schema that defaults this field, so it is genuinely
+   * absent rather than empty.
+   */
+  for (const section of r.custom_sections ?? []) {
+    if (section.entries.length === 0) continue;
+    lines.push('', section.heading.toUpperCase());
+    for (const entry of section.entries) {
+      lines.push([entry.title, entry.detail].filter(Boolean).join(' — '));
+      for (const b of entry.bullets) lines.push(`- ${b}`);
+    }
+  }
+
   return lines.join('\n');
 }
 
@@ -66,7 +84,10 @@ export function resumeToText(
 ): string {
   return resumeObjectToText(
     presentation
-      ? applyPresentation(resume.resume_object, presentation.edits)
-      : resume.resume_object,
+      ? applyPresentation(
+          asResumeObject(resume.resume_object),
+          presentation.edits,
+        )
+      : asResumeObject(resume.resume_object),
   );
 }

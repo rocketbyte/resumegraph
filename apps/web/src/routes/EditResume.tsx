@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import { asResumeObject, isSetEdit } from '@cvgs/core';
 import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
 import { Alert, Card, Icon, LoadingState, Spinner } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
@@ -71,7 +72,12 @@ export function EditResume({
     save,
   } = useDesignerState(id, client, accountClient);
 
-  const base = run?.result?.resume_object ?? null;
+  /*
+   * Widened: the writer's schema omits `custom_sections`, and the editor works
+   * against the full résumé the templates render.
+   */
+  const written = run?.result?.resume_object;
+  const base = written ? asResumeObject(written) : null;
   const presented = usePresentedResume(run, edits, templateId);
 
   if (loadFailed) {
@@ -154,6 +160,16 @@ export function EditResume({
         base={base}
         presented={presented}
         onEditsChange={setEdits}
+        /*
+         * Structural operations live in the same overlay as the replacements —
+         * they ARE edits — so they are read out of it and written back into it.
+         * Splitting them into a second piece of state would give the document
+         * two owners and one of them would go stale.
+         */
+        structural={edits.filter((edit) => !isSetEdit(edit))}
+        onStructuralChange={(next) =>
+          setEdits([...next, ...edits.filter(isSetEdit)])
+        }
         style={style}
         onStyleChange={setStyle}
         formats={formats}

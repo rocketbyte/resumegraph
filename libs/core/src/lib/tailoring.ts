@@ -57,7 +57,19 @@ export type AnswerPlacement = z.infer<typeof AnswerPlacementSchema>;
  * into `resume_object`.
  */
 export const TailoredResumeSchema = z.object({
-  resume_object: ResumeObjectSchema,
+  /*
+   * The résumé the writer produces, WITHOUT `custom_sections`.
+   *
+   * Omitted rather than merely undocumented: custom sections exist so a
+   * candidate can state history the bounded interview never asked about, and a
+   * field the model cannot express is a field the model cannot invent. This
+   * also keeps the JSON Schema sent to the provider byte-identical to before
+   * the field existed, so the change costs no tokens.
+   *
+   * Everything downstream reads the résumé as a full `ResumeObject`, where
+   * `custom_sections` defaults to empty — so a writer résumé simply has none.
+   */
+  resume_object: ResumeObjectSchema.omit({ custom_sections: true }),
   changes: z
     .array(z.string())
     .default([])

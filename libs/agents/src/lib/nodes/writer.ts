@@ -1,6 +1,7 @@
 import {
   TailoredResumeSchema,
   describeViolations,
+  asResumeObject,
   placementViolations,
   type AnswerAttribution,
   type GapReport,
@@ -76,7 +77,12 @@ export function makeWriter(deps: PipelineDeps) {
         grounding
           ? (tailored) => {
               const violations = placementViolations(
-                tailored.resume_object,
+                /*
+                 * Widened: the writer's schema omits `custom_sections` so the
+                 * model cannot emit a section it did not ground, while every
+                 * consumer takes the full résumé. A written résumé has none.
+                 */
+                asResumeObject(tailored.resume_object),
                 tailored.answer_placements,
                 attributions,
                 grounding,

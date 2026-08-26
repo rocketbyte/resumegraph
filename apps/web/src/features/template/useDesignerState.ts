@@ -9,6 +9,7 @@ import {
   planHasGrant,
   type DocumentStyle,
   type FieldFormat,
+  asResumeObject,
   type ResumeEdits,
   type ResumeFormats,
   type RunView,
@@ -306,7 +307,13 @@ export function usePresentedResume(
   latest.current = edits;
 
   return useMemo(() => {
-    const base = run?.result?.resume_object;
+    const written = run?.result?.resume_object;
+    /*
+     * Widened: the writer's schema omits `custom_sections` so the model cannot
+     * emit a section it did not ground; everything that renders takes the full
+     * résumé, and the overlay is where a candidate's sections come from.
+     */
+    const base = written ? asResumeObject(written) : undefined;
     return base ? presentedResume(base, latest.current) : null;
     // `latest` is a ref on purpose — see the note above. Reading it here is what
     // makes a template switch carry unsaved typing without paying for it on

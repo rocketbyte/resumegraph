@@ -185,6 +185,7 @@ describe('the editor route', () => {
       template_id: 'harvard',
       edits: [
         {
+          kind: 'set',
           path: 'experience.0.bullets',
           value: ['Designed NestJS microservices.'],
         },
@@ -205,7 +206,7 @@ describe('the editor route', () => {
       result: RESUME,
       presentation: {
         template_id: 'harvard',
-        edits: [{ path: 'headline', value: 'Staff Engineer' }],
+        edits: [{ kind: 'set', path: 'headline', value: 'Staff Engineer' }],
         updated_at: '2026-07-30T00:00:00Z',
       },
     });

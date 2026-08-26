@@ -102,6 +102,8 @@ export function ResumeBuilder({
   function save() {
     onDone({
       name: name.trim(),
+      // Hand-built résumé: a builder never authors custom sections.
+      custom_sections: [],
       contact: {
         ...(email.trim() ? { email: email.trim() } : {}),
         ...(location.trim() ? { location: location.trim() } : {}),

@@ -96,8 +96,10 @@ export function editsFromSerialized(
 export function editsFromNodes(
   nodes: Record<string, NodeLike>,
   base: ResumeObject,
+  /* Carried through: structural operations are not derivable from node props. */
+  structural: ResumeEdits = [],
 ): ResumeEdits {
-  return presentationEdits(base, valuesFromNodes(nodes));
+  return presentationEdits(base, valuesFromNodes(nodes), structural);
 }
 
 /**

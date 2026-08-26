@@ -429,3 +429,65 @@ describe('scope is structural, not a matter of labelling', () => {
     );
   });
 });
+
+/**
+ * Linking a line.
+ *
+ * The control is what makes "GitHub" reach an employer as something they can
+ * follow rather than a word to retype, so these hold the two properties that
+ * decide whether anyone finds it and whether it can be trusted.
+ */
+describe('the link control', () => {
+  it('is the first control on a selected line', () => {
+    /*
+     * Order is the whole discoverability story here. A link is CONTENT; bold,
+     * align and colour are decoration — and last in the list this was the one
+     * control nobody scrolled to.
+     */
+    rail({ selected: { path: 'summary' } });
+    const line = section('Selected line');
+    const labels = within(line)
+      .getAllByText(/^(Link|Emphasis|Align|Colour)$/)
+      .map((el) => el.textContent);
+    expect(labels[0]).toBe('Link');
+  });
+
+  it('advertises itself before anything is selected', () => {
+    rail({ selected: null });
+    // The invitation names linking, not just formatting.
+    expect(section('Selected line').textContent).toMatch(/link/i);
+  });
+
+  it('refuses a target that could not safely be linked', () => {
+    rail({ selected: { path: 'summary' } });
+    const field = screen.getByLabelText('Link address for this line');
+
+    fireEvent.change(field, { target: { value: 'javascript:alert(1)' } });
+    fireEvent.blur(field);
+
+    // Refused VISIBLY, and never handed to the document.
+    expect(patches).toEqual([]);
+    expect(screen.getByRole('alert').textContent).toMatch(/https/i);
+  });
+
+  it('accepts a real address', () => {
+    rail({ selected: { path: 'summary' } });
+    const field = screen.getByLabelText('Link address for this line');
+
+    fireEvent.change(field, { target: { value: 'https://github.com/ada' } });
+    fireEvent.blur(field);
+
+    expect(patches).toContainEqual({ href: 'https://github.com/ada' });
+  });
+
+  it('clears the link when the address is emptied', () => {
+    rail({ selected: { path: 'summary', href: 'https://github.com/ada' } });
+    const field = screen.getByLabelText('Link address for this line');
+
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.blur(field);
+
+    // Undefined, not an empty string: the field carries no link at all.
+    expect(patches).toContainEqual({ href: undefined });
+  });
+});

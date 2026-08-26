@@ -32,6 +32,16 @@ export interface TemplateEditorProps {
   formats?: ResumeFormats;
   /** The path of the selected field, or null — drives the toolbar's field group. */
   onSelectionChange: (path: string | null) => void;
+  /**
+   * The document's STRUCTURAL operations — appended entries, declared sections,
+   * removals.
+   *
+   * They live outside Craft.js because they are not node props: an append is a
+   * decision, not a difference between two texts, and diffing the node tree
+   * cannot recover it. Passed in so the overlay this editor reports carries
+   * them through unchanged instead of dropping them on the next keystroke.
+   */
+  structural?: ResumeEdits;
 }
 
 /**
@@ -88,15 +98,16 @@ function ClearSelectionOnPrint() {
 function EditsReporter({
   base,
   onEditsChange,
-}: Pick<TemplateEditorProps, 'base' | 'onEditsChange'>) {
+  structural,
+}: Pick<TemplateEditorProps, 'base' | 'onEditsChange' | 'structural'>) {
   // `nodes` is the editor's node map; its identity changes on every prop write,
   // which is precisely the signal wanted here — and it already holds the props,
   // so nothing has to be serialized to read them.
   const { nodes } = useEditor((state) => ({ nodes: state.nodes }));
 
   useEffect(() => {
-    onEditsChange(editsFromNodes(nodes, base));
-  }, [nodes, base, onEditsChange]);
+    onEditsChange(editsFromNodes(nodes, base, structural));
+  }, [nodes, base, onEditsChange, structural]);
 
   return null;
 }
@@ -140,6 +151,7 @@ function TemplateEditorImpl({
   style,
   formats,
   onSelectionChange,
+  structural,
 }: TemplateEditorProps) {
   const { Document, resolver } = TEMPLATE_RENDERERS[templateId];
 
@@ -168,7 +180,11 @@ function TemplateEditorImpl({
             <RepaginateOnContentChange />
           </PagedSheet>
         </DocumentPresentationProvider>
-        <EditsReporter base={base} onEditsChange={onEditsChange} />
+        <EditsReporter
+          base={base}
+          onEditsChange={onEditsChange}
+          structural={structural}
+        />
         <SelectionReporter onSelectionChange={onSelectionChange} />
         <ClearSelectionOnPrint />
       </Editor>

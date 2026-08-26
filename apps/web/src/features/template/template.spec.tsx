@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import { Editor, Element, Frame } from '@craftjs/core';
 import {
+  type ResumeEdits,
   applyPresentation,
   DEFAULT_TEMPLATE_ID,
   INK_COLORS,
@@ -61,6 +62,7 @@ function resume(overrides: Partial<ResumeObject> = {}): ResumeObject {
     name: 'Starlin Gil Cruz',
     contact: { email: 'me@example.com', location: 'Santo Domingo, DO' },
     links: [{ label: 'GitHub', url: 'github.com/example' }],
+    custom_sections: [],
     headline: 'Senior Software Engineer',
     summary: 'Ten years building backend platforms.',
     skills: [{ category: 'Backend', items: ['Node.js', 'TypeScript'] }],
@@ -248,6 +250,7 @@ describe('editing a bullet list', () => {
     await waitFor(() =>
       expect(reported.at(-1)).toEqual([
         {
+          kind: 'set',
           path: 'experience.0.bullets',
           value: ['Designed NestJS microservices.', 'Hardened the API.'],
         },
@@ -299,6 +302,9 @@ describe('the overlay the editor produces', () => {
 
     expect(reported.at(-1)).toEqual([
       {
+        // The overlay's operations now carry an explicit discriminant; a
+        // replacement is `set`.
+        kind: 'set',
         path: 'experience.0.bullets',
         value: ['Designed NestJS microservices.'],
       },
@@ -322,8 +328,14 @@ describe('the overlay the editor produces', () => {
 describe('reading a serialized tree', () => {
   const tree = JSON.stringify({
     ROOT: { props: { resume: { name: 'ignored — no path prop' } } },
-    a: { props: { path: 'summary', value: '  Trimmed.  ' } },
-    b: { props: { path: 'experience.0.bullets', items: ['One.', '  ', ''] } },
+    a: { props: { kind: 'set', path: 'summary', value: '  Trimmed.  ' } },
+    b: {
+      props: {
+        kind: 'set',
+        path: 'experience.0.bullets',
+        items: ['One.', '  ', ''],
+      },
+    },
     c: { props: { nothing: 'to see' } },
   });
 
@@ -556,9 +568,13 @@ describe('an overlay is template-independent', () => {
    * an edit made under one template applies unchanged under another. Nothing
    * translates, migrates, or is lost.
    */
-  const EDITS = [
-    { path: 'summary', value: 'Edited under one template.' },
-    { path: 'experience.0.bullets', value: ['The only bullet now.'] },
+  const EDITS: ResumeEdits = [
+    { kind: 'set', path: 'summary', value: 'Edited under one template.' },
+    {
+      kind: 'set',
+      path: 'experience.0.bullets',
+      value: ['The only bullet now.'],
+    },
   ];
 
   function renderIn(templateId: 'harvard' | 'executive') {

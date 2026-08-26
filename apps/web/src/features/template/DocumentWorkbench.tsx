@@ -22,6 +22,9 @@ export interface DocumentWorkbenchProps {
   base: ResumeObject;
   presented: ResumeObject;
   onEditsChange: (edits: ResumeEdits) => void;
+  /** The document's structural operations, and how the rail adds to them. */
+  structural?: ResumeEdits;
+  onStructuralChange?: (structural: ResumeEdits) => void;
 
   style: DocumentStyle;
   onStyleChange: (style: DocumentStyle) => void;
@@ -79,6 +82,8 @@ export function DocumentWorkbench({
   base,
   presented,
   onEditsChange,
+  structural,
+  onStructuralChange,
   style,
   onStyleChange,
   formats,
@@ -112,6 +117,7 @@ export function DocumentWorkbench({
             base={base}
             presented={presented}
             onEditsChange={onEditsChange}
+            structural={structural}
             style={style}
             formats={formats}
             onSelectionChange={onSelectionChange}
@@ -127,6 +133,8 @@ export function DocumentWorkbench({
         onStyleChange={onStyleChange}
         selectedFormat={selectedFormat}
         onFieldChange={onFieldChange}
+        structural={structural}
+        onStructuralChange={onStructuralChange}
         note={hint}
         actions={actions}
       />

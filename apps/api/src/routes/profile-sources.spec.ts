@@ -6,6 +6,7 @@ import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
 import { createTestMetering } from '../testing/in-memory-meter.js';
 import { FakeLlm, sampleTailored } from '../testing/fake-llm.js';
 import {
+  asResumeObject,
   planSourceAdditions,
   sourcesFor,
   type CareerProfile,
@@ -47,6 +48,7 @@ function resume(over: Partial<ResumeObject> = {}): ResumeObject {
     name: 'Ada Lovelace',
     contact: { email: 'ada@example.com' },
     links: [],
+    custom_sections: [],
     summary: 'Operated resilient infrastructure.',
     skills: [],
     experience: [role()],
@@ -171,7 +173,11 @@ describe('what a source addition costs', () => {
     // structure — and if the rules settle the merge, nothing to ask either.
     const { app, careerProfileStore, runStore, llm } = appWith();
     const tailored = sampleTailored;
-    await seeded(careerProfileStore, 'owner-1', tailored.resume_object);
+    await seeded(
+      careerProfileStore,
+      'owner-1',
+      asResumeObject(tailored.resume_object),
+    );
     const run = await runStore.create({
       owner_id: 'owner-1',
       resume_text: 'x',
@@ -199,7 +205,11 @@ describe('what a source addition costs', () => {
   it('draws on the career-record allowance, never the tailoring one', async () => {
     const { app, careerProfileStore, runStore, metering } = appWith();
     const tailored = sampleTailored;
-    await seeded(careerProfileStore, 'owner-1', tailored.resume_object);
+    await seeded(
+      careerProfileStore,
+      'owner-1',
+      asResumeObject(tailored.resume_object),
+    );
     const run = await runStore.create({
       owner_id: 'owner-1',
       resume_text: 'x',
@@ -241,7 +251,7 @@ describe('proposing a merge', () => {
     const before = await seeded(
       careerProfileStore,
       'owner-1',
-      tailored.resume_object,
+      asResumeObject(tailored.resume_object),
     );
     const run = await runStore.create({
       owner_id: 'owner-1',
@@ -265,7 +275,11 @@ describe('proposing a merge', () => {
     // and the values in dispute — nothing else.
     const { app, careerProfileStore, runStore } = appWith();
     const tailored = sampleTailored;
-    await seeded(careerProfileStore, 'owner-1', tailored.resume_object);
+    await seeded(
+      careerProfileStore,
+      'owner-1',
+      asResumeObject(tailored.resume_object),
+    );
     const run = await runStore.create({
       owner_id: 'owner-1',
       resume_text: 'x',
@@ -423,7 +437,7 @@ describe('applying a merge', () => {
             : [];
     const allowed = new Set([
       ...strings(before?.resume),
-      ...strings(tailored.resume_object),
+      ...strings(asResumeObject(tailored.resume_object)),
     ]);
     for (const s of strings(after?.resume)) expect(allowed.has(s)).toBe(true);
   });

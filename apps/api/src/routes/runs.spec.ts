@@ -10,6 +10,7 @@ import {
   sampleTailored,
 } from '../testing/fake-llm.js';
 import {
+  asResumeObject,
   roleKey,
   UnauthorizedError,
   type CareerProfileStore,
@@ -199,6 +200,7 @@ describe('answer attribution', () => {
     name: 'Ada Lovelace',
     contact: {},
     links: [],
+    custom_sections: [],
     summary: 'SRE',
     skills: [],
     experience: [acme],
@@ -436,6 +438,7 @@ describe('a finished run enriches the record', () => {
     name: 'Ada Lovelace',
     contact: {},
     links: [],
+    custom_sections: [],
     summary: 'SRE',
     skills: [],
     experience: [acme],
@@ -522,7 +525,12 @@ describe('a finished run enriches the record', () => {
     expect(created).not.toBeNull();
     expect(created?.version).toBe(1);
     // Exactly the generated resume, not a reduction of it.
-    expect(created?.resume).toEqual(writerOutput.resume_object);
+    /*
+     * The RECORD holds a full résumé; the writer's schema omits
+     * `custom_sections` so the model cannot emit one. Widened on both sides,
+     * so this asserts the content matched rather than the shapes did.
+     */
+    expect(created?.resume).toEqual(asResumeObject(writerOutput.resume_object));
     expect(created?.sources.map((s) => s.ref)).toEqual([run_id]);
     // job_analyst, gap_analyst, writer. Creating the record adds none.
     expect(llm.calls).toHaveLength(3);
@@ -535,7 +543,7 @@ describe('a finished run enriches the record', () => {
     await runInterview(store, { kind: 'outside_work' });
 
     expect((await store.get('user-1'))?.resume).toEqual(
-      writerOutput.resume_object,
+      asResumeObject(writerOutput.resume_object),
     );
   });
 

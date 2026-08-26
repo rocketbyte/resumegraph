@@ -199,6 +199,7 @@ describe('IntakePanel — tailoring from the record', () => {
       name: 'Ada Lovelace',
       contact: {},
       links: [],
+      custom_sections: [],
       summary: '',
       skills: [],
       experience: [

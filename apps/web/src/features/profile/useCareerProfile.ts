@@ -13,6 +13,7 @@ import {
   type MergeProposal,
   type FieldFormat,
   type ProfileSource,
+  isSetEdit,
   type ResumeEdits,
   type ResumeFormats,
   type ResumeObject,
@@ -242,7 +243,14 @@ export function useCareerProfile(
            * supports text the document does not contain.
            */
           provenance: (profile?.provenance ?? []).filter(
-            (p) => !latestEdits.current.some((e) => e.path === p.path),
+            /*
+             * Only REPLACEMENTS carry a path. A structural addition has no
+             * field to have supported it, so it displaces no provenance.
+             */
+            (p) =>
+              !latestEdits.current
+                .filter(isSetEdit)
+                .some((e) => e.path === p.path),
           ),
           evidence: profile?.evidence ?? [],
         });
