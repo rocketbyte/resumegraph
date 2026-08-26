@@ -273,19 +273,24 @@
 .shell__nav-link--active svg {
   stroke-width: 2.25;
 }
-.shell__nav-link--active 
+
 /* --- Plan card --- */
 .shell__plan {
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  padding: 16px;
+  gap: 10px;
+  padding: 14px;
   /* A tinted gradient panel rather than a flat block — the one piece of colour
      in an otherwise plain rail, which is what makes it read as an offer instead
      of another nav group. Themed, so the dark rail gets a dark tint rather than
-     a light card with light text on it. */
+     a light card with light text on it.
+
+     The hairline is what makes it a CARD. Against the rail's own surface the
+     tint alone is a few percent of lightness, so the panel had no edge and the
+     contents read as loose text at the bottom of the sidebar. */
   background: var(--gradient-accent-soft);
-  border-radius: 20px;
+  border: 1px solid var(--color-accent-line);
+  border-radius: 18px;
 }
 .shell__plan-head {
   display: flex;
@@ -297,13 +302,20 @@
 }
 .shell__plan-count {
   font-size: 11.5px;
+  font-weight: var(--weight-semibold);
   color: var(--color-accent-ink-soft);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* Nothing left to spend from the allowance. Toned to match the bar beside it,
+   so the number and the meter say the same thing. */
+.shell__plan-count[data-out] {
+  color: var(--color-warning);
 }
 .shell__plan-name {
   font-size: 13px;
   font-weight: var(--weight-bold);
-  text-transform: capitalize;
+  color: var(--color-accent-ink);
 }
 .shell__plan-note {
   margin: 0;
@@ -311,8 +323,32 @@
   line-height: 1.45;
   color: var(--color-accent-ink-soft);
 }
+
+/*
+ * The balance that is NOT the monthly allowance.
+ *
+ * Success-toned rather than accent-toned: it is the one line here that says
+ * "you can still do the thing", and it has to be distinguishable at a glance
+ * from the amber bar directly above it that says the opposite about a
+ * different pot.
+ */
+.shell__plan-credits {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--color-success-ink);
+}
+.shell__plan-credits-figure {
+  font-size: 13px;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
 .shell__plan-bar {
-  height: 7px;
+  height: 6px;
   border-radius: var(--radius-full);
   background: var(--color-accent-track);
   overflow: hidden;
@@ -327,11 +363,18 @@
 .shell__plan-bar-fill[data-low] {
   background: var(--color-warning);
 }
+@media (prefers-reduced-motion: reduce) {
+  .shell__plan-bar-fill {
+    transition: none;
+  }
+}
+
 .shell__plan-cta {
   justify-content: center;
   /* Full width, filled with the accent gradient. */
   width: 100%;
-  padding: 11px;
+  padding: 10px;
+  margin-top: 2px;
   border-radius: var(--radius-lg);
   font-size: 13.5px;
   font-weight: var(--weight-semibold);

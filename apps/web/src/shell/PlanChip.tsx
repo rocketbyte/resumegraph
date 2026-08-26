@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { UsageView } from '@cvgs/core';
+import { planDetails, type UsageView } from '@cvgs/core';
 
 export interface PlanChipProps {
   usage: UsageView | null;
@@ -7,7 +7,13 @@ export interface PlanChipProps {
 
 /**
  * The plan card pinned to the bottom of the sidebar: plan name, runs remaining,
- * a consumption bar, and the upgrade action.
+ * a consumption bar, what is left to spend, and the upgrade action.
+ *
+ * It is the only piece of colour in an otherwise plain rail, which is what
+ * makes it read as an offer rather than as another nav group — but it is a
+ * STATUS panel first. Everything persuasive here sits under something true
+ * about the account, and the one number a reader acts on is how much they have
+ * left, not how much they could buy.
  */
 export function PlanChip({ usage }: PlanChipProps) {
   if (!usage) {
@@ -21,7 +27,15 @@ export function PlanChip({ usage }: PlanChipProps) {
 
   const used = Math.max(0, usage.limit - usage.remaining);
   const pct = usage.limit > 0 ? Math.min(100, (used / usage.limit) * 100) : 0;
+  const out = usage.remaining <= 0;
   const low = usage.remaining <= 1;
+  /*
+   * Credits are spent only after the monthly allowance is gone, so somebody at
+   * zero with credits in hand is NOT blocked — and the rail is where they will
+   * look before concluding they are. Saying "0 of 1 left" and nothing else is
+   * how a paying customer comes to believe they cannot use what they bought.
+   */
+  const credits = usage.credits;
 
   return (
     <div className="shell__plan">
@@ -31,11 +45,17 @@ export function PlanChip({ usage }: PlanChipProps) {
         reads them anyway. Stacked, the count read as a second, unrelated fact.
       */}
       <div className="shell__plan-head">
-        <span className="shell__plan-name">{usage.plan} plan</span>
-        <span className="shell__plan-count">
+        {/* The catalog's own name, not the id: `planDetails` is what the plans
+            page and the account screen render, so the rail cannot call a plan
+            something the rest of the product does not. */}
+        <span className="shell__plan-name">
+          {planDetails(usage.plan).name} plan
+        </span>
+        <span className="shell__plan-count" data-out={out || undefined}>
           {usage.remaining} of {usage.limit} left
         </span>
       </div>
+
       <div
         className="shell__plan-bar"
         role="meter"
@@ -52,9 +72,34 @@ export function PlanChip({ usage }: PlanChipProps) {
           style={{ width: `${pct}%` }}
         />
       </div>
-      {/* Says when the allowance comes back, so "2 of 3 left" reads as a cycle
-          rather than as a countdown to nothing. */}
-      <p className="shell__plan-note">Tailoring runs refresh each month.</p>
+
+      {/*
+       * What is actually still spendable, when it is not the allowance. Its own
+       * row rather than a clause in the note, because it is a BALANCE — the
+       * same kind of fact as the count above it, and the reason the amber bar
+       * beside it is not the whole story.
+       */}
+      {credits > 0 && (
+        <p className="shell__plan-credits">
+          <span className="shell__plan-credits-figure">{credits}</span>
+          bought {credits === 1 ? 'resume' : 'resumes'} ready to use
+        </p>
+      )}
+
+      {/*
+       * Says when the allowance comes back, so "2 of 3 left" reads as a cycle
+       * rather than as a countdown to nothing — and, when it is gone, says what
+       * happens next instead of repeating the cycle at someone who has already
+       * reached the end of it.
+       */}
+      <p className="shell__plan-note">
+        {out
+          ? credits > 0
+            ? 'Bought resumes are used next.'
+            : 'Your runs return at the start of next month.'
+          : 'Tailoring runs refresh each month.'}
+      </p>
+
       {/* Straight to the plans, not to Settings: "Upgrade" that lands on an
           account screen makes the reader hunt for the thing they asked for.
 
