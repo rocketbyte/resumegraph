@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { chronologyWarnings } from '@cvgs/core';
 import type {
   DocumentStyle,
   FieldFormat,
@@ -93,6 +94,12 @@ export function DocumentWorkbench({
   hint,
   actions,
 }: DocumentWorkbenchProps) {
+  /*
+   * Derived from what is ON THE PAGE, not from the writer's output: the point
+   * of the check is the order the candidate put their roles in.
+   */
+  const outOfOrder = chronologyWarnings(presented);
+
   return (
     <div className="designer">
       {/*
@@ -112,12 +119,21 @@ export function DocumentWorkbench({
            * so nothing is lost across the switch.
            */}
           <TemplateEditor
-            key={`${documentKey}:${templateId}`}
+            /*
+             * The structure is part of the key. The editor freezes its
+             * projection at mount, so an entry the candidate adds reaches the
+             * page only through a remount — without this, `add` wrote a correct
+             * overlay that the document did not show until the page reloaded.
+             * A structural change happens a handful of times per document; a
+             * keystroke never does.
+             */
+            key={`${documentKey}:${templateId}:${JSON.stringify(structural ?? [])}`}
             templateId={templateId}
             base={base}
             presented={presented}
             onEditsChange={onEditsChange}
             structural={structural}
+            onStructuralChange={onStructuralChange}
             style={style}
             formats={formats}
             onSelectionChange={onSelectionChange}
@@ -126,6 +142,7 @@ export function DocumentWorkbench({
       </div>
 
       <ControlRail
+        outOfOrder={outOfOrder}
         templateId={templateId}
         onChooseTemplate={onChooseTemplate}
         templateClient={templateClient}

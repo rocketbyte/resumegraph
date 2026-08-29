@@ -66,6 +66,14 @@ import './designer.css';
  */
 
 export interface ControlRailProps {
+  /**
+   * Experience entries that are no longer in reverse-chronological order.
+   *
+   * Derived by the caller from the presented résumé, through the one pure check
+   * in `libs/core`, so the editor and any later reviewer read one definition of
+   * what "out of order" means.
+   */
+  outOfOrder?: readonly number[];
   templateId: TemplateId;
   onChooseTemplate: (id: TemplateId) => void;
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -121,6 +129,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export function ControlRail({
+  outOfOrder,
   templateId,
   onChooseTemplate,
   templateClient,
@@ -666,50 +675,24 @@ function LinkField({
 function AuthoringGroup({
   structural,
   onStructuralChange,
+  outOfOrder = [],
 }: {
   structural: ResumeEdits;
   onStructuralChange: (next: ResumeEdits) => void;
+  /** Experience entries that are not in reverse-chronological order. */
+  outOfOrder?: readonly number[];
 }) {
   /* Minted here, so an addition survives the writer producing a new résumé. */
   const mint = () =>
     `add-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-  const added = structural.filter(
-    (edit) => isAppendEdit(edit) || isSectionEdit(edit),
-  );
-
-  function addExperience() {
-    onStructuralChange([
-      ...structural,
-      {
-        kind: 'append',
-        ref: mint(),
-        section: 'experience',
-        author: 'candidate',
-        entry: {
-          company: 'Organisation',
-          title: 'Role',
-          start: '2024-01',
-          end: 'Present',
-          bullets: ['What you did, and what it changed.'],
-          tech: [],
-        },
-      },
-    ]);
-  }
-
-  function addEducation() {
-    onStructuralChange([
-      ...structural,
-      {
-        kind: 'append',
-        ref: mint(),
-        section: 'education',
-        author: 'candidate',
-        entry: { school: 'Institution' },
-      },
-    ]);
-  }
+  /*
+   * SECTIONS only. An entry the candidate added is removed where it is drawn,
+   * beside the entry itself — `document-collections` (#57) put every
+   * collection's controls in the document — so listing them here as well would
+   * be a second, distant route to the same operation.
+   */
+  const added = structural.filter(isSectionEdit);
 
   function addSection() {
     onStructuralChange([
@@ -746,20 +729,6 @@ function AuthoringGroup({
       <div className="rail__row">
         <span className="rail__row-label">Add</span>
         <div className="rail__add" role="group" aria-label="Add to the résumé">
-          <button
-            type="button"
-            className="rail__add-btn"
-            onClick={addExperience}
-          >
-            Experience
-          </button>
-          <button
-            type="button"
-            className="rail__add-btn"
-            onClick={addEducation}
-          >
-            Education
-          </button>
           <button type="button" className="rail__add-btn" onClick={addSection}>
             Section
           </button>
@@ -770,9 +739,7 @@ function AuthoringGroup({
         <ul className="rail__added">
           {added.map((edit) => {
             const ref = (edit as { ref: string }).ref;
-            const label = isSectionEdit(edit)
-              ? edit.heading
-              : `${edit.section} entry`;
+            const label = edit.heading;
             return (
               <li key={ref} className="rail__added-item">
                 <span className="rail__added-label">{label}</span>
@@ -790,10 +757,27 @@ function AuthoringGroup({
         </ul>
       )}
 
+      {outOfOrder.length > 0 && (
+        /*
+         * Stated, not refused. The knowledge base requires reverse
+         * chronological, so an ordering that contradicts it has a cost the
+         * candidate is entitled to know — and it is still their document. The
+         * same "permitted with its cost stated" stance the rulebook takes on a
+         * custom heading.
+         */
+        <p className="rail__hint" data-tone="warn" role="status">
+          Your experience is no longer in reverse-chronological order.
+          Recruiters and applicant tracking systems expect the most recent role
+          first; this résumé will be read against that expectation.
+        </p>
+      )}
+
       <p className="rail__hint">
-        Anything you add is recorded as written by you, not by the résumé
-        writer. Roles the writer produced can be edited but not removed — the
-        match score is measured against them.
+        Roles, qualifications and skills are added, reordered and removed on the
+        document itself — hover any entry. Anything you add is recorded as
+        written by you, not by the résumé writer. A role the writer produced can
+        be hidden but never deleted, because the match score is measured against
+        it.
       </p>
     </>
   );

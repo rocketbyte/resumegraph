@@ -34,6 +34,7 @@ export * from './lib/user.js';
 export * from './lib/match-score.js';
 
 // Resume templates + the presentation overlay (no LLM, no framework).
+export * from './lib/collections.js';
 export * from './lib/template.js';
 
 // Plain-text serialization of a resume (one definition; server and client).

@@ -950,7 +950,8 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
 | #   | Change                        | Capabilities                                                        | Status |
 | --- | ----------------------------- | ------------------------------------------------------------------- | ------ |
-| 56  | `editor-structural-authoring` | (modifies `template-editing`, `domain-model`, `template-rendering`) | ⬜     |
+| 56  | `editor-structural-authoring` | (modifies `template-editing`, `domain-model`, `template-rendering`) | 🔨     |
+| 57  | `document-collections`        | (modifies `template-editing`, `domain-model`, `template-rendering`) | 🔨     |
 
 - `editor-structural-authoring`: #29 locked the document and was right to. The overlay is a list of
   `{path, value}` pairs, `presentationEdits` discards any path that is not already a field of the
@@ -978,6 +979,34 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   browsers emit real clickable annotations for anchors, so "GitHub" reaches an employer as something
   they can follow. **Zero LLM spend**; no port changes; no new collection and no new retention path
   — the additions live in the presentation overlay `pii-retention-deletion` (#28) already deletes.
+
+- `document-collections`: #56 gave the overlay three structural operations and wired them to three
+  named rail actions, and the gap between the two loses work. `presentationEdits` stores a
+  replacement only where its path addresses the **writer's** résumé — an appended entry lives past
+  the end of that array, so every field of it is dropped and the entry renders, and exports, as the
+  placeholder string `ControlRail` minted it with: a job at an organisation called "Organisation".
+  Those placeholders are stored **content**, not guidance, although `EditableText` has carried a
+  never-saved `placeholder` prop since #29. Authoring reaches two sections of six; the add/remove
+  logic is written once per place it appears (`EditableBulletList` for bullets, `ControlRail` for
+  entries, nowhere for skills, certifications or links); and each of the four templates hard-codes
+  its own `.map()` over each section, which is why `CustomSections` renders in a neutral layout its
+  own comment apologises for. This change makes a **collection** a thing in the domain — a table of
+  every repeatable location with its arity, shape, minimum and factory — so that "the summary has no
+  add button" falls out of `arity: 'one'` rather than out of a template remembering to omit one. An
+  addition finally keeps the text typed into it, folded into the addition rather than addressed by a
+  position the base does not have. Entries can be **reordered**, which #56 excluded for a reason
+  that does not survive storing the **permutation** instead of rewriting the positions: an ordering
+  of slot references (a base index, or an addition's `ref`) applied **after** replacements, so a
+  `set` means the same thing before and after a move and no identifier has to be minted for
+  anything. Behaviour and presentation separate once and for all — a headless `Collection` owns
+  add/remove/hide/move and renders nothing; a template supplies an entry component per shape, is
+  handed no mutator, and is asserted unable to reach one — which is also what lets a candidate's own
+  section finally render in Harvard's grid or Executive's small caps. Removal stays asymmetric and
+  gains its honest second half: writer-produced content is **hidden, not deleted**, so the score and
+  the requirement audit keep describing their subject. Dragging is one presentation over `move(from,
+  to)`; the document is fully authorable from the keyboard without it, and the read-only and export
+  paths load none of it. **Zero LLM spend change**; no port, endpoint, collection or retention path
+  moves — the additions live in the overlay #28 already deletes.
 
 ## Capability & adapter ownership (overlap reconciliation)
 

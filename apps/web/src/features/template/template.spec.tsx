@@ -34,7 +34,13 @@ import { editsFromSerialized, valuesFromSerialized } from './serialize.js';
 
 /**
  * Select a field the way the browser does — Craft.js binds selection to
- * `mousedown`, not `click` — retrying until the editing controls appear.
+ * `mousedown`, not `click` — retrying until the field's own INPUT appears.
+ *
+ * `reveals` names something that exists only while the field is selected. For a
+ * bullet list that is the textarea's label and not its add/remove controls:
+ * since `document-collections` (#57) those are present whenever the document is
+ * authorable and merely hidden until hover, so waiting on one would prove
+ * nothing about selection.
  *
  * The retry is not paranoia: an inline `ref` callback is re-invoked on every
  * render, so Craft briefly detaches and reattaches its handlers, and a synthetic
@@ -44,12 +50,20 @@ import { editsFromSerialized, valuesFromSerialized } from './serialize.js';
  * matter.
  */
 async function selectField(text: string | RegExp, reveals: RegExp) {
-  await waitFor(() => {
-    fireEvent.mouseDown(screen.getByText(text));
-    // `getAllBy`: a selected list reveals several controls, and `getBy` would
-    // throw on the multiple match rather than report the field as selected.
-    expect(screen.getAllByLabelText(reveals).length).toBeGreaterThan(0);
-  });
+  await waitFor(
+    () => {
+      fireEvent.mouseDown(screen.getByText(text));
+      // `getAllBy`: a selected list reveals several controls, and `getBy` would
+      // throw on the multiple match rather than report the field as selected.
+      expect(screen.getAllByLabelText(reveals).length).toBeGreaterThan(0);
+    },
+    /*
+     * Longer than the default second, because the editing layer arrives through
+     * a dynamic import — `document-collections` (#57) keeps it out of the
+     * read-only bundle — and the first test in a file pays for loading it.
+     */
+    { timeout: 5000 },
+  );
 }
 
 /** Craft.js commits prop writes through its own store; flush them. */
@@ -175,6 +189,14 @@ function renderEditor(data: ResumeObject) {
       presented={data}
       onEditsChange={(edits) => reported.push(edits)}
       onSelectionChange={() => undefined}
+      /*
+       * Supplied because the app always supplies it. Its presence is what makes
+       * a document AUTHORABLE — `document-collections` (#57) — and an editor
+       * without it can edit text but not structure, which is a state no screen
+       * in this product mounts.
+       */
+      structural={[]}
+      onStructuralChange={() => undefined}
     />,
   );
   return { ...view, reported };
@@ -186,7 +208,10 @@ describe('editing a bullet list', () => {
 
     expect(container.querySelectorAll('textarea')).toHaveLength(0);
 
-    await selectField('Designed NestJS microservices.', /bullet/);
+    await selectField(
+      'Designed NestJS microservices.',
+      /experience\.0\.bullets/,
+    );
     await waitFor(() =>
       expect(container.querySelectorAll('textarea').length).toBeGreaterThan(0),
     );
@@ -194,7 +219,10 @@ describe('editing a bullet list', () => {
 
   it('adds a bullet after the one whose control was used', async () => {
     const { container } = renderEditor(resume());
-    await selectField('Designed NestJS microservices.', /bullet/);
+    await selectField(
+      'Designed NestJS microservices.',
+      /experience\.0\.bullets/,
+    );
 
     click(await screen.findByLabelText('Add a bullet after 1'));
     expect(container.querySelectorAll('.tpl-bullet')).toHaveLength(3);
@@ -202,7 +230,7 @@ describe('editing a bullet list', () => {
 
   it('removes the bullet whose control was used', async () => {
     const { container } = renderEditor(resume());
-    await selectField('Improved API security.', /bullet/);
+    await selectField('Improved API security.', /experience\.0\.bullets/);
 
     click(await screen.findByLabelText('Remove bullet 1'));
     const remaining = container.querySelectorAll('.tpl-bullet');
@@ -219,7 +247,7 @@ describe('editing a bullet list', () => {
       ],
     });
     const { container } = renderEditor(one);
-    await selectField('The only bullet.', /Remove bullet/);
+    await selectField('The only bullet.', /experience\.0\.bullets/);
 
     const remove = (await screen.findByLabelText(
       'Remove bullet 1',
@@ -235,7 +263,7 @@ describe('editing a bullet list', () => {
     // The primary interaction. Craft.js throttles its UNDO history, not the
     // state write, so the field stays controlled and every keystroke lands.
     const { container, reported } = renderEditor(resume());
-    await selectField('Improved API security.', /bullet/);
+    await selectField('Improved API security.', /experience\.0\.bullets/);
     await waitFor(() =>
       expect(container.querySelectorAll('.tpl-bullet textarea')).toHaveLength(
         2,
@@ -299,7 +327,7 @@ describe('the overlay the editor produces', () => {
     const data = resume();
     const { reported } = renderEditor(data);
 
-    await selectField('Improved API security.', /bullet/);
+    await selectField('Improved API security.', /experience\.0\.bullets/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
     expect(reported.at(-1)).toEqual([
@@ -317,7 +345,7 @@ describe('the overlay the editor produces', () => {
     const data = resume();
     const { reported } = renderEditor(data);
 
-    await selectField('Improved API security.', /bullet/);
+    await selectField('Improved API security.', /experience\.0\.bullets/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
     const json = JSON.stringify(reported.at(-1));

@@ -6,6 +6,7 @@ import {
   TemplateIdSchema,
   formatFor,
   formatIsEmpty,
+  isSetEdit,
   planHasGrant,
   type DocumentStyle,
   type FieldFormat,
@@ -55,6 +56,13 @@ export interface DesignerState {
   selection: string | null;
   /** The selected field's formatting, or null when nothing is selected. */
   selectedFormat: FieldFormat | null;
+  /**
+   * A value that changes exactly when the document's STRUCTURE does.
+   *
+   * The editor freezes its projection at mount, so a new entry reaches the page
+   * only through a remount — and this is what the caller keys it on.
+   */
+  structureKey: string;
   setEdits: (edits: ResumeEdits) => void;
   setStyle: (style: DocumentStyle) => void;
   setSelection: (path: string | null) => void;
@@ -273,6 +281,7 @@ export function useDesignerState(
     loadFailed,
     templateId,
     edits,
+    structureKey: JSON.stringify(edits.filter((edit) => !isSetEdit(edit))),
     status,
     canExport: usage ? planHasGrant(usage.plan, 'template_export') : false,
     style,
@@ -307,6 +316,18 @@ export function usePresentedResume(
   const latest = useRef(edits);
   latest.current = edits;
 
+  /*
+   * The document's STRUCTURE, as a value that changes only when it does.
+   *
+   * Recomputing on every keystroke is what the ref above exists to avoid, and
+   * that was right for replacements — but it also meant an added entry never
+   * appeared: `edits` changed, this memo did not, and the candidate saw nothing
+   * until they reloaded the page. A structural change is a deliberate act a
+   * handful of times per document, so re-projecting on one costs nothing and is
+   * the only signal that a new entry exists.
+   */
+  const structure = JSON.stringify(edits.filter((edit) => !isSetEdit(edit)));
+
   return useMemo(() => {
     const written = run?.result?.resume_object;
     /*
@@ -320,5 +341,5 @@ export function usePresentedResume(
     // makes a template switch carry unsaved typing without paying for it on
     // every keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run, templateId]);
+  }, [run, templateId, structure]);
 }

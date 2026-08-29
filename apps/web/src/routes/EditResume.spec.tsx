@@ -139,12 +139,20 @@ async function readySaveButton(): Promise<HTMLButtonElement> {
  * matter.
  */
 async function selectField(text: string | RegExp, reveals: RegExp) {
-  await waitFor(() => {
-    fireEvent.mouseDown(screen.getByText(text));
-    // `getAllBy`: a selected list reveals several controls, and `getBy` would
-    // throw on the multiple match rather than report the field as selected.
-    expect(screen.getAllByLabelText(reveals).length).toBeGreaterThan(0);
-  });
+  await waitFor(
+    () => {
+      fireEvent.mouseDown(screen.getByText(text));
+      // `getAllBy`: a selected list reveals several controls, and `getBy` would
+      // throw on the multiple match rather than report the field as selected.
+      expect(screen.getAllByLabelText(reveals).length).toBeGreaterThan(0);
+    },
+    /*
+     * Longer than the default second, because the editing layer arrives through
+     * a dynamic import — `document-collections` (#57) keeps it out of the
+     * read-only bundle — and the first test in a file pays for loading it.
+     */
+    { timeout: 5000 },
+  );
 }
 const click = (el: Element | HTMLElement) =>
   act(() => {
@@ -175,7 +183,7 @@ describe('the editor route', () => {
     const { saved } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
-    await selectField('Improved API security.', /Remove bullet/);
+    await selectField('Improved API security.', /experience\.0\.bullets/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
     click(await readySaveButton());
@@ -224,7 +232,7 @@ describe('the editor route', () => {
     renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
-    await selectField('Improved API security.', /Remove bullet/);
+    await selectField('Improved API security.', /experience\.0\.bullets/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
     await readySaveButton();
@@ -246,7 +254,7 @@ describe('the editor route', () => {
     renderRoute({ result: RESUME }, { failSave: true });
     await screen.findByText('Harvard');
 
-    await selectField('Improved API security.', /Remove bullet/);
+    await selectField('Improved API security.', /experience\.0\.bullets/);
     click(await screen.findByLabelText('Remove bullet 2'));
     click(await readySaveButton());
 
@@ -324,7 +332,7 @@ describe('the export entitlement', () => {
     renderRoute({ result: RESUME }, { plan: 'free' });
     await screen.findByText('Harvard');
 
-    await selectField('Improved API security.', /Remove bullet/);
+    await selectField('Improved API security.', /experience\.0\.bullets/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
     expect(await readySaveButton()).toBeTruthy();
