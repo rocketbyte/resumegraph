@@ -1003,9 +1003,9 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   handed no mutator, and is asserted unable to reach one — which is also what lets a candidate's own
   section finally render in Harvard's grid or Executive's small caps. Removal stays asymmetric and
   gains its honest second half: writer-produced content is **hidden, not deleted**, so the score and
-  the requirement audit keep describing their subject. Dragging is one presentation over `move(from,
-  to)`; the document is fully authorable from the keyboard without it, and the read-only and export
-  paths load none of it. **Zero LLM spend change**; no port, endpoint, collection or retention path
+  the requirement audit keep describing their subject. Dragging is one presentation over the same
+  `move` the buttons call; the document is fully authorable from the keyboard without it, and the
+  read-only and export paths load none of it. **Zero LLM spend change**; no port, endpoint, collection or retention path
   moves — the additions live in the overlay #28 already deletes.
 
 ## Capability & adapter ownership (overlap reconciliation)

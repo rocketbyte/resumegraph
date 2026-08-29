@@ -21,7 +21,7 @@ against positional paths at all.
 A slot is named by **what it is**, not by where it sits:
 
 ```ts
-type Slot = { base: number } | { ref: string };   // writer's entry | this overlay's addition
+type Slot = { base: number } | { ref: string }; // writer's entry | this overlay's addition
 ```
 
 so dropping an addition cannot shift the meaning of the slots after it, which an array of indices
@@ -52,16 +52,16 @@ than a bare number: the shape that survives is already the shape written here.
 
 Every question of the form "should this show an add button" is answered by one field:
 
-| Collection       | arity  | shape    | reorder |
-| ---------------- | ------ | -------- | ------- |
-| `summary`        | `one`  | `field`  | —       |
-| `experience`     | `many` | `entry`  | yes     |
-| `education`      | `many` | `entry`  | yes     |
-| `skills`         | `many` | `entry`  | yes     |
-| `certifications` | `many` | `inline` | yes     |
-| `links`          | `many` | `inline` | yes     |
-| `custom_sections[].entries` | `many` | `entry` | yes |
-| `…bullets`       | `many` | `bullet` | yes     |
+| Collection                  | arity  | shape    | reorder |
+| --------------------------- | ------ | -------- | ------- |
+| `summary`                   | `one`  | `field`  | —       |
+| `experience`                | `many` | `entry`  | yes     |
+| `education`                 | `many` | `entry`  | yes     |
+| `skills`                    | `many` | `entry`  | yes     |
+| `certifications`            | `many` | `inline` | yes     |
+| `links`                     | `many` | `inline` | yes     |
+| `custom_sections[].entries` | `many` | `entry`  | yes     |
+| `…bullets`                  | `many` | `bullet` | yes     |
 
 `canAdd` is `arity === 'many'`, so the professional summary has no add control for the same reason
 it has no second value — not because a template chose to omit one. A minimum arity carries the
@@ -95,7 +95,7 @@ layout, which is what #56 wanted and could not reach.
 `@atlaskit/pragmatic-drag-and-drop` is roughly a third of the bundle and is the better library in
 the general case. It is the wrong one here for two reasons that are properties of this document:
 
-- **It uses the native HTML5 drag API.** A selected editable node *is* a `<textarea>`. Native drag
+- **It uses the native HTML5 drag API.** A selected editable node _is_ a `<textarea>`. Native drag
   over live text fields fights text selection, and the editor's whole premise is that a field is
   editable in place.
 - **`@dnd-kit` never re-parents a node.** It transforms; the array is reordered in state. Anything

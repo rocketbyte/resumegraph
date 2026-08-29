@@ -44,7 +44,7 @@ markup "would render as debris in the other three".
 
 **Nothing can be reordered.** #56 excluded reordering, and gave a reason that was true of the
 mechanism it had: the overlay addresses fields by position, so moving an entry would retarget every
-edit stored against it. That reason does not survive storing the *permutation* instead of rewriting
+edit stored against it. That reason does not survive storing the _permutation_ instead of rewriting
 the positions — see `design.md`, decision 1.
 
 ## What Changes

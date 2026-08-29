@@ -43,7 +43,7 @@ export function renderText(r: ResumeObject): TextExport {
   const omitted: string[] = [];
 
   /** Keep what the candidate filled in; count what was left blank. */
-  const filled = <T,>(items: readonly T[], label: string): T[] => {
+  const filled = <T>(items: readonly T[], label: string): T[] => {
     const kept = items.filter((item) => !isUnfilled(item));
     const dropped = items.length - kept.length;
     if (dropped > 0) {
