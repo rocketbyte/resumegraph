@@ -147,11 +147,15 @@ async function selectField(text: string | RegExp, reveals: RegExp) {
       expect(screen.getAllByLabelText(reveals).length).toBeGreaterThan(0);
     },
     /*
-     * Longer than the default second, because the editing layer arrives through
-     * a dynamic import — `document-collections` (#57) keeps it out of the
-     * read-only bundle — and the first test in a file pays for loading it.
+     * Far longer than the default second, because the editing layer arrives
+     * through a dynamic import — `document-collections` (#57) keeps it out of
+     * the read-only bundle — and the first test in a file pays for loading it,
+     * on a machine that may be running six other projects' suites at the time.
+     *
+     * `waitFor` polls, so a generous ceiling costs nothing when the chunk is
+     * quick; it only stops the suite failing on load rather than on code.
      */
-    { timeout: 5000 },
+    { timeout: 15000 },
   );
 }
 const click = (el: Element | HTMLElement) =>
