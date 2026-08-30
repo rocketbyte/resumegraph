@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { asResumeObject } from '@cvgs/core';
 import type {
   Question,
   RoleOption,
@@ -472,7 +473,7 @@ describe('TailorWorkspace', () => {
         created: {
           owner_id: 'user-1',
           version: 1,
-          resume: tailored.resume_object,
+          resume: asResumeObject(tailored.resume_object),
           sources: [],
           provenance: [],
           evidence: [],

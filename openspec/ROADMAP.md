@@ -946,6 +946,68 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   answer fails the build.** The résumé's own paper stays white in both themes; it is a document.
   **Zero LLM spend**; no schema, endpoint or stored shape moves; no PII — this change is colour.
 
+## Phase 11 — The document a candidate can finish
+
+| #   | Change                        | Capabilities                                                        | Status |
+| --- | ----------------------------- | ------------------------------------------------------------------- | ------ |
+| 56  | `editor-structural-authoring` | (modifies `template-editing`, `domain-model`, `template-rendering`) | 🔨     |
+| 57  | `document-collections`        | (modifies `template-editing`, `domain-model`, `template-rendering`) | 🔨     |
+
+- `editor-structural-authoring`: #29 locked the document and was right to. The overlay is a list of
+  `{path, value}` pairs, `presentationEdits` discards any path that is not already a field of the
+  writer's résumé, and `template-editing` says it in product terms — a candidate may not add a job,
+  a school or a section, because "those are claims about their history, which the product grounds
+  through the interview rather than through free typing". That rule stops the **product** inventing
+  history and should keep doing so. Applied to the **candidate** it says something else: that a
+  person may not state a true fact about their own life because the pipeline did not think to ask.
+  The interview is bounded to the gaps between one résumé and one posting, so everything outside
+  that frame has no route onto the page at all — a missed role, the volunteering section their old
+  résumé had. This gives the overlay three structural operations beside its replacements (append an
+  entry, declare a custom section, drop an addition of its own), each carrying **stored authorship**
+  rather than authorship inferred from shape: the guarantee was never "the résumé contains only what
+  the interview grounded", it was "the writer never states what it cannot ground", and a marked
+  section keeps that checkable while an unmarked one makes writer output and free text
+  indistinguishable to the attribution surface and the audit. Removal is **asymmetric** — the
+  candidate may drop what the candidate added, never what the writer produced, because the score and
+  the requirement audit are derived against that content. Craft.js is leveraged as the editing
+  surface it already is and **not** turned into the page builder it ships as: the three affordances
+  are named rail actions, no node becomes a canvas, no drag connector is added, and #29's three
+  structural lock assertions keep passing unamended. `ResumeObject` gains `custom_sections`,
+  defaulted empty so nothing migrates, and the **writer's output schema does not** — a section the
+  pipeline cannot express is a section it cannot invent. Separately and cheaply, a text field gains
+  a domain-validated `http`/`https` link, rendered as an anchor: PDF export is `window.print()`, and
+  browsers emit real clickable annotations for anchors, so "GitHub" reaches an employer as something
+  they can follow. **Zero LLM spend**; no port changes; no new collection and no new retention path
+  — the additions live in the presentation overlay `pii-retention-deletion` (#28) already deletes.
+
+- `document-collections`: #56 gave the overlay three structural operations and wired them to three
+  named rail actions, and the gap between the two loses work. `presentationEdits` stores a
+  replacement only where its path addresses the **writer's** résumé — an appended entry lives past
+  the end of that array, so every field of it is dropped and the entry renders, and exports, as the
+  placeholder string `ControlRail` minted it with: a job at an organisation called "Organisation".
+  Those placeholders are stored **content**, not guidance, although `EditableText` has carried a
+  never-saved `placeholder` prop since #29. Authoring reaches two sections of six; the add/remove
+  logic is written once per place it appears (`EditableBulletList` for bullets, `ControlRail` for
+  entries, nowhere for skills, certifications or links); and each of the four templates hard-codes
+  its own `.map()` over each section, which is why `CustomSections` renders in a neutral layout its
+  own comment apologises for. This change makes a **collection** a thing in the domain — a table of
+  every repeatable location with its arity, shape, minimum and factory — so that "the summary has no
+  add button" falls out of `arity: 'one'` rather than out of a template remembering to omit one. An
+  addition finally keeps the text typed into it, folded into the addition rather than addressed by a
+  position the base does not have. Entries can be **reordered**, which #56 excluded for a reason
+  that does not survive storing the **permutation** instead of rewriting the positions: an ordering
+  of slot references (a base index, or an addition's `ref`) applied **after** replacements, so a
+  `set` means the same thing before and after a move and no identifier has to be minted for
+  anything. Behaviour and presentation separate once and for all — a headless `Collection` owns
+  add/remove/hide/move and renders nothing; a template supplies an entry component per shape, is
+  handed no mutator, and is asserted unable to reach one — which is also what lets a candidate's own
+  section finally render in Harvard's grid or Executive's small caps. Removal stays asymmetric and
+  gains its honest second half: writer-produced content is **hidden, not deleted**, so the score and
+  the requirement audit keep describing their subject. Dragging is one presentation over the same
+  `move` the buttons call; the document is fully authorable from the keyboard without it, and the
+  read-only and export paths load none of it. **Zero LLM spend change**; no port, endpoint, collection or retention path
+  moves — the additions live in the overlay #28 already deletes.
+
 ## Capability & adapter ownership (overlap reconciliation)
 
 Ports live once in `libs/core` (`domain-ports`, #2). Each adapter and shared helper has a

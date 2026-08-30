@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import { Editor, Element, Frame } from '@craftjs/core';
 import {
+  type ResumeEdits,
   applyPresentation,
   DEFAULT_TEMPLATE_ID,
   INK_COLORS,
@@ -16,10 +17,12 @@ import {
   type ResumeFormats,
   type ResumeObject,
 } from '@cvgs/core';
-import { TEMPLATE_RENDERERS } from './registry.js';
+import {
+  TEMPLATE_RENDERERS,
+  DocumentPresentationProvider,
+} from '@cvgs/resume-templates';
 import { TemplateEditor } from './TemplateEditor.js';
 import { editsFromSerialized, valuesFromSerialized } from './serialize.js';
-import { DocumentPresentationProvider } from './presentation-context.js';
 
 /**
  * The Harvard document and the editing affordances over it.
@@ -31,7 +34,13 @@ import { DocumentPresentationProvider } from './presentation-context.js';
 
 /**
  * Select a field the way the browser does — Craft.js binds selection to
- * `mousedown`, not `click` — retrying until the editing controls appear.
+ * `mousedown`, not `click` — retrying until the field's own INPUT appears.
+ *
+ * `reveals` names something that exists only while the field is selected. For a
+ * bullet list that is the textarea's label and not its add/remove controls:
+ * since `document-collections` (#57) those are present whenever the document is
+ * authorable and merely hidden until hover, so waiting on one would prove
+ * nothing about selection.
  *
  * The retry is not paranoia: an inline `ref` callback is re-invoked on every
  * render, so Craft briefly detaches and reattaches its handlers, and a synthetic
@@ -41,12 +50,20 @@ import { DocumentPresentationProvider } from './presentation-context.js';
  * matter.
  */
 async function selectField(text: string | RegExp, reveals: RegExp) {
-  await waitFor(() => {
-    fireEvent.mouseDown(screen.getByText(text));
-    // `getAllBy`: a selected list reveals several controls, and `getBy` would
-    // throw on the multiple match rather than report the field as selected.
-    expect(screen.getAllByLabelText(reveals).length).toBeGreaterThan(0);
-  });
+  await waitFor(
+    () => {
+      fireEvent.mouseDown(screen.getByText(text));
+      // `getAllBy`: a selected list reveals several controls, and `getBy` would
+      // throw on the multiple match rather than report the field as selected.
+      expect(screen.getAllByLabelText(reveals).length).toBeGreaterThan(0);
+    },
+    /*
+     * Longer than the default second, because the editing layer arrives through
+     * a dynamic import — `document-collections` (#57) keeps it out of the
+     * read-only bundle — and the first test in a file pays for loading it.
+     */
+    { timeout: 5000 },
+  );
 }
 
 /** Craft.js commits prop writes through its own store; flush them. */
@@ -61,6 +78,7 @@ function resume(overrides: Partial<ResumeObject> = {}): ResumeObject {
     name: 'Starlin Gil Cruz',
     contact: { email: 'me@example.com', location: 'Santo Domingo, DO' },
     links: [{ label: 'GitHub', url: 'github.com/example' }],
+    custom_sections: [],
     headline: 'Senior Software Engineer',
     summary: 'Ten years building backend platforms.',
     skills: [{ category: 'Backend', items: ['Node.js', 'TypeScript'] }],
@@ -171,6 +189,14 @@ function renderEditor(data: ResumeObject) {
       presented={data}
       onEditsChange={(edits) => reported.push(edits)}
       onSelectionChange={() => undefined}
+      /*
+       * Supplied because the app always supplies it. Its presence is what makes
+       * a document AUTHORABLE — `document-collections` (#57) — and an editor
+       * without it can edit text but not structure, which is a state no screen
+       * in this product mounts.
+       */
+      structural={[]}
+      onStructuralChange={() => undefined}
     />,
   );
   return { ...view, reported };
@@ -182,7 +208,10 @@ describe('editing a bullet list', () => {
 
     expect(container.querySelectorAll('textarea')).toHaveLength(0);
 
-    await selectField('Designed NestJS microservices.', /bullet/);
+    await selectField(
+      'Designed NestJS microservices.',
+      /experience\.0\.bullets/,
+    );
     await waitFor(() =>
       expect(container.querySelectorAll('textarea').length).toBeGreaterThan(0),
     );
@@ -190,7 +219,10 @@ describe('editing a bullet list', () => {
 
   it('adds a bullet after the one whose control was used', async () => {
     const { container } = renderEditor(resume());
-    await selectField('Designed NestJS microservices.', /bullet/);
+    await selectField(
+      'Designed NestJS microservices.',
+      /experience\.0\.bullets/,
+    );
 
     click(await screen.findByLabelText('Add a bullet after 1'));
     expect(container.querySelectorAll('.tpl-bullet')).toHaveLength(3);
@@ -198,7 +230,7 @@ describe('editing a bullet list', () => {
 
   it('removes the bullet whose control was used', async () => {
     const { container } = renderEditor(resume());
-    await selectField('Improved API security.', /bullet/);
+    await selectField('Improved API security.', /experience\.0\.bullets/);
 
     click(await screen.findByLabelText('Remove bullet 1'));
     const remaining = container.querySelectorAll('.tpl-bullet');
@@ -215,7 +247,7 @@ describe('editing a bullet list', () => {
       ],
     });
     const { container } = renderEditor(one);
-    await selectField('The only bullet.', /Remove bullet/);
+    await selectField('The only bullet.', /experience\.0\.bullets/);
 
     const remove = (await screen.findByLabelText(
       'Remove bullet 1',
@@ -231,7 +263,7 @@ describe('editing a bullet list', () => {
     // The primary interaction. Craft.js throttles its UNDO history, not the
     // state write, so the field stays controlled and every keystroke lands.
     const { container, reported } = renderEditor(resume());
-    await selectField('Improved API security.', /bullet/);
+    await selectField('Improved API security.', /experience\.0\.bullets/);
     await waitFor(() =>
       expect(container.querySelectorAll('.tpl-bullet textarea')).toHaveLength(
         2,
@@ -248,6 +280,7 @@ describe('editing a bullet list', () => {
     await waitFor(() =>
       expect(reported.at(-1)).toEqual([
         {
+          kind: 'set',
           path: 'experience.0.bullets',
           value: ['Designed NestJS microservices.', 'Hardened the API.'],
         },
@@ -294,11 +327,14 @@ describe('the overlay the editor produces', () => {
     const data = resume();
     const { reported } = renderEditor(data);
 
-    await selectField('Improved API security.', /bullet/);
+    await selectField('Improved API security.', /experience\.0\.bullets/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
     expect(reported.at(-1)).toEqual([
       {
+        // The overlay's operations now carry an explicit discriminant; a
+        // replacement is `set`.
+        kind: 'set',
         path: 'experience.0.bullets',
         value: ['Designed NestJS microservices.'],
       },
@@ -309,7 +345,7 @@ describe('the overlay the editor produces', () => {
     const data = resume();
     const { reported } = renderEditor(data);
 
-    await selectField('Improved API security.', /bullet/);
+    await selectField('Improved API security.', /experience\.0\.bullets/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
     const json = JSON.stringify(reported.at(-1));
@@ -322,8 +358,14 @@ describe('the overlay the editor produces', () => {
 describe('reading a serialized tree', () => {
   const tree = JSON.stringify({
     ROOT: { props: { resume: { name: 'ignored — no path prop' } } },
-    a: { props: { path: 'summary', value: '  Trimmed.  ' } },
-    b: { props: { path: 'experience.0.bullets', items: ['One.', '  ', ''] } },
+    a: { props: { kind: 'set', path: 'summary', value: '  Trimmed.  ' } },
+    b: {
+      props: {
+        kind: 'set',
+        path: 'experience.0.bullets',
+        items: ['One.', '  ', ''],
+      },
+    },
     c: { props: { nothing: 'to see' } },
   });
 
@@ -556,9 +598,13 @@ describe('an overlay is template-independent', () => {
    * an edit made under one template applies unchanged under another. Nothing
    * translates, migrates, or is lost.
    */
-  const EDITS = [
-    { path: 'summary', value: 'Edited under one template.' },
-    { path: 'experience.0.bullets', value: ['The only bullet now.'] },
+  const EDITS: ResumeEdits = [
+    { kind: 'set', path: 'summary', value: 'Edited under one template.' },
+    {
+      kind: 'set',
+      path: 'experience.0.bullets',
+      value: ['The only bullet now.'],
+    },
   ];
 
   function renderIn(templateId: 'harvard' | 'executive') {

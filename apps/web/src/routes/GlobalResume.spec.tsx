@@ -26,6 +26,7 @@ const RESUME: ResumeObject = {
   name: 'Ada Lovelace',
   contact: { email: 'ada@example.com' },
   links: [],
+  custom_sections: [],
   summary: 'Operated resilient infrastructure.',
   skills: [],
   experience: [

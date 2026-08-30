@@ -573,49 +573,13 @@
     0 26px 60px -30px oklch(0.4 0.03 60 / 0.35);
 }
 
-.tpl-editor {
-  width: 8.5in;
-  margin: 0 auto;
-  transform-origin: top center;
-}
-
-@media (max-width: 75rem) {
-  .tpl-editor {
-    transform: scale(0.78);
-    margin-bottom: -18%;
-  }
-}
-
-@media (max-width: 48rem) {
-  .tpl-editor {
-    transform: scale(0.52);
-    margin-bottom: -48%;
-  }
-}
-
 /*
- * Printing prints the document, not the application. Everything else is removed
- * outright rather than hidden behind a wrapper, so no stray margin survives.
+ * The page geometry, the responsive scaling and the print isolation ship with
+ * the document itself, in `@cvgs/resume-templates`. What is left here is the
+ * canvas around it: the app's own chrome, removed when printing so the browser
+ * lays nothing out around the sheet.
  */
 @media print {
-  body * {
-    visibility: hidden;
-  }
-
-  .tpl-editor,
-  .tpl-editor * {
-    visibility: visible;
-  }
-
-  .tpl-editor {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: auto;
-    margin: 0;
-    transform: none;
-    box-shadow: none;
-  }
-
   .designer__canvas {
     padding: 0;
     background: none;

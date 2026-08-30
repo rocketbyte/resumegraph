@@ -45,6 +45,7 @@ const grounding: ResumeObject = {
   name: 'Ada Lovelace',
   contact: {},
   links: [],
+  custom_sections: [],
   summary: '',
   skills: [],
   experience: [ACME, GLOBEX],

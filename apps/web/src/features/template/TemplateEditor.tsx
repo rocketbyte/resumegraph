@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Editor, Element, Frame, useEditor } from '@craftjs/core';
 import type {
   DocumentStyle,
@@ -7,9 +7,14 @@ import type {
   ResumeObject,
   TemplateId,
 } from '@cvgs/core';
-import { TEMPLATE_RENDERERS } from './registry.js';
-import { PagedSheet, useRepaginate } from './PagedSheet.js';
-import { DocumentPresentationProvider } from './presentation-context.js';
+import {
+  TEMPLATE_RENDERERS,
+  PagedSheet,
+  useRepaginate,
+  DocumentPresentationProvider,
+  DocumentAuthoringProvider,
+} from '@cvgs/resume-templates';
+import '@cvgs/resume-templates/document.css';
 import { editsFromNodes } from './serialize.js';
 
 export interface TemplateEditorProps {
@@ -32,6 +37,25 @@ export interface TemplateEditorProps {
   formats?: ResumeFormats;
   /** The path of the selected field, or null — drives the toolbar's field group. */
   onSelectionChange: (path: string | null) => void;
+  /**
+   * The document's STRUCTURAL operations — appended entries, declared sections,
+   * removals.
+   *
+   * They live outside Craft.js because they are not node props: an append is a
+   * decision, not a difference between two texts, and diffing the node tree
+   * cannot recover it. Passed in so the overlay this editor reports carries
+   * them through unchanged instead of dropping them on the next keystroke.
+   */
+  structural?: ResumeEdits;
+  /**
+   * How the document changes its own structure.
+   *
+   * Its presence is what makes the document AUTHORABLE: with no handler there
+   * is no authoring context, so every collection reports that nothing can be
+   * added and renders no control. A surface that only displays a résumé
+   * therefore gets a read-only document without asking for one.
+   */
+  onStructuralChange?: (next: ResumeEdits) => void;
 }
 
 /**
@@ -88,15 +112,16 @@ function ClearSelectionOnPrint() {
 function EditsReporter({
   base,
   onEditsChange,
-}: Pick<TemplateEditorProps, 'base' | 'onEditsChange'>) {
+  structural,
+}: Pick<TemplateEditorProps, 'base' | 'onEditsChange' | 'structural'>) {
   // `nodes` is the editor's node map; its identity changes on every prop write,
   // which is precisely the signal wanted here — and it already holds the props,
   // so nothing has to be serialized to read them.
   const { nodes } = useEditor((state) => ({ nodes: state.nodes }));
 
   useEffect(() => {
-    onEditsChange(editsFromNodes(nodes, base));
-  }, [nodes, base, onEditsChange]);
+    onEditsChange(editsFromNodes(nodes, base, structural));
+  }, [nodes, base, onEditsChange, structural]);
 
   return null;
 }
@@ -140,6 +165,8 @@ function TemplateEditorImpl({
   style,
   formats,
   onSelectionChange,
+  structural,
+  onStructuralChange,
 }: TemplateEditorProps) {
   const { Document, resolver } = TEMPLATE_RENDERERS[templateId];
 
@@ -152,26 +179,55 @@ function TemplateEditorImpl({
    */
   const [initial] = useState(presented);
 
+  /*
+   * Only the STRUCTURAL operations reach the authoring layer, and that is not a
+   * narrowing for tidiness: `collectionOrder` reads appends, drops, hides and
+   * orderings and nothing else, while the replacements change on every
+   * keystroke. Passing the whole overlay would rebuild every collection as the
+   * candidate typed.
+   */
+  const authoring = useMemo(
+    () =>
+      onStructuralChange
+        ? { base, edits: structural ?? [], onEditsChange: onStructuralChange }
+        : null,
+    [base, structural, onStructuralChange],
+  );
+
+  const document = (
+    <Editor resolver={resolver}>
+      {/*
+       * Presentation goes through context, NOT through node props: `<Frame>`
+       * children are Craft's initial tree, so a `style` passed here would be
+       * frozen at mount and the toolbar would appear to do nothing.
+       */}
+      <DocumentPresentationProvider style={style} formats={formats}>
+        <PagedSheet measureKey={`${templateId}:${JSON.stringify(style)}`}>
+          <Frame>
+            <Element is={Document} resume={initial} />
+          </Frame>
+          <RepaginateOnContentChange />
+        </PagedSheet>
+      </DocumentPresentationProvider>
+      <EditsReporter
+        base={base}
+        onEditsChange={onEditsChange}
+        structural={structural}
+      />
+      <SelectionReporter onSelectionChange={onSelectionChange} />
+      <ClearSelectionOnPrint />
+    </Editor>
+  );
+
   return (
     <div className="tpl-editor">
-      <Editor resolver={resolver}>
-        {/*
-         * Presentation goes through context, NOT through node props: `<Frame>`
-         * children are Craft's initial tree, so a `style` passed here would be
-         * frozen at mount and the toolbar would appear to do nothing.
-         */}
-        <DocumentPresentationProvider style={style} formats={formats}>
-          <PagedSheet measureKey={`${templateId}:${JSON.stringify(style)}`}>
-            <Frame>
-              <Element is={Document} resume={initial} />
-            </Frame>
-            <RepaginateOnContentChange />
-          </PagedSheet>
-        </DocumentPresentationProvider>
-        <EditsReporter base={base} onEditsChange={onEditsChange} />
-        <SelectionReporter onSelectionChange={onSelectionChange} />
-        <ClearSelectionOnPrint />
-      </Editor>
+      {authoring ? (
+        <DocumentAuthoringProvider value={authoring}>
+          {document}
+        </DocumentAuthoringProvider>
+      ) : (
+        document
+      )}
     </div>
   );
 }

@@ -1,5 +1,17 @@
 import { z } from 'zod';
-import { ResumeObjectSchema, type ResumeObject } from './resume.js';
+import {
+  COLLECTIONS,
+  PresentedResumeSchema,
+  TOP_LEVEL_COLLECTIONS,
+  type CollectionId,
+  type PresentedResume,
+} from './collections.js';
+import {
+  ContentAuthorSchema,
+  LinkTargetSchema,
+  CustomEntrySchema,
+  type ResumeObject,
+} from './resume.js';
 
 /**
  * Resume templates — the renderers that turn a {@link ResumeObject} into a
@@ -306,11 +318,207 @@ export const EditValueSchema = z.union([z.string(), z.array(z.string())]);
 export type EditValue = z.infer<typeof EditValueSchema>;
 
 /** One replaced field: where, and what it now says. */
-export const ResumeEditSchema = z.object({
+export const SetEditSchema = z.object({
+  kind: z.literal('set'),
   path: ResumeFieldPathSchema,
   value: EditValueSchema,
 });
+export type SetEdit = z.infer<typeof SetEditSchema>;
+
+/**
+ * A section that takes appended entries.
+ *
+ * An allowlist rather than any array path: appending is only meaningful for the
+ * listed sections a template draws as repeated entries, and naming them keeps
+ * `experience.0.bullets` — which has its own add/remove control — out of a
+ * second, structural route to the same thing.
+ */
+export const APPENDABLE_SECTIONS = [
+  'experience',
+  'education',
+  'skills',
+  'certifications',
+  'links',
+] as const;
+
+/**
+ * The same set, derived from {@link COLLECTIONS}.
+ *
+ * `template.spec.ts` asserts the two agree, so a collection cannot be addable
+ * here and unknown there — the check `registry.spec.ts` already performs for
+ * templates and their renderers. A tuple is kept above because `z.enum` needs
+ * one; the derivation is what makes it a projection rather than a second list.
+ *
+ * `custom_sections` is excluded: a section carries a heading, so declaring one
+ * is a different act from appending an entry, and it has its own operation.
+ */
+export const APPENDABLE_FROM_COLLECTIONS: readonly CollectionId[] =
+  TOP_LEVEL_COLLECTIONS.filter((id) => id !== 'custom_sections');
+export type AppendableSection = (typeof APPENDABLE_SECTIONS)[number];
+export const AppendableSectionSchema = z.enum(APPENDABLE_SECTIONS);
+
+/**
+ * An entry the candidate added to a listed section.
+ *
+ * `ref` is minted when the entry is created and is how a later `drop` names it.
+ * NOT an index: an index is a claim about the base the overlay was written
+ * against, and the base changes every time the writer runs again.
+ *
+ * `entry` is validated against the section's own schema at apply time, so an
+ * appended role is the same shape as a written one and is edited through the
+ * same locked nodes.
+ */
+export const AppendEditSchema = z.object({
+  kind: z.literal('append'),
+  ref: z.string().min(1),
+  section: AppendableSectionSchema,
+  entry: z.unknown(),
+  author: ContentAuthorSchema,
+});
+export type AppendEdit = z.infer<typeof AppendEditSchema>;
+
+/**
+ * Removal of an addition THIS overlay made.
+ *
+ * There is deliberately no way to express the removal of writer-produced
+ * content. The match score, the requirement audit and `still_missing[]` are all
+ * derived against what the writer produced; a document that can silently lose a
+ * grounded role is one those derivations no longer describe. Correcting such a
+ * role is the `set` path, which already exists.
+ */
+export const DropEditSchema = z.object({
+  kind: z.literal('drop'),
+  ref: z.string().min(1),
+});
+export type DropEdit = z.infer<typeof DropEditSchema>;
+
+/** A section the schema has no concept of, declared by the candidate. */
+export const SectionEditSchema = z.object({
+  kind: z.literal('section'),
+  ref: z.string().min(1),
+  heading: z.string().min(1),
+  entries: z.array(CustomEntrySchema).default([]),
+  author: ContentAuthorSchema,
+});
+export type SectionEdit = z.infer<typeof SectionEditSchema>;
+
+/**
+ * The schema an appended entry is validated against, per section.
+ *
+ * An appended role is the SAME shape as a written one — that is what lets it be
+ * edited through the same locked nodes and rendered by the same template code.
+ * A candidate fills fields; they never compose a layout.
+ */
+const APPEND_SCHEMAS = {
+  experience: COLLECTIONS.experience.item,
+  education: COLLECTIONS.education.item,
+  skills: COLLECTIONS.skills.item,
+  certifications: COLLECTIONS.certifications.item,
+  links: COLLECTIONS.links.item,
+} satisfies Record<AppendableSection, z.ZodTypeAny>;
+
+/**
+ * One position in a collection, named by WHAT it is rather than by where it sits.
+ *
+ * A base index names an entry the writer produced; a `ref` names an addition
+ * this overlay made. Naming an addition by its ref rather than by its index is
+ * what stops dropping one addition from silently re-pointing the slots after it,
+ * which a bare list of numbers would.
+ *
+ * When `document-composition` (#37) mints server-side entry ids, both arms
+ * collapse into `{ id }` and the resolution below loses its stale-index branch.
+ */
+export const SlotSchema = z.union([
+  z.object({ base: z.number().int().nonnegative() }),
+  z.object({ ref: z.string().min(1) }),
+]);
+export type Slot = z.infer<typeof SlotSchema>;
+
+/** Stable text for a slot, so two slots can be compared without a type test. */
+export const slotKey = (slot: Slot): string =>
+  'base' in slot ? `b${slot.base}` : `r${slot.ref}`;
+
+/**
+ * The order the candidate put a collection in.
+ *
+ * Stored as an ORDERING rather than applied by renumbering the overlay's paths.
+ * A renumbering is a claim about the base an overlay was written against, and
+ * that base changes every time the writer runs again; an ordering is a claim
+ * about nothing but itself. Applied last — see `applyPresentation` — so every
+ * replacement has already landed on the position it was written against.
+ */
+export const ReorderEditSchema = z.object({
+  kind: z.literal('reorder'),
+  section: AppendableSectionSchema,
+  order: z.array(SlotSchema),
+});
+export type ReorderEdit = z.infer<typeof ReorderEditSchema>;
+
+/**
+ * A writer-produced entry the candidate does not want on this document.
+ *
+ * HIDDEN, not deleted, and the distinction is not softness. `match_score`, the
+ * requirement audit and `still_missing[]` are all derived against what the
+ * writer produced; deleting a role would leave those figures describing a
+ * document that no longer exists. A hidden entry is absent from the render and
+ * from every export, restorable by the candidate, and still visible as a hidden
+ * entry to anything that reads the overlay.
+ */
+export const HideEditSchema = z.object({
+  kind: z.literal('hide'),
+  section: AppendableSectionSchema,
+  base: z.number().int().nonnegative(),
+});
+export type HideEdit = z.infer<typeof HideEditSchema>;
+
+/**
+ * One operation in the overlay.
+ *
+ * `kind` is INJECTED as `'set'` when absent, which is what makes this change
+ * additive rather than a migration: every overlay stored before structural
+ * operations existed is a list of bare `{path, value}` objects, and each one
+ * parses here as the replacement it has always been, with exactly its previous
+ * meaning.
+ */
+export const ResumeEditSchema = z.preprocess(
+  (raw) =>
+    raw && typeof raw === 'object' && !('kind' in raw)
+      ? { ...(raw as Record<string, unknown>), kind: 'set' }
+      : raw,
+  z.discriminatedUnion('kind', [
+    SetEditSchema,
+    AppendEditSchema,
+    DropEditSchema,
+    SectionEditSchema,
+    ReorderEditSchema,
+    HideEditSchema,
+  ]),
+);
 export type ResumeEdit = z.infer<typeof ResumeEditSchema>;
+
+/**
+ * Narrowing helpers, so callers never re-derive the discriminant by hand.
+ *
+ * `isSetEdit` treats a MISSING `kind` as a replacement, and that is not
+ * belt-and-braces: the schema injects the default only for values that pass
+ * through it, and an overlay read straight out of storage and handed to
+ * `applyPresentation` never does. Without this, every edit written before
+ * structural operations existed would be silently skipped — the whole document
+ * reverting to the writer's wording with nothing reported. Backward
+ * compatibility has to hold at runtime, not only at the parse boundary.
+ */
+export const isSetEdit = (edit: ResumeEdit): edit is SetEdit =>
+  (edit as { kind?: unknown }).kind === undefined || edit.kind === 'set';
+export const isAppendEdit = (edit: ResumeEdit): edit is AppendEdit =>
+  edit.kind === 'append';
+export const isDropEdit = (edit: ResumeEdit): edit is DropEdit =>
+  edit.kind === 'drop';
+export const isSectionEdit = (edit: ResumeEdit): edit is SectionEdit =>
+  edit.kind === 'section';
+export const isReorderEdit = (edit: ResumeEdit): edit is ReorderEdit =>
+  edit.kind === 'reorder';
+export const isHideEdit = (edit: ResumeEdit): edit is HideEdit =>
+  edit.kind === 'hide';
 
 /**
  * The overlay: only what actually changed.
@@ -328,48 +536,105 @@ export type ResumeEdit = z.infer<typeof ResumeEditSchema>;
  */
 export const ResumeEditsSchema = z
   .array(ResumeEditSchema)
-  .refine((edits) => new Set(edits.map((e) => e.path)).size === edits.length, {
-    message: 'Each resume field path may be edited at most once.',
-  });
+  .refine(
+    (edits) => {
+      const paths = edits.filter(isSetEdit).map((e) => e.path);
+      return new Set(paths).size === paths.length;
+    },
+    { message: 'Each resume field path may be edited at most once.' },
+  )
+  /*
+   * Additions are identified by `ref`, so two additions sharing one is the same
+   * ambiguity a duplicated path is — and it would make a `drop` name two things.
+   */
+  .refine(
+    (edits) => {
+      const refs = edits
+        .filter((e) => isAppendEdit(e) || isSectionEdit(e))
+        .map((e) => (e as AppendEdit | SectionEdit).ref);
+      return new Set(refs).size === refs.length;
+    },
+    { message: 'Each added entry may be declared at most once.' },
+  )
+  /*
+   * A `drop` may only name an addition this same overlay made. This is where
+   * "the candidate may not remove what the writer produced" is actually
+   * enforced — the operation is simply not expressible against anything else.
+   */
+  .refine(
+    (edits) => {
+      const added = new Set(
+        edits
+          .filter((e) => isAppendEdit(e) || isSectionEdit(e))
+          .map((e) => (e as AppendEdit | SectionEdit).ref),
+      );
+      return edits.filter(isDropEdit).every((drop) => added.has(drop.ref));
+    },
+    {
+      message:
+        'A removal may only name an entry the same overlay added; writer-produced content cannot be removed.',
+    },
+  );
 export type ResumeEdits = z.infer<typeof ResumeEditsSchema>;
 
 /**
  * Typefaces the document may use.
  *
- * A curated set, and the curation is the point: every entry is a **system stack**
- * that needs no download, is metrically common, and extracts cleanly in a
- * screening system. That is what lets a template keep advertising ATS safety
- * while the candidate chooses — a free font field could not.
+ * A curated set, and the curation is the point: every entry is metrically
+ * common and extracts cleanly in a screening system. That is what lets a
+ * template keep advertising ATS safety while the candidate chooses — a free
+ * font field could not.
+ *
+ * Each entry has two parts. `supplied` is the face the **product ships**, in
+ * `libs/resume-templates/src/fonts`, and it leads `stack` so it is what the
+ * document is actually drawn in; every supplied face is metrically compatible
+ * with the typeface the entry names, wherever such a face exists. `stack` keeps
+ * the system families behind it as the declared fallback, so a font file that
+ * fails to load degrades to the previous behaviour rather than to nothing.
+ *
+ * Supplying the faces is what makes the document the same everywhere. A résumé
+ * set in "Calibri" used to reach a Mac with no Calibri, Candara, Segoe or Optima
+ * installed, fall through the whole stack, and be drawn in Arial — so no two
+ * readers saw the same document and no server could match either of them.
  *
  * Data here rather than in the toolbar because two surfaces read it: the editor
- * today and the PDF renderer next. A font list maintained inside a React
- * component is a list the server renderer silently disagrees with.
+ * and the PDF renderer. A font list maintained inside a React component is a
+ * list the server renderer silently disagrees with.
  */
 export const DOCUMENT_FONTS = {
   helvetica: {
     name: 'Helvetica',
-    stack: "'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif",
+    supplied: 'TeX Gyre Heros',
+    stack:
+      "'TeX Gyre Heros', 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif",
   },
   arial: {
     name: 'Arial',
-    stack: "Arial, 'Helvetica Neue', Helvetica, 'Liberation Sans', sans-serif",
+    supplied: 'Arimo',
+    stack:
+      "Arimo, Arial, 'Helvetica Neue', Helvetica, 'Liberation Sans', sans-serif",
   },
   calibri: {
     name: 'Calibri',
-    stack: "Calibri, Candara, Segoe, 'Segoe UI', Optima, Arial, sans-serif",
+    supplied: 'Carlito',
+    stack:
+      "Carlito, Calibri, Candara, Segoe, 'Segoe UI', Optima, Arial, sans-serif",
   },
   georgia: {
     name: 'Georgia',
-    stack: "Georgia, Cambria, 'Times New Roman', Times, serif",
+    supplied: 'Gelasio',
+    stack: "Gelasio, Georgia, Cambria, 'Times New Roman', Times, serif",
   },
   garamond: {
     name: 'Garamond',
+    supplied: 'EB Garamond',
     stack:
-      "Garamond, Baskerville, 'Baskerville Old Face', 'Times New Roman', serif",
+      "'EB Garamond', Garamond, Baskerville, 'Baskerville Old Face', 'Times New Roman', serif",
   },
   times: {
     name: 'Times',
-    stack: "'Times New Roman', Times, Georgia, serif",
+    supplied: 'Tinos',
+    stack: "Tinos, 'Times New Roman', Times, Georgia, serif",
   },
 } as const;
 
@@ -534,6 +799,20 @@ export const FieldFormatSchema = z.object({
   ink: InkIdSchema.optional(),
   /** Extra space above this field — the one place a section rule cannot reach. */
   space: SectionSpaceIdSchema.optional(),
+  /*
+   * Where this field points, if anywhere.
+   *
+   * CONTENT carried on the per-path record, not formatting — the distinction
+   * that matters is `BOUNDED_NODE_PROPS`, which admits `href` as a validated
+   * domain type rather than as a free string. It rides here because this is
+   * already the per-path channel that travels the save path and is addressed by
+   * the same paths the edits use; a second parallel map keyed the same way
+   * would be a second thing to keep in step.
+   *
+   * Validated by `LinkTargetSchema`, so a `javascript:` target cannot reach a
+   * stored document, let alone an exported one.
+   */
+  href: LinkTargetSchema.optional(),
 });
 export type FieldFormat = z.infer<typeof FieldFormatSchema>;
 
@@ -543,6 +822,7 @@ export function formatIsEmpty(format: FieldFormat): boolean {
     format.bold === undefined &&
     format.align === undefined &&
     format.ink === undefined &&
+    format.href === undefined &&
     // `none` is the absence of space, not a spacing — storing it would leave a
     // record of a control being returned to where it started.
     (format.space === undefined || format.space === 'none')
@@ -765,6 +1045,67 @@ export function readAtPath(resume: ResumeObject, path: string): unknown {
 }
 
 /**
+ * The order a collection is actually drawn in, as slots.
+ *
+ * THE single definition of "which entries exist here, and in what order" —
+ * `applyPresentation` builds the rendered array from it and the editor builds
+ * its field paths from it, so the document and the paths into it can never
+ * disagree. The same reasoning `appendedEntryRefs` records: a renderer that
+ * recomputed this would be a second definition, free to drift.
+ *
+ * Total by construction. A slot that does not resolve is dropped, an entry no
+ * slot names keeps its natural order after the ones that are named, and a
+ * duplicated slot keeps its first occurrence — so an ordering written against a
+ * résumé the writer has since replaced degrades to the writer's own order
+ * rather than to a document that will not open.
+ */
+export function collectionOrder(
+  base: ResumeObject,
+  edits: ResumeEdits,
+  section: AppendableSection,
+): Slot[] {
+  const hidden = new Set(
+    edits
+      .filter(isHideEdit)
+      .filter((e) => e.section === section)
+      .map((e) => e.base),
+  );
+  const dropped = new Set(edits.filter(isDropEdit).map((e) => e.ref));
+
+  const natural: Slot[] = [];
+  const baseLength = (base[section] as unknown[] | undefined)?.length ?? 0;
+  for (let i = 0; i < baseLength; i += 1) {
+    if (!hidden.has(i)) natural.push({ base: i });
+  }
+  for (const edit of edits) {
+    if (!isAppendEdit(edit) || edit.section !== section) continue;
+    if (dropped.has(edit.ref)) continue;
+    if (!APPEND_SCHEMAS[section].safeParse(edit.entry).success) continue;
+    natural.push({ ref: edit.ref });
+  }
+
+  // The last ordering wins: two orderings of one collection is not an
+  // ambiguity to resolve, it is a stale one and a current one.
+  const reorder = edits
+    .filter(isReorderEdit)
+    .filter((e) => e.section === section)
+    .at(-1);
+  if (!reorder) return natural;
+
+  const available = new Map(natural.map((slot) => [slotKey(slot), slot]));
+  const ordered: Slot[] = [];
+  for (const slot of reorder.order) {
+    const key = slotKey(slot);
+    const found = available.get(key);
+    if (!found) continue;
+    available.delete(key);
+    ordered.push(found);
+  }
+  ordered.push(...available.values());
+  return ordered;
+}
+
+/**
  * Apply a presentation's edits to the writer's resume and validate the result.
  *
  * Pure: no I/O, no model call, and the input is never mutated — the run's
@@ -780,10 +1121,62 @@ export function readAtPath(resume: ResumeObject, path: string): unknown {
 export function applyPresentation(
   resume: ResumeObject,
   edits: ResumeEdits,
-): ResumeObject {
+): PresentedResume {
   const draft = structuredClone(resume) as unknown as Container;
 
-  for (const { path, value } of edits) {
+  /*
+   * Structural operations run FIRST, and replacements second.
+   *
+   * The order is load-bearing: an appended entry becomes an ordinary member of
+   * its section, so a `set` naming `experience.4.title` can address it. Running
+   * replacements first would make an edit to an added entry depend on whether
+   * the entry happened to exist yet, which is exactly the ordering ambiguity
+   * the unique-path rule exists to avoid.
+   */
+  const dropped = new Set(edits.filter(isDropEdit).map((e) => e.ref));
+
+  for (const edit of edits) {
+    if (isAppendEdit(edit)) {
+      if (dropped.has(edit.ref)) continue;
+      const target = (draft as Record<string, unknown>)[edit.section];
+      if (!Array.isArray(target)) continue;
+      /*
+       * Parsed against the section's own schema. An entry that does not fit is
+       * skipped rather than thrown, for the same reason a stale path is: a
+       * stored overlay outlives the code that wrote it, and a résumé that will
+       * not open is a worse failure than an addition that does not show.
+       */
+      const schema = APPEND_SCHEMAS[edit.section];
+      const parsed = schema.safeParse(edit.entry);
+      if (!parsed.success) continue;
+      /*
+       * No `ref` is written into the résumé. The entry keeps its section's own
+       * shape, so `ResumeObject` stays exactly what a template already renders
+       * and the writer's entry schemas gain nothing. Which entries a candidate
+       * added is DERIVED instead — appends land after the base entries in
+       * overlay order, so the boundary is `base[section].length`. See
+       * `appendedRefs` below.
+       */
+      target.push(parsed.data);
+      continue;
+    }
+
+    if (isSectionEdit(edit)) {
+      if (dropped.has(edit.ref)) continue;
+      const sections = (draft as Record<string, unknown>)['custom_sections'];
+      if (!Array.isArray(sections)) continue;
+      sections.push({
+        id: edit.ref,
+        heading: edit.heading,
+        entries: edit.entries,
+        author: edit.author,
+      });
+    }
+  }
+
+  for (const edit of edits) {
+    if (!isSetEdit(edit)) continue;
+    const { path, value } = edit;
     if (!isResumeFieldPath(path)) continue;
     const segments = path.split('.');
     const leaf = segments.pop() as string;
@@ -803,7 +1196,52 @@ export function applyPresentation(
     }
   }
 
-  return ResumeObjectSchema.parse(draft);
+  /*
+   * Hides and orderings LAST, once every replacement has landed.
+   *
+   * This is what lets an ordering coexist with positional paths: at the moment
+   * a `set` is applied nothing has moved, so `experience.1.title` addresses the
+   * entry it addressed when it was written. Only then is the array permuted.
+   */
+  for (const section of APPENDABLE_SECTIONS) {
+    const touched = edits.some(
+      (edit) =>
+        (isReorderEdit(edit) || isHideEdit(edit)) && edit.section === section,
+    );
+    if (!touched) continue;
+    const current = (draft as Record<string, unknown>)[section];
+    if (!Array.isArray(current)) continue;
+
+    // Where each slot sits in the draft right now: base entries kept their
+    // indices, and appends landed after them in overlay order.
+    const refIndex = new Map(
+      [...appendedEntryRefs(resume, edits, section)].map(([i, ref]) => [
+        ref,
+        i,
+      ]),
+    );
+    (draft as Record<string, unknown>)[section] = collectionOrder(
+      resume,
+      edits,
+      section,
+    )
+      .map((slot) =>
+        'base' in slot
+          ? current[slot.base]
+          : current[refIndex.get(slot.ref) ?? -1],
+      )
+      .filter((entry) => entry !== undefined);
+  }
+
+  /*
+   * Parsed as a PRESENTED résumé, not as the writer's.
+   *
+   * The difference is exactly one thing: an entry the candidate has added and
+   * not yet filled in has empty fields, and the writer's schema refuses those —
+   * correctly, for the writer. Refusing them here would mean an added entry
+   * could not appear on the page until it was already complete.
+   */
+  return PresentedResumeSchema.parse(draft) as PresentedResume;
 }
 
 function sameValue(a: unknown, b: EditValue): boolean {
@@ -813,6 +1251,122 @@ function sameValue(a: unknown, b: EditValue): boolean {
     );
   }
   return a === b;
+}
+
+/**
+ * Where each addition currently sits on the page, as a path prefix.
+ *
+ * Read from `collectionOrder` — the SAME derivation the document was drawn from
+ * — rather than from `appendedEntryRefs`, which reports the position an addition
+ * occupies before any ordering is applied. The editor emits its paths from what
+ * it rendered, so a different derivation here would attach a candidate's typing
+ * to the wrong entry the moment they reordered the section.
+ *
+ * Used twice, which is the point: once to fold an addition's own text into it,
+ * and once to keep those same paths OUT of the replacements. A reordering can
+ * put an addition at index 0, where `addressesBase` is perfectly happy to also
+ * emit it as a `set` against the writer's first entry — and then the candidate's
+ * new job overwrites their oldest one.
+ */
+function additionSlots(
+  base: ResumeObject,
+  structural: ResumeEdits,
+): Map<string, string> {
+  const slots = new Map<string, string>();
+  for (const section of APPENDABLE_SECTIONS) {
+    collectionOrder(base, structural, section).forEach((slot, index) => {
+      if ('ref' in slot) slots.set(slot.ref, `${section}.${index}`);
+    });
+  }
+  const written = (base.custom_sections ?? []).length;
+  structural.filter(isSectionEdit).forEach((edit, i) => {
+    slots.set(edit.ref, `custom_sections.${written + i}`);
+  });
+  return slots;
+}
+
+/** Write `value` at `segments` inside `target`, creating nothing that is absent. */
+function writeInto(
+  target: Record<string, unknown>,
+  segments: string[],
+  value: EditValue,
+): void {
+  let node: unknown = target;
+  for (const segment of segments.slice(0, -1)) {
+    if (!isContainer(node)) return;
+    node = Array.isArray(node)
+      ? node[Number(segment)]
+      : (node as Record<string, unknown>)[segment];
+  }
+  if (!isContainer(node)) return;
+  const leaf = segments[segments.length - 1] as string;
+  if (Array.isArray(node)) {
+    const index = Number(leaf);
+    if (!Number.isInteger(index) || index < 0 || index >= node.length) return;
+    node[index] = value;
+  } else {
+    (node as Record<string, unknown>)[leaf] = value;
+  }
+}
+
+/**
+ * Fold the text a candidate typed into an entry THEY added back into that
+ * addition.
+ *
+ * This is the branch that was missing beside `addressesBase`. An appended entry
+ * lives at an index past the end of the writer's array, so every field of it
+ * fails that test and is refused as a replacement — correctly, because an
+ * out-of-range `set` would retarget the next time the writer produced a résumé
+ * of a different length. What was never written was where the value goes
+ * instead. It goes here: into the addition that owns it, addressed by `ref`,
+ * where no change to the base can move it.
+ *
+ * Without this, a candidate who adds a role and types into it saves the
+ * placeholder the entry was minted with, and exports it.
+ */
+function foldAdditions(
+  base: ResumeObject,
+  values: Record<string, EditValue>,
+  structural: ResumeEdits,
+): ResumeEdits {
+  const slotOf = additionSlots(base, structural);
+
+  return structural.map((edit) => {
+    if (!isAppendEdit(edit) && !isSectionEdit(edit)) return edit;
+    const prefix = slotOf.get(edit.ref);
+    if (prefix === undefined) return edit;
+
+    const patch = Object.entries(values).filter(([path]) =>
+      path.startsWith(`${prefix}.`),
+    );
+    if (patch.length === 0) return edit;
+
+    if (isSectionEdit(edit)) {
+      const draft = {
+        heading: edit.heading,
+        entries: structuredClone(edit.entries),
+      };
+      for (const [path, value] of patch) {
+        writeInto(
+          draft as unknown as Record<string, unknown>,
+          path.slice(prefix.length + 1).split('.'),
+          value,
+        );
+      }
+      return { ...edit, heading: draft.heading, entries: draft.entries };
+    }
+
+    const entry = structuredClone(edit.entry);
+    if (!isContainer(entry)) return edit;
+    for (const [path, value] of patch) {
+      writeInto(
+        entry as Record<string, unknown>,
+        path.slice(prefix.length + 1).split('.'),
+        value,
+      );
+    }
+    return { ...edit, entry };
+  });
 }
 
 /**
@@ -830,12 +1384,122 @@ function sameValue(a: unknown, b: EditValue): boolean {
 export function presentationEdits(
   base: ResumeObject,
   values: Record<string, EditValue>,
+  /*
+   * The structural operations the document already carries, passed through
+   * untouched.
+   *
+   * They are not derivable from `values`: an append is a decision the candidate
+   * made, not a difference between two texts, and diffing cannot recover it.
+   * Defaulted so every existing caller keeps its current behaviour.
+   */
+  structural: ResumeEdits = [],
 ): ResumeEdits {
-  return Object.entries(values)
+  /*
+   * The positions an addition occupies. Any value under one of these belongs to
+   * the addition and is folded into it below; emitting it as a replacement as
+   * well would write the candidate's new entry over whatever the writer's
+   * résumé happens to hold at the same index.
+   */
+  const claimed = [
+    ...additionSlots(
+      base,
+      structural.filter((edit) => !isSetEdit(edit)),
+    ).values(),
+  ];
+
+  const sets = Object.entries(values)
     .filter(
       ([path, value]) =>
-        isResumeFieldPath(path) && !sameValue(readAtPath(base, path), value),
+        isResumeFieldPath(path) &&
+        !claimed.some(
+          (prefix) => path === prefix || path.startsWith(`${prefix}.`),
+        ) &&
+        /*
+         * Only paths that ADDRESS the writer's résumé become replacements.
+         *
+         * Without this, the fields of an appended entry — which live at indices
+         * past the end of the base array — would each be emitted as a `set` on
+         * an out-of-range path. They would even apply, since appends run first,
+         * and then silently retarget the wrong entry the next time the writer
+         * produced a résumé of a different length. An addition's text belongs to
+         * the addition, addressed by `ref`; only the base's own fields are
+         * addressed by path.
+         */
+        addressesBase(base, path) &&
+        !sameValue(readAtPath(base, path), value),
     )
-    .map(([path, value]) => ({ path, value }))
+    .map(([path, value]) => ({ kind: 'set' as const, path, value }))
     .sort((a, b) => a.path.localeCompare(b.path));
+
+  /*
+   * Structural first, then replacements sorted by path — the same order
+   * `applyPresentation` resolves them in, so a saved overlay reads in the order
+   * it is applied and saving twice produces the same bytes.
+   */
+  const additions = foldAdditions(
+    base,
+    values,
+    structural.filter((edit) => !isSetEdit(edit)),
+  );
+  return [...additions, ...sets];
+}
+
+/**
+ * Whether a path addresses a location in the WRITER's résumé.
+ *
+ * Distinguishes an out-of-range array index (not addressable — that entry does
+ * not exist in the base) from an absent optional field (addressable — a résumé
+ * with no `headline` can still have one typed into it). `readAtPath` returns
+ * `undefined` for both, which is why this cannot be expressed as a null check.
+ */
+function addressesBase(base: ResumeObject, path: string): boolean {
+  let node: unknown = base;
+  for (const segment of path.split('.')) {
+    if (Array.isArray(node)) {
+      const index = Number(segment);
+      if (!Number.isInteger(index) || index < 0 || index >= node.length) {
+        return false;
+      }
+      node = node[index];
+    } else if (node !== null && typeof node === 'object') {
+      node = (node as Record<string, unknown>)[segment];
+    } else {
+      // A leaf was reached before the path was consumed.
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Which entries of a section the candidate added, by their index in the
+ * PRESENTED résumé, paired with the `ref` that names them.
+ *
+ * Derived rather than stored in the document: appends land after the base
+ * entries in overlay order, so the boundary is `base[section].length` and the
+ * order is the overlay's. That is what lets `ResumeObject` stay exactly the
+ * shape a template already renders, with no editor bookkeeping written into it.
+ *
+ * This is the one place the derivation lives — an editor that recomputed it
+ * would be a second definition of "which of these did I add", free to disagree.
+ */
+export function appendedEntryRefs(
+  base: ResumeObject,
+  edits: ResumeEdits,
+  section: AppendableSection,
+): Map<number, string> {
+  const dropped = new Set(edits.filter(isDropEdit).map((e) => e.ref));
+  const baseLength = (base[section] as unknown[]).length;
+  const refs = new Map<number, string>();
+
+  let index = baseLength;
+  for (const edit of edits) {
+    if (!isAppendEdit(edit) || edit.section !== section) continue;
+    if (dropped.has(edit.ref)) continue;
+    // Only entries the schema accepts are appended, so only those take a slot.
+    if (!APPEND_SCHEMAS[section].safeParse(edit.entry).success) continue;
+    refs.set(index, edit.ref);
+    index += 1;
+  }
+  return refs;
 }

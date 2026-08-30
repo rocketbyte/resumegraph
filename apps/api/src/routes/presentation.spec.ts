@@ -7,7 +7,6 @@ import { createTestMetering } from '../testing/in-memory-meter.js';
 import { FakeLlm, sampleTailored } from '../testing/fake-llm.js';
 import {
   DEFAULT_TEMPLATE_ID,
-  type PutPresentationRequest,
   type ResumePresentation,
   type RunStore,
   type RunView,
@@ -80,10 +79,24 @@ async function put(
   });
 }
 
-const overlay: PutPresentationRequest = {
+/*
+ * Sent WITHOUT `kind`, deliberately — that is the shape every client wrote
+ * before structural operations existed, and it must keep being accepted. The
+ * schema injects the discriminant on parse, so what comes back carries it.
+ */
+const overlay = {
   template_id: DEFAULT_TEMPLATE_ID,
   edits: [{ path: 'headline', value: 'Site Reliability Engineer' }],
-};
+} satisfies { template_id: string; edits: { path: string; value: string }[] };
+
+/** The same overlay as the API stores it: a replacement, said explicitly. */
+const storedOverlay = [
+  {
+    kind: 'set' as const,
+    path: 'headline',
+    value: 'Site Reliability Engineer',
+  },
+];
 
 describe('PUT /runs/:id/presentation', () => {
   it('stores a presentation and returns it to its owner', async () => {
@@ -95,11 +108,11 @@ describe('PUT /runs/:id/presentation', () => {
     expect(res.status).toBe(200);
     const stored = await jsonOf<ResumePresentation>(res);
     expect(stored.template_id).toBe(DEFAULT_TEMPLATE_ID);
-    expect(stored.edits).toEqual(overlay.edits);
+    expect(stored.edits).toEqual(storedOverlay);
     expect(stored.updated_at).toBeTruthy();
 
     const view = await jsonOf<RunView>(await app.request(`/runs/${runId}`));
-    expect(view.presentation?.edits).toEqual(overlay.edits);
+    expect(view.presentation?.edits).toEqual(storedOverlay);
   });
 
   it('defaults an omitted overlay to no edits', async () => {
@@ -150,7 +163,7 @@ describe('PUT /runs/:id/presentation', () => {
 
     const record = await store.get(runId, 'user-1');
     expect(record?.presentation?.edits).toEqual([
-      { path: 'summary', value: 'Reliability engineer.' },
+      { kind: 'set', path: 'summary', value: 'Reliability engineer.' },
     ]);
   });
 

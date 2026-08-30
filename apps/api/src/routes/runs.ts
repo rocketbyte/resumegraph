@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { randomUUID } from 'node:crypto';
 import {
+  asResumeObject,
   applyEnrichment,
   applyPresentation,
   attributedRoles,
@@ -202,9 +203,12 @@ export function runsRoutes(deps: RunsDeps): Hono {
         await deps.careerProfileStore.put(
           {
             owner_id: owner,
-            resume: tailored.resume_object,
+            resume: asResumeObject(tailored.resume_object),
             sources: [...(profile?.sources ?? []), source],
-            provenance: seededProvenance(tailored.resume_object, source.id),
+            provenance: seededProvenance(
+              asResumeObject(tailored.resume_object),
+              source.id,
+            ),
             evidence: profile?.evidence ?? [],
           },
           profile?.version ?? 0,
@@ -218,7 +222,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
         answers.map((a) => [a.requirement_id, a.attribution]),
       );
       const harvested = harvestAnswerBullets(
-        tailored.resume_object,
+        asResumeObject(tailored.resume_object),
         tailored.answer_placements,
         attributions,
         ctx.grounding,
@@ -499,7 +503,10 @@ export function runsRoutes(deps: RunsDeps): Hono {
      * yields a resume `ResumeObjectSchema` accepts.
      */
     try {
-      applyPresentation(run.result.resume_object, parsed.data.edits);
+      applyPresentation(
+        asResumeObject(run.result.resume_object),
+        parsed.data.edits,
+      );
     } catch {
       return c.json({ error: 'invalid_presentation' }, 400);
     }

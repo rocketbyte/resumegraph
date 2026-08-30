@@ -1,4 +1,5 @@
-import type { ResumeObject } from './resume.js';
+import { isUnfilled } from './collections.js';
+import { asResumeObject, type ResumeObject } from './resume.js';
 import type { TailoredResume } from './tailoring.js';
 import { applyPresentation, type ResumePresentation } from './template.js';
 
@@ -13,7 +14,43 @@ import { applyPresentation, type ResumePresentation } from './template.js';
  * a second answer to "what does this resume say", and the two would drift.
  */
 export function resumeObjectToText(r: ResumeObject): string {
+  return renderText(r).text;
+}
+
+/** What the export left out, so the omission can be reported rather than hidden. */
+export interface TextExport {
+  text: string;
+  /**
+   * Entries omitted because the candidate had not filled them in — described
+   * for a human ("an experience entry"), never quoted, because there is nothing
+   * in them to quote.
+   */
+  omitted: string[];
+}
+
+/**
+ * The text export, and what it declined to write.
+ *
+ * An entry the candidate added and never filled in holds placeholders, and a
+ * placeholder is not a value: it exists so the field can say what belongs in it
+ * while it is empty. Writing one out would ship an employer a job at an
+ * organisation called "Employer". So an unfilled entry is omitted — and
+ * REPORTED, in the same spirit as `still_missing[]`, because an export that
+ * silently drops part of the document is its own kind of lie.
+ */
+export function renderText(r: ResumeObject): TextExport {
   const lines: string[] = [];
+  const omitted: string[] = [];
+
+  /** Keep what the candidate filled in; count what was left blank. */
+  const filled = <T>(items: readonly T[], label: string): T[] => {
+    const kept = items.filter((item) => !isUnfilled(item));
+    const dropped = items.length - kept.length;
+    if (dropped > 0) {
+      omitted.push(`${dropped} unfilled ${label}${dropped === 1 ? '' : 's'}`);
+    }
+    return kept;
+  };
 
   lines.push(r.name);
   if (r.headline) lines.push(r.headline);
@@ -26,31 +63,53 @@ export function resumeObjectToText(r: ResumeObject): string {
     lines.push('', 'SUMMARY', r.summary);
   }
 
-  if (r.skills.length > 0) {
+  const skills = filled(r.skills, 'skills group');
+  if (skills.length > 0) {
     lines.push('', 'SKILLS');
-    for (const g of r.skills)
-      lines.push(`${g.category}: ${g.items.join(', ')}`);
+    for (const g of skills)
+      lines.push(`${g.category}: ${g.items.filter(Boolean).join(', ')}`);
   }
 
-  if (r.experience.length > 0) {
+  const experience = filled(r.experience, 'experience entry');
+  if (experience.length > 0) {
     lines.push('', 'EXPERIENCE');
-    for (const exp of r.experience) {
+    for (const exp of experience) {
       lines.push(
         '',
         `${exp.title} — ${exp.company} (${exp.start} – ${exp.end})`,
       );
-      for (const b of exp.bullets) lines.push(`- ${b}`);
+      for (const b of exp.bullets.filter(Boolean)) lines.push(`- ${b}`);
     }
   }
 
-  if (r.education.length > 0) {
+  const education = filled(r.education, 'education entry');
+  if (education.length > 0) {
     lines.push('', 'EDUCATION');
-    for (const e of r.education) {
+    for (const e of education) {
       lines.push([e.degree, e.school].filter(Boolean).join(', '));
     }
   }
 
-  return lines.join('\n');
+  /*
+   * The candidate's own sections, after the ones this format already knows —
+   * the same order the templates draw them in, so the text export and the
+   * document describe one résumé rather than two.
+   *
+   * Optional-chained: a writer résumé read straight out of storage has never
+   * been through the schema that defaults this field, so it is genuinely
+   * absent rather than empty.
+   */
+  for (const section of filled(r.custom_sections ?? [], 'section')) {
+    const entries = filled(section.entries, 'entry');
+    if (entries.length === 0) continue;
+    lines.push('', section.heading.toUpperCase());
+    for (const entry of entries) {
+      lines.push([entry.title, entry.detail].filter(Boolean).join(' — '));
+      for (const b of entry.bullets.filter(Boolean)) lines.push(`- ${b}`);
+    }
+  }
+
+  return { text: lines.join('\n'), omitted };
 }
 
 /**
@@ -66,7 +125,10 @@ export function resumeToText(
 ): string {
   return resumeObjectToText(
     presentation
-      ? applyPresentation(resume.resume_object, presentation.edits)
-      : resume.resume_object,
+      ? applyPresentation(
+          asResumeObject(resume.resume_object),
+          presentation.edits,
+        )
+      : asResumeObject(resume.resume_object),
   );
 }

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UsageView, UserProfile } from '@cvgs/core';
+import { planDetails, type UsageView, type UserProfile } from '@cvgs/core';
 import { SidebarCollapseProvider } from './SidebarCollapse';
 import { Sidebar } from './Sidebar';
 import { RailToggle } from './ShellControls';
@@ -134,15 +134,22 @@ describe('collapsing the sidebar', () => {
 
   /* Prose, not a destination: withdrawn entirely rather than truncated. */
   it('withdraws the plan chip when collapsed and restores it on expand', () => {
+    /*
+     * The catalog's name, matching what the chip renders. It used to be the raw
+     * plan id, capitalised by `text-transform` — so the accessible name and
+     * anything copied off the screen said "free plan" while the eye read "Free
+     * Plan". Read from the catalog here so this cannot re-fossilise an id.
+     */
+    const name = `${planDetails('free').name} plan`;
     renderShellParts();
-    expect(screen.getByText('free plan')).toBeTruthy();
+    expect(screen.getByText(name)).toBeTruthy();
 
     fireEvent.click(railToggle());
-    expect(screen.queryByText('free plan')).toBeNull();
+    expect(screen.queryByText(name)).toBeNull();
     expect(screen.queryByRole('meter', { name: /runs used/i })).toBeNull();
 
     fireEvent.click(railToggle());
-    expect(screen.getByText('free plan')).toBeTruthy();
+    expect(screen.getByText(name)).toBeTruthy();
   });
 });
 

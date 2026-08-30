@@ -1,34 +1,44 @@
 ## 1. One source for the document (`libs/resume-templates`)
 
-- [ ] 1.1 Create `libs/resume-templates` (tags `scope:templates`, `type:lib`), depending only on
+- [x] 1.1 Create `libs/resume-templates` (tags `scope:templates`, `type:lib`), depending only on
       `scope:core` and `scope:design`, with server SDKs and HTTP clients banned by
       `bannedExternalImports` — the same discipline `libs/core` and `libs/agents` already carry.
-- [ ] 1.2 `eslint.config.mjs` — `scope:web` may depend on `scope:templates`; add `scope:render`
+- [x] 1.2 `eslint.config.mjs` — `scope:web` may depend on `scope:templates`; add `scope:render`
       depending on `scope:templates` + `scope:core`; `scope:templates` depends on
       `scope:core` + `scope:design` and nothing else.
-- [ ] 1.3 Move the template documents, the editable nodes, their stylesheets, the page geometry and
+- [x] 1.3 Move the template documents, the editable nodes, their stylesheets, the page geometry and
       the paginator out of `apps/web/src/features/template` into the library. A pure move: no
       behaviour change, no rename beyond the import path.
-- [ ] 1.4 Keep in `apps/web` what is application rather than document — the rail, the format
+- [x] 1.4 Keep in `apps/web` what is application rather than document — the rail, the format
       toolbar, the download menu, `useDesignerState`, the route, the miniatures.
-- [ ] 1.5 The library exports what a renderer needs and nothing more: `renderDocument` (components
+- [x] 1.5 The library exports what a renderer needs and nothing more: `renderDocument` (components
       by template id), the stylesheet entry points, the page geometry, and the paginator.
-- [ ] 1.6 The existing editor suite passes unchanged against the moved code before anything else
+- [x] 1.6 The existing editor suite passes unchanged against the moved code before anything else
       starts. This is the gate on the rest of the change.
 
 ## 2. The product ships its typefaces
 
-- [ ] 2.1 Add the six font files to `libs/resume-templates` — Nimbus Sans, Arimo, Carlito, Gelasio,
-      EB Garamond, Tinos — with their licences recorded beside them.
-- [ ] 2.2 `@font-face` declarations in the library's stylesheet, subset to the Latin ranges a
+- [x] 2.1 Add the six font files to `libs/resume-templates` — TeX Gyre Heros (**not** Nimbus Sans:
+      AGPL, and its exception covers the PDF path only — see `design.md` decision 4), Arimo,
+      Carlito, Gelasio, EB Garamond, Tinos — with their licences recorded beside them.
+- [x] 2.2 `@font-face` declarations in the library's stylesheet, subset to the Latin ranges a
       résumé uses, `font-display: swap`, and each family listed **ahead of** its existing stack in
       `DOCUMENT_FONTS` so a failed load degrades to today's behaviour.
-- [ ] 2.3 `libs/core` — `DOCUMENT_FONTS` entries name the supplied family; the stacks stay as the
+- [x] 2.3 `libs/core` — `DOCUMENT_FONTS` entries name the supplied family; the stacks stay as the
       declared fallback. No entry is added or removed; no stored value changes.
-- [ ] 2.4 Test: every catalog entry names a font file the library ships, so a seventh typeface
+- [x] 2.4 Test: every catalog entry names a font file the library ships, so a seventh typeface
       cannot be added without one.
-- [ ] 2.5 Check both templates at every size scale for the shift the change can cause, and record
-      what moved.
+- [x] 2.5 Check both templates at every size scale for the shift the change can cause, and record
+      what moved. Recorded in `libs/resume-templates/src/fonts/README.md`, and confirmed in a
+      browser: `arial`, `georgia` and `times` are metric-identical to the faces they replace,
+      `helvetica` moves under 1%, and `calibri` and `garamond` narrow — the two entries macOS was
+      never drawing in the named typeface at all. Nothing overflows at any scale on any template.
+- [ ] 2.6 **The two template display faces are still the reader's.** Cobalt's `--c-display` and
+      Meridian's `--m-display` are system stacks — Cambria, Iowan Old Style, Palatino — and so
+      resolve from whatever is installed: Cambria on Windows, Times New Roman on macOS, neither in
+      the render container. They are not in `DOCUMENT_FONTS`, so section 2 did not reach them, but
+      a heading drawn in a face the server does not have breaks the fidelity guarantee 9.3 tests.
+      Supply them too, or state why a template's own face may differ between screen and file.
 
 ## 3. The render service (`apps/render`)
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
+  asResumeObject,
   DEFAULT_TEMPLATE_ID,
   planHasGrant,
   type RunView,
@@ -20,7 +21,7 @@ import {
   SidePanelCard,
   SidePanelColumn,
 } from '../ui/index.js';
-import { TemplateDocument } from '../features/template/TemplateDocument.js';
+import { TemplateDocument } from '@cvgs/resume-templates';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
 import { downloadResumeText } from '../features/template/downloadResume.js';
 import { MatchScoreCard } from '../components/MatchScoreCard.js';
@@ -145,7 +146,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
       <section className="preview__stage" aria-label="Resume preview">
         <div className="preview__page">
           <TemplateDocument
-            resume={run.result.resume_object}
+            resume={asResumeObject(run.result.resume_object)}
             presentation={run.presentation}
           />
         </div>

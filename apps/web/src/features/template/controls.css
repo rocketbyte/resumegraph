@@ -343,3 +343,90 @@
     display: none !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Structural authoring and links (editor-structural-authoring).
+ * ------------------------------------------------------------------------ */
+
+/* The link control: an address for the selected line, refused visibly. */
+.rail__link {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+.rail__link-input {
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-xs);
+}
+.rail__link-input[aria-invalid='true'] {
+  border-color: var(--color-danger, var(--color-warning));
+}
+.rail__link-error {
+  font-size: var(--text-xs);
+  color: var(--color-danger, var(--color-warning));
+}
+
+/* Named actions, never a palette — see `AuthoringGroup`. */
+.rail__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  flex: 1;
+}
+.rail__add-btn {
+  flex: 1;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rail__add-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* What this candidate added, and the only things they may remove. */
+.rail__added {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rail__added-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  font-size: var(--text-xs);
+}
+.rail__added-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail__added-remove {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--color-danger, var(--color-warning));
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}

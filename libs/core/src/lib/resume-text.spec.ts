@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TailoredResume } from './tailoring.js';
+import { asResumeObject } from './resume.js';
 import { resumeObjectToText, resumeToText } from './resume-text.js';
 
 /**
@@ -54,7 +55,7 @@ describe('resumeToText', () => {
   it('serializes the presented resume, not the writer’s original', () => {
     const text = resumeToText(tailored, {
       template_id: 'harvard',
-      edits: [{ path: 'summary', value: 'Corrected summary.' }],
+      edits: [{ kind: 'set', path: 'summary', value: 'Corrected summary.' }],
       updated_at: '',
     });
     expect(text).toContain('Corrected summary.');
@@ -64,7 +65,7 @@ describe('resumeToText', () => {
 
 describe('resumeObjectToText', () => {
   it('is what resumeToText serializes, given the same object', () => {
-    expect(resumeObjectToText(tailored.resume_object)).toBe(
+    expect(resumeObjectToText(asResumeObject(tailored.resume_object))).toBe(
       resumeToText(tailored),
     );
   });
@@ -73,6 +74,7 @@ describe('resumeObjectToText', () => {
     const text = resumeObjectToText({
       name: 'Grace Hopper',
       contact: {},
+      custom_sections: [],
       links: [],
       summary: '',
       skills: [],

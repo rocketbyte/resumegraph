@@ -40,7 +40,10 @@ makes them dangerous:
   minted **by the server**, never by the model — no prompt changes, no token
   cost, no fabrication surface — when the writer's output is persisted. Overlay
   paths become id-addressed, so an edit survives reordering, insertion and
-  deletion.
+  deletion. These ids **replace the slot references** `document-collections` (#57)
+  introduces (`{ base: n } | { ref }` becomes `{ id }`), which is a strict
+  simplification: the resolution rule loses its degradation branch for a stale
+  base index and nothing else moves.
 
 - **A candidate can add a section from a curated catalog.** Projects,
   Certifications, Publications, Volunteering, Awards, Languages — each with the
@@ -62,7 +65,9 @@ makes them dangerous:
   value: it is not stored, not included in the overlay, not exported, and not
   extractable as text. An export of a section whose placeholders were never
   replaced omits it and says so, rather than shipping "Describe the project here"
-  to an employer.
+  to an employer. **Introduced by `document-collections` (#57) for entries**, which
+  needed it first; this change extends the same mechanism to sections with a
+  `MODIFIED` delta rather than restating it.
 
 - **The presentation is versioned.** It records the schema version it was written
   at and the render version it was authored against, so a saved document keeps
@@ -123,8 +128,10 @@ makes them dangerous:
 - **No AI-written sections.** A section the candidate adds is theirs to write.
   Generating its content would be inventing experience, which is the one thing
   this product does not do.
-- **No structural editing of grounded entries.** Adding or deleting a _job_ stays
-  forbidden; that is a claim about history, grounded through the interview. This
-  change makes sections composable, not employment history editable.
+- **No structural editing of grounded entries.** Superseded: `editor-structural-authoring`
+  (#56) admitted appending an entry, and `document-collections` (#57) owns adding,
+  hiding and reordering entries within a section. This change orders and adds and
+  removes **sections**; it does not touch entries, and the two operate on different
+  lists.
 - **No template redesign.** Templates gain a vocabulary; none of them changes
   what it currently draws.

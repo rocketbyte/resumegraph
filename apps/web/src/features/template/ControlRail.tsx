@@ -14,11 +14,15 @@ import {
   SCALE_STEP,
   THEMES,
   applyTheme,
+  isAppendEdit,
+  isSafeLinkTarget,
+  isSectionEdit,
   normalizeScale,
   type DensityId,
   type DocumentFontId,
   type DocumentStyle,
   type FieldFormat,
+  type ResumeEdits,
   type TemplateId,
   type ThemeId,
 } from '@cvgs/core';
@@ -62,6 +66,14 @@ import './designer.css';
  */
 
 export interface ControlRailProps {
+  /**
+   * Experience entries that are no longer in reverse-chronological order.
+   *
+   * Derived by the caller from the presented résumé, through the one pure check
+   * in `libs/core`, so the editor and any later reviewer read one definition of
+   * what "out of order" means.
+   */
+  outOfOrder?: readonly number[];
   templateId: TemplateId;
   onChooseTemplate: (id: TemplateId) => void;
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -82,6 +94,9 @@ export interface ControlRailProps {
    * same on every screen because it describes this rail, so the rail owns it
    * and states it where the controls appear.
    */
+  /** The document's structural operations, and how to change them. */
+  structural?: ResumeEdits;
+  onStructuralChange?: (structural: ResumeEdits) => void;
   note?: ReactNode;
 
   /**
@@ -114,6 +129,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export function ControlRail({
+  outOfOrder,
   templateId,
   onChooseTemplate,
   templateClient,
@@ -121,6 +137,8 @@ export function ControlRail({
   onStyleChange,
   selectedFormat,
   onFieldChange,
+  structural,
+  onStructuralChange,
   note,
   actions,
 }: ControlRailProps) {
@@ -229,6 +247,19 @@ export function ControlRail({
         <TypeSection style={style} onStyleChange={onStyleChange} />
         <AccentSection style={style} onStyleChange={onStyleChange} />
         <LineSection selected={selectedFormat} onFieldChange={onFieldChange} />
+        {/*
+         * Structural authoring, in the same panel as the rest of the document's
+         * controls. Rendered only when the surface supplied a way to change it,
+         * so a read-only preview shows no authoring affordance at all.
+         */}
+        {onStructuralChange && (
+          <section className="rail__group" aria-label="Add to the résumé">
+            <AuthoringGroup
+              structural={structural ?? []}
+              onStructuralChange={onStructuralChange}
+            />
+          </section>
+        )}
       </div>
 
       {/*
@@ -439,7 +470,8 @@ function TypeSection({ style, onStyleChange }: TypeSectionProps) {
  * The rail's own words, not a screen's: it describes how THIS rail works, so it
  * is the same sentence everywhere and belongs to the component that is true of.
  */
-const SELECT_A_LINE = 'Click any line in the document to format it.';
+const SELECT_A_LINE =
+  'Click any line in the document to format it or turn it into a link.';
 
 interface LineSectionProps {
   selected: FieldFormat | null;
@@ -477,6 +509,23 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
         <p className="rail__empty">{SELECT_A_LINE}</p>
       ) : (
         <>
+          {/*
+           * FIRST among the per-line controls, and deliberately.
+           *
+           * A link is CONTENT — where a word points — while emphasis,
+           * alignment and colour are decoration. It also carries the whole
+           * "make GitHub clickable" job, which is the thing a candidate
+           * arrives wanting; last in the list it was the one control nobody
+           * scrolled to.
+           */}
+          <div className="rail__row">
+            <span className="rail__row-label">Link</span>
+            <LinkField
+              value={selected.href}
+              onChange={(href) => onFieldChange({ href })}
+            />
+          </div>
+
           <div className="rail__row">
             <span className="rail__row-label">Emphasis</span>
             <button
@@ -534,5 +583,202 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * The link control for the selected field.
+ *
+ * REFUSES VISIBLY. A target that fails domain validation is reported here and
+ * not stored — the alternative, dropping it quietly, leaves a candidate looking
+ * at a word they believe is a link and an employer clicking nothing. The check
+ * is `isSafeLinkTarget` from `libs/core`, so this control cannot disagree with
+ * what the document will accept.
+ *
+ * Committed on blur and on Enter rather than per keystroke: a half-typed URL is
+ * invalid almost all the way through, and validating as you type would show an
+ * error against every prefix of a correct address.
+ */
+function LinkField({
+  value,
+  onChange,
+}: {
+  value: string | undefined;
+  onChange: (href: string | undefined) => void;
+}) {
+  const [draft, setDraft] = useState(value ?? '');
+  const [error, setError] = useState<string | null>(null);
+
+  /* The selection changed under the control; show that field's own link. */
+  useEffect(() => {
+    setDraft(value ?? '');
+    setError(null);
+  }, [value]);
+
+  function commit() {
+    const trimmed = draft.trim();
+    if (trimmed.length === 0) {
+      setError(null);
+      onChange(undefined);
+      return;
+    }
+    if (!isSafeLinkTarget(trimmed)) {
+      setError('Enter a full address starting with https://');
+      return;
+    }
+    setError(null);
+    onChange(trimmed);
+  }
+
+  return (
+    <div className="rail__link">
+      <input
+        type="url"
+        className="rail__link-input"
+        placeholder="https://github.com/you"
+        aria-label="Link address for this line"
+        aria-invalid={error !== null}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+          }
+        }}
+      />
+      {error && (
+        <p className="rail__link-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Adding to the document: three NAMED ACTIONS, and nothing else.
+ *
+ * Deliberately not a palette and not drag-and-drop. The set of documents a
+ * candidate can produce has to stay exactly the set the templates can render,
+ * and a button that appends a known shape guarantees that where a drop target
+ * cannot. `LOCKED_RULES` is unchanged on every node, including the ones these
+ * actions create — see `editor-structural-authoring`, decision 4.
+ *
+ * Removal is offered only for what these actions added. The score, the
+ * requirement audit and `still_missing[]` are all derived against the writer's
+ * résumé, so a control that deleted a grounded role would leave a document
+ * those figures no longer describe. Correcting such a role is ordinary editing;
+ * removing it is the operation that is refused.
+ */
+function AuthoringGroup({
+  structural,
+  onStructuralChange,
+  outOfOrder = [],
+}: {
+  structural: ResumeEdits;
+  onStructuralChange: (next: ResumeEdits) => void;
+  /** Experience entries that are not in reverse-chronological order. */
+  outOfOrder?: readonly number[];
+}) {
+  /* Minted here, so an addition survives the writer producing a new résumé. */
+  const mint = () =>
+    `add-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+  /*
+   * SECTIONS only. An entry the candidate added is removed where it is drawn,
+   * beside the entry itself — `document-collections` (#57) put every
+   * collection's controls in the document — so listing them here as well would
+   * be a second, distant route to the same operation.
+   */
+  const added = structural.filter(isSectionEdit);
+
+  function addSection() {
+    onStructuralChange([
+      ...structural,
+      {
+        kind: 'section',
+        ref: mint(),
+        heading: 'New section',
+        author: 'candidate',
+        entries: [
+          { title: 'Title', bullets: ['What this was, and what came of it.'] },
+        ],
+      },
+    ]);
+  }
+
+  function remove(ref: string) {
+    /*
+     * Dropped by removing the addition itself rather than by recording a
+     * `drop`: the entry was never anywhere but this overlay, so deleting it
+     * leaves no trace to reconcile. A `drop` exists for an addition that has
+     * already been saved and read back.
+     */
+    onStructuralChange(
+      structural.filter(
+        (edit) =>
+          !((isAppendEdit(edit) || isSectionEdit(edit)) && edit.ref === ref),
+      ),
+    );
+  }
+
+  return (
+    <>
+      <div className="rail__row">
+        <span className="rail__row-label">Add</span>
+        <div className="rail__add" role="group" aria-label="Add to the résumé">
+          <button type="button" className="rail__add-btn" onClick={addSection}>
+            Section
+          </button>
+        </div>
+      </div>
+
+      {added.length > 0 && (
+        <ul className="rail__added">
+          {added.map((edit) => {
+            const ref = (edit as { ref: string }).ref;
+            const label = edit.heading;
+            return (
+              <li key={ref} className="rail__added-item">
+                <span className="rail__added-label">{label}</span>
+                <button
+                  type="button"
+                  className="rail__added-remove"
+                  aria-label={`Remove ${label}`}
+                  onClick={() => remove(ref)}
+                >
+                  Remove
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {outOfOrder.length > 0 && (
+        /*
+         * Stated, not refused. The knowledge base requires reverse
+         * chronological, so an ordering that contradicts it has a cost the
+         * candidate is entitled to know — and it is still their document. The
+         * same "permitted with its cost stated" stance the rulebook takes on a
+         * custom heading.
+         */
+        <p className="rail__hint" data-tone="warn" role="status">
+          Your experience is no longer in reverse-chronological order.
+          Recruiters and applicant tracking systems expect the most recent role
+          first; this résumé will be read against that expectation.
+        </p>
+      )}
+
+      <p className="rail__hint">
+        Roles, qualifications and skills are added, reordered and removed on the
+        document itself — hover any entry. Anything you add is recorded as
+        written by you, not by the résumé writer. A role the writer produced can
+        be hidden but never deleted, because the match score is measured against
+        it.
+      </p>
+    </>
   );
 }
