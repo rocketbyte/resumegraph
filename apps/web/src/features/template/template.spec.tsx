@@ -20,6 +20,7 @@ import {
 import {
   TEMPLATE_RENDERERS,
   DocumentPresentationProvider,
+  ZOOM_SETTLE_MS,
 } from '@cvgs/resume-templates';
 import { TemplateEditor } from './TemplateEditor.js';
 import { editsFromSerialized, valuesFromSerialized } from './serialize.js';
@@ -58,11 +59,15 @@ async function selectField(text: string | RegExp, reveals: RegExp) {
       expect(screen.getAllByLabelText(reveals).length).toBeGreaterThan(0);
     },
     /*
-     * Longer than the default second, because the editing layer arrives through
-     * a dynamic import — `document-collections` (#57) keeps it out of the
-     * read-only bundle — and the first test in a file pays for loading it.
+     * Far longer than the default second, because the editing layer arrives
+     * through a dynamic import — `document-collections` (#57) keeps it out of
+     * the read-only bundle — and the first test in a file pays for loading it,
+     * on a machine that may be running six other projects' suites at the time.
+     *
+     * `waitFor` polls, so a generous ceiling costs nothing when the chunk is
+     * quick; it only stops the suite failing on load rather than on code.
      */
-    { timeout: 5000 },
+    { timeout: 15000 },
   );
 }
 
@@ -201,6 +206,60 @@ function renderEditor(data: ResumeObject) {
   );
   return { ...view, reported };
 }
+
+describe('the view zoom', () => {
+  /*
+   * Asserted HERE, in the app, and not only in the library.
+   *
+   * The control was written, unit-tested and shipped switched off: the editor
+   * never passed `maxZoom`, so `PagedSheet` took its default of 1 and rendered
+   * nothing. Every test that existed still passed, because they all tested the
+   * library in isolation. This is the one that would have caught it — the
+   * question it asks is whether the editor turns the feature ON.
+   */
+  it('is offered in the editor', () => {
+    renderEditor(resume());
+    expect(screen.getByRole('group', { name: /view zoom/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /zoom in/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /zoom out/i })).toBeTruthy();
+  });
+
+  it('changes what the page is drawn at, and says so', () => {
+    const { container } = renderEditor(resume());
+    const pages = container.querySelector('.tpl-pages') as HTMLElement;
+    const before = pages.style.zoom;
+
+    click(screen.getByRole('button', { name: /zoom in/i }));
+
+    expect(pages.style.zoom).not.toBe(before);
+    expect(
+      screen.getByRole('button', { name: /reset to fit/i }).textContent,
+    ).toMatch(/%$/);
+  });
+
+  it('eases rather than jumps, from one definition of how long', () => {
+    /*
+     * The CSS duration and the pause pagination takes are the same fact, so the
+     * component supplies both from one constant. Two numbers would be two
+     * places to disagree — and disagreeing means either a visible jump at the
+     * end of the ease, or a measurement taken while the page is still moving.
+     */
+    const { container } = renderEditor(resume());
+    const pages = container.querySelector('.tpl-pages') as HTMLElement;
+    expect(pages.style.getPropertyValue('--zoom-ms')).toBe(
+      `${ZOOM_SETTLE_MS}ms`,
+    );
+  });
+
+  it('does not touch the document', () => {
+    // A view zoom is how somebody is LOOKING at the résumé. Nothing it does may
+    // reach the overlay, or it would become part of what an employer receives.
+    const { reported } = renderEditor(resume());
+    const before = reported.length;
+    click(screen.getByRole('button', { name: /zoom in/i }));
+    expect(reported.length).toBe(before);
+  });
+});
 
 describe('editing a bullet list', () => {
   it('shows plain text until the list is selected', async () => {

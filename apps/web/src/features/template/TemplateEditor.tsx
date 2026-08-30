@@ -202,7 +202,19 @@ function TemplateEditorImpl({
        * frozen at mount and the toolbar would appear to do nothing.
        */}
       <DocumentPresentationProvider style={style} formats={formats}>
-        <PagedSheet measureKey={`${templateId}:${JSON.stringify(style)}`}>
+        <PagedSheet
+          measureKey={`${templateId}:${JSON.stringify(style)}`}
+          /*
+           * The editor is where a candidate reads their own corrections back, so
+           * the page is drawn as large as the canvas has room for — up to 15%,
+           * and only ever as much as fits without a horizontal scrollbar — with
+           * a control to take it further either way.
+           *
+           * Nowhere else asks for it. The saved-résumé view and the export
+           * renderer take the default of 1, because a rendered page is the page.
+           */
+          maxZoom={1.15}
+        >
           <Frame>
             <Element is={Document} resume={initial} />
           </Frame>
