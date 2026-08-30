@@ -16,6 +16,7 @@ import type {
 } from '@cvgs/core';
 import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
 import { EditResume } from './EditResume.js';
+import { preloadEditingLayer } from '@cvgs/resume-templates';
 
 /**
  * `/resumes/:id/editor`.
@@ -138,6 +139,17 @@ async function readySaveButton(): Promise<HTMLButtonElement> {
  * test firing at machine speed on a loaded CI runner hits it often enough to
  * matter.
  */
+/*
+ * Fetch the editing layer once, before any test reaches for a control.
+ *
+ * It is behind a dynamic import — `template-rendering` requires the read-only
+ * document not to carry it — and under a full parallel run the loader took
+ * longer than the waits allowed, so the suite failed on machine load rather
+ * than on anything about the code. The editor does this on mount for the same
+ * reason; here it makes the timings deterministic.
+ */
+beforeAll(() => preloadEditingLayer());
+
 async function selectField(text: string | RegExp, reveals: RegExp) {
   await waitFor(
     () => {

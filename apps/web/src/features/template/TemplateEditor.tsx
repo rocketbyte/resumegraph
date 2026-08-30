@@ -13,6 +13,7 @@ import {
   useRepaginate,
   DocumentPresentationProvider,
   DocumentAuthoringProvider,
+  preloadEditingLayer,
 } from '@cvgs/resume-templates';
 import '@cvgs/resume-templates/document.css';
 import { editsFromNodes } from './serialize.js';
@@ -186,6 +187,16 @@ function TemplateEditorImpl({
    * keystroke. Passing the whole overlay would rebuild every collection as the
    * candidate typed.
    */
+  /*
+   * This surface exists to be edited, so it says so and the controls' chunk is
+   * fetched while the candidate is reading rather than when they reach for a
+   * button. Fire-and-forget: nothing here depends on it having arrived, and a
+   * failed fetch simply means the first control waits, as it did before.
+   */
+  useEffect(() => {
+    if (onStructuralChange) void preloadEditingLayer();
+  }, [onStructuralChange]);
+
   const authoring = useMemo(
     () =>
       onStructuralChange
