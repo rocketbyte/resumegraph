@@ -68,18 +68,30 @@ interface Opts {
   plan?: UsageView['plan'];
   failSave?: boolean;
   templates?: TemplateClient['listTemplates'];
+  /**
+   * Hold each write open until it is released, so the test can be inside the
+   * few hundred milliseconds a real save takes — which is where a candidate
+   * does most of their typing and where the interesting bugs live.
+   */
+  hold?: boolean;
+  /** What the server echoes back, when it is not what it was given. */
+  echo?: (req: PutPresentationRequest) => PutPresentationRequest;
 }
 
 function clients(run: Partial<RunView>, opts: Opts = {}) {
   const saved: PutPresentationRequest[] = [];
+  const inFlight: (() => void)[] = [];
   const client: ResumeClient = {
     listRuns: async () => [],
     getRun: async () => ({ run_id: 'r1', status: 'done', ...run }) as RunView,
     putPresentation: async (_runId, req) => {
       saved.push(req);
+      if (opts.hold) {
+        await new Promise<void>((resolve) => inFlight.push(resolve));
+      }
       if (opts.failSave) throw new Error('nope');
       return {
-        ...req,
+        ...(opts.echo ? opts.echo(req) : req),
         updated_at: '2026-07-31T00:00:00Z',
       } as ResumePresentation;
     },
@@ -89,11 +101,18 @@ function clients(run: Partial<RunView>, opts: Opts = {}) {
     updateMe: async () => ({ uid: 'u1' }) as never,
     getUsage: async () => usage(opts.plan ?? 'pro'),
   };
-  return { client, account, saved };
+  /** Let the oldest held write complete. */
+  const release = async () => {
+    await act(async () => {
+      inFlight.shift()?.();
+      await Promise.resolve();
+    });
+  };
+  return { client, account, saved, release };
 }
 
 function renderRoute(run: Partial<RunView>, opts: Opts = {}) {
-  const { client, account, saved } = clients(run, opts);
+  const { client, account, saved, release } = clients(run, opts);
   const templates: TemplateClient = {
     listTemplates: opts.templates ?? (async () => resolveTemplates()),
   };
@@ -113,19 +132,30 @@ function renderRoute(run: Partial<RunView>, opts: Opts = {}) {
       </Routes>
     </MemoryRouter>,
   );
-  return { ...view, saved };
+  return { ...view, saved, release };
 }
 
-/** The Save button, once the document has actually registered as changed. */
-async function readySaveButton(): Promise<HTMLButtonElement> {
-  // The save control's accessible name IS its state — "Save changes", "Saving…",
-  // "All changes saved", "Couldn't save — try again" — since the bar no longer
-  // carries a status sentence. Every one of them contains "sav".
-  const button = screen.getByRole('button', {
-    name: /sav/i,
-  }) as HTMLButtonElement;
-  await waitFor(() => expect(button.disabled).toBe(false));
-  return button;
+/**
+ * What the screen currently says about the document's safety.
+ *
+ * There is no save control to read it off any more, so the live region IS the
+ * state — which is also the assertion worth making, since it is the only form
+ * of this news a screen reader ever receives.
+ */
+function saveState(): string {
+  const panel = screen.getByRole('region', { name: 'Document controls' });
+  return panel.querySelector('[role="status"]')?.textContent ?? '';
+}
+
+/**
+ * Wait for the document to have stored itself `count` times.
+ *
+ * `waitFor` rather than a fixed delay because the settle window is a real
+ * timer and a loaded CI runner will not honour a sleep to the millisecond. The
+ * ceiling is generous for the same reason `selectField`'s is.
+ */
+async function waitForSaves(saved: PutPresentationRequest[], count: number) {
+  await waitFor(() => expect(saved).toHaveLength(count), { timeout: 5000 });
 }
 
 /**
@@ -186,25 +216,28 @@ describe('the editor route', () => {
     expect(screen.getByLabelText('Document controls')).toBeTruthy();
   });
 
-  it('starts clean, so Save is not offered until something changes', async () => {
-    renderRoute({ result: RESUME });
+  it('opens saved, and writes nothing until the document changes', async () => {
+    // Loading a résumé is not editing one. Autosave that fired on mount would
+    // put a write on the wire for every candidate who merely looked.
+    const { saved } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
-    expect(
-      screen.getByRole('button', { name: /all changes saved/i }),
-    ).toHaveProperty('disabled', true);
+    expect(saveState()).toBe('All changes saved');
+    expect(saved).toHaveLength(0);
+    // And there is no control to press: saving is not something asked of them.
+    expect(screen.queryByRole('button', { name: /save changes/i })).toBeNull();
   });
 
-  it('reports unsaved changes and saves only the overlay', async () => {
+  it('stores a removed bullet by itself, and stores only the overlay', async () => {
+    // Removing a bullet is a finished act, so it is not waited on: the write
+    // follows the click with nothing in between.
     const { saved } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
     await selectField('Improved API security.', /experience\.0\.bullets/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
-    click(await readySaveButton());
-
-    await waitFor(() => expect(saved).toHaveLength(1));
+    await waitForSaves(saved, 1);
     expect(saved[0]).toEqual({
       template_id: 'harvard',
       edits: [
@@ -219,10 +252,171 @@ describe('the editor route', () => {
       style: { font: 'helvetica', ink: 'ink', scale: 1 },
       formats: [],
     });
-    // Saved: the control has no work left, and says so.
-    expect(
-      await screen.findByRole('button', { name: /all changes saved/i }),
-    ).toHaveProperty('disabled', true);
+    // Stored, and the screen says so without being asked.
+    await waitFor(() => expect(saveState()).toBe('All changes saved'));
+  });
+
+  it('waits for typing to settle, then stores the whole burst once', async () => {
+    /*
+     * The other half of the bargain the components make. A keystroke is not a
+     * decision, so it is not written down as one — the request is deferred, and
+     * a sentence costs the one write the candidate actually meant rather than
+     * one per letter.
+     */
+    const { saved } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+
+    await selectField('Improved API security.', /experience\.0\.bullets/);
+    const field = screen.getByLabelText(
+      'experience.0.bullets.1',
+    ) as HTMLTextAreaElement;
+
+    for (const value of ['Improved API', 'Improved API sec', 'Improved auth']) {
+      act(() => {
+        fireEvent.change(field, { target: { value } });
+      });
+    }
+    // Nothing on the wire while the candidate is still typing.
+    expect(saved).toHaveLength(0);
+
+    await waitForSaves(saved, 1);
+    expect(saved[0]?.edits).toEqual([
+      {
+        kind: 'set',
+        path: 'experience.0.bullets',
+        value: ['Designed NestJS microservices.', 'Improved auth'],
+      },
+    ]);
+  });
+
+  it('saves around the candidate without rebuilding the field they are in', async () => {
+    /*
+     * The performance claim, asserted as the thing it would break.
+     *
+     * Autosave adds work on every keystroke, and the way that work goes wrong
+     * is not a slow frame — it is the editor being re-rendered from the route
+     * downwards, remounting the document and taking the caret out of the
+     * candidate's sentence. The identity of the field they are typing in is the
+     * one assertion that catches that: a remount cannot preserve it.
+     */
+    const { saved } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+
+    await selectField('Improved API security.', /experience\.0\.bullets/);
+    const field = screen.getByLabelText('experience.0.bullets.1');
+
+    act(() => {
+      fireEvent.change(field, { target: { value: 'Improved auth' } });
+    });
+    await waitForSaves(saved, 1);
+    await waitFor(() => expect(saveState()).toBe('All changes saved'));
+
+    // The same node, still editable, still holding what was typed into it.
+    const after = screen.getByLabelText(
+      'experience.0.bullets.1',
+    ) as HTMLTextAreaElement;
+    expect(after).toBe(field);
+    expect(after.value).toBe('Improved auth');
+  });
+
+  it('does not spin while the candidate is merely typing', async () => {
+    /*
+     * The complaint this exists for: the indicator "kept loading". A candidate
+     * is unsaved for as long as they are writing a sentence, so drawing that
+     * state as a spinner ran one for the whole sentence plus the settle delay,
+     * and an honest "a write is coming" read as a hang. Motion belongs to the
+     * write itself, which is over in a few hundred milliseconds.
+     */
+    const { container } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+
+    await selectField('Improved API security.', /experience\.0\.bullets/);
+    act(() => {
+      fireEvent.change(screen.getByLabelText('experience.0.bullets.1'), {
+        target: { value: 'Improved auth' },
+      });
+    });
+
+    const status = container.querySelector('.fmt__status') as HTMLElement;
+    await waitFor(() => expect(status.dataset['state']).toBe('dirty'));
+    expect(status.getAttribute('title')).toBe('Not saved yet');
+    expect(status.querySelector('.ui-spinner')).toBeNull();
+  });
+
+  it('writes again for typing that landed while a save was in flight', async () => {
+    /*
+     * A save is a network round trip and a candidate types straight through it.
+     * `settle` steps aside while a write is in flight — it must not overwrite
+     * the report that write is about to make — so the completing save is the
+     * only thing that can notice those keystrokes. Comparing the server's echo
+     * against what was SENT compares the request with itself: it always
+     * matches, the mid-flight typing was pronounced saved, and the second write
+     * never came. Silent loss, with a tick on screen saying otherwise.
+     */
+    const { saved, release } = renderRoute({ result: RESUME }, { hold: true });
+    await screen.findByText('Harvard');
+
+    await selectField('Improved API security.', /experience\.0\.bullets/);
+    const field = screen.getByLabelText('experience.0.bullets.1');
+    act(() => {
+      fireEvent.change(field, { target: { value: 'First' } });
+    });
+    await waitForSaves(saved, 1);
+
+    // Mid-flight: the request is out, and the candidate keeps writing.
+    act(() => {
+      fireEvent.change(field, { target: { value: 'Second' } });
+    });
+    await release();
+
+    await waitForSaves(saved, 2);
+    await release();
+    expect(saved[1]?.edits).toEqual([
+      {
+        kind: 'set',
+        path: 'experience.0.bullets',
+        value: ['Designed NestJS microservices.', 'Second'],
+      },
+    ]);
+    await waitFor(() => expect(saveState()).toBe('All changes saved'));
+  });
+
+  it('writes once, whatever shape the server echoes back', async () => {
+    /*
+     * The double-save. `PUT /runs/:id/presentation` replies with its Zod-parsed
+     * body, and a parse rebuilds objects in the SCHEMA's key order rather than
+     * the request's — so a document that round-tripped perfectly came back
+     * comparing as different under `JSON.stringify`, settled on `dirty`, and
+     * was written a second time. Every keystroke cost two requests.
+     *
+     * What the server sends back is not consulted at all now, so the echo here
+     * is deliberately hostile: reordered keys AND a dropped field. One write.
+     */
+    const { saved } = renderRoute(
+      { result: RESUME },
+      {
+        echo: (req) => ({
+          formats: req.formats,
+          edits: (req.edits ?? []).map(
+            (edit) =>
+              Object.fromEntries(
+                Object.entries(edit).reverse(),
+              ) as (typeof req.edits)[number],
+          ),
+          template_id: req.template_id,
+        }),
+      },
+    );
+    await screen.findByText('Harvard');
+
+    await selectField('Improved API security.', /experience\.0\.bullets/);
+    click(await screen.findByLabelText('Remove bullet 2'));
+
+    await waitForSaves(saved, 1);
+    await waitFor(() => expect(saveState()).toBe('All changes saved'));
+    // Long enough for a settle delay to have come and gone.
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(saved).toHaveLength(1);
   });
 
   it('opens a designed resume with its stored edits already applied', async () => {
@@ -237,45 +431,75 @@ describe('the editor route', () => {
 
     expect(await screen.findByText('Staff Engineer')).toBeTruthy();
     // Already saved — the stored overlay is not a pending change.
-    expect(
-      screen.getByRole('button', { name: /all changes saved/i }),
-    ).toHaveProperty('disabled', true);
+    expect(saveState()).toBe('All changes saved');
   });
 
-  it('keeps unsaved typing when the template changes', async () => {
-    // The overlay names resume fields, not template structure, so a switch
-    // re-projects the same edits rather than migrating anything.
-    renderRoute({ result: RESUME });
+  it('carries the overlay across a template change, and stores the choice', async () => {
+    /*
+     * The overlay names resume fields, not template structure, so a switch
+     * re-projects the same edits rather than migrating anything.
+     *
+     * It also has to be WRITTEN. A template is a presentation choice like the
+     * typeface beside it, and while a save was a button a candidate could press
+     * it afterwards; with no button, a template chosen and nothing else typed
+     * would have had no way to be stored at all.
+     */
+    const { saved } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
     await selectField('Improved API security.', /experience\.0\.bullets/);
     click(await screen.findByLabelText('Remove bullet 2'));
+    await waitForSaves(saved, 1);
 
-    await readySaveButton();
     // Editing a line brought the Style tab forward (#48), so the chooser is one
     // tab away — which is the feature working, not the test working around it.
     click(screen.getByRole('tab', { name: 'Templates' }));
+    // A template that is not the one already applied — the cards mark the
+    // current one with `aria-pressed`, and choosing it again changes nothing.
     click(
       screen
         .getAllByRole('button')
-        .find((b) => b.classList.contains('tcard')) as HTMLElement,
+        .find(
+          (b) =>
+            b.classList.contains('tcard') &&
+            b.getAttribute('aria-pressed') === 'false',
+        ) as HTMLElement,
     );
 
     expect(screen.queryByText('Improved API security.')).toBeNull();
     expect(screen.getByText('Designed NestJS microservices.')).toBeTruthy();
-    expect(await readySaveButton()).toBeTruthy();
+
+    await waitForSaves(saved, 2);
+    expect(saved[1]?.template_id).not.toBe('harvard');
+    // The typing went with it rather than being re-derived from the writer.
+    expect(saved[1]?.edits).toEqual(saved[0]?.edits);
   });
 
-  it('reports a failed save and keeps the edits', async () => {
-    renderRoute({ result: RESUME }, { failSave: true });
+  it('offers a retry when the write fails, and keeps the edits', async () => {
+    /*
+     * The one state where saving becomes a control again. Autosave stops after
+     * a failure rather than retrying on a timer — a server refusing writes
+     * should be asked again when a person decides to — so a way to ask has to
+     * exist, and the work must still be there to ask about.
+     */
+    const { saved } = renderRoute({ result: RESUME }, { failSave: true });
     await screen.findByText('Harvard');
 
     await selectField('Improved API security.', /experience\.0\.bullets/);
     click(await screen.findByLabelText('Remove bullet 2'));
-    click(await readySaveButton());
 
-    expect(await screen.findByText(/Couldn’t save/)).toBeTruthy();
+    const retry = await screen.findByRole(
+      'button',
+      { name: /couldn’t save/i },
+      // The failure has to make the round trip first, and under a full parallel
+      // run that is slower than the default second.
+      { timeout: 5000 },
+    );
     expect(screen.getByText('Designed NestJS microservices.')).toBeTruthy();
+
+    await waitForSaves(saved, 1);
+    click(retry);
+    await waitForSaves(saved, 2);
   });
 
   it('offers no editor for a run with no tailored resume', async () => {
@@ -345,13 +569,14 @@ describe('the export entitlement', () => {
   });
 
   it('does not gate editing', async () => {
-    renderRoute({ result: RESUME }, { plan: 'free' });
+    const { saved } = renderRoute({ result: RESUME }, { plan: 'free' });
     await screen.findByText('Harvard');
 
     await selectField('Improved API security.', /experience\.0\.bullets/);
     click(await screen.findByLabelText('Remove bullet 2'));
 
-    expect(await readySaveButton()).toBeTruthy();
+    // An account that cannot export can still edit, and what it edits is kept.
+    await waitForSaves(saved, 1);
   });
 });
 
@@ -373,7 +598,7 @@ describe('the editor names itself consistently', () => {
     expect(container.querySelector('.section__head')).toBeNull();
   });
 
-  it('keeps save and download together, at the foot of the control panel', async () => {
+  it('keeps the save state and download together, at the foot of the control panel', async () => {
     /*
      * Rewritten three times, and the reason it keeps moving is worth recording.
      * #47 emptied the editor's bar down to the two verbs; #48 moved those into
@@ -385,12 +610,16 @@ describe('the editor names itself consistently', () => {
      * panel, and now pinned to its foot, outside the scroller.
      *
      * What survives every rewrite is the part that was always the point: the
-     * two actions stay together, and nothing else joins them.
+     * two stay together, and nothing else joins them. One of them is no longer
+     * an action — autosave left a report where the button was — but it occupies
+     * the same slot, in the same row, at the same size, so the row does not
+     * change shape as the document is saved.
      */
     const { container } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
-    const save = screen.getByRole('button', { name: /sav/i });
+    const save = container.querySelector('.fmt__status') as HTMLElement;
+    expect(save).toBeTruthy();
     const download = screen.getByRole('button', { name: /Download/ });
     // Adjacent, not merely both present: the download control brings its own
     // menu wrapper, so they are siblings rather than sharing a parent element.
@@ -415,24 +644,25 @@ describe('the editor names itself consistently', () => {
     ).toBeNull();
   });
 
-  it('still announces the save state from its new location', async () => {
+  it('still announces the save state, now that nothing else carries it', async () => {
     /*
-     * The assertion that was missing while this control moved three times.
-     * Save state is carried by the control's own tone and accessible name —
-     * both visual — so a live region is what keeps it from being a purely
-     * visual signal, and relocating a control is exactly the change that
-     * quietly leaves the live region behind.
+     * The assertion that was missing while this control moved three times, and
+     * it matters more since it stopped being a control: the state is a glyph
+     * and a tooltip, both purely visual, so the live region is the entire
+     * non-visual account of whether a candidate's work is safe.
      */
-    renderRoute({ result: RESUME });
+    const { container } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
     const panel = screen.getByRole('region', { name: 'Document controls' });
     const live = panel.querySelector('[role="status"]') as HTMLElement;
     expect(live).toBeTruthy();
 
-    // It says what the control says, rather than drifting into its own wording.
-    const save = screen.getByRole('button', { name: /sav/i });
-    expect(live.textContent).toBe(save.getAttribute('aria-label'));
+    // It says what is shown, rather than drifting into its own wording.
+    const status = container.querySelector('.fmt__status') as HTMLElement;
+    expect(live.textContent).toBe(status.getAttribute('title'));
+    // And it is not said twice: the glyph is hidden from the same reader.
+    expect(status.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('offers one control per action — no print beside the PDF, and no email', async () => {

@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
-import { asResumeObject, isSetEdit } from '@cvgs/core';
+import { asResumeObject } from '@cvgs/core';
+import { DocumentAutosaveProvider } from '@cvgs/resume-templates';
 import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
 import { Alert, Card, Icon, LoadingState, Spinner } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
@@ -20,17 +21,16 @@ export interface EditResumeProps {
 }
 
 /**
- * What the save control says, per state.
+ * What the save state says, per state.
  *
- * The bar no longer carries a status sentence — it was a line of prose in a row
- * of controls, and it pushed the actions onto a second line. The state lives on
- * the control it describes: as its tooltip and accessible name, as whether it is
- * actionable, and as its tone. Nothing is lost for a screen reader either; the
- * live region below announces the same transitions.
+ * `dirty` no longer says "Save changes", because nothing is being asked of the
+ * candidate: the document stores itself, and the only honest reading of that
+ * moment is that the write has not happened yet. The wording is the difference
+ * between a control and a report — and this is now a report.
  */
 const SAVE_LABEL = {
   idle: 'All changes saved',
-  dirty: 'Save changes',
+  dirty: 'Not saved yet',
   saving: 'Saving…',
   saved: 'All changes saved',
   error: 'Couldn’t save — try again',
@@ -47,6 +47,14 @@ const SAVE_LABEL = {
  *
  * Nothing on this route calls a model: the résumé was written once, and
  * presenting it is arithmetic over data the run already paid for.
+ *
+ * And nothing on it is saved by hand. The document reports its own changes —
+ * `useCollection` when a bullet or a role is added, removed or moved, the text
+ * nodes a second after typing stops — so the save control had become a button
+ * that was disabled every time you looked at it. What is left in its place is
+ * the STATE, which is the only part a candidate ever read: whether their work
+ * is safe. It becomes a control again in exactly one case, a failed write,
+ * because that is the one case where there is something for a person to do.
  */
 export function EditResume({
   client,
@@ -64,12 +72,15 @@ export function EditResume({
     style,
     formats,
     selectedFormat,
+    structural,
+    setStructural,
     setEdits,
     setStyle,
     setSelection,
     formatSelection,
     chooseTemplate,
     save,
+    autosave,
   } = useDesignerState(id, client, accountClient);
 
   /*
@@ -117,72 +128,128 @@ export function EditResume({
 
   return (
     <div className="section">
-      <DocumentWorkbench
-        actions={
-          <>
-            {/*
-             * The state, for assistive tech. The visible cue is the control
-             * itself; this is what keeps that from being a purely visual
-             * signal.
-             */}
-            <span className="sr-only" role="status">
-              {SAVE_LABEL[status]}
-            </span>
+      {/*
+       * Saving reaches the document through CONTEXT, not through the workbench
+       * and the editor and the nodes below them.
+       *
+       * The panel does not save anything and the editor does not save anything
+       * — every component that has something to store is a field or a
+       * collection, several levels down — so a prop would have been threaded
+       * through two components that exist to lay out a screen, purely to arrive
+       * somewhere else. The provider is mounted where the capability is owned,
+       * and read where it is used. It is also why this costs nothing per
+       * keystroke: the value never changes identity, so no consumer ever
+       * re-renders on account of it.
+       */}
+      <DocumentAutosaveProvider value={autosave}>
+        <DocumentWorkbench
+          actions={
+            <>
+              {/*
+               * The state, for assistive tech. Still a live region and still the
+               * same words, because relocating or demoting a control is exactly
+               * the change that quietly leaves the announcement behind.
+               */}
+              <span className="sr-only" role="status">
+                {SAVE_LABEL[status]}
+              </span>
 
-            <button
-              type="button"
-              className="fmt__action"
-              data-tone={status === 'error' ? 'error' : undefined}
-              data-pending={status === 'dirty' || undefined}
-              aria-label={SAVE_LABEL[status]}
-              title={SAVE_LABEL[status]}
-              disabled={status === 'idle' || status === 'saved'}
-              onClick={() => void save()}
-            >
-              {status === 'saving' ? (
-                <Spinner />
+              {status === 'error' ? (
+                /*
+                 * The one state that is a CONTROL.
+                 *
+                 * Autosave stops after a failure rather than retrying on a timer:
+                 * a server refusing writes should be asked again when a person
+                 * decides to, not sixty times a minute while they read the
+                 * message. The next edit resumes it on its own, and this is the
+                 * way to ask without inventing one.
+                 */
+                <button
+                  type="button"
+                  className="fmt__action"
+                  data-tone="error"
+                  aria-label={SAVE_LABEL.error}
+                  title={SAVE_LABEL.error}
+                  onClick={() => void save()}
+                >
+                  <Icon name="save" size={16} />
+                </button>
               ) : (
-                <Icon name="save" size={16} />
+                /*
+                 * Not a button, and deliberately not one that is merely disabled.
+                 * A disabled button is still a button — it is offering something
+                 * and refusing it in the same breath — and there is nothing here
+                 * to offer. `aria-hidden` because the live region above already
+                 * says this, and saying it twice is how a screen reader gets
+                 * noisy.
+                 */
+                <span
+                  className="fmt__status"
+                  data-state={status}
+                  title={SAVE_LABEL[status]}
+                  aria-hidden="true"
+                >
+                  {/*
+                   * A spinner ONLY while a write is actually in flight.
+                   *
+                   * `dirty` used to spin too, and it made the indicator look
+                   * broken: a candidate is dirty for as long as they are
+                   * typing, so the spinner ran for the whole sentence and the
+                   * settle delay after it, and the honest report "a write is
+                   * coming" read as "this has been loading for a minute".
+                   * Motion is for the part that is genuinely under way;
+                   * not-yet-written is a state, and states are drawn still.
+                   */}
+                  {status === 'saving' ? (
+                    <Spinner />
+                  ) : (
+                    <Icon
+                      name={status === 'dirty' ? 'save' : 'check'}
+                      size={16}
+                    />
+                  )}
+                </span>
               )}
-            </button>
 
-            <DownloadMenu
-              canExport={canExport}
-              onExportPdf={() => window.print()}
-              onExportText={() => downloadResumeText(run, edits, templateId)}
-            />
-          </>
-        }
-        documentKey={run.run_id}
-        templateId={templateId}
-        onChooseTemplate={chooseTemplate}
-        templateClient={templateClient}
-        base={base}
-        presented={presented}
-        onEditsChange={setEdits}
-        /*
-         * Structural operations live in the same overlay as the replacements —
-         * they ARE edits — so they are read out of it and written back into it.
-         * Splitting them into a second piece of state would give the document
-         * two owners and one of them would go stale.
-         */
-        structural={edits.filter((edit) => !isSetEdit(edit))}
-        onStructuralChange={(next) =>
-          setEdits([...next, ...edits.filter(isSetEdit)])
-        }
-        style={style}
-        onStyleChange={setStyle}
-        formats={formats}
-        selectedFormat={selectedFormat}
-        onFieldChange={formatSelection}
-        onSelectionChange={setSelection}
-        hint={
-          <>
-            Margins, columns and page geometry belong to the template and stay
-            as they are.
-          </>
-        }
-      />
+              <DownloadMenu
+                canExport={canExport}
+                onExportPdf={() => window.print()}
+                onExportText={() => downloadResumeText(run, edits, templateId)}
+              />
+            </>
+          }
+          documentKey={run.run_id}
+          templateId={templateId}
+          onChooseTemplate={chooseTemplate}
+          templateClient={templateClient}
+          base={base}
+          presented={presented}
+          onEditsChange={setEdits}
+          /*
+           * Structural operations live in the same overlay as the replacements —
+           * they ARE edits — so they are read out of it and written back into it.
+           * Splitting them into a second piece of state would give the document
+           * two owners and one of them would go stale. Both halves come from the
+           * hook already memoized: they are a memo key and an effect dependency
+           * down the tree, and deriving them inline here was re-rendering the
+           * whole résumé once per keystroke.
+           */
+          structural={structural}
+          onStructuralChange={setStructural}
+          style={style}
+          onStyleChange={setStyle}
+          formats={formats}
+          selectedFormat={selectedFormat}
+          onFieldChange={formatSelection}
+          onSelectionChange={setSelection}
+          hint={
+            <>
+              Margins, columns and page geometry belong to the template and stay
+              as they are.
+            </>
+          }
+        />
+      </DocumentAutosaveProvider>
     </div>
   );
 }

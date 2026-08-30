@@ -242,6 +242,14 @@ function TemplateEditorImpl({
     </Editor>
   );
 
+  /*
+   * Saving is NOT mounted here, and that is deliberate. Autosave is a fact
+   * about the SCREEN — which document this is and where it is written — not
+   * about the editor, so the screen provides it and this component never learns
+   * it exists. Authoring stays because it is the opposite: what may be done to
+   * a document is the editor's own question, answered from the handlers it was
+   * given.
+   */
   return (
     <div className="tpl-editor">
       {authoring ? (

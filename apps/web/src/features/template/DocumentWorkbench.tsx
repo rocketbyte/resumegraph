@@ -45,7 +45,7 @@ export interface DocumentWorkbenchProps {
    */
   hint?: ReactNode;
 
-  /** The document's own actions — save and export — for the panel's head. */
+  /** The document's own actions — export, and whatever the screen adds. */
   actions?: ReactNode;
 }
 
