@@ -190,6 +190,30 @@ describe('the Harvard document', () => {
     expect(container.querySelector('progress')).toBeNull();
   });
 
+  it('reads a skill group as one line a parser can extract', () => {
+    /*
+     * The ATS test, and the reason this section is flowing text rather than a
+     * table. What matters is the string that comes out: category, colon, a
+     * SPACE, then the skills, in document order. The space used to be
+     * `column-gap` between two grid cells, which a parser cannot see — it takes
+     * the words in order and reads "Backend:Node.js".
+     */
+    const { container } = renderDocument(
+      resume({
+        skills: [
+          { category: 'Backend', items: ['Node.js', 'TypeScript'] },
+          { category: 'Cloud & DevOps', items: ['AWS'] },
+        ],
+      }),
+    );
+
+    const groups = [...container.querySelectorAll('.tpl-harvard__skill-group')];
+    expect(groups.map((g) => g.textContent)).toEqual([
+      'Backend: Node.js, TypeScript',
+      'Cloud & DevOps: AWS',
+    ]);
+  });
+
   it('renders every bullet as a list item', () => {
     const { container } = renderDocument(resume());
     expect(container.querySelectorAll('.tpl-bullet')).toHaveLength(2);
