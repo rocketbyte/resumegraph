@@ -244,9 +244,17 @@ describe('the Harvard document', () => {
     expect(
       edited.container.querySelectorAll('.tpl-harvard__contact-item'),
     ).toHaveLength(3);
-    // And each empty one says what belongs in it.
-    expect(edited.container.textContent).toContain('City, Country');
-    expect(edited.container.textContent).toContain('Phone number');
+    /*
+     * And each empty one says what belongs in it — as an ATTRIBUTE the
+     * stylesheet draws, never as text. A placeholder that were text would print
+     * into the PDF and be read by a parser as the candidate's actual answer.
+     */
+    const guided = [
+      ...edited.container.querySelectorAll('.tpl-harvard__head [data-empty]'),
+    ].map((el) => el.getAttribute('data-placeholder'));
+    // The fixture carries only an email, so the other two are the guided ones.
+    expect(guided).toEqual(['City, Country', 'Phone number']);
+    expect(edited.container.textContent).not.toContain('Phone number');
   });
 
   it('records no edit for a field it merely offered', () => {
@@ -261,6 +269,57 @@ describe('the Harvard document', () => {
       resume({ contact: { email: 'me@example.com' }, links: [] }),
     );
     expect(reported.at(-1) ?? []).toEqual([]);
+  });
+
+  it('gives a qualification its place and its dates, both editable', () => {
+    /*
+     * The education entry drew an empty slot beside the school and printed its
+     * dates as a joined string — so there was nowhere to say WHERE a degree was
+     * taken, and no field to type dates into when the writer had missed them.
+     * Where goes on the school's line, when on the qualification's.
+     */
+    const { container } = renderDocument(
+      resume({
+        education: [
+          {
+            school: 'EOI',
+            degree: "Master's Degree in Business Intelligence",
+            location: 'Madrid, Spain',
+            start: 'Oct 2018',
+            end: 'Oct 2019',
+          },
+        ],
+      }),
+    );
+
+    // Scoped by PATH, because the experience entry above uses the same classes.
+    const head = container
+      .querySelector('[data-path="education.0.school"]')
+      ?.closest('.tpl-harvard__entry-head');
+    expect(head?.querySelector('.tpl-harvard__where')?.textContent).toBe(
+      'Madrid, Spain',
+    );
+    expect(head?.querySelector('.tpl-harvard__dates')?.textContent).toBe(
+      'Oct 2018 – Oct 2019',
+    );
+    // Both are fields, not printed strings: each addresses its own path.
+    const paths = [...(head?.querySelectorAll('[data-path]') ?? [])].map((el) =>
+      el.getAttribute('data-path'),
+    );
+    expect(paths).toContain('education.0.location');
+    expect(paths).toContain('education.0.start');
+    expect(paths).toContain('education.0.end');
+  });
+
+  it('prints no lone dash for a qualification with no dates', () => {
+    // The separator is real text, so it belongs only where there is a range.
+    const { container } = renderDocument(
+      resume({ education: [{ school: 'UTESA', degree: 'BSc' }] }),
+    );
+    const head = container
+      .querySelector('[data-path="education.0.school"]')
+      ?.closest('.tpl-harvard__entry-head');
+    expect(head?.querySelector('.tpl-harvard__dates')?.textContent).toBe('');
   });
 
   it('renders a skill group inline, with no rating and no years', () => {
