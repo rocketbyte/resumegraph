@@ -31,12 +31,19 @@
   /* Not inherited by form controls in the UA stylesheet, so an aligned field
      would align its static text and not the field that replaces it. */
   text-align: inherit;
-  width: 100%;
   margin: 0;
   padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
+}
+
+/*
+ * A textarea — which is now only the bullets, where the field is a block that
+ * fills its row and the mirror below gives it its height.
+ */
+textarea.tpl-input {
+  width: 100%;
   resize: none;
   overflow: hidden;
   /* A textarea's default box is content-box with a 2px inset. Both would shift
@@ -46,12 +53,38 @@
 }
 
 /*
+ * An editable SPAN — every field that is a line of the document.
+ *
+ * Inline, so it breaks across lines wherever the static text broke, which is
+ * the property no form control can offer. It inherits `pre-wrap` from
+ * `.tpl-text`, so the wrapping is the same rule as well as the same shape.
+ */
+span.tpl-input {
+  display: inline;
+}
+
+/*
+ * The placeholder, which a span has no attribute for.
+ *
+ * Drawn rather than typed, so it is never part of the value and never lands in
+ * the résumé. Emptiness is an attribute the field sets on itself as it is
+ * typed into, not something read back from the stored value — that arrives half
+ * a second later and the guidance would still be sitting beside the first
+ * letter written over it.
+ */
+span.tpl-input[data-empty]::before {
+  content: attr(data-placeholder);
+  color: var(--tpl-paper-muted);
+  font-style: italic;
+}
+
+/*
  * The auto-growing field.
  *
  * The mirror renders the same string invisibly in the same grid cell, so the
- * box is exactly as tall as its content — with no measurement, no `scrollHeight`
- * read, and no frame where the height is wrong. A wrapping bullet stays wrapped
- * while it is edited, which an <input> could never do.
+ * box is exactly the size of its content — with no measurement, no
+ * `scrollHeight` read, and no frame where the size is wrong. A wrapping bullet
+ * stays wrapped while it is edited, which an <input> could never do.
  */
 .tpl-grow {
   display: grid;
@@ -152,44 +185,61 @@
   position: relative;
 }
 
-.tpl-editor:not(.tpl-editor--static) .tpl-bullet[data-authored]:hover::before,
+/*
+ * And the marker only steps aside when something is taking its place. While the
+ * field is being edited the handle is gone, so hiding the `•` as well would
+ * leave the bullet with no mark at all.
+ *
+ * Faded rather than switched, and on the same curve as the handle: the two are
+ * one object changing form, so the `•` has to leave over the time the grip
+ * takes to arrive. Cutting it instantly left the gutter empty for the length of
+ * the fade, which read as the bullet flickering rather than as a swap.
+ */
+.tpl-editor:not(.tpl-editor--static) .tpl-bullet[data-authored]::before {
+  transition: opacity var(--tpl-reveal-ms) ease;
+}
+
 .tpl-editor:not(.tpl-editor--static)
-  .tpl-bullet[data-authored]:focus-within::before {
-  visibility: hidden;
+  .tpl-bullet[data-authored]:hover:not(:has(.tpl-input:focus))::before {
+  opacity: 0;
 }
 
 .tpl-bullet__grip {
   position: absolute;
-  top: 50%;
-  left: 0;
 
   /*
-   * Centred on the bullet's whole height, not aligned to its first line.
+   * Pinned by its CENTRE, on both axes.
    *
-   * The marker it stands in for sits on the first baseline, which reads as
-   * top-aligned the moment a bullet wraps — and a handle for the whole row
-   * belongs against the whole row. `translateY` rather than `bottom: 0` so the
-   * box stays content-sized and cannot creep into the text column.
+   * Horizontally that centre is the middle of the marker column, whose width
+   * only the template knows — the shared stylesheet reads it, and the fallback
+   * covers a bullet list drawn outside the four, which is a case that exists
+   * only in a test today. Centring the handle's own box on that point rather
+   * than stretching the box across the column is what lets the handle be BIGGER
+   * than the gutter: it grows symmetrically, so the ink stays over the `•` it
+   * stands in for however large it gets, and the hover tint grows with it
+   * instead of clipping at a 10pt column's edge.
+   *
+   * Vertically it is the middle of the whole row, not the first baseline the
+   * marker sits on — which reads as top-aligned the moment a bullet wraps, and
+   * a handle for the whole row belongs against the whole row.
    */
-  transform: translateY(-50%);
+  top: 50%;
+  left: calc(var(--tpl-marker, 1em) / 2);
+  transform: translate(-50%, -50%) scale(0.72);
 
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.05em;
-  height: 1.05em;
 
   /*
-   * Nudged into the page's left margin by the couple of pixels the glyph has
-   * outgrown its column by. Harvard's marker gutter is the narrowest of the four
-   * at 10pt, and the margin to the left of it is unused — so the handle grows
-   * outward rather than over the first word of the bullet.
+   * A square target, comfortably larger than the narrowest gutter (Harvard's
+   * 10pt ≈ 13px). It overhangs that column on both sides, which costs nothing:
+   * the handle is out of flow, so it displaces no text, and it is only ever
+   * visible while the pointer is on that row.
    */
-  margin-left: -2px;
+  width: 16px;
+  height: 16px;
   padding: 0;
-  font:
-    600 15px/1 system-ui,
-    sans-serif;
   color: var(--tpl-accent-ink);
   cursor: grab;
   background: none;
@@ -197,21 +247,81 @@
   border-radius: 3px;
 
   /*
-   * Hidden but present, so the button stays in the tab order — reaching a
-   * bullet's handle by keyboard is how it is reordered without a pointer, and
-   * `display: none` would take that away.
+   * Hidden but reachable.
+   *
+   * `opacity` rather than `visibility`, because a `visibility: hidden` button is
+   * out of the tab order — and reaching a bullet's handle by keyboard is how it
+   * is reordered without a pointer. `pointer-events: none` is the other half:
+   * an invisible control that still swallowed clicks would eat every click aimed
+   * at the text underneath it.
    */
-  visibility: hidden;
+  /*
+   * Hidden but reachable, and never abruptly.
+   *
+   * The scale is what makes the fade read as the handle ARRIVING in the gutter
+   * rather than as the row changing brightness — 4px of growth is enough to be
+   * felt and too little to be watched. It composes into the same `transform`
+   * that centres the box, because a second transform would replace the first
+   * and drop the handle a half-width off its column.
+   */
+  opacity: 0;
+  transition:
+    opacity var(--tpl-reveal-ms) ease,
+    transform var(--tpl-reveal-ms) cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  pointer-events: none;
   touch-action: none;
+}
+
+.tpl-bullet__grip svg {
+  /*
+   * A fixed size rather than an `em`: the ink should read the same at every
+   * type scale rather than becoming six large dots on a large résumé and six
+   * invisible ones on a small one.
+   *
+   * `flex: none` because the box it sits in is narrower than it is on the
+   * tightest template, and a flex item's default is to shrink to fit — which
+   * would quietly hand back exactly the size being asked for here.
+   */
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: currentcolor;
 }
 
 .tpl-bullet__grip:active {
   cursor: grabbing;
 }
 
-.tpl-bullet:hover > .tpl-bullet__grip,
-.tpl-bullet:focus-within > .tpl-bullet__grip {
-  visibility: visible;
+/*
+ * Revealed by the POINTER, and by focus landing on the controls themselves —
+ * never while the field is being edited.
+ *
+ * Typing is the one moment a candidate is reading their own sentence closely,
+ * and a handle and two buttons appearing beside it are three things competing
+ * with the words. Hover alone was not enough to say that: clicking into a bullet
+ * leaves the pointer sitting on the row it just opened, so the controls stayed
+ * up for exactly the moment they were meant to leave.
+ *
+ * `:not(:has(.tpl-input:focus))` is the distinction the row itself cannot make.
+ * `:focus-within` is true both when the caret is in the text AND when focus is
+ * on one of these controls — and those are opposite cases: one must hide them,
+ * the other is the only reason a keyboard user can reach them at all.
+ *
+ * They come back the moment the pointer moves, and a keyboard user still tabs
+ * straight into them because they were never taken out of the tab order.
+ */
+.tpl-bullet:hover:not(:has(.tpl-input:focus)) > .tpl-bullet__grip,
+.tpl-bullet__grip:focus-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: auto;
+}
+
+.tpl-bullet:hover:not(:has(.tpl-input:focus)) > .tpl-bullet__tools,
+.tpl-bullet__tools:focus-within {
+  opacity: 1;
+  transform: translate(0, -50%);
+  pointer-events: auto;
 }
 
 .tpl-bullet__grip:hover {
@@ -219,32 +329,36 @@
 }
 
 .tpl-bullet__grip:focus-visible {
-  visibility: visible;
   outline: 2px solid var(--tpl-accent-ink);
   outline-offset: 1px;
 }
 
 /*
- * Add and remove live in the page's right margin — the one region the document
- * does not use — so they take up no flow space at all and the line they belong
- * to does not move when they appear.
+ * Add and remove float INSIDE the row, at its right end.
  *
- * Revealed on HOVER rather than on selection. They used to appear only once the
- * list had been clicked into, which meant a candidate had to already know a
- * bullet could be added before they could find out.
+ * They used to sit in the page's right margin, which was the tidier place for
+ * them and the wrong one: the margin is outside the sheet, so on a narrow canvas
+ * — or simply with the page scrolled — the pill was clipped by the edge of the
+ * viewport and the controls could not be reached at all. Anything a candidate
+ * has to be able to click has to be on the paper.
+ *
+ * Absolutely positioned, so it still takes no flow space and revealing it moves
+ * no line. It does overlay the end of the row while the pointer is on it, which
+ * is the trade: an opaque pill with a shadow reads as floating above the text
+ * rather than replacing it, and it is only ever there while that one row is
+ * hovered or focused.
  */
 .tpl-bullet__tools {
   position: absolute;
   top: 50%;
-  left: 100%;
+  right: 2px;
 
   /* Centred on the whole bullet, matching the handle at the other end of the
      row — both act on the bullet, so neither belongs to its first line. */
-  transform: translateY(-50%);
+  transform: translate(4px, -50%);
 
   display: flex;
   gap: 2px;
-  margin-left: 10px;
   padding: 3px;
 
   /*
@@ -261,13 +375,16 @@
     0 1px 2px rgb(var(--tpl-chrome-line) / 0.05),
     0 4px 12px rgb(var(--tpl-chrome-line) / 0.08);
 
-  visibility: hidden;
-}
-
-.tpl-bullet:hover > .tpl-bullet__tools,
-.tpl-bullet:focus-within > .tpl-bullet__tools,
-.tpl-bullet__tools:focus-within {
-  visibility: visible;
+  /*
+   * Arrives from the edge it lives at, by 4px — the same distance the handle
+   * grows by, so the two ends of the row move by the same amount at the same
+   * time and neither leads the other.
+   */
+  opacity: 0;
+  transition:
+    opacity var(--tpl-reveal-ms) ease,
+    transform var(--tpl-reveal-ms) cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  pointer-events: none;
 }
 
 /*
@@ -281,8 +398,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
   padding: 0;
   color: color-mix(in oklab, var(--tpl-chrome-ink) 70%, transparent);
   cursor: pointer;
@@ -332,6 +449,25 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /*
+   * The controls still appear — they are the only way to reorder a bullet, and
+   * a preference about motion is not a preference about affordances. They just
+   * arrive at once, with the marker swapping out on the same frame.
+   */
+  .tpl-editor:not(.tpl-editor--static) .tpl-bullet[data-authored]::before,
+  .tpl-bullet__grip,
+  .tpl-bullet__tools {
+    transition: none;
+  }
+
+  .tpl-bullet__grip {
+    transform: translate(-50%, -50%);
+  }
+
+  .tpl-bullet__tools {
+    transform: translate(0, -50%);
+  }
+
   .tpl-tool {
     transition: none;
   }
@@ -356,6 +492,7 @@
 
   /* The marker steps aside only for a pointer; on paper it always stands. */
   .tpl-bullet::before {
+    opacity: 1 !important;
     visibility: visible !important;
   }
 

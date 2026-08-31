@@ -21,6 +21,7 @@ import {
   TEMPLATE_RENDERERS,
   DocumentPresentationProvider,
   ZOOM_SETTLE_MS,
+  preloadEditingLayer,
 } from '@cvgs/resume-templates';
 import { TemplateEditor } from './TemplateEditor.js';
 import { editsFromSerialized, valuesFromSerialized } from './serialize.js';
@@ -50,6 +51,17 @@ import { editsFromSerialized, valuesFromSerialized } from './serialize.js';
  * test firing at machine speed on a loaded CI runner hits it often enough to
  * matter.
  */
+/*
+ * Fetch the editing layer once, before any test reaches for a control.
+ *
+ * It is behind a dynamic import — `template-rendering` requires the read-only
+ * document not to carry it — and under a full parallel run the loader took
+ * longer than the waits allowed, so the suite failed on machine load rather
+ * than on anything about the code. The editor does this on mount for the same
+ * reason; here it makes the timings deterministic.
+ */
+beforeAll(() => preloadEditingLayer());
+
 async function selectField(text: string | RegExp, reveals: RegExp) {
   await waitFor(
     () => {
@@ -176,6 +188,30 @@ describe('the Harvard document', () => {
     expect(group?.textContent).toContain('Node.js, TypeScript');
     expect(container.querySelector('meter')).toBeNull();
     expect(container.querySelector('progress')).toBeNull();
+  });
+
+  it('reads a skill group as one line a parser can extract', () => {
+    /*
+     * The ATS test, and the reason this section is flowing text rather than a
+     * table. What matters is the string that comes out: category, colon, a
+     * SPACE, then the skills, in document order. The space used to be
+     * `column-gap` between two grid cells, which a parser cannot see — it takes
+     * the words in order and reads "Backend:Node.js".
+     */
+    const { container } = renderDocument(
+      resume({
+        skills: [
+          { category: 'Backend', items: ['Node.js', 'TypeScript'] },
+          { category: 'Cloud & DevOps', items: ['AWS'] },
+        ],
+      }),
+    );
+
+    const groups = [...container.querySelectorAll('.tpl-harvard__skill-group')];
+    expect(groups.map((g) => g.textContent)).toEqual([
+      'Backend: Node.js, TypeScript',
+      'Cloud & DevOps: AWS',
+    ]);
   });
 
   it('renders every bullet as a list item', () => {

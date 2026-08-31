@@ -13,6 +13,7 @@ import {
   useRepaginate,
   DocumentPresentationProvider,
   DocumentAuthoringProvider,
+  preloadEditingLayer,
 } from '@cvgs/resume-templates';
 import '@cvgs/resume-templates/document.css';
 import { editsFromNodes } from './serialize.js';
@@ -186,6 +187,16 @@ function TemplateEditorImpl({
    * keystroke. Passing the whole overlay would rebuild every collection as the
    * candidate typed.
    */
+  /*
+   * This surface exists to be edited, so it says so and the controls' chunk is
+   * fetched while the candidate is reading rather than when they reach for a
+   * button. Fire-and-forget: nothing here depends on it having arrived, and a
+   * failed fetch simply means the first control waits, as it did before.
+   */
+  useEffect(() => {
+    if (onStructuralChange) void preloadEditingLayer();
+  }, [onStructuralChange]);
+
   const authoring = useMemo(
     () =>
       onStructuralChange
@@ -231,6 +242,14 @@ function TemplateEditorImpl({
     </Editor>
   );
 
+  /*
+   * Saving is NOT mounted here, and that is deliberate. Autosave is a fact
+   * about the SCREEN — which document this is and where it is written — not
+   * about the editor, so the screen provides it and this component never learns
+   * it exists. Authoring stays because it is the opposite: what may be done to
+   * a document is the editor's own question, answered from the handlers it was
+   * given.
+   */
   return (
     <div className="tpl-editor">
       {authoring ? (

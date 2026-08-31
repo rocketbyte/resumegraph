@@ -268,6 +268,14 @@
 
 .tpl-cob__entry {
   break-inside: avoid;
+
+  /*
+   * Both columns carry entries — education in the rail, experience in the main
+   * — so two rings face each other across the 40pt gutter and this has to cover
+   * the PAIR, not one of them. Every ring is the same size now, so it is simply
+   * doubled: 36px, inside the ~45px the gutter comes to at the smallest scale.
+   */
+  --tpl-ring-room: 18px;
 }
 
 .tpl-cob__entry + .tpl-cob__entry {
@@ -317,6 +325,16 @@
 }
 
 .tpl-cob .tpl-bullet {
+  /*
+   * The marker column, named so the drag handle can sit centred in it.
+   *
+   * `template-node.css` draws the handle for every template and cannot know how
+   * wide this one's gutter is — so the stylesheet that DECIDES the width is the
+   * one that states it. Repeating the value would be two places to disagree,
+   * which is why it is the same expression rather than a rounded copy.
+   */
+  --tpl-marker: calc(12pt * var(--c-scale));
+
   /* Hanging indent, as in every template: a wrapped line aligns with the text
      above it, not under the marker. 12pt to the text, 2pt to the marker. */
   display: grid;

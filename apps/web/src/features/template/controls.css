@@ -256,6 +256,50 @@
   border-color: var(--color-danger-fill);
 }
 
+/*
+ * The save STATE, which is all that is left of the save control.
+ *
+ * Sized and spaced like an action so the row does not change shape as the state
+ * does — a status that grew and shrank would shift the Download button under
+ * the pointer every time a keystroke settled. No border and no shadow, because
+ * it is the one thing in this row that cannot be pressed, and it should not
+ * invite the attempt.
+ */
+.fmt__status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  color: var(--color-text-subtle);
+  /* It reports; it is not a target. */
+  cursor: default;
+}
+
+/*
+ * Saved is the state this sits in almost always, so it is drawn as quietly as a
+ * thing can be drawn and still be there. The candidate looks at it once, to
+ * check, and never again.
+ */
+.fmt__status[data-state='idle'],
+.fmt__status[data-state='saved'] {
+  color: var(--color-success);
+  opacity: 0.75;
+}
+
+/*
+ * Written, and about to be written.
+ *
+ * Both muted, and neither of them loud: a candidate is `dirty` for as long as
+ * they are typing, so anything attention-seeking here would be attention-
+ * seeking for the whole time they are working. The difference between the two
+ * is the glyph — still for the wait, moving for the write.
+ */
+.fmt__status[data-state='saving'],
+.fmt__status[data-state='dirty'] {
+  color: var(--color-text-muted);
+}
+
 /* ── Download menu ──────────────────────────────────────────────────────── */
 
 .dl {

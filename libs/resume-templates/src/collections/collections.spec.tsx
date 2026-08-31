@@ -18,6 +18,10 @@ import {
 import { TEMPLATE_RENDERERS } from '../registry.js';
 import { DocumentPresentationProvider } from '../presentation-context.js';
 import { DocumentAuthoringProvider } from './authoring-context.js';
+import {
+  DocumentAutosaveProvider,
+  type AutosaveContextValue,
+} from '../autosave-context.js';
 
 /**
  * The collection layer, asserted through a real document.
@@ -75,15 +79,31 @@ function resume(overrides: Partial<ResumeObject> = {}): ResumeObject {
   };
 }
 
+/**
+ * A surface that records what the document asked it to store.
+ *
+ * The order and the URGENCY are both the assertion: which of the two verbs a
+ * component reaches for is the whole of what it decides about saving.
+ */
+function recorder() {
+  const asked: ('now' | 'soon')[] = [];
+  const autosave: AutosaveContextValue = {
+    saveNow: () => asked.push('now'),
+    saveSoon: () => asked.push('soon'),
+  };
+  return { asked, autosave };
+}
+
 /** Render Harvard, optionally authorable, capturing what the overlay becomes. */
 function draw(
   base: ResumeObject,
   edits: ResumeEdits | null,
   onEditsChange: (next: ResumeEdits) => void = () => undefined,
+  autosave?: AutosaveContextValue,
 ) {
   const { Document, resolver } = TEMPLATE_RENDERERS.harvard;
   const presented = edits ? applyPresentation(base, edits) : base;
-  const document = (
+  const inner = (
     <DocumentPresentationProvider>
       <Editor resolver={resolver}>
         <Frame>
@@ -91,6 +111,13 @@ function draw(
         </Frame>
       </Editor>
     </DocumentPresentationProvider>
+  );
+  const document = autosave ? (
+    <DocumentAutosaveProvider value={autosave}>
+      {inner}
+    </DocumentAutosaveProvider>
+  ) : (
+    inner
   );
   return render(
     edits === null ? (
@@ -133,8 +160,9 @@ async function drawAuthored(
   edits: ResumeEdits,
   onEditsChange: (next: ResumeEdits) => void = () => undefined,
   select = 0,
+  autosave?: AutosaveContextValue,
 ) {
-  const result = draw(base, edits, onEditsChange);
+  const result = draw(base, edits, onEditsChange, autosave);
   /* The document root is an <article> too, so entries are found by the marker
      every authored item carries rather than by their tag. */
   await waitFor(() =>
@@ -381,10 +409,193 @@ describe('a bullet', () => {
       const block = css.slice(css.indexOf(rule));
       const body = block.slice(0, block.indexOf('}'));
       expect(body, rule).toMatch(/position:\s*absolute/);
-      expect(body, rule).toMatch(/visibility:\s*hidden/);
+
+      /*
+       * Hidden by OPACITY, not by `visibility`.
+       *
+       * A `visibility: hidden` control is out of the tab order, and these are
+       * the only way to reorder or remove a bullet without a pointer. Paired
+       * with `pointer-events: none` so an invisible control cannot swallow a
+       * click aimed at the text it floats over.
+       */
+      expect(body, `${rule} is hidden out of the tab order`).toMatch(
+        /opacity:\s*0/,
+      );
+      expect(body, `${rule} is invisible but still clickable`).toMatch(
+        /pointer-events:\s*none/,
+      );
+
+      /*
+       * And ON the paper, not beside it.
+       *
+       * `left: 100%` put the controls in the page's right margin, which is
+       * outside the sheet: on a narrow canvas the pill was clipped by the
+       * viewport and could not be clicked at all. Anything a candidate has to
+       * reach has to be within the page's own box.
+       */
+      /* Line-anchored: `margin-left: -2px` nudges within the box and is fine. */
+      expect(body, `${rule} is positioned outside the page`).not.toMatch(
+        /^\s*(left|right):\s*(100%|-)/m,
+      );
     }
     /* One bullet per role in the fixture, and both rows drawn the same way. */
     expect(container.querySelectorAll('.tpl-bullet')).toHaveLength(2);
+  });
+
+  it('gets out of the way while the sentence is being edited', () => {
+    /*
+     * Typing is the one moment a candidate is reading their own words closely,
+     * and a handle plus two buttons beside the line are three things competing
+     * with it. So the controls answer the POINTER, and focus only where focus
+     * has landed on a control itself — never where it has landed in the text.
+     */
+    const css = readFileSync(
+      join(__dirname, '..', 'nodes', 'template-node.css'),
+      'utf8',
+    );
+    const reveals = css
+      .split('}')
+      .filter((rule) => /opacity:\s*1/.test(rule.slice(rule.indexOf('{'))))
+      .map((rule) => rule.slice(0, rule.indexOf('{')));
+
+    expect(reveals.length).toBeGreaterThan(0);
+    for (const selector of reveals) {
+      /*
+       * Hover alone is not enough, and that is the whole point: clicking into a
+       * bullet leaves the pointer on the row it just opened, so a bare `:hover`
+       * kept the controls up for exactly the moment they were meant to leave.
+       * A hover reveal must therefore exclude the field having focus.
+       */
+      if (/:hover/.test(selector)) {
+        expect(
+          selector,
+          `a control is revealed by hovering while editing: ${selector.trim()}`,
+        ).toMatch(/:not\(:has\(\.tpl-input:focus\)\)/);
+      }
+      expect(
+        selector,
+        `a control is revealed by editing: ${selector.trim()}`,
+      ).not.toMatch(/\.tpl-bullet:focus-within/);
+    }
+  });
+
+  it('stands where the bullet marker stands', () => {
+    /*
+     * Centred in the marker column, whose width only the template knows — so
+     * the shared stylesheet reads it and each template states it beside the
+     * `grid-template-columns` that decides it. A template that added a bullet
+     * list without stating one would put the handle at a guessed width, which
+     * is what the fallback makes survivable and this makes visible.
+     */
+    const css = readFileSync(
+      join(__dirname, '..', 'nodes', 'template-node.css'),
+      'utf8',
+    );
+    const grip = css.slice(css.indexOf('.tpl-bullet__grip {'));
+    /*
+     * Positioned FROM the marker column rather than stretched across it: the
+     * handle is larger than the tightest template's gutter, so it is centred on
+     * that column's midpoint and allowed to overhang. Reading the width is
+     * still the point — a template that added a bullet list without stating one
+     * would put the handle at a guessed offset.
+     */
+    expect(grip.slice(0, grip.indexOf('}'))).toMatch(/var\(--tpl-marker/);
+
+    const dir = join(__dirname, '..', 'templates');
+    for (const template of readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)) {
+      const file = readdirSync(join(dir, template)).find((f) =>
+        f.endsWith('.css'),
+      );
+      expect(
+        readFileSync(join(dir, template, file!), 'utf8'),
+        `${template} states its marker column`,
+      ).toMatch(/--tpl-marker:/);
+    }
+  });
+
+  it('arrives softly, and not at all for a reader who asked for stillness', () => {
+    const css = readFileSync(
+      join(__dirname, '..', 'nodes', 'template-node.css'),
+      'utf8',
+    );
+
+    for (const rule of ['.tpl-bullet__grip {', '.tpl-bullet__tools {']) {
+      const block = css.slice(css.indexOf(rule));
+      const body = block.slice(0, block.indexOf('}'));
+      /*
+       * Both ends of the row on ONE duration token. They answer the same
+       * question inches apart, and a handle that faded in faster than the
+       * buttons beside it would read as two things reacting rather than as the
+       * row waking up.
+       */
+      expect(body, `${rule} eases its reveal`).toMatch(
+        /transition:[^;]*opacity var\(--tpl-reveal-ms\)/,
+      );
+      expect(body, `${rule} eases its arrival`).toMatch(
+        /transition:[^;]*transform var\(--tpl-reveal-ms\)/,
+      );
+    }
+
+    /* Declared once, where the rest of the document's design tokens live. */
+    expect(readFileSync(join(__dirname, '..', 'document.css'), 'utf8')).toMatch(
+      /--tpl-reveal-ms:/,
+    );
+
+    /*
+     * And the marker fades on the same token: it is being REPLACED by the
+     * handle, so cutting it instantly would leave the gutter empty for the
+     * length of the fade — which reads as a flicker, not as a swap.
+     */
+    const marker = css.slice(css.indexOf('.tpl-bullet[data-authored]::before'));
+    expect(marker.slice(0, marker.indexOf('}'))).toMatch(
+      /transition:\s*opacity var\(--tpl-reveal-ms\)/,
+    );
+
+    /*
+     * Motion is the part a reduced-motion reader opted out of — the controls
+     * themselves are not, since the handle is the only way to reorder a bullet
+     * without a pointer.
+     */
+    const start = css.lastIndexOf('@media (prefers-reduced-motion');
+    const reduced = css.slice(start, css.indexOf('@media print', start));
+    for (const selector of ['.tpl-bullet__grip', '.tpl-bullet__tools']) {
+      expect(reduced, `${selector} stops moving`).toContain(selector);
+    }
+    expect(reduced).toMatch(/transition:\s*none/);
+    expect(reduced, 'the controls are not withdrawn').not.toMatch(
+      /opacity:\s*0|display:\s*none/,
+    );
+  });
+
+  it('draws the handle rather than typing it, so centring it works', async () => {
+    const { container } = await drawBullets();
+    const grip = container.querySelector('.tpl-bullet__grip');
+
+    /*
+     * The handle was `⠿`, and a braille cell is the one glyph here that centring
+     * its box cannot centre: it comes from a platform fallback font, with its
+     * own advance and its own bearings, and its dots sit high and left inside
+     * them. Drawn on a symmetric viewBox, the box's centre and the ink's centre
+     * are the same point — which is the whole reason the rule below works.
+     */
+    expect(grip?.textContent).toBe('');
+    const dots = grip?.querySelectorAll('svg circle') ?? [];
+    expect(dots).toHaveLength(6);
+
+    const xs = [...dots].map((d) => Number(d.getAttribute('cx')));
+    const ys = [...dots].map((d) => Number(d.getAttribute('cy')));
+    /* Symmetric about the centre of the 16-unit viewBox, on both axes. */
+    expect(Math.min(...xs) + Math.max(...xs)).toBe(16);
+    expect(Math.min(...ys) + Math.max(...ys)).toBe(16);
+
+    const css = readFileSync(
+      join(__dirname, '..', 'nodes', 'template-node.css'),
+      'utf8',
+    );
+    const rule = css.slice(css.indexOf('.tpl-bullet__grip svg {'));
+    expect(rule.slice(0, rule.indexOf('}'))).toMatch(/fill:\s*currentcolor/);
   });
 
   it('refuses to remove the last one, and says why', async () => {
@@ -446,6 +657,134 @@ describe('the chrome is chrome', () => {
     /* And the overlay sits INSIDE the entry it acts on, not in a wrapper. */
     const selected = container.querySelector('[data-selected]');
     expect(selected?.querySelector('.tpl-entry-overlay')).not.toBeNull();
+  });
+
+  /**
+   * Every rule in `collection.css` that SETS the ring's width, by its selector.
+   *
+   * Declarations only — the `::after` that draws the ring and the overlay that
+   * hangs off it both read `var(--tpl-ring-x)`, and neither of them decides
+   * anything.
+   */
+  function ringRules() {
+    const css = readFileSync(join(__dirname, 'collection.css'), 'utf8');
+    return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, , body]) => /--tpl-ring-x:/.test(body ?? ''))
+      .map(([, selector, body]) => ({
+        // The capture runs back to the previous rule, so it carries whatever
+        // comment introduced this one.
+        selector: (selector ?? '').replace(/\/\*[\s\S]*?\*\//g, '').trim(),
+        body: body ?? '',
+      }));
+  }
+
+  it('never changes size, so nothing moves under the pointer', () => {
+    /*
+     * The ring opened as a candidate engaged with a region — close at rest,
+     * wider on hover, wider still on click — and both halves of that were
+     * wrong. The click moved the region at the moment of committing to it, so
+     * the thing being aimed at shifted under the cursor; and once the sizes
+     * were worth having, a ring that inflated as the pointer crossed the page
+     * read as the document breathing at you.
+     *
+     * Engagement is carried by WEIGHT now — the dashes darken, then close into
+     * a line with a shadow under them. What is asserted is that there is
+     * nowhere for a second size to come back from: exactly one rule states the
+     * geometry, and no state rule may state one of its own.
+     */
+    const sized = ringRules();
+    expect(sized).toHaveLength(1);
+    expect(sized[0]?.selector).toBe('[data-entry]');
+
+    /*
+     * And the ring never animates a dimension. A transition on `inset` is the
+     * shape the resizing version took, and it would be the first thing added
+     * back by someone reintroducing it.
+     */
+    const css = readFileSync(join(__dirname, 'collection.css'), 'utf8');
+    const after = css.slice(css.indexOf('[data-entry]::after {'));
+    const body = after.slice(0, after.indexOf('}'));
+    const transition = /transition:([^;]*);/.exec(body)?.[1] ?? '';
+    for (const property of [
+      'inset',
+      'top',
+      'right',
+      'bottom',
+      'left',
+      'width',
+      'height',
+    ]) {
+      expect(
+        transition,
+        `the ring animates ${property}, so it changes size somewhere`,
+      ).not.toMatch(new RegExp(`\\b${property}\\b`));
+    }
+  });
+
+  it('is close enough top and bottom that eight of them fit down a page', () => {
+    /*
+     * Every entry wears this ring at once, so its VERTICAL reach has to fit the
+     * tightest spacing any template puts between two entries — Harvard's 7pt,
+     * about 9.3px. Two rings meet in the middle, so each may have less than
+     * half, or a résumé at rest is a stack of touching boxes. Sideways there is
+     * a page margin to spend, which is why the box is much wider than it is
+     * tall.
+     */
+    const rest = ringRules()[0]?.body ?? '';
+    const y = Number(/--tpl-ring-y:\s*(\d+)px/.exec(rest)?.[1]);
+    expect(y * 2).toBeLessThan(7 * 1.333);
+  });
+
+  it('lets a template say how much room it has beside an entry', () => {
+    /*
+     * The ring opens SIDEWAYS, and what is beside an entry is not the same in
+     * every layout: Harvard has half an inch of paper margin, Meridian has a
+     * 22pt gutter with the aside's rule down the far side of it — under 25px at
+     * the smallest scale, where a selected region's edge would land on top of
+     * the divider.
+     *
+     * So the width is one variable and the states are MULTIPLES of it. That is
+     * what makes the override safe: a template narrows the room and every state
+     * narrows with it, where three separate figures could be narrowed two at a
+     * time and leave the third overhanging.
+     */
+    for (const { selector, body } of ringRules()) {
+      expect(
+        body,
+        `${selector} sets its width without --tpl-ring-room`,
+      ).toMatch(/--tpl-ring-x:[^;]*var\(--tpl-ring-room\)/);
+    }
+
+    /*
+     * And the templates that cannot afford the default say so, each for its own
+     * reason: Meridian's main column ends at the aside's rule, Cobalt has
+     * entries facing each other across a gutter, Executive has the narrowest
+     * paper margin of the four. Harvard is the one with room to spare, and is
+     * what the default is sized for.
+     */
+    for (const template of ['meridian', 'cobalt', 'executive']) {
+      const sheet = readFileSync(
+        join(__dirname, '..', 'templates', template, `${template}.css`),
+        'utf8',
+      );
+      expect(sheet, `${template} takes the default ring width`).toMatch(
+        /--tpl-ring-room:/,
+      );
+    }
+  });
+
+  it('hangs the overlay off the ring rather than off its own numbers', () => {
+    /*
+     * The bar sits on the ring's top-left corner. It used to say `-10px`
+     * because the ring did, which meant the two agreed only for as long as
+     * nobody touched either — and the ring now MOVES between states, so a
+     * literal here would leave the bar stranded inside an opened ring.
+     */
+    const css = readFileSync(join(__dirname, 'collection.css'), 'utf8');
+    const rule = css.slice(css.indexOf('.tpl-entry-overlay {'));
+    const body = rule.slice(0, rule.indexOf('}'));
+    expect(body).toMatch(/bottom:[^;]*--tpl-ring-y/);
+    expect(body).toMatch(/left:[^;]*--tpl-ring-x/);
   });
 
   it('is drawn against the entry, and no template has to know that', () => {
@@ -547,5 +886,133 @@ describe('one edge on the page, and it is the outer one', () => {
     const outer = readFileSync(join(__dirname, 'collection.css'), 'utf8');
     // Nothing may switch the ring off for the state the candidate is in most.
     expect(outer).not.toMatch(/\[data-entry\][^{]*:focus-within[^{]*::after/);
+  });
+});
+
+/**
+ * How a document stores itself, now that nothing asks a candidate to.
+ *
+ * There is no save control anywhere in the product any more, so the question
+ * "was my work kept" is answered entirely by these calls. Which verb a
+ * component reaches for is its own decision and the only one it makes — the
+ * host owns what each verb costs — so that decision is what is asserted here,
+ * rather than any request reaching any server.
+ */
+describe('a collection stores itself', () => {
+  it('asks immediately when an entry is added', async () => {
+    const { asked, autosave } = recorder();
+    await drawAuthored(resume(), [], () => undefined, 0, autosave);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add a role after 1' }));
+    // `now`, not `soon`: an added role is finished the instant it exists, and
+    // waiting on it would only mean looking at an unsaved document.
+    expect(asked).toEqual(['now']);
+  });
+
+  it('asks immediately when an entry is removed', async () => {
+    const { asked, autosave } = recorder();
+    await drawAuthored(resume(), [], () => undefined, 0, autosave);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide role 1' }));
+    expect(asked).toEqual(['now']);
+  });
+
+  it('asks immediately when an entry is moved', async () => {
+    const { asked, autosave } = recorder();
+    await drawAuthored(resume(), [], () => undefined, 0, autosave);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move role 1 down' }));
+    expect(asked).toEqual(['now']);
+  });
+
+  it('asks for nothing when the rules refuse the removal', async () => {
+    /*
+     * A bullet list at its minimum. The refusal is stated on the control rather
+     * than hiding it — #29's rule — so the control is there to be pressed, and
+     * pressing it must store nothing: a document the candidate was told they
+     * could not change, written every time they press the control to find out
+     * why, is the worst of both.
+     */
+    const { asked, autosave } = recorder();
+    const { container } = await drawAuthored(
+      resume(),
+      [],
+      () => undefined,
+      0,
+      autosave,
+    );
+    await waitFor(() =>
+      expect(container.querySelector('.tpl-bullet__grip')).not.toBeNull(),
+    );
+    const role = within(container.querySelector('[data-entry]') as HTMLElement);
+
+    const remove = role.getByRole('button', { name: 'Remove bullet 1' });
+    expect(remove).toHaveProperty('disabled', true);
+    fireEvent.click(remove);
+    expect(asked).toEqual([]);
+  });
+
+  it('opens a line as an editable span, and stores what is typed into it', async () => {
+    /*
+     * The whole path, through a real document: select a field, type, and see
+     * the value reach the overlay. Worth doing end to end because the field is
+     * a `contenteditable` — it has no `value`, it is written to once and read
+     * back from the DOM, and every one of those is a place the wiring can be
+     * right in the source and wrong in the tree.
+     */
+    const { asked, autosave } = recorder();
+    const seen: ResumeEdits[] = [];
+    await drawAuthored(resume(), [], (next) => seen.push(next), 0, autosave);
+
+    const field = await waitFor(() => {
+      fireEvent.mouseDown(screen.getByText('Engineer', { selector: '*' }));
+      return screen.getByLabelText('experience.0.title');
+    });
+
+    // An editable span, not a control: only a span can break across lines
+    // where the static text did.
+    expect(field.tagName).toBe('SPAN');
+    expect(field.getAttribute('contenteditable')).toBe('plaintext-only');
+    expect(field.textContent).toBe('Engineer');
+
+    field.textContent = 'Staff Engineer';
+    fireEvent.input(field);
+
+    // Typing is deferred, never immediate — one write per sentence.
+    expect(asked).toEqual(['soon']);
+  });
+
+  it('defers when a bullet is typed into', async () => {
+    const { asked, autosave } = recorder();
+    await drawAuthored(resume(), [], () => undefined, 0, autosave);
+
+    /*
+     * Select the LIST, not the entry — a bullet becomes a field only while its
+     * list is the thing being edited. Retried for the reason the editor's own
+     * suite retries: an inline `ref` callback re-attaches Craft's handlers on
+     * every render, and a synthetic event dispatched into that window is lost.
+     */
+    const field = await waitFor(() => {
+      fireEvent.mouseDown(screen.getByText('Shipped a thing.'));
+      return screen.getByLabelText(
+        'experience.0.bullets.0',
+      ) as HTMLTextAreaElement;
+    });
+
+    fireEvent.change(field, { target: { value: 'Shipped two things.' } });
+
+    // `soon`: there is more of this sentence coming, and one write per letter
+    // is not a save, it is a stutter.
+    expect(asked).toEqual(['soon']);
+  });
+
+  it('asks for nothing at all when the document is only being read', () => {
+    const { asked, autosave } = recorder();
+    draw(resume(), null, () => undefined, autosave);
+
+    // Nothing to press, so nothing to store. The provider is mounted here on
+    // purpose: the guarantee is about the document, not about the wiring.
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    expect(asked).toEqual([]);
   });
 });

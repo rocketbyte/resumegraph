@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
 import { useEditor, useNode } from '@craftjs/core';
 import { isSafeLinkTarget } from '@cvgs/core';
 import { LOCKED_RULES } from './locked.js';
 import { formatClass, formatInk, inkAttr } from './formatting.js';
 import { useFieldFormat } from '../presentation-context.js';
+import { PlainTextField } from './PlainTextField.js';
+import { useAutosave } from '../autosave-context.js';
 
 export interface EditableTextProps {
   /** Where this text lives in the `ResumeObject` — e.g. `experience.0.title`. */
@@ -70,18 +71,22 @@ export function EditableText({
     actions: { setProp },
   } = useNode((node) => ({ selected: node.events.selected }));
 
-  const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  /*
+   * Typing, so the DEFERRED request: this fires per character, and a field that
+   * stored itself on every keystroke would send one write per letter of a job
+   * title. `saveSoon` coalesces the burst into the one write the candidate
+   * actually meant — the sentence they finished.
+   */
+  const { saveSoon } = useAutosave();
 
-  // Selection is what reveals the field, so the click that selected it has to
-  // land in it — otherwise editing takes two clicks everywhere.
-  useEffect(() => {
-    if (selected) field.current?.focus();
-  }, [selected]);
-
-  const change = (next: string) =>
+  const change = (next: string) => {
     setProp((props: EditableTextProps) => {
-      props.value = next;
+      // A line stays a line. Pasting three lines of a signature block into a
+      // job title should give a job title, not a résumé with a hole in it.
+      props.value = multiline ? next : next.replace(/\s*\n\s*/g, ' ');
     }, 500);
+    saveSoon();
+  };
 
   if (!selected) {
     const text = value.length > 0 ? value : (placeholder ?? '');
@@ -140,38 +145,23 @@ export function EditableText({
       ref={(ref) => {
         if (ref) connect(ref);
       }}
-      className={formatClass(
-        format,
-        multiline ? 'tpl-text tpl-grow' : 'tpl-text',
-      )}
+      /*
+       * A plain inline box, and nothing more. The field inside it flows and
+       * wraps on its own now, so there is no mirror to measure it and no grid
+       * to hold the two of them in the same cell.
+       */
+      className={formatClass(format, 'tpl-text')}
       style={formatInk(format)}
       data-ink={inkAttr(format)}
       data-path={path}
-      // The grow mirror renders this text invisibly behind the textarea, so the
-      // box is always exactly as tall as the content it holds.
-      data-value={multiline ? value : undefined}
     >
-      {multiline ? (
-        <textarea
-          ref={field}
-          className="tpl-input"
-          value={value}
-          rows={1}
-          placeholder={placeholder}
-          aria-label={path}
-          onChange={(e) => change(e.target.value)}
-        />
-      ) : (
-        <input
-          ref={field}
-          className="tpl-input"
-          type="text"
-          value={value}
-          placeholder={placeholder}
-          aria-label={path}
-          onChange={(e) => change(e.target.value)}
-        />
-      )}
+      <PlainTextField
+        value={value}
+        placeholder={placeholder}
+        multiline={multiline}
+        label={path}
+        onChange={change}
+      />
     </span>
   );
 }
