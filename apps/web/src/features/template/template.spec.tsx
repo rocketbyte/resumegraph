@@ -19,6 +19,7 @@ import {
 } from '@cvgs/core';
 import {
   TEMPLATE_RENDERERS,
+  DocumentAuthoringProvider,
   DocumentPresentationProvider,
   ZOOM_SETTLE_MS,
   preloadEditingLayer,
@@ -148,6 +149,22 @@ function renderDocument(data: ResumeObject) {
   );
 }
 
+/** The same document, mounted as AUTHORABLE — which is what offers empty fields. */
+function renderEditableDocument(data: ResumeObject) {
+  const { Document, resolver } = TEMPLATE_RENDERERS[DEFAULT_TEMPLATE_ID];
+  return render(
+    <DocumentAuthoringProvider
+      value={{ base: data, edits: [], onEditsChange: () => undefined }}
+    >
+      <Editor resolver={resolver}>
+        <Frame>
+          <Element is={Document} resume={data} />
+        </Frame>
+      </Editor>
+    </DocumentAuthoringProvider>,
+  );
+}
+
 describe('the Harvard document', () => {
   it('renders the sections the resume populates', () => {
     renderDocument(resume());
@@ -179,6 +196,71 @@ describe('the Harvard document', () => {
     const items = container.querySelectorAll('.tpl-harvard__contact-item');
     expect(items).toHaveLength(2); // location + the one link
     expect(container.textContent).not.toContain('|');
+  });
+
+  it('makes a link an anchor, so the PDF carries a clickable address', () => {
+    /*
+     * The export needs no PDF library for this: printing emits a Link
+     * annotation from `<a href>` in the markup, and the editor clears its
+     * selection before `beforeprint` so what prints is this — the unselected,
+     * plain-semantic rendering.
+     */
+    const { container } = renderDocument(
+      resume({
+        links: [
+          { label: 'LinkedIn', url: 'https://linkedin.com/in/example' },
+          { label: 'GitHub', url: 'https://github.com/example' },
+        ],
+      }),
+    );
+    const anchors = [...container.querySelectorAll('.tpl-harvard__head a')];
+    expect(anchors.map((a) => [a.textContent, a.getAttribute('href')])).toEqual(
+      [
+        ['LinkedIn', 'https://linkedin.com/in/example'],
+        ['GitHub', 'https://github.com/example'],
+      ],
+    );
+    // Opened in readers this product does not control.
+    for (const a of anchors)
+      expect(a.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('offers every contact detail to fill, but prints only the filled ones', () => {
+    /*
+     * A résumé whose writer produced no phone number rendered no phone number,
+     * and there was nothing on the page saying one belonged there — so the
+     * candidate could not add it. In the editor all three are offered; on
+     * paper, only what was written survives.
+     */
+    const bare = resume({ contact: { email: 'me@example.com' }, links: [] });
+
+    const read = renderDocument(bare);
+    expect(
+      read.container.querySelectorAll('.tpl-harvard__contact-item'),
+    ).toHaveLength(1);
+    read.unmount();
+
+    const edited = renderEditableDocument(bare);
+    expect(
+      edited.container.querySelectorAll('.tpl-harvard__contact-item'),
+    ).toHaveLength(3);
+    // And each empty one says what belongs in it.
+    expect(edited.container.textContent).toContain('City, Country');
+    expect(edited.container.textContent).toContain('Phone number');
+  });
+
+  it('records no edit for a field it merely offered', () => {
+    /*
+     * The cost of offering an empty field, and the reason `sameValue` treats an
+     * absent value and a blank one as the same thing. Without that, opening the
+     * editor on a résumé with no phone number wrote `{set contact.phone ''}`
+     * into the overlay — a document nobody had touched was dirty, and autosave
+     * stored it.
+     */
+    const { reported } = renderEditor(
+      resume({ contact: { email: 'me@example.com' }, links: [] }),
+    );
+    expect(reported.at(-1) ?? []).toEqual([]);
   });
 
   it('renders a skill group inline, with no rating and no years', () => {
