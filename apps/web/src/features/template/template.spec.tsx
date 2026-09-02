@@ -257,6 +257,29 @@ describe('the Harvard document', () => {
     expect(edited.container.textContent).not.toContain('Phone number');
   });
 
+  it('gives an empty keyword list a body to click on', () => {
+    /*
+     * An inline list is one run of text, so an EMPTY one is a span with no
+     * text and therefore no width. A skills group the candidate had just added
+     * drew its category, a colon, and then nothing at all: there was no way to
+     * see that the skills went there and nothing with an area to click, so the
+     * group could be named and never filled in.
+     *
+     * The guidance is what gives it a body — and, like every other placeholder
+     * here, it is an ATTRIBUTE the stylesheet draws rather than text, so it
+     * cannot print into the PDF or be read back as the candidate's answer.
+     */
+    const { container } = renderEditableDocument(
+      resume({ skills: [{ category: '', items: [] }] }),
+    );
+    const list = container.querySelector('[data-path="skills.0.items"]');
+    expect(list?.getAttribute('data-empty')).toBe('true');
+    expect(list?.getAttribute('data-placeholder')).toBe(
+      'Skills, separated by commas',
+    );
+    expect(container.textContent).not.toContain('separated by commas');
+  });
+
   it('records no edit for a field it merely offered', () => {
     /*
      * The cost of offering an empty field, and the reason `sameValue` treats an

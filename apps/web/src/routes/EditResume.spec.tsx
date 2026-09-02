@@ -457,6 +457,81 @@ describe('the editor route', () => {
     );
   });
 
+  it('lets a new skills group be named AND filled in', async () => {
+    /*
+     * A skills group is a category, a colon and the skills after it, and only
+     * the category could be typed. The list is drawn inline — one run of text —
+     * so an empty one had no text, no width and nothing to click: the group
+     * could be named and then never filled in.
+     */
+    const { container } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+    await screen.findByText('Backend');
+
+    await waitFor(
+      () => {
+        fireEvent.click(screen.getByText('Backend'));
+        expect(
+          screen.getAllByLabelText(/Add a skills group after 1/i).length,
+        ).toBeGreaterThan(0);
+      },
+      { timeout: 15000 },
+    );
+    click(screen.getByLabelText(/Add a skills group after 1/i));
+    await waitFor(() =>
+      expect(
+        container.querySelector('[data-path="skills.1.items"]'),
+      ).toBeTruthy(),
+    );
+
+    /*
+     * Both halves say what belongs in them, which is the whole of what was
+     * missing: a field with no text and no guidance has no width, and a real
+     * candidate cannot click on a box that is not there. jsdom will happily
+     * dispatch at one, so this — and not the typing below — is what fails when
+     * the guidance is gone.
+     */
+    for (const path of ['skills.1.category', 'skills.1.items']) {
+      const field = container.querySelector(`[data-path="${path}"]`);
+      expect(field?.getAttribute('data-empty')).toBe('true');
+      expect(field?.getAttribute('data-placeholder')).toBeTruthy();
+    }
+
+    const open = async (path: string) => {
+      await waitFor(
+        () => {
+          fireEvent.mouseDown(
+            container.querySelector(`[data-path="${path}"]`) as HTMLElement,
+          );
+          expect(document.querySelector('.tpl-input')).toBeTruthy();
+        },
+        { timeout: 15000 },
+      );
+      return document.querySelector('.tpl-input') as HTMLElement;
+    };
+    const type = async (path: string, text: string) => {
+      const field = await open(path);
+      act(() => {
+        field.textContent = text;
+        fireEvent.input(field);
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+      });
+    };
+
+    await type('skills.1.category', 'Frontend');
+    await type('skills.1.items', 'React, CSS, Vite');
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
+
+    await waitFor(() => {
+      const group = container.querySelectorAll('.tpl-harvard__skill-group')[1];
+      expect(group?.textContent).toBe('Frontend: React, CSS, Vite');
+    });
+  });
+
   it('removes an entry without tearing down the page it is on', async () => {
     /*
      * The complaint this exists for: removing one role felt like the whole
