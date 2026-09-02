@@ -319,6 +319,67 @@ describe('the editor route', () => {
     expect(after.value).toBe('Improved auth');
   });
 
+  it('removes an entry without tearing down the page it is on', async () => {
+    /*
+     * The complaint this exists for: removing one role felt like the whole
+     * editor reloading. It was.
+     *
+     * A structural change has to rebuild Craft's node tree — `<Frame>` children
+     * are its initial tree, read once, so a removal reaches the page no other
+     * way. What it must NOT rebuild is the sheet the tree is drawn on. That
+     * element is the scroll container, it holds the candidate's chosen zoom and
+     * the page count, and destroying it dropped the canvas back to the top of
+     * page one with the zoom reset — none of which is a consequence of the
+     * résumé's structure changing, and all of which is what somebody sees.
+     *
+     * Asserted by identity, because identity is the only thing a remount cannot
+     * fake: the paper is the same element afterwards, and the entry is gone
+     * from it.
+     */
+    const { container } = renderRoute({
+      result: {
+        ...RESUME,
+        resume_object: {
+          ...RESUME.resume_object,
+          experience: [
+            ...RESUME.resume_object.experience,
+            {
+              company: 'Acme',
+              title: 'Engineer',
+              start: '2020-01',
+              end: '2024-01',
+              bullets: ['Did things.'],
+              tech: [],
+            },
+          ],
+        },
+      } as RunView['result'],
+    });
+    await screen.findByText('Harvard');
+    await screen.findByText('Acme');
+
+    const sheet = container.querySelector('.tpl-pages');
+    const flow = container.querySelector('.tpl-pages__flow');
+    expect(sheet).toBeTruthy();
+
+    // Selecting the entry is what reveals its controls — the same click a
+    // candidate makes before reaching for the bin.
+    await waitFor(
+      () => {
+        fireEvent.click(screen.getByText('Acme'));
+        expect(screen.getAllByLabelText(/Hide role 2/i).length).toBeGreaterThan(
+          0,
+        );
+      },
+      { timeout: 15000 },
+    );
+    click(screen.getByLabelText(/Hide role 2/i));
+
+    await waitFor(() => expect(screen.queryByText('Acme')).toBeNull());
+    expect(container.querySelector('.tpl-pages')).toBe(sheet);
+    expect(container.querySelector('.tpl-pages__flow')).toBe(flow);
+  });
+
   it('does not spin while the candidate is merely typing', async () => {
     /*
      * The complaint this exists for: the indicator "kept loading". A candidate

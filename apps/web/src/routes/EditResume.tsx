@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { asResumeObject } from '@cvgs/core';
 import { DocumentAutosaveProvider } from '@cvgs/resume-templates';
@@ -86,9 +87,18 @@ export function EditResume({
   /*
    * Widened: the writer's schema omits `custom_sections`, and the editor works
    * against the full résumé the templates render.
+   *
+   * Memoized on the writer's output, which changes once — when the run loads.
+   * `asResumeObject` re-parses through Zod and hands back a NEW object, so
+   * without this the base was a different résumé, by identity, on every render:
+   * a new prop on the memoized editor, a new authoring context for every
+   * collection, and the whole document re-rendered for each character typed.
    */
   const written = run?.result?.resume_object;
-  const base = written ? asResumeObject(written) : null;
+  const base = useMemo(
+    () => (written ? asResumeObject(written) : null),
+    [written],
+  );
   const presented = usePresentedResume(run, edits, templateId);
 
   if (loadFailed) {

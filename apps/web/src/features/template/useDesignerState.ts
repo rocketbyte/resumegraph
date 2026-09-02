@@ -81,13 +81,22 @@ export interface DesignerState {
   /** The selected field's formatting, or null when nothing is selected. */
   selectedFormat: FieldFormat | null;
   /**
-   * A value that changes exactly when the document's STRUCTURE does.
+   * A value that changes exactly when the document's STRUCTURE does — an entry
+   * added, hidden, moved, a section declared.
    *
-   * The editor freezes its projection at mount, so a new entry reaches the page
-   * only through a remount — and this is what the caller keys it on.
+   * What `structural` below is memoized against, and offered here for anything
+   * that needs to notice a structural change without diffing the overlay.
    */
   structureKey: string;
-  /** The overlay's structural operations, stable between structural changes. */
+  /**
+   * The overlay's structural operations, at an identity that changes ONLY when
+   * they do.
+   *
+   * Load-bearing rather than tidy. This is a prop on the memoized editor and
+   * the authoring context every collection in the document reads, so a fresh
+   * array per keystroke — which is what filtering the overlay inline produced —
+   * re-rendered the whole résumé to hand it a list identical to the one it had.
+   */
   structural: ResumeEdits;
   /** Replace them, keeping the replacements. Stable, so it may be a dependency. */
   setStructural: (next: ResumeEdits) => void;
@@ -239,6 +248,40 @@ export function useDesignerState(
     DEFAULT_TEMPLATE_ID;
 
   /**
+   * What "dirty" is decided against, read at the moment it is decided rather
+   * than closed over.
+   *
+   * A ref, for the same reason `request` is one, and with more reach.
+   * `settle` is the root of nearly every callback this hook hands downwards —
+   * `setEdits` is built from it and IS the editor's `onEditsChange` — so a
+   * `settle` rebuilt on every keystroke gave the document a new prop per
+   * character, defeated `TemplateEditor`'s `memo`, and re-rendered the entire
+   * résumé to report a letter Craft.js had already drawn. The values are the
+   * same ones the closure held (both are the last render's); only the identity
+   * differs, and only the identity was costing anything.
+   */
+  const compared = useRef({
+    edits,
+    style,
+    formats,
+    templateId,
+    savedEdits,
+    savedStyle,
+    savedFormats,
+    savedTemplate,
+  });
+  compared.current = {
+    edits,
+    style,
+    formats,
+    templateId,
+    savedEdits,
+    savedStyle,
+    savedFormats,
+    savedTemplate,
+  };
+
+  /**
    * One rule for the whole document: it is dirty when its text, its style or its
    * formatting differs from what was saved. Expressed as a comparison rather
    * than a flag, so reverting a change makes the document clean again — which
@@ -251,6 +294,16 @@ export function useDesignerState(
       formats?: ResumeFormats;
       template?: TemplateId;
     }) => {
+      const {
+        edits,
+        style,
+        formats,
+        templateId,
+        savedEdits,
+        savedStyle,
+        savedFormats,
+        savedTemplate,
+      } = compared.current;
       const e = next.edits ?? edits;
       const st = next.style ?? style;
       const f = next.formats ?? formats;
@@ -276,16 +329,7 @@ export function useDesignerState(
         return current === 'error' ? 'error' : 'dirty';
       });
     },
-    [
-      edits,
-      style,
-      formats,
-      templateId,
-      savedEdits,
-      savedStyle,
-      savedFormats,
-      savedTemplate,
-    ],
+    [],
   );
 
   const setEdits = useCallback(
@@ -527,9 +571,23 @@ export function useDesignerState(
    * hook — a keystroke re-rendered the entire résumé and then told itself it
    * had.
    */
+  const structureKey = useMemo(
+    () => JSON.stringify(edits.filter((edit) => !isSetEdit(edit))),
+    [edits],
+  );
+
+  /*
+   * Keyed on what the structure SAYS, not on the overlay's identity. Typing
+   * makes a new `edits` array whose structural half is character-for-character
+   * the one before it, and a new array here would have been a new prop on the
+   * memoized editor and a new authoring context for every collection in the
+   * document — a whole résumé re-rendered per keystroke to hand it a list that
+   * had not changed.
+   */
   const structural = useMemo(
     () => edits.filter((edit) => !isSetEdit(edit)),
-    [edits],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [structureKey],
   );
 
   /*
@@ -587,7 +645,7 @@ export function useDesignerState(
     loadFailed,
     templateId,
     edits,
-    structureKey: JSON.stringify(structural),
+    structureKey,
     structural,
     setStructural,
     status,

@@ -26,9 +26,10 @@ export interface TemplateEditorProps {
   /**
    * The resume the document starts from: `base` with the overlay applied.
    *
-   * Read ONCE, on mount. Craft.js owns the document after that, and a second
-   * source of truth for the same text is how an editor loses a keystroke.
-   * Remount (via the caller's `key`) is what re-projects a new resume.
+   * Read ONCE, when the document tree is built. Craft.js owns the document
+   * after that, and a second source of truth for the same text is how an editor
+   * loses a keystroke. A template or structure change rebuilds that tree — see
+   * `DocumentTree` — which is what re-projects a new resume.
    */
   presented: ResumeObject;
   /** Fires whenever the document's overlay changes, including back to empty. */
@@ -192,6 +193,58 @@ function RepaginateOnContentChange() {
 }
 
 /**
+ * The Craft.js document, and the reporters that watch it.
+ *
+ * Split out so that it — and ONLY it — carries the remount key. A structural
+ * change has to rebuild the node tree: `<Frame>` children are Craft's initial
+ * tree, read once, so an added entry reaches the page no other way. What it
+ * does NOT have to rebuild is everything the tree hangs in. When the key sat on
+ * the whole editor, removing one role tore down the paged sheet with it: the
+ * scroll container was destroyed and recreated at zero height, so the canvas
+ * jumped back to the top of page one; the candidate's chosen zoom was reset to
+ * fit; the page count fell back to 1 and flashed; and the selected entry lost
+ * its overlay. None of that is a consequence of the document's structure
+ * changing — it is a consequence of where the key was.
+ *
+ * `presented` is read ONCE here, on mount, for the reason the prop documents:
+ * Craft owns the document afterwards, and a second source of truth for the same
+ * text is how an editor loses a keystroke. The key is what re-reads it.
+ */
+function DocumentTree({
+  Document,
+  resolver,
+  presented,
+  base,
+  onEditsChange,
+  structural,
+  onSelectionChange,
+}: Pick<
+  TemplateEditorProps,
+  'presented' | 'base' | 'onEditsChange' | 'structural' | 'onSelectionChange'
+> & {
+  Document: (typeof TEMPLATE_RENDERERS)[TemplateId]['Document'];
+  resolver: (typeof TEMPLATE_RENDERERS)[TemplateId]['resolver'];
+}) {
+  const [initial] = useState(presented);
+
+  return (
+    <Editor resolver={resolver}>
+      <Frame>
+        <Element is={Document} resume={initial} />
+      </Frame>
+      <RepaginateOnContentChange />
+      <EditsReporter
+        base={base}
+        onEditsChange={onEditsChange}
+        structural={structural}
+      />
+      <SelectionReporter onSelectionChange={onSelectionChange} />
+      <ClearSelectionOnPrint />
+    </Editor>
+  );
+}
+
+/**
  * The locked template editor.
  *
  * `indicator` is off and no toolbox exists, because there is nothing to drop.
@@ -199,7 +252,9 @@ function RepaginateOnContentChange() {
  * presentational prop, and is never connected to a drag handle — see
  * `nodes/locked.ts`.
  *
- * Remount on template or resume change is the caller's job, via `key`.
+ * Remount on resume change is the caller's job, via `key`. A change of TEMPLATE
+ * or of STRUCTURE is handled here instead, against `DocumentTree` alone, so the
+ * sheet the document sits on survives both.
  *
  * Memoized, and not as a micro-optimization: Craft.js keeps selection in its own
  * store, and re-rendering this subtree for an unrelated reason drops it. Without
@@ -218,15 +273,6 @@ function TemplateEditorImpl({
   onStructuralChange,
 }: TemplateEditorProps) {
   const { Document, resolver } = TEMPLATE_RENDERERS[templateId];
-
-  /*
-   * Frozen on mount. `presented` is derived from the live overlay, so it gets a
-   * new identity on every keystroke — passing that straight through would defeat
-   * the memo below and re-render the editor while the candidate is typing in it.
-   * The component remounts on `key`, which is exactly when a new projection is
-   * wanted.
-   */
-  const [initial] = useState(presented);
 
   /*
    * Only the STRUCTURAL operations reach the authoring layer, and that is not a
@@ -253,41 +299,55 @@ function TemplateEditorImpl({
     [base, structural, onStructuralChange],
   );
 
+  /*
+   * The sheet is OUTSIDE the editor, and outside the remount below.
+   *
+   * Nothing in it belongs to a particular node tree: it is a piece of paper, a
+   * scroll position, a zoom the candidate chose and a page count. Craft's store
+   * lives inside it instead of around it, so rebuilding the document swaps the
+   * flow's children and leaves the paper — and everything the candidate can see
+   * about where they are on it — exactly where it was. `useRepaginate` still
+   * reaches the reporter, because context runs downwards.
+   */
   const document = (
-    <Editor resolver={resolver}>
+    <DocumentPresentationProvider style={style} formats={formats}>
       {/*
        * Presentation goes through context, NOT through node props: `<Frame>`
        * children are Craft's initial tree, so a `style` passed here would be
        * frozen at mount and the toolbar would appear to do nothing.
        */}
-      <DocumentPresentationProvider style={style} formats={formats}>
-        <PagedSheet
-          measureKey={`${templateId}:${JSON.stringify(style)}`}
+      <PagedSheet
+        measureKey={`${templateId}:${JSON.stringify(style)}`}
+        /*
+         * The editor is where a candidate reads their own corrections back, so
+         * the page is drawn as large as the canvas has room for — up to 15%,
+         * and only ever as much as fits without a horizontal scrollbar — with
+         * a control to take it further either way.
+         *
+         * Nowhere else asks for it. The saved-résumé view and the export
+         * renderer take the default of 1, because a rendered page is the page.
+         */
+        maxZoom={1.15}
+      >
+        <DocumentTree
           /*
-           * The editor is where a candidate reads their own corrections back, so
-           * the page is drawn as large as the canvas has room for — up to 15%,
-           * and only ever as much as fits without a horizontal scrollbar — with
-           * a control to take it further either way.
-           *
-           * Nowhere else asks for it. The saved-résumé view and the export
-           * renderer take the default of 1, because a rendered page is the page.
+           * The one thing that must be rebuilt, and the only thing that is.
+           * The editor freezes its projection at mount, so an entry the
+           * candidate adds — or the gap a removed one leaves — reaches the
+           * page only through a new tree. A structural change happens a
+           * handful of times per document; a keystroke never does.
            */
-          maxZoom={1.15}
-        >
-          <Frame>
-            <Element is={Document} resume={initial} />
-          </Frame>
-          <RepaginateOnContentChange />
-        </PagedSheet>
-      </DocumentPresentationProvider>
-      <EditsReporter
-        base={base}
-        onEditsChange={onEditsChange}
-        structural={structural}
-      />
-      <SelectionReporter onSelectionChange={onSelectionChange} />
-      <ClearSelectionOnPrint />
-    </Editor>
+          key={`${templateId}:${JSON.stringify(structural ?? [])}`}
+          Document={Document}
+          resolver={resolver}
+          presented={presented}
+          base={base}
+          onEditsChange={onEditsChange}
+          structural={structural}
+          onSelectionChange={onSelectionChange}
+        />
+      </PagedSheet>
+    </DocumentPresentationProvider>
   );
 
   /*

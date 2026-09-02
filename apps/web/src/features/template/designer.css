@@ -565,14 +565,6 @@
   border: 0;
 }
 
-/* The document as a card on that surface, per the canvas. */
-.designer__canvas .tpl-editor {
-  border-radius: var(--radius-xl);
-  box-shadow:
-    0 2px 4px oklch(0.4 0.03 60 / 0.05),
-    0 26px 60px -30px oklch(0.4 0.03 60 / 0.35);
-}
-
 /*
  * The page geometry, the responsive scaling and the print isolation ship with
  * the document itself, in `@cvgs/resume-templates`. What is left here is the
