@@ -32,11 +32,12 @@
 - [x] 2.1 `harvard.css` / `executive.css` — `--h-density` and `--h-accent` custom properties
       alongside the existing `--h-font` / `--h-ink` / `--h-scale`, each template assigning its own
       measurements so `roomy` can mean different things in different rhythms.
-- [x] 2.2 Section spacing applied as a custom property on the section, resolved by the template.
-      Carried by a **spacer element in the flow** rather than by a margin on the section: the
-      paginator clears and rewrites each block's inline `margin-top` to push it onto the next sheet,
-      so a margin would have been erased on every measuring pass. A spacer is also the thing the
-      control acts on, which is what lets the gap be its own handle (3.2).
+- [x] 2.2 Section spacing applied as a custom property on a **wrapper** around the section, resolved
+      by the template's own unit. On a wrapper rather than on the section, because space above a
+      thing is not the thing getting bigger: padding on the block grew its box and its selection
+      outline with it, and made the gap part of the entry rather than part of the document between
+      two entries. It also keeps the paginator out of it — the paginator clears and rewrites each
+      block's inline `margin-top`, and the wrapper is not a block.
 - [x] 2.5 Entry spacing from the per-path `space` format, applied above an entry — so a role can be
       separated from the one above it without opening up every role. Wired in `CollectionItems` /
       `AuthoredItems` rather than in each template, so every template that draws a collection gets it
@@ -72,12 +73,14 @@
       that writes
       values.
 - [x] 3.2 Section spacing presented **with the section**, not in the global bar — the gap IS the
-      control. A knob in the sheet's margin at rest, so the capability is visible without ruling the
+      control. A knob BESIDE the sheet at rest, so the capability is visible without marking the
       page; the line is drawn out from it as the pointer approaches. Dragged to add steps, and
       focusable with arrow keys so it is not mouse-only. Chrome: the handle is absent from print and
       from every read-only surface, while the space it records prints.
-- [x] 3.6 Adjacent gaps alternate margins, taken from DOM order — a stack of entries otherwise puts
-      four identical knobs in one vertical line, which is four controls told apart by position alone.
+- [x] 3.6 The knobs stand outside the paper, in one column down the left. `paged.css` reserves the
+      room beside the flow — the multipage mask clips to the flow's box, so a knob on the canvas
+      would have vanished on any résumé long enough to have a page break — and `fitZoom`'s clearance
+      accounts for it, so zooming to "fit" fits the controls too.
 - [x] 3.5 No drag position is a free value: the pointer is mapped to whole steps of the catalog, so
       what a drag can express is exactly what the enum can hold.
 - [x] 3.3 Every control populated from the `libs/core` catalogs; none accepts a typed measurement or

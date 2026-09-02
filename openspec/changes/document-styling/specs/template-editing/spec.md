@@ -34,14 +34,14 @@ region by word.
 
 Spacing is STRUCTURAL — it belongs to the document rather than to whichever component happens to sit
 below it — so the control SHALL be discoverable without being hunted for. At rest it SHALL draw a
-marker in the sheet's MARGIN and nothing over the document's text: a capability nobody can see is a
-capability nobody uses, and a résumé ruled with lines between its parts reads as a form rather than
-as the candidate's own document. The gap itself SHALL be drawn only when the pointer approaches, and
-the control SHALL say what it will do before it is used.
+marker BESIDE the sheet and nothing on the page itself: a capability nobody can see is a capability
+nobody uses, and a résumé with furniture drawn between its parts reads as a form rather than as the
+candidate's own document. The gap itself SHALL be drawn only when the pointer approaches, and the
+control SHALL say what it will do before it is used.
 
-Adjacent gaps SHALL NOT put their markers in the same margin. A stack of entries places several gaps
-within a centimetre of each other, and a column of identical markers is a set of controls a candidate
-can only tell apart by position; alternating margins makes each one plainly its own.
+The space SHALL be held OUTSIDE the component it sits above, so that adding space does not change
+that component's own box, its outline, or anything else about how it is drawn. A gap between two
+parts of a document belongs to the document, not to the part below it.
 
 It SHALL be reachable and operable from the keyboard, so that adjusting a gap is not a mouse-only
 capability — the same rule `editor-usability` states for every other affordance in the document.
@@ -62,12 +62,12 @@ document.
 #### Scenario: The capability is visible before it is used
 
 - **WHEN** a candidate opens a document they have not edited
-- **THEN** each adjustable gap is marked in the margin, and nothing is drawn over the document's text
+- **THEN** each adjustable gap is marked beside the sheet, and nothing is drawn on the page itself
 
-#### Scenario: Adjacent gaps are told apart
+#### Scenario: The component below a gap is unchanged by it
 
-- **WHEN** several gaps are drawn close together
-- **THEN** their markers alternate between the margins, so no two adjacent gaps share one
+- **WHEN** a candidate adds space above a role
+- **THEN** the gap above it grows and the role is drawn exactly as it was, at the same size
 
 #### Scenario: A gap is adjusted from the keyboard
 

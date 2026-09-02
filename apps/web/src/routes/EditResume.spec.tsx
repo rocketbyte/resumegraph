@@ -566,12 +566,19 @@ describe('the editor route', () => {
       ).toBe('2'),
     );
 
-    // The space is on the section, as steps of the template's own unit — not
-    // as a measurement, which is the whole of what the bounding is for.
-    const spaced = container.querySelector(
-      '.tpl-harvard__section[data-spaced]',
-    );
-    expect(spaced?.getAttribute('style')).toContain('--tpl-space-steps: 2');
+    /*
+     * The space is on the WRAPPER above the section, as steps of the template's
+     * own unit — not as a measurement, which is the whole of what the bounding
+     * is for, and not on the section, which is the whole of what makes it
+     * structural rather than part of the component.
+     */
+    const wrapper = container.querySelector('.tpl-gap[data-spaced]');
+    expect(wrapper?.getAttribute('style')).toContain('--tpl-space-steps: 2');
+    expect(wrapper?.querySelector('.tpl-harvard__section')).toBeTruthy();
+    // The section itself is untouched: no space, no marker, nothing.
+    expect(
+      container.querySelector('.tpl-harvard__section[data-spaced]'),
+    ).toBeNull();
 
     await waitFor(
       () =>
@@ -684,14 +691,21 @@ describe('the editor route', () => {
      * that attribute is what makes an element the positioning context for its
      * own handle — so the signal is the recorded step count, not the marker.
      */
+    /*
+     * Exactly one entry carries space, and it carries it OUTSIDE itself — the
+     * wrapper grows, the role does not, so its own selection outline is the
+     * same box it always was.
+     */
     await waitFor(() => {
-      const spaced = [
-        ...container.querySelectorAll('.tpl-harvard__entry'),
-      ].filter((entry) =>
-        entry.getAttribute('style')?.includes('--tpl-space-steps'),
+      expect(container.querySelectorAll('.tpl-gap[data-spaced]')).toHaveLength(
+        1,
       );
-      expect(spaced).toHaveLength(1);
     });
+    expect(
+      [...container.querySelectorAll('.tpl-harvard__entry')].filter((entry) =>
+        entry.getAttribute('style')?.includes('--tpl-space-steps'),
+      ),
+    ).toHaveLength(0);
     await waitFor(
       () =>
         expect(
@@ -704,32 +718,24 @@ describe('the editor route', () => {
     expect(saved.at(-1)?.formats).toHaveLength(1);
   });
 
-  it('alternates the gaps between the margins so adjacent ones stay apart', async () => {
+  it('draws the gaps beside the paper rather than on it', async () => {
     /*
-     * A stack of experience entries puts several gaps a centimetre apart, and
-     * knobs in one vertical line are things a candidate has to tell apart by
-     * position alone. The side is taken from DOM order rather than from
-     * anything React knows, because "near each other" is a fact about the
-     * laid-out page: a section's handle and the handles of the entries inside it
-     * are rendered by components that never meet.
+     * Spacing is structural, so the capability has to be visible — but a résumé
+     * with furniture drawn between its parts reads as a form. The knobs stand
+     * off the page instead, in one column down the left, and nothing is drawn
+     * on the document until the pointer arrives.
      */
     const { container } = renderRoute({ result: TWO_ROLES });
     await screen.findByText('Acme');
     await screen.findByLabelText('Space above Experience');
 
-    const sides = [...container.querySelectorAll('.tpl-space')].map((gap) =>
-      gap.getAttribute('data-side'),
-    );
-    expect(sides.length).toBeGreaterThan(2);
-    // Strictly alternating in document order, so no two adjacent gaps share a
-    // margin however close together they are drawn.
-    expect(sides).toEqual(
-      sides.map((_, i) => (i % 2 === 1 ? 'right' : 'left')),
-    );
-
-    // And each carries the knob that stands in that margin at rest.
-    for (const gap of container.querySelectorAll('.tpl-space')) {
+    const gaps = [...container.querySelectorAll('.tpl-space')];
+    expect(gaps.length).toBeGreaterThan(2);
+    for (const gap of gaps) {
+      // The knob, which is the part that stands outside the paper at rest.
       expect(gap.querySelector('.tpl-space__knob')).toBeTruthy();
+      // And every one of them hangs off a wrapper, never off a component.
+      expect(gap.parentElement?.classList.contains('tpl-gap')).toBe(true);
     }
   });
 
