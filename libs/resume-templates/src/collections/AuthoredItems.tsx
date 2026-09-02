@@ -32,6 +32,7 @@ function AuthoredItem<T>({
   id,
   noun,
   label,
+  gap,
   sortable,
   children,
 }: ItemProps<T> & { id: string; sortable: boolean }) {
@@ -39,10 +40,9 @@ function AuthoredItem<T>({
   const { active, select } = useEntrySelection();
   const selected = active === id;
   /*
-   * The gap above this entry, which is how one role is separated from the one
-   * before it without opening up every role in the section. Addressed by the
-   * entry's own PATH, so the space follows the job through a reorder rather
-   * than staying at the position it was set in.
+   * The gap above this entry — how one role is separated from the one before
+   * it. Addressed by the entry's own PATH, so the space follows the job through
+   * a reorder rather than staying at the position it was set in.
    */
   const space = useSpaceSlot({ path }, `${noun} ${index + 1}`);
 
@@ -57,14 +57,14 @@ function AuthoredItem<T>({
      * would be a wall of toolbars.
      */
     /*
-     * The entry's controls, and its gap. The handle is here rather than beside
-     * the overlay because it is always available — an entry does not have to be
-     * selected before its gap can be adjusted, since the gap is what the
-     * candidate is pointing at.
+     * The gap's handle rides in the same slot the entry's own controls do:
+     * chrome, absolutely positioned, no layout. Unlike the overlay it is always
+     * present — an entry does not have to be selected before the gap above it
+     * can be moved, because the gap is what the candidate is pointing at.
      */
     chrome: (
       <>
-        {space.handle}
+        {gap ? space.handle : null}
         {selected ? (
           <EntryOverlay
             collection={collection}
@@ -94,15 +94,17 @@ function AuthoredItem<T>({
        * field, this overlay acts on the entry, and neither has to win.
        */
       onClick: () => select(id),
-      ...space.rootProps,
+      ...(gap ? space.rootProps : {}),
       /*
        * Merged rather than spread over: the sortable transform and the recorded
-       * space are both styles on this one element, and whichever was written
-       * second would otherwise delete the other — a spaced entry would snap
-       * shut the moment it was dragged.
+       * step count are both styles on this one element, and whichever was
+       * written second would otherwise delete the other.
        */
       ...(sortable
-        ? { ref: setNodeRef, style: { ...space.rootProps.style, ...style } }
+        ? {
+            ref: setNodeRef,
+            style: { ...(gap ? space.rootProps.style : {}), ...style },
+          }
         : {}),
     } as ItemRootProps,
   });
@@ -116,6 +118,7 @@ export default function AuthoredItems<T>({
   basePath,
   noun,
   label,
+  gap,
   ids,
   sortable,
   children,
@@ -123,6 +126,7 @@ export default function AuthoredItems<T>({
   CollectionItemsProps<T>,
   'collection' | 'basePath' | 'noun' | 'label'
 > & {
+  gap: boolean;
   ids: readonly string[];
   sortable: boolean;
   children: CollectionItemsProps<T>['children'];
@@ -135,6 +139,7 @@ export default function AuthoredItems<T>({
       index={index}
       noun={noun}
       label={label}
+      gap={gap}
       sortable={sortable}
       path={
         collection.pathOf?.(index) ??

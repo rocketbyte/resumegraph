@@ -32,11 +32,30 @@ The control that adds space above a section or an entry SHALL be **the gap it ac
 the document, at the position the space will appear, rather than a field in a panel that names a
 region by word.
 
-At rest it SHALL be invisible, so that a document nobody is editing reads as a document. It SHALL
-reveal itself when the pointer approaches, and SHALL say what it will do before it is used.
+Spacing is STRUCTURAL — it belongs to the document rather than to whichever component happens to sit
+below it — so the control SHALL be discoverable without being hunted for. At rest it SHALL draw a
+marker BESIDE the sheet and nothing on the page itself: a capability nobody can see is a capability
+nobody uses, and a résumé with furniture drawn between its parts reads as a form rather than as the
+candidate's own document. The gap itself SHALL be drawn only when the pointer approaches, and the
+control SHALL say what it will do before it is used.
+
+The space SHALL be held OUTSIDE the component it sits above, so that adding space does not change
+that component's own box, its outline, or anything else about how it is drawn. A gap between two
+parts of a document belongs to the document, not to the part below it.
+
+Neither the space nor its control SHALL introduce an element the document would not otherwise have.
+A résumé being edited and the same résumé being previewed or exported SHALL have the same structure,
+so that the two cannot lay out differently — an element present only while editing changes what the
+template's own selectors match, and the document on screen then stops being the document that gets
+sent.
 
 It SHALL be reachable and operable from the keyboard, so that adjusting a gap is not a mouse-only
 capability — the same rule `editor-usability` states for every other affordance in the document.
+
+A drag SHALL last exactly as long as the press. It SHALL end wherever the pointer is released,
+including outside the control and outside the window, and SHALL NOT continue to change the document
+once nothing is held. It SHALL follow the pointer at the pointer's own rate — the distance the hand
+travels is the distance the gap opens — and SHALL be able to return a gap to nothing.
 
 It SHALL be **chrome**: absent from the printed page and from the exported document, and absent from
 every surface that only displays a résumé. The **space** it records is part of the document and
@@ -51,10 +70,30 @@ document.
 - **THEN** a control appears in that gap, and dragging it moves everything below down by the space it
   records
 
-#### Scenario: The document at rest carries no handles
+#### Scenario: The capability is visible before it is used
 
-- **WHEN** the pointer is not near a gap
-- **THEN** nothing about the gap is drawn
+- **WHEN** a candidate opens a document they have not edited
+- **THEN** each adjustable gap is marked beside the sheet, and nothing is drawn on the page itself
+
+#### Scenario: The component below a gap is unchanged by it
+
+- **WHEN** a candidate adds space above a role
+- **THEN** the gap above it grows and the role is drawn exactly as it was, at the same size
+
+#### Scenario: Editing adds no structure
+
+- **WHEN** the document being edited is compared with the same document being previewed
+- **THEN** nothing stands between a section and its entries in one that does not in the other
+
+#### Scenario: A drag ends with the press
+
+- **WHEN** a candidate releases the pointer anywhere, including away from the control
+- **THEN** the gap stops changing, and moving the pointer afterwards changes nothing
+
+#### Scenario: A gap can be closed by dragging it back
+
+- **WHEN** a candidate drags a gap back past where it started
+- **THEN** the gap returns to nothing and the document stores none
 
 #### Scenario: A gap is adjusted from the keyboard
 

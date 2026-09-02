@@ -97,12 +97,10 @@ export function HarvardDocument({ resume }: HarvardDocumentProps) {
    * than filtered at the point of rendering.
    */
   /*
-   * The gap above each section, as a control in the gap itself.
-   *
-   * Declared here, together and unconditionally, because a section is rendered
-   * only when it has something in it and a hook may not be called behind that
-   * condition. The cost is nothing: with no space recorded a slot is an empty
-   * props object and a null handle.
+   * The gap above each section. Declared together and unconditionally, because
+   * a section is rendered only when it has something in it and a hook may not
+   * be called behind that condition. With no space recorded a slot is a marker
+   * and a handle that occupies no layout, so it costs nothing.
    */
   const sectionSpace = {
     summary: useSpaceSlot({ section: 'summary' }, 'Professional Summary'),
@@ -174,7 +172,7 @@ export function HarvardDocument({ resume }: HarvardDocumentProps) {
              * the in-flow "+ Add link" it shows when there are none at all —
              * so LinkedIn and GitHub are a click away rather than absent.
              */}
-            <Collection section="links" items={resume.links}>
+            <Collection section="links" items={resume.links} gap={false}>
               {({ item, path, chrome, itemProps }) => (
                 <span {...itemProps} className="tpl-harvard__contact-item">
                   {chrome}
@@ -291,7 +289,7 @@ export function HarvardDocument({ resume }: HarvardDocumentProps) {
             Technical Skills
           </h2>
           <ul className="tpl-harvard__skills" data-block>
-            <Collection section="skills" items={resume.skills}>
+            <Collection section="skills" items={resume.skills} gap={false}>
               {({ item, path, chrome, itemProps }) => (
                 <HarvardSkillGroup
                   item={item}

@@ -7,7 +7,11 @@ import {
   within,
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { cheapestPlanGranting, resolveTemplates } from '@cvgs/core';
+import {
+  asResumeObject,
+  cheapestPlanGranting,
+  resolveTemplates,
+} from '@cvgs/core';
 import type {
   PutPresentationRequest,
   ResumePresentation,
@@ -16,6 +20,7 @@ import type {
 } from '@cvgs/core';
 import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
 import { EditResume } from './EditResume.js';
+import { TemplateDocument } from '@cvgs/resume-templates';
 import { preloadEditingLayer } from '@cvgs/resume-templates';
 
 /**
@@ -552,10 +557,15 @@ describe('the editor route', () => {
     );
     expect(handle.getAttribute('aria-valuenow')).toBe('0');
 
+    /*
+     * `PageDown` is a whole unit of the template's rhythm; an arrow key is one
+     * fifth of it, which is the accuracy the scale offers and far too fine to
+     * spell out here.
+     */
     act(() => {
       handle.focus();
-      fireEvent.keyDown(handle, { key: 'ArrowDown' });
-      fireEvent.keyDown(handle, { key: 'ArrowDown' });
+      fireEvent.keyDown(handle, { key: 'PageDown' });
+      fireEvent.keyDown(handle, { key: 'PageDown' });
     });
 
     await waitFor(() =>
@@ -566,12 +576,18 @@ describe('the editor route', () => {
       ).toBe('2'),
     );
 
-    // The space is on the section, as steps of the template's own unit — not
-    // as a measurement, which is the whole of what the bounding is for.
+    /*
+     * The space is recorded on the SECTION's own element, as steps of the
+     * template's own unit — not as a measurement, which is the whole of what
+     * the bounding is for. Nothing is rendered to hold it: a wrapper would be
+     * an element the editor has and the preview does not, and the two would
+     * measure the same document differently.
+     */
     const spaced = container.querySelector(
       '.tpl-harvard__section[data-spaced]',
     );
     expect(spaced?.getAttribute('style')).toContain('--tpl-space-steps: 2');
+    expect(container.querySelector('.tpl-gap')).toBeNull();
 
     await waitFor(
       () =>
@@ -593,9 +609,20 @@ describe('the editor route', () => {
     await screen.findByText('Harvard');
     const handle = await screen.findByLabelText('Space above Experience');
 
+    /*
+     * `buttons: 1` is not ceremony. A move that reports no button held is a
+     * pointer that came up somewhere this window never heard about, and the
+     * drag ends there — otherwise the gap goes on following an unpressed
+     * pointer, which is the worst kind of control: the document keeps changing
+     * while the candidate is trying to read it.
+     */
     act(() => {
       fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientY: 100 });
-      fireEvent.pointerMove(handle, { pointerId: 1, clientY: 124 });
+      fireEvent.pointerMove(window, {
+        pointerId: 1,
+        buttons: 1,
+        clientY: 124,
+      });
     });
 
     const opened = Number(
@@ -606,7 +633,7 @@ describe('the editor route', () => {
     expect(opened).toBeGreaterThan(0);
 
     act(() => {
-      fireEvent.pointerUp(handle, { pointerId: 1, clientY: 124 });
+      fireEvent.pointerUp(window, { pointerId: 1, clientY: 124 });
     });
 
     /*
@@ -616,20 +643,77 @@ describe('the editor route', () => {
     await waitFor(
       () =>
         expect(saved.at(-1)?.section_spacing).toEqual([
-          { section: 'experience', space: `s${opened}` },
+          {
+            section: 'experience',
+            // Fifths of a unit, so the id spells the tenths with an underscore
+            // — a dot is a path separator everywhere else in the overlay.
+            space: `s${String(opened).replace('.', '_')}`,
+          },
         ]),
       { timeout: 5000 },
     );
 
-    // And dragging back up closes it again, leaving nothing stored.
+    // And dragging back up closes it again, all the way to nothing stored.
     act(() => {
       fireEvent.pointerDown(handle, { button: 0, pointerId: 2, clientY: 200 });
-      fireEvent.pointerMove(handle, { pointerId: 2, clientY: 40 });
-      fireEvent.pointerUp(handle, { pointerId: 2, clientY: 40 });
+      fireEvent.pointerMove(window, { pointerId: 2, buttons: 1, clientY: 40 });
+      fireEvent.pointerUp(window, { pointerId: 2, clientY: 40 });
     });
+    expect(
+      screen
+        .getByLabelText('Space above Experience')
+        .getAttribute('aria-valuenow'),
+    ).toBe('0');
     await waitFor(() => expect(saved.at(-1)?.section_spacing).toEqual([]), {
       timeout: 5000,
     });
+  });
+
+  it('stops dragging the moment the pointer is let go', async () => {
+    /*
+     * The complaint this exists for: the gap went on following the pointer with
+     * nothing pressed.
+     *
+     * The move and release listeners were bound to the handle, on the
+     * assumption that pointer capture would bring every event back to it. When
+     * capture does not take — an unsupported browser, a pointer already
+     * released, a synthesised event — the release lands elsewhere, the teardown
+     * never runs, and the document keeps changing under a candidate who is
+     * trying to read it. They are on the window now, torn down as one.
+     */
+    const { container } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+    const handle = await screen.findByLabelText('Space above Experience');
+
+    act(() => {
+      fireEvent.pointerDown(handle, { button: 0, pointerId: 7, clientY: 100 });
+      fireEvent.pointerMove(window, {
+        pointerId: 7,
+        buttons: 1,
+        clientY: 140,
+      });
+    });
+    const held = screen
+      .getByLabelText('Space above Experience')
+      .getAttribute('aria-valuenow');
+    expect(Number(held)).toBeGreaterThan(0);
+
+    // Released somewhere the handle never hears about.
+    act(() => {
+      fireEvent.pointerUp(window, { pointerId: 7, clientY: 140 });
+    });
+    // The strip is no longer marked as being dragged...
+    expect(container.querySelector('.tpl-space[data-dragging]')).toBeNull();
+
+    // ...and moving on does nothing at all.
+    act(() => {
+      fireEvent.pointerMove(window, { pointerId: 7, clientY: 400 });
+    });
+    expect(
+      screen
+        .getByLabelText('Space above Experience')
+        .getAttribute('aria-valuenow'),
+    ).toBe(held);
   });
 
   it('leaves no trace when a gap is closed again', async () => {
@@ -674,16 +758,30 @@ describe('the editor route', () => {
     const handle = await screen.findByLabelText('Space above role 2');
     act(() => {
       handle.focus();
-      fireEvent.keyDown(handle, { key: 'ArrowDown' });
-      fireEvent.keyDown(handle, { key: 'ArrowDown' });
-      fireEvent.keyDown(handle, { key: 'ArrowDown' });
+      fireEvent.keyDown(handle, { key: 'PageDown' });
+      fireEvent.keyDown(handle, { key: 'PageDown' });
+      fireEvent.keyDown(handle, { key: 'PageDown' });
     });
 
-    await waitFor(() =>
-      expect(
-        container.querySelectorAll('.tpl-harvard__entry[data-spaced]'),
-      ).toHaveLength(1),
-    );
+    /*
+     * Exactly one entry CARRIES space. Every entry is marked `data-spaced` —
+     * that attribute is what makes an element the positioning context for its
+     * own handle — so the signal is the recorded step count, not the marker.
+     */
+    /*
+     * Exactly one entry carries space. Every entry is marked `data-spaced` —
+     * that marker is what makes an element the positioning context for its own
+     * handle, and it changes no pixel — so the signal is the recorded step
+     * count.
+     */
+    await waitFor(() => {
+      const spaced = [
+        ...container.querySelectorAll('.tpl-harvard__entry'),
+      ].filter((entry) =>
+        entry.getAttribute('style')?.includes('--tpl-space-steps'),
+      );
+      expect(spaced).toHaveLength(1);
+    });
     await waitFor(
       () =>
         expect(
@@ -694,6 +792,142 @@ describe('the editor route', () => {
     // And nothing was recorded against the section, or against the other role.
     expect(saved.at(-1)?.section_spacing).toEqual([]);
     expect(saved.at(-1)?.formats).toHaveLength(1);
+  });
+
+  it('draws the gaps beside the paper rather than on it', async () => {
+    /*
+     * Spacing is structural, so the capability has to be visible — but a résumé
+     * with furniture drawn between its parts reads as a form. The knobs stand
+     * off the page instead, in one column down the left, and nothing is drawn
+     * on the document until the pointer arrives.
+     */
+    const { container } = renderRoute({ result: TWO_ROLES });
+    await screen.findByText('Acme');
+    await screen.findByLabelText('Space above Experience');
+
+    const gaps = [...container.querySelectorAll('.tpl-space')];
+    expect(gaps.length).toBeGreaterThan(2);
+    for (const gap of gaps) {
+      // The knob, which is the part that stands outside the paper at rest.
+      expect(gap.querySelector('.tpl-space__knob')).toBeTruthy();
+      /*
+       * And every one hangs off a résumé element itself, not off a wrapper
+       * rendered to hold it: a wrapper is an element the editor has and the
+       * preview does not, and the same document then measures differently in
+       * the two.
+       */
+      expect(gap.parentElement?.hasAttribute('data-gap')).toBe(true);
+    }
+  });
+
+  it('addresses a reordered entry the same way the preview does', async () => {
+    /*
+     * The report: space set on a role stopped showing in the preview once the
+     * roles were moved.
+     *
+     * Where an entry SITS was read from the authoring capability, which only the
+     * editor mounts — so the saved-résumé view and the export renderer fell back
+     * to numbering entries by where they were DRAWN. A reordered résumé then
+     * disagreed with itself: the editor called a role `experience.1` while the
+     * preview gave that name to whatever was drawn second. Everything addressed
+     * per path moved with it — the space, and the bolding and the link beside
+     * it.
+     *
+     * Asserted through the paths each surface actually emits, because that is
+     * the thing that has to agree.
+     */
+    const paths = (root: Element) =>
+      [...root.querySelectorAll('[data-path$=".company"]')].map((el) => ({
+        path: el.getAttribute('data-path'),
+        company: el.textContent,
+      }));
+
+    const { container, saved } = renderRoute({ result: TWO_ROLES });
+    await screen.findByText('Acme');
+
+    // Move the second role above the first, through the overlay's own control.
+    await waitFor(
+      () => {
+        fireEvent.click(screen.getByText('Acme'));
+        expect(
+          screen.getAllByLabelText(/Move role 2 up/i).length,
+        ).toBeGreaterThan(0);
+      },
+      { timeout: 15000 },
+    );
+    click(screen.getByLabelText(/Move role 2 up/i));
+
+    await waitFor(() =>
+      expect(
+        paths(container.querySelector('.tpl-harvard') as Element)[0]?.company,
+      ).toBe('Acme'),
+    );
+    const inEditor = paths(container.querySelector('.tpl-harvard') as Element);
+    // The role that moved kept its own name rather than taking the first
+    // position's.
+    expect(inEditor[0]).toEqual({
+      path: 'experience.1.company',
+      company: 'Acme',
+    });
+
+    await waitForSaves(saved, 1);
+    const stored = saved.at(-1) as PutPresentationRequest;
+
+    // The same document, drawn by the surface a candidate sends to an employer.
+    const preview = render(
+      <TemplateDocument
+        resume={asResumeObject(
+          TWO_ROLES?.resume_object as Parameters<typeof asResumeObject>[0],
+        )}
+        presentation={{ ...stored, updated_at: '2026-09-02T00:00:00Z' }}
+      />,
+    );
+    expect(
+      paths(preview.container.querySelector('.tpl-harvard') as Element),
+    ).toEqual(inEditor);
+  });
+
+  it('puts nothing between a section and its entries', async () => {
+    /*
+     * The fidelity rule, and the reason structural space renders no element of
+     * its own.
+     *
+     * The gap used to be held by a wrapper. A wrapper is a real element: the
+     * editor had one around every entry and the preview had none, so the two
+     * measured the same résumé differently — and worse, it made each entry an
+     * only child, which silently turned Harvard's `:first-of-type` rule on for
+     * every role. 4pt above each one on screen; 7pt in the preview and in the
+     * PDF the candidate actually sends.
+     *
+     * jsdom computes no layout, so this asserts the thing that CAUSED it: the
+     * parentage the template's own selectors are written against. `:first-of-type`
+     * is the sharpest of them — under a wrapper every entry matches it, and here
+     * exactly one per section may.
+     */
+    const { container } = renderRoute({ result: TWO_ROLES });
+    await screen.findByText('Acme');
+    await screen.findByLabelText('Space above Experience');
+
+    const entries = [...container.querySelectorAll('.tpl-harvard__entry')];
+    expect(entries.length).toBeGreaterThan(1);
+    for (const entry of entries) {
+      expect(entry.parentElement?.className).toBe('tpl-harvard__section');
+    }
+    for (const section of container.querySelectorAll('.tpl-harvard__section')) {
+      expect(section.parentElement?.className).toBe('tpl-harvard');
+      // The rule that gives the first entry a tighter margin than the rest.
+      expect(
+        section.querySelectorAll(':scope > .tpl-harvard__entry:first-of-type')
+          .length,
+      ).toBeLessThanOrEqual(1);
+    }
+
+    // Two roles in one section, and only one of them is the first of its type.
+    const experience = entries[1]?.parentElement as Element;
+    expect(experience.querySelectorAll('.tpl-harvard__entry')).toHaveLength(2);
+    expect(
+      experience.querySelectorAll('.tpl-harvard__entry:first-of-type'),
+    ).toHaveLength(1);
   });
 
   it('keeps the handle out of the document it sits in', async () => {

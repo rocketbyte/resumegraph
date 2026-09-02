@@ -4,11 +4,13 @@
       `roomy`), the way `SCALE_*` multiplies the type scale. Named, not continuous: the useful
       positions are three, and three named values are three test cases.
 - [x] 1.2 `SECTION_SPACES` — named extra space above a section. **Widened** from four presets
-      (`none` / `sm` / `md` / `lg`) to a scale of whole steps (`none`, `s1`…`s8`) in the template's
-      own spacing unit, because the control became a drag: four stops read as a switch, and a
-      candidate closing a gap wants to adjust it. Still tokens, still finite, still enumerable — the
-      number counts the template's unit and no measurement leaves `libs/core`. Nothing migrates: no
-      control had ever written a spacing, so no stored document can name the old ids.
+      (`none` / `sm` / `md` / `lg`) to a scale of FIFTHS of the template's own spacing unit, up to
+      twenty (`none`, `s0_2` … `s20`), because the control became a drag: four stops read as a
+      switch, and whole steps still jumped where a candidate wanted to nudge. Still tokens, still
+      finite, still enumerable — the number counts the template's unit and no measurement leaves
+      `libs/core`. Each template's unit is a fifth of its own section gap, so twenty steps is four
+      gaps: as much air as a page can spare. Nothing migrates: no control had ever written a
+      spacing, so no stored document can name the old ids.
 - [x] 1.3 `RESUME_SECTIONS` — the fixed section ids spacing can be keyed by. No composition model
       and no identity scheme, so this stays independent of #37.
 - [x] 1.4 `accent` on `DocumentStyleSchema`, typed `InkIdSchema` — the **existing** palette, already
@@ -32,16 +34,30 @@
 - [x] 2.1 `harvard.css` / `executive.css` — `--h-density` and `--h-accent` custom properties
       alongside the existing `--h-font` / `--h-ink` / `--h-scale`, each template assigning its own
       measurements so `roomy` can mean different things in different rhythms.
-- [x] 2.2 Section spacing applied as a custom property on the section, resolved by the template.
-      Carried by a **spacer element in the flow** rather than by a margin on the section: the
-      paginator clears and rewrites each block's inline `margin-top` to push it onto the next sheet,
-      so a margin would have been erased on every measuring pass. A spacer is also the thing the
-      control acts on, which is what lets the gap be its own handle (3.2).
+- [x] 2.2 Section spacing applied as a custom property on the section itself, added into the
+      template's OWN `margin-top` rule so a gap is that template's rhythm plus what the candidate
+      asked for. Margin and not padding, because space above a thing is not the thing getting
+      bigger: padding grew the block's box and its selection outline with it. And no wrapper element
+      — a wrapper is present in the editor and absent from the preview, so the same document
+      measured differently in the two, and it made every entry an only child, which silently turned
+      Harvard's `:first-of-type` rule on for every role (4pt on screen against 7pt in the PDF).
 - [x] 2.5 Entry spacing from the per-path `space` format, applied above an entry — so a role can be
       separated from the one above it without opening up every role. Wired in `CollectionItems` /
       `AuthoredItems` rather than in each template, so every template that draws a collection gets it
       without knowing the feature exists.
-- [x] 2.6 `--tpl-space-unit` declared by all four templates, each in its own rhythm.
+- [x] 2.6 `--tpl-space-unit` declared by all four templates, each a fifth of its own section gap.
+- [x] 2.9 A gap survives a page break, and is accurate across one. Two faults, both in how a push
+      and a margin meet: the paginator wrote its push as an inline `margin-top`, which REPLACED the
+      block's own margin rather than adding to it; and the block it pushes is very often a section's
+      first child, whose top margin COLLAPSES into its parent's — collapsing takes the larger, so a
+      section carrying a gap absorbed the push whole and the gap stopped responding once the section
+      crossed onto the next sheet. The push is now the block's own margin plus the plan's offset,
+      and a spaced element is `display: flow-root` so nothing can escape into it. Removing the
+      guesswork also removes the correction loop's half-pixel tolerance from the common case.
+- [x] 2.8 Where an entry SITS is read from the projection (`DocumentOverlayProvider`) rather than
+      from the authoring capability, which only the editor mounts. The saved-résumé view and the
+      export renderer were numbering entries by where they were DRAWN, so every per-path value on a
+      reordered entry — its space, its bolding, its link — was read at the wrong address there.
 - [ ] 2.7 **Section** handles are wired in Harvard only. The other three lay out nine sections each —
       languages, projects, a two-column rail — and `RESUME_SECTIONS` names five, so mapping their
       sections onto the stored ids is a decision per template rather than a mechanical edit. Their
@@ -72,11 +88,26 @@
       that writes
       values.
 - [x] 3.2 Section spacing presented **with the section**, not in the global bar — the gap IS the
-      control. Invisible at rest, revealed as the pointer approaches, dragged to add steps, and
+      control. A knob BESIDE the sheet at rest, so the capability is visible without marking the
+      page; the line is drawn out from it as the pointer approaches. Dragged to add steps, and
       focusable with arrow keys so it is not mouse-only. Chrome: the handle is absent from print and
       from every read-only surface, while the space it records prints.
-- [x] 3.5 No drag position is a free value: the pointer is mapped to whole steps of the catalog, so
-      what a drag can express is exactly what the enum can hold.
+- [x] 3.6 The knobs stand outside the paper, in one column down the left. `paged.css` reserves the
+      room beside the flow — the multipage mask clips to the flow's box, so a knob on the canvas
+      would have vanished on any résumé long enough to have a page break — and `fitZoom`'s clearance
+      accounts for it, so zooming to "fit" fits the controls too.
+- [x] 3.5 No drag position is a free value: the pointer is quantised to the catalog's own fifths, so
+      what a drag can express is exactly what the enum can hold. The gap eases into each new value
+      rather than jumping, since a fifth of a unit arriving instantly reads as the page flinching —
+      except under the hand, where a drag has to be where the pointer is.
+- [x] 3.7 The drag lasts exactly as long as the press: listeners on the window, torn down as one,
+      and a released-button guard for the release this window never hears. Bound to the handle and
+      leaning on pointer capture, a release outside it left the gap following an unpressed pointer.
+- [x] 3.8 One step is MEASURED, not read. `getPropertyValue` on a custom property returns the
+      literal `calc(…)` text rather than a length, so the drag had been using its fallback — 8px per
+      step against a real unit under three, so the gap crawled at a third of the pointer and could
+      not be dragged back to nothing. A probe laid out inside the zoomed sheet answers exactly, and
+      in screen pixels, so the zoom needs no separate correction either.
 - [x] 3.3 Every control populated from the `libs/core` catalogs; none accepts a typed measurement or
       a free colour.
 - [x] 3.4 Changes participate in the existing dirty/save rule, and are reversible by returning the

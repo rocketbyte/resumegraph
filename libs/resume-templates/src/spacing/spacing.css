@@ -1,36 +1,148 @@
 /*
- * The gap, as a control.
+ * Structural spacing: the gap between two parts of the document, as a control.
  *
- * Three rules govern everything here.
+ * Four rules govern everything here.
  *
- * It adds NO height. The space a candidate records is padding on the element it
- * belongs to, already in the flow; this is absolutely positioned inside that
- * padding. A handle that occupied space would move the page by existing, and
- * the thing it is for is not moving the page by accident.
+ * The space is the element's own MARGIN, and nothing is rendered to hold it.
+ * Padding would have been the same distance and a different thing — a role's
+ * box would grow and its selection outline with it — and a wrapper element
+ * would have been worse still: present in the editor, absent from the preview,
+ * and an only-child parent that broke the `:first-of-type` and `+` rules the
+ * templates space their entries with.
  *
- * It is INVISIBLE until somebody comes looking. A résumé is a document before
- * it is a workspace, and a page ruled with editing furniture reads as a form.
- * The hit area is generous and silent; only the line and its readout fade in.
+ * The knob lives OUTSIDE the paper. Spacing is structural — it belongs to the
+ * document rather than to whichever component sits below it — so the capability
+ * has to be visible, or nobody finds it; and a résumé with furniture drawn
+ * between its parts reads as a form. Out on the canvas it is neither: a quiet
+ * column down the edge of the page saying every one of these gaps can be moved.
+ * All on the LEFT, so it reads as one column rather than as a search.
  *
- * It is CHROME. `data-chrome` is dropped by the print rules and by every
- * read-only surface, so the space prints and the handle never does.
+ * The line is drawn across the gap only under the pointer, out from the knob,
+ * so the animation says which gap is about to move.
+ *
+ * It is CHROME. `data-chrome` and the print rule at the foot drop it from paper
+ * and from the export; the space the wrapper holds is document, and stays.
  */
+
+/*
+ * How far past the paper's edge a knob stands, and therefore how much room the
+ * flow has to reserve beside itself. Declared only where the knobs exist: a
+ * document being read draws none, and `paged.css` defaults this to zero so that
+ * surface is laid out exactly as it was.
+ */
+.tpl-editor:not(.tpl-editor--static) {
+  --tpl-space-bleed: 14px;
+}
+
+/* ── The space: the element's own margin, and no element of its own ──────── */
+
+/*
+ * A gap is a MARGIN on the résumé's own element, contributed through a custom
+ * property that the template's existing `margin-top` rule adds in. Nothing is
+ * rendered to hold it.
+ *
+ * A wrapper was the obvious way to hold a gap and its control together, and it
+ * was wrong twice. It is a real element, present in the editor and absent from
+ * the preview, so the same document measured differently in the two. And it
+ * made every entry an only child, which silently broke `:first-of-type` in
+ * Harvard and the `+` rule in Cobalt: the editor drew 4pt above every role
+ * where the preview drew 7. A control must not change what the document is.
+ *
+ * Margin and not padding, for the reason padding was rejected before it: margin
+ * sits outside the border box, so an entry's selection outline is the same box
+ * whether or not there is space above it, and the space reads as document
+ * between two entries rather than as part of the one below.
+ */
+/*
+ * Hosting a CONTROL. Editor only, and the reason the handle can be positioned
+ * at all: `position: relative` with no offsets moves nothing, so an element
+ * that merely offers a gap is drawn exactly as the preview draws it.
+ */
+[data-gap] {
+  position: relative;
+}
+
+/*
+ * CARRYING space. True of the document, so identically true in the editor, the
+ * preview and the export — which is what stops the three from laying the same
+ * résumé out differently.
+ */
+[data-spaced] {
+  /*
+   * The recorded space as one length. The template's own margin rule adds this
+   * in — `calc(7pt * … + var(--tpl-space-height, 0px))` — so a gap is the
+   * template's own rhythm plus what the candidate asked for, and the rule that
+   * decides the natural spacing stays the only rule that decides it.
+   */
+  --tpl-space-height: calc(
+    var(--tpl-space-steps, 0) * var(--tpl-space-unit, 8px)
+  );
+
+  /*
+   * And the gap must not be able to swallow a page break.
+   *
+   * The paginator pushes a block onto the next sheet by giving it a top margin,
+   * and the block it pushes is very often the first child of a section — a
+   * heading. A first child's top margin COLLAPSES with its parent's, and
+   * collapsing takes the larger of the two, so a section carrying a recorded
+   * gap simply absorbed the push: dragging the gap wider did nothing at all
+   * until it exceeded the push, and then everything moved at once. That is what
+   * a candidate saw as the space refusing to grow once Education crossed onto
+   * the second page.
+   *
+   * `flow-root` makes this element a formatting context of its own, which is
+   * the one thing that stops a child's margin escaping into it. It changes
+   * nothing else here: these sections carry no floats, and their own margins
+   * still collapse with their siblings' exactly as before.
+   */
+  display: flow-root;
+  /*
+   * The gap EASES rather than jumps.
+   *
+   * A step is a fifth of the template's own rhythm, which is a few pixels — and
+   * a few pixels arriving instantly reads as the page flinching rather than as
+   * the document opening up.
+   *
+   * Only the margin, and only here: the paginator coalesces every measurement
+   * into one per task, so the frames this animates through cost one measuring
+   * pass between them rather than one each.
+   */
+  transition: margin-top 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/*
+ * Except under the hand. A drag is direct manipulation: the gap has to be where
+ * the pointer is, not easing towards where it was 140ms ago. The easing is for
+ * a keypress and for the settle at the end of a drag, which are the changes
+ * that would otherwise arrive as a flinch.
+ */
+[data-spaced]:has(> .tpl-space[data-dragging]) {
+  transition: none;
+}
 
 .tpl-space {
   position: absolute;
-  /*
-   * Pinned to the TOP of the box it belongs to and stretched across it, so the
-   * control sits in the gap it opens rather than beside it.
-   */
-  top: 0;
   left: 0;
   right: 0;
   /*
-   * The reach. Taller than the line it draws, so the gap answers before the
-   * pointer is exactly on it — a 1px target is a target nobody hits — and never
-   * so tall that it swallows clicks meant for the text below.
+   * The strip's BOTTOM edge is the top of the element, and the line is drawn
+   * along that edge — so everything a drag adds accumulates ABOVE the line and
+   * the block stays against it, which is what "space above this" means and what
+   * the pointer is doing. With the line centred, dragging down opened space
+   * above it and below it, and the block floated somewhere underneath.
+   *
+   * `bottom: 100%` puts it exactly there and nowhere else: the strip lives
+   * entirely in the margin, so it takes no clicks from the first line of the
+   * element and occupies none of its box.
    */
-  height: var(--tpl-space-reach, 14px);
+  bottom: 100%;
+  /*
+   * The reach. Taller than the line it draws, so the gap answers before the
+   * pointer is exactly on it — a 2px target is a target nobody hits — and never
+   * so tall that it reaches the text above. A gap already wider than that is
+   * grabbable along its whole height.
+   */
+  height: max(var(--tpl-space-height, 0px), var(--tpl-space-reach, 14px));
   /*
    * Above the text it sits over, below the entry overlay, which is the control
    * for the thing rather than for the space above it.
@@ -42,114 +154,177 @@
 }
 
 /*
- * A recorded space is taller than the reach, and the control should fill it —
- * so a candidate who has opened a gap up can grab it anywhere in the gap.
+ * The grip reaches OUT OF THE PAGE on the left, so the knob on the canvas and
+ * the gap on the paper are one target: the icon can be dragged, and so can the
+ * space beside it.
+ *
+ * The distance is the page's own side margin plus a bleed past its edge, both
+ * declared by the template — `spacing.css` cannot know how wide a given
+ * template's margin is, and a fixed number would put the knob inside the text
+ * on one template and off the canvas on another.
  */
-.tpl-space[data-set] {
-  height: calc(var(--tpl-space-steps, 0) * var(--tpl-space-unit, 8px));
-  min-height: var(--tpl-space-reach, 14px);
-}
-
 .tpl-space__grip {
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  top: 0;
+  bottom: 0;
+  left: calc(
+    -1 * (var(--tpl-space-margin, 24px) + var(--tpl-space-bleed, 14px))
+  );
+  right: 0;
   cursor: ns-resize;
-  /* The grip is the whole reach; what is SEEN is the line inside it. */
   background: none;
   border: 0;
   padding: 0;
 }
 
+/* ── The knob ────────────────────────────────────────────────────────────── */
+
 /*
- * The line.
+ * The one thing that is visible before anybody goes looking.
  *
- * Drawn in the editor's own accent, at the alpha `document.css` mixes for a
- * line — the same value the entry outlines use — so the page has one editing
- * colour rather than a palette of nearly-identical ones.
+ * OUTSIDE the paper, never over the text: it is the workshop's furniture rather
+ * than the document's, and a résumé has to read as a résumé while it is being
+ * written. Faint at rest, so a column of them is an invitation and not a ruler.
+ *
+ * Sitting ON the line, which is the top edge of the block below — so the knob is
+ * where the boundary is, and dragging it moves that boundary.
  */
-.tpl-space__line {
+.tpl-space__knob {
   position: absolute;
+  /*
+   * At the far left of the grip, which reaches past the page's own margin and
+   * out onto the canvas — see `--tpl-space-bleed`.
+   */
   left: 0;
-  right: 0;
-  top: 50%;
-  height: 2px;
-  border-radius: 2px;
-  transform: translateY(-50%) scaleX(0.35);
-  background: var(--tpl-line, currentColor);
-  opacity: 0;
+  bottom: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--tpl-accent, currentColor);
+  /* A ring in the paper's own colour, so a knob that lands beside a rule or a
+     page edge still reads as a separate object. */
+  box-shadow: 0 0 0 2px var(--tpl-paper, #fff);
+  transform: translateY(50%) scale(0.8);
+  opacity: 0.32;
   transition:
     opacity 160ms ease,
     transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* ── The line ────────────────────────────────────────────────────────────── */
+
 /*
- * The readout: what this gap is worth, in the template's own steps.
+ * Drawn only under the pointer, and drawn OUT FROM THE KNOB, so the animation
+ * says which boundary is about to move.
  *
- * Centred on the line and only present while the gap is being approached or
- * dragged, because a number standing permanently in a résumé is furniture.
+ * Along the BOTTOM of the strip, which is the top of the block: the space a
+ * drag adds opens above this line, and the block stays against it.
+ */
+.tpl-space__line {
+  position: absolute;
+  bottom: 0;
+  /* From just inside the knob to the far edge of the text column. */
+  left: calc(var(--tpl-space-reach, 14px) + 4px);
+  right: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tpl-line, currentColor);
+  opacity: 0;
+  transform: translateY(50%) scaleX(0);
+  transform-origin: left center;
+  transition:
+    opacity 160ms ease,
+    transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ── The readout ─────────────────────────────────────────────────────────── */
+
+/*
+ * What this gap is worth, in the template's own steps.
+ *
+ * An ATTRIBUTE the stylesheet draws, never a text node: a handle sits in every
+ * gap, so a word in one of these is a word in the résumé's own text — it would
+ * ride along with a candidate's copy-and-paste and be read back by anything
+ * parsing the page. The slider's accessible name says the same thing properly.
  */
 .tpl-space__readout::after {
   content: attr(data-readout);
 }
 
 .tpl-space__readout {
-  position: relative;
+  position: absolute;
+  bottom: 0;
   z-index: 1;
   font:
     600 10px/1 ui-sans-serif,
     system-ui,
     sans-serif;
   letter-spacing: 0.04em;
-  color: var(--tpl-accent-ink, currentColor);
-  background: var(--tpl-paper, #fff);
+  white-space: nowrap;
+  color: var(--tpl-chrome-ink, currentColor);
+  background: var(--tpl-chrome, #fff);
+  box-shadow: 0 1px 3px rgb(var(--tpl-chrome-line, 0 0 0) / 0.16);
   border-radius: 999px;
   padding: 3px 7px;
   opacity: 0;
-  transform: scale(0.9);
+  transform: translateY(50%) scale(0.9);
   transition:
     opacity 160ms ease,
     transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Beside its own knob, on whichever side that is. */
+/* ── Engaged ─────────────────────────────────────────────────────────────── */
+
 /* Approached, focused, or being dragged — the three ways it becomes real. */
+.tpl-space:hover .tpl-space__knob,
+.tpl-space__grip:focus-visible .tpl-space__knob,
+.tpl-space[data-dragging] .tpl-space__knob {
+  opacity: 1;
+  transform: translateY(50%) scale(1);
+}
+
 .tpl-space:hover .tpl-space__line,
 .tpl-space__grip:focus-visible .tpl-space__line,
 .tpl-space[data-dragging] .tpl-space__line {
   opacity: 1;
-  transform: translateY(-50%) scaleX(1);
+  transform: translateY(50%) scaleX(1);
 }
 
 .tpl-space:hover .tpl-space__readout,
 .tpl-space__grip:focus-visible .tpl-space__readout,
 .tpl-space[data-dragging] .tpl-space__readout {
   opacity: 1;
-  transform: scale(1);
+  transform: translateY(50%) scale(1);
 }
 
-/* A gap that already carries space says so, faintly, without being hovered. */
-.tpl-space[data-set] .tpl-space__line {
-  opacity: 0.28;
-  transform: translateY(-50%) scaleX(1);
+/* A gap that already carries space says so without being hovered. */
+.tpl-space[data-set] .tpl-space__knob {
+  opacity: 0.75;
+  transform: translateY(50%) scale(1);
 }
 
 .tpl-space__grip:focus-visible {
-  outline: 2px solid var(--tpl-accent, currentColor);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline: none;
+}
+
+.tpl-space__grip:focus-visible .tpl-space__knob {
+  box-shadow:
+    0 0 0 2px var(--tpl-paper, #fff),
+    0 0 0 4px var(--tpl-accent, currentColor);
 }
 
 /*
  * While dragging, the whole page keeps the resize cursor — otherwise it flicks
- * back to a text caret the moment the pointer leaves the 14px it started in.
+ * back to a text caret the moment the pointer leaves the strip it started in.
  */
 .tpl-space[data-dragging] {
   cursor: ns-resize;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-spaced],
+  .tpl-space__knob,
   .tpl-space__line,
   .tpl-space__readout {
     transition: none;
@@ -157,30 +332,11 @@
 }
 
 /*
- * The space itself, on the element it sits above.
- *
- * Padding, never margin: the paginator clears and rewrites each block's inline
- * `margin-top` to push it onto the next sheet, so a margin written here would
- * be erased on every measuring pass. Padding survives it, is included in the
- * block's measured height, and so paginates correctly with no change to the
- * paginator at all.
- *
- * `position: relative` because the handle above is absolutely positioned into
- * this box. Entries already declare it for their own chrome; declaring it again
- * with the same value costs nothing and means a section does not have to
- * remember.
- */
-[data-spaced] {
-  position: relative;
-  padding-top: calc(var(--tpl-space-steps, 0) * var(--tpl-space-unit, 8px));
-}
-
-/*
  * On paper the space is there and the control is not.
  *
  * That split is the whole reason the value is stored on the element and the
  * handle is a separate, absolutely-positioned child: `[data-spaced]`'s padding
- * is document, and prints; everything below is chrome, and does not. Printing
+ * is document, and prints; everything above is chrome, and does not. Printing
  * happens from the EDITOR too — the PDF export is `window.print()` — so hiding
  * this on the read-only document would be only half the rule.
  */
