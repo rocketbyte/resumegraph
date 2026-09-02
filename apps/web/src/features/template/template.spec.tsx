@@ -257,6 +257,29 @@ describe('the Harvard document', () => {
     expect(edited.container.textContent).not.toContain('Phone number');
   });
 
+  it('gives an empty keyword list a body to click on', () => {
+    /*
+     * An inline list is one run of text, so an EMPTY one is a span with no
+     * text and therefore no width. A skills group the candidate had just added
+     * drew its category, a colon, and then nothing at all: there was no way to
+     * see that the skills went there and nothing with an area to click, so the
+     * group could be named and never filled in.
+     *
+     * The guidance is what gives it a body — and, like every other placeholder
+     * here, it is an ATTRIBUTE the stylesheet draws rather than text, so it
+     * cannot print into the PDF or be read back as the candidate's answer.
+     */
+    const { container } = renderEditableDocument(
+      resume({ skills: [{ category: '', items: [] }] }),
+    );
+    const list = container.querySelector('[data-path="skills.0.items"]');
+    expect(list?.getAttribute('data-empty')).toBe('true');
+    expect(list?.getAttribute('data-placeholder')).toBe(
+      'Skills, separated by commas',
+    );
+    expect(container.textContent).not.toContain('separated by commas');
+  });
+
   it('records no edit for a field it merely offered', () => {
     /*
      * The cost of offering an empty field, and the reason `sameValue` treats an
@@ -383,6 +406,128 @@ function renderEditor(data: ResumeObject) {
   );
   return { ...view, reported };
 }
+
+/**
+ * What POINTING at the document costs.
+ *
+ * Craft.js keeps a node's `selected` and `hovered` flags in the same map as its
+ * props, so the node map gets a new identity when the pointer crosses a field.
+ * Both of the editor's subscribers used to read that map as their change
+ * signal, so moving the mouse across a résumé — and clicking into any line of
+ * it — re-diffed every node into an overlay and re-measured every page. A
+ * candidate reported it as the editor stuttering when they clicked a field.
+ *
+ * These tests are about COST, so they count work rather than assert a rendering.
+ * That is the only way to state the defect: nothing was ever visibly wrong,
+ * which is exactly why it survived.
+ */
+describe('pointing at the document', () => {
+  /**
+   * Counts every layout measurement — which is what a repagination is made of.
+   *
+   * `globalThis.Element`, because this file imports Craft's `<Element>` under
+   * that name and patching the component's prototype counts nothing at all.
+   */
+  function countingRects() {
+    const proto = globalThis.Element.prototype;
+    const real = proto.getBoundingClientRect;
+    let reads = 0;
+    proto.getBoundingClientRect = function (this: globalThis.Element) {
+      reads += 1;
+      return real.call(this);
+    };
+    return {
+      get reads() {
+        return reads;
+      },
+      reset: () => {
+        reads = 0;
+      },
+      restore: () => {
+        proto.getBoundingClientRect = real;
+      },
+    };
+  }
+
+  /** The editor, mounted and settled, with both kinds of work counted. */
+  async function settled() {
+    const data = resume();
+    const rects = countingRects();
+    let reports = 0;
+    render(
+      <TemplateEditor
+        templateId={DEFAULT_TEMPLATE_ID}
+        base={data}
+        presented={data}
+        onEditsChange={() => {
+          reports += 1;
+        }}
+        onSelectionChange={() => undefined}
+        structural={[]}
+        onStructuralChange={() => undefined}
+      />,
+    );
+    // Mounting legitimately reports and paginates once; this is about what
+    // happens AFTER the document is on screen.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, ZOOM_SETTLE_MS + 20));
+    });
+    rects.reset();
+    const from = reports;
+    return {
+      rects,
+      get reports() {
+        return reports - from;
+      },
+    };
+  }
+
+  it('costs nothing to move the pointer across a field', async () => {
+    const work = await settled();
+    await act(async () => {
+      fireEvent.mouseOver(screen.getByText('UTESA'));
+      await Promise.resolve();
+    });
+
+    expect(work.reports).toBe(0);
+    expect(work.rects.reads).toBe(0);
+    work.rects.restore();
+  });
+
+  it('costs nothing to click into one', async () => {
+    const work = await settled();
+    await act(async () => {
+      // Craft binds selection to `mousedown`, not `click`.
+      fireEvent.mouseDown(screen.getByText('UTESA'));
+      await Promise.resolve();
+    });
+
+    // Selecting is not editing: the overlay has not changed, and a field
+    // occupies the same box whether or not it is being typed into, so there is
+    // nothing to re-measure either.
+    expect(work.reports).toBe(0);
+    expect(work.rects.reads).toBe(0);
+    work.rects.restore();
+  });
+
+  it('still reports and re-measures when the text actually changes', async () => {
+    const work = await settled();
+    await selectField('UTESA', /education\.0\.school/);
+    work.rects.reset();
+    const field = screen.getByLabelText('education.0.school');
+
+    await act(async () => {
+      field.textContent = 'UTESA Nueva';
+      fireEvent.input(field);
+      await Promise.resolve();
+    });
+    // The node throttles its prop write; wait for it to land.
+    await waitFor(() => expect(work.reports).toBeGreaterThan(0));
+
+    expect(work.rects.reads).toBeGreaterThan(0);
+    work.rects.restore();
+  });
+});
 
 describe('the view zoom', () => {
   /*

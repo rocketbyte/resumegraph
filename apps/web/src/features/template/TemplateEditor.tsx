@@ -1,5 +1,15 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Editor, Element, Frame, useEditor } from '@craftjs/core';
+import type { NodeData, Nodes } from '@craftjs/core';
+import { documentShapeKey } from '@cvgs/core';
 import type {
   DocumentStyle,
   ResumeEdits,
@@ -25,9 +35,10 @@ export interface TemplateEditorProps {
   /**
    * The resume the document starts from: `base` with the overlay applied.
    *
-   * Read ONCE, on mount. Craft.js owns the document after that, and a second
-   * source of truth for the same text is how an editor loses a keystroke.
-   * Remount (via the caller's `key`) is what re-projects a new resume.
+   * Read ONCE, when the document tree is built. Craft.js owns the document
+   * after that, and a second source of truth for the same text is how an editor
+   * loses a keystroke. A template or structure change rebuilds that tree — see
+   * `DocumentTree` — which is what re-projects a new resume.
    */
   presented: ResumeObject;
   /** Fires whenever the document's overlay changes, including back to empty. */
@@ -57,6 +68,38 @@ export interface TemplateEditorProps {
    * therefore gets a read-only document without asking for one.
    */
   onStructuralChange?: (next: ResumeEdits) => void;
+}
+
+/**
+ * The document's CONTENT: every node's data, and nothing about how it is being
+ * pointed at.
+ *
+ * Craft keeps a node's `selected` and `hovered` flags in the same map as its
+ * props, so `state.nodes` gets a new identity when the pointer merely CROSSES a
+ * field. Both subscribers below read that map as their change signal, and so
+ * both read a mouse movement as an edit: dragging the pointer across a résumé
+ * re-diffed every node into an overlay and re-measured every page, dozens of
+ * times a second, for a document that had not changed a character. Clicking a
+ * field did it too — which is what a candidate reported as the editor
+ * stuttering when they clicked into a line.
+ *
+ * `data` is the answer to "what does this node say", which is the question both
+ * of them are actually asking. It also happens to be everything they need:
+ * `editsFromNodes` reads `props` off it, so the signal and the input are one
+ * value.
+ *
+ * The comparison stays cheap because Craft's store is immutable. An untouched
+ * node keeps the same `data` object, so Craft's collector — which compares the
+ * collected value deeply — settles on identity for all but the one node that
+ * actually changed.
+ */
+function contentOf(nodes: Nodes): Record<string, NodeData> {
+  const content: Record<string, NodeData> = {};
+  for (const id of Object.keys(nodes)) {
+    const node = nodes[id];
+    if (node) content[id] = node.data;
+  }
+  return content;
 }
 
 /**
@@ -115,14 +158,20 @@ function EditsReporter({
   onEditsChange,
   structural,
 }: Pick<TemplateEditorProps, 'base' | 'onEditsChange' | 'structural'>) {
-  // `nodes` is the editor's node map; its identity changes on every prop write,
-  // which is precisely the signal wanted here — and it already holds the props,
-  // so nothing has to be serialized to read them.
-  const { nodes } = useEditor((state) => ({ nodes: state.nodes }));
+  /*
+   * The node DATA, which is both the signal and the input: it gets a new
+   * identity when a field's text changes and keeps the old one when the pointer
+   * merely passes over it, and `editsFromNodes` reads the props straight off it.
+   * Nothing is serialized — `query.serialize()` would stringify the whole tree
+   * per character typed only for this to parse it back.
+   */
+  const { content } = useEditor((state) => ({
+    content: contentOf(state.nodes),
+  }));
 
   useEffect(() => {
-    onEditsChange(editsFromNodes(nodes, base, structural));
-  }, [nodes, base, onEditsChange, structural]);
+    onEditsChange(editsFromNodes(content, base, structural));
+  }, [content, base, onEditsChange, structural]);
 
   return null;
 }
@@ -132,15 +181,82 @@ function EditsReporter({
  *
  * Craft holds the text in its own store, so typing re-renders a node and nothing
  * above it — React sees no new children, and the ResizeObserver was measured not
- * to fire for content growth inside the observed subtree. Subscribing to the
- * node map is the one signal that tracks what is actually on the page. The
- * measurement itself is coalesced to one per frame.
+ * to fire for content growth inside the observed subtree. Subscribing to what
+ * the nodes SAY is the one signal that tracks what is actually on the page.
+ * The measurement itself is coalesced to one per frame.
+ *
+ * Content, and not the node map — see `contentOf`. Measuring is a forced
+ * synchronous layout of a two-page document, up to four passes of it, and
+ * hanging that on the node map ran it every time the pointer crossed a field.
+ * Selection needs none of it: a field occupies the same box edited or not, and
+ * the sheet's ResizeObserver is there for the case where something moves
+ * anyway.
  */
 function RepaginateOnContentChange() {
   const repaginate = useRepaginate();
-  const { nodes } = useEditor((state) => ({ nodes: state.nodes }));
-  useLayoutEffect(repaginate, [nodes, repaginate]);
+  const { content } = useEditor((state) => ({
+    content: contentOf(state.nodes),
+  }));
+  useLayoutEffect(repaginate, [content, repaginate]);
   return null;
+}
+
+/**
+ * The Craft.js document, and the reporters that watch it.
+ *
+ * Split out so that it — and ONLY it — carries the remount key. A structural
+ * change has to rebuild the node tree: `<Frame>` children are Craft's initial
+ * tree, read once, so an added entry reaches the page no other way. What it
+ * does NOT have to rebuild is everything the tree hangs in. When the key sat on
+ * the whole editor, removing one role tore down the paged sheet with it: the
+ * scroll container was destroyed and recreated at zero height, so the canvas
+ * jumped back to the top of page one; the candidate's chosen zoom was reset to
+ * fit; the page count fell back to 1 and flashed; and the selected entry lost
+ * its overlay. None of that is a consequence of the document's structure
+ * changing — it is a consequence of where the key was.
+ *
+ * The projection arrives as a GETTER, not a value, and that is the honest
+ * shape of it: it is read once, on mount, because Craft owns the document
+ * afterwards and a second source of truth for the same text is how an editor
+ * loses a keystroke. Taking it as a value made a prop out of something this
+ * component never reads again — one that changes on every character typed into
+ * a newly added role, since an addition carries its own words — and so
+ * re-rendered the entire node tree to hand it a value it had already ignored.
+ * The key is what re-reads it.
+ */
+function DocumentTree({
+  Document,
+  resolver,
+  presented,
+  base,
+  onEditsChange,
+  structural,
+  onSelectionChange,
+}: Pick<
+  TemplateEditorProps,
+  'base' | 'onEditsChange' | 'structural' | 'onSelectionChange'
+> & {
+  presented: () => ResumeObject;
+  Document: (typeof TEMPLATE_RENDERERS)[TemplateId]['Document'];
+  resolver: (typeof TEMPLATE_RENDERERS)[TemplateId]['resolver'];
+}) {
+  const [initial] = useState(presented);
+
+  return (
+    <Editor resolver={resolver}>
+      <Frame>
+        <Element is={Document} resume={initial} />
+      </Frame>
+      <RepaginateOnContentChange />
+      <EditsReporter
+        base={base}
+        onEditsChange={onEditsChange}
+        structural={structural}
+      />
+      <SelectionReporter onSelectionChange={onSelectionChange} />
+      <ClearSelectionOnPrint />
+    </Editor>
+  );
 }
 
 /**
@@ -151,7 +267,9 @@ function RepaginateOnContentChange() {
  * presentational prop, and is never connected to a drag handle — see
  * `nodes/locked.ts`.
  *
- * Remount on template or resume change is the caller's job, via `key`.
+ * Remount on resume change is the caller's job, via `key`. A change of TEMPLATE
+ * or of STRUCTURE is handled here instead, against `DocumentTree` alone, so the
+ * sheet the document sits on survives both.
  *
  * Memoized, and not as a micro-optimization: Craft.js keeps selection in its own
  * store, and re-rendering this subtree for an unrelated reason drops it. Without
@@ -172,15 +290,6 @@ function TemplateEditorImpl({
   const { Document, resolver } = TEMPLATE_RENDERERS[templateId];
 
   /*
-   * Frozen on mount. `presented` is derived from the live overlay, so it gets a
-   * new identity on every keystroke — passing that straight through would defeat
-   * the memo below and re-render the editor while the candidate is typing in it.
-   * The component remounts on `key`, which is exactly when a new projection is
-   * wanted.
-   */
-  const [initial] = useState(presented);
-
-  /*
    * Only the STRUCTURAL operations reach the authoring layer, and that is not a
    * narrowing for tidiness: `collectionOrder` reads appends, drops, hides and
    * orderings and nothing else, while the replacements change on every
@@ -197,6 +306,41 @@ function TemplateEditorImpl({
     if (onStructuralChange) void preloadEditingLayer();
   }, [onStructuralChange]);
 
+  /*
+   * The two live inputs, held where reading them is not a reason to render.
+   *
+   * Both change identity on every character typed into a newly ADDED entry,
+   * because an addition carries its own words inside its own `append` edit —
+   * and neither is read on that occasion. The projection is read once, at
+   * mount; the overlay is read when a collection writes the next one. Passing
+   * them down as values re-rendered the whole résumé four times a word to
+   * deliver something nothing looked at.
+   */
+  const live = useRef<ResumeEdits>(structural ?? []);
+  live.current = structural ?? [];
+
+  const projection = useRef(presented);
+  projection.current = presented;
+  const readPresented = useCallback(() => projection.current, []);
+
+  const shape = documentShapeKey(structural ?? []);
+
+  /*
+   * The overlay as it stood when the shape last changed — what the document
+   * DERIVES from. Refreshed exactly when something it could answer differently
+   * has changed; see the authoring context for the whole argument.
+   */
+  const snapshot = useMemo(
+    () => live.current,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [shape],
+  );
+
+  /*
+   * The overlay as it stands. The provider is what turns it into something the
+   * document can read without re-rendering for a sentence — see
+   * `authoring-context.tsx`.
+   */
   const authoring = useMemo(
     () =>
       onStructuralChange
@@ -205,14 +349,24 @@ function TemplateEditorImpl({
     [base, structural, onStructuralChange],
   );
 
-  const document = (
-    <Editor resolver={resolver}>
-      {/*
-       * Presentation goes through context, NOT through node props: `<Frame>`
-       * children are Craft's initial tree, so a `style` passed here would be
-       * frozen at mount and the toolbar would appear to do nothing.
-       */}
+  /*
+   * The sheet is OUTSIDE the editor, and outside the remount below.
+   *
+   * Nothing in it belongs to a particular node tree: it is a piece of paper, a
+   * scroll position, a zoom the candidate chose and a page count. Craft's store
+   * lives inside it instead of around it, so rebuilding the document swaps the
+   * flow's children and leaves the paper — and everything the candidate can see
+   * about where they are on it — exactly where it was. `useRepaginate` still
+   * reaches the reporter, because context runs downwards.
+   */
+  const document = useMemo(
+    () => (
       <DocumentPresentationProvider style={style} formats={formats}>
+        {/*
+         * Presentation goes through context, NOT through node props: `<Frame>`
+         * children are Craft's initial tree, so a `style` passed here would be
+         * frozen at mount and the toolbar would appear to do nothing.
+         */}
         <PagedSheet
           measureKey={`${templateId}:${JSON.stringify(style)}`}
           /*
@@ -226,20 +380,55 @@ function TemplateEditorImpl({
            */
           maxZoom={1.15}
         >
-          <Frame>
-            <Element is={Document} resume={initial} />
-          </Frame>
-          <RepaginateOnContentChange />
+          <DocumentTree
+            /*
+             * The one thing that must be rebuilt, and the only thing that is.
+             * The editor freezes its projection at mount, so an entry the
+             * candidate adds — or the gap a removed one leaves — reaches the
+             * page only through a new tree.
+             *
+             * Keyed on the document's SHAPE and not on the overlay: an
+             * addition's words are stored inside its own `append` edit, so
+             * serializing the overlay whole made every character typed into a
+             * new role read as a structural change. The tree was rebuilt
+             * mid-word and the field went out from under the candidate's caret —
+             * which is what a lost focus while typing in a new entry actually
+             * was. A shape changes a handful of times per document; a keystroke
+             * never changes it.
+             */
+            key={`${templateId}:${shape}`}
+            Document={Document}
+            resolver={resolver}
+            presented={readPresented}
+            base={base}
+            onEditsChange={onEditsChange}
+            structural={snapshot}
+            onSelectionChange={onSelectionChange}
+          />
         </PagedSheet>
       </DocumentPresentationProvider>
-      <EditsReporter
-        base={base}
-        onEditsChange={onEditsChange}
-        structural={structural}
-      />
-      <SelectionReporter onSelectionChange={onSelectionChange} />
-      <ClearSelectionOnPrint />
-    </Editor>
+    ),
+    /*
+     * Every dependency here is stable across a keystroke, which is the point:
+     * the document is the same React element from one character to the next, so
+     * the sheet does not re-render, the editor does not re-render, and Craft is
+     * left to update the one node that changed. It is rebuilt for the things
+     * that genuinely change the page — a template, a style, a formatting rule,
+     * a change of shape — and for nothing else.
+     */
+    [
+      style,
+      formats,
+      templateId,
+      shape,
+      snapshot,
+      Document,
+      resolver,
+      readPresented,
+      base,
+      onEditsChange,
+      onSelectionChange,
+    ],
   );
 
   /*

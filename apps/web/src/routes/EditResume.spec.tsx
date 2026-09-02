@@ -52,6 +52,25 @@ const RESUME: RunView['result'] = {
   still_missing: [],
 };
 
+/** The same résumé with a second role, so an entry can be added between them. */
+const TWO_ROLES: RunView['result'] = {
+  ...RESUME,
+  resume_object: {
+    ...RESUME.resume_object,
+    experience: [
+      ...RESUME.resume_object.experience,
+      {
+        company: 'Acme',
+        title: 'Engineer',
+        start: '2020-01',
+        end: '2024-01',
+        bullets: ['Did things.'],
+        tech: [],
+      },
+    ],
+  },
+} as RunView['result'];
+
 function usage(plan: UsageView['plan']): UsageView {
   return {
     plan,
@@ -317,6 +336,261 @@ describe('the editor route', () => {
     ) as HTMLTextAreaElement;
     expect(after).toBe(field);
     expect(after.value).toBe('Improved auth');
+  });
+
+  it('adds a role above another without blanking the one below it', async () => {
+    /*
+     * Reported as a role vanishing. An addition used to be addressed by the
+     * position it was DRAWN in, so one inserted above the writer's second role
+     * claimed `experience.1` — that role's own address. The editor built two
+     * fields for one path, Craft.js resolved both to a single node, and the
+     * writer's role rendered blank with its text filtered out of the overlay as
+     * belonging to the addition.
+     */
+    const { container } = renderRoute({ result: TWO_ROLES });
+    await screen.findByText('Harvard');
+    await screen.findByText('Acme');
+
+    await waitFor(
+      () => {
+        fireEvent.click(screen.getByText('Doral Health'));
+        expect(
+          screen.getAllByLabelText(/Add a role after 1/i).length,
+        ).toBeGreaterThan(0);
+      },
+      { timeout: 15000 },
+    );
+    click(screen.getByLabelText(/Add a role after 1/i));
+
+    await waitFor(() =>
+      expect(container.querySelectorAll('[data-path$=".company"]').length).toBe(
+        3,
+      ),
+    );
+
+    // The writer's second role is still itself, and the new entry is addressed
+    // past the end of the writer's array rather than on top of it.
+    expect(screen.getByText('Acme')).toBeTruthy();
+    expect(screen.getByText('Engineer')).toBeTruthy();
+    const paths = [
+      ...container.querySelectorAll('[data-path$=".company"]'),
+    ].map((el) => el.getAttribute('data-path'));
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths).toContain('experience.2.company');
+  });
+
+  it('holds the caret in a newly added entry while it is being typed into', async () => {
+    /*
+     * The other half of the same report: the field kept going out from under
+     * the candidate mid-word.
+     *
+     * An addition's words live INSIDE its own `append` edit — that is what
+     * folding them back is for — so keying the document's rebuild on the
+     * overlay made every character typed into a new role read as a structural
+     * change. The tree was rebuilt and the field unmounted. The rebuild is
+     * keyed on the document's shape now, and a character does not change one.
+     */
+    const { container, saved } = renderRoute({ result: TWO_ROLES });
+    await screen.findByText('Harvard');
+    await screen.findByText('Acme');
+
+    await waitFor(
+      () => {
+        fireEvent.click(screen.getByText('Doral Health'));
+        expect(
+          screen.getAllByLabelText(/Add a role after 1/i).length,
+        ).toBeGreaterThan(0);
+      },
+      { timeout: 15000 },
+    );
+    click(screen.getByLabelText(/Add a role after 1/i));
+    await waitFor(() =>
+      expect(
+        container.querySelector('[data-path="experience.2.title"]'),
+      ).toBeTruthy(),
+    );
+
+    await waitFor(
+      () => {
+        fireEvent.mouseDown(
+          container.querySelector(
+            '[data-path="experience.2.title"]',
+          ) as HTMLElement,
+        );
+        expect(document.querySelector('.tpl-input')).toBeTruthy();
+      },
+      { timeout: 15000 },
+    );
+    const field = document.querySelector('.tpl-input') as HTMLElement;
+
+    // A word, typed the way one is: several changes with the node's own write
+    // throttle elapsing between them, which is when the rebuild used to land.
+    for (const text of ['S', 'St', 'Sta', 'Staff']) {
+      act(() => {
+        field.textContent = text;
+        fireEvent.input(field);
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      });
+      // The same element, still open, still holding the caret.
+      expect(document.querySelector('.tpl-input')).toBe(field);
+      expect(document.activeElement).toBe(field);
+    }
+
+    /*
+     * And what was typed reached the overlay, folded into the addition itself
+     * rather than emitted as a replacement against a writer entry that does not
+     * exist at that index. The add stores itself immediately, so this waits for
+     * the write the TYPING caused, not the one the add did.
+     */
+    await waitFor(
+      () => {
+        const appended = saved
+          .at(-1)
+          ?.edits.find((edit) => edit.kind === 'append');
+        expect((appended?.entry as { title?: string } | undefined)?.title).toBe(
+          'Staff',
+        );
+      },
+      { timeout: 5000 },
+    );
+  });
+
+  it('lets a new skills group be named AND filled in', async () => {
+    /*
+     * A skills group is a category, a colon and the skills after it, and only
+     * the category could be typed. The list is drawn inline — one run of text —
+     * so an empty one had no text, no width and nothing to click: the group
+     * could be named and then never filled in.
+     */
+    const { container } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+    await screen.findByText('Backend');
+
+    await waitFor(
+      () => {
+        fireEvent.click(screen.getByText('Backend'));
+        expect(
+          screen.getAllByLabelText(/Add a skills group after 1/i).length,
+        ).toBeGreaterThan(0);
+      },
+      { timeout: 15000 },
+    );
+    click(screen.getByLabelText(/Add a skills group after 1/i));
+    await waitFor(() =>
+      expect(
+        container.querySelector('[data-path="skills.1.items"]'),
+      ).toBeTruthy(),
+    );
+
+    /*
+     * Both halves say what belongs in them, which is the whole of what was
+     * missing: a field with no text and no guidance has no width, and a real
+     * candidate cannot click on a box that is not there. jsdom will happily
+     * dispatch at one, so this — and not the typing below — is what fails when
+     * the guidance is gone.
+     */
+    for (const path of ['skills.1.category', 'skills.1.items']) {
+      const field = container.querySelector(`[data-path="${path}"]`);
+      expect(field?.getAttribute('data-empty')).toBe('true');
+      expect(field?.getAttribute('data-placeholder')).toBeTruthy();
+    }
+
+    const open = async (path: string) => {
+      await waitFor(
+        () => {
+          fireEvent.mouseDown(
+            container.querySelector(`[data-path="${path}"]`) as HTMLElement,
+          );
+          expect(document.querySelector('.tpl-input')).toBeTruthy();
+        },
+        { timeout: 15000 },
+      );
+      return document.querySelector('.tpl-input') as HTMLElement;
+    };
+    const type = async (path: string, text: string) => {
+      const field = await open(path);
+      act(() => {
+        field.textContent = text;
+        fireEvent.input(field);
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+      });
+    };
+
+    await type('skills.1.category', 'Frontend');
+    await type('skills.1.items', 'React, CSS, Vite');
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
+
+    await waitFor(() => {
+      const group = container.querySelectorAll('.tpl-harvard__skill-group')[1];
+      expect(group?.textContent).toBe('Frontend: React, CSS, Vite');
+    });
+  });
+
+  it('removes an entry without tearing down the page it is on', async () => {
+    /*
+     * The complaint this exists for: removing one role felt like the whole
+     * editor reloading. It was.
+     *
+     * A structural change has to rebuild Craft's node tree — `<Frame>` children
+     * are its initial tree, read once, so a removal reaches the page no other
+     * way. What it must NOT rebuild is the sheet the tree is drawn on. That
+     * element is the scroll container, it holds the candidate's chosen zoom and
+     * the page count, and destroying it dropped the canvas back to the top of
+     * page one with the zoom reset — none of which is a consequence of the
+     * résumé's structure changing, and all of which is what somebody sees.
+     *
+     * Asserted by identity, because identity is the only thing a remount cannot
+     * fake: the paper is the same element afterwards, and the entry is gone
+     * from it.
+     */
+    const { container } = renderRoute({
+      result: {
+        ...RESUME,
+        resume_object: {
+          ...RESUME.resume_object,
+          experience: [
+            ...RESUME.resume_object.experience,
+            {
+              company: 'Acme',
+              title: 'Engineer',
+              start: '2020-01',
+              end: '2024-01',
+              bullets: ['Did things.'],
+              tech: [],
+            },
+          ],
+        },
+      } as RunView['result'],
+    });
+    await screen.findByText('Harvard');
+    await screen.findByText('Acme');
+
+    const sheet = container.querySelector('.tpl-pages');
+    const flow = container.querySelector('.tpl-pages__flow');
+    expect(sheet).toBeTruthy();
+
+    // Selecting the entry is what reveals its controls — the same click a
+    // candidate makes before reaching for the bin.
+    await waitFor(
+      () => {
+        fireEvent.click(screen.getByText('Acme'));
+        expect(screen.getAllByLabelText(/Hide role 2/i).length).toBeGreaterThan(
+          0,
+        );
+      },
+      { timeout: 15000 },
+    );
+    click(screen.getByLabelText(/Hide role 2/i));
+
+    await waitFor(() => expect(screen.queryByText('Acme')).toBeNull());
+    expect(container.querySelector('.tpl-pages')).toBe(sheet);
+    expect(container.querySelector('.tpl-pages__flow')).toBe(flow);
   });
 
   it('does not spin while the candidate is merely typing', async () => {

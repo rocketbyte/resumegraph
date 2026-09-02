@@ -114,20 +114,18 @@ export function DocumentWorkbench({
       <div className="designer__main">
         <div className="designer__canvas">
           {/*
-           * Remounting on template change is what re-projects the same document
-           * through a different renderer — the overlay is template-independent,
-           * so nothing is lost across the switch.
+           * Keyed on the DOCUMENT alone — which résumé this is, and nothing
+           * about how it currently reads.
+           *
+           * The template and the structure used to be in this key too, and each
+           * of them tore down the paged sheet along with the tree it was really
+           * asking to rebuild: removing a role reset the scroll to page one,
+           * discarded the candidate's zoom, and flashed the page count. Both
+           * now rebuild `DocumentTree` from inside the editor, which is the
+           * part that has to be rebuilt and the only part that is.
            */}
           <TemplateEditor
-            /*
-             * The structure is part of the key. The editor freezes its
-             * projection at mount, so an entry the candidate adds reaches the
-             * page only through a remount — without this, `add` wrote a correct
-             * overlay that the document did not show until the page reloaded.
-             * A structural change happens a handful of times per document; a
-             * keystroke never does.
-             */
-            key={`${documentKey}:${templateId}:${JSON.stringify(structural ?? [])}`}
+            key={documentKey}
             templateId={templateId}
             base={base}
             presented={presented}
