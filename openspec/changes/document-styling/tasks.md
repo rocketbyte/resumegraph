@@ -46,6 +46,14 @@
       `AuthoredItems` rather than in each template, so every template that draws a collection gets it
       without knowing the feature exists.
 - [x] 2.6 `--tpl-space-unit` declared by all four templates, each a fifth of its own section gap.
+- [x] 2.9 A gap survives a page break, and is accurate across one. Two faults, both in how a push
+      and a margin meet: the paginator wrote its push as an inline `margin-top`, which REPLACED the
+      block's own margin rather than adding to it; and the block it pushes is very often a section's
+      first child, whose top margin COLLAPSES into its parent's — collapsing takes the larger, so a
+      section carrying a gap absorbed the push whole and the gap stopped responding once the section
+      crossed onto the next sheet. The push is now the block's own margin plus the plan's offset,
+      and a spaced element is `display: flow-root` so nothing can escape into it. Removing the
+      guesswork also removes the correction loop's half-pixel tolerance from the common case.
 - [x] 2.8 Where an entry SITS is read from the projection (`DocumentOverlayProvider`) rather than
       from the authoring capability, which only the editor mounts. The saved-résumé view and the
       export renderer were numbering entries by where they were DRAWN, so every per-path value on a

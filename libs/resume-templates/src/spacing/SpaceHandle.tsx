@@ -331,8 +331,22 @@ export function SpaceHandle({ target, label }: SpaceHandleProps) {
  * one below.
  */
 export interface SpaceSlot {
-  /** Spread onto the résumé element the space sits above. */
-  rootProps: { 'data-spaced'?: string; style?: CSSProperties };
+  /**
+   * Spread onto the résumé element the space sits above.
+   *
+   * Two markers, because they answer two questions and are true at different
+   * times. `data-gap` says this element HOSTS a control — it is what gives the
+   * handle a positioning context, and it exists only where the document can be
+   * edited. `data-spaced` says this element CARRIES space, which is a fact
+   * about the document and so is identically true in the editor, the preview
+   * and the export. Rolling them into one meant the editor styled every gap as
+   * though it were open.
+   */
+  rootProps: {
+    'data-gap'?: string;
+    'data-spaced'?: string;
+    style?: CSSProperties;
+  };
   /** Rendered INSIDE that element, as chrome. `null` on a read-only document. */
   handle: ReactNode;
 }
@@ -350,24 +364,19 @@ export function useSpaceSlot(target: SpaceTarget, label: string): SpaceSlot {
   return useMemo(
     () => ({
       /*
-       * The marker is what carries the positioning context the handle needs, so
-       * it is present whenever there is a handle and not only when there is
-       * space. It changes no pixel either way: `position: relative` with no
-       * offsets moves nothing, and the step count defaults to none.
-       *
-       * A document being READ with no space gets neither — no attribute, no
-       * property — so the export renderer and the saved-résumé view produce
-       * exactly the DOM they always did.
+       * A document being READ with no space gets neither marker, no property
+       * and no handle — so the export renderer and the saved-résumé view
+       * produce exactly the DOM they always did.
        */
-      rootProps:
-        steps > 0 || adjustable
+      rootProps: {
+        ...(adjustable ? { 'data-gap': '' } : {}),
+        ...(steps > 0
           ? {
               'data-spaced': '',
-              ...(steps > 0
-                ? { style: { '--tpl-space-steps': steps } as CSSProperties }
-                : {}),
+              style: { '--tpl-space-steps': steps } as CSSProperties,
             }
-          : {},
+          : {}),
+      },
       handle: adjustable ? <SpaceHandle target={target} label={label} /> : null,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

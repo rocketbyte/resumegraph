@@ -816,7 +816,7 @@ describe('the editor route', () => {
        * preview does not, and the same document then measures differently in
        * the two.
        */
-      expect(gap.parentElement?.hasAttribute('data-spaced')).toBe(true);
+      expect(gap.parentElement?.hasAttribute('data-gap')).toBe(true);
     }
   });
 
