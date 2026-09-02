@@ -567,18 +567,17 @@ describe('the editor route', () => {
     );
 
     /*
-     * The space is on the WRAPPER above the section, as steps of the template's
-     * own unit — not as a measurement, which is the whole of what the bounding
-     * is for, and not on the section, which is the whole of what makes it
-     * structural rather than part of the component.
+     * The space is recorded on the SECTION's own element, as steps of the
+     * template's own unit — not as a measurement, which is the whole of what
+     * the bounding is for. Nothing is rendered to hold it: a wrapper would be
+     * an element the editor has and the preview does not, and the two would
+     * measure the same document differently.
      */
-    const wrapper = container.querySelector('.tpl-gap[data-spaced]');
-    expect(wrapper?.getAttribute('style')).toContain('--tpl-space-steps: 2');
-    expect(wrapper?.querySelector('.tpl-harvard__section')).toBeTruthy();
-    // The section itself is untouched: no space, no marker, nothing.
-    expect(
-      container.querySelector('.tpl-harvard__section[data-spaced]'),
-    ).toBeNull();
+    const spaced = container.querySelector(
+      '.tpl-harvard__section[data-spaced]',
+    );
+    expect(spaced?.getAttribute('style')).toContain('--tpl-space-steps: 2');
+    expect(container.querySelector('.tpl-gap')).toBeNull();
 
     await waitFor(
       () =>
@@ -692,20 +691,19 @@ describe('the editor route', () => {
      * own handle — so the signal is the recorded step count, not the marker.
      */
     /*
-     * Exactly one entry carries space, and it carries it OUTSIDE itself — the
-     * wrapper grows, the role does not, so its own selection outline is the
-     * same box it always was.
+     * Exactly one entry carries space. Every entry is marked `data-spaced` —
+     * that marker is what makes an element the positioning context for its own
+     * handle, and it changes no pixel — so the signal is the recorded step
+     * count.
      */
     await waitFor(() => {
-      expect(container.querySelectorAll('.tpl-gap[data-spaced]')).toHaveLength(
-        1,
-      );
-    });
-    expect(
-      [...container.querySelectorAll('.tpl-harvard__entry')].filter((entry) =>
+      const spaced = [
+        ...container.querySelectorAll('.tpl-harvard__entry'),
+      ].filter((entry) =>
         entry.getAttribute('style')?.includes('--tpl-space-steps'),
-      ),
-    ).toHaveLength(0);
+      );
+      expect(spaced).toHaveLength(1);
+    });
     await waitFor(
       () =>
         expect(
@@ -734,9 +732,57 @@ describe('the editor route', () => {
     for (const gap of gaps) {
       // The knob, which is the part that stands outside the paper at rest.
       expect(gap.querySelector('.tpl-space__knob')).toBeTruthy();
-      // And every one of them hangs off a wrapper, never off a component.
-      expect(gap.parentElement?.classList.contains('tpl-gap')).toBe(true);
+      /*
+       * And every one hangs off a résumé element itself, not off a wrapper
+       * rendered to hold it: a wrapper is an element the editor has and the
+       * preview does not, and the same document then measures differently in
+       * the two.
+       */
+      expect(gap.parentElement?.hasAttribute('data-spaced')).toBe(true);
     }
+  });
+
+  it('puts nothing between a section and its entries', async () => {
+    /*
+     * The fidelity rule, and the reason structural space renders no element of
+     * its own.
+     *
+     * The gap used to be held by a wrapper. A wrapper is a real element: the
+     * editor had one around every entry and the preview had none, so the two
+     * measured the same résumé differently — and worse, it made each entry an
+     * only child, which silently turned Harvard's `:first-of-type` rule on for
+     * every role. 4pt above each one on screen; 7pt in the preview and in the
+     * PDF the candidate actually sends.
+     *
+     * jsdom computes no layout, so this asserts the thing that CAUSED it: the
+     * parentage the template's own selectors are written against. `:first-of-type`
+     * is the sharpest of them — under a wrapper every entry matches it, and here
+     * exactly one per section may.
+     */
+    const { container } = renderRoute({ result: TWO_ROLES });
+    await screen.findByText('Acme');
+    await screen.findByLabelText('Space above Experience');
+
+    const entries = [...container.querySelectorAll('.tpl-harvard__entry')];
+    expect(entries.length).toBeGreaterThan(1);
+    for (const entry of entries) {
+      expect(entry.parentElement?.className).toBe('tpl-harvard__section');
+    }
+    for (const section of container.querySelectorAll('.tpl-harvard__section')) {
+      expect(section.parentElement?.className).toBe('tpl-harvard');
+      // The rule that gives the first entry a tighter margin than the rest.
+      expect(
+        section.querySelectorAll(':scope > .tpl-harvard__entry:first-of-type')
+          .length,
+      ).toBeLessThanOrEqual(1);
+    }
+
+    // Two roles in one section, and only one of them is the first of its type.
+    const experience = entries[1]?.parentElement as Element;
+    expect(experience.querySelectorAll('.tpl-harvard__entry')).toHaveLength(2);
+    expect(
+      experience.querySelectorAll('.tpl-harvard__entry:first-of-type'),
+    ).toHaveLength(1);
   });
 
   it('keeps the handle out of the document it sits in', async () => {

@@ -1,4 +1,10 @@
-import { useRef, useState } from 'react';
+import {
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { SECTION_SPACES, SPACE_MAX_STEPS, spaceAtStep } from '@cvgs/core';
 import { useSheetZoom } from '../PagedSheet.js';
 import { useAutosave } from '../autosave-context.js';
@@ -228,5 +234,72 @@ export function SpaceHandle({ target, label }: SpaceHandleProps) {
         />
       </span>
     </span>
+  );
+}
+
+/**
+ * What an element needs in order to have a gap ABOVE it, and the control for it.
+ *
+ * Two halves, and neither of them is an element of its own. `rootProps` goes on
+ * the résumé's own element — a marker and a step count, no box — and the space
+ * itself is drawn by that element's own `margin-top`, which its template already
+ * declares and which this only adds to. `handle` is absolutely positioned, so it
+ * hangs in the margin above the element and occupies no layout at all.
+ *
+ * That is the whole point of the shape. A WRAPPER was the obvious way to hold a
+ * gap and its control together, and it was wrong twice over: it is a real
+ * element, present in the editor and absent from the preview, so the same
+ * document measured differently in the two; and it made every entry an only
+ * child, which quietly broke `:first-of-type` in Harvard and the `+` rule in
+ * Cobalt — the editor drew 4pt above every role where the preview drew 7. A
+ * control has no business changing what the document is.
+ *
+ * MARGIN and not padding: margin sits outside the border box, so the entry's
+ * own selection outline is the same box whether or not there is space above it,
+ * and the space reads as document between two entries rather than as part of the
+ * one below.
+ */
+export interface SpaceSlot {
+  /** Spread onto the résumé element the space sits above. */
+  rootProps: { 'data-spaced'?: string; style?: CSSProperties };
+  /** Rendered INSIDE that element, as chrome. `null` on a read-only document. */
+  handle: ReactNode;
+}
+
+export function useSpaceSlot(target: SpaceTarget, label: string): SpaceSlot {
+  const { steps, adjustable } = useSpace(target);
+  /*
+   * `target` is written inline at nearly every call site — `{ section: 'skills' }`
+   * — so it is a new object on every render. Keying the memo on what it SAYS
+   * rather than on which object it is keeps the props stable for a document
+   * being typed into.
+   */
+  const key = 'section' in target ? `s:${target.section}` : `p:${target.path}`;
+
+  return useMemo(
+    () => ({
+      /*
+       * The marker is what carries the positioning context the handle needs, so
+       * it is present whenever there is a handle and not only when there is
+       * space. It changes no pixel either way: `position: relative` with no
+       * offsets moves nothing, and the step count defaults to none.
+       *
+       * A document being READ with no space gets neither — no attribute, no
+       * property — so the export renderer and the saved-résumé view produce
+       * exactly the DOM they always did.
+       */
+      rootProps:
+        steps > 0 || adjustable
+          ? {
+              'data-spaced': '',
+              ...(steps > 0
+                ? { style: { '--tpl-space-steps': steps } as CSSProperties }
+                : {}),
+            }
+          : {},
+      handle: adjustable ? <SpaceHandle target={target} label={label} /> : null,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [steps, adjustable, key, label],
   );
 }

@@ -32,12 +32,13 @@
 - [x] 2.1 `harvard.css` / `executive.css` — `--h-density` and `--h-accent` custom properties
       alongside the existing `--h-font` / `--h-ink` / `--h-scale`, each template assigning its own
       measurements so `roomy` can mean different things in different rhythms.
-- [x] 2.2 Section spacing applied as a custom property on a **wrapper** around the section, resolved
-      by the template's own unit. On a wrapper rather than on the section, because space above a
-      thing is not the thing getting bigger: padding on the block grew its box and its selection
-      outline with it, and made the gap part of the entry rather than part of the document between
-      two entries. It also keeps the paginator out of it — the paginator clears and rewrites each
-      block's inline `margin-top`, and the wrapper is not a block.
+- [x] 2.2 Section spacing applied as a custom property on the section itself, added into the
+      template's OWN `margin-top` rule so a gap is that template's rhythm plus what the candidate
+      asked for. Margin and not padding, because space above a thing is not the thing getting
+      bigger: padding grew the block's box and its selection outline with it. And no wrapper element
+      — a wrapper is present in the editor and absent from the preview, so the same document
+      measured differently in the two, and it made every entry an only child, which silently turned
+      Harvard's `:first-of-type` rule on for every role (4pt on screen against 7pt in the PDF).
 - [x] 2.5 Entry spacing from the per-path `space` format, applied above an entry — so a role can be
       separated from the one above it without opening up every role. Wired in `CollectionItems` /
       `AuthoredItems` rather than in each template, so every template that draws a collection gets it

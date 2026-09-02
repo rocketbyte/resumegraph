@@ -43,6 +43,12 @@ The space SHALL be held OUTSIDE the component it sits above, so that adding spac
 that component's own box, its outline, or anything else about how it is drawn. A gap between two
 parts of a document belongs to the document, not to the part below it.
 
+Neither the space nor its control SHALL introduce an element the document would not otherwise have.
+A résumé being edited and the same résumé being previewed or exported SHALL have the same structure,
+so that the two cannot lay out differently — an element present only while editing changes what the
+template's own selectors match, and the document on screen then stops being the document that gets
+sent.
+
 It SHALL be reachable and operable from the keyboard, so that adjusting a gap is not a mouse-only
 capability — the same rule `editor-usability` states for every other affordance in the document.
 
@@ -68,6 +74,11 @@ document.
 
 - **WHEN** a candidate adds space above a role
 - **THEN** the gap above it grows and the role is drawn exactly as it was, at the same size
+
+#### Scenario: Editing adds no structure
+
+- **WHEN** the document being edited is compared with the same document being previewed
+- **THEN** nothing stands between a section and its entries in one that does not in the other
 
 #### Scenario: A gap is adjusted from the keyboard
 
