@@ -7,7 +7,11 @@ import {
   within,
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { cheapestPlanGranting, resolveTemplates } from '@cvgs/core';
+import {
+  asResumeObject,
+  cheapestPlanGranting,
+  resolveTemplates,
+} from '@cvgs/core';
 import type {
   PutPresentationRequest,
   ResumePresentation,
@@ -16,6 +20,7 @@ import type {
 } from '@cvgs/core';
 import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
 import { EditResume } from './EditResume.js';
+import { TemplateDocument } from '@cvgs/resume-templates';
 import { preloadEditingLayer } from '@cvgs/resume-templates';
 
 /**
@@ -552,10 +557,15 @@ describe('the editor route', () => {
     );
     expect(handle.getAttribute('aria-valuenow')).toBe('0');
 
+    /*
+     * `PageDown` is a whole unit of the template's rhythm; an arrow key is one
+     * fifth of it, which is the accuracy the scale offers and far too fine to
+     * spell out here.
+     */
     act(() => {
       handle.focus();
-      fireEvent.keyDown(handle, { key: 'ArrowDown' });
-      fireEvent.keyDown(handle, { key: 'ArrowDown' });
+      fireEvent.keyDown(handle, { key: 'PageDown' });
+      fireEvent.keyDown(handle, { key: 'PageDown' });
     });
 
     await waitFor(() =>
@@ -622,7 +632,12 @@ describe('the editor route', () => {
     await waitFor(
       () =>
         expect(saved.at(-1)?.section_spacing).toEqual([
-          { section: 'experience', space: `s${opened}` },
+          {
+            section: 'experience',
+            // Fifths of a unit, so the id spells the tenths with an underscore
+            // — a dot is a path separator everywhere else in the overlay.
+            space: `s${String(opened).replace('.', '_')}`,
+          },
         ]),
       { timeout: 5000 },
     );
@@ -680,9 +695,9 @@ describe('the editor route', () => {
     const handle = await screen.findByLabelText('Space above role 2');
     act(() => {
       handle.focus();
-      fireEvent.keyDown(handle, { key: 'ArrowDown' });
-      fireEvent.keyDown(handle, { key: 'ArrowDown' });
-      fireEvent.keyDown(handle, { key: 'ArrowDown' });
+      fireEvent.keyDown(handle, { key: 'PageDown' });
+      fireEvent.keyDown(handle, { key: 'PageDown' });
+      fireEvent.keyDown(handle, { key: 'PageDown' });
     });
 
     /*
@@ -740,6 +755,73 @@ describe('the editor route', () => {
        */
       expect(gap.parentElement?.hasAttribute('data-spaced')).toBe(true);
     }
+  });
+
+  it('addresses a reordered entry the same way the preview does', async () => {
+    /*
+     * The report: space set on a role stopped showing in the preview once the
+     * roles were moved.
+     *
+     * Where an entry SITS was read from the authoring capability, which only the
+     * editor mounts — so the saved-résumé view and the export renderer fell back
+     * to numbering entries by where they were DRAWN. A reordered résumé then
+     * disagreed with itself: the editor called a role `experience.1` while the
+     * preview gave that name to whatever was drawn second. Everything addressed
+     * per path moved with it — the space, and the bolding and the link beside
+     * it.
+     *
+     * Asserted through the paths each surface actually emits, because that is
+     * the thing that has to agree.
+     */
+    const paths = (root: Element) =>
+      [...root.querySelectorAll('[data-path$=".company"]')].map((el) => ({
+        path: el.getAttribute('data-path'),
+        company: el.textContent,
+      }));
+
+    const { container, saved } = renderRoute({ result: TWO_ROLES });
+    await screen.findByText('Acme');
+
+    // Move the second role above the first, through the overlay's own control.
+    await waitFor(
+      () => {
+        fireEvent.click(screen.getByText('Acme'));
+        expect(
+          screen.getAllByLabelText(/Move role 2 up/i).length,
+        ).toBeGreaterThan(0);
+      },
+      { timeout: 15000 },
+    );
+    click(screen.getByLabelText(/Move role 2 up/i));
+
+    await waitFor(() =>
+      expect(
+        paths(container.querySelector('.tpl-harvard') as Element)[0]?.company,
+      ).toBe('Acme'),
+    );
+    const inEditor = paths(container.querySelector('.tpl-harvard') as Element);
+    // The role that moved kept its own name rather than taking the first
+    // position's.
+    expect(inEditor[0]).toEqual({
+      path: 'experience.1.company',
+      company: 'Acme',
+    });
+
+    await waitForSaves(saved, 1);
+    const stored = saved.at(-1) as PutPresentationRequest;
+
+    // The same document, drawn by the surface a candidate sends to an employer.
+    const preview = render(
+      <TemplateDocument
+        resume={asResumeObject(
+          TWO_ROLES?.resume_object as Parameters<typeof asResumeObject>[0],
+        )}
+        presentation={{ ...stored, updated_at: '2026-09-02T00:00:00Z' }}
+      />,
+    );
+    expect(
+      paths(preview.container.querySelector('.tpl-harvard') as Element),
+    ).toEqual(inEditor);
   });
 
   it('puts nothing between a section and its entries', async () => {

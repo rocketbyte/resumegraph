@@ -4,11 +4,13 @@
       `roomy`), the way `SCALE_*` multiplies the type scale. Named, not continuous: the useful
       positions are three, and three named values are three test cases.
 - [x] 1.2 `SECTION_SPACES` — named extra space above a section. **Widened** from four presets
-      (`none` / `sm` / `md` / `lg`) to a scale of whole steps (`none`, `s1`…`s8`) in the template's
-      own spacing unit, because the control became a drag: four stops read as a switch, and a
-      candidate closing a gap wants to adjust it. Still tokens, still finite, still enumerable — the
-      number counts the template's unit and no measurement leaves `libs/core`. Nothing migrates: no
-      control had ever written a spacing, so no stored document can name the old ids.
+      (`none` / `sm` / `md` / `lg`) to a scale of FIFTHS of the template's own spacing unit, up to
+      twenty (`none`, `s0_2` … `s20`), because the control became a drag: four stops read as a
+      switch, and whole steps still jumped where a candidate wanted to nudge. Still tokens, still
+      finite, still enumerable — the number counts the template's unit and no measurement leaves
+      `libs/core`. Each template's unit is a fifth of its own section gap, so twenty steps is four
+      gaps: as much air as a page can spare. Nothing migrates: no control had ever written a
+      spacing, so no stored document can name the old ids.
 - [x] 1.3 `RESUME_SECTIONS` — the fixed section ids spacing can be keyed by. No composition model
       and no identity scheme, so this stays independent of #37.
 - [x] 1.4 `accent` on `DocumentStyleSchema`, typed `InkIdSchema` — the **existing** palette, already
@@ -43,7 +45,11 @@
       separated from the one above it without opening up every role. Wired in `CollectionItems` /
       `AuthoredItems` rather than in each template, so every template that draws a collection gets it
       without knowing the feature exists.
-- [x] 2.6 `--tpl-space-unit` declared by all four templates, each in its own rhythm.
+- [x] 2.6 `--tpl-space-unit` declared by all four templates, each a fifth of its own section gap.
+- [x] 2.8 Where an entry SITS is read from the projection (`DocumentOverlayProvider`) rather than
+      from the authoring capability, which only the editor mounts. The saved-résumé view and the
+      export renderer were numbering entries by where they were DRAWN, so every per-path value on a
+      reordered entry — its space, its bolding, its link — was read at the wrong address there.
 - [ ] 2.7 **Section** handles are wired in Harvard only. The other three lay out nine sections each —
       languages, projects, a two-column rail — and `RESUME_SECTIONS` names five, so mapping their
       sections onto the stored ids is a decision per template rather than a mechanical edit. Their
@@ -82,8 +88,9 @@
       room beside the flow — the multipage mask clips to the flow's box, so a knob on the canvas
       would have vanished on any résumé long enough to have a page break — and `fitZoom`'s clearance
       accounts for it, so zooming to "fit" fits the controls too.
-- [x] 3.5 No drag position is a free value: the pointer is mapped to whole steps of the catalog, so
-      what a drag can express is exactly what the enum can hold.
+- [x] 3.5 No drag position is a free value: the pointer is quantised to the catalog's own fifths, so
+      what a drag can express is exactly what the enum can hold. The gap eases into each new value
+      rather than jumping, since a fifth of a unit arriving instantly reads as the page flinching.
 - [x] 3.3 Every control populated from the `libs/core` catalogs; none accepts a typed measurement or
       a free colour.
 - [x] 3.4 Changes participate in the existing dirty/save rule, and are reversible by returning the

@@ -5,7 +5,12 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { SECTION_SPACES, SPACE_MAX_STEPS, spaceAtStep } from '@cvgs/core';
+import {
+  SECTION_SPACES,
+  SPACE_MAX_STEPS,
+  SPACE_QUANTUM,
+  spaceAtStep,
+} from '@cvgs/core';
 import { useSheetZoom } from '../PagedSheet.js';
 import { useAutosave } from '../autosave-context.js';
 import { useSpace, type SpaceTarget } from './spacing-context.js';
@@ -22,7 +27,7 @@ import './spacing.css';
 const FALLBACK_UNIT = 8;
 
 /** How far the pointer must travel, in steps, before the value moves at all. */
-const DEAD_ZONE = 0.5;
+const DEAD_ZONE = SPACE_QUANTUM;
 
 function unitOf(element: HTMLElement | null): number {
   if (!element) return FALLBACK_UNIT;
@@ -116,7 +121,16 @@ export function SpaceHandle({ target, label }: SpaceHandleProps) {
   if (!adjustable) return null;
 
   const commit = (next: number) => {
-    const clamped = Math.max(0, Math.min(SPACE_MAX_STEPS, Math.round(next)));
+    /*
+     * Quantised here as well as in `spaceAtStep`, so that what the readout says
+     * and what gets stored are the same number. Rounding only on the way in
+     * would leave the figure under the cursor drifting between the scale's
+     * values while the document moved in whole ones.
+     */
+    const wanted = Math.round(next / SPACE_QUANTUM) * SPACE_QUANTUM;
+    const clamped = Number(
+      Math.max(0, Math.min(SPACE_MAX_STEPS, wanted)).toFixed(1),
+    );
     latest.current = clamped;
     if (clamped !== steps) setSteps(clamped);
     return clamped;
@@ -173,9 +187,17 @@ export function SpaceHandle({ target, label }: SpaceHandleProps) {
    * behaviour a slider is expected to have.
    */
   const onKeyDown = (event: React.KeyboardEvent) => {
-    const by = { ArrowUp: -1, ArrowDown: 1, PageUp: -3, PageDown: 3 }[
-      event.key
-    ];
+    /*
+     * One quantum per press, and a whole unit per page — the same relationship
+     * a slider has between its arrow and its page keys, so the keyboard can
+     * both nudge a gap and cross the scale without a hundred presses.
+     */
+    const by = {
+      ArrowUp: -SPACE_QUANTUM,
+      ArrowDown: SPACE_QUANTUM,
+      PageUp: -1,
+      PageDown: 1,
+    }[event.key];
     const to =
       event.key === 'Home'
         ? 0
@@ -206,7 +228,8 @@ export function SpaceHandle({ target, label }: SpaceHandleProps) {
         aria-valuemin={0}
         aria-valuemax={SPACE_MAX_STEPS}
         aria-valuenow={shown}
-        aria-valuetext={SECTION_SPACES[spaceAtStep(shown)].name}
+        // The scale is fifths, so the announced value has to be too.
+        aria-valuetext={SECTION_SPACES[spaceAtStep(shown)]?.name ?? 'None'}
         title={`Drag up or down to change the space above ${label}`}
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}
@@ -230,7 +253,7 @@ export function SpaceHandle({ target, label }: SpaceHandleProps) {
         <span
           className="tpl-space__readout"
           aria-hidden="true"
-          data-readout={shown > 0 ? `+${shown}` : 'Space'}
+          data-readout={shown > 0 ? `+${shown.toFixed(1)}` : 'Space'}
         />
       </span>
     </span>
