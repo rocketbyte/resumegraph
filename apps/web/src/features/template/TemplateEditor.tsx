@@ -1,5 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Editor, Element, Frame, useEditor } from '@craftjs/core';
+import type { NodeData, Nodes } from '@craftjs/core';
 import type {
   DocumentStyle,
   ResumeEdits,
@@ -60,6 +61,38 @@ export interface TemplateEditorProps {
 }
 
 /**
+ * The document's CONTENT: every node's data, and nothing about how it is being
+ * pointed at.
+ *
+ * Craft keeps a node's `selected` and `hovered` flags in the same map as its
+ * props, so `state.nodes` gets a new identity when the pointer merely CROSSES a
+ * field. Both subscribers below read that map as their change signal, and so
+ * both read a mouse movement as an edit: dragging the pointer across a résumé
+ * re-diffed every node into an overlay and re-measured every page, dozens of
+ * times a second, for a document that had not changed a character. Clicking a
+ * field did it too — which is what a candidate reported as the editor
+ * stuttering when they clicked into a line.
+ *
+ * `data` is the answer to "what does this node say", which is the question both
+ * of them are actually asking. It also happens to be everything they need:
+ * `editsFromNodes` reads `props` off it, so the signal and the input are one
+ * value.
+ *
+ * The comparison stays cheap because Craft's store is immutable. An untouched
+ * node keeps the same `data` object, so Craft's collector — which compares the
+ * collected value deeply — settles on identity for all but the one node that
+ * actually changed.
+ */
+function contentOf(nodes: Nodes): Record<string, NodeData> {
+  const content: Record<string, NodeData> = {};
+  for (const id of Object.keys(nodes)) {
+    const node = nodes[id];
+    if (node) content[id] = node.data;
+  }
+  return content;
+}
+
+/**
  * Reports which field is selected, by its DOMAIN PATH rather than its Craft node
  * id — so the toolbar, the overlay and the stored formats all speak the same
  * language and nothing outside this file needs to know node ids exist.
@@ -115,14 +148,20 @@ function EditsReporter({
   onEditsChange,
   structural,
 }: Pick<TemplateEditorProps, 'base' | 'onEditsChange' | 'structural'>) {
-  // `nodes` is the editor's node map; its identity changes on every prop write,
-  // which is precisely the signal wanted here — and it already holds the props,
-  // so nothing has to be serialized to read them.
-  const { nodes } = useEditor((state) => ({ nodes: state.nodes }));
+  /*
+   * The node DATA, which is both the signal and the input: it gets a new
+   * identity when a field's text changes and keeps the old one when the pointer
+   * merely passes over it, and `editsFromNodes` reads the props straight off it.
+   * Nothing is serialized — `query.serialize()` would stringify the whole tree
+   * per character typed only for this to parse it back.
+   */
+  const { content } = useEditor((state) => ({
+    content: contentOf(state.nodes),
+  }));
 
   useEffect(() => {
-    onEditsChange(editsFromNodes(nodes, base, structural));
-  }, [nodes, base, onEditsChange, structural]);
+    onEditsChange(editsFromNodes(content, base, structural));
+  }, [content, base, onEditsChange, structural]);
 
   return null;
 }
@@ -132,14 +171,23 @@ function EditsReporter({
  *
  * Craft holds the text in its own store, so typing re-renders a node and nothing
  * above it — React sees no new children, and the ResizeObserver was measured not
- * to fire for content growth inside the observed subtree. Subscribing to the
- * node map is the one signal that tracks what is actually on the page. The
- * measurement itself is coalesced to one per frame.
+ * to fire for content growth inside the observed subtree. Subscribing to what
+ * the nodes SAY is the one signal that tracks what is actually on the page.
+ * The measurement itself is coalesced to one per frame.
+ *
+ * Content, and not the node map — see `contentOf`. Measuring is a forced
+ * synchronous layout of a two-page document, up to four passes of it, and
+ * hanging that on the node map ran it every time the pointer crossed a field.
+ * Selection needs none of it: a field occupies the same box edited or not, and
+ * the sheet's ResizeObserver is there for the case where something moves
+ * anyway.
  */
 function RepaginateOnContentChange() {
   const repaginate = useRepaginate();
-  const { nodes } = useEditor((state) => ({ nodes: state.nodes }));
-  useLayoutEffect(repaginate, [nodes, repaginate]);
+  const { content } = useEditor((state) => ({
+    content: contentOf(state.nodes),
+  }));
+  useLayoutEffect(repaginate, [content, repaginate]);
   return null;
 }
 
