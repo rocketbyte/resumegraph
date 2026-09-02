@@ -9,7 +9,9 @@ reachable that the product has not vetted.
 The control that changes a **section's** spacing SHALL be presented with that section, not only in a
 global bar, so that adjusting one section does not require selecting it somewhere else first.
 
-No control SHALL accept a typed measurement, a free colour, or any other unbounded value.
+No control SHALL accept a typed measurement, a free colour, or any other unbounded value. A control
+MAY be operated by dragging, provided every position it can be dragged to is a value from the curated
+set — a drag is a way of _choosing_ a step, never a way of typing a measurement.
 
 Adjusting spacing or accent SHALL participate in the document's unsaved state exactly as a text edit
 does, and SHALL be reversible by returning the control to its previous value.
@@ -23,6 +25,46 @@ does, and SHALL be reversible by returning the control to its previous value.
 
 - **WHEN** a candidate wants to open up one section
 - **THEN** the control to do so is presented with that section
+
+### Requirement: The gap itself is the control
+
+The control that adds space above a section or an entry SHALL be **the gap it acts on**: a target in
+the document, at the position the space will appear, rather than a field in a panel that names a
+region by word.
+
+At rest it SHALL be invisible, so that a document nobody is editing reads as a document. It SHALL
+reveal itself when the pointer approaches, and SHALL say what it will do before it is used.
+
+It SHALL be reachable and operable from the keyboard, so that adjusting a gap is not a mouse-only
+capability — the same rule `editor-usability` states for every other affordance in the document.
+
+It SHALL be **chrome**: absent from the printed page and from the exported document, and absent from
+every surface that only displays a résumé. The **space** it records is part of the document and
+SHALL print; the handle that sets it SHALL NOT.
+
+Adjusting it SHALL move the content below by the space added, and SHALL change nothing else about the
+document.
+
+#### Scenario: A gap is adjusted where it is
+
+- **WHEN** a candidate brings the pointer near the gap above a section
+- **THEN** a control appears in that gap, and dragging it moves everything below down by the space it
+  records
+
+#### Scenario: The document at rest carries no handles
+
+- **WHEN** the pointer is not near a gap
+- **THEN** nothing about the gap is drawn
+
+#### Scenario: A gap is adjusted from the keyboard
+
+- **WHEN** a candidate focuses the control in a gap and presses an arrow key
+- **THEN** the space changes by one step
+
+#### Scenario: The handle does not print
+
+- **WHEN** the document is printed or exported
+- **THEN** the recorded space is present and no handle is drawn
 
 #### Scenario: No control accepts a free value
 

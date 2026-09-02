@@ -43,6 +43,12 @@ a style object.
 A document SHALL be able to record **extra space above a named section**, from a curated set of named
 values, so that a crowded section can be opened up without changing the document's text size.
 
+The curated set SHALL be a **scale of whole steps** in the template's own spacing unit, wide enough
+that opening a gap feels like adjusting it rather than choosing between a few presets, and finite so
+that every reachable value remains enumerable — which is what the ATS guarantee below is checked
+against. A step SHALL remain a token: the number counts the template's own unit, and no measurement
+leaves the domain layer.
+
 Section spacing SHALL be keyed by the section it applies to, SHALL name at most one value per section,
 and SHALL be stored as a list so that clearing a value removes it rather than merging it back.
 
@@ -56,6 +62,17 @@ Setting section spacing SHALL NOT change the document's text, its order, or any 
 - **WHEN** a candidate adds space above a section
 - **THEN** the gap above that section increases and the rest of the document is unchanged
 
+#### Scenario: The scale is steps of the template's own unit
+
+- **WHEN** the same step is applied in two templates
+- **THEN** each resolves it through its own spacing unit, so the same token is a different measurement
+  in each
+
+#### Scenario: The scale is finite
+
+- **WHEN** the spacing catalog is enumerated
+- **THEN** it yields a bounded list of steps, and no value outside it can be stored
+
 #### Scenario: Clearing spacing leaves no trace
 
 - **WHEN** a candidate sets spacing on a section and then clears it
@@ -65,6 +82,28 @@ Setting section spacing SHALL NOT change the document's text, its order, or any 
 
 - **WHEN** a stored document names the same section twice
 - **THEN** it is rejected
+
+### Requirement: Space above an entry is recorded on the entry, not on its section
+
+A document SHALL be able to record extra space above an **individual entry** — one role, one
+qualification, one skills group — from the same scale the sections use, so that a candidate can
+separate two jobs without opening up every job.
+
+Entry spacing SHALL be addressed by the entry's own path in the résumé, through the per-field
+formatting record that already travels the save path, so that the space follows the entry when the
+document is reordered rather than staying at the position it was set in.
+
+Entry spacing SHALL be optional and additive, and SHALL be dropped when returned to nothing.
+
+#### Scenario: One entry is separated from the one above it
+
+- **WHEN** a candidate adds space above a single role
+- **THEN** the gap above that role increases and every other role in the section is unchanged
+
+#### Scenario: Space follows the entry through a reorder
+
+- **WHEN** a candidate spaces an entry and then moves it
+- **THEN** the space is above the entry in its new position
 
 ### Requirement: Every reachable styling combination satisfies the template's ATS guarantees
 

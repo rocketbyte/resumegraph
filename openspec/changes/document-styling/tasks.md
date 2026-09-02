@@ -3,8 +3,12 @@
 - [x] 1.1 `DENSITIES` — named multipliers on the template's vertical rhythm (`tight` / `normal` /
       `roomy`), the way `SCALE_*` multiplies the type scale. Named, not continuous: the useful
       positions are three, and three named values are three test cases.
-- [x] 1.2 `SECTION_SPACES` — named extra space above a section (`none` / `sm` / `md` / `lg`).
-      Tokens only; no measurement leaves `libs/core`.
+- [x] 1.2 `SECTION_SPACES` — named extra space above a section. **Widened** from four presets
+      (`none` / `sm` / `md` / `lg`) to a scale of whole steps (`none`, `s1`…`s8`) in the template's
+      own spacing unit, because the control became a drag: four stops read as a switch, and a
+      candidate closing a gap wants to adjust it. Still tokens, still finite, still enumerable — the
+      number counts the template's unit and no measurement leaves `libs/core`. Nothing migrates: no
+      control had ever written a spacing, so no stored document can name the old ids.
 - [x] 1.3 `RESUME_SECTIONS` — the fixed section ids spacing can be keyed by. No composition model
       and no identity scheme, so this stays independent of #37.
 - [x] 1.4 `accent` on `DocumentStyleSchema`, typed `InkIdSchema` — the **existing** palette, already
@@ -28,7 +32,20 @@
 - [x] 2.1 `harvard.css` / `executive.css` — `--h-density` and `--h-accent` custom properties
       alongside the existing `--h-font` / `--h-ink` / `--h-scale`, each template assigning its own
       measurements so `roomy` can mean different things in different rhythms.
-- [ ] 2.2 Section spacing applied as a custom property on the section, resolved by the template.
+- [x] 2.2 Section spacing applied as a custom property on the section, resolved by the template.
+      Carried by a **spacer element in the flow** rather than by a margin on the section: the
+      paginator clears and rewrites each block's inline `margin-top` to push it onto the next sheet,
+      so a margin would have been erased on every measuring pass. A spacer is also the thing the
+      control acts on, which is what lets the gap be its own handle (3.2).
+- [x] 2.5 Entry spacing from the per-path `space` format, applied above an entry — so a role can be
+      separated from the one above it without opening up every role. Wired in `CollectionItems` /
+      `AuthoredItems` rather than in each template, so every template that draws a collection gets it
+      without knowing the feature exists.
+- [x] 2.6 `--tpl-space-unit` declared by all four templates, each in its own rhythm.
+- [ ] 2.7 **Section** handles are wired in Harvard only. The other three lay out nine sections each —
+      languages, projects, a two-column rail — and `RESUME_SECTIONS` names five, so mapping their
+      sections onto the stored ids is a decision per template rather than a mechanical edit. Their
+      ENTRY gaps work today; their section gaps wait for that decision.
 - [x] 2.3 The accent replaces the hard-coded colour on Harvard's heading rules and Executive's
       header band, keeping each template's paired foreground so white-on-navy stays legible.
 - [x] 2.4 Defaults chosen so both templates render **byte-identically to today** with no style set.
@@ -54,7 +71,12 @@
       three-step control, accent as its own group drawn from the ink palette, and a theme picker
       that writes
       values.
-- [ ] 3.2 Section spacing presented **with the section**, not in the global bar.
+- [x] 3.2 Section spacing presented **with the section**, not in the global bar — the gap IS the
+      control. Invisible at rest, revealed as the pointer approaches, dragged to add steps, and
+      focusable with arrow keys so it is not mouse-only. Chrome: the handle is absent from print and
+      from every read-only surface, while the space it records prints.
+- [x] 3.5 No drag position is a free value: the pointer is mapped to whole steps of the catalog, so
+      what a drag can express is exactly what the enum can hold.
 - [x] 3.3 Every control populated from the `libs/core` catalogs; none accepts a typed measurement or
       a free colour.
 - [x] 3.4 Changes participate in the existing dirty/save rule, and are reversible by returning the
@@ -64,7 +86,9 @@
 
 - [ ] 4.1 Enumerate the full product of typeface × scale × ink × accent × density × section spacing
       per template, and assert each satisfies that template's stated `ats` list. This is what the
-      bounding is **for**; it is not possible with free values.
+      bounding is **for**; it is not possible with free values. Still open, and now larger: widening
+      the spacing catalog from four presets to nine steps multiplies the product it walks. The
+      bounding that makes it _possible_ is unchanged, which was the condition on widening at all.
 - [ ] 4.2 Assert no reachable combination changes a template's column structure.
 - [ ] 4.3 Assert accent-on-background pairs meet a contrast threshold, so greyscale print stays
       legible.

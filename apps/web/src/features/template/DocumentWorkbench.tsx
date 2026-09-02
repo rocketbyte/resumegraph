@@ -6,8 +6,11 @@ import type {
   ResumeEdits,
   ResumeFormats,
   ResumeObject,
+  ResumeSectionSpacing,
+  SectionSpaceId,
   TemplateId,
 } from '@cvgs/core';
+import type { SpaceTarget } from '@cvgs/resume-templates';
 import { ControlRail } from './ControlRail.js';
 import { TemplateEditor } from './TemplateEditor.js';
 import type { TemplateClient } from '../../api.js';
@@ -33,6 +36,9 @@ export interface DocumentWorkbenchProps {
   selectedFormat: FieldFormat | null;
   onFieldChange: (patch: Partial<Omit<FieldFormat, 'path'>>) => void;
   onSelectionChange: (path: string | null) => void;
+  /** Space above each named section, and how a gap records its own size. */
+  sectionSpacing?: ResumeSectionSpacing;
+  onSpaceChange?: (target: SpaceTarget, space: SectionSpaceId) => void;
 
   /**
    * The screen's framing of its own document — what it IS, which differs
@@ -91,6 +97,8 @@ export function DocumentWorkbench({
   selectedFormat,
   onFieldChange,
   onSelectionChange,
+  sectionSpacing,
+  onSpaceChange,
   hint,
   actions,
 }: DocumentWorkbenchProps) {
@@ -135,6 +143,8 @@ export function DocumentWorkbench({
             style={style}
             formats={formats}
             onSelectionChange={onSelectionChange}
+            sectionSpacing={sectionSpacing}
+            onSpaceChange={onSpaceChange}
           />
         </div>
       </div>
