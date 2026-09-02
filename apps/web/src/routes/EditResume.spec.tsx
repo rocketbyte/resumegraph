@@ -52,6 +52,25 @@ const RESUME: RunView['result'] = {
   still_missing: [],
 };
 
+/** The same résumé with a second role, so an entry can be added between them. */
+const TWO_ROLES: RunView['result'] = {
+  ...RESUME,
+  resume_object: {
+    ...RESUME.resume_object,
+    experience: [
+      ...RESUME.resume_object.experience,
+      {
+        company: 'Acme',
+        title: 'Engineer',
+        start: '2020-01',
+        end: '2024-01',
+        bullets: ['Did things.'],
+        tech: [],
+      },
+    ],
+  },
+} as RunView['result'];
+
 function usage(plan: UsageView['plan']): UsageView {
   return {
     plan,
@@ -317,6 +336,125 @@ describe('the editor route', () => {
     ) as HTMLTextAreaElement;
     expect(after).toBe(field);
     expect(after.value).toBe('Improved auth');
+  });
+
+  it('adds a role above another without blanking the one below it', async () => {
+    /*
+     * Reported as a role vanishing. An addition used to be addressed by the
+     * position it was DRAWN in, so one inserted above the writer's second role
+     * claimed `experience.1` — that role's own address. The editor built two
+     * fields for one path, Craft.js resolved both to a single node, and the
+     * writer's role rendered blank with its text filtered out of the overlay as
+     * belonging to the addition.
+     */
+    const { container } = renderRoute({ result: TWO_ROLES });
+    await screen.findByText('Harvard');
+    await screen.findByText('Acme');
+
+    await waitFor(
+      () => {
+        fireEvent.click(screen.getByText('Doral Health'));
+        expect(
+          screen.getAllByLabelText(/Add a role after 1/i).length,
+        ).toBeGreaterThan(0);
+      },
+      { timeout: 15000 },
+    );
+    click(screen.getByLabelText(/Add a role after 1/i));
+
+    await waitFor(() =>
+      expect(container.querySelectorAll('[data-path$=".company"]').length).toBe(
+        3,
+      ),
+    );
+
+    // The writer's second role is still itself, and the new entry is addressed
+    // past the end of the writer's array rather than on top of it.
+    expect(screen.getByText('Acme')).toBeTruthy();
+    expect(screen.getByText('Engineer')).toBeTruthy();
+    const paths = [
+      ...container.querySelectorAll('[data-path$=".company"]'),
+    ].map((el) => el.getAttribute('data-path'));
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths).toContain('experience.2.company');
+  });
+
+  it('holds the caret in a newly added entry while it is being typed into', async () => {
+    /*
+     * The other half of the same report: the field kept going out from under
+     * the candidate mid-word.
+     *
+     * An addition's words live INSIDE its own `append` edit — that is what
+     * folding them back is for — so keying the document's rebuild on the
+     * overlay made every character typed into a new role read as a structural
+     * change. The tree was rebuilt and the field unmounted. The rebuild is
+     * keyed on the document's shape now, and a character does not change one.
+     */
+    const { container, saved } = renderRoute({ result: TWO_ROLES });
+    await screen.findByText('Harvard');
+    await screen.findByText('Acme');
+
+    await waitFor(
+      () => {
+        fireEvent.click(screen.getByText('Doral Health'));
+        expect(
+          screen.getAllByLabelText(/Add a role after 1/i).length,
+        ).toBeGreaterThan(0);
+      },
+      { timeout: 15000 },
+    );
+    click(screen.getByLabelText(/Add a role after 1/i));
+    await waitFor(() =>
+      expect(
+        container.querySelector('[data-path="experience.2.title"]'),
+      ).toBeTruthy(),
+    );
+
+    await waitFor(
+      () => {
+        fireEvent.mouseDown(
+          container.querySelector(
+            '[data-path="experience.2.title"]',
+          ) as HTMLElement,
+        );
+        expect(document.querySelector('.tpl-input')).toBeTruthy();
+      },
+      { timeout: 15000 },
+    );
+    const field = document.querySelector('.tpl-input') as HTMLElement;
+
+    // A word, typed the way one is: several changes with the node's own write
+    // throttle elapsing between them, which is when the rebuild used to land.
+    for (const text of ['S', 'St', 'Sta', 'Staff']) {
+      act(() => {
+        field.textContent = text;
+        fireEvent.input(field);
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      });
+      // The same element, still open, still holding the caret.
+      expect(document.querySelector('.tpl-input')).toBe(field);
+      expect(document.activeElement).toBe(field);
+    }
+
+    /*
+     * And what was typed reached the overlay, folded into the addition itself
+     * rather than emitted as a replacement against a writer entry that does not
+     * exist at that index. The add stores itself immediately, so this waits for
+     * the write the TYPING caused, not the one the add did.
+     */
+    await waitFor(
+      () => {
+        const appended = saved
+          .at(-1)
+          ?.edits.find((edit) => edit.kind === 'append');
+        expect((appended?.entry as { title?: string } | undefined)?.title).toBe(
+          'Staff',
+        );
+      },
+      { timeout: 5000 },
+    );
   });
 
   it('removes an entry without tearing down the page it is on', async () => {

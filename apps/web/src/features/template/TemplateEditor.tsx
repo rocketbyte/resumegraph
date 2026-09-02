@@ -1,6 +1,15 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Editor, Element, Frame, useEditor } from '@craftjs/core';
 import type { NodeData, Nodes } from '@craftjs/core';
+import { documentShapeKey } from '@cvgs/core';
 import type {
   DocumentStyle,
   ResumeEdits,
@@ -206,9 +215,14 @@ function RepaginateOnContentChange() {
  * its overlay. None of that is a consequence of the document's structure
  * changing — it is a consequence of where the key was.
  *
- * `presented` is read ONCE here, on mount, for the reason the prop documents:
- * Craft owns the document afterwards, and a second source of truth for the same
- * text is how an editor loses a keystroke. The key is what re-reads it.
+ * The projection arrives as a GETTER, not a value, and that is the honest
+ * shape of it: it is read once, on mount, because Craft owns the document
+ * afterwards and a second source of truth for the same text is how an editor
+ * loses a keystroke. Taking it as a value made a prop out of something this
+ * component never reads again — one that changes on every character typed into
+ * a newly added role, since an addition carries its own words — and so
+ * re-rendered the entire node tree to hand it a value it had already ignored.
+ * The key is what re-reads it.
  */
 function DocumentTree({
   Document,
@@ -220,8 +234,9 @@ function DocumentTree({
   onSelectionChange,
 }: Pick<
   TemplateEditorProps,
-  'presented' | 'base' | 'onEditsChange' | 'structural' | 'onSelectionChange'
+  'base' | 'onEditsChange' | 'structural' | 'onSelectionChange'
 > & {
+  presented: () => ResumeObject;
   Document: (typeof TEMPLATE_RENDERERS)[TemplateId]['Document'];
   resolver: (typeof TEMPLATE_RENDERERS)[TemplateId]['resolver'];
 }) {
@@ -291,6 +306,41 @@ function TemplateEditorImpl({
     if (onStructuralChange) void preloadEditingLayer();
   }, [onStructuralChange]);
 
+  /*
+   * The two live inputs, held where reading them is not a reason to render.
+   *
+   * Both change identity on every character typed into a newly ADDED entry,
+   * because an addition carries its own words inside its own `append` edit —
+   * and neither is read on that occasion. The projection is read once, at
+   * mount; the overlay is read when a collection writes the next one. Passing
+   * them down as values re-rendered the whole résumé four times a word to
+   * deliver something nothing looked at.
+   */
+  const live = useRef<ResumeEdits>(structural ?? []);
+  live.current = structural ?? [];
+
+  const projection = useRef(presented);
+  projection.current = presented;
+  const readPresented = useCallback(() => projection.current, []);
+
+  const shape = documentShapeKey(structural ?? []);
+
+  /*
+   * The overlay as it stood when the shape last changed — what the document
+   * DERIVES from. Refreshed exactly when something it could answer differently
+   * has changed; see the authoring context for the whole argument.
+   */
+  const snapshot = useMemo(
+    () => live.current,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [shape],
+  );
+
+  /*
+   * The overlay as it stands. The provider is what turns it into something the
+   * document can read without re-rendering for a sentence — see
+   * `authoring-context.tsx`.
+   */
   const authoring = useMemo(
     () =>
       onStructuralChange
@@ -309,45 +359,76 @@ function TemplateEditorImpl({
    * about where they are on it — exactly where it was. `useRepaginate` still
    * reaches the reporter, because context runs downwards.
    */
-  const document = (
-    <DocumentPresentationProvider style={style} formats={formats}>
-      {/*
-       * Presentation goes through context, NOT through node props: `<Frame>`
-       * children are Craft's initial tree, so a `style` passed here would be
-       * frozen at mount and the toolbar would appear to do nothing.
-       */}
-      <PagedSheet
-        measureKey={`${templateId}:${JSON.stringify(style)}`}
-        /*
-         * The editor is where a candidate reads their own corrections back, so
-         * the page is drawn as large as the canvas has room for — up to 15%,
-         * and only ever as much as fits without a horizontal scrollbar — with
-         * a control to take it further either way.
-         *
-         * Nowhere else asks for it. The saved-résumé view and the export
-         * renderer take the default of 1, because a rendered page is the page.
-         */
-        maxZoom={1.15}
-      >
-        <DocumentTree
+  const document = useMemo(
+    () => (
+      <DocumentPresentationProvider style={style} formats={formats}>
+        {/*
+         * Presentation goes through context, NOT through node props: `<Frame>`
+         * children are Craft's initial tree, so a `style` passed here would be
+         * frozen at mount and the toolbar would appear to do nothing.
+         */}
+        <PagedSheet
+          measureKey={`${templateId}:${JSON.stringify(style)}`}
           /*
-           * The one thing that must be rebuilt, and the only thing that is.
-           * The editor freezes its projection at mount, so an entry the
-           * candidate adds — or the gap a removed one leaves — reaches the
-           * page only through a new tree. A structural change happens a
-           * handful of times per document; a keystroke never does.
+           * The editor is where a candidate reads their own corrections back, so
+           * the page is drawn as large as the canvas has room for — up to 15%,
+           * and only ever as much as fits without a horizontal scrollbar — with
+           * a control to take it further either way.
+           *
+           * Nowhere else asks for it. The saved-résumé view and the export
+           * renderer take the default of 1, because a rendered page is the page.
            */
-          key={`${templateId}:${JSON.stringify(structural ?? [])}`}
-          Document={Document}
-          resolver={resolver}
-          presented={presented}
-          base={base}
-          onEditsChange={onEditsChange}
-          structural={structural}
-          onSelectionChange={onSelectionChange}
-        />
-      </PagedSheet>
-    </DocumentPresentationProvider>
+          maxZoom={1.15}
+        >
+          <DocumentTree
+            /*
+             * The one thing that must be rebuilt, and the only thing that is.
+             * The editor freezes its projection at mount, so an entry the
+             * candidate adds — or the gap a removed one leaves — reaches the
+             * page only through a new tree.
+             *
+             * Keyed on the document's SHAPE and not on the overlay: an
+             * addition's words are stored inside its own `append` edit, so
+             * serializing the overlay whole made every character typed into a
+             * new role read as a structural change. The tree was rebuilt
+             * mid-word and the field went out from under the candidate's caret —
+             * which is what a lost focus while typing in a new entry actually
+             * was. A shape changes a handful of times per document; a keystroke
+             * never changes it.
+             */
+            key={`${templateId}:${shape}`}
+            Document={Document}
+            resolver={resolver}
+            presented={readPresented}
+            base={base}
+            onEditsChange={onEditsChange}
+            structural={snapshot}
+            onSelectionChange={onSelectionChange}
+          />
+        </PagedSheet>
+      </DocumentPresentationProvider>
+    ),
+    /*
+     * Every dependency here is stable across a keystroke, which is the point:
+     * the document is the same React element from one character to the next, so
+     * the sheet does not re-render, the editor does not re-render, and Craft is
+     * left to update the one node that changed. It is rebuilt for the things
+     * that genuinely change the page — a template, a style, a formatting rule,
+     * a change of shape — and for nothing else.
+     */
+    [
+      style,
+      formats,
+      templateId,
+      shape,
+      snapshot,
+      Document,
+      resolver,
+      readPresented,
+      base,
+      onEditsChange,
+      onSelectionChange,
+    ],
   );
 
   /*
