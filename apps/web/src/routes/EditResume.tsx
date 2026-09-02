@@ -75,6 +75,8 @@ export function EditResume({
     selectedFormat,
     structural,
     setStructural,
+    sectionSpacing,
+    setSpace,
     setEdits,
     setStyle,
     setSelection,
@@ -252,6 +254,8 @@ export function EditResume({
           selectedFormat={selectedFormat}
           onFieldChange={formatSelection}
           onSelectionChange={setSelection}
+          sectionSpacing={sectionSpacing}
+          onSpaceChange={setSpace}
           hint={
             <>
               Margins, columns and page geometry belong to the template and stay

@@ -259,6 +259,7 @@ describe('the editor route', () => {
     await waitForSaves(saved, 1);
     expect(saved[0]).toEqual({
       template_id: 'harvard',
+      section_spacing: [],
       edits: [
         {
           kind: 'set',
@@ -530,6 +531,191 @@ describe('the editor route', () => {
       const group = container.querySelectorAll('.tpl-harvard__skill-group')[1];
       expect(group?.textContent).toBe('Frontend: React, CSS, Vite');
     });
+  });
+
+  it('opens the gap above a section from the gap itself, and stores it', async () => {
+    /*
+     * The control IS the gap. There is no panel to find first and no region to
+     * name — the handle sits at the position the space will appear, and every
+     * position it can be dragged to is a step from the catalog, which is what
+     * keeps the ATS guarantee enumerable.
+     *
+     * Driven from the keyboard here, because that is the half that is easy to
+     * leave out: `editor-usability` names mouse-only editing as a defect, and a
+     * gap that could only be opened by dragging would be exactly that.
+     */
+    const { container, saved } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+
+    const handle = await screen.findByLabelText(
+      'Space above Professional Summary',
+    );
+    expect(handle.getAttribute('aria-valuenow')).toBe('0');
+
+    act(() => {
+      handle.focus();
+      fireEvent.keyDown(handle, { key: 'ArrowDown' });
+      fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    });
+
+    await waitFor(() =>
+      expect(
+        screen
+          .getByLabelText('Space above Professional Summary')
+          .getAttribute('aria-valuenow'),
+      ).toBe('2'),
+    );
+
+    // The space is on the section, as steps of the template's own unit — not
+    // as a measurement, which is the whole of what the bounding is for.
+    const spaced = container.querySelector(
+      '.tpl-harvard__section[data-spaced]',
+    );
+    expect(spaced?.getAttribute('style')).toContain('--tpl-space-steps: 2');
+
+    await waitFor(
+      () =>
+        expect(saved.at(-1)?.section_spacing).toEqual([
+          { section: 'summary', space: 's2' },
+        ]),
+      { timeout: 5000 },
+    );
+  });
+
+  it('opens the gap by dragging it, in whole steps', async () => {
+    /*
+     * The interaction the control exists for. What matters is not that a drag
+     * works but that what it can express is exactly what the catalog holds:
+     * the pointer distance is divided by the template's own spacing unit and
+     * rounded, so a drag CHOOSES a step and never types a measurement.
+     */
+    const { saved } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+    const handle = await screen.findByLabelText('Space above Experience');
+
+    act(() => {
+      fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientY: 100 });
+      fireEvent.pointerMove(handle, { pointerId: 1, clientY: 124 });
+    });
+
+    const opened = Number(
+      screen
+        .getByLabelText('Space above Experience')
+        .getAttribute('aria-valuenow'),
+    );
+    expect(opened).toBeGreaterThan(0);
+
+    act(() => {
+      fireEvent.pointerUp(handle, { pointerId: 1, clientY: 124 });
+    });
+
+    /*
+     * A step token, never a distance — which is what makes the whole set of
+     * reachable documents enumerable.
+     */
+    await waitFor(
+      () =>
+        expect(saved.at(-1)?.section_spacing).toEqual([
+          { section: 'experience', space: `s${opened}` },
+        ]),
+      { timeout: 5000 },
+    );
+
+    // And dragging back up closes it again, leaving nothing stored.
+    act(() => {
+      fireEvent.pointerDown(handle, { button: 0, pointerId: 2, clientY: 200 });
+      fireEvent.pointerMove(handle, { pointerId: 2, clientY: 40 });
+      fireEvent.pointerUp(handle, { pointerId: 2, clientY: 40 });
+    });
+    await waitFor(() => expect(saved.at(-1)?.section_spacing).toEqual([]), {
+      timeout: 5000,
+    });
+  });
+
+  it('leaves no trace when a gap is closed again', async () => {
+    /*
+     * Returning a control to where it started should leave nothing behind —
+     * the same rule that drops an emptied format. Both stores refuse a `none`
+     * entry at the schema, so a gap that could not be closed would also be a
+     * document that could not be saved.
+     */
+    const { saved } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+    const handle = await screen.findByLabelText('Space above Experience');
+
+    act(() => {
+      handle.focus();
+      fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    });
+    await waitFor(() => expect(saved.at(-1)?.section_spacing).toHaveLength(1), {
+      timeout: 5000,
+    });
+
+    act(() => {
+      fireEvent.keyDown(screen.getByLabelText('Space above Experience'), {
+        key: 'Home',
+      });
+    });
+    await waitFor(() => expect(saved.at(-1)?.section_spacing).toEqual([]), {
+      timeout: 5000,
+    });
+  });
+
+  it('spaces one entry without opening up the others', async () => {
+    /*
+     * An entry's gap is addressed by its own PATH, on the per-field record its
+     * bolding already travels on — so the space follows the job through a
+     * reorder instead of staying at the position it was set in, and separating
+     * one role does not separate every role.
+     */
+    const { container, saved } = renderRoute({ result: TWO_ROLES });
+    await screen.findByText('Acme');
+
+    const handle = await screen.findByLabelText('Space above role 2');
+    act(() => {
+      handle.focus();
+      fireEvent.keyDown(handle, { key: 'ArrowDown' });
+      fireEvent.keyDown(handle, { key: 'ArrowDown' });
+      fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    });
+
+    await waitFor(() =>
+      expect(
+        container.querySelectorAll('.tpl-harvard__entry[data-spaced]'),
+      ).toHaveLength(1),
+    );
+    await waitFor(
+      () =>
+        expect(
+          saved.at(-1)?.formats?.find((f) => f.path === 'experience.1'),
+        ).toEqual({ path: 'experience.1', space: 's3' }),
+      { timeout: 5000 },
+    );
+    // And nothing was recorded against the section, or against the other role.
+    expect(saved.at(-1)?.section_spacing).toEqual([]);
+    expect(saved.at(-1)?.formats).toHaveLength(1);
+  });
+
+  it('keeps the handle out of the document it sits in', async () => {
+    /*
+     * A handle in every gap is a handle inside the résumé's own text. The
+     * readout is therefore an attribute the stylesheet draws, never a text
+     * node: a word here would ride along with a candidate's copy-and-paste and
+     * be read back by anything parsing the page — the same reasoning that keeps
+     * field placeholders out of the exported PDF.
+     */
+    const { container } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+    await screen.findByLabelText('Space above Experience');
+
+    const doc = container.querySelector('.tpl-harvard') as HTMLElement;
+    expect(doc.textContent).not.toContain('Space');
+    expect(doc.textContent).not.toContain('step');
+    // Every handle is chrome, which is what the print rules and the read-only
+    // surfaces key off.
+    for (const handle of screen.getAllByRole('slider')) {
+      expect(handle.closest('[data-chrome]')).toBeTruthy();
+    }
   });
 
   it('removes an entry without tearing down the page it is on', async () => {

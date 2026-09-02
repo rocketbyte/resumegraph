@@ -8,6 +8,8 @@ import {
   formatIsEmpty,
   isSetEdit,
   planHasGrant,
+  type ResumeSectionSpacing,
+  type SectionSpaceId,
   type DocumentStyle,
   type FieldFormat,
   asResumeObject,
@@ -26,6 +28,7 @@ import {
 import {
   presentedResume,
   type AutosaveContextValue,
+  type SpaceTarget,
 } from '@cvgs/resume-templates';
 import { same, sameEdits } from './serialize.js';
 
@@ -76,6 +79,17 @@ export interface DesignerState {
   style: DocumentStyle;
   /** Per-field formatting, empty until the candidate applies some. */
   formats: ResumeFormats;
+  /** Space above each named section, empty until a gap is opened. */
+  sectionSpacing: ResumeSectionSpacing;
+  /**
+   * Record space above a gap.
+   *
+   * One entry point for both stores, because they are one control: a SECTION's
+   * space is keyed by name in `section_spacing`, an ENTRY's by path on the
+   * per-field formats, and which of those a gap writes to is not a decision the
+   * document should have to make.
+   */
+  setSpace: (target: SpaceTarget, space: SectionSpaceId) => void;
   /** The selected field's path, or null. */
   selection: string | null;
   /** The selected field's formatting, or null when nothing is selected. */
@@ -155,6 +169,10 @@ export function useDesignerState(
     DEFAULT_DOCUMENT_STYLE,
   );
   const [savedFormats, setSavedFormats] = useState<ResumeFormats>([]);
+  const [sectionSpacing, setSectionSpacing] = useState<ResumeSectionSpacing>(
+    [],
+  );
+  const [savedSpacing, setSavedSpacing] = useState<ResumeSectionSpacing>([]);
   /*
    * The stored TEMPLATE, which is part of what "saved" means and was not being
    * compared. It mattered little while a save was a button — choosing a
@@ -215,10 +233,13 @@ export function useDesignerState(
         // Absent style means the template's own, which is what the default is.
         const storedStyle = view.presentation?.style ?? DEFAULT_DOCUMENT_STYLE;
         const storedFormats = view.presentation?.formats ?? [];
+        const storedSpacing = view.presentation?.section_spacing ?? [];
         setStyleState(storedStyle);
         setSavedStyle(storedStyle);
         setFormats(storedFormats);
         setSavedFormats(storedFormats);
+        setSectionSpacing(storedSpacing);
+        setSavedSpacing(storedSpacing);
         setSavedTemplate(view.presentation?.template_id ?? DEFAULT_TEMPLATE_ID);
       })
       .catch(() => alive && setLoadFailed(true));
@@ -265,20 +286,24 @@ export function useDesignerState(
     style,
     formats,
     templateId,
+    sectionSpacing,
     savedEdits,
     savedStyle,
     savedFormats,
     savedTemplate,
+    savedSpacing,
   });
   compared.current = {
     edits,
     style,
     formats,
     templateId,
+    sectionSpacing,
     savedEdits,
     savedStyle,
     savedFormats,
     savedTemplate,
+    savedSpacing,
   };
 
   /**
@@ -293,21 +318,25 @@ export function useDesignerState(
       style?: DocumentStyle;
       formats?: ResumeFormats;
       template?: TemplateId;
+      spacing?: ResumeSectionSpacing;
     }) => {
       const {
         edits,
         style,
         formats,
         templateId,
+        sectionSpacing,
         savedEdits,
         savedStyle,
         savedFormats,
         savedTemplate,
+        savedSpacing,
       } = compared.current;
       const e = next.edits ?? edits;
       const st = next.style ?? style;
       const f = next.formats ?? formats;
       const t = next.template ?? templateId;
+      const sp = next.spacing ?? sectionSpacing;
       setStatus((current) => {
         // A save in flight is not overwritten by the report that follows it.
         if (current === 'saving') return current;
@@ -315,6 +344,7 @@ export function useDesignerState(
           sameEdits(e, savedEdits) &&
           same(st, savedStyle) &&
           same(f, savedFormats) &&
+          same(sp, savedSpacing) &&
           t === savedTemplate;
         if (stored) return 'idle';
         /*
@@ -414,6 +444,60 @@ export function useDesignerState(
     [selection, settle, saveSoon],
   );
 
+  /**
+   * Record the space above a gap.
+   *
+   * ONE entry point for what a candidate experiences as one control, routed to
+   * whichever store owns the answer: a section's space is keyed by name, an
+   * entry's by path on the per-field formats it already shares with bolding and
+   * alignment. The document asks for "space above this"; it never has to know
+   * which of the two records that lands in.
+   *
+   * `none` is REMOVED rather than stored, on both sides, for the reason
+   * `formatIsEmpty` exists: returning a control to where it started should
+   * leave no trace, so a document whose gaps were opened and closed again
+   * stores nothing. Both stores refuse a `none` entry at the schema, so this is
+   * also what keeps a closed gap saveable.
+   */
+  const setSpace = useCallback(
+    (target: SpaceTarget, space: SectionSpaceId) => {
+      if ('section' in target) {
+        setSectionSpacing((current) => {
+          const rest = current.filter((s) => s.section !== target.section);
+          const next =
+            space === 'none'
+              ? rest
+              : [...rest, { section: target.section, space }];
+          const sorted = [...next].sort((a, b) =>
+            a.section.localeCompare(b.section),
+          );
+          settle({ spacing: sorted });
+          return sorted;
+        });
+      } else {
+        setFormats((current) => {
+          const existing = formatFor(current, target.path) ?? {
+            path: target.path,
+          };
+          const merged: FieldFormat = { ...existing, space };
+          if (space === 'none') delete merged.space;
+          const rest = current.filter((f) => f.path !== target.path);
+          const next = formatIsEmpty(merged) ? rest : [...rest, merged];
+          const sorted = [...next].sort((a, b) => a.path.localeCompare(b.path));
+          settle({ formats: sorted });
+          return sorted;
+        });
+      }
+      /*
+       * Deferred, not immediate. A drag is a burst of changes with one intent
+       * behind it — the same bargain the scale slider makes — and the handle
+       * asks for a write of its own when the pointer comes up.
+       */
+      saveSoon();
+    },
+    [settle, saveSoon],
+  );
+
   const chooseTemplate = useCallback(
     (id: TemplateId) => {
       // The overlay is template-independent, so unsaved typing carries across a
@@ -443,13 +527,19 @@ export function useDesignerState(
    * request left, which is the correct thing to SEND and the wrong thing to
    * then draw a conclusion from — and the conclusion it drew was "saved".
    */
-  const live = useRef({ edits, style, formats, templateId });
-  live.current = { edits, style, formats, templateId };
+  const live = useRef({ edits, style, formats, templateId, sectionSpacing });
+  live.current = { edits, style, formats, templateId, sectionSpacing };
 
   const save = useCallback(async () => {
     if (!runId) return;
     setStatus('saving');
-    const sent = { template_id: templateId, edits, style, formats };
+    const sent = {
+      template_id: templateId,
+      edits,
+      style,
+      formats,
+      section_spacing: sectionSpacing,
+    };
     try {
       await api.putPresentation(runId, sent);
       /*
@@ -468,6 +558,7 @@ export function useDesignerState(
       setSavedStyle(sent.style);
       setSavedFormats(sent.formats);
       setSavedTemplate(sent.template_id);
+      setSavedSpacing(sent.section_spacing);
       /*
        * Then the one question a completed write can answer: has the document
        * moved on since the request left?
@@ -483,6 +574,7 @@ export function useDesignerState(
         sameEdits(sent.edits, now.edits) &&
           same(sent.style, now.style) &&
           same(sent.formats, now.formats) &&
+          same(sent.section_spacing, now.sectionSpacing) &&
           sent.template_id === now.templateId
           ? 'saved'
           : 'dirty',
@@ -494,7 +586,7 @@ export function useDesignerState(
     } finally {
       setWritten((n) => n + 1);
     }
-  }, [api, runId, templateId, edits, style, formats]);
+  }, [api, runId, templateId, edits, style, formats, sectionSpacing]);
 
   /**
    * The autosave itself: a request, waited out, then honoured.
@@ -652,6 +744,8 @@ export function useDesignerState(
     canExport: usage ? planHasGrant(usage.plan, 'template_export') : false,
     style,
     formats,
+    sectionSpacing,
+    setSpace,
     selection,
     selectedFormat,
     setEdits,
