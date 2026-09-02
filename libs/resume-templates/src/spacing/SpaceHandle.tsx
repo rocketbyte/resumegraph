@@ -1,4 +1,5 @@
 import {
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -45,8 +46,16 @@ export interface SpaceHandleProps {
  *
  * The affordance IS the space: it sits at the position the space will appear,
  * rather than being a field in a panel that names a region by word and asks the
- * candidate to hold the mapping in their head. Nothing is drawn until the
- * pointer comes near, so a document nobody is editing reads as a document.
+ * candidate to hold the mapping in their head.
+ *
+ * What is drawn at rest is a small knob in the sheet's MARGIN, and nothing over
+ * the text. That split is the whole design. Spacing is structural — it belongs
+ * to the document rather than to whichever component happens to sit below it —
+ * and a capability nobody can see is a capability nobody uses, so the knobs run
+ * down the margin as a quiet column saying every one of these gaps can be
+ * moved. Ruling the page itself would have been the other failure: a résumé
+ * with lines drawn between its parts reads as a form, and the candidate is
+ * looking at their own document. The line only appears under the pointer.
  *
  * Absolutely positioned, and that is load-bearing rather than cosmetic: it must
  * add nothing to the flow, because the space it records is already in the flow
@@ -93,6 +102,32 @@ export function SpaceHandle({ target, label }: SpaceHandleProps) {
    * render that merely repeats the value we already knew leaves the pending
    * figure alone rather than overwriting it with the past.
    */
+  /**
+   * Which margin this gap's knob sits in.
+   *
+   * Alternating, and that is a legibility rule rather than decoration: an
+   * experience section is a stack of entries a centimetre apart, and four knobs
+   * in a vertical line at the same x are four things a candidate has to tell
+   * apart by position alone. Left, right, left, right and each one is obviously
+   * its own.
+   *
+   * Taken from DOM ORDER, because "near each other" is a fact about the laid-out
+   * page and nothing in React knows it: a section handle and the handles of the
+   * entries inside it are rendered by different components that never meet.
+   * Scoped to this document's own flow, so two résumés on one screen — a preview
+   * beside an editor — do not interleave each other's counting.
+   */
+  const [side, setSide] = useState<'left' | 'right'>('left');
+  useLayoutEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const scope =
+      element.closest('.tpl-pages__flow') ?? element.ownerDocument.body;
+    const gaps = Array.from(scope.querySelectorAll('.tpl-space'));
+    const at = gaps.indexOf(element);
+    setSide(at % 2 === 1 ? 'right' : 'left');
+  });
+
   const latest = useRef(steps);
   const seen = useRef(steps);
   if (steps !== seen.current) {
@@ -181,6 +216,7 @@ export function SpaceHandle({ target, label }: SpaceHandleProps) {
       className="tpl-space"
       data-chrome
       contentEditable={false}
+      data-side={side}
       data-set={shown > 0 ? '' : undefined}
       data-dragging={dragging !== null ? '' : undefined}
     >
@@ -194,10 +230,16 @@ export function SpaceHandle({ target, label }: SpaceHandleProps) {
         aria-valuemax={SPACE_MAX_STEPS}
         aria-valuenow={shown}
         aria-valuetext={SECTION_SPACES[spaceAtStep(shown)].name}
-        title={`Drag to open up the space above ${label}`}
+        title={`Drag up or down to change the space above ${label}`}
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}
       >
+        {/*
+         * The knob is what stands in the margin at rest, and the line is what
+         * joins it to the gap once somebody is looking. Both are drawn by the
+         * stylesheet; neither carries text — see the readout below.
+         */}
+        <span className="tpl-space__knob" aria-hidden="true" />
         <span className="tpl-space__line" aria-hidden="true" />
         {/*
          * The readout is an ATTRIBUTE the stylesheet draws, never a text node —
@@ -252,19 +294,27 @@ export function useSpaceSlot(target: SpaceTarget, label: string): SpaceSlot {
 
   return useMemo(
     () => ({
+      /*
+       * The attribute is what makes this element the handle's positioning
+       * context, so it is needed whenever there is a handle — not only when
+       * there is space. Without it an unspaced section positioned its knob
+       * against whatever ancestor happened to be positioned further up, which
+       * for a section is the whole sheet.
+       *
+       * A document being READ and carrying no space still gets nothing at all:
+       * no attribute, no custom property, and therefore no difference from what
+       * the template defines. That is the case the guarantee is about — the
+       * export renderer and the saved-résumé view.
+       */
       rootProps:
-        steps > 0
+        steps > 0 || adjustable
           ? {
               'data-spaced': '',
-              style: { '--tpl-space-steps': steps } as CSSProperties,
+              ...(steps > 0
+                ? { style: { '--tpl-space-steps': steps } as CSSProperties }
+                : {}),
             }
-          : /*
-             * Nothing at all when there is no space. An untouched document
-             * carries no attribute and no custom property, so "renders exactly
-             * as the template defines it" is true of the DOM as well as of the
-             * pixels.
-             */
-            {},
+          : {},
       handle: adjustable ? <SpaceHandle target={target} label={label} /> : null,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

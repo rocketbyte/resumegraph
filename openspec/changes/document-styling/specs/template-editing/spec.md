@@ -32,8 +32,16 @@ The control that adds space above a section or an entry SHALL be **the gap it ac
 the document, at the position the space will appear, rather than a field in a panel that names a
 region by word.
 
-At rest it SHALL be invisible, so that a document nobody is editing reads as a document. It SHALL
-reveal itself when the pointer approaches, and SHALL say what it will do before it is used.
+Spacing is STRUCTURAL — it belongs to the document rather than to whichever component happens to sit
+below it — so the control SHALL be discoverable without being hunted for. At rest it SHALL draw a
+marker in the sheet's MARGIN and nothing over the document's text: a capability nobody can see is a
+capability nobody uses, and a résumé ruled with lines between its parts reads as a form rather than
+as the candidate's own document. The gap itself SHALL be drawn only when the pointer approaches, and
+the control SHALL say what it will do before it is used.
+
+Adjacent gaps SHALL NOT put their markers in the same margin. A stack of entries places several gaps
+within a centimetre of each other, and a column of identical markers is a set of controls a candidate
+can only tell apart by position; alternating margins makes each one plainly its own.
 
 It SHALL be reachable and operable from the keyboard, so that adjusting a gap is not a mouse-only
 capability — the same rule `editor-usability` states for every other affordance in the document.
@@ -51,10 +59,15 @@ document.
 - **THEN** a control appears in that gap, and dragging it moves everything below down by the space it
   records
 
-#### Scenario: The document at rest carries no handles
+#### Scenario: The capability is visible before it is used
 
-- **WHEN** the pointer is not near a gap
-- **THEN** nothing about the gap is drawn
+- **WHEN** a candidate opens a document they have not edited
+- **THEN** each adjustable gap is marked in the margin, and nothing is drawn over the document's text
+
+#### Scenario: Adjacent gaps are told apart
+
+- **WHEN** several gaps are drawn close together
+- **THEN** their markers alternate between the margins, so no two adjacent gaps share one
 
 #### Scenario: A gap is adjusted from the keyboard
 

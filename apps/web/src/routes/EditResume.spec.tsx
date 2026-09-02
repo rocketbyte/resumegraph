@@ -679,11 +679,19 @@ describe('the editor route', () => {
       fireEvent.keyDown(handle, { key: 'ArrowDown' });
     });
 
-    await waitFor(() =>
-      expect(
-        container.querySelectorAll('.tpl-harvard__entry[data-spaced]'),
-      ).toHaveLength(1),
-    );
+    /*
+     * Exactly one entry CARRIES space. Every entry is marked `data-spaced` —
+     * that attribute is what makes an element the positioning context for its
+     * own handle — so the signal is the recorded step count, not the marker.
+     */
+    await waitFor(() => {
+      const spaced = [
+        ...container.querySelectorAll('.tpl-harvard__entry'),
+      ].filter((entry) =>
+        entry.getAttribute('style')?.includes('--tpl-space-steps'),
+      );
+      expect(spaced).toHaveLength(1);
+    });
     await waitFor(
       () =>
         expect(
@@ -694,6 +702,35 @@ describe('the editor route', () => {
     // And nothing was recorded against the section, or against the other role.
     expect(saved.at(-1)?.section_spacing).toEqual([]);
     expect(saved.at(-1)?.formats).toHaveLength(1);
+  });
+
+  it('alternates the gaps between the margins so adjacent ones stay apart', async () => {
+    /*
+     * A stack of experience entries puts several gaps a centimetre apart, and
+     * knobs in one vertical line are things a candidate has to tell apart by
+     * position alone. The side is taken from DOM order rather than from
+     * anything React knows, because "near each other" is a fact about the
+     * laid-out page: a section's handle and the handles of the entries inside it
+     * are rendered by components that never meet.
+     */
+    const { container } = renderRoute({ result: TWO_ROLES });
+    await screen.findByText('Acme');
+    await screen.findByLabelText('Space above Experience');
+
+    const sides = [...container.querySelectorAll('.tpl-space')].map((gap) =>
+      gap.getAttribute('data-side'),
+    );
+    expect(sides.length).toBeGreaterThan(2);
+    // Strictly alternating in document order, so no two adjacent gaps share a
+    // margin however close together they are drawn.
+    expect(sides).toEqual(
+      sides.map((_, i) => (i % 2 === 1 ? 'right' : 'left')),
+    );
+
+    // And each carries the knob that stands in that margin at rest.
+    for (const gap of container.querySelectorAll('.tpl-space')) {
+      expect(gap.querySelector('.tpl-space__knob')).toBeTruthy();
+    }
   });
 
   it('keeps the handle out of the document it sits in', async () => {

@@ -72,9 +72,12 @@
       that writes
       values.
 - [x] 3.2 Section spacing presented **with the section**, not in the global bar — the gap IS the
-      control. Invisible at rest, revealed as the pointer approaches, dragged to add steps, and
+      control. A knob in the sheet's margin at rest, so the capability is visible without ruling the
+      page; the line is drawn out from it as the pointer approaches. Dragged to add steps, and
       focusable with arrow keys so it is not mouse-only. Chrome: the handle is absent from print and
       from every read-only surface, while the space it records prints.
+- [x] 3.6 Adjacent gaps alternate margins, taken from DOM order — a stack of entries otherwise puts
+      four identical knobs in one vertical line, which is four controls told apart by position alone.
 - [x] 3.5 No drag position is a free value: the pointer is mapped to whole steps of the catalog, so
       what a drag can express is exactly what the enum can hold.
 - [x] 3.3 Every control populated from the `libs/core` catalogs; none accepts a typed measurement or
