@@ -11,31 +11,51 @@ import {
   SPACE_QUANTUM,
   spaceAtStep,
 } from '@cvgs/core';
-import { useSheetZoom } from '../PagedSheet.js';
 import { useAutosave } from '../autosave-context.js';
 import { useSpace, type SpaceTarget } from './spacing-context.js';
 import './spacing.css';
 
 /**
- * What one step is worth in document pixels, when the template has not said.
+ * What one step is worth on screen, when it cannot be measured at all.
  *
- * A fallback and nothing more: every template declares `--tpl-space-unit` on
- * its root, in its OWN rhythm, which is what makes a step mean different
- * millimetres in Harvard than in Executive. This is here so that a template
- * added tomorrow without the property still drags rather than sticking.
+ * A fallback for an environment with no layout — a test renderer — and nothing
+ * more. Every real drag measures.
  */
 const FALLBACK_UNIT = 8;
+
+/** How many units the probe is tall, so the answer has sub-pixel precision. */
+const PROBE_UNITS = 10;
 
 /** How far the pointer must travel, in steps, before the value moves at all. */
 const DEAD_ZONE = SPACE_QUANTUM;
 
+/**
+ * One step of this template's rhythm, in SCREEN pixels — measured, not read.
+ *
+ * `getComputedStyle().getPropertyValue('--tpl-space-unit')` looks like the way
+ * to ask, and it is not: a custom property is substituted rather than computed,
+ * so what comes back is the literal text `calc(2pt * var(--h-scale) * …)`.
+ * `parseFloat` made `NaN` of that and the drag quietly used the fallback — 8px
+ * per step against a real unit of under three, so the gap crawled at a third of
+ * the pointer and a candidate dragging back up ran out of screen before they
+ * ran out of gap.
+ *
+ * A probe answers exactly. It is laid out INSIDE the zoomed sheet, so its rect
+ * is already in screen pixels and the zoom needs no separate correction — which
+ * is the second thing this used to get wrong on its own. Ten units tall, so a
+ * sub-pixel unit still measures to a useful precision.
+ *
+ * Once per press, not once per frame: it forces a layout, and the drag that
+ * follows must not.
+ */
 function unitOf(element: HTMLElement | null): number {
-  if (!element) return FALLBACK_UNIT;
-  const declared = getComputedStyle(element)
-    .getPropertyValue('--tpl-space-unit')
-    .trim();
-  const parsed = Number.parseFloat(declared);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : FALLBACK_UNIT;
+  if (!element?.ownerDocument) return FALLBACK_UNIT;
+  const probe = element.ownerDocument.createElement('span');
+  probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;width:0;height:calc(var(--tpl-space-unit, 8px) * ${PROBE_UNITS})`;
+  element.append(probe);
+  const measured = probe.getBoundingClientRect().height / PROBE_UNITS;
+  probe.remove();
+  return measured > 0 ? measured : FALLBACK_UNIT;
 }
 
 export interface SpaceHandleProps {
@@ -82,7 +102,6 @@ export interface SpaceHandleProps {
  */
 export function SpaceHandle({ target, label }: SpaceHandleProps) {
   const { steps, adjustable, setSteps } = useSpace(target);
-  const zoom = useSheetZoom();
   const { saveNow } = useAutosave();
   const root = useRef<HTMLSpanElement>(null);
 
@@ -144,40 +163,69 @@ export function SpaceHandle({ target, label }: SpaceHandleProps) {
 
     const startY = event.clientY;
     const startSteps = latest.current;
-    /*
-     * Screen pixels per step. The sheet is drawn with CSS `zoom`, so a hand
-     * that has moved 30 screen pixels across a page at 115% has moved 26 down
-     * the document — without the multiply, the gap would grow faster than the
-     * pointer at every zoom but one.
-     */
-    const perStep = unitOf(root.current) * zoom;
+    const perStep = unitOf(root.current);
     const element = event.currentTarget;
+    const view = element.ownerDocument.defaultView ?? window;
+
     /*
-     * Capture so the drag survives the pointer leaving a 14px strip, which it
-     * does immediately. Optional because it is the one thing here that is not
-     * universally implemented — a browser without it still drags, just only
-     * while the pointer stays over the handle.
+     * Capture keeps the pointer's events coming to this element once it leaves
+     * a 14px strip, which it does immediately. Optional because it is not
+     * universally implemented, and because the listeners below no longer depend
+     * on it.
      */
     element.setPointerCapture?.(event.pointerId);
     setDragging(startSteps);
 
+    /*
+     * Bound to the WINDOW, and torn down as one.
+     *
+     * They were on the element, on the assumption that pointer capture would
+     * bring every event back to it. When capture does not take — an unsupported
+     * browser, a pointer id already released, a synthesised event — the release
+     * happens somewhere else, the teardown never runs, and the gap goes on
+     * following the pointer with nothing pressed. A drag that outlives the
+     * press is the worst kind of control: the document keeps changing while the
+     * candidate is trying to read it.
+     *
+     * The window hears the release wherever it lands, and one `AbortController`
+     * removes all three at once so there is no list to keep in step.
+     */
+    const drag = new AbortController();
+    const { signal } = drag;
+
     const move = (e: PointerEvent) => {
+      if (e.pointerId !== event.pointerId) return;
+      /*
+       * And a second guard, for the release nobody reported: a pointer that
+       * arrives with no button held is a pointer that came up somewhere this
+       * window never heard about — a drag out of the viewport, a devtools
+       * pause, an alert.
+       */
+      if (e.buttons === 0) {
+        end();
+        return;
+      }
       const travelled = (e.clientY - startY) / perStep;
-      if (Math.abs(travelled) < DEAD_ZONE && dragging === null) return;
+      if (Math.abs(travelled) < DEAD_ZONE && latest.current === startSteps) {
+        return;
+      }
       setDragging(commit(startSteps + travelled));
     };
+
     const end = () => {
+      if (signal.aborted) return;
+      drag.abort();
       element.releasePointerCapture?.(event.pointerId);
-      element.removeEventListener('pointermove', move);
-      element.removeEventListener('pointerup', end);
-      element.removeEventListener('pointercancel', end);
       setDragging(null);
       // A finished act, like adding a role: nothing is still arriving after it.
       saveNow();
     };
-    element.addEventListener('pointermove', move);
-    element.addEventListener('pointerup', end);
-    element.addEventListener('pointercancel', end);
+
+    view.addEventListener('pointermove', move, { signal });
+    view.addEventListener('pointerup', end, { signal });
+    view.addEventListener('pointercancel', end, { signal });
+    // A window that loses the pointer entirely — an alt-tab mid-drag.
+    view.addEventListener('blur', end, { signal });
   };
 
   /*

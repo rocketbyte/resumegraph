@@ -90,7 +90,16 @@
       accounts for it, so zooming to "fit" fits the controls too.
 - [x] 3.5 No drag position is a free value: the pointer is quantised to the catalog's own fifths, so
       what a drag can express is exactly what the enum can hold. The gap eases into each new value
-      rather than jumping, since a fifth of a unit arriving instantly reads as the page flinching.
+      rather than jumping, since a fifth of a unit arriving instantly reads as the page flinching —
+      except under the hand, where a drag has to be where the pointer is.
+- [x] 3.7 The drag lasts exactly as long as the press: listeners on the window, torn down as one,
+      and a released-button guard for the release this window never hears. Bound to the handle and
+      leaning on pointer capture, a release outside it left the gap following an unpressed pointer.
+- [x] 3.8 One step is MEASURED, not read. `getPropertyValue` on a custom property returns the
+      literal `calc(…)` text rather than a length, so the drag had been using its fallback — 8px per
+      step against a real unit under three, so the gap crawled at a third of the pointer and could
+      not be dragged back to nothing. A probe laid out inside the zoomed sheet answers exactly, and
+      in screen pixels, so the zoom needs no separate correction either.
 - [x] 3.3 Every control populated from the `libs/core` catalogs; none accepts a typed measurement or
       a free colour.
 - [x] 3.4 Changes participate in the existing dirty/save rule, and are reversible by returning the

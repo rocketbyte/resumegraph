@@ -52,6 +52,11 @@ sent.
 It SHALL be reachable and operable from the keyboard, so that adjusting a gap is not a mouse-only
 capability — the same rule `editor-usability` states for every other affordance in the document.
 
+A drag SHALL last exactly as long as the press. It SHALL end wherever the pointer is released,
+including outside the control and outside the window, and SHALL NOT continue to change the document
+once nothing is held. It SHALL follow the pointer at the pointer's own rate — the distance the hand
+travels is the distance the gap opens — and SHALL be able to return a gap to nothing.
+
 It SHALL be **chrome**: absent from the printed page and from the exported document, and absent from
 every surface that only displays a résumé. The **space** it records is part of the document and
 SHALL print; the handle that sets it SHALL NOT.
@@ -79,6 +84,16 @@ document.
 
 - **WHEN** the document being edited is compared with the same document being previewed
 - **THEN** nothing stands between a section and its entries in one that does not in the other
+
+#### Scenario: A drag ends with the press
+
+- **WHEN** a candidate releases the pointer anywhere, including away from the control
+- **THEN** the gap stops changing, and moving the pointer afterwards changes nothing
+
+#### Scenario: A gap can be closed by dragging it back
+
+- **WHEN** a candidate drags a gap back past where it started
+- **THEN** the gap returns to nothing and the document stores none
 
 #### Scenario: A gap is adjusted from the keyboard
 

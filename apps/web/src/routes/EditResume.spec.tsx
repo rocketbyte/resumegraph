@@ -609,9 +609,20 @@ describe('the editor route', () => {
     await screen.findByText('Harvard');
     const handle = await screen.findByLabelText('Space above Experience');
 
+    /*
+     * `buttons: 1` is not ceremony. A move that reports no button held is a
+     * pointer that came up somewhere this window never heard about, and the
+     * drag ends there — otherwise the gap goes on following an unpressed
+     * pointer, which is the worst kind of control: the document keeps changing
+     * while the candidate is trying to read it.
+     */
     act(() => {
       fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientY: 100 });
-      fireEvent.pointerMove(handle, { pointerId: 1, clientY: 124 });
+      fireEvent.pointerMove(window, {
+        pointerId: 1,
+        buttons: 1,
+        clientY: 124,
+      });
     });
 
     const opened = Number(
@@ -622,7 +633,7 @@ describe('the editor route', () => {
     expect(opened).toBeGreaterThan(0);
 
     act(() => {
-      fireEvent.pointerUp(handle, { pointerId: 1, clientY: 124 });
+      fireEvent.pointerUp(window, { pointerId: 1, clientY: 124 });
     });
 
     /*
@@ -642,15 +653,67 @@ describe('the editor route', () => {
       { timeout: 5000 },
     );
 
-    // And dragging back up closes it again, leaving nothing stored.
+    // And dragging back up closes it again, all the way to nothing stored.
     act(() => {
       fireEvent.pointerDown(handle, { button: 0, pointerId: 2, clientY: 200 });
-      fireEvent.pointerMove(handle, { pointerId: 2, clientY: 40 });
-      fireEvent.pointerUp(handle, { pointerId: 2, clientY: 40 });
+      fireEvent.pointerMove(window, { pointerId: 2, buttons: 1, clientY: 40 });
+      fireEvent.pointerUp(window, { pointerId: 2, clientY: 40 });
     });
+    expect(
+      screen
+        .getByLabelText('Space above Experience')
+        .getAttribute('aria-valuenow'),
+    ).toBe('0');
     await waitFor(() => expect(saved.at(-1)?.section_spacing).toEqual([]), {
       timeout: 5000,
     });
+  });
+
+  it('stops dragging the moment the pointer is let go', async () => {
+    /*
+     * The complaint this exists for: the gap went on following the pointer with
+     * nothing pressed.
+     *
+     * The move and release listeners were bound to the handle, on the
+     * assumption that pointer capture would bring every event back to it. When
+     * capture does not take — an unsupported browser, a pointer already
+     * released, a synthesised event — the release lands elsewhere, the teardown
+     * never runs, and the document keeps changing under a candidate who is
+     * trying to read it. They are on the window now, torn down as one.
+     */
+    const { container } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+    const handle = await screen.findByLabelText('Space above Experience');
+
+    act(() => {
+      fireEvent.pointerDown(handle, { button: 0, pointerId: 7, clientY: 100 });
+      fireEvent.pointerMove(window, {
+        pointerId: 7,
+        buttons: 1,
+        clientY: 140,
+      });
+    });
+    const held = screen
+      .getByLabelText('Space above Experience')
+      .getAttribute('aria-valuenow');
+    expect(Number(held)).toBeGreaterThan(0);
+
+    // Released somewhere the handle never hears about.
+    act(() => {
+      fireEvent.pointerUp(window, { pointerId: 7, clientY: 140 });
+    });
+    // The strip is no longer marked as being dragged...
+    expect(container.querySelector('.tpl-space[data-dragging]')).toBeNull();
+
+    // ...and moving on does nothing at all.
+    act(() => {
+      fireEvent.pointerMove(window, { pointerId: 7, clientY: 400 });
+    });
+    expect(
+      screen
+        .getByLabelText('Space above Experience')
+        .getAttribute('aria-valuenow'),
+    ).toBe(held);
   });
 
   it('leaves no trace when a gap is closed again', async () => {
