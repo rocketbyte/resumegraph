@@ -570,6 +570,77 @@ describe('the page requests only the fonts it sets', () => {
   });
 });
 
+const PAGES = ['index', 'privacy', 'terms'] as const;
+const pageHtml = (name: string) =>
+  readFileSync(new URL(`../${name}.html`, import.meta.url), 'utf8');
+
+describe('the legal documents', () => {
+  /*
+   * A product that takes a résumé, an employment history and a set of answers
+   * about it cannot ship a front door with no privacy policy and no terms.
+   */
+  /*
+   * Split in two, because the links are DATA. The footer is rendered from
+   * `FOOTER_COLUMNS` at build time, so the source pages carry the marker and the
+   * renderer carries the hrefs — asserting the hrefs against the source files
+   * only proves the build has not run yet.
+   */
+  it.each(PAGES)('%s carries the shared footer', (name) => {
+    expect(pageHtml(name)).toContain('<!--FOOTER_COLUMNS-->');
+  });
+
+  it('the shared footer links both documents', () => {
+    const footer = renderFooterColumns();
+    expect(footer).toContain('href="/privacy"');
+    expect(footer).toContain('href="/terms"');
+  });
+
+  it.each(PAGES)('%s carries no form and no script', (name) => {
+    const html = pageHtml(name);
+    expect(html).not.toContain('<form');
+    expect(html.match(/<script\b(?![^>]*application\/ld\+json)/g)).toBeNull();
+  });
+
+  /*
+   * The single most material disclosure this product owes anybody: résumé text
+   * and interview answers are transmitted to a model provider to produce the
+   * output. A policy that omits it is worse than no policy.
+   */
+  it('names the model provider that receives résumé text', () => {
+    expect(pageHtml('privacy')).toContain('Anthropic');
+  });
+
+  /*
+   * The observability boundary is enforced in `apps/api`'s composition root.
+   * The policy describes it as enforced, so this assertion is what keeps the two
+   * from drifting apart in the direction that matters.
+   */
+  it('states the observability boundary the code enforces', () => {
+    const html = pageHtml('privacy');
+    expect(html).toContain('Sentry');
+    expect(html).toMatch(
+      /no résumé text, job posting text or interview answer/,
+    );
+  });
+
+  /*
+   * `pii-retention-deletion` (#28) is not applied: there is no automated
+   * retention window and no self-serve delete control. The policy has to say so
+   * rather than describe a button a reader would go looking for and not find.
+   */
+  it('describes deletion as it exists today, not as intended', () => {
+    const html = pageHtml('privacy');
+    expect(html).toContain('privacy@resumegraph.io');
+    expect(html).toMatch(/not yet an automated retention window/);
+  });
+
+  it('states the guarantee and promises no outcome', () => {
+    const html = pageHtml('terms');
+    expect(html).toMatch(/what your source résumé already states/);
+    expect(html).toMatch(/no interview, no offer and no hiring outcome/);
+  });
+});
+
 describe('the page runs no script', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -585,5 +656,18 @@ describe('the page runs no script', () => {
   it('ships no script tag and no JSON-LD-free markup', () => {
     const scripts = html.match(/<script\b(?![^>]*application\/ld\+json)/g);
     expect(scripts).toBeNull();
+  });
+});
+
+describe('the sitemap lists every page that is served', () => {
+  const xml = readFileSync(
+    new URL('../public/sitemap.xml', import.meta.url),
+    'utf8',
+  );
+
+  it('carries the front page and both legal documents', () => {
+    expect(xml).toContain('<loc>https://resumegraph.io/</loc>');
+    expect(xml).toContain('<loc>https://resumegraph.io/privacy</loc>');
+    expect(xml).toContain('<loc>https://resumegraph.io/terms</loc>');
   });
 });

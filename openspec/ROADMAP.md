@@ -1064,6 +1064,30 @@ single owning change so features never overlap:
   stored shape moves; **no PII** — the surface holds no session, gains no form, and the illustrations
   are invented copy, never a candidate's résumé.
 
+## Phase 13 — The legal front door
+
+| #   | Change                  | Capabilities                | Status |
+| --- | ----------------------- | --------------------------- | ------ |
+| 59  | `marketing-legal-pages` | (modifies `marketing-site`) | ⬜     |
+
+- `marketing-legal-pages`: the commercial site has one page, and a product that takes a person's
+  résumé, their employment history and their answers about it — and charges for the result — cannot
+  ship a front door with no privacy policy and no terms. The FAQ answers "what happens to my
+  résumé" in two sentences, which is right for a FAQ and nowhere near enough for the thing it
+  describes; nothing on the site names the **model provider** that receives résumé text and
+  interview answers in order to produce the rewrite, which is the single most material disclosure
+  this product owes anybody. Adds `/privacy` and `/terms` as static pages on the same build and the
+  same stylesheet, a Legal column in the footer, and both URLs in the sitemap. The policy is written
+  to describe **present** behaviour: `pii-retention-deletion` (#28) is not applied, so it states
+  that there is no automated retention window and no self-serve delete control and gives the address
+  that does work — landing #28 then amends this page, rather than the policy having quietly
+  misdescribed the product until it did. The observability boundary is described exactly as (#24)
+  enforces it: no payloads, no free-text attributes, the account uid as the only identifier that
+  leaves the runtime. The terms state the grounding guarantee where it binds rather than only where
+  it sells, and state plainly that the product promises no interview, offer or hiring outcome.
+  **Zero LLM spend**; no schema, endpoint or stored shape moves; **no PII** — both pages are static,
+  session-free and formless, and the site now merely _describes_ the data the application handles.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

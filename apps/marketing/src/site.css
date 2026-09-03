@@ -1230,6 +1230,68 @@ svg {
   color: var(--m-muted);
 }
 
+/* ------------------------------------------------------------ legal ------ */
+
+/*
+ * The privacy policy and the terms. One measure, the page's own type scale, and
+ * no tokens of their own — a legal document that looks like a different website
+ * invites the reading that it belongs to somebody else.
+ */
+.legal {
+  width: min(var(--page), 100%);
+  margin-inline: auto;
+  padding: var(--section-y) clamp(1.25rem, 5vw, 2rem) var(--space-8);
+  max-width: 48rem;
+}
+.legal__head {
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--m-line);
+}
+.legal h1 {
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  letter-spacing: -0.035em;
+}
+.legal__updated {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--m-muted);
+}
+.legal__lede {
+  font-size: var(--text-lg);
+  line-height: 1.6;
+  color: var(--m-muted);
+}
+.legal h2 {
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-3);
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+}
+.legal p,
+.legal li {
+  line-height: 1.7;
+  color: var(--m-muted);
+}
+.legal p + p {
+  margin-top: var(--space-4);
+}
+.legal ul {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding-left: var(--space-5);
+}
+.legal strong {
+  color: var(--m-ink);
+  font-weight: var(--weight-semibold);
+}
+.legal a {
+  color: var(--m-brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* --------------------------------------------------- closing + foot ------ */
 
 .closing {

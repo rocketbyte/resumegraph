@@ -278,4 +278,11 @@ export const FOOTER_COLUMNS = [
       { text: 'Match a resume free', href: '%APP_URL%' },
     ],
   },
+  {
+    title: 'Legal',
+    links: [
+      { text: 'Privacy', href: '/privacy' },
+      { text: 'Terms', href: '/terms' },
+    ],
+  },
 ];
