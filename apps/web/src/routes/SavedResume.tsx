@@ -13,6 +13,7 @@ import {
   type AccountClient,
   type ResumeClient,
 } from '../api.js';
+import { useExportPdf } from '../features/template/useExportPdf.js';
 import {
   Alert,
   Card,
@@ -110,7 +111,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
   if (!run.result) {
     return (
       <div className="section">
-        <PreviewHeader run={run} id={id} canExport={canExport} />
+        <PreviewHeader run={run} id={id} canExport={canExport} client={client} />
         <Card>
           <p className="muted">
             This resume is <strong>{run.status}</strong> — no tailored result
@@ -139,7 +140,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
 
   return (
     <div className="section preview">
-      <PreviewHeader run={run} id={id} canExport={canExport} />
+      <PreviewHeader run={run} id={id} canExport={canExport} client={client} />
 
       {/* A page on its own ground, the way the editor presents the same
           document — one résumé should not look like two objects. */}
@@ -252,11 +253,15 @@ function PreviewHeader({
   run,
   id,
   canExport,
+  client,
 }: {
   run: RunView;
   id?: string;
   canExport: boolean;
+  client?: ResumeClient;
 }) {
+  const resumeClient = useMemo(() => client ?? createResumeClient(), [client]);
+  const { status: exportStatus, exportPdf } = useExportPdf(resumeClient);
   /*
    * Role, company, and when it last moved — each dropped rather than padded
    * when the run does not carry it, so the line never ends on a dangling
@@ -299,9 +304,10 @@ function PreviewHeader({
            */}
           <DownloadMenu
             canExport={canExport}
+            exporting={exportStatus.state === 'running'}
             label="Export"
             triggerClassName="ui-btn ui-btn--md preview__export"
-            onExportPdf={() => window.print()}
+            onExportPdf={() => exportPdf(run)}
             onExportText={() =>
               downloadResumeText(
                 run,

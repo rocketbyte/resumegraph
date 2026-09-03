@@ -7,8 +7,14 @@ import './controls.css';
 export interface DownloadMenuProps {
   /** Whether the account's plan includes exporting a designed resume. */
   canExport: boolean;
-  /** Writes the document to paper (or the browser's Save-as-PDF). */
-  onExportPdf: () => void;
+  /**
+   * Produces the product's own PDF — a server render of this exact document,
+   * not the browser's print dialog. May take a moment on a cold renderer, so it
+   * is allowed to be async and the menu shows that it is working.
+   */
+  onExportPdf: () => void | Promise<void>;
+  /** Whether an export is in flight, so the entry can say so. */
+  exporting?: boolean;
   /** Downloads the presented resume as ATS-safe plain text. */
   onExportText: () => void;
   /**
@@ -47,7 +53,13 @@ const FORMATS: Format[] = [
   {
     id: 'pdf',
     label: 'PDF',
-    hint: 'Print-ready, US Letter',
+    /*
+     * The claim moved. This used to open the browser's print dialog and call
+     * itself page-accurate, which was true only of whatever the reader's driver
+     * decided. The file the product renders now is the document, so the hint can
+     * say what the artifact is rather than how it is produced.
+     */
+    hint: 'US Letter, exactly as shown',
     run: 'pdf',
   },
   {
@@ -72,6 +84,7 @@ const FORMATS: Format[] = [
  */
 export function DownloadMenu({
   canExport,
+  exporting = false,
   onExportPdf,
   onExportText,
   label,
@@ -141,11 +154,15 @@ export function DownloadMenu({
                 type="button"
                 role="menuitem"
                 className="dl__item"
-                disabled={!format.run}
+                disabled={!format.run || (exporting && format.id === 'pdf')}
                 onClick={() => choose(format)}
               >
                 <span className="dl__label">{format.label}</span>
-                <span className="dl__hint">{format.hint}</span>
+                <span className="dl__hint">
+                  {exporting && format.id === 'pdf'
+                    ? 'Building your file…'
+                    : format.hint}
+                </span>
               </button>
             ))
           ) : (

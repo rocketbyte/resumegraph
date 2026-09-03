@@ -165,6 +165,32 @@ export interface ResumeClient {
     runId: string,
     req: PutPresentationRequest,
   ): Promise<ResumePresentation>;
+  /**
+   * The résumé as a PDF, rendered by the product rather than by the reader's
+   * printer driver. Unmetered — it makes no model call.
+   *
+   * Returns the bytes, not a URL. A signed link would be a bearer credential in
+   * a query string, and this response is already authorized by the caller's own
+   * token.
+   */
+  exportPdf(runId: string): Promise<Blob>;
+}
+
+/**
+ * Why an export failed, as far as the UI needs to distinguish.
+ *
+ * `unavailable` and `failed` both mean "try the browser's print instead", which
+ * is why they are one shape with a flag rather than two error types: the menu
+ * makes one decision from it.
+ */
+export class ExportError extends Error {
+  constructor(
+    message: string,
+    readonly reason: 'not_entitled' | 'unavailable' | 'failed',
+  ) {
+    super(message);
+    this.name = 'ExportError';
+  }
 }
 
 /** The real resume client backed by `fetch`. */
@@ -174,6 +200,21 @@ export function createResumeClient(): ResumeClient {
     getRun: (runId) => getJson<RunView>(`/runs/${runId}`),
     putPresentation: (runId, req) =>
       putJson<ResumePresentation>(`/runs/${runId}/presentation`, req),
+    exportPdf: async (runId) => {
+      const res = await fetch(`${BASE}/runs/${runId}/export`, {
+        method: 'POST',
+        headers: await authHeaders(),
+      });
+      if (res.status === 401) throw new UnauthorizedError();
+      if (res.status === 403) {
+        throw new ExportError('export is not included in this plan', 'not_entitled');
+      }
+      if (res.status === 503) {
+        throw new ExportError('the renderer is not available', 'unavailable');
+      }
+      if (!res.ok) throw new ExportError(`export failed (${res.status})`, 'failed');
+      return await res.blob();
+    },
   };
 }
 

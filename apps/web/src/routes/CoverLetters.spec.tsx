@@ -49,6 +49,7 @@ function stubResumes(runs: RunSummary[] = [doneRun]): ResumeClient {
   return {
     listRuns: async () => runs,
     getRun: async () => ({ run_id: 'run-1', status: 'done' }),
+    exportPdf: () => Promise.reject(new Error('not stubbed')),
     putPresentation: async () => {
       throw new Error('not used');
     },

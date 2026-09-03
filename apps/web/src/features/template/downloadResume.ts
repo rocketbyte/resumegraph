@@ -22,3 +22,40 @@ export function downloadResumeText(
   link.click();
   URL.revokeObjectURL(url);
 }
+
+/**
+ * Hands the server-rendered PDF to the browser as a download.
+ *
+ * Separate from the text export because the two fail differently: a text export
+ * is arithmetic over data already in the page and cannot fail, and this one is a
+ * network call to a service that can be cold, busy or down. What it must never
+ * do is fail silently — see `DownloadMenu`, which reports the failure and offers
+ * the browser's own print instead.
+ */
+export function savePdfBlob(blob: Blob, result: RunView['result']): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  /*
+   * The file name must never be able to fail the download.
+   *
+   * `resumeFileName` reads through to `resume_object.name`, so a résumé missing
+   * one throws — and the caller treats a throw as "the export failed" and falls
+   * back to the print dialog. That would discard a PDF the server already
+   * rendered successfully, over the label on it.
+   */
+  let name = 'resume.pdf';
+  try {
+    if (result) name = resumeFileName(result, 'pdf');
+  } catch {
+    // Keep the default.
+  }
+  link.download = name;
+  link.click();
+  /*
+   * Revoked on the next task, not immediately. Safari begins the download
+   * asynchronously after `click()`, and revoking in the same task cancels it —
+   * the same call that works everywhere else silently downloads nothing there.
+   */
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
