@@ -72,3 +72,4 @@ export * from './lib/intake.js';
 
 // Ports (interfaces implemented by adapters).
 export * from './lib/ports/index.js';
+export * from './lib/export-contract.js';

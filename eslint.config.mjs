@@ -7,6 +7,8 @@ export default [
   {
     ignores: [
       '**/dist',
+      // The built export bundle: minified third-party output, not source.
+      '**/dist-export',
       '**/out-tsc',
       '**/vitest.config.*.timestamp*',
       '**/vite.config.*.timestamp*',

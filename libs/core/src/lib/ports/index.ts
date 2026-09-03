@@ -14,3 +14,4 @@ export * from './clock.js';
 export * from './id.js';
 export * from './tracer.js';
 export * from './template-config-store.js';
+export * from './document-renderer.js';
