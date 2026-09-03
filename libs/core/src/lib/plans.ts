@@ -94,7 +94,7 @@ export const PLANS = {
        * operation — so at a limit of one, a free account can produce one or the
        * other. Advertising both would be a promise the meter refuses to keep.
        */
-      '1 resume tailored to a job posting each month, or a cover letter',
+      '1 resume matched to a job posting each month, or a cover letter',
       'Your own coach, to find the experience the posting is asking for',
       /*
        * True, and worth saying loudly: editing is not metered. `PUT
@@ -126,7 +126,7 @@ export const PLANS = {
     source_additions: 30,
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
-      '30 tailored resumes or cover letters each month',
+      '30 matched resumes or cover letters each month',
       'Your own coach, to find the experience the posting is asking for',
       'Unlimited edits and template changes on everything you make',
       '30 resumes added to your global resume per month',
@@ -163,7 +163,7 @@ export const PLANS = {
     source_additions: 150,
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
-      '150 tailored resumes or cover letters each month',
+      '150 matched resumes or cover letters each month',
       'Your own coach, to find the experience the posting is asking for',
       'Unlimited edits and template changes on everything you make',
       '150 resumes added to your global resume per month',
@@ -220,9 +220,9 @@ export const CREDITS = {
   min_quantity: 10,
   max_quantity: 500,
   /** What one credit buys. Bound by the same honesty rule as `includes`. */
-  grants: 'One tailored resume with its cover letter',
+  grants: 'One matched resume with its cover letter',
   includes: [
-    'One tailored resume with its cover letter, per credit',
+    'One matched resume with its cover letter, per credit',
     'Used only after your monthly allowance runs out',
     'Never expires',
   ],
@@ -267,7 +267,7 @@ export function planLimit(plan: PlanId): number {
  * How many resumes a plan may fold into the career record each month.
  *
  * Deliberately NOT the tailoring allowance (`profile-ingestion`, #41). A plan
- * that advertises "30 tailored resumes" and quietly spends one of them on an
+ * that advertises "30 matched resumes" and quietly spends one of them on an
  * upload has made its own advertisement false — the specific failure that
  * `payments-checkout` (#25) and `web-account-settings` (#21) were both written to
  * avoid, since `includes` may only name capabilities that really ship.

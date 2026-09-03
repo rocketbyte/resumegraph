@@ -86,8 +86,14 @@ describe('plan catalog', () => {
    * makes switching template free. Saying so is a true claim, and the honest
    * thing to tell a reader deciding whether one free resume is enough.
    */
+  /*
+   * Named for the noun the catalog actually uses. When the advertised
+   * operation was renamed from "tailored" to "matched", this regex had to move
+   * with it — a guard whose pattern outlives the copy it polices stops failing
+   * and starts passing, which is the worst way for a check to break.
+   */
   const METERED_NOUNS =
-    /tailored resume|cover letter|global resume|per month|each month|a month/i;
+    /matched resume|cover letter|global resume|per month|each month|a month/i;
 
   it.each(planIds)('%s claims nothing unlimited that is capped', (id) => {
     for (const line of PLANS[id].includes) {
