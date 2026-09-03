@@ -11,13 +11,15 @@ import {
   termSaving,
   type PlanId,
 } from '@cvgs/core';
-import { faqEntries, SITE_URL, STEPS, TRANSFORM } from './content.js';
+import { faqEntries, PROBLEM, SHOWCASE, SITE_URL } from './content.js';
 import {
+  renderDocumentMock,
   renderFaq,
+  renderFooterColumns,
   renderPricing,
-  renderSteps,
+  renderProblem,
+  renderShowcase,
   renderStructuredData,
-  renderTransform,
 } from './render.js';
 
 const catalog = {
@@ -60,10 +62,69 @@ describe('pricing section', () => {
    */
   const text = html.replace(/<[^>]+>/g, '');
 
-  it.each(planIds)('renders %s exactly as the catalog states it', (id) => {
+  /*
+   * The cheapest offered plan is the baseline: it prints its inclusions in full,
+   * because there is nothing above it to inherit from.
+   */
+  const base = offered[0];
+
+  it('renders the cheapest plan exactly as the catalog states it', () => {
+    expect(text).toContain(base.details.name);
+    for (const item of base.details.includes) expect(text).toContain(item);
+  });
+
+  /*
+   * Every paid card is a DELTA. Reprinting the baseline's inclusions made the
+   * reader compare seven near-identical sentences to find the two that differ —
+   * and the two that differ are the entire reason the card exists.
+   */
+  const paidIds = planIds.filter((id) => id !== base.id);
+
+  /*
+   * Scoped to ONE card. Asserting absence across the whole grid is wrong and
+   * quietly so: the baseline card still prints those lines, correctly, so a
+   * page-wide `not.toContain` fails even when the dedupe worked perfectly.
+   */
+  const cardFor = (id: PlanId) => {
+    const at = html.indexOf(`data-plan="${id}"`);
+    expect(at).toBeGreaterThan(-1);
+    const end = html.indexOf('</article>', at);
+    return html.slice(at, end).replace(/<[^>]+>/g, '');
+  };
+
+  it.each(paidIds)('%s lists only what it adds to the baseline', (id) => {
     const plan = PLANS[id];
-    expect(text).toContain(plan.name);
-    for (const item of plan.includes) expect(text).toContain(item);
+    const card = cardFor(id);
+    expect(card).toContain(plan.name);
+    expect(card).toContain(`Everything in ${base.details.name}, plus`);
+
+    for (const item of plan.includes) {
+      const inherited =
+        base.details.includes.includes(item) &&
+        !item.startsWith(`${plan.limit} `);
+      if (inherited) expect(card).not.toContain(item);
+      else expect(card).toContain(item);
+    }
+  });
+
+  it('leaves the baseline card printing its own list in full', () => {
+    const card = cardFor(base.id);
+    expect(card).not.toContain('Everything in');
+  });
+
+  /*
+   * The safety property the dedupe must never cost us: whatever else a card
+   * drops, it may not drop the number the meter enforces. Today the figures
+   * differ so the line survives on its own, but that is a property of the
+   * current data rather than a rule, and `addedTo` keeps it deliberately.
+   */
+  it.each(planIds)('%s still advertises its enforced allowance', (id) => {
+    const plan = PLANS[id];
+    const allowance = plan.includes.find((l) => l.startsWith(`${plan.limit} `));
+    /* Thrown rather than asserted-then-bang: it narrows the type without a
+       non-null assertion, and names the plan in the failure. */
+    if (!allowance) throw new Error(`${id} advertises no allowance line`);
+    expect(cardFor(id)).toContain(allowance);
   });
 
   /*
@@ -277,29 +338,15 @@ describe('FAQ', () => {
   });
 });
 
-describe('steps', () => {
-  it('numbers each step in order', () => {
-    const html = renderSteps();
-    STEPS.forEach((step, i) => {
-      expect(html).toContain(step.title);
-      expect(html).toContain(`>${i + 1}</span>`);
-    });
-  });
-});
+describe('the problem beats', () => {
+  const html = renderProblem();
 
-describe('before/after comparison', () => {
-  const { before, after } = renderTransform();
-
-  it('renders both versions as equal-length lists', () => {
-    // Equal counts are what let the two panes share one row grid, so the reveal
-    // divider cuts a straight line rather than a ragged one.
-    expect(before.match(/<li>/g)).toHaveLength(TRANSFORM.before.length);
-    expect(after.match(/<li>/g)).toHaveLength(TRANSFORM.before.length);
-  });
-
-  it('carries both versions as text, so it reads without script', () => {
-    for (const line of TRANSFORM.before) expect(before).toContain(line);
-    for (const line of TRANSFORM.after) expect(after).toContain(line);
+  it('renders every beat as type, not as a card', () => {
+    expect(html.match(/class="beat"/g)).toHaveLength(PROBLEM.length);
+    for (const beat of PROBLEM) {
+      expect(html).toContain(beat.title);
+      expect(html).toContain(beat.body);
+    }
   });
 });
 
@@ -415,5 +462,128 @@ describe('an inclusion is one grid item, not several', () => {
       expect(body.startsWith('<span>')).toBe(true);
       expect(body.endsWith('</span>')).toBe(true);
     }
+  });
+});
+
+describe('the demonstrated features', () => {
+  const html = renderShowcase();
+
+  /*
+   * The page's argument depends on these being SHOWN. A block whose copy
+   * rendered without its illustration would leave the section making exactly
+   * the claim it was built to stop making — that the product is described
+   * rather than demonstrated.
+   */
+  it('renders every block with its copy and its illustration', () => {
+    expect(html.match(/class="show"/g)).toHaveLength(SHOWCASE.length);
+    for (const item of SHOWCASE) {
+      expect(html).toContain(item.title);
+      expect(html).toContain(item.body);
+    }
+  });
+
+  /*
+   * Each mock is a picture built out of rows and pills. Without the label it is
+   * a stream of decorative fragments to anyone who cannot see it.
+   */
+  it('gives each illustration an accessible name', () => {
+    const labels = html.match(/aria-label="[^"]+"/g) ?? [];
+    expect(labels).toHaveLength(SHOWCASE.length);
+    for (const item of SHOWCASE) {
+      expect(html).toContain(`role="img" aria-label="${item.label}"`);
+    }
+  });
+
+  it('puts the copy before its figure so the collapsed order reads', () => {
+    /* Alternation is CSS's job (`:nth-child(even)`). If the markup ever flipped
+       instead, a narrow screen would meet the illustration before the sentence
+       explaining it. */
+    for (const block of html.match(
+      /<article class="show">[\s\S]*?<\/article>/g,
+    ) ?? []) {
+      expect(block.indexOf('show__copy')).toBeLessThan(
+        block.indexOf('show__figure'),
+      );
+    }
+  });
+
+  it('renders the hero document', () => {
+    expect(renderDocumentMock()).toContain('role="img"');
+  });
+
+  /*
+   * The spine used to be three bands — a capability grid, a steps rail and
+   * these blocks — saying the same thing in ten cards. They are one band now,
+   * and each block has to carry the step number and the time, because that is
+   * the reassurance the deleted rail was holding.
+   */
+  it('numbers each step and states what it costs the reader', () => {
+    for (const item of SHOWCASE) {
+      expect(html).toContain(`>${item.step}</span>`);
+      expect(html).toContain(item.time);
+    }
+  });
+
+  /*
+   * The footer's hrefs go through the SAME `%APP_URL%` substitution as the ones
+   * typed into `index.html` — one rule, applied in `transformIndexHtml`, rather
+   * than a second resolution path that could point somewhere else.
+   */
+  it('leaves the app placeholder for the config to resolve', () => {
+    expect(renderFooterColumns()).toContain('%APP_URL%');
+  });
+});
+
+describe('the page requests only the fonts it sets', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
+
+  /*
+   * Source Serif 4 was requested in four optical-size axes to render a page
+   * whose stylesheet sets `--font-serif` nowhere — every visitor paid for a
+   * document face and got no document.
+   */
+  it('downloads no family the stylesheet never sets', () => {
+    const families = [...html.matchAll(/family=([A-Za-z+0-9]+)/g)].map((m) =>
+      m[1].replaceAll('+', ' '),
+    );
+    expect(families.length).toBeGreaterThan(0);
+    for (const family of families) expect(css).toContain(`'${family}'`);
+  });
+
+  it('sets Poppins on the marketing surface without touching the token library', () => {
+    expect(css).toContain("'Poppins'");
+    /* The override is local. `libs/ui-tokens` keeps Plus Jakarta Sans for the
+       application, and this page must not reach it. */
+    expect(css).toContain('--font-sans:');
+    /*
+     * Asserted against the REQUEST, not against the file: the comment above the
+     * link names the family it dropped and explains why, and a substring search
+     * over the whole document would fail on the explanation rather than on a
+     * download.
+     */
+    const request =
+      /<link\s+href="(https:\/\/fonts\.googleapis\.com[^"]+)"/.exec(html);
+    expect(request?.[1]).toBeDefined();
+    expect(request?.[1]).not.toContain('Source+Serif');
+    expect(request?.[1]).not.toContain('Jakarta');
+  });
+});
+
+describe('the page runs no script', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+  /*
+   * The comparison slider was the only thing on this page that needed one, and
+   * it is gone: a reveal that clips prose at a seam cuts every line mid-word,
+   * so the figure read as broken however carefully the CSS behaved.
+   *
+   * With it went the last `<script>`. Asserted rather than assumed — a page
+   * that renders completely in its first response is a property worth keeping,
+   * and it is the kind of property that erodes one convenience at a time.
+   */
+  it('ships no script tag and no JSON-LD-free markup', () => {
+    const scripts = html.match(/<script\b(?![^>]*application\/ld\+json)/g);
+    expect(scripts).toBeNull();
   });
 });

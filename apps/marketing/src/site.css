@@ -1,22 +1,123 @@
 /*
- * Marketing site — light, centred, quiet.
+ * Marketing site — white, rounded, and sold.
  *
- * Values come from the shared token layer (libs/ui-tokens), so this page and the
- * app are one product. No web fonts, no external requests, no script: the page
- * is complete in its first response.
+ * Structural values (spacing, motion, the violet accent) come from the shared
+ * token layer so this page and the app remain one product. Everything the
+ * REFERENCE contributes — the typeface, the near-black action, the large radii,
+ * the soft panel — is defined here under an `--m-` prefix, because it belongs to
+ * the commercial page and must not reach the application.
  *
- * Two rules keep it "pixel perfect": everything sits on one measure
- * (--measure) inside one container width (--page), and all vertical rhythm is a
- * multiple of the token spacing scale — no ad-hoc pixel nudges anywhere below.
+ * `libs/ui-tokens` is deliberately NOT edited by this stylesheet's existence:
+ * `design-system` is owned elsewhere (#14 / #19 / #55), and a landing page that
+ * reskins the product as a side effect is the overlap the workspace's rules
+ * exist to prevent.
+ *
+ * Two rules still keep it honest: everything sits on one measure (--measure)
+ * inside one container width (--page), and vertical rhythm is a multiple of the
+ * token spacing scale.
  */
 @import '@cvgs/ui-tokens/tokens.css';
 
 :root {
-  --page: 70rem; /* one container width for every section */
-  --measure: 34rem; /* one reading measure for every centred paragraph */
-  --rule: 1px solid var(--color-border);
-  --section-y: clamp(4rem, 9vw, 7rem);
+  --page: 72rem; /* one container width for every section */
+  --measure: 36rem; /* one reading measure for every centred paragraph */
+  --section-y: clamp(3.5rem, 8vw, 6rem);
   color-scheme: light;
+
+  /*
+   * Poppins, for this surface only.
+   *
+   * The token library's comment about `--font-sans` and `--font-display` is
+   * about the two PRODUCT surfaces not drifting into two typefaces. A commercial
+   * page is a different room from the application it sells; the reference makes
+   * the same choice, and `apps/web` is untouched by this override.
+   */
+  --font-sans:
+    'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
+  --font-display: var(--font-sans);
+
+  /* --- Local tokens (marketing only) --- */
+
+  /*
+   * Ink and ground, cooled.
+   *
+   * Every neutral on this page sits slightly blue rather than slightly warm, so
+   * the brand does not read as one blue object dropped onto a beige page. A
+   * neutral that disagrees with the accent's temperature is most of what makes a
+   * palette look assembled instead of designed.
+   */
+  --m-ink: #101418;
+  --m-on-ink: #f7f9fb;
+  --m-ink-muted: #98a3b2;
+
+  --m-page: #ffffff;
+  --m-panel: #f5f7fa;
+  --m-line: #e6eaf0;
+  --m-muted: #5f6b7a; /* 5.42:1 on white, 5.05:1 on --m-panel */
+
+  /*
+   * --- The brand ---
+   *
+   * A cool azure — hue 210°, well clear of indigo. One value carries almost the
+   * whole page because it is legible BOTH ways round: `#0071e3` measures 4.70:1
+   * under white AND 4.70:1 as text on white, so the same blue can fill a button
+   * and set a sentence without a second step to cover a contrast floor.
+   *
+   * That is the difference from the green this replaced, and it is why the ramp
+   * is shorter now. The green needed one value for fills and a darker one for
+   * text because its true value cleared neither floor cleanly. Two tokens went
+   * away with the hue change rather than being tidied away separately.
+   *
+   *   --m-brand       fills and text alike — buttons, marks, links, display type
+   *   --m-brand-hover the pressed/hovered step
+   *   --m-brand-ink   the one place the base value is not enough: small text on
+   *                   the tint, where it is 4.12:1. This is 5.80:1 there.
+   *   --m-brand-tint  the tinted ground
+   */
+  --m-brand: #0071e3;
+  --m-on-brand: #ffffff;
+  --m-brand-hover: #0062c8;
+  --m-brand-ink: #0a5bb5;
+  --m-brand-tint: #e8f1fd;
+  --m-tint: var(--m-brand-tint);
+
+  /*
+   * The match report's two verdicts, as aliases onto the ramp.
+   *
+   * "Evidenced" is the brand blue, not a third hue. A match is the good outcome
+   * the product exists to produce, so the colour meaning "we did this" and the
+   * colour meaning "this is us" are correctly the same one — and on a page
+   * built to look quiet, a success green beside a brand blue beside a warning
+   * amber is one hue too many.
+   *
+   * The gap keeps amber. It is the page's only warm colour, which is exactly
+   * why it still reads as the thing wanting attention.
+   */
+  --m-match: var(--m-brand);
+  --m-match-soft: var(--m-brand-tint);
+  --m-gap: #9a5b09;
+  --m-gap-soft: #fdf1e0;
+
+  /*
+   * Radii, from the reference's scale (`--radius: 1rem`, multiplied to 1.4/1.8/
+   * 2.2). Far softer than `--radius-2xl` (10px), which is tuned for an
+   * application's dense chrome rather than for a page of large resting cards.
+   */
+  --m-r-btn: 0.85rem;
+  --m-r-mock: 1.25rem;
+  --m-r-card: 1.6rem;
+  --m-r-panel: 2.5rem;
+
+  /*
+   * One soft shadow, used only where something has to read as lifted OFF a
+   * panel — the illustrations. Cards are defined by a hairline and their ground
+   * instead. Stacking a border, a fill and a shadow on every card is what makes
+   * a page look busy at the component level while every component looks fine
+   * on its own.
+   */
+  --m-shadow: 0 1px 2px rgba(16, 20, 24, 0.03);
+  --m-shadow-lift: 0 10px 30px -22px rgba(16, 20, 24, 0.22);
 }
 
 *,
@@ -27,7 +128,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 5.5rem;
 }
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -37,8 +138,8 @@ html {
 
 body {
   margin: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
+  background: var(--m-page);
+  color: var(--m-ink);
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
@@ -51,9 +152,11 @@ h2,
 h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-snug);
-  letter-spacing: -0.02em;
+  font-weight: var(--weight-semibold);
+  line-height: 1.15;
+  /* Poppins sets wider than the app's grotesque; a tighter track keeps a
+     display line from outrunning its column. */
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 p {
@@ -86,9 +189,9 @@ svg {
   left: -9999px;
   top: var(--space-2);
   padding: var(--space-2) var(--space-4);
-  background: var(--color-accent);
-  color: #fff;
-  border-radius: var(--radius-md);
+  background: var(--m-ink);
+  color: var(--m-on-ink);
+  border-radius: var(--m-r-btn);
   z-index: 100;
 }
 .skip:focus {
@@ -100,7 +203,8 @@ svg {
 .hero,
 .section,
 .closing,
-.site-foot__inner {
+.site-foot__inner,
+.site-foot__legal {
   width: min(var(--page), 100%);
   margin-inline: auto;
   padding-inline: clamp(1.25rem, 5vw, 2rem);
@@ -112,16 +216,15 @@ svg {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: var(--rule);
+  background: color-mix(in srgb, var(--m-page) 82%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .masthead__inner {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  height: 4rem;
+  height: 4.5rem;
 }
 .brand {
   display: inline-flex;
@@ -133,36 +236,37 @@ svg {
 .brand__mark {
   display: grid;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--radius-sm, 8px);
-  background: var(--color-accent);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.7rem;
+  background: linear-gradient(160deg, var(--m-brand), var(--m-brand));
   color: #fff;
 }
 .brand__mark svg {
-  width: 1rem;
-  height: 1rem;
+  width: 1.05rem;
+  height: 1.05rem;
 }
 .brand__name {
   /* One line, always — the name is not two words to be broken apart. */
   white-space: nowrap;
   font-family: var(--font-display);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   font-size: var(--text-base);
+  letter-spacing: -0.02em;
 }
 .masthead__nav {
   display: none;
   gap: var(--space-5);
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  color: var(--m-muted);
 }
 .masthead__nav a {
   text-decoration: none;
 }
 .masthead__nav a:hover {
-  color: var(--color-accent);
+  color: var(--m-ink);
 }
-@media (min-width: 54rem) {
+@media (min-width: 56rem) {
   .masthead__nav {
     display: flex;
     /* Centred between the brand and the action, not merely floated left. */
@@ -177,56 +281,90 @@ svg {
 
 /* ---------------------------------------------------------- buttons ------ */
 
+/*
+ * A soft rectangle, not a pill. At this radius the button reads as a member of
+ * the same family as the cards around it; a full pill on a page of 1.6rem cards
+ * reads as a control borrowed from somewhere else.
+ */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-3) var(--space-5);
+  padding: 0.7rem var(--space-5);
   border: 1px solid transparent;
-  border-radius: var(--radius-full);
+  border-radius: var(--m-r-btn);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
   text-decoration: none;
   white-space: nowrap;
   transition:
     background var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
 }
 .btn--sm {
-  padding: var(--space-2) var(--space-4);
+  padding: 0.5rem var(--space-4);
 }
 .btn--lg {
-  padding: var(--space-3) var(--space-6);
+  padding: 0.95rem var(--space-6);
   font-size: var(--text-base);
 }
 .btn--block {
   width: 100%;
 }
+/*
+ * The reference's Download App button, reproduced: `--brand` at rest,
+ * `--brand-foreground` as the label, and a 10% opacity drop on hover rather
+ * than a darker green. The hover matters as much as the fill — stepping down
+ * the hue on hover would make the button a different colour under the cursor
+ * than the one the brand is, which is the thing being matched here.
+ */
 .btn--primary {
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--m-brand);
+  color: var(--m-on-brand);
 }
 .btn--primary:hover {
-  background: var(--color-accent-hover);
+  opacity: 0.9;
 }
+/*
+ * Ghosted, so a band never carries two filled actions. A near-black primary
+ * beside a filled secondary reads as two primaries and the visitor picks
+ * neither.
+ */
 .btn--secondary {
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-color: var(--color-border-strong);
+  background: transparent;
+  color: var(--m-ink);
+  border-color: var(--m-line);
 }
 .btn--secondary:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+  border-color: var(--m-ink);
+  background: var(--m-panel);
 }
-.btn--quiet {
-  color: var(--color-text-muted);
+/* The action on the dark closing band, where ink-on-ink would vanish. */
+.btn--invert {
+  background: var(--m-page);
+  color: var(--m-ink);
 }
-.btn--quiet:hover {
-  color: var(--color-accent);
+.btn--invert:hover {
+  background: var(--m-tint);
+}
+@media (hover: hover) {
+  .btn--lg:hover {
+    transform: translateY(-1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn:hover {
+    transform: none;
+    transition: none;
+  }
 }
 .btn:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--m-brand);
   outline-offset: 2px;
 }
 
@@ -236,57 +374,39 @@ svg {
   display: grid;
   gap: clamp(2rem, 5vw, 3.5rem);
   align-items: center;
-  padding-block: clamp(3rem, 8vw, 5.5rem) var(--section-y);
+  padding-block: clamp(2.5rem, 7vw, 5rem) var(--section-y);
 }
-/* Two columns only when both still hold their measure; below that the card
-   stacks under the copy rather than being squeezed. */
+/* Two columns only when both still hold their measure; below that the document
+   stacks under the copy rather than being squeezed beside it. */
 @media (min-width: 62rem) {
   .hero {
-    /* The copy column takes the larger share: it has to hold a two-button row
-       and the trust line on one line each, which the card does not. */
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    gap: clamp(2rem, 4vw, 3rem);
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 3.5rem);
   }
 }
 .hero__copy {
   display: grid;
   justify-items: start;
-  gap: var(--space-4);
-}
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
-  border-radius: var(--radius-full);
-  background: var(--color-accent-weak);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-accent);
-}
-.eyebrow .dot {
-  width: 0.35rem;
-  height: 0.35rem;
-  border-radius: 50%;
-  background: currentColor;
+  gap: var(--space-5);
 }
 .hero h1 {
-  font-size: clamp(2.25rem, 4.6vw, 3.25rem);
-  letter-spacing: -0.03em;
+  font-size: clamp(2.15rem, 4.3vw, 3.1rem);
+  letter-spacing: -0.035em;
 }
-/* The promise in ink, the differentiator in accent — one idea per line. */
+/* The promise in ink, the payoff in the brand's colour — one idea a line. */
 .hero h1 em {
   display: block;
   font-style: normal;
-  color: var(--color-accent);
+  color: var(--m-brand);
 }
 .lede {
   max-width: var(--measure);
   font-size: var(--text-lg);
-  color: var(--color-text-muted);
+  line-height: 1.55;
+  color: var(--m-muted);
+}
+.hero .lede {
+  font-size: 1.2rem;
 }
 .actions {
   display: flex;
@@ -295,89 +415,103 @@ svg {
   margin-top: var(--space-2);
 }
 
-/* Trust line: three plain facts, each verifiable — no logos, no counts. */
+/* Trust line: three plain facts on one quiet line. */
 .trust {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--m-muted);
+}
+
+/* ------------------------------------------------------------ mocks ------ */
+
+/*
+ * The illustrations: ordinary markup on the page's own tokens.
+ *
+ * Not screenshots — those go stale in silence and read to a screen reader as
+ * nothing. Each mock is `role="img"` with an `aria-label` carrying what it
+ * shows, so the meaning survives for someone who cannot see it.
+ */
+.mock {
+  margin: 0;
+  padding: var(--space-5);
+  background: var(--m-page);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
+  box-shadow: var(--m-shadow-lift);
+  font-size: var(--text-sm);
+}
+/* On white the hairline alone reads; the lift is only needed off a panel. */
+.section:not(.section--panel) .mock {
+  box-shadow: none;
+}
+.mock__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--m-line);
+}
+.mock__title {
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+.mock__meta {
+  flex: 0 0 auto;
+  font-size: var(--text-xs);
+  color: var(--m-muted);
+}
+
+/* --- the hero's document --- */
+
+.mock--doc {
+  padding: var(--space-4);
+  background: var(--m-panel);
+}
+/* Paper stays white in a page that is otherwise soft grey: it is a document. */
+.doc__paper {
+  padding: var(--space-5);
+  background: var(--m-page);
+  border-radius: var(--m-r-mock);
+}
+.doc__name {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+}
+.doc__role {
+  font-size: var(--text-sm);
+  color: var(--m-muted);
+}
+.doc__pills {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+}
+.doc__pill {
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  background: var(--m-panel);
+  color: var(--m-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.doc__bullets {
+  display: grid;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-sm);
-  color: var(--color-text-subtle);
-}
-.trust li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.trust li + li::before {
-  content: '';
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--color-border-strong);
-}
-
-/* ------------------------------------------------- comparison card ------ */
-
-/* ------------------------------------------------------------ proof ------ */
-
-.compare {
-  width: 100%;
-  margin: 0;
-  padding: var(--space-5);
-  background: var(--color-surface);
-  border: var(--rule);
-  border-radius: var(--radius-lg);
-}
-.compare__head {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-}
-.compare__label--before {
-  color: var(--color-text-subtle);
-}
-.compare__label--after {
-  color: var(--color-accent);
-}
-
-/* The inset panel, and inside it the two versions of the same list. Both panes
-   share one fixed row grid so the reveal divider cuts a straight line across
-   them — with different sentences either side of the seam, ragged rows would
-   read as broken rather than as a comparison. */
-.compare__stage {
-  position: relative;
-  display: grid;
-  gap: var(--space-3);
-  border-radius: var(--radius-md);
-}
-.compare__pane {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  margin: 0;
-  padding: var(--space-5);
-  list-style: none;
-  background: var(--color-surface-2);
-  border: var(--rule);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
   line-height: 1.45;
 }
-/* Both panes share this geometry — same padding, same gap, same line box — so
-   the divider cuts a straight line down two lists that sit on one rhythm. */
-.compare__pane li {
+.doc__bullets li {
   position: relative;
   padding-left: var(--space-4);
 }
-.compare__pane li::before {
+.doc__bullets li::before {
   content: '';
   position: absolute;
   left: 0;
@@ -385,200 +519,323 @@ svg {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--color-text-subtle);
+  background: var(--m-brand);
 }
-.compare__pane--before {
-  color: var(--color-text-subtle);
-}
-.compare__pane--after {
-  color: var(--color-text);
+.doc__receipt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-1);
+  font-size: var(--text-xs);
   font-weight: var(--weight-medium);
-  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-  background: var(--color-accent-weak);
+  color: var(--m-match);
 }
-.compare__pane--after li::before {
-  background: var(--color-accent);
-}
-
-.compare__handle,
-.compare__control {
-  display: none;
+.doc__receipt svg {
+  flex: 0 0 auto;
+  width: 0.85rem;
+  height: 0.85rem;
 }
 
-/* Reveal mode — only once the script has wired the range up, so a no-JS visitor
-   keeps both panes stacked and readable instead of one clipped pane. */
-[data-compare-ready='true'] .compare__stage {
+/* --- illustration 1: the posting, split --- */
+
+.req-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.req {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--m-r-mock);
+  background: var(--m-panel);
+}
+.req__kind {
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--m-page);
+  color: var(--m-muted);
+  font-size: 0.68rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.req__text {
+  min-width: 0;
+  line-height: 1.35;
+}
+/* The verdict, as a pill — the same three states the audit reports later. */
+.req__state {
+  flex: 0 0 auto;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.req[data-coverage='strong'] .req__state {
+  background: var(--m-match-soft);
+  color: var(--m-match);
+}
+.req[data-coverage='partial'] .req__state {
+  background: var(--m-gap-soft);
+  color: var(--m-gap);
+}
+.req[data-coverage='none'] .req__state {
+  background: var(--m-page);
+  color: var(--m-muted);
+}
+/* Below this the three columns cannot each hold their content; the verdict
+   drops under the requirement rather than squeezing it to one word a line. */
+@media (max-width: 26rem) {
+  .req {
+    grid-template-columns: auto 1fr;
+  }
+  .req__state {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* --- illustration 2: the interview --- */
+
+.ask__q {
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.ask__a {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--m-r-mock);
+  /* The candidate's own words, tinted in the product's colour: this is the one
+     place on the page where new material legitimately enters a resume. */
+  background: var(--m-tint);
+}
+.ask__label {
   display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--m-brand-ink);
 }
-[data-compare-ready='true'] .compare__pane--after {
-  position: absolute;
-  inset: 0;
-  /* Opaque, so only the seam divides the two — nothing ghosts through. */
-  clip-path: inset(0 calc(100% - var(--reveal, 50%)) 0 0);
+.ask__a p {
+  line-height: 1.45;
 }
-[data-compare-ready='true'] .compare__handle {
-  display: block;
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--reveal, 50%);
-  width: 1px;
-  background: var(--color-accent);
+.ask__note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--m-match);
 }
-[data-compare-ready='true'] .compare__handle::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
+.ask__note svg {
+  flex: 0 0 auto;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+/* --- illustration 3: the audit --- */
+
+.audit {
+  display: grid;
+  gap: var(--space-3);
+  text-align: left;
+}
+.audit__row {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  gap: var(--space-2);
+  align-items: start;
+  color: var(--m-muted);
+  line-height: 1.45;
+}
+.audit__row em {
+  font-style: normal;
+  font-weight: var(--weight-medium);
+  color: var(--m-ink);
+}
+/*
+ * The mark, and the text, as exactly two grid items. Targeted by CLASS rather
+ * than by `.audit__row span`: the copy carries an `<em>`, and a bare descendant
+ * selector would style that too while the extra elements broke the two-column
+ * grid the row is built on.
+ */
+.audit__mark {
+  display: grid;
+  place-items: center;
   width: 1.5rem;
   height: 1.5rem;
-  transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: var(--color-accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent);
-}
-[data-compare-ready='true'] .compare__control {
-  display: block;
-  margin-top: var(--space-4);
-}
-[data-compare-ready='true'] .compare__control input {
-  width: 100%;
-  accent-color: var(--color-accent);
-}
-
-.compare__note {
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: var(--rule);
   font-size: var(--text-xs);
-  color: var(--color-text-subtle);
+  font-weight: var(--weight-bold);
 }
-
-.compare__control {
-  display: none;
+.audit__text {
+  min-width: 0;
 }
-[data-compare-ready='true'] .compare__control {
-  display: block;
-  margin-top: var(--space-4);
+.audit__row--ok .audit__mark {
+  background: var(--m-match-soft);
+  color: var(--m-match);
 }
-[data-compare-ready='true'] .compare__control input {
-  width: 100%;
-  accent-color: var(--color-accent);
+.audit__row--gap .audit__mark {
+  background: var(--m-gap-soft);
+  color: var(--m-gap);
+}
+.audit__foot {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--m-line);
+  font-size: var(--text-xs);
+  color: var(--m-muted);
 }
 
 /* --------------------------------------------------------- sections ------ */
 
 .section {
   display: grid;
-  justify-items: center;
+  justify-items: start;
   padding-block: var(--section-y);
-  border-top: var(--rule);
 }
+/*
+ * The bands alternate ground rather than being divided by rules. A hairline
+ * between sections is how an admin screen separates regions; a rounded panel
+ * resting on white is how the reference does it, and it is what makes the page
+ * read as a stack of surfaces instead of a stack of rows.
+ */
+.section--panel {
+  width: min(var(--page), calc(100% - 2rem));
+  padding-inline: clamp(1.25rem, 4vw, 3rem);
+  margin-block: var(--space-4);
+  background: var(--m-panel);
+  border-radius: var(--m-r-panel);
+}
+/*
+ * Left, on one axis with the hero above it.
+ *
+ * Type set to a left margin gives the page an axis, and the eye picks up each
+ * next line without hunting for where it starts.
+ */
 .section__head {
   display: grid;
-  justify-items: center;
+  justify-items: start;
   gap: var(--space-3);
   margin-bottom: var(--space-6);
-  text-align: center;
+  max-width: var(--measure);
 }
 .section h2 {
-  max-width: 22ch;
-  font-size: clamp(1.625rem, 3.2vw, 2.25rem);
-}
-.section__head strong {
-  color: var(--color-text);
-}
-.section__aside {
-  max-width: var(--measure);
-  margin-top: var(--space-5);
-  text-align: center;
-  font-size: var(--text-sm);
-  color: var(--color-text-subtle);
+  max-width: 18ch;
+  font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+  letter-spacing: -0.035em;
 }
 
-.cards,
-.steps {
+/* --- the problem, as three beats --- */
+
+/*
+ * A hairline and type. Not cards.
+ *
+ * Three bordered, filled, shadowed boxes carrying three sentences of equal
+ * length is a lot of chrome around very little content, and it makes the beats
+ * look like a feature comparison rather than three observations. A rule over
+ * each one groups them just as clearly and puts nothing between the reader and
+ * the sentence.
+ */
+.beats {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
   width: 100%;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  margin-bottom: var(--space-8);
 }
-.card,
-.step {
-  padding: var(--space-5);
-  background: var(--color-surface);
-  border: var(--rule);
-  border-radius: var(--radius-lg);
-  transition: border-color var(--dur-fast) var(--ease-out);
+.beat {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--m-line);
 }
-.card:hover,
-.step:hover {
-  border-color: var(--color-border-strong);
-}
-.card h3,
-.step__title {
+.beat h3 {
   margin-bottom: var(--space-2);
   font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
 }
-.card p,
-.step p {
+.beat p {
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-.step__index {
-  display: grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  margin-bottom: var(--space-4);
-  border-radius: 50%;
-  border: 1px solid var(--color-accent);
-  color: var(--color-accent);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
+  color: var(--m-muted);
+  line-height: 1.55;
 }
 
-/* ------------------------------------------------------------ audit ------ */
+/* --------------------------------------------------------- showcase ------ */
 
-.audit {
+.shows {
   display: grid;
+  gap: clamp(3rem, 7vw, 5.5rem);
+  width: 100%;
+}
+.show {
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: center;
+}
+@media (min-width: 56rem) {
+  .show {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+  /*
+   * Alternation is CSS's job. The markup is copy-then-figure on every row, so
+   * the reading order is correct the moment the columns collapse; only the
+   * PLACEMENT flips, which is a visual concern and belongs here.
+   */
+  .show:nth-child(even) .show__copy {
+    order: 2;
+  }
+}
+.show__copy {
+  display: grid;
+  justify-items: start;
   gap: var(--space-3);
-  width: min(38rem, 100%);
-  padding: var(--space-5);
-  background: var(--color-surface);
-  border: var(--rule);
-  border-radius: var(--radius-lg);
+  max-width: 30rem;
+}
+/* The step number and what it costs you, on one line. The time is the only
+   part of the old "how it works" rail worth keeping, and it belongs here —
+   beside the step it describes, not in a section of its own. */
+.show__step {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
   font-size: var(--text-sm);
-  text-align: left;
+  color: var(--m-muted);
 }
-.audit__row {
-  display: grid;
-  grid-template-columns: 1.25rem 1fr;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
+.show__num {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  color: var(--m-brand);
 }
-.audit__row em {
-  font-style: normal;
-  color: var(--color-text);
+.show__time::before {
+  content: '';
+  display: inline-block;
+  width: 1.5rem;
+  height: 1px;
+  margin-right: var(--space-3);
+  vertical-align: middle;
+  background: var(--m-line);
 }
-.audit__row span {
-  font-weight: var(--weight-bold);
-  text-align: center;
+.show__copy h3 {
+  font-size: clamp(1.4rem, 2.6vw, 1.85rem);
+  letter-spacing: -0.03em;
 }
-.audit__row--ok span {
-  color: var(--color-accent);
+.show__body {
+  color: var(--m-muted);
+  line-height: 1.6;
 }
-.audit__row--miss span {
-  color: var(--color-warning);
-}
-.audit__foot {
-  padding-top: var(--space-3);
-  border-top: var(--rule);
-  font-size: var(--text-xs);
-  color: var(--color-text-subtle);
+.show__figure {
+  min-width: 0;
 }
 
 /* ---------------------------------------------------------- pricing ------ */
@@ -600,24 +857,16 @@ svg {
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-6) var(--space-5);
-  background: var(--color-surface);
-  /*
-   * Soft, not boxy. A generous radius and a low, wide shadow do the work the
-   * hairline border used to do alone — the card reads as a surface resting on
-   * the page rather than a cell in a table. The border stays, at a weight that
-   * defines the edge in high-contrast and dark modes where a shadow cannot.
-   */
-  border: var(--rule);
-  border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-sm);
+  background: var(--m-page);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
   transition:
     transform 160ms ease,
     box-shadow 160ms ease;
 }
 @media (hover: hover) {
   .plan:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
+    border-color: var(--m-brand);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -628,18 +877,17 @@ svg {
   }
 }
 /*
- * The recommended card is warmer and slightly raised, not bigger. Size would
- * make the comparison harder, which is the opposite of what a pricing grid is
- * for; a tint and a soft accent shadow say "this one" without distorting the row.
+ * The recommended card is marked, not inverted.
+ *
+ * It used to be a near-black slab, which made it the heaviest object on a page
+ * built to stay light — and it forced a whole family of overrides to make its
+ * own text legible again. A brand-coloured edge says "this one" with one
+ * declaration and leaves the three cards comparable, which is the only thing a
+ * pricing row has to do.
  */
 .plan--featured {
-  border-color: var(--color-accent);
-  background: linear-gradient(
-    180deg,
-    var(--color-accent-weak) 0%,
-    var(--color-surface) 55%
-  );
-  box-shadow: var(--shadow-accent);
+  border-color: var(--m-brand);
+  box-shadow: inset 0 0 0 1px var(--m-brand);
   transform: translateY(-6px);
 }
 @media (hover: hover) {
@@ -647,46 +895,46 @@ svg {
     transform: translateY(-8px);
   }
 }
-/*
- * The one-off card reads as a different KIND of thing, not a cheaper plan:
- * dashed edge, muted surface, and its own flag. A visitor comparing a per-resume
- * price against a monthly one must see at a glance that only one of them
- * recurs.
- */
-/*
- * Softened from a dashed edge to a tinted surface. Dashed read as "disabled"
- * at this radius — the distinction it carries is "not a subscription", which
- * the flag and the "per resume" cadence already say in words.
- */
 /* The quantity, lifted out of the muted prose around it. Mirrors plans.css. */
 .plan__figure {
-  color: var(--color-text);
+  color: var(--m-ink);
   font-weight: var(--weight-semibold);
 }
 
+/*
+ * The one-off card reads as a different KIND of thing, not a cheaper plan: flat
+ * where the others rest on a shadow, and carrying its own flag. A visitor
+ * comparing a per-resume price against a monthly one must see at a glance that
+ * only one of them recurs.
+ *
+ * NOT a tinted surface, which is what it was: the pricing band is itself a
+ * `--m-panel` panel now, so a `--m-panel` card on it had no edge at all — the
+ * card simply dissolved into the section and the price floated on the ground.
+ */
 .plan--oneoff {
-  background: var(--color-surface-2, var(--color-surface));
-  border-style: solid;
-}
-.plan__flag--oneoff {
-  background: var(--color-text-subtle);
+  background: var(--m-panel);
+  border-color: transparent;
 }
 .plan__flag {
   position: absolute;
   top: calc(var(--space-3) * -1);
   left: 50%;
   transform: translateX(-50%);
-  padding: var(--space-1) var(--space-3);
+  padding: 0.25rem 0.75rem;
   border-radius: var(--radius-full);
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--m-brand);
+  color: var(--m-on-brand);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   white-space: nowrap;
-  /* Lifts the pill off the card edge it straddles, in both themes. */
-  box-shadow: 0 0 0 4px var(--color-bg);
+}
+/* AFTER `.plan__flag`, not before it. Same specificity, so declaration order is
+   the whole difference — ahead of it the one-off's flag lost its grey and drew
+   in the accent, which is the colour reserved for the recommended plan. */
+.plan__flag--oneoff {
+  background: var(--m-muted);
 }
 /*
  * Name and tagline read as one block: the plan, then who it is for. The name
@@ -700,14 +948,14 @@ svg {
   gap: var(--space-1);
 }
 .plan__name {
-  font-family: var(--font-sans);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.01em;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
 }
 .plan__tagline {
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  color: var(--m-muted);
 }
 .plan__price {
   display: flex;
@@ -716,17 +964,17 @@ svg {
 }
 .plan__amount {
   font-family: var(--font-display);
-  font-size: 2.5rem;
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.03em;
+  /* A step down from 2.5rem: Poppins' figures are wide, and a four-character
+     price at the old size broke out of the narrowest card in the grid. */
+  font-size: 2.2rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.04em;
 }
-/*
- * `--color-text-subtle` is documented as failing 4.5:1 and reserved for
- * eyebrows; the per-month qualifier is part of the price, not a caption.
- */
+/* The per-month qualifier is part of the price, not a caption — so it takes the
+   readable muted value, never a subtle one. */
 .plan__cadence {
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  color: var(--m-muted);
 }
 /*
  * The billed figure and the per-month rate are the same kind of text at the
@@ -736,12 +984,12 @@ svg {
  */
 .plan__billed {
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  color: var(--m-muted);
 }
 .plan__saving {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  color: var(--color-accent);
+  color: var(--m-match);
 }
 /* ----------------------------------------------------- billing terms ----- *
  *
@@ -763,14 +1011,10 @@ svg {
   display: flex;
   gap: var(--space-1);
   margin: 0;
-  padding: var(--space-1);
+  padding: 0.25rem;
   border: 0;
   border-radius: var(--radius-full);
-  background: var(--color-surface-2);
-}
-.plan--featured .plan__terms {
-  /* The featured card is tinted, so its track needs its own contrast. */
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  background: var(--m-panel);
 }
 
 .plan__term {
@@ -779,7 +1023,7 @@ svg {
   border-radius: var(--radius-full);
   text-align: center;
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  color: var(--m-muted);
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -805,23 +1049,36 @@ svg {
 
 /* One rule for the selected pill, whatever the term is called. */
 .plan__term:has(.plan__term-input:checked) {
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--m-brand);
+  color: var(--m-on-brand);
   font-weight: var(--weight-semibold);
 }
+
 /* Focus lands on the label, because that is what the visitor sees. */
 .plan__term:has(.plan__term-input:focus-visible) {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--m-brand);
   outline-offset: 2px;
 }
 @media (hover: hover) {
   .plan__term:hover:not(:has(.plan__term-input:checked)) {
-    background: var(--color-surface);
+    background: var(--m-page);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .plan__term {
     transition: none;
+  }
+}
+/*
+ * Three nowrap labels inside a card inside a panel inside the page gutter. At
+ * ~390px that chain leaves each term about 84px and "Quarterly" measures 84 —
+ * the track had no margin left before a label pushed the card wider than the
+ * screen. A step down in size and padding buys it back.
+ */
+@media (max-width: 26rem) {
+  .plan__term {
+    padding-inline: var(--space-1);
+    font-size: var(--text-xs);
   }
 }
 
@@ -851,8 +1108,8 @@ svg {
   align-content: start;
 }
 .plan__saving--base {
-  color: var(--color-text-subtle);
-  font-weight: var(--weight-regular, 400);
+  color: var(--m-muted);
+  font-weight: var(--weight-normal);
 }
 
 .plan__includes {
@@ -873,7 +1130,7 @@ svg {
   flex: 1;
   align-content: start;
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  color: var(--m-muted);
 }
 .plan__includes li {
   display: grid;
@@ -881,6 +1138,28 @@ svg {
   gap: var(--space-3);
   align-items: start;
   line-height: 1.5;
+}
+/*
+ * "Everything in Free, plus" — a heading for the list, not an item in it.
+ *
+ * No tick, because it is not a feature; it is the statement that the list below
+ * is a DELTA. Set in ink against the muted rows so the eye reads it as the rule
+ * governing them, and ruled off underneath so the boundary is visible without
+ * another colour.
+ */
+/*
+ * Specificity, not preference: `.plan__includes li` is (0,1,1) and a bare
+ * `.plan__rollup` is (0,1,0), so the grid rule won and this line stayed a
+ * two-column grid. Its text became an anonymous item in the 1.35rem tick
+ * column and wrapped one word per line — the same trap `emphasiseFigure` and
+ * the audit rows each document. Scoped here so it actually overrides.
+ */
+.plan__includes .plan__rollup {
+  display: block;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--m-line);
+  color: var(--m-ink);
+  font-weight: var(--weight-semibold);
 }
 /* A tinted disc behind the check — the smallest possible softening, and the
    one that stops a list of ticks reading as a compliance checklist. */
@@ -891,29 +1170,32 @@ svg {
   padding: 0.27rem;
   margin-top: 0.05em;
   border-radius: var(--radius-full);
-  background: var(--color-accent-weak);
-  color: var(--color-accent);
+  background: var(--m-match-soft);
+  color: var(--m-match);
 }
 .fineprint {
   max-width: var(--measure);
   margin-top: var(--space-5);
-  text-align: center;
   font-size: var(--text-xs);
-  color: var(--color-text-subtle);
+  color: var(--m-muted);
 }
 
 /* -------------------------------------------------------------- faq ------ */
 
 .faq {
   display: grid;
-  width: min(42rem, 100%);
-  border: var(--rule);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  gap: var(--space-2);
+  width: min(44rem, 100%);
+}
+/* Separate rounded rows rather than one bordered stack: at this radius a single
+   framed list reads as a table, which is what the rest of the page is not. */
+.faq__item {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-mock);
   overflow: hidden;
 }
-.faq__item + .faq__item {
-  border-top: var(--rule);
+.faq__item[open] {
+  background: var(--m-panel);
 }
 .faq__item summary {
   display: flex;
@@ -922,8 +1204,9 @@ svg {
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5);
   cursor: pointer;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.01em;
   list-style: none;
 }
 .faq__item summary::-webkit-details-marker {
@@ -933,67 +1216,107 @@ svg {
   width: 1rem;
   height: 1rem;
   flex: 0 0 auto;
-  color: var(--color-text-subtle);
+  color: var(--m-muted);
   transition: transform var(--dur-fast) var(--ease-out);
 }
 .faq__item[open] summary svg {
   transform: rotate(45deg);
-  color: var(--color-accent);
+  color: var(--m-brand);
 }
 .faq__item p {
   padding: 0 var(--space-5) var(--space-5);
-  max-width: 60ch;
+  max-width: 62ch;
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  color: var(--m-muted);
 }
 
 /* --------------------------------------------------- closing + foot ------ */
 
 .closing {
+  padding-block: var(--space-6);
+}
+/*
+ * The one dark surface on the page, and the last thing before the footer. It is
+ * where the argument ends, so it stops looking like the page and starts looking
+ * like a decision.
+ */
+.closing__inner {
   display: grid;
   justify-items: center;
   gap: var(--space-4);
+  padding: clamp(2.5rem, 7vw, 4.5rem) var(--space-5);
   text-align: center;
-  padding-block: var(--section-y);
-  border-top: var(--rule);
+  background: var(--m-ink);
+  color: var(--m-on-ink);
+  border-radius: var(--m-r-panel);
 }
 .closing h2 {
   max-width: 18ch;
   font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+  text-align: center;
+}
+.closing .lede {
+  color: var(--m-ink-muted);
+  text-align: center;
 }
 .closing__meta {
   font-size: var(--text-sm);
-  color: var(--color-text-subtle);
+  color: var(--m-ink-muted);
 }
 
 .site-foot {
-  border-top: var(--rule);
-  background: var(--color-surface);
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--m-line);
 }
 .site-foot__inner {
   display: grid;
-  justify-items: center;
-  gap: var(--space-3);
-  padding-block: var(--space-6);
-  text-align: center;
+  gap: var(--space-5);
+  padding-bottom: var(--space-6);
   font-size: var(--text-sm);
-  color: var(--color-text-subtle);
+  color: var(--m-muted);
+}
+@media (min-width: 44rem) {
+  .site-foot__inner {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--space-6);
+  }
 }
 .site-foot__brand {
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-weight: var(--weight-bold);
-  color: var(--color-text);
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  max-width: 24rem;
 }
-.site-foot nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2) var(--space-5);
+.site-foot__brand .brand {
+  margin-right: 0;
+}
+.site-foot__cols {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.site-foot__col-title {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--m-ink);
+}
+.site-foot__col nav {
+  display: grid;
+  gap: var(--space-2);
 }
 .site-foot a {
   text-decoration: none;
 }
 .site-foot a:hover {
-  color: var(--color-accent);
+  color: var(--m-ink);
+}
+.site-foot__legal {
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--m-line);
+  font-size: var(--text-xs);
+  color: var(--m-muted);
 }

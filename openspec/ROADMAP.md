@@ -1039,6 +1039,31 @@ single owning change so features never overlap:
 | `profile_structurer` / `profile_merger` nodes          | `profile-ingestion` (41)       | routing reused from (6); the merger's output vocabulary is identifiers, never prose                           |
 | `roleKey` + answer attribution / placement check       | `answer-attribution` (42)      | captured by the interview (42), enforced on the writer (5), read by the merge path (41) and evidence (44)     |
 
+## Phase 12 — The front page, sold
+
+| #   | Change                    | Capabilities                | Status |
+| --- | ------------------------- | --------------------------- | ------ |
+| 58  | `marketing-page-redesign` | (modifies `marketing-site`) | ⬜     |
+
+- `marketing-page-redesign`: #23 built the front door correctly and it does not sell. The page opens
+  with a mechanism and a comparison slider, then names the visitor's problem _below_ the pitch — so it
+  answers a question it never asked. Its middle is three paragraphs in three hairline boxes: the
+  requirement split, the interview and the audit are described where the audit block already proves
+  they can be _shown_. It looks like an admin screen while the app it sells was reskinned twice
+  (#19, #48), and it downloads Source Serif 4 in four optical-size axes to render a page whose
+  stylesheet sets `--font-serif` nowhere. This re-orders the page into the order a visitor forms an
+  argument in — problem, proof, capabilities, three demonstrated features, mechanism, price,
+  objections, close — moves the comparison slider under the problem where it is evidence rather than
+  assertion, and adds three static illustrations of the product's distinctive moments. The visual
+  system is retuned to the menudoapp.com reference: Poppins, a white ground, a near-black primary
+  action, large radii, soft tinted panels, and a green _grounded_ signal beside the amber
+  _still missing_ — which frees the violet accent to mean the product's voice instead of meaning
+  "button". Poppins is set in the **marketing stylesheet only**; `libs/ui-tokens` is untouched and
+  `apps/web` keeps Plus Jakarta Sans, because `design-system` is owned by (#14/#19/#55) and a landing
+  page must not reskin the application as a side effect. **Zero LLM spend**; no schema, endpoint or
+  stored shape moves; **no PII** — the surface holds no session, gains no form, and the illustrations
+  are invented copy, never a candidate's résumé.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

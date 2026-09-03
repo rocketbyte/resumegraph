@@ -7,12 +7,18 @@ import type {
 } from '@cvgs/core';
 import { creditsUrl, planUrl } from './app-url.js';
 import {
+  AUDIT_MOCK,
+  COVERAGE_LABEL,
   DESCRIPTION,
+  DOCUMENT_MOCK,
   faqEntries,
+  FOOTER_COLUMNS,
+  INTERVIEW_MOCK,
   PRODUCT_NAME,
+  PROBLEM,
+  REQUIREMENT_MOCK,
+  SHOWCASE,
   SITE_URL,
-  STEPS,
-  TRANSFORM,
 } from './content.js';
 
 /**
@@ -120,6 +126,34 @@ function includes(items: readonly string[]): string {
     .join('\n            ');
 }
 
+/**
+ * A paid card lists only what it adds, under one line naming what it inherits.
+ *
+ * Every plan repeats most of the cheapest plan's inclusions — the coach, the
+ * unlimited edits, the templates, the plain-text copy — because the CATALOG
+ * describes each plan absolutely, which is right: it is read by the meter, by
+ * the in-app picker, and by anyone auditing what a plan actually grants. A card
+ * that reprints all of it makes the reader compare seven near-identical
+ * sentences to find the two that differ, and the two that differ are the whole
+ * reason the card exists.
+ *
+ * So the DEDUPE is presentation, computed here and stored nowhere. The catalog
+ * is untouched and the in-app picker is unaffected.
+ *
+ * The allowance line is retained even if it were to match the baseline's. It
+ * cannot today — the figures differ — but that is a property of current data,
+ * not a rule, and the one line a pricing card may never drop is the number the
+ * meter enforces.
+ */
+function addedTo(
+  baseline: readonly string[],
+  plan: PlanDetails,
+): readonly string[] {
+  return plan.includes.filter(
+    (line) => !baseline.includes(line) || line.startsWith(`${plan.limit} `),
+  );
+}
+
 /** Tab labels. Title case, because these are controls rather than prose. */
 const TERM_TABS: Record<BillingTerm, string> = {
   monthly: 'Monthly',
@@ -185,10 +219,17 @@ function planCard(
   appUrl: string,
   defaultTerm: BillingTerm | undefined,
   terms: { term: BillingTerm; details: PlanTerm }[],
+  /** The cheapest offered plan, or `undefined` when this IS it. */
+  baseline: { name: string; includes: readonly string[] } | undefined,
 ): string {
   const { formatPrice } = catalog;
   const featured = plan.featured;
   const btn = `btn ${featured ? 'btn--primary' : 'btn--secondary'} btn--block`;
+  const lines = baseline ? addedTo(baseline.includes, plan) : plan.includes;
+  const rollup = baseline
+    ? `<li class="plan__rollup">Everything in ${esc(baseline.name)}, plus</li>
+            `
+    : '';
 
   /* A plan sold at one flat price has no term to choose. */
   if (!terms.length) {
@@ -205,7 +246,7 @@ function planCard(
             </p>
           </div>
           <ul class="plan__includes">
-            ${includes(plan.includes)}
+            ${rollup}${includes(lines)}
           </ul>
           <a class="${btn}" href="${esc(planUrl(appUrl, id))}"
             >Start on ${esc(plan.name)}</a
@@ -260,7 +301,7 @@ function planCard(
           </fieldset>
           ${panels}
           <ul class="plan__includes">
-            ${includes(plan.includes)}
+            ${rollup}${includes(lines)}
           </ul>
           ${ctas}
         </article>`;
@@ -309,9 +350,15 @@ function creditsCard(catalog: PricingCatalog, ctaHref: string): string {
  * that has been retired from sale.
  */
 export function renderPricing(catalog: PricingCatalog, appUrl: string): string {
-  const cards = catalog
-    .offeredPlans()
-    .map(({ id, details }) =>
+  const offered = catalog.offeredPlans();
+  /*
+   * The cheapest offered plan is the baseline every other card is written
+   * against. Taken from `offeredPlans` — which the catalog orders price-ascending
+   * — rather than named, so adding a tier between them needs no edit here.
+   */
+  const base = offered[0];
+  const cards = offered
+    .map(({ id, details }, i) =>
       planCard(
         id,
         details,
@@ -319,6 +366,9 @@ export function renderPricing(catalog: PricingCatalog, appUrl: string): string {
         appUrl,
         catalog.defaultTerm(id),
         catalog.orderedTerms(id),
+        i === 0 || !base
+          ? undefined
+          : { name: base.details.name, includes: base.details.includes },
       ),
     )
     .join('\n        ');
@@ -352,35 +402,187 @@ export function renderFaq(catalog: PricingCatalog): string {
     .join('\n        ');
 }
 
-/* ------------------------------------------------------------------ steps -- */
+/* ---------------------------------------------------------- problem ------ */
 
-export function renderSteps(): string {
-  return STEPS.map(
-    (step, i) => `<li class="step">
-          <span class="step__index" aria-hidden="true">${i + 1}</span>
-          <h3 class="step__title">${esc(step.title)}</h3>
-          <p>${esc(step.body)}</p>
-        </li>`,
+/** Three beats, as plain type under a hairline — no card, no chip, no icon. */
+export function renderProblem(): string {
+  return PROBLEM.map(
+    (item) => `<article class="beat">
+          <h3>${esc(item.title)}</h3>
+          <p>${esc(item.body)}</p>
+        </article>`,
   ).join('\n        ');
 }
 
-/* --------------------------------------------------------------- transform -- */
+/* ---------------------------------------------------- illustrations ------ */
+
+/*
+ * The mocks.
+ *
+ * Ordinary markup styled by the same tokens as the rest of the page — not
+ * screenshots, which go stale in silence and read to a screen reader as nothing,
+ * and not SVG scenes, which cannot reflow. Each is `role="img"` carrying the
+ * illustration's meaning as its accessible name, so assistive technology gets
+ * the picture rather than a stream of decorative fragments.
+ *
+ * Their content is invented for the page — see the note in `content.ts`. A page
+ * whose promise is "it will not fabricate your experience" cannot illustrate
+ * itself with somebody's real resume.
+ */
+
+/** A window chrome strip, so a mock reads as a surface rather than a table. */
+function mockHead(title: string, meta?: string): string {
+  return `<p class="mock__head">
+              <span class="mock__title">${esc(title)}</span>
+              ${meta ? `<span class="mock__meta">${esc(meta)}</span>` : ''}
+            </p>`;
+}
+
+/** Illustration 1 — the posting, split into what a screener scores. */
+function requirementMock(label: string): string {
+  const rows = REQUIREMENT_MOCK.rows
+    .map(
+      (row) => `<li class="req" data-coverage="${esc(row.coverage)}">
+                <span class="req__kind">${esc(row.kind)}</span>
+                <span class="req__text">${esc(row.text)}</span>
+                <span class="req__state">${esc(COVERAGE_LABEL[row.coverage])}</span>
+              </li>`,
+    )
+    .join('\n              ');
+  return `<figure class="mock mock--req" role="img" aria-label="${esc(label)}">
+            ${mockHead(REQUIREMENT_MOCK.posting, '4 requirements')}
+            <ul class="req-list">
+              ${rows}
+            </ul>
+          </figure>`;
+}
+
+/** Illustration 2 — the interview, in the candidate's own words. */
+function interviewMock(label: string): string {
+  const m = INTERVIEW_MOCK;
+  return `<figure class="mock mock--ask" role="img" aria-label="${esc(label)}">
+            ${mockHead('Quick questions', m.progress)}
+            <p class="ask__q">${esc(m.question)}</p>
+            <div class="ask__a">
+              <span class="ask__label">${esc(m.answerLabel)}</span>
+              <p>${esc(m.answer)}</p>
+            </div>
+            <p class="ask__note">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>
+              ${esc(m.note)}
+            </p>
+          </figure>`;
+}
 
 /**
- * The two versions of the same job history, as separate lists.
+ * Illustration 3 — the match report.
  *
- * They are rendered into panes of an identical row grid (see `site.css`), so the
- * reveal divider cuts a straight line across both rather than a ragged one. The
- * seam does land mid-word — that is inherent to a comparison slider over prose,
- * and it is the interaction the design calls for.
+ * The mark and the text are each ONE element. `.audit__row` is a two-column
+ * grid, and the row copy carries an `<em>` around the quoted requirement — so
+ * emitting it as a bare run beside the mark produced FOUR grid items for two
+ * columns, and the quoted phrase dropped into the next row and wrapped one word
+ * per line down the whole card. Same trap `emphasiseFigure` documents above.
+ *
+ * The row text carries `<em>` around the quoted requirement, so it is
+ * INTERPOLATED rather than escaped. That is safe only because the strings are
+ * repo-authored constants in `content.ts` and never reach here from input; the
+ * page holds no session and takes no field, so there is no input to reach it.
  */
-export function renderTransform(): { before: string; after: string } {
-  const list = (items: string[]) =>
-    items.map((line) => `<li>${esc(line)}</li>`).join('\n                ');
-  return {
-    before: list(TRANSFORM.before),
-    after: list(TRANSFORM.after),
-  };
+function auditMock(label: string): string {
+  const rows = AUDIT_MOCK.rows
+    .map(
+      (row) => `<p class="audit__row audit__row--${row.state}">
+              <span class="audit__mark" aria-hidden="true">${row.state === 'ok' ? '✓' : '↗'}</span>
+              <span class="audit__text">${row.text}</span>
+            </p>`,
+    )
+    .join('\n            ');
+  return `<figure class="mock mock--audit audit" role="img" aria-label="${esc(label)}">
+            ${rows}
+            <p class="audit__foot">${esc(AUDIT_MOCK.foot)}</p>
+          </figure>`;
+}
+
+/** The hero's illustration: the finished document, with its receipt. */
+export function renderDocumentMock(): string {
+  const m = DOCUMENT_MOCK;
+  const pills = m.pills
+    .map((p) => `<span class="doc__pill">${esc(p)}</span>`)
+    .join('\n              ');
+  const bullets = m.bullets
+    .map((b) => `<li>${esc(b)}</li>`)
+    .join('\n              ');
+  return `<figure
+          class="mock mock--doc"
+          role="img"
+          aria-label="Example of a finished matched resume: a single-column document with two quantified bullets, and a footnote reporting four requirements evidenced and one still to strengthen"
+        >
+          <div class="doc__paper">
+            <p class="doc__name">${esc(m.name)}</p>
+            <p class="doc__role">${esc(m.role)}</p>
+            <div class="doc__pills">
+              ${pills}
+            </div>
+            <ul class="doc__bullets">
+              ${bullets}
+            </ul>
+          </div>
+          <p class="doc__receipt">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>
+            ${esc(m.receipt)}
+          </p>
+        </figure>`;
+}
+
+const FIGURES = {
+  requirements: requirementMock,
+  interview: interviewMock,
+  audit: auditMock,
+};
+
+/**
+ * The page's spine: three numbered steps, each beside the surface that performs
+ * it. Alternation is CSS's job (`:nth-child(even)`), so the reading order in the
+ * markup stays copy-then-illustration on every row — which is the order it must
+ * be read in when the columns collapse.
+ */
+export function renderShowcase(): string {
+  return SHOWCASE.map(
+    (item) => `<article class="show">
+        <div class="show__copy">
+          <p class="show__step">
+            <span class="show__num">${esc(item.step)}</span>
+            <span class="show__time">${esc(item.time)}</span>
+          </p>
+          <h3>${esc(item.title)}</h3>
+          <p class="show__body">${esc(item.body)}</p>
+        </div>
+        <div class="show__figure">
+          ${FIGURES[item.figure](item.label)}
+        </div>
+      </article>`,
+  ).join('\n      ');
+}
+
+/* ----------------------------------------------------------- footer ------ */
+
+/**
+ * The footer's link columns. `%APP_URL%` is left in place: the config's
+ * `transformIndexHtml` replaces every occurrence in the finished HTML, so a link
+ * written here is resolved by the same substitution as one written in
+ * `index.html` — one rule, not two.
+ */
+export function renderFooterColumns(): string {
+  return FOOTER_COLUMNS.map(
+    (col) => `<div class="site-foot__col">
+            <p class="site-foot__col-title">${esc(col.title)}</p>
+            <nav aria-label="${esc(col.title)}">
+              ${col.links
+                .map((l) => `<a href="${esc(l.href)}">${esc(l.text)}</a>`)
+                .join('\n              ')}
+            </nav>
+          </div>`,
+  ).join('\n          ');
 }
 
 /* -------------------------------------------------------- structured data -- */

@@ -151,14 +151,24 @@ describe('Plans — billing terms', () => {
 
   it('keeps one allowance whatever the term', () => {
     // A longer term is a cheaper way to pay for the same plan, not a bigger one.
+    /*
+     * Found by the FIGURE it opens with, not by a phrase — the same rule
+     * `plans.spec.ts` already documents for the catalog's own guard. Matching
+     * on "tailored resume" tied this test to one wording, and it broke the day
+     * the advertised operation was renamed to "matched": `find` returned
+     * undefined and the failure pointed at the rendered page rather than at the
+     * sentence that had moved.
+     */
+    const allowanceLine = paid.details.includes.find((l) =>
+      l.startsWith(`${paid.details.limit} `),
+    )!;
+    expect(allowanceLine).toBeDefined();
     renderPlans();
     for (const { term } of orderedTerms(paid.id)) {
       fireEvent.click(screen.getByRole('tab', { name: new RegExp(term, 'i') }));
       expect(
         /* `readAs`: the figure is emphasised, so the line spans two elements. */
-        screen.getByText(
-          readAs(paid.details.includes.find((l) => /tailored resume/.test(l))!),
-        ),
+        screen.getByText(readAs(allowanceLine)),
       ).toBeTruthy();
     }
   });
