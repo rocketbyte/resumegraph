@@ -181,8 +181,7 @@ export interface DepOverrides {
  * at the moment a candidate asks for their file.
  */
 function buildDocumentRenderer():
-  | { renderer: DocumentRenderer; version: string }
-  | undefined {
+  { renderer: DocumentRenderer; version: string } | undefined {
   const config = readGotenbergConfig();
   if (!config) {
     console.error(

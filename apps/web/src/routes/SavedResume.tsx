@@ -111,7 +111,12 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
   if (!run.result) {
     return (
       <div className="section">
-        <PreviewHeader run={run} id={id} canExport={canExport} client={client} />
+        <PreviewHeader
+          run={run}
+          id={id}
+          canExport={canExport}
+          client={client}
+        />
         <Card>
           <p className="muted">
             This resume is <strong>{run.status}</strong> — no tailored result

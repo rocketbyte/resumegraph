@@ -137,7 +137,7 @@ write here — only the document it is given. Gated on 2.6.
       floating tag means the same résumé prints differently one Tuesday, silently. Record the
       digest where `renderer_version` reads it.
 - [ ] 7.2 Service configuration, per design decision 8: `--cpu=1 --memory=2Gi --concurrency=1
-    --min-instances=0 --cpu-boost`, `--max-instances` set explicitly as the cost and blast-radius
+--min-instances=0 --cpu-boost`, `--max-instances` set explicitly as the cost and blast-radius
       ceiling, no public ingress, same region as the API.
 - [ ] 7.3 The API's service account granted invoke permission, and only it.
 - [ ] 7.4 The render service's URL as non-secret runtime configuration for the API.

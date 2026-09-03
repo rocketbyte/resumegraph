@@ -207,12 +207,16 @@ export function createResumeClient(): ResumeClient {
       });
       if (res.status === 401) throw new UnauthorizedError();
       if (res.status === 403) {
-        throw new ExportError('export is not included in this plan', 'not_entitled');
+        throw new ExportError(
+          'export is not included in this plan',
+          'not_entitled',
+        );
       }
       if (res.status === 503) {
         throw new ExportError('the renderer is not available', 'unavailable');
       }
-      if (!res.ok) throw new ExportError(`export failed (${res.status})`, 'failed');
+      if (!res.ok)
+        throw new ExportError(`export failed (${res.status})`, 'failed');
       return await res.blob();
     },
   };
