@@ -258,6 +258,15 @@ jobs:
           PAYPAL_PLAN_ID_PRO_QUARTERLY: ${{ vars.PAYPAL_PLAN_ID_PRO_QUARTERLY }}
           PAYPAL_PLAN_ID_PRO_ANNUAL: ${{ vars.PAYPAL_PLAN_ID_PRO_ANNUAL }}
           CVGS_APP_URL: ${{ vars.CVGS_APP_URL || 'https://app.resumegraph.io' }}
+          # PDF export. Defaults are the deployed renderer, so a deploy from a
+          # fresh clone still exports rather than silently reporting itself
+          # unavailable — the failure mode this file exists to prevent.
+          CVGS_RENDER_URL: ${{ vars.CVGS_RENDER_URL || 'https://cvgs-render-vj3vuqcllq-uc.a.run.app' }}
+          # The pinned engine, folded into the artifact cache key. It MUST track
+          # what tools/deploy-render-service.sh last pushed: a stale digest here
+          # does not break rendering, it makes cached PDFs outlive the engine
+          # that produced them.
+          CVGS_RENDER_IMAGE_DIGEST: ${{ vars.CVGS_RENDER_IMAGE_DIGEST || 'sha256:391291ae749867bca156fbf4be491faa85bac2339d9504029db848785b8b2161' }}
         run: |
           set -euo pipefail
           {
@@ -273,6 +282,8 @@ jobs:
             echo "PAYPAL_PLAN_ID_PRO_QUARTERLY=${PAYPAL_PLAN_ID_PRO_QUARTERLY}"
             echo "PAYPAL_PLAN_ID_PRO_ANNUAL=${PAYPAL_PLAN_ID_PRO_ANNUAL}"
             echo "CVGS_APP_URL=${CVGS_APP_URL}"
+            echo "CVGS_RENDER_URL=${CVGS_RENDER_URL}"
+            echo "CVGS_RENDER_IMAGE_DIGEST=${CVGS_RENDER_IMAGE_DIGEST}"
           } > apps/api/.env.deploy
           for key in CVGS_CORS_ORIGIN CVGS_RESUME_BUCKET; do
             if ! grep -q "^${key}=." apps/api/.env.deploy; then
@@ -282,6 +293,13 @@ jobs:
           done
           if ! grep -q '^CVGS_SENTRY_DSN=.' apps/api/.env.deploy; then
             echo "::warning::CVGS_SENTRY_DSN is unset — deploying with no API telemetry."
+          fi
+          # Export degrades honestly rather than failing the deploy: with no
+          # renderer configured the endpoint answers 503 and every other route
+          # is unaffected. Warn loudly, because the symptom a candidate sees is
+          # a Download menu that falls back to the browser's print dialog.
+          if ! grep -q '^CVGS_RENDER_URL=.' apps/api/.env.deploy; then
+            echo "::warning::CVGS_RENDER_URL is unset — deploying with PDF export unavailable."
           fi
           # Same posture as the DSN: an unset plan id must degrade to "cannot
           # buy", never to a failed deploy. Being unable to ship a fix because

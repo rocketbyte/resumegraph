@@ -33,35 +33,47 @@ fonts are the machine's. The product therefore has to ship the fonts it names.
 
 ## What Changes
 
-- **A new stateless render service, `apps/render`.** It receives a résumé, its
-  presentation, and a template id; it renders the shared template components to
-  HTML, loads them into headless Chromium with the same stylesheets and the same
-  fonts, and returns a PDF with a **real text layer** — selectable, and
-  extractable by an ATS.
+- **The document is built where it is stored, and printed by a stock service.**
+  `apps/api` renders the shared template components to one self-contained HTML
+  document — the stylesheets, the selected typeface's font files and the
+  paginator all inlined — and hands it to a private, separately deployed
+  **Gotenberg** service (the official `gotenberg/gotenberg:8-chromium-cloudrun`
+  image, pinned by digest) which prints it in headless Chromium and returns a
+  PDF with a **real text layer** — selectable, and extractable by an ATS.
+
+  The browser tier therefore contains **none of our code**. Chromium's process
+  lifecycle, crash recovery, shared-memory sizing, zombie reaping, concurrency
+  and health checking become a dependency's solved problem rather than this
+  change's backlog — which is the difference between a renderer that works and
+  one that keeps working. Building the HTML is pure CPU and milliseconds, so it
+  carries none of the blast radius that would put a browser on the API's
+  instances.
 
 - **The templates move to a shared library.** `libs/resume-templates` holds the
   template components, their stylesheets, the page geometry, and the paginator,
-  so that `apps/web` and `apps/render` render from **one source**. This is the
-  whole mechanism of the guarantee; everything else is delivery.
+  so that the editor and the export build from **one source**. This is the whole
+  mechanism of the guarantee; everything else is delivery.
 
 - **The screen and the PDF paginate with the same code.** The paginator that
-  decides where a sheet ends in the editor is the paginator that runs in the
-  render service before printing. The two differ by one parameter — the gap
-  drawn between sheets on screen is zero on paper — and by nothing else.
+  decides where a sheet ends in the editor is shipped inside the exported HTML
+  and runs in the printing browser before the page is printed. The two callers
+  differ by one parameter — the gap drawn between sheets on screen is zero on
+  paper — and by nothing else.
 
 - **The product ships its typefaces.** Each of the six catalog entries gains a
   bundled font file, chosen to be metric-compatible with the typeface it names
-  where such a font exists. The same files are served to the browser and
-  installed in the render container, so a résumé looks the same on the
-  candidate's screen, on a colleague's screen, and in the downloaded file.
+  where such a font exists. The same files are served to the browser and inlined
+  into the document sent for printing, so a résumé looks the same on the
+  candidate's screen, on a colleague's screen, and in the downloaded file — and
+  the renderer needs no fonts of its own for any face the product offers.
   **This can change where an existing résumé's page break falls**, because the
   document is no longer drawn in whatever font the reader's machine substituted.
 
 - **A new endpoint, `POST /runs/:id/export`.** Owner-scoped, entitlement-gated on
   the `template_export` grant that already gates the export control, and
-  **unmetered** — it makes no model call. The API calls the render service
-  through a new `DocumentRenderer` port; the service itself is not publicly
-  reachable and accepts only authenticated service-to-service calls.
+  **unmetered** — it makes no model call. The API builds the document and calls
+  the renderer through a new `DocumentRenderer` port; the service itself is not
+  publicly reachable and accepts only authenticated service-to-service calls.
 
 - **Rendered PDFs are cached and expire.** A render is keyed by a hash of exactly
   what determines the output — résumé, overlay, template, style, formats, and the
@@ -73,9 +85,13 @@ fonts are the machine's. The product therefore has to ship the fonts it names.
   entry now downloads the server-rendered file. The plain-text export is
   unchanged. `.docx` is still listed as unavailable, because it still is.
 
-- **The print path stays**, as the browser's own "print this page" and not as the
-  product's export. It is no longer described as page-accurate, because the file
-  the product produces now is.
+- **The print path stays, and becomes the automatic fallback.** It is no longer
+  described as page-accurate — the file the product produces now is — but when a
+  render cannot be produced the Download menu falls back to the browser's own
+  print rather than dead-ending. With the artifact cache in front of it, an
+  export has no hard-fail state: an unchanged résumé downloads with the renderer
+  entirely offline, and a new one degrades to the path that worked before this
+  change.
 
 ## Capabilities
 
@@ -100,25 +116,38 @@ fonts are the machine's. The product therefore has to ship the fonts it names.
 
 ## Impact
 
-- **New**: `apps/render` (Node + headless Chromium, containerized, deployed to
-  Cloud Run — the same "separately deployed, stateless" shape the roadmap already
-  reserves for the LaTeX service); `libs/resume-templates`;
-  `DocumentRenderer` port in `libs/core` (`domain-ports`); an HTTP adapter for it
-  in `apps/api`.
+- **New**: a Cloud Run service running the **stock** Gotenberg Chromium image —
+  the same "separately deployed, stateless" shape the roadmap already reserves
+  for the LaTeX service, but with no application code of ours inside it;
+  `libs/resume-templates`; a `DocumentRenderer` port in `libs/core`
+  (`domain-ports`); and in `apps/api` the document builder (shared components →
+  one self-contained HTML string) plus the Gotenberg adapter behind that port.
+  **No `apps/render`**: once the browser tier is a stock container, a service
+  whose whole job is `renderToStaticMarkup` and one HTTP call is a deployment
+  surface bought for nothing.
 - **Moved**: `apps/web/src/features/template/templates/**`, `nodes/**`,
   `PagedSheet`'s measurement, and the page geometry, from `apps/web` into
   `libs/resume-templates`. The editor's own surfaces — the rail, the toolbar, the
   download menu, `useDesignerState` — stay in `apps/web`, because they are the
   application, not the document.
-- **Boundaries**: a new `scope:templates` tag depending only on `scope:core` and
-  `scope:design`; `scope:web` and a new `scope:render` may depend on it. The
-  render service may not import Firebase or the API.
-- **Config**: a Cloud Run service and its deploy step; the API gains the render
-  service's URL as non-secret runtime configuration; a Storage prefix for
-  rendered artifacts with a lifecycle rule.
-- **Dependencies**: Puppeteer (or `playwright-core`) and a Chromium build, in
-  `apps/render` only. **`@react-pdf/renderer` is never introduced** — the
-  roadmap's earlier plan for it is dropped, with the reason recorded here.
+- **Boundaries**: a `scope:templates` tag depending only on `scope:core` and
+  `scope:design`; `scope:web` **and `scope:api`** may depend on it. That second
+  edge is a deliberate widening and is named here rather than discovered in a
+  lint failure: the API gains React server rendering and the template
+  stylesheets. The rule it bends is that frameworks and SDKs stay out of the
+  domain, and `libs/resume-templates` carries neither — it is barred from
+  importing Firebase, Hono or any server SDK. What the boundary was really
+  protecting against was a browser on the API's instances, and no browser
+  runs there.
+- **Config**: a Cloud Run service pinned to a Gotenberg image digest and its
+  deploy step; the API gains the render service's URL as non-secret runtime
+  configuration; a Storage prefix for rendered artifacts with a lifecycle rule.
+- **Dependencies**: `react-dom/server` in `apps/api`, for the document builder.
+  The browser arrives as a **pinned container image**, not an npm package:
+  **neither Puppeteer nor Playwright is introduced**, so no browser lifecycle
+  code is written or maintained here. **`@react-pdf/renderer` is never
+  introduced** either — the roadmap's earlier plan for it is dropped, with the
+  reason recorded here.
 - **Retention (#28)**: `pii-retention-deletion` gains one item — the rendered
   artifacts under the exports prefix are derived PII and are deleted with the run
   they were rendered from, in addition to expiring on their own TTL.
