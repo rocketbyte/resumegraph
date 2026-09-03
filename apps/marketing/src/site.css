@@ -1339,14 +1339,29 @@ svg {
   color: var(--m-muted);
 }
 @media (min-width: 44rem) {
+  /*
+   * The link columns get the larger share, not the brand block.
+   *
+   * At 1.4fr / 1fr the three columns had about 460px to sit in and needed
+   * roughly 480 — so `auto-fit` dropped Legal onto a second row and left a hole
+   * under the column beside it. The brand block is one mark and one sentence
+   * and never needed the wider half.
+   */
   .site-foot__inner {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
     gap: var(--space-6);
   }
 }
 .site-foot__brand {
   display: grid;
   justify-items: start;
+  /*
+   * `start`, or the rows stretch. This block is shorter than the columns beside
+   * it, and a stretched auto-row grid distributes the leftover height BETWEEN
+   * its rows — which pushed the tagline half a footer away from the wordmark
+   * and read as a spacing mistake nobody made.
+   */
+  align-content: start;
   gap: var(--space-3);
   max-width: 24rem;
 }
@@ -1356,7 +1371,9 @@ svg {
 .site-foot__cols {
   display: grid;
   gap: var(--space-5);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  /* 7rem, not 9: the shortest column here is two words wide, and the larger
+     minimum was what forced the wrap rather than any lack of room. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
 }
 .site-foot__col-title {
   margin-bottom: var(--space-3);

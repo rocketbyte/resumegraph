@@ -659,6 +659,37 @@ describe('the page runs no script', () => {
   });
 });
 
+describe('no link points at nothing', () => {
+  const index = pageHtml('index');
+  const ids = new Set([...index.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+
+  /*
+   * `Inside the product` pointed at `#proof` for a while after the section that
+   * carried that id was folded into the spine. Nothing broke loudly — the link
+   * just stopped doing anything, which is the failure mode that survives review.
+   */
+  const anchors = (html: string) =>
+    [...html.matchAll(/href="\/#([^"]+)"/g)].map((m) => m[1]);
+
+  it.each(PAGES)('%s links only fragments the home page has', (name) => {
+    const found = anchors(pageHtml(name));
+    expect(found.length).toBeGreaterThan(0);
+    for (const id of found) expect(ids).toContain(id);
+  });
+
+  it('the footer links only fragments the home page has', () => {
+    for (const id of anchors(renderFooterColumns())) expect(ids).toContain(id);
+  });
+
+  /*
+   * Root-relative, because the footer and masthead are shared with the legal
+   * pages: a bare `#how` there addresses an id that page does not have.
+   */
+  it.each(PAGES)('%s uses root-relative fragments', (name) => {
+    expect(pageHtml(name)).not.toMatch(/href="#(?!main\b)/);
+  });
+});
+
 describe('the sitemap lists every page that is served', () => {
   const xml = readFileSync(
     new URL('../public/sitemap.xml', import.meta.url),
