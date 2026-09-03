@@ -47,6 +47,7 @@
           }
         },
         "dependsOn": [
+          "^build",
           {
             "projects": [
               "resume-templates"
