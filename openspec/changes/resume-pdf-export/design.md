@@ -20,7 +20,10 @@ the rendered document, so the second authoring is not a cost worth paying for a
 result it cannot produce.
 
 Rendering the same DOM in a real engine inverts that: one authoring, one
-stylesheet, one paginator, and a container that costs money to run.
+stylesheet, one paginator, and a browser to run somewhere. The third of those is
+an operational problem rather than a product one, which is why the decision below
+is to take the browser as a pinned, stock dependency instead of writing a service
+around it.
 
 Two constraints shape everything below. The résumé is dense PII, so a new compute
 surface that touches it has to justify its exposure. And the document's fonts are
@@ -51,16 +54,69 @@ product ships the typefaces it names.
 
 ## Decisions
 
-### 1. Headless Chromium over `@react-pdf/renderer`
+### 1. Headless Chromium over `@react-pdf/renderer` — as a dependency, not as code
 
-The export renders the shared template components with
-`renderToStaticMarkup`, loads that HTML into headless Chromium with
-`page.setContent`, and prints it with `page.pdf`. The engine that laid out the
-document in the editor is the engine that lays it out for the file.
+The export builds one **self-contained** HTML document — the shared template
+components, their stylesheets, the selected typeface's woff2 files and the
+paginator all inlined, so the document has no external reference and the printing
+browser makes no network request — and posts it to a headless-Chromium service,
+which returns the PDF. The engine that laid out the document in the editor is the
+engine that lays it out for the file.
+
+The document carries the components as a **browser bundle** rather than as
+server-rendered markup, and the reason is pagination specifically. The components
+do server-render — that was checked, not assumed. But `PagedSheet` decides where
+a page ends by measuring the laid-out document, and `pagination.ts` already
+records why that cannot leave a browser: every measurement outside one is zero.
+Server-rendered markup would arrive unpaginated, with the breaks left to
+Chromium's own `break-*` rules — the exact divergence this change exists to
+remove — and paginating it would mean reimplementing the measuring half of
+`PagedSheet`, a second copy of the one piece of code the guarantee rests on. So
+the renderer's browser runs the real paginator instead.
 
 _Alternative — `@react-pdf/renderer` (the roadmap's earlier plan)._ Rejected as
 above: a second authoring of every template can be measured for drift but cannot
 be identical, and it makes each template change two changes forever.
+
+**The service is stock [Gotenberg](https://gotenberg.dev)** — the official
+`gotenberg/gotenberg:8-chromium-cloudrun` image, MIT, pinned by digest — and not
+a Puppeteer server of our own. This is the decision that separates a renderer
+that works from one that keeps working, so the reasoning is worth stating in
+full.
+
+Everything hard about running a browser in production is operational, not
+product: `/dev/shm` sizing (the most common cause of a mid-render "Target
+closed"), reaping Chrome's forked helpers before they exhaust PIDs, recycling a
+process that leaks across renders, a liveness check that proves the _browser_
+responds rather than that Node does, a timeout ladder where each layer is
+shorter than the one outside it, and shedding load instead of queueing into a
+timeout. None of that is a résumé problem. Writing it here means owning a class
+of bug that returns no product value, and discovering each item of the list in
+production.
+
+Gotenberg has solved that list, is used in production widely, and publishes an
+image **preconfigured for Cloud Run's lifecycle**. It also supplies, as request
+parameters, three things this change would otherwise have had to build:
+`failOnConsoleExceptions` (a template that throws returns an error instead of a
+silently broken résumé), `generateTaggedPdf` (the structured text layer an ATS
+reads), and `waitForExpression` (the paginator signalling that it has finished —
+see decision 3). Its stock image ships DejaVu, Noto CJK and Noto colour emoji, so
+a name in a script outside the shipped subsets renders as glyphs rather than as
+tofu.
+
+What is given up is fine-grained control of the browser. Against the option
+surface above, nothing this change needs is missing, and `renderer_version` folds
+in the pinned image digest so the engine cannot move underneath a cached
+artifact.
+
+_Alternative — a Puppeteer service of our own (`apps/render`)._ Rejected: it is
+the same architecture with the operational list above moved from a dependency
+into our backlog.
+
+_Alternative — a hosted HTML-to-PDF API (PDFShift, DocRaptor, Browserless
+cloud)._ Rejected on the constraint that governs this change: it sends résumé
+text out of the project. It is also two to three orders of magnitude more
+expensive per document than running the same engine ourselves.
 
 _Alternative — a headless browser pointed at the app's own URL._ Rejected on two
 grounds. It requires a credential inside the browser, which puts a session token
@@ -72,19 +128,47 @@ into the page; the page never reaches out.
 _Alternative — client-side PDF generation._ Same objection as react-pdf, plus it
 cannot serve an API, an email, or a share link.
 
+### 1b. There is no `apps/render`
+
+Once the browser tier is a stock container, a service of ours in front of it
+would do exactly two things: `renderToStaticMarkup` and one HTTP call. Both are
+pure CPU and milliseconds, and both already have a home — `apps/api` is where
+the run, the presentation, the ownership check and the entitlement already live.
+A separate deployable for them buys a second thing to build, deploy, monitor and
+keep in version lockstep with the templates, and buys no isolation, because
+there is no browser in it to isolate.
+
+The objection this used to answer was real and is now gone. A browser inside
+`apps/api` would be unacceptable: that function runs at `concurrency: 8` with
+600-second timeouts, so one Chromium OOM would take down seven unrelated
+in-flight requests, some of them mid-writer. That argument is specifically about
+a _browser_, and no browser runs in the API. Building an HTML string does not
+have that failure mode.
+
+So the shape is: `apps/api` builds the document, a `DocumentRenderer` port
+describes "document in, PDF out", and its adapter posts to Gotenberg. Two
+deployables instead of three, and the new one contains none of our code.
+
 ### 2. `libs/resume-templates` — one source, two consumers
 
 The guarantee is not "we test that they match"; it is "there is only one of
 them". The template components, their CSS, the page geometry and the paginator
-move into a library that `apps/web` and `apps/render` both depend on. The web app
+move into a library that `apps/web` and `apps/api` both depend on. The web app
 keeps everything that is _application_ rather than _document_: the rail, the
 formatting toolbar, the download menu, `useDesignerState`, the route.
 
 The library carries a new `scope:templates` tag, may depend only on `scope:core`
 (the résumé schema and the catalogs) and `scope:design` (the token layer), and is
 barred from importing Firebase, Hono, or any server SDK — the same discipline
-`libs/core` and `libs/agents` already have. `apps/render` gets `scope:render` and
-may depend on `scope:templates` and `scope:core`, and on nothing else internal.
+`libs/core` and `libs/agents` already have.
+
+Its consumers are `scope:web` and — this is the change's one boundary widening —
+`scope:api`, which gains React server rendering and the template stylesheets.
+That edge is stated deliberately rather than left to surface as a lint failure.
+The rule it bends is that frameworks and SDKs stay out of the domain, and
+`libs/resume-templates` carries neither; what the boundary was really protecting
+the API from was a browser on its instances, and no browser runs there. There is
+no `scope:render`, because there is no `apps/render` (decision 1b).
 
 This is the change's largest mechanical risk and its entire load-bearing idea. It
 is sequenced first for that reason.
@@ -96,13 +180,22 @@ boundary get pushed to the next sheet. On paper the browser makes that decision
 itself, from `break-*` rules, and the two decisions can disagree — which is the
 one way this design could still produce a PDF that does not match the screen.
 
-So the render service runs the **same measurement**, in the page, before printing.
-The paginator is a pure function over measured rectangles plus a geometry
-description, exported from `libs/resume-templates`; the only difference between
-the two callers is the gap between sheets, which is `--sheet-gap` on screen and
-zero on paper. Chromium then prints a document whose blocks already begin exactly
-where the sheets begin, with `@page { margin: 0 }` so nothing shifts underneath
-them.
+So the **same measurement runs in the page, before printing**. The paginator is
+a pure function over measured rectangles plus a geometry description, exported
+from `libs/resume-templates`; the only difference between the two callers is the
+gap between sheets, which is `--sheet-gap` on screen and zero on paper. Chromium
+then prints a document whose blocks already begin exactly where the sheets begin,
+with `@page { margin: 0 }` so nothing shifts underneath them.
+
+Mechanically, the document carries the real `PagedSheet` — not a description of
+it — as an inlined browser bundle, and a small driver that waits for the fonts,
+waits for the layout to stop moving, and then sets a flag. The render request
+carries `waitForExpression` naming that flag, so the page is printed when
+pagination has finished rather than after a guessed delay. The driver is the one
+piece of code that exists only for the export, and it decides nothing about
+pagination: it waits. `failOnConsoleExceptions` covers the case where it throws,
+so the export fails loudly instead of returning a résumé that silently paginated
+as one long page.
 
 This depends on `editor-performance` (#34) having made the page geometry a single
 CSS-side definition; without that, the service would be re-stating the numbers
@@ -159,12 +252,14 @@ make every export a different document and defeat the purpose.
 
 `POST /runs/:id/export` sits in `apps/api` beside every other owner-scoped route,
 because that is where authentication, ownership and the `template_export`
-entitlement already live. It loads the run and its presentation from Firestore
-and calls a `DocumentRenderer` port; the Cloud Run adapter for that port attaches
-a Google-signed identity token, and the service allows only the API's service
-account. The render service is never reachable from the internet, holds no
-credentials of its own, and never learns who the candidate is — it receives a
-document and returns a file.
+entitlement already live. It loads the run and its presentation from Firestore,
+builds the self-contained document, and calls a `DocumentRenderer` port; the
+adapter for that port posts to Gotenberg with a Google-signed identity token, and
+the service allows only the API's service account. The render service is never
+reachable from the internet, holds no credentials of its own, and never learns
+who the candidate is — it receives a document and returns a file. It cannot
+learn more than that: because the document is self-contained, the renderer
+resolves no URL and reaches nothing.
 
 The port is declared in `libs/core` (`domain-ports`), so `apps/api` depends on an
 interface and the HTTP/Cloud Run specifics stay in the adapter. Unmetered, by the
@@ -189,17 +284,72 @@ export expires on its own.
 
 ### 7. What the print path becomes
 
-`window.print()` stays reachable as the browser's own print, but the export menu
-stops calling it and stops describing it as page-accurate. The claim moves to the
-thing that can now support it.
+`window.print()` stays reachable as the browser's own print, and stops being
+described as page-accurate — the claim moves to the thing that can now support
+it. It also becomes the export's **automatic fallback**: when a render cannot be
+produced, the Download menu offers the print path rather than dead-ending.
+
+Stacked with the cache, that leaves the export with no hard-fail state. An
+unchanged résumé downloads with the renderer entirely offline, because its
+artifact is already stored. A changed one degrades to the path that was the
+whole export before this change. The service being down is a slower, worse
+export — not a broken product.
+
+### 8. What the deployment is configured to survive
+
+The service is stock, so the production decisions are configuration, and they are
+recorded here rather than discovered under load:
+
+- **1 vCPU, 2 GiB, `--concurrency=1`.** A render saturates a core, so stacking
+  two on one instance makes both slower and pushes both toward the timeout;
+  Cloud Run scales horizontally instead. 2 GiB rather than the 1 GiB Gotenberg's
+  minimum suggests, because Chromium's shared memory lands in a tmpfs that is
+  charged against the instance's RAM.
+- **`--max-instances` set explicitly.** It is the cost ceiling and the blast
+  radius at once; the default of 100 is neither. Export is entitlement-gated, so
+  the population that can reach it is already bounded.
+- **`--min-instances=0`, with startup CPU boost.** Cloud Run's request-based
+  billing charges CPU and memory only while a request is in flight, so an idle
+  renderer costs nothing and a warm one is free between exports. Cold start —
+  a few seconds — is absorbed by the cache, by a warm-up ping when the editor
+  opens, and by the fact that a download is a wait the candidate has already
+  accepted. `--min-instances=1` is the escape hatch if a measured p99 says
+  otherwise; it is the one line item here that costs real money, so it is not
+  taken on speculation.
+- **A timeout ladder, each layer shorter than the one outside it**: the render
+  request, then the service's request timeout, then the adapter's. Without the
+  ordering a stuck render holds an instance for Cloud Run's full default.
+- **One retry, on a fresh request, then fail.** A document that hangs the layout
+  engine must not be retried indefinitely; the failure carries the template id
+  and the document hash, never the text.
+- **The image is pinned by digest, not by tag.** A floating tag means the same
+  résumé prints differently one Tuesday, silently. The digest is part of
+  `renderer_version`, so an engine change invalidates cached artifacts by the
+  same mechanism a template change does — and a rollback restores the previous
+  cache intact, because the old key was never overwritten.
 
 ## Risks / Trade-offs
 
 - **A container with Chromium is the most expensive thing in a stack chosen for
-  costing nothing when idle** → Cloud Run scales to zero, so idle cost stays zero;
-  the cache means most downloads never start a browser; and concurrency is capped
-  so a burst queues rather than multiplying instances. Cold start is seconds, and
-  a first export is a download the candidate already expects to wait for.
+  costing nothing when idle** → Only with `min-instances > 0`, which this does not
+  take. Cloud Run bills CPU and memory only while a request is in flight, so an
+  idle renderer costs nothing and a warm one is free between exports; the cache
+  means most downloads start no browser at all. At roughly a second of one vCPU
+  per render, the free tier covers tens of thousands of exports a month, and the
+  standing cost is image storage and the cached artifacts. Cold start is seconds,
+  and a first export is a download the candidate already expects to wait for.
+- **Depending on Gotenberg means depending on someone else's release cadence** →
+  The image is pinned by digest, so an upstream change reaches production only
+  when it is taken deliberately, and `renderer_version` makes taking it invalidate
+  the cache. The dependency is MIT-licensed and self-hosted inside the project,
+  so there is no vendor with access to a résumé and no service that can be
+  withdrawn; the escape hatch, if it were ever needed, is to write the browser
+  service the earlier draft described, behind the same unchanged port.
+- **A stock service cannot be extended if a template needs something it does not
+  expose** → The `DocumentRenderer` port is where that would be absorbed, and
+  every capability this change needs — CSS page sizing, backgrounds, tagged PDFs,
+  waiting on an expression, failing on a console exception — is a request
+  parameter today.
 - **Shipping fonts can shift an existing résumé's page breaks** → Metric-
   compatible faces are chosen wherever one exists precisely to bound this, the
   stacks remain as fallbacks, and the change is stated up front. A shift is
@@ -215,9 +365,14 @@ thing that can now support it.
   source of divergence.
 - **A new surface handling résumé text widens the PII boundary** → It is private,
   stateless, credential-free, logs no payload, and is the minimum surface that can
-  produce the artifact. The alternative that avoids it entirely — a second
-  authoring — was rejected for fidelity, not for privacy, and would have handled
-  the same text in the same function.
+  produce the artifact. Because the document it receives is self-contained, the
+  renderer resolves no URL and reaches nothing outside itself. The alternative
+  that avoids it entirely — a second authoring — was rejected for fidelity, not
+  for privacy, and would have handled the same text in the same function.
+- **The API gains React server rendering and the template stylesheets** → A
+  deliberate boundary widening, argued in decision 2. It adds string building, not
+  a runtime: no browser, no SDK, and a cost measured in milliseconds. The
+  alternative was a third deployable whose entire job was that string.
 - **The cache could serve a file from a template version that no longer exists**
   → The renderer version is in the key, so it cannot.
 
@@ -229,10 +384,11 @@ is: stop calling the endpoint, and the Download menu's PDF entry returns to the
 print path — which is why that path is kept working rather than deleted.
 
 Order of work is the risk order: move the templates into the library (no
-behaviour change), ship the fonts (visible change, both surfaces at once), stand
-up the service against fixtures, then the port, the endpoint, the cache, and the
-menu entry last — so the candidate-facing switch happens only when everything
-behind it is proven.
+behaviour change), ship the fonts — **all** of them, including the two template
+display faces, since a face the renderer does not have makes the fidelity tests
+measure the wrong thing — then the document builder against fixtures, then the
+port and its adapter, the endpoint, the cache, and the menu entry last, so the
+candidate-facing switch happens only when everything behind it is proven.
 
 ## Open Questions
 

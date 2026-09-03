@@ -8,6 +8,7 @@ import {
 } from '@cvgs/core';
 import { Sentry } from './telemetry.js';
 import { runsRoutes } from './routes/runs.js';
+import { exportRoutes } from './routes/export.js';
 import { coverLetterRoutes } from './routes/cover-letters.js';
 import { meRoutes } from './routes/me.js';
 import { careerProfileRoutes } from './routes/career-profile.js';
@@ -210,6 +211,7 @@ export function createApp(deps: RunsDeps): Hono {
   app.route('/', templateRoutes(deps));
   app.route('/', intakeRoutes(deps));
   app.route('/', runsRoutes(deps));
+  app.route('/', exportRoutes(deps));
   app.route('/', coverLetterRoutes(deps));
   app.route('/', billingRoutes(deps));
 

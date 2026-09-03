@@ -57,6 +57,7 @@ const stubResumes: ResumeClient = {
     },
   ],
   getRun: async () => ({ run_id: 'run-1', status: 'done' }) as RunView,
+  exportPdf: () => Promise.reject(new Error('not stubbed')),
   putPresentation: async () => {
     throw new Error('not used');
   },

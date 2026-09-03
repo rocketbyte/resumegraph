@@ -519,10 +519,13 @@ browser engine rendering the templates that already exist. `template-rendering` 
   the candidate's browser and printer driver decide. The planned replacement — authoring every
   template a second time in `@react-pdf/renderer` — is **dropped**: two definitions of a template
   can be checked for drift but can never be identical, and the requirement is that the downloaded
-  file **is** the rendered document. Instead the templates move to `libs/resume-templates`, and a
-  separately deployed, stateless **headless-Chromium** service renders the same components, the same
+  file **is** the rendered document. Instead the templates move to `libs/resume-templates`, and
+  `apps/api` builds one **self-contained** HTML document from the same components, the same
   stylesheets, the same geometry and the **same paginator** (differing only in the sheet gap, which
-  is zero on paper). Fidelity stops being a test and becomes the architecture. The one thing that
+  is zero on paper) and hands it to a separately deployed, stateless **headless-Chromium** service —
+  stock **Gotenberg**, pinned by digest, holding none of our code, so Chromium's process lifecycle,
+  crash recovery and health checking are a dependency's solved problem rather than this change's
+  backlog. Fidelity stops being a test and becomes the architecture. The one thing that
   has to change for it to be true: the six typefaces are declared today as **system stacks**, so a
   résumé already renders differently on every OS — the product starts **shipping the fonts it
   names**, metric-compatible where such a face exists, which can shift where an existing résumé's

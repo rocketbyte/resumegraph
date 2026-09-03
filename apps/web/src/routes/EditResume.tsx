@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { createResumeClient } from '../api.js';
+import { useExportPdf } from '../features/template/useExportPdf.js';
 import { Link, useParams } from 'react-router-dom';
 import { asResumeObject } from '@cvgs/core';
 import { DocumentAutosaveProvider } from '@cvgs/resume-templates';
@@ -85,6 +87,15 @@ export function EditResume({
     save,
     autosave,
   } = useDesignerState(id, client, accountClient);
+
+  /*
+   * The export client, resolved the same way the designer resolves its own —
+   * injected in tests, the real fetch-backed client otherwise. Memoized because
+   * `useExportPdf` closes over it, and a new client each render would be a new
+   * callback each render.
+   */
+  const resumeClient = useMemo(() => client ?? createResumeClient(), [client]);
+  const { status: exportStatus, exportPdf } = useExportPdf(resumeClient);
 
   /*
    * Widened: the writer's schema omits `custom_sections`, and the editor works
@@ -225,7 +236,8 @@ export function EditResume({
 
               <DownloadMenu
                 canExport={canExport}
-                onExportPdf={() => window.print()}
+                exporting={exportStatus.state === 'running'}
+                onExportPdf={() => exportPdf(run)}
                 onExportText={() => downloadResumeText(run, edits, templateId)}
               />
             </>
