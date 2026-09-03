@@ -52,7 +52,8 @@ if (!process.env['VITEST']) {
 }
 
 /** Production wiring: Anthropic adapter + Firestore store (adapters are lazy). */
-export const app = createApp(buildDeps());
+const deps = buildDeps();
+export const app = createApp(deps);
 
 /**
  * Cloud Functions v2 entry (Firebase reads this `api` export). `getRequestListener`
@@ -126,5 +127,36 @@ if (!underFirebaseCli && !process.env['VITEST'] && !underFunctionsRuntime) {
   const port = Number(process.env['PORT'] ?? 3000);
   serve({ fetch: app.fetch, port }, (info) => {
     console.log(`cvgs-api listening on http://localhost:${info.port}`);
+    void seedDemoIfAsked();
   });
+}
+
+/**
+ * Put a finished, exportable résumé in front of a developer.
+ *
+ * Looking at the export by hand otherwise needs a real model call to produce a
+ * tailored résumé and a real purchase to grant `template_export` — slow and
+ * expensive, to look at a PDF.
+ *
+ * Guarded twice, and both guards matter. `CVGS_SEED_DEMO` must be asked for
+ * explicitly, and the store must be the in-memory one — so this cannot write to
+ * Firestore, cannot run in the deployed function (which never reaches this
+ * branch anyway), and cannot mint an entitled subscription anywhere it would
+ * outlive the process. For the emulator, `nx run api:seed-run` does the same
+ * thing against Firestore, with its own guard.
+ */
+async function seedDemoIfAsked(): Promise<void> {
+  if (process.env['CVGS_SEED_DEMO'] !== '1') return;
+  if (process.env['CVGS_STORE'] !== 'memory') {
+    console.error(
+      '[seed] CVGS_SEED_DEMO needs CVGS_STORE=memory. Use ' +
+        '`nx run api:seed-run` against the emulator instead.',
+    );
+    return;
+  }
+  const { seedDemo } = await import('./dev/demo-fixture.js');
+  const owner = process.env['CVGS_SEED_OWNER'] ?? 'dev-user';
+  const runId = await seedDemo(deps.runStore, deps.subscriptionStore, owner);
+  console.log(`[seed] exportable résumé for ${owner}: ${runId}`);
+  console.log(`[seed] open http://localhost:4200/resumes/${runId}/editor`);
 }

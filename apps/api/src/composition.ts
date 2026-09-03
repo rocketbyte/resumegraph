@@ -8,6 +8,7 @@ import {
 import type {
   CareerProfileStore,
   CoverLetterStore,
+  DocumentRenderer,
   PendingMergeStore,
   LlmPort,
   PaymentPort,
@@ -30,6 +31,11 @@ import { createFirestoreCareerProfileStore } from './adapters/firestore-career-p
 import { createFirestorePendingMergeStore } from './adapters/firestore-pending-merge-store.js';
 import { createFirestoreTemplateConfigStore } from './adapters/firestore-template-config-store.js';
 import { createCloudStorageFileStore } from './adapters/cloud-storage-file-store.js';
+import {
+  createGotenbergRenderer,
+  readGotenbergConfig,
+} from './adapters/gotenberg-renderer.js';
+import { loadExportAssets } from './export/assets.js';
 import { createResumeExtractor } from './adapters/resume-extractor.js';
 import {
   createFirebaseIdentityResolver,
@@ -127,6 +133,21 @@ export interface RunsDeps {
   owner: OwnerResolver;
   /** Owner id plus the token's email — used only by `/me`. */
   identity: IdentityResolver;
+  /**
+   * Producing the résumé as a PDF, or absent when the renderer is not
+   * configured. Absent is a supported state: the export route reports itself
+   * unavailable and every other route is unaffected.
+   */
+  documentRenderer?: DocumentRenderer;
+  /**
+   * What the configured renderer would stamp on its output.
+   *
+   * Held beside the port because the CACHE needs it before a render happens —
+   * a cache hit must be able to prove it was produced by the renderer running
+   * now, and asking the renderer would mean starting the render the cache
+   * exists to avoid.
+   */
+  rendererVersion?: string;
 }
 
 export interface DepOverrides {
@@ -147,6 +168,34 @@ export interface DepOverrides {
   owner?: OwnerResolver;
   identity?: IdentityResolver;
   routing?: ModelRouting;
+  documentRenderer?: DocumentRenderer;
+  rendererVersion?: string;
+}
+
+/**
+ * The document renderer, or absent.
+ *
+ * Two things must both be present: the service's location, and the document
+ * bundle in the deployed artifact. Either missing is a misconfiguration that is
+ * reported at startup and answered as "export unavailable" — never as a failure
+ * at the moment a candidate asks for their file.
+ */
+function buildDocumentRenderer():
+  | { renderer: DocumentRenderer; version: string }
+  | undefined {
+  const config = readGotenbergConfig();
+  if (!config) {
+    console.error(
+      '[export] CVGS_RENDER_URL is not set; PDF export will report itself ' +
+        'unavailable. See apps/api/.env.deploy.example.',
+    );
+    return undefined;
+  }
+  const assets = loadExportAssets();
+  if (!assets) return undefined;
+
+  const renderer = createGotenbergRenderer(config, assets);
+  return { renderer, version: renderer.version };
 }
 
 /** The production owner resolver: Firebase token verification unless dev-auth. */
@@ -258,6 +307,14 @@ function reconcileWith(
  */
 export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
   const llm = overrides.llm ?? createAnthropicLlm();
+  /*
+   * Built once per instance, not per request: reading the bundle off disk and
+   * hashing 1.4MB is startup work, and doing it per export would add it to every
+   * cold render for no benefit.
+   */
+  const rendering = overrides.documentRenderer
+    ? undefined
+    : buildDocumentRenderer();
   const ownerOverride = overrides.owner;
   // `CVGS_STORE=memory` runs the whole stack with in-process stores — no Firebase
   // (dev only). Otherwise the launch gate uses the capped Firestore meter.
@@ -394,5 +451,7 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
       (ownerOverride
         ? async (c) => ({ uid: await ownerOverride(c) })
         : defaultIdentityResolver()),
+    documentRenderer: overrides.documentRenderer ?? rendering?.renderer,
+    rendererVersion: overrides.rendererVersion ?? rendering?.version,
   };
 }

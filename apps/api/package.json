@@ -21,7 +21,12 @@
           "main": "apps/api/src/main.ts",
           "tsConfig": "apps/api/tsconfig.build.json",
           "assets": [
-            "apps/api/src/assets"
+            "apps/api/src/assets",
+            {
+              "input": "libs/resume-templates/dist-export",
+              "glob": "**/*",
+              "output": "assets/export"
+            }
           ],
           "esbuildOptions": {
             "sourcemap": true,
@@ -40,7 +45,23 @@
               }
             }
           }
-        }
+        },
+        "dependsOn": [
+          {
+            "projects": [
+              "resume-templates"
+            ],
+            "target": "build-export"
+          }
+        ],
+        "inputs": [
+          "production",
+          "^production",
+          {
+            "dependentTasksOutputFiles": "**/*",
+            "transitive": false
+          }
+        ]
       },
       "prune-lockfile": {
         "dependsOn": [
@@ -123,6 +144,15 @@
           "cwd": "{workspaceRoot}",
           "commands": [
             "npx jiti apps/api/src/dev/seed-templates.ts"
+          ]
+        }
+      },
+      "seed-run": {
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "{workspaceRoot}",
+          "commands": [
+            "npx jiti apps/api/src/dev/seed-run.ts"
           ]
         }
       }
