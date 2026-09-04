@@ -724,11 +724,11 @@ describe('the affiliate programme', () => {
     const entry =
       offered.find(({ details }) => details.featured) ??
       offered[offered.length - 1];
-    const term = defaultTerm(entry.id);
-    const billed = term
-      ? orderedTerms(entry.id).find((t) => t.term === term)?.details
-      : undefined;
+    /* The monthly term, as the renderer picks it: by shape, not by key. */
+    const terms = orderedTerms(entry.id);
+    const billed = terms.find((t) => t.details.months === 1)?.details;
     const amount = billed?.billed_cents ?? entry.details.price_cents;
+    expect(billed?.months).toBe(1);
 
     for (const pct of [
       AFFILIATE.inWindowPercent,

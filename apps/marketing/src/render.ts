@@ -594,10 +594,23 @@ export function renderAffiliateExample(catalog: PricingCatalog): string {
     offered[offered.length - 1];
   if (!entry) return '';
 
-  const term = catalog.defaultTerm(entry.id);
-  const billed = term
-    ? catalog.orderedTerms(entry.id).find((t) => t.term === term)?.details
-    : undefined;
+  /*
+   * The MONTHLY term, found by `months === 1` rather than by the key 'monthly'.
+   *
+   * Not the plan's default term, which is whichever one the catalog wants to
+   * sell: a commission worked against a quarterly charge reads as a bigger
+   * number for a longer wait, and an affiliate deciding whether this is worth
+   * writing about wants the per-month figure. Derived from the shape of the term
+   * so renaming the key cannot silently send this back to the default.
+   */
+  const terms = catalog.orderedTerms(entry.id);
+  const monthly = terms.find((t) => t.details.months === 1);
+  const fallbackTerm = catalog.defaultTerm(entry.id);
+  const billed =
+    monthly?.details ??
+    (fallbackTerm
+      ? terms.find((t) => t.term === fallbackTerm)?.details
+      : undefined);
   const amount = billed?.billed_cents ?? entry.details.price_cents;
   const currency = entry.details.currency;
   const every = billed
