@@ -613,16 +613,15 @@ const PAGES = ['index', 'privacy', 'terms', 'affiliates'] as const;
  * learn the layout.
  */
 const pageHtml = (name: string) => {
-  const file =
-    name === 'index' || name === 'es/index'
-      ? `${name}.html`
-      : `${name}/index.html`;
+  /* A name that already ends in `index` IS the directory index — `blog/index`
+     is `blog/index.html`, not `blog/index/index.html`. */
+  const file = name.endsWith('index') ? `${name}.html` : `${name}/index.html`;
   return readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 };
 
 describe('the legal documents', () => {
   /*
-   * A product that takes a résumé, an employment history and a set of answers
+   * A product that takes a resume, an employment history and a set of answers
    * about it cannot ship a front door with no privacy policy and no terms.
    */
   /*
@@ -651,11 +650,11 @@ describe('the legal documents', () => {
   });
 
   /*
-   * The single most material disclosure this product owes anybody: résumé text
+   * The single most material disclosure this product owes anybody: resume text
    * and interview answers are transmitted to a model provider to produce the
    * output. A policy that omits it is worse than no policy.
    */
-  it('names the model provider that receives résumé text', () => {
+  it('names the model provider that receives resume text', () => {
     expect(pageHtml('privacy')).toContain('Anthropic');
   });
 
@@ -668,7 +667,7 @@ describe('the legal documents', () => {
     const html = pageHtml('privacy');
     expect(html).toContain('Sentry');
     expect(html).toMatch(
-      /no résumé text, job posting text or interview answer/,
+      /no resume text, job posting text or interview answer/,
     );
   });
 
@@ -714,7 +713,7 @@ describe('the legal documents', () => {
 
   it('states the guarantee and promises no outcome', () => {
     const html = pageHtml('terms');
-    expect(html).toMatch(/what your source résumé already states/);
+    expect(html).toMatch(/what your source resume already states/);
     expect(html).toMatch(/no interview, no offer and no hiring outcome/);
   });
 });
@@ -1270,7 +1269,7 @@ describe('the blog is generated from the rulebook', () => {
   const kb = KNOWLEDGE_BASE;
 
   /*
-   * The point of the whole design. A résumé blog is the easiest thing in the
+   * The point of the whole design. A resume blog is the easiest thing in the
    * world to fill with plausible, unfalsifiable advice, and a product that
    * promises not to invent a candidate's experience cannot publish invented
    * guidance beside it. Every statement on the blog is asserted to be a
@@ -1579,5 +1578,41 @@ describe('external evidence is cited', () => {
   it('marks outbound citations nofollow', () => {
     const html = renderArticle(kb, 'ats-format', 'en');
     expect(html).toContain('rel="nofollow noopener"');
+  });
+});
+
+describe('one spelling of resume across the English site', () => {
+  /*
+   * The site, the product name and the plan catalog all say "resume". The blog
+   * was written with "résumé", which is a defensible style choice on its own and
+   * an obvious inconsistency next to "Resume Graph" and "3 matched resumes a
+   * month". Two spellings on one site reads as two authors.
+   *
+   * Spanish is unaffected — it says "currículum" — so this checks the English
+   * surfaces only.
+   */
+  const ENGLISH = [
+    'index',
+    'privacy',
+    'terms',
+    'affiliates',
+    'blog/index',
+    ...ARTICLES.map((a) => articlePath(a.key, 'en').replace(/^\//, '')),
+  ];
+
+  it.each(ENGLISH)('%s spells it without accents', (name) => {
+    expect(pageHtml(name)).not.toMatch(/résumé/i);
+  });
+
+  it('uses the same spelling in the copy the renderers emit', () => {
+    const rendered = [
+      renderBlogIndex(KNOWLEDGE_BASE, 'en'),
+      ...ARTICLES.map((a) => renderArticle(KNOWLEDGE_BASE, a.key, 'en')),
+      renderFaq(catalog, EN),
+      renderProblem(EN),
+      renderShowcase(EN),
+    ].join('\n');
+    expect(rendered).not.toMatch(/résumé/i);
+    expect(rendered).toMatch(/resume/i);
   });
 });

@@ -8,7 +8,7 @@ import type { Locale } from './locale.js';
  * into the `GUIDE` string injected into every agent call. Nothing here is
  * written as advice and then hoped to be true.
  *
- * That is the whole design. A résumé blog is the easiest thing in the world to
+ * That is the whole design. A resume blog is the easiest thing in the world to
  * fill with plausible, unfalsifiable advice, and a product that promises not to
  * invent a candidate's experience cannot publish invented guidance next to it.
  * Rendering from the rulebook means an article is exactly as valid as the system
@@ -164,8 +164,8 @@ export const BLOG_COPY: Record<
   en: {
     title: 'Blog',
     description:
-      'Practical guides to writing a résumé that works in 2026 — formatting, keywords, impact, length, and what recruiters actually look at.',
-    lede: 'Short, practical guides to the things that decide whether your résumé gets read — written from the standards we apply to every résumé we produce.',
+      'Practical guides to writing a resume that works in 2026 — formatting, keywords, impact, length, and what recruiters actually look at.',
+    lede: 'Short, practical guides to the things that decide whether your resume gets read — written from the standards we apply to every resume we produce.',
     rulesLabel: (n) => (n === 1 ? '1 rule' : `${n} rules`),
   },
   es: {

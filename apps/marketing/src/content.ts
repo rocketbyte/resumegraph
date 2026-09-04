@@ -8,7 +8,7 @@
  * POSITIONING. The product is sold as what it is: a recruiter's judgement,
  * applied to one application at a time. It reads the posting the way a hiring
  * team does, asks a few short questions about the work behind the candidate's
- * bullets, and writes the résumé to the conventions recruiters and parsers
+ * bullets, and writes the resume to the conventions recruiters and parsers
  * actually screen on. Matching is the headline; building and editing are
  * included underneath it, cheaply, and are not what the page leads with.
  *
@@ -129,7 +129,7 @@ export const PROBLEM = [
  * The content of the three demonstrated features, and of the hero's document.
  *
  * INVENTED, all of it. This is a public page with no session behind it, and a
- * résumé is dense personal data — so nothing here may come from an account.
+ * resume is dense personal data — so nothing here may come from an account.
  * The initials on the document belong to no customer, and none of these lines
  * came out of a run.
  */

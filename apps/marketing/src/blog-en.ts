@@ -15,9 +15,9 @@ import type { ArticleCopy, ArticleKey } from './blog.js';
  */
 export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   'ats-format': {
-    title: 'How to format a résumé for ATS software',
+    title: 'How to format a resume for ATS software',
     description:
-      'Applicant tracking systems index your résumé so recruiters can find it. Here is how to make sure yours comes through clean — plus what changed in hiring in 2026.',
+      'Applicant tracking systems index your resume so recruiters can find it. Here is how to make sure yours comes through clean — plus what changed in hiring in 2026.',
     updated: '2026-09-04',
     lede: 'Here is the reassuring part: an applicant tracking system is a search tool, not a gatekeeper. Once you know what it does with your file, formatting for it takes about ten minutes.',
     sections: [
@@ -40,7 +40,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
       {
         heading: 'The human reader wants the same file',
         paragraphs: [
-          'You might expect a parser-friendly résumé to be one a person finds dull. Eye-tracking says otherwise: when Ladders watched recruiters read, the résumés that lost attention were the cluttered, multi-column ones. Simple layouts with clear headings held it.',
+          'You might expect a parser-friendly resume to be one a person finds dull. Eye-tracking says otherwise: when Ladders watched recruiters read, the resumes that lost attention were the cluttered, multi-column ones. Simple layouts with clear headings held it.',
           'So you are not choosing between the software and the person. One format suits both.',
         ],
       },
@@ -48,7 +48,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
         heading: 'What is new in 2026',
         paragraphs: [
           'AI is now part of most hiring processes: in a 2026 survey of hiring teams, 87% said they use AI in at least one stage of recruitment. That does not mean a machine decides — it means more of the first pass is automated, and clean formatting matters more than it did.',
-          'The rules caught up this year. Under the EU AI Act, résumé screening counts as high-risk, with obligations including human oversight and transparency that applied from 2 August 2026. In Illinois, employers have had to tell applicants when AI is used in hiring decisions since 1 January 2026. If you are curious whether AI screened you, it is increasingly reasonable to ask.',
+          'The rules caught up this year. Under the EU AI Act, resume screening counts as high-risk, with obligations including human oversight and transparency that applied from 2 August 2026. In Illinois, employers have had to tell applicants when AI is used in hiring decisions since 1 January 2026. If you are curious whether AI screened you, it is increasingly reasonable to ask.',
         ],
       },
       {
@@ -98,16 +98,16 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   },
 
   impact: {
-    title: 'How to write résumé bullets that show impact',
+    title: 'How to write resume bullets that show impact',
     description:
-      'Why “responsible for” is the weakest phrase on your résumé, the simple structure that replaces it, and how to find a number when the work never came with one.',
+      'Why “responsible for” is the weakest phrase on your resume, the simple structure that replaces it, and how to find a number when the work never came with one.',
     updated: '2026-09-04',
     lede: 'Two people can hold the same job and write the same bullet. Only one of them says what changed while they were there.',
     sections: [
       {
         heading: 'Duties describe the job. Outcomes describe you.',
         paragraphs: [
-          'Most résumés read like a job description with the person removed: responsible for the payments platform, involved in hiring, worked on reliability. Every one of those would be true of anyone who held the role — including someone who did it badly.',
+          'Most resumes read like a job description with the person removed: responsible for the payments platform, involved in hiring, worked on reliability. Every one of those would be true of anyone who held the role — including someone who did it badly.',
           'That is the problem. A reader comparing two candidates cannot use a sentence that fits both of them.',
         ],
       },
@@ -129,7 +129,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
       {
         heading: 'When you genuinely have no number',
         paragraphs: [
-          'Plenty of good work never came with a metric. Do not invent one. A made-up figure is the most dangerous thing on a résumé, because it is exactly what gets asked about.',
+          'Plenty of good work never came with a metric. Do not invent one. A made-up figure is the most dangerous thing on a resume, because it is exactly what gets asked about.',
           'Try counting instead: how many people, services, customers, countries, releases? Try before and after — what was true when you arrived, and when you left? Try frequency, or how long something used to take.',
           'If nothing surfaces, write it concretely without a number. “Migrated 14 services to containerised deploys” is strong as it stands. A specific bullet with no statistic beats a vague one with an invented statistic every time.',
         ],
@@ -193,7 +193,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
       },
     ],
     outro:
-      'Resume Graph takes the exact terms from the posting rather than guessing, and only uses a skill it can trace to your résumé or your answers. Anything it cannot support is reported back to you as still missing instead of being written in — so every keyword on the page is one you can talk about.',
+      'Resume Graph takes the exact terms from the posting rather than guessing, and only uses a skill it can trace to your resume or your answers. Anything it cannot support is reported back to you as still missing instead of being written in — so every keyword on the page is one you can talk about.',
     sources: [
       {
         title: '500+ Resume Keywords for the ATS',
@@ -207,14 +207,14 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   'six-seconds': {
     title: 'What recruiters see in the first six seconds',
     description:
-      'Eye-tracking research measured how long recruiters spend on a résumé and the path their attention takes. Here is what that means for the top third of your page.',
+      'Eye-tracking research measured how long recruiters spend on a resume and the path their attention takes. Here is what that means for the top third of your page.',
     updated: '2026-09-04',
-    lede: 'The first look at your résumé is not a reading. It is a decision about whether there will be one.',
+    lede: 'The first look at your resume is not a reading. It is a decision about whether there will be one.',
     sections: [
       {
         heading: 'Six seconds is a measurement, not a saying',
         paragraphs: [
-          'Ladders ran eye-tracking on recruiters screening résumés in 2012 and measured about six seconds per document before a keep-or-discard decision. They repeated it in 2018 with better equipment and measured 7.4 seconds.',
+          'Ladders ran eye-tracking on recruiters screening resumes in 2012 and measured about six seconds per document before a keep-or-discard decision. They repeated it in 2018 with better equipment and measured 7.4 seconds.',
           'That is not enough time to read a page. It is about enough to check four things — and which four is the useful part.',
         ],
       },
@@ -222,7 +222,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
         heading: 'The path attention takes',
         paragraphs: [
           'The tracking showed a consistent route: current title and employer, then the previous one, then across to the dates to see whether the progression makes sense, then down to education.',
-          'Those are four questions in disguise. Do you do this work? Have you done it long enough? Is there anything odd in the timeline? Do you meet the baseline? Your résumé answers them whether or not you meant it to.',
+          'Those are four questions in disguise. Do you do this work? Have you done it long enough? Is there anything odd in the timeline? Do you meet the baseline? Your resume answers them whether or not you meant it to.',
         ],
       },
       {
@@ -236,7 +236,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
       {
         heading: 'Layout is part of the answer',
         paragraphs: [
-          'The same study found cluttered, multi-column résumés lost attention, while simple ones with clear headings kept it. In six seconds, a reader who has to hunt for your job title has spent the whole budget before finding anything.',
+          'The same study found cluttered, multi-column resumes lost attention, while simple ones with clear headings kept it. In six seconds, a reader who has to hunt for your job title has spent the whole budget before finding anything.',
           'This is not about design. It is about navigation, and the fix is unglamorous: clear headings, consistent structure, and enough white space to move through easily.',
         ],
       },
@@ -244,12 +244,12 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
         heading: 'What that means for you',
         paragraphs: [
           'If the first pass only covers the top third, an excellent third bullet in your second job may never be read. Completeness does not help. Order does.',
-          'That is hard for one general résumé, because the right order changes with every posting. It is the strongest argument for tailoring: not saying different things, but putting the true things in a different order.',
+          'That is hard for one general resume, because the right order changes with every posting. It is the strongest argument for tailoring: not saying different things, but putting the true things in a different order.',
         ],
       },
     ],
     outro:
-      'Because Resume Graph works from one posting at a time, it can order for that posting — putting the experience and bullets that answer this role’s questions first. That is the one thing a single résumé sent everywhere can never do.',
+      'Because Resume Graph works from one posting at a time, it can order for that posting — putting the experience and bullets that answer this role’s questions first. That is the one thing a single resume sent everywhere can never do.',
     sources: [
       {
         title: 'Eye-Tracking Study',
@@ -268,9 +268,9 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   },
 
   sections: {
-    title: 'Which résumé sections to include',
+    title: 'Which resume sections to include',
     description:
-      'The section order reviewers expect, the parts that are quietly costing you space, and why a creative heading can break how your résumé is filed.',
+      'The section order reviewers expect, the parts that are quietly costing you space, and why a creative heading can break how your resume is filed.',
     updated: '2026-09-04',
     lede: 'A reviewer is looking for a shape they recognise. Anything that makes them hunt costs attention you needed for the content.',
     sections: [
@@ -294,7 +294,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
         paragraphs: [
           'The objective statement. It tells an employer what you want, in the space where they are deciding whether you are what they want.',
           '“References available on request” — everyone knows, and it spends a line saying nothing.',
-          'A photo, date of birth, marital status or full home address. In many markets these create discrimination risk that employers would rather not have on file, and some will set the résumé aside for that reason alone. City and country is plenty.',
+          'A photo, date of birth, marital status or full home address. In many markets these create discrimination risk that employers would rather not have on file, and some will set the resume aside for that reason alone. City and country is plenty.',
           'Skill bars and star ratings. They parse badly, take space, and a self-scored 4/5 tells a reader nothing they can act on.',
         ],
       },
@@ -307,13 +307,13 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
       },
     ],
     outro:
-      'Every résumé Resume Graph writes follows this order, and the summary is rewritten for the specific posting rather than carried over unchanged — which is the only way a summary is ever worth its space.',
+      'Every resume Resume Graph writes follows this order, and the summary is rewritten for the specific posting rather than carried over unchanged — which is the only way a summary is ever worth its space.',
   },
 
   'dates-voice': {
-    title: 'Dates, tense and voice on a résumé',
+    title: 'Dates, tense and voice on a resume',
     description:
-      'Reverse chronological order, unambiguous dates, tense by role, and why “I” does not belong on a résumé. Small rules that add up.',
+      'Reverse chronological order, unambiguous dates, tense by role, and why “I” does not belong on a resume. Small rules that add up.',
     updated: '2026-09-04',
     lede: 'None of these will win you an interview on their own. Together they are the difference between a document that reads as considered and one that reads as assembled.',
     sections: [
@@ -321,7 +321,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
         heading: 'Most recent first, almost always',
         paragraphs: [
           'Reverse chronological order in every section. It is what reviewers expect, and eye-tracking shows them checking your current title before anything else.',
-          'The functional or skills-based résumé is sometimes suggested for career changers or gaps. Use it carefully — experienced reviewers know it is often used to obscure a timeline, so it can attract the scrutiny you hoped to avoid. A normal chronology with one honest line about a gap usually goes better.',
+          'The functional or skills-based resume is sometimes suggested for career changers or gaps. Use it carefully — experienced reviewers know it is often used to obscure a timeline, so it can attract the scrutiny you hoped to avoid. A normal chronology with one honest line about a gap usually goes better.',
         ],
       },
       {
@@ -342,7 +342,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
       {
         heading: 'Skip “I”, lead with the verb',
         paragraphs: [
-          'Résumés leave out “I” and “my”. It is not about grammar, it is about space. “I was responsible for leading the migration of our services” takes eleven words to say what “Migrated 14 services” says in three — and the short version starts with the verb, which is what a scanning eye is looking for.',
+          'Resumes leave out “I” and “my”. It is not about grammar, it is about space. “I was responsible for leading the migration of our services” takes eleven words to say what “Migrated 14 services” says in three — and the short version starts with the verb, which is what a scanning eye is looking for.',
           'Starting every bullet with an action verb also gives your list a clean left edge, which makes it far easier to skim. That is worth more than it sounds when you have six seconds.',
         ],
       },
@@ -352,7 +352,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   },
 
   length: {
-    title: 'How long should a résumé be?',
+    title: 'How long should a resume be?',
     description:
       'One page or two, answered with evidence: what a study of 482 recruiters found, when a second page helps you, and the question that decides every line.',
     updated: '2026-09-04',
@@ -361,8 +361,8 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
       {
         heading: 'What the research found',
         paragraphs: [
-          'ResumeGo ran a hiring simulation with 482 recruiters, hiring managers and HR professionals across 7,712 résumé choices. They were 2.3 times as likely to prefer a two-page résumé over a one-page one.',
-          'Reviewers also gave the longer résumés more time — about four minutes against two and a half — which is the more useful finding. Space, used well, buys attention.',
+          'ResumeGo ran a hiring simulation with 482 recruiters, hiring managers and HR professionals across 7,712 resume choices. They were 2.3 times as likely to prefer a two-page resume over a one-page one.',
+          'Reviewers also gave the longer resumes more time — about four minutes against two and a half — which is the more useful finding. Space, used well, buys attention.',
         ],
       },
       {
@@ -376,7 +376,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
         heading: 'The question that decides every line',
         paragraphs: [
           'Page count is the wrong thing to optimise. For each line on the page, ask whether it supports the role you are applying for. If it does, it belongs. If it does not, it is competing with the lines that do.',
-          'That question has a clean answer when you have a specific posting in front of you — and almost none when you are writing a general résumé for nobody in particular. It is the single biggest reason tailoring makes editing easier.',
+          'That question has a clean answer when you have a specific posting in front of you — and almost none when you are writing a general resume for nobody in particular. It is the single biggest reason tailoring makes editing easier.',
         ],
       },
       {
@@ -389,7 +389,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
       },
     ],
     outro:
-      'Tailoring is what makes cutting possible. With a specific posting in hand, “does this support the role” has an answer for every line — which is exactly what a general résumé lacks, and why deciding what to remove is so hard without one.',
+      'Tailoring is what makes cutting possible. With a specific posting in hand, “does this support the role” has an answer for every line — which is exactly what a general resume lacks, and why deciding what to remove is so hard without one.',
     sources: [
       {
         title: 'Settling the Debate: One or Two Page Resumes',
