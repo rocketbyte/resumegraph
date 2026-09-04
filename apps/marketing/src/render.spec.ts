@@ -1433,6 +1433,20 @@ describe('every internal link resolves to a file', () => {
     expect(SOURCES.length).toBeGreaterThan(0);
   });
 
+  /*
+   * `appType: 'mpa'`. The default is `spa`, which serves the ROOT index.html for
+   * any unresolved path — so in development every nav link returned 200 with the
+   * home page, clicking one looked like nothing happened, and a broken link was
+   * indistinguishable from a working one because nothing ever 404s.
+   */
+  it('does not let the dev server fall back to the home page', () => {
+    const config = readFileSync(
+      new URL('../vite.config.mts', import.meta.url),
+      'utf8',
+    );
+    expect(config).toContain("appType: 'mpa'");
+  });
+
   /* The rendered footer and blog index are data, not markup, so they are
      checked separately — a dead link there reaches every page at once. */
   it('resolves every internal href the renderers emit', () => {

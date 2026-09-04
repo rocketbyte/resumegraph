@@ -1,4 +1,5 @@
 /// <reference types='vitest' />
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import {
@@ -160,6 +161,20 @@ const ROUTES: Record<
 
 export default defineConfig(() => ({
   root: import.meta.dirname,
+  /*
+   * This is a multi-page site, and saying so is load-bearing.
+   *
+   * Vite's default is `spa`, which serves the ROOT index.html for any path it
+   * cannot resolve. So in development every extensionless URL — /affiliates,
+   * /blog, /blog/<slug> — returned 200 with the home page: clicking a nav link
+   * appeared to do nothing, and a broken link was indistinguishable from a
+   * working one because nothing ever 404s.
+   *
+   * `mpa` turns the fallback off and resolves `/x` against `x/index.html`, which
+   * is how the built artifact is laid out and how a static host serves it. Dev
+   * and production now disagree about nothing.
+   */
+  appType: 'mpa',
   cacheDir: '../../node_modules/.vite/apps/marketing',
   server: { port: 4300, host: 'localhost' },
   preview: { port: 4300, host: 'localhost' },
@@ -168,6 +183,37 @@ export default defineConfig(() => ({
     conditions: ['@cvgs/source', 'module', 'browser', 'development', 'default'],
   },
   plugins: [
+    {
+      /*
+       * What Firebase Hosting's `cleanUrls` does, in development.
+       *
+       * The site links `/affiliates`; the file is `affiliates/index.html`. In
+       * production Firebase resolves that. Vite resolves `/affiliates/` but not
+       * `/affiliates`, so without this every nav link 404s in dev — and with the
+       * default `appType: 'spa'` it was worse: it served the home page at 200,
+       * so clicking a link looked like nothing happened and a genuinely broken
+       * link was indistinguishable from a working one.
+       *
+       * Dev-only. It changes no output, and it exists so that development and
+       * the deployed site disagree about nothing.
+       */
+      name: 'cvgs-clean-urls',
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          const url = req.url ?? '';
+          const [path, query = ''] = url.split('?');
+          if (
+            path.length > 1 &&
+            !path.endsWith('/') &&
+            !/\.[a-z0-9]+$/i.test(path) &&
+            existsSync(resolve(import.meta.dirname, `.${path}/index.html`))
+          ) {
+            req.url = `${path}/index.html${query ? `?${query}` : ''}`;
+          }
+          next();
+        });
+      },
+    },
     {
       name: 'cvgs-pricing',
       /*
