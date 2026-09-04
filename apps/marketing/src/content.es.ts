@@ -222,10 +222,10 @@ export const ES: SiteCopy = {
   affiliate: {
     tierTitle: (days) => `Se suscriben en los primeros ${days} días`,
     tierBody: (percent) =>
-      `Ganas el ${percent} % de todo lo que paguen, mientras sigan pagando. La tarifa se fija cuando se suscriben y nunca baja.`,
+      `Ganas el ${percent} % de todo lo que paguen, mientras sigan suscritos. La tarifa se fija cuando se suscriben y nunca baja.`,
     afterTitle: (days) => `Se suscriben después del día ${days}`,
     afterBody:
-      'La referencia sigue contando, con la tarifa estándar y mientras sigan pagando.',
+      'La referencia sigue contando, con la tarifa estándar y mientras sigan suscritos.',
     example: (amount, every, plan) =>
       `${amount} cada ${every}, mientras sigan en ${plan}`,
     note: (plan, price, every) =>
