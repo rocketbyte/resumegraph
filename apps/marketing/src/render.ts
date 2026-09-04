@@ -765,12 +765,12 @@ export function renderArticle(
     locale === 'es'
       ? {
           applies: 'Qué hace el producto',
-          evidence: 'Qué dice la evidencia',
+          rules: 'Las reglas que aplica el producto',
           sources: 'Fuentes',
         }
       : {
           applies: 'What the product does',
-          evidence: 'What the evidence says',
+          rules: 'The rules the product applies',
           sources: 'Sources',
         };
 
@@ -781,10 +781,18 @@ export function renderArticle(
    * outside evidence says about them, then what the product does. Where those
    * disagree the article says so; see the length article.
    */
-  const context = copy.context?.length
-    ? `<h2>${esc(t.evidence)}</h2>
-        ${copy.context.map((c) => `<p>${esc(c)}</p>`).join('\n        ')}`
-    : '';
+  /*
+   * The article proper: prose in sections, each with its own H2. Written as an
+   * article rather than as a list of rules with a paragraph attached, because
+   * the two are read for different reasons — somebody arrives with a question
+   * and wants it answered, and only then wants the reference.
+   */
+  const body = copy.sections
+    .map(
+      (sec) => `<h2>${esc(sec.heading)}</h2>
+        ${sec.paragraphs.map((para) => `<p>${esc(para)}</p>`).join('\n        ')}`,
+    )
+    .join('\n        ');
   const sources = copy.sources?.length
     ? `<h2>${esc(t.sources)}</h2>
         <ul class="sources">
@@ -801,14 +809,21 @@ export function renderArticle(
         </ul>`
     : '';
 
+  /*
+   * Order matters. The article answers the question first; the verbatim rules
+   * follow it as the reference they are. Putting the rule cards on top made the
+   * page open like a specification, which is not what somebody arriving from a
+   * search came to read.
+   */
   return `<p class="legal__lede">${esc(copy.lede)}</p>
+        ${body}
+        <h2>${esc(t.applies)}</h2>
+        <p>${esc(copy.outro)}</p>
+        <h2>${esc(t.rules)}</h2>
         <p class="rules__count">${esc(label)}</p>
         <ul class="rules">
           ${rules.map((r) => ruleCard(r, locale)).join('\n          ')}
         </ul>
-        ${context}
-        <h2>${esc(t.applies)}</h2>
-        <p>${esc(copy.outro)}</p>
         ${sources}`;
 }
 

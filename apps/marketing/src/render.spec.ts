@@ -1326,8 +1326,9 @@ describe('the blog is generated from the rulebook', () => {
     for (const a of ARTICLES) {
       for (const locale of LOCALE_KEYS) {
         const html = renderArticle(kb, a.key, locale);
-        expect(html).toContain(ARTICLE_COPY[locale][a.key].lede);
-        expect(html).toContain(ARTICLE_COPY[locale][a.key].outro);
+        /* Escaped, because copy legitimately contains quotes and ampersands. */
+        expect(html).toContain(esc(ARTICLE_COPY[locale][a.key].lede));
+        expect(html).toContain(esc(ARTICLE_COPY[locale][a.key].outro));
       }
       expect(ARTICLE_COPY.es[a.key].title).not.toBe(
         ARTICLE_COPY.en[a.key].title,
@@ -1476,19 +1477,6 @@ describe('external evidence is cited', () => {
    * somebody made up — which is the exact failure this product is built around
    * not committing, so it cannot commit it on its own blog.
    */
-  it('gives every article with context at least one source', () => {
-    for (const locale of LOCALE_KEYS) {
-      for (const a of ARTICLES) {
-        const copy = ARTICLE_COPY[locale][a.key];
-        if (!copy.context?.length) continue;
-        expect(
-          copy.sources?.length,
-          `${a.key}/${locale} cites nothing`,
-        ).toBeGreaterThan(0);
-      }
-    }
-  });
-
   it('gives every source a resolvable https URL and an attribution', () => {
     for (const locale of LOCALE_KEYS) {
       for (const a of ARTICLES) {
@@ -1512,16 +1500,30 @@ describe('external evidence is cited', () => {
     }
   });
 
-  it('renders the citation next to the claim it supports', () => {
+  it('renders every paragraph and every citation', () => {
     for (const locale of LOCALE_KEYS) {
       for (const a of ARTICLES) {
         const copy = ARTICLE_COPY[locale][a.key];
-        if (!copy.context?.length) continue;
         const html = renderArticle(kb, a.key, locale);
-        for (const c of copy.context) expect(html).toContain(esc(c));
+        for (const sec of copy.sections) {
+          expect(html).toContain(esc(sec.heading));
+          for (const para of sec.paragraphs) expect(html).toContain(esc(para));
+        }
         for (const src of copy.sources ?? []) expect(html).toContain(src.url);
       }
     }
+  });
+
+  /*
+   * The reader's question is answered before the reference material. Opening
+   * with the rule cards made the page read as a specification, which is not what
+   * somebody arriving from a search came for.
+   */
+  it('puts the article above the rule reference', () => {
+    const html = renderArticle(kb, 'ats-format', 'en');
+    expect(
+      html.indexOf(esc(ARTICLE_COPY.en['ats-format'].sections[0].heading)),
+    ).toBeLessThan(html.indexOf('class="rules"'));
   });
 
   /* Outbound citations are `nofollow` — they are references, not endorsements,

@@ -17,6 +17,16 @@ between them.
 Each article SHALL correspond to one dimension of the rulebook and SHALL state the rules of that
 dimension together with the reason each is applied.
 
+An article SHALL be written as an article: prose in titled sections that answers the question a
+reader arrived with, before it presents the rules as reference. The rules SHALL follow the
+explanation rather than open the page — a page that opens with a rule list reads as a
+specification, which is not what somebody arriving from a search came to read.
+
+#### Scenario: The article answers before it references
+
+- **WHEN** an article is rendered
+- **THEN** its prose sections appear before the verbatim rule list
+
 #### Scenario: A visitor can read the standards the product applies
 
 - **WHEN** a visitor with no session opens an article
