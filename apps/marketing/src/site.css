@@ -1288,7 +1288,19 @@ svg {
   color: var(--m-ink);
   font-weight: var(--weight-semibold);
 }
-.legal a {
+/*
+ * Prose links only — `:not(.btn)` is load-bearing.
+ *
+ * `.legal a` is (0,1,1) and `.btn--primary` is (0,1,0), so this rule won on any
+ * button placed inside a legal page: the CTA rendered as brand-blue text on a
+ * brand-blue fill, i.e. an empty coloured block. It underlined them too.
+ *
+ * Fourth instance of this trap in this stylesheet — `.plan__rollup`,
+ * `.audit__mark` and `.rate__figure` are the others. A container rule that
+ * styles a bare element selector will silently outrank every component class
+ * placed inside it, so the container has to exclude what it does not own.
+ */
+.legal a:not(.btn) {
   color: var(--m-brand);
   text-decoration: underline;
   text-underline-offset: 2px;

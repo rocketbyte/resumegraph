@@ -759,3 +759,21 @@ describe('the affiliate programme', () => {
     expect(page).toMatch(/[Bb]illing is not switched on yet/);
   });
 });
+
+describe('a container rule does not swallow the components inside it', () => {
+  const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
+
+  /*
+   * `.legal a` is (0,1,1); `.btn--primary` is (0,1,0). Unscoped, the prose-link
+   * rule wins on any button inside a legal page and paints its label the same
+   * colour as its fill — the CTA renders as an empty blue block, and nothing
+   * about the markup looks wrong.
+   *
+   * Asserted on the SELECTOR because no rendering assertion available here can
+   * see it: the anchor, its classes and its text are all present and correct.
+   */
+  it('scopes the legal prose-link rule away from buttons', () => {
+    expect(css).toContain('.legal a:not(.btn)');
+    expect(css).not.toMatch(/^\.legal a \{/m);
+  });
+});
