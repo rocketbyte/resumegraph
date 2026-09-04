@@ -63,6 +63,41 @@ edit to them.
 - **WHEN** a rule has no rendering in a language the site serves
 - **THEN** the build or its tests fail rather than publishing that language incomplete
 
+### Requirement: A claim about the world is cited, or it is not published
+
+An article MAY carry evidence from outside the product. Where it does, every such passage SHALL be
+supported by a named source with a resolvable address, and that source SHALL be shown to the
+reader.
+
+Absence of external evidence SHALL be the default. An article SHALL NOT be padded with
+unattributed assertion in order to appear substantial.
+
+Where the external evidence and the rule the product applies point in different directions, the
+article SHALL say so, and SHALL state which of the two the product acts on.
+
+Sources SHALL be identical across languages: a study does not change with the language it is read
+about in, and two lists would drift.
+
+#### Scenario: Context is cited
+
+- **WHEN** an article carries a passage of external evidence
+- **THEN** at least one named source with a resolvable address is published with it
+
+#### Scenario: An article with nothing to cite carries no context
+
+- **WHEN** an article has no external evidence to offer
+- **THEN** it publishes the rules and what the product does, and no unattributed claim
+
+#### Scenario: A disagreement with the rulebook is disclosed
+
+- **WHEN** published evidence points away from the rule the product applies
+- **THEN** the article states the disagreement and names the rule the product acts on
+
+#### Scenario: The same sources in every language
+
+- **WHEN** an article's sources are compared across languages
+- **THEN** they are the same sources
+
 ### Requirement: An article states only what the product does
 
 Where an article describes the product's own behaviour, it SHALL describe behaviour the product

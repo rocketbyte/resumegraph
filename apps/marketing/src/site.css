@@ -1424,6 +1424,25 @@ svg {
   font-weight: var(--weight-semibold);
   color: var(--m-brand);
 }
+/* Citations. Small, listed, and linked out — a claim about the world that
+   cannot be followed to its source is not much better than no claim. */
+.sources {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.sources li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+.sources span {
+  color: var(--m-muted);
+}
+
 .rules__count,
 .rules__note {
   margin-top: var(--space-5);

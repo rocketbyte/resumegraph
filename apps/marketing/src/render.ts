@@ -761,15 +761,55 @@ export function renderArticle(
     throw new Error(`Rulebook has no rules for dimension ${article.dimension}`);
   }
   const label = BLOG_COPY[locale].rulesLabel(rules.length);
-  const applies =
-    locale === 'es' ? 'Qué hace el producto' : 'What the product does';
+  const t =
+    locale === 'es'
+      ? {
+          applies: 'Qué hace el producto',
+          evidence: 'Qué dice la evidencia',
+          sources: 'Fuentes',
+        }
+      : {
+          applies: 'What the product does',
+          evidence: 'What the evidence says',
+          sources: 'Sources',
+        };
+
+  /*
+   * Context is optional and its absence is the honest default — but where it
+   * exists it must be cited, so the two render together and are asserted
+   * together. An article states the rules the product applies, then what the
+   * outside evidence says about them, then what the product does. Where those
+   * disagree the article says so; see the length article.
+   */
+  const context = copy.context?.length
+    ? `<h2>${esc(t.evidence)}</h2>
+        ${copy.context.map((c) => `<p>${esc(c)}</p>`).join('\n        ')}`
+    : '';
+  const sources = copy.sources?.length
+    ? `<h2>${esc(t.sources)}</h2>
+        <ul class="sources">
+          ${copy.sources
+            .map(
+              (src) => `<li>
+            <a href="${esc(src.url)}" rel="nofollow noopener" target="_blank"
+              >${esc(src.title)}</a
+            >
+            <span>${esc(src.publisher)}, ${esc(src.year)}</span>
+          </li>`,
+            )
+            .join('\n          ')}
+        </ul>`
+    : '';
+
   return `<p class="legal__lede">${esc(copy.lede)}</p>
         <p class="rules__count">${esc(label)}</p>
         <ul class="rules">
           ${rules.map((r) => ruleCard(r, locale)).join('\n          ')}
         </ul>
-        <h2>${esc(applies)}</h2>
-        <p>${esc(copy.outro)}</p>`;
+        ${context}
+        <h2>${esc(t.applies)}</h2>
+        <p>${esc(copy.outro)}</p>
+        ${sources}`;
 }
 
 /** The index: every article, with the number of rules behind it. */

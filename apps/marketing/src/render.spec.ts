@@ -1466,3 +1466,68 @@ describe('every internal link resolves to a file', () => {
     }
   });
 });
+
+describe('external evidence is cited', () => {
+  const kb = KNOWLEDGE_BASE;
+
+  /*
+   * The rule that makes this blog worth reading rather than worth ignoring. A
+   * claim about the world with no citation is indistinguishable from one
+   * somebody made up — which is the exact failure this product is built around
+   * not committing, so it cannot commit it on its own blog.
+   */
+  it('gives every article with context at least one source', () => {
+    for (const locale of LOCALE_KEYS) {
+      for (const a of ARTICLES) {
+        const copy = ARTICLE_COPY[locale][a.key];
+        if (!copy.context?.length) continue;
+        expect(
+          copy.sources?.length,
+          `${a.key}/${locale} cites nothing`,
+        ).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('gives every source a resolvable https URL and an attribution', () => {
+    for (const locale of LOCALE_KEYS) {
+      for (const a of ARTICLES) {
+        for (const src of ARTICLE_COPY[locale][a.key].sources ?? []) {
+          expect(src.url).toMatch(/^https:\/\//);
+          expect(src.publisher.length).toBeGreaterThan(1);
+          expect(src.year).toMatch(/^\d{4}$/);
+          expect(src.title.length).toBeGreaterThan(4);
+        }
+      }
+    }
+  });
+
+  /* Both languages cite the same studies — a study is a study whatever language
+     you read about it in, and two citation lists would drift. */
+  it('cites the same sources in both languages', () => {
+    for (const a of ARTICLES) {
+      const en = (ARTICLE_COPY.en[a.key].sources ?? []).map((s) => s.url);
+      const es = (ARTICLE_COPY.es[a.key].sources ?? []).map((s) => s.url);
+      expect(es).toEqual(en);
+    }
+  });
+
+  it('renders the citation next to the claim it supports', () => {
+    for (const locale of LOCALE_KEYS) {
+      for (const a of ARTICLES) {
+        const copy = ARTICLE_COPY[locale][a.key];
+        if (!copy.context?.length) continue;
+        const html = renderArticle(kb, a.key, locale);
+        for (const c of copy.context) expect(html).toContain(esc(c));
+        for (const src of copy.sources ?? []) expect(html).toContain(src.url);
+      }
+    }
+  });
+
+  /* Outbound citations are `nofollow` — they are references, not endorsements,
+     and several point at competitors. */
+  it('marks outbound citations nofollow', () => {
+    const html = renderArticle(kb, 'ats-format', 'en');
+    expect(html).toContain('rel="nofollow noopener"');
+  });
+});
