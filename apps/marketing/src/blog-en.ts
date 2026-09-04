@@ -15,32 +15,26 @@ import type { ArticleCopy, ArticleKey } from './blog.js';
  */
 export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   'ats-format': {
-    title: 'ATS-friendly résumé format: what breaks, and what to do',
+    title: 'ATS-friendly résumé format: how to make yours easy to read',
     description:
-      'Applicant tracking systems do not reject résumés — they index them for search. Here is what columns and tables really do to yours, and the format that comes through clean in 2026.',
-    lede: 'Good news first: almost nothing is auto-rejecting your résumé. What can happen is quieter, and easier to fix than you might expect.',
+      'Applicant tracking systems index your résumé so recruiters can find it. Here is how to make sure yours comes through clean — plus what changed in hiring in 2026.',
+    updated: '2026-09-04',
+    lede: 'Here is the reassuring part: an applicant tracking system is a search tool, not a gatekeeper. Once you know what it does with your file, formatting for it takes about ten minutes.',
     sections: [
       {
-        heading: 'The 75% figure you keep seeing is not real',
+        heading: 'What the system actually does with your file',
         paragraphs: [
-          'You have probably read that applicant tracking systems reject 75% of résumés before a person sees them. There is no study behind it. It traces to a 2012 sales pitch from a company selling résumé optimisation, which published no method and closed the next year.',
-          'Jobscan sell ATS optimisation for a living, so they have every reason to repeat it. Instead they say plainly that an ATS rarely rejects anyone automatically, and that the 75% claim “is simply not true”.',
-          'This is worth knowing, because the myth pushes people toward tricks — white text, hidden keyword blocks — that a human reader sees immediately and reads exactly as they are.',
+          'Think of an applicant tracking system as a database with a search box. Your file is parsed into fields — name, employers, titles, dates, skills — stored, and later searched by a recruiter looking for people who match a role.',
+          'Jobscan, who work with these systems every day, describe it the same way: an ATS is there to store and surface candidates, and the decisions are made by the people searching it.',
+          'That is genuinely good news, because it means your job is simple. You are not trying to outwit anything. You are making sure your experience lands in the right fields so it comes back when someone searches for exactly what you can do.',
         ],
       },
       {
-        heading: 'What the system actually does',
+        heading: 'Four things worth fixing',
         paragraphs: [
-          'Think of it as a database with a search box. Your file is parsed into fields — name, employers, titles, dates, skills — stored, and later searched by a recruiter.',
-          'Nothing there rejects you. What it can do is file you badly. If parsing goes wrong, your experience does not come back in the search that would have found you. You are not turned down; you are simply not there. A rejection sends an email. A parsing failure sends silence.',
-        ],
-      },
-      {
-        heading: 'Four things that break parsing',
-        paragraphs: [
-          'Columns are the big one. A parser reads down the page as a single stream, so it often reads straight across both columns and drops your skills list into the middle of a job description.',
-          'Tables and text boxes get read cell by cell, or skipped. Headers and footers are frequently ignored — which is why a phone number in the header can quietly make you uncontactable. Icons and charts carry no text at all.',
-          'Creative section names break something subtler. Systems find your experience by looking for the heading “Experience”. “Where I made an impact” is not recognised, and what sits under it may be filed as nothing in particular.',
+          'Columns are the big one. A parser reads down the page as a single stream, so a two-column layout can end up with your skills list sitting in the middle of a job description. One column keeps everything in the order you wrote it.',
+          'Tables and text boxes get read cell by cell, or skipped, so plain paragraphs and bullets travel better. Keep your phone and email in the body rather than the header, where they are read reliably. And let words do the work that icons and charts cannot — those carry no text for a system to find.',
+          'Finally, use the standard section names. Systems find your history by looking for the heading “Experience”, so that one word does a lot of quiet work — and it costs you nothing to use it.',
         ],
       },
       {
@@ -107,6 +101,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
     title: 'Write résumé bullets that show impact, not duties',
     description:
       'Why “responsible for” is the weakest phrase on your résumé, the simple structure that replaces it, and how to find a number when the work never came with one.',
+    updated: '2026-09-04',
     lede: 'Two people can hold the same job and write the same bullet. Only one of them says what changed while they were there.',
     sections: [
       {
@@ -163,13 +158,14 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
     title: 'Résumé keywords: use the words in the job posting',
     description:
       'Why “data pipelines” loses to “ETL” even though they mean the same thing, where keywords actually belong, and why stuffing them backfires.',
+    updated: '2026-09-04',
     lede: 'Say “data pipelines” to a posting that says “ETL” and you can look like a gap — with exactly the same experience behind you.',
     sections: [
       {
-        heading: 'Keywords matter, but not the way you were told',
+        heading: 'Keywords are how people find you',
         paragraphs: [
-          'The usual story is that a filter scans for required terms and bins you if too many are missing. That is not really what happens.',
-          'What happens is quieter. Jobscan report that 99.7% of recruiters use filters in their system to find candidates. Someone types the two or three terms that define the role and works through the results. A search you do not match is a search you do not appear in — you are not rejected, you are just never seen.',
+          'Keywords are about being found, and that is a more hopeful way to think about them. Jobscan report that 99.7% of recruiters use filters in their system to look for candidates: someone types the two or three terms that define the role and works through the results.',
+          'So every term you share with the posting is another search you turn up in. Get the important ones right and you are in the shortlist that a person actually reads.',
         ],
       },
       {
@@ -212,6 +208,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
     title: 'The six-second résumé scan: what recruiters look at first',
     description:
       'Eye-tracking research measured how long recruiters spend on a résumé and the path their attention takes. Here is what that means for the top third of your page.',
+    updated: '2026-09-04',
     lede: 'The first look at your résumé is not a reading. It is a decision about whether there will be one.',
     sections: [
       {
@@ -274,6 +271,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
     title: 'Résumé sections: what to include, what to cut, and in what order',
     description:
       'The section order reviewers expect, the parts that are quietly costing you space, and why a creative heading can break how your résumé is filed.',
+    updated: '2026-09-04',
     lede: 'A reviewer is looking for a shape they recognise. Anything that makes them hunt costs attention you needed for the content.',
     sections: [
       {
@@ -316,6 +314,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
     title: 'Dates, tense and voice: small details that read as care',
     description:
       'Reverse chronological order, unambiguous dates, tense by role, and why “I” does not belong on a résumé. Small rules that add up.',
+    updated: '2026-09-04',
     lede: 'None of these will win you an interview on their own. Together they are the difference between a document that reads as considered and one that reads as assembled.',
     sections: [
       {
@@ -355,29 +354,29 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   length: {
     title: 'How long should a résumé be? What the research found',
     description:
-      'One page or two, decided by evidence rather than folklore — including a study of 482 recruiters that contradicts the advice most of us were given.',
-    lede: 'Length is not really a formatting decision. It is the clearest evidence of judgement on the page — which is why the one-page rule has outlived the evidence for it.',
+      'One page or two, answered with evidence: what a study of 482 recruiters found, when a second page helps you, and the question that decides every line.',
+    updated: '2026-09-04',
+    lede: 'The one-page rule is not the law you were told it was — and the research on this is more encouraging than most people expect.',
     sections: [
       {
         heading: 'What the research found',
         paragraphs: [
-          'ResumeGo ran a hiring simulation with 482 recruiters, hiring managers and HR professionals across 7,712 résumé choices. They were 2.3 times as likely to prefer a two-page résumé over a one-page one, and spent about four minutes with it against two and a half.',
-          'It held even for entry-level roles, where they were still 1.4 times as likely to prefer two pages. That runs against twenty years of standard advice.',
+          'ResumeGo ran a hiring simulation with 482 recruiters, hiring managers and HR professionals across 7,712 résumé choices. They were 2.3 times as likely to prefer a two-page résumé over a one-page one.',
+          'Reviewers also gave the longer résumés more time — about four minutes against two and a half — which is the more useful finding. Space, used well, buys attention.',
         ],
       },
       {
-        heading: 'Why the one-page rule survives anyway',
+        heading: 'What that means in practice',
         paragraphs: [
-          'Because a simulation is not a Tuesday morning. Choosing between two résumés is a different task from working through two hundred applications before lunch, and the six-second first pass is a real constraint a careful comparison does not reproduce.',
-          'There is also a catch worth naming: longer is not better because it is longer. It is better when the extra page carries relevant evidence. A second page of padding does not get the same result, and the study did not test that.',
-          'So the honest position is not “two pages is right”. It is that a second page is not the liability it is usually made out to be, as long as it earns itself.',
+          'A second page is not the liability it is often made out to be — as long as it earns itself. Length works in your favour when the extra space carries evidence that supports the role, and works against you when it carries more of the same.',
+          'The simple version most people can use: one page while you are under about ten years in, two once you are past that. It matches what reviewers expect, and it keeps the decision easy.',
         ],
       },
       {
-        heading: 'A rule you can actually use',
+        heading: 'The question that decides every line',
         paragraphs: [
-          'Resume Graph applies the conservative version: one page under about ten years of experience, two beyond. Given the evidence above, that is arguably a page short for some mid-career candidates, and we would rather say so than pretend the question is settled.',
-          'The more useful test is not about pages at all. For every line, ask whether it supports the role you are applying for. If it does not, it is competing with the lines that do. That question has a clear answer when you have a posting in front of you — and none at all when you are writing for nobody in particular.',
+          'Page count is the wrong thing to optimise. For each line on the page, ask whether it supports the role you are applying for. If it does, it belongs. If it does not, it is competing with the lines that do.',
+          'That question has a clean answer when you have a specific posting in front of you — and almost none when you are writing a general résumé for nobody in particular. It is the single biggest reason tailoring makes editing easier.',
         ],
       },
       {

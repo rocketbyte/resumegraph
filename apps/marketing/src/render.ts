@@ -717,6 +717,45 @@ export function articleFor(key: ArticleKey): Article {
   return found;
 }
 
+/** "4 September 2026" / "4 de septiembre de 2026". */
+export function articleDate(key: ArticleKey, locale: Locale): string {
+  const iso = ARTICLE_COPY[locale][key].updated;
+  const [y, m, d] = iso.split('-').map(Number);
+  const months =
+    locale === 'es'
+      ? [
+          'enero',
+          'febrero',
+          'marzo',
+          'abril',
+          'mayo',
+          'junio',
+          'julio',
+          'agosto',
+          'septiembre',
+          'octubre',
+          'noviembre',
+          'diciembre',
+        ]
+      : [
+          'January',
+          'February',
+          'March',
+          'April',
+          'May',
+          'June',
+          'July',
+          'August',
+          'September',
+          'October',
+          'November',
+          'December',
+        ];
+  return locale === 'es'
+    ? `Actualizado el ${d} de ${months[m - 1]} de ${y}`
+    : `Updated ${d} ${months[m - 1]} ${y}`;
+}
+
 export function articlePath(key: ArticleKey, locale: Locale): string {
   const a = articleFor(key);
   return locale === 'es' ? `/es/blog/${a.slug.es}` : `/blog/${a.slug.en}`;
@@ -876,7 +915,10 @@ export function renderArticleLd(
         publisher: {
           '@id': `${new URL('/', SITE_URL).toString()}#organization`,
         },
-        version: kb.version,
+        /* A date, which is what a search result can show, rather than a rulebook
+           version, which means nothing outside this repository. */
+        datePublished: copy.updated,
+        dateModified: copy.updated,
       },
       {
         '@type': 'BreadcrumbList',

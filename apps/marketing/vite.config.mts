@@ -7,6 +7,7 @@ import {
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
+  articleDate,
   renderArticle,
   renderArticleLd,
   renderBlogIndex,
@@ -255,12 +256,7 @@ export default defineConfig(() => ({
             .replaceAll('<!--T-->', `${ac.title} — Resume Graph`)
             .replaceAll('<!--D-->', ac.description)
             .replace('<!--H1-->', ac.title)
-            .replace(
-              '<!--SUB-->',
-              locale === 'es'
-                ? `Del manual de Resume Graph · v${kb.version}`
-                : `From the Resume Graph rulebook · v${kb.version}`,
-            )
+            .replace('<!--SUB-->', articleDate(article, locale))
             .replace('<!--ARTICLE-->', renderArticle(kb, article, locale))
             .replace('<!--ARTICLE_LD-->', renderArticleLd(kb, article, locale));
         }

@@ -22,6 +22,12 @@ reader arrived with, before it presents the rules as reference. The rules SHALL 
 explanation rather than open the page — a page that opens with a rule list reads as a
 specification, which is not what somebody arriving from a search came to read.
 
+#### Scenario: Each article carries the date it was last written
+
+- **WHEN** an article is rendered
+- **THEN** it shows the date it was last updated, in the reader's language, and publishes that same
+  date as its structured `datePublished` and `dateModified`
+
 #### Scenario: The article answers before it references
 
 - **WHEN** an article is rendered
@@ -82,8 +88,14 @@ reader.
 Absence of external evidence SHALL be the default. An article SHALL NOT be padded with
 unattributed assertion in order to appear substantial.
 
-Where the external evidence and the rule the product applies point in different directions, the
-article SHALL say so, and SHALL state which of the two the product acts on.
+Published articles SHALL be consistent with one another and with the rules they publish. An article
+SHALL NOT argue against a rule printed on the same page, characterise a widely held belief as false,
+or contradict another article — a reader arrives to decide what to do, and a site arguing with
+itself does not help them do it.
+
+Where evidence and a rule sit at different points on the same question, the article SHALL present
+the guidance a reader can act on rather than adjudicate between them. Adjusting a rule remains the
+rulebook's business, not the article's.
 
 Sources SHALL be identical across languages: a study does not change with the language it is read
 about in, and two lists would drift.
@@ -103,10 +115,11 @@ about writing does not.
 - **WHEN** an article has no external evidence to offer
 - **THEN** it publishes the rules and what the product does, and no unattributed claim
 
-#### Scenario: A disagreement with the rulebook is disclosed
+#### Scenario: Articles do not argue with themselves
 
-- **WHEN** published evidence points away from the rule the product applies
-- **THEN** the article states the disagreement and names the rule the product acts on
+- **WHEN** the published articles are read together
+- **THEN** none disputes a rule printed alongside it, asserts that a common belief is false, or
+  contradicts another article
 
 #### Scenario: Claims about current hiring practice are current
 

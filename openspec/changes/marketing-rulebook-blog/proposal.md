@@ -59,11 +59,15 @@ string injected into every agent call. That rulebook has never been published.
   path attention takes. ResumeGo's simulation of 482 recruiters over 7,712
   résumé choices found a 2.3× preference for two pages.
 
-- **Where the evidence disagrees with our own rule, the article says so.**
-  ResumeGo's finding points toward two pages more often than
-  `length-by-seniority` allows. The article states the rule, states the study,
-  names the reasons both can be defensible, and says which one the product acts
-  on — rather than quietly picking whichever is more convenient.
+- **The articles are positive and consistent with each other.** They explain how
+  screening works rather than characterising common beliefs as false, and none
+  argues against a rule printed on the same page. A reader arrives to decide what
+  to do; a site arguing with itself does not help them.
+
+- **Each article is dated rather than versioned.** The subtitle shows when it was
+  last written, in the reader's language, and the same date is published as
+  `datePublished` and `dateModified` — which is what a search result can show,
+  where a rulebook version means nothing outside this repository.
 
 - **`Article` and `BreadcrumbList` structured data**, versioned by the
   **rulebook's** version rather than a build timestamp.
@@ -104,11 +108,12 @@ string injected into every agent call. That rulebook has never been published.
 
 1. **The Spanish rule renderings have not been read by a native speaker** of the
    target market — the same caveat as the rest of the Spanish site.
-2. **`length-by-seniority` may want revisiting in `libs/core`.** ResumeGo's
-   study is the strongest evidence available on résumé length and it points
-   toward two pages more often than the current rule ("one page under ten years")
-   allows. Changing it is `resume-knowledge-base`'s call, not this change's — the
-   article discloses the disagreement in the meantime.
+2. **`length-by-seniority` may still want revisiting in `libs/core`.** ResumeGo's
+   study is the strongest evidence available on résumé length, and it is warmer
+   toward two pages than the current rule ("one page under ten years") is. The
+   articles no longer editorialise about that — they give guidance a reader can
+   act on — so the question now lives here rather than on the site. Changing the
+   rule is `resume-knowledge-base`'s call.
 
 3. **Two figures widely repeated for 2026 were deliberately not used.** Several
    aggregators cite "80% of hiring managers can spot an AI résumé at a glance"

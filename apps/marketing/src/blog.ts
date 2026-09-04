@@ -126,6 +126,20 @@ export interface ArticleCopy {
   sections: readonly ArticleSection[];
   outro: string;
   /**
+   * The day the article last changed, as an ISO date.
+   *
+   * A date, not a build timestamp and not the rulebook version. A reader
+   * checking whether hiring advice is current wants to know when it was written;
+   * a version number answers a question nobody asked. It is also what
+   * `datePublished` and `dateModified` are for in the structured data, and those
+   * are what a search result shows.
+   *
+   * Set by hand, so it moves when the writing moves and not when the site is
+   * rebuilt — a date that changed on every deploy would claim an update that
+   * never happened.
+   */
+  updated: string;
+  /**
    * What the article cites.
    *
    * A test requires them wherever the prose carries a figure or names a study:

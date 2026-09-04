@@ -9,32 +9,26 @@ import type { ArticleCopy, ArticleKey } from './blog.js';
  */
 export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   'ats-format': {
-    title: 'Formato de currículum para ATS: qué se rompe y qué hacer',
+    title: 'Formato de currículum para ATS: cómo hacerlo fácil de leer',
     description:
-      'Los sistemas ATS no rechazan currículums: los indexan para búsquedas. Qué le hacen de verdad las columnas y las tablas al tuyo, y qué formato llega limpio en 2026.',
-    lede: 'Primero la buena noticia: casi nada está descartando tu currículum automáticamente. Lo que sí pasa es más silencioso, y más fácil de arreglar de lo que parece.',
+      'Los sistemas ATS indexan tu currículum para que quien recluta lo encuentre. Cómo asegurarte de que el tuyo llega limpio, y qué cambió en la contratación en 2026.',
+    updated: '2026-09-04',
+    lede: 'La parte tranquilizadora: un sistema ATS es una herramienta de búsqueda, no un portero. Cuando sabes qué hace con tu archivo, adaptarlo te lleva unos diez minutos.',
     sections: [
       {
-        heading: 'El 75 % que ves por todas partes no es real',
+        heading: 'Qué hace de verdad el sistema con tu archivo',
         paragraphs: [
-          'Seguramente has leído que los sistemas ATS rechazan el 75 % de los currículums antes de que los vea una persona. No hay ningún estudio detrás. Viene de un argumento de venta de 2012 de una empresa que vendía optimización de currículums, que no publicó metodología y cerró al año siguiente.',
-          'Jobscan vive de vender optimización para ATS, así que tendría todos los motivos para repetirlo. En cambio dice claramente que un ATS casi nunca rechaza a nadie de forma automática y que lo del 75 % «sencillamente no es cierto».',
-          'Conviene saberlo, porque el mito empuja a la gente hacia trucos —texto en blanco, bloques ocultos de palabras clave— que la persona que abre el archivo ve enseguida y lee exactamente como lo que son.',
+          'Piensa en un ATS como una base de datos con un buscador. Tu archivo se procesa en campos —nombre, empresas, cargos, fechas, habilidades—, se guarda, y luego alguien de selección lo busca cuando necesita perfiles para un puesto.',
+          'Jobscan, que trabaja con estos sistemas a diario, lo describe igual: el ATS está para guardar y sacar candidaturas, y quien decide es la persona que busca.',
+          'Es una buena noticia, porque tu tarea se vuelve sencilla. No estás intentando burlar nada: estás asegurándote de que tu experiencia caiga en los campos correctos para que aparezca cuando alguien busca justo lo que sabes hacer.',
         ],
       },
       {
-        heading: 'Qué hace en realidad el sistema',
+        heading: 'Cuatro cosas que conviene ajustar',
         paragraphs: [
-          'Piénsalo como una base de datos con un buscador. Tu archivo se procesa en campos —nombre, empresas, cargos, fechas, habilidades—, se guarda y luego alguien lo busca.',
-          'Ahí no hay nada que te rechace. Lo que sí puede pasar es que te archive mal. Si el procesado falla, tu experiencia no aparece en la búsqueda que te habría encontrado. No te descartan: simplemente no estás. Un rechazo manda un correo; un fallo de procesado manda silencio.',
-        ],
-      },
-      {
-        heading: 'Cuatro cosas que rompen el procesado',
-        paragraphs: [
-          'Las columnas son la principal. El sistema recorre la página como un único flujo de texto, así que muchas veces lee de lado a lado y mete tu lista de habilidades en mitad de la descripción de un puesto.',
-          'Las tablas y los cuadros de texto se leen celda a celda, o se saltan. Los encabezados y pies se ignoran a menudo, y por eso un teléfono puesto en el encabezado puede dejarte ilocalizable sin que te enteres. Los iconos y los gráficos no llevan texto.',
-          'Los nombres creativos de sección rompen algo más sutil. El sistema encuentra tu experiencia buscando el encabezado «Experiencia». «Mi trayectoria» no lo reconoce, y lo que va debajo puede quedar archivado como nada en concreto.',
+          'Las columnas son lo principal. El sistema recorre la página como un único flujo de texto, así que a dos columnas tu lista de habilidades puede acabar en mitad de la descripción de un puesto. Con una columna todo se mantiene en el orden en que lo escribiste.',
+          'Las tablas y los cuadros de texto se leen celda a celda, o se saltan, así que los párrafos y las viñetas normales viajan mejor. Pon el teléfono y el correo en el cuerpo y no en el encabezado, donde se leen con fiabilidad. Y deja que las palabras hagan el trabajo que los iconos y los gráficos no pueden hacer: no llevan texto que el sistema pueda encontrar.',
+          'Y usa los nombres de sección estándar. El sistema encuentra tu historial buscando el encabezado «Experiencia», así que esa palabra hace mucho trabajo en silencio, y usarla no te cuesta nada.',
         ],
       },
       {
@@ -101,6 +95,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
     title: 'Escribe logros, no funciones',
     description:
       'Por qué «responsable de» es la frase más débil de tu currículum, qué estructura sencilla la sustituye y cómo encontrar un número cuando el trabajo nunca vino con uno.',
+    updated: '2026-09-04',
     lede: 'Dos personas pueden tener el mismo puesto y escribir la misma línea. Solo una dice qué cambió mientras estuvo ahí.',
     sections: [
       {
@@ -158,13 +153,14 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
     title: 'Palabras clave: usa las que están en la oferta',
     description:
       'Por qué «pipelines de datos» pierde contra «ETL» aunque signifiquen lo mismo, dónde van de verdad las palabras clave y por qué saturar sale mal.',
+    updated: '2026-09-04',
     lede: 'Escribe «pipelines de datos» donde la oferta dice «ETL» y puedes parecer un hueco, con exactamente la misma experiencia detrás.',
     sections: [
       {
-        heading: 'Importan, pero no como te han contado',
+        heading: 'Las palabras clave son cómo te encuentran',
         paragraphs: [
-          'La versión habitual es que un filtro busca términos obligatorios y te descarta si faltan demasiados. No es realmente lo que pasa.',
-          'Lo que pasa es más silencioso. Jobscan informa de que el 99,7 % de quienes reclutan usan filtros en su sistema para encontrar candidaturas. Alguien escribe los dos o tres términos que definen el puesto y revisa los resultados. Una búsqueda que no coincides es una búsqueda en la que no apareces: no te rechazan, simplemente no te ven.',
+          'Las palabras clave van de que te encuentren, y verlo así ayuda. Jobscan informa de que el 99,7 % de quienes reclutan usan filtros en su sistema para buscar candidaturas: alguien escribe los dos o tres términos que definen el puesto y revisa lo que sale.',
+          'Así que cada término que compartes con la oferta es una búsqueda más en la que apareces. Acierta con los importantes y estarás en la lista corta que una persona sí lee.',
         ],
       },
       {
@@ -207,6 +203,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
     title: 'Los seis segundos: qué se mira primero en tu currículum',
     description:
       'La investigación con seguimiento ocular midió cuánto se dedica a un currículum y el recorrido que hace la mirada. Qué significa para el primer tercio de tu página.',
+    updated: '2026-09-04',
     lede: 'La primera mirada a tu currículum no es una lectura. Es la decisión de si va a haber una.',
     sections: [
       {
@@ -269,6 +266,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
     title: 'Secciones del currículum: qué poner, qué quitar y en qué orden',
     description:
       'El orden de secciones que se espera, las partes que te están costando espacio en silencio y por qué un encabezado creativo puede romper cómo se archiva tu currículum.',
+    updated: '2026-09-04',
     lede: 'Quien revisa busca una forma que reconoce. Todo lo que le obliga a buscar cuesta atención que necesitabas para el contenido.',
     sections: [
       {
@@ -311,6 +309,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
     title: 'Fechas, tiempo verbal y voz: detalles pequeños que se notan',
     description:
       'Orden cronológico inverso, fechas sin ambigüedad, tiempo verbal por puesto y por qué el «yo» no va en un currículum. Reglas pequeñas que suman.',
+    updated: '2026-09-04',
     lede: 'Ninguna te va a conseguir una entrevista por sí sola. Juntas son la diferencia entre un documento que se lee como pensado y uno que se lee como montado.',
     sections: [
       {
@@ -350,29 +349,29 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   length: {
     title: '¿Cuánto debe medir un currículum? Lo que dice la investigación',
     description:
-      'Una página o dos, decidido con evidencia y no con folclore, incluido un estudio con 482 personas de selección que contradice el consejo de siempre.',
-    lede: 'La extensión no es realmente una decisión de formato. Es la prueba de criterio más clara de la página, y por eso la regla de la página única ha sobrevivido a la evidencia que la sostenía.',
+      'Una página o dos, con evidencia: qué encontró un estudio con 482 personas de selección, cuándo te ayuda una segunda página y la pregunta que decide cada línea.',
+    updated: '2026-09-04',
+    lede: 'La regla de la página única no es la ley que te contaron, y la investigación sobre esto es más alentadora de lo que la mayoría espera.',
     sections: [
       {
         heading: 'Lo que encontró la investigación',
         paragraphs: [
-          'ResumeGo hizo una simulación de contratación con 482 personas de selección y recursos humanos sobre 7.712 elecciones de currículum. Preferían el de dos páginas 2,3 veces más que el de una, y le dedicaban unos cuatro minutos frente a dos y medio.',
-          'Se mantuvo incluso en puestos de entrada, donde seguían prefiriendo dos páginas 1,4 veces más. Eso va en contra de veinte años de consejo estándar.',
+          'ResumeGo hizo una simulación de contratación con 482 personas de selección y recursos humanos sobre 7.712 elecciones de currículum. Preferían el de dos páginas 2,3 veces más que el de una.',
+          'Además dedicaban más tiempo a los currículums más largos: unos cuatro minutos frente a dos y medio. Ese es el dato más útil: el espacio, bien usado, compra atención.',
         ],
       },
       {
-        heading: 'Por qué sigue viva la regla de la página única',
+        heading: 'Qué significa en la práctica',
         paragraphs: [
-          'Porque una simulación no es un martes por la mañana. Elegir entre dos currículums no es lo mismo que revisar doscientas candidaturas antes de comer, y los seis segundos de la primera pasada son una restricción real que una comparación pausada no reproduce.',
-          'Y hay un matiz que conviene decir: más largo no es mejor por ser más largo. Es mejor cuando la página extra lleva evidencia relevante. Una segunda página de relleno no da el mismo resultado, y el estudio no probó eso.',
-          'Así que la postura honesta no es «dos páginas es lo correcto», sino que una segunda página no es el problema que suele pintarse, siempre que se gane su sitio.',
+          'Una segunda página no es el problema que suele pintarse, siempre que se gane su sitio. La extensión juega a tu favor cuando el espacio extra lleva evidencia que sostiene el puesto, y en tu contra cuando lleva más de lo mismo.',
+          'La versión simple que le sirve a casi todo el mundo: una página mientras llevas menos de unos diez años, dos a partir de ahí. Encaja con lo que se espera y hace la decisión fácil.',
         ],
       },
       {
-        heading: 'Una regla que puedes usar de verdad',
+        heading: 'La pregunta que decide cada línea',
         paragraphs: [
-          'Resume Graph aplica la versión conservadora: una página con menos de unos diez años de experiencia, dos a partir de ahí. Con la evidencia de arriba, puede quedarse corta para parte de la gente a mitad de carrera, y preferimos decirlo a fingir que está zanjado.',
-          'La prueba más útil no va de páginas. Para cada línea, pregúntate si sostiene el puesto al que te postulas. Si no, está compitiendo con las que sí. Esa pregunta tiene respuesta clara con una oferta delante, y ninguna cuando escribes para nadie en particular.',
+          'El número de páginas no es lo que hay que optimizar. Para cada línea, pregúntate si sostiene el puesto al que te postulas. Si lo sostiene, se queda. Si no, está compitiendo con las que sí.',
+          'Esa pregunta tiene respuesta clara con una oferta concreta delante, y casi ninguna cuando escribes un currículum general para nadie en particular. Es la mayor razón por la que adaptar hace que editar sea más fácil.',
         ],
       },
       {

@@ -15,6 +15,7 @@ import {
 } from '@cvgs/core';
 import { faqEntries, PROBLEM, SHOWCASE, SITE_URL } from './content.js';
 import {
+  articleDate,
   articlePath,
   canonicalFor,
   esc,
@@ -1351,11 +1352,58 @@ describe('the blog is generated from the rulebook', () => {
    * moved on every deploy would tell a search engine the content was updated
    * when nothing had been.
    */
-  it('versions each article by the rulebook it was rendered from', () => {
+  /*
+   * A date, not a build timestamp and not the rulebook version. A reader
+   * checking whether hiring advice is current wants to know when it was written,
+   * and `dateModified` is what a search result can actually show. Set by hand so
+   * it moves when the writing moves, not when the site is rebuilt.
+   */
+  it('dates each article rather than versioning it', () => {
     const ld = renderArticleLd(kb, 'impact', 'en');
-    expect(ld).toContain(`"version":"${kb.version}"`);
     expect(ld).toContain('"@type":"Article"');
     expect(ld).toContain('"@type":"BreadcrumbList"');
+    expect(ld).toContain(`"datePublished":"${ARTICLE_COPY.en.impact.updated}"`);
+    expect(ld).toContain(`"dateModified":"${ARTICLE_COPY.en.impact.updated}"`);
+    expect(ld).not.toContain('"version"');
+  });
+
+  it('gives every article a valid date, shown in the reader’s language', () => {
+    for (const locale of LOCALE_KEYS) {
+      for (const a of ARTICLES) {
+        expect(ARTICLE_COPY[locale][a.key].updated).toMatch(
+          /^\d{4}-\d{2}-\d{2}$/,
+        );
+      }
+    }
+    expect(articleDate('impact', 'en')).toBe('Updated 4 September 2026');
+    expect(articleDate('impact', 'es')).toBe(
+      'Actualizado el 4 de septiembre de 2026',
+    );
+  });
+
+  /*
+   * The articles must agree with each other and with the rules they publish. An
+   * article that argues with a rule printed on the same page, or with another
+   * article, reads as a site that has not made up its mind — which is the
+   * opposite of useful to somebody trying to decide what to do.
+   */
+  it('carries no copy that disputes the product or another article', () => {
+    const DISPUTES =
+      /is not real|simply not true|is a myth|contradicts|arguably a page short|we would rather say so/i;
+    for (const locale of LOCALE_KEYS) {
+      for (const a of ARTICLES) {
+        const copy = ARTICLE_COPY[locale][a.key];
+        const prose = [
+          copy.lede,
+          copy.outro,
+          ...copy.sections.flatMap((sec) => [sec.heading, ...sec.paragraphs]),
+        ].join(' ');
+        expect(
+          DISPUTES.test(prose),
+          `${a.key}/${locale} disputes something`,
+        ).toBe(false);
+      }
+    }
   });
 
   it('gives every article a distinct slug in each language', () => {
