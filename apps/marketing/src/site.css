@@ -17,6 +17,7 @@
  * token spacing scale.
  */
 @import '@cvgs/ui-tokens/tokens.css';
+@import './fonts.css';
 
 :root {
   --page: 72rem; /* one container width for every section */

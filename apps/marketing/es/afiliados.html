@@ -10,16 +10,43 @@
       content="Gana el 20 % de lo que paguen tus referidos mientras sigan suscritos. Ventana de atribución de 60 días, 5 % después, pago mensual."
     />
     <!--HREFLANG-->
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Resume Graph" />
+    <meta property="og:title" content="Programa de Afiliados — Resume Graph" />
+    <meta
+      property="og:description"
+      content="Gana el 20 % de lo que paguen tus referidos mientras sigan suscritos. Ventana de atribución de 60 días, 5 % después, pago mensual."
+    />
+    <meta name="twitter:title" content="Programa de Afiliados — Resume Graph" />
+    <meta
+      name="twitter:description"
+      content="Gana el 20 % de lo que paguen tus referidos mientras sigan suscritos. Ventana de atribución de 60 días, 5 % después, pago mensual."
+    />
     <meta name="theme-color" content="#0071e3" />
     <meta name="color-scheme" content="light" />
     <meta name="robots" content="index, follow" />
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!--
+      Poppins is served from this origin — see `src/fonts.css`. Only the two
+      faces that paint above the fold are preloaded: the 700 the headline is set
+      in and the 400 of the paragraph under it. Preloading all eight would put
+      the Spanish accents and the mid weights on the critical path to compete
+      with the text nobody has scrolled to yet.
+    -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/poppins-700-latin.woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/poppins-400-latin.woff2"
+      crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
   </head>

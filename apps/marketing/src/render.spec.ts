@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import {
   BILLING_TERMS,
   CREDITS,
@@ -553,39 +553,37 @@ describe('the demonstrated features', () => {
   });
 });
 
-describe('the page requests only the fonts it sets', () => {
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+describe('the page ships only the fonts it sets', () => {
   const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
+  const fontCss = readFileSync(new URL('./fonts.css', import.meta.url), 'utf8');
 
   /*
-   * Source Serif 4 was requested in four optical-size axes to render a page
-   * whose stylesheet sets `--font-serif` nowhere — every visitor paid for a
-   * document face and got no document.
+   * Was: "downloads no family Google Fonts was never asked for". The request is
+   * gone — the faces are served from this origin now — so the same guarantee is
+   * asserted against what is SHIPPED instead of what is requested. A face in
+   * `public/fonts` that no rule sets is dead weight on every deploy.
    */
-  it('downloads no family the stylesheet never sets', () => {
-    const families = [...html.matchAll(/family=([A-Za-z+0-9]+)/g)].map((m) =>
-      m[1].replaceAll('+', ' '),
+  it('declares exactly one family, and it is the one the page sets', () => {
+    const families = new Set(
+      [...fontCss.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1]),
     );
-    expect(families.length).toBeGreaterThan(0);
-    for (const family of families) expect(css).toContain(`'${family}'`);
+    expect([...families]).toEqual(['Poppins']);
+    expect(css).toContain("'Poppins'");
   });
 
-  it('sets Poppins on the marketing surface without touching the token library', () => {
-    expect(css).toContain("'Poppins'");
-    /* The override is local. `libs/ui-tokens` keeps Plus Jakarta Sans for the
+  it('carries only latin subsets — nothing on this site sets another script', () => {
+    const files = [...fontCss.matchAll(/url\('\/fonts\/([^']+)'\)/g)].map(
+      (m) => m[1],
+    );
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) expect(f).toMatch(/-latin(-ext)?\.woff2$/);
+  });
+
+  it('sets the family locally without touching the token library', () => {
+    /* The override is local. `libs/ui-tokens` keeps its own typeface for the
        application, and this page must not reach it. */
     expect(css).toContain('--font-sans:');
-    /*
-     * Asserted against the REQUEST, not against the file: the comment above the
-     * link names the family it dropped and explains why, and a substring search
-     * over the whole document would fail on the explanation rather than on a
-     * download.
-     */
-    const request =
-      /<link\s+href="(https:\/\/fonts\.googleapis\.com[^"]+)"/.exec(html);
-    expect(request?.[1]).toBeDefined();
-    expect(request?.[1]).not.toContain('Source+Serif');
-    expect(request?.[1]).not.toContain('Jakarta');
+    expect(css).toContain("@import './fonts.css';");
   });
 });
 
@@ -647,6 +645,35 @@ describe('the legal documents', () => {
    * retention window and no self-serve delete control. The policy has to say so
    * rather than describe a button a reader would go looking for and not find.
    */
+  /*
+   * The policy claims the site makes no third-party requests. That is a claim
+   * about the CODE, so it is asserted against the code — it was true only after
+   * the typeface stopped coming from Google Fonts, and it would quietly become a
+   * lie again the first time anything external was added back.
+   */
+  it('claims no third-party requests, and makes none', () => {
+    expect(pageHtml('privacy')).toMatch(/no third-party requests at all/);
+    expect(pageHtml('es/privacidad')).toMatch(
+      /no hace ninguna petición a terceros/,
+    );
+    for (const name of [
+      'index',
+      'privacy',
+      'terms',
+      'affiliates',
+      'es/index',
+      'es/privacidad',
+      'es/terminos',
+      'es/afiliados',
+    ]) {
+      const html = pageHtml(name);
+      const external = [
+        ...html.matchAll(/(?:href|src)="(https?:)?\/\/([^"/]+)/g),
+      ];
+      expect(external.map((m) => m[2])).toEqual([]);
+    }
+  });
+
   it('describes deletion as it exists today, not as intended', () => {
     const html = pageHtml('privacy');
     expect(html).toContain('privacy@resumegraph.io');
@@ -931,5 +958,122 @@ describe('the Spanish pages are wired like the English ones', () => {
   /* A hardcoded canonical would silently outrank the generated cluster. */
   it.each([...PAGES, ...ES_FILES])('%s hardcodes no canonical', (name) => {
     expect(pageHtml(name)).not.toMatch(/<link rel="canonical"/);
+  });
+});
+
+describe('production hardening', () => {
+  const ALL = [
+    ...PAGES,
+    'es/index',
+    'es/privacidad',
+    'es/terminos',
+    'es/afiliados',
+  ];
+
+  /*
+   * Google Fonts costs two extra DNS+TLS connections and a stylesheet round
+   * trip BEFORE any text can paint, on every page, on the critical path. It also
+   * made the privacy page's claim about third-party requests untrue.
+   */
+  it.each(ALL)('%s loads no third-party font', (name) => {
+    const html = pageHtml(name);
+    expect(html).not.toContain('fonts.googleapis.com');
+    expect(html).not.toContain('fonts.gstatic.com');
+  });
+
+  it.each(ALL)('%s preloads the faces that paint first', (name) => {
+    const html = pageHtml(name);
+    expect(html).toContain('/fonts/poppins-700-latin.woff2');
+    expect(html).toContain('rel="preload"');
+    /* Preloading a font without `crossorigin` fetches it TWICE — the preload and
+       the CSS request are treated as different resources. */
+    expect(html).toMatch(/as="font"[\s\S]{0,200}?crossorigin/);
+  });
+
+  /*
+   * A social crawler does not resolve a relative `og:image`; it drops it, and
+   * the card renders blank — indistinguishable from shipping no image.
+   */
+  it.each(['home', 'privacy', 'terms', 'affiliates'] as PageKey[])(
+    '%s declares an absolute social image in both languages',
+    (page) => {
+      for (const locale of LOCALE_KEYS) {
+        const html = renderHreflang(page, locale);
+        expect(html).toContain(
+          `<meta property="og:image" content="https://resumegraph.io/og-${locale}.png" />`,
+        );
+        expect(html).toContain('og:image:width" content="1200"');
+        expect(html).toContain('twitter:card" content="summary_large_image"');
+      }
+    },
+  );
+
+  it('ships the images those tags point at', () => {
+    for (const locale of LOCALE_KEYS) {
+      const png = new URL(`../public/og-${locale}.png`, import.meta.url);
+      expect(statSync(png).size).toBeGreaterThan(1000);
+    }
+  });
+
+  it('ships every font face its stylesheet declares', () => {
+    const css = readFileSync(new URL('./fonts.css', import.meta.url), 'utf8');
+    const faces = [...css.matchAll(/url\('\/fonts\/([^']+)'\)/g)].map(
+      (m) => m[1],
+    );
+    expect(faces.length).toBeGreaterThan(0);
+    for (const file of faces) {
+      const path = new URL(`../public/fonts/${file}`, import.meta.url);
+      expect(statSync(path).size).toBeGreaterThan(1000);
+    }
+  });
+});
+
+describe('the hosting config', () => {
+  const hosting = JSON.parse(
+    readFileSync(new URL('../../../firebase.json', import.meta.url), 'utf8'),
+  ).hosting.find((h: { target?: string }) => h.target === 'marketing');
+
+  const rule = (source: string) =>
+    hosting.headers.find((h: { source: string }) => h.source === source);
+  const value = (source: string, key: string) =>
+    rule(source)?.headers.find((h: { key: string }) => h.key === key)?.value;
+
+  /*
+   * HTML carries the hashed asset names, so a cached page after a deploy points
+   * at files that no longer exist. This is the one thing that must revalidate.
+   */
+  it('lets hashed assets cache forever and never the HTML', () => {
+    expect(value('/assets/**', 'Cache-Control')).toContain('immutable');
+    expect(value('/fonts/**', 'Cache-Control')).toContain('immutable');
+    expect(value('**/*.html', 'Cache-Control')).toContain('must-revalidate');
+    expect(value('**/*.html', 'Cache-Control')).toContain('max-age=0');
+  });
+
+  /* `/privacy` and `/privacy/` would be two URLs for one page, and a canonical
+     can only name one — the other competes with it. */
+  it('serves each page at exactly one URL', () => {
+    expect(hosting.cleanUrls).toBe(true);
+    expect(hosting.trailingSlash).toBe(false);
+  });
+
+  it('sends a policy matching a site that runs no script', () => {
+    const csp = value('**', 'Content-Security-Policy') as string;
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).not.toContain('unsafe-inline');
+    expect(value('**', 'X-Content-Type-Options')).toBe('nosniff');
+    expect(value('**', 'Strict-Transport-Security')).toContain('max-age=');
+  });
+});
+
+describe('the 404', () => {
+  const html = readFileSync(new URL('../404.html', import.meta.url), 'utf8');
+
+  /* A soft 404 that indexes is worse than a hard one: it competes with the
+     pages it should be sending people to. */
+  it('is noindex and offers a way back', () => {
+    expect(html).toContain('content="noindex, follow"');
+    expect(html).toContain('href="/"');
+    expect(html).not.toContain('<link rel="canonical"');
   });
 });

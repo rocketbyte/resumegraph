@@ -1135,6 +1135,32 @@ single owning change so features never overlap:
   **Zero LLM spend** — the Spanish is written into the repo, not generated; no schema, endpoint or
   stored shape moves; **no PII**.
 
+## Phase 16 — Production grade
+
+| #   | Change                           | Capabilities                | Status |
+| --- | -------------------------------- | --------------------------- | ------ |
+| 62  | `marketing-production-hardening` | (modifies `marketing-site`) | ⬜     |
+
+- `marketing-production-hardening`: the site was correct and not production-grade. The typeface came
+  from **Google Fonts** — two extra DNS+TLS connections and a stylesheet round trip on the critical
+  path before a word could paint, on every page, in both languages, and it made the privacy page's
+  third-party claim untrue. Nothing had a **social image**, so every share rendered a blank card, for
+  a product whose distribution plan is newsletters posting links. The legal and affiliate pages had
+  **no Open Graph tags at all**. Firebase served **no headers**: no caching, so the CDN revalidated
+  hashed assets that can never change, and no security headers on a site that is the perfect
+  candidate for `default-src 'none'` because it runs no script. And `/privacy` and `/privacy/` were
+  two URLs for one page. This self-hosts Poppins (latin + latin-ext only, 64 KB, devanagari dropped)
+  with the two above-the-fold faces preloaded `crossorigin` — without it the browser fetches each
+  twice; ships a 1200×630 card per language rendered from the site's own type, referenced
+  **absolutely** because crawlers drop relative ones; emits the social set from the hreflang renderer
+  so a new page cannot be added without it; sets immutable caching on fingerprinted assets and
+  `must-revalidate` on HTML, which is the one thing that must revalidate because it carries those
+  fingerprints; adds `trailingSlash: false` and a `noindex` 404. The privacy pages are corrected in
+  both languages — there is now **no third-party request at all** — with a test asserting no page
+  links an external origin, so the claim and the code cannot drift apart again. **Zero LLM spend**;
+  no schema or stored shape moves; **PII reduced** — the only third party that learned a visitor's IP
+  on page load is gone, and the CSP forbids reintroducing one.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

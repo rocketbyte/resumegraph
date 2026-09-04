@@ -9,6 +9,7 @@ import { creditsUrl, planUrl } from './app-url.js';
 import {
   EN,
   LANG_LABEL,
+  LOCALES,
   LANG_NAME,
   PAGE_PATHS,
   type Locale,
@@ -720,6 +721,20 @@ export function renderHreflang(page: PageKey, locale: Locale): string {
     `<meta property="og:locale" content="${locale === 'es' ? 'es_ES' : 'en_US'}" />`,
     `<meta property="og:locale:alternate" content="${locale === 'es' ? 'en_US' : 'es_ES'}" />`,
     `<meta property="og:url" content="${esc(canonicalFor(page, locale))}" />`,
+    /*
+     * An absolute URL, because a social crawler does not resolve relative ones —
+     * a relative `og:image` is simply dropped and the card renders blank, which
+     * is indistinguishable from having shipped no image at all.
+     *
+     * Dimensions are declared so the card reserves the right box before the
+     * image arrives, and `og:image:alt` because a card is content too.
+     */
+    `<meta property="og:image" content="${esc(new URL(`/og-${locale}.png`, SITE_URL).toString())}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${esc(LOCALES[locale].tagline)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:image" content="${esc(new URL(`/og-${locale}.png`, SITE_URL).toString())}" />`,
   ].join('\n    ');
 }
 

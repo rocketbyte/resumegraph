@@ -44,6 +44,13 @@ const ROUTES: Record<string, { page: PageKey; locale: Locale }> = {
   'es/privacidad.html': { page: 'privacy', locale: 'es' },
   'es/terminos.html': { page: 'terms', locale: 'es' },
   'es/afiliados.html': { page: 'affiliates', locale: 'es' },
+  /*
+   * The 404 has no counterpart to pair with and must never be indexed, so it
+   * gets no hreflang cluster and no canonical. It is listed here only so the
+   * route table stays exhaustive — an unmapped path throws, and that guard is
+   * worth more than the one entry it costs.
+   */
+  '404.html': { page: 'home', locale: 'en' },
 };
 
 export default defineConfig(() => ({
@@ -122,6 +129,7 @@ export default defineConfig(() => ({
         esPrivacidad: resolve(import.meta.dirname, 'es/privacidad.html'),
         esTerminos: resolve(import.meta.dirname, 'es/terminos.html'),
         esAfiliados: resolve(import.meta.dirname, 'es/afiliados.html'),
+        notFound: resolve(import.meta.dirname, '404.html'),
       },
     },
   },
