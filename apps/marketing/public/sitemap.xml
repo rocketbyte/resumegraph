@@ -4,16 +4,16 @@
   <url>
     <loc>https://resumegraph.io/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://resumegraph.io/" />
-    <xhtml:link rel="alternate" hreflang="es" href="https://resumegraph.io/es/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://resumegraph.io/es" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://resumegraph.io/" />
     <lastmod>2026-09-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://resumegraph.io/es/</loc>
+    <loc>https://resumegraph.io/es</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://resumegraph.io/" />
-    <xhtml:link rel="alternate" hreflang="es" href="https://resumegraph.io/es/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://resumegraph.io/es" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://resumegraph.io/" />
     <lastmod>2026-09-03</lastmod>
     <changefreq>weekly</changefreq>

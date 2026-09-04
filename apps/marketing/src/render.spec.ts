@@ -785,7 +785,7 @@ describe('the language preference', () => {
     const body =
       pageHtml('index').match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? '';
     expect(body).toContain("location.pathname !== '/'");
-    expect(body).toContain("location.replace('/es/')");
+    expect(body).toContain("location.replace('/es')");
   });
 
   /* An explicit choice must survive the next visit, or the site overrides a
@@ -1138,6 +1138,25 @@ describe('the hosting config', () => {
     expect(value('/fonts/**', 'Cache-Control')).toContain('immutable');
     expect(value('**/*.html', 'Cache-Control')).toContain('must-revalidate');
     expect(value('**/*.html', 'Cache-Control')).toContain('max-age=0');
+  });
+
+  /*
+   * Found live: every page was served `max-age=3600`. Header rules match the
+   * REQUEST path, and `cleanUrls` makes page requests extensionless — `/blog`,
+   * not `/blog/index` with an extension — so the html-suffixed rule matched
+   * nothing and pages fell through to Firebase's default. A page cached for an
+   * hour after a deploy references hashed assets that no longer exist.
+   *
+   * (The glob is not written out here: a comment containing the star-slash
+   * sequence closes the comment, which is how this file stopped compiling once
+   * already.)
+   */
+  it('applies the HTML rule to the paths pages are actually requested at', () => {
+    for (const source of ['/', '**/!(*.*)']) {
+      expect(value(source, 'Cache-Control'), `no rule for ${source}`).toContain(
+        'must-revalidate',
+      );
+    }
   });
 
   /* `/privacy` and `/privacy/` would be two URLs for one page, and a canonical
@@ -1639,5 +1658,62 @@ describe('one spelling of resume across the English site', () => {
     ].join('\n');
     expect(rendered).not.toMatch(/résumé/i);
     expect(rendered).toMatch(/resume/i);
+  });
+});
+
+describe('no internal URL points at a redirect', () => {
+  /*
+   * Hosting runs `trailingSlash: false`, so any internal path ending in "/"
+   * answers 301. Found in production: the Spanish home was published everywhere
+   * as `/es/`, which redirects to `/es` — so the canonical, the hreflang
+   * alternate on all 25 pages, the sitemap entry and the language toggle all
+   * pointed at a redirect. Several crawlers ignore an hreflang target that
+   * redirects, which would have quietly cost the home-page cluster.
+   *
+   * The root is the one legitimate exception: "/" cannot be written any other
+   * way.
+   */
+  const trailing = (u: string) => {
+    /* Resolve the path first: "/#problem" is the root with a fragment, not a
+       trailing-slash path. Judging the raw string flagged every anchor link. */
+    const path = u.split('#')[0] || '/';
+    return path !== '/' && path.endsWith('/');
+  };
+
+  it('publishes no path with a trailing slash', () => {
+    for (const page of PAGE_KEYS) {
+      for (const locale of LOCALE_KEYS) {
+        const p = PAGE_PATHS[page][locale];
+        expect(trailing(p), `${page}/${locale} is ${p}`).toBe(false);
+      }
+    }
+  });
+
+  it('links no path with a trailing slash', () => {
+    const html = [
+      renderFooterColumns(EN),
+      renderFooterColumns(LOCALES.es),
+      renderBlogIndex(KNOWLEDGE_BASE, 'en'),
+      renderBlogIndex(KNOWLEDGE_BASE, 'es'),
+      renderLangToggle('home', 'en'),
+      renderLangToggle('home', 'es'),
+      ...['index', 'es/index', 'blog/index', 'es/blog/index'].map(pageHtml),
+    ].join('\n');
+    for (const m of html.matchAll(
+      /href="((?:https:\/\/resumegraph\.io)?\/[^"]*)"/g,
+    )) {
+      const path = m[1].replace('https://resumegraph.io', '') || '/';
+      expect(trailing(path), `links ${m[1]}`).toBe(false);
+    }
+  });
+
+  it('keeps the sitemap free of them too', () => {
+    const xml = readFileSync(
+      new URL('../public/sitemap.xml', import.meta.url),
+      'utf8',
+    );
+    for (const m of xml.matchAll(/https:\/\/resumegraph\.io(\/[^<"]*)/g)) {
+      expect(trailing(m[1]), `sitemap has ${m[1]}`).toBe(false);
+    }
   });
 });
