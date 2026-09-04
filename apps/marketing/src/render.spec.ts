@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import {
   BILLING_TERMS,
   CREDITS,
@@ -606,8 +606,18 @@ describe('the page ships only the fonts it sets', () => {
 });
 
 const PAGES = ['index', 'privacy', 'terms', 'affiliates'] as const;
-const pageHtml = (name: string) =>
-  readFileSync(new URL(`../${name}.html`, import.meta.url), 'utf8');
+/*
+ * Pages are directory indexes now (`privacy/index.html`), except the roots.
+ * Resolved here so the several dozen call sites below did not each have to
+ * learn the layout.
+ */
+const pageHtml = (name: string) => {
+  const file =
+    name === 'index' || name === 'es/index'
+      ? `${name}.html`
+      : `${name}/index.html`;
+  return readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+};
 
 describe('the legal documents', () => {
   /*
@@ -1352,5 +1362,93 @@ describe('the blog is generated from the rulebook', () => {
       LOCALE_KEYS.map((l) => articlePath(a.key, l)),
     );
     expect(new Set(urls).size).toBe(urls.length);
+  });
+});
+
+describe('every internal link resolves to a file', () => {
+  /*
+   * The bug this exists for: the site links extensionless (`/privacy`,
+   * `/blog/<slug>`), which resolved only because Firebase Hosting has
+   * `cleanUrls` on. On any other static host — `vite preview`, a plain server, a
+   * CDN without clean URLs, the folder opened directly — every internal link
+   * past an index page was a 404. The dev server hid it by guessing the `.html`
+   * itself, so nothing in development ever failed.
+   *
+   * Pages are emitted as directory indexes now, which resolve everywhere. This
+   * asserts the layout matches the links, against the SOURCE tree, so it fails
+   * the moment a link is added that only one host could serve.
+   */
+  const pageFor = (href: string): string | null => {
+    const path = href.split('#')[0].split('?')[0];
+    if (!path.startsWith('/')) return null;
+    const rel = path.replace(/^\/+/, '').replace(/\/+$/, '');
+    /* Assets are files, not pages — `/favicon.svg`, `/fonts/...`. Only
+       extensionless paths are pages, and they are what this is about. */
+    if (/\.[a-z0-9]+$/i.test(rel)) return null;
+    return rel === '' ? 'index.html' : `${rel}/index.html`;
+  };
+
+  const SOURCES = [
+    ...PAGES,
+    'es/index',
+    'blog/index',
+    'es/blog/index',
+    ...ARTICLES.flatMap((a) => LOCALE_KEYS.map((l) => articlePath(a.key, l))),
+  ];
+
+  it('resolves every internal href on every page', () => {
+    const checked = new Set<string>();
+    const files = [
+      'index.html',
+      'es/index.html',
+      'privacy/index.html',
+      'terms/index.html',
+      'affiliates/index.html',
+      'blog/index.html',
+      'es/blog/index.html',
+      'es/privacidad/index.html',
+      'es/terminos/index.html',
+      'es/afiliados/index.html',
+      ...ARTICLES.flatMap((a) =>
+        LOCALE_KEYS.map(
+          (l) => `${articlePath(a.key, l).replace(/^\//, '')}/index.html`,
+        ),
+      ),
+    ];
+
+    for (const file of files) {
+      const html = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+      for (const m of html.matchAll(/href="(\/[^"]*)"/g)) {
+        const target = pageFor(m[1]);
+        if (!target) continue;
+        checked.add(target);
+        expect(
+          existsSync(new URL(`../${target}`, import.meta.url)),
+          `${file} links ${m[1]} — no ${target}`,
+        ).toBe(true);
+      }
+    }
+    /* And it actually looked at something. */
+    expect(checked.size).toBeGreaterThan(5);
+    expect(SOURCES.length).toBeGreaterThan(0);
+  });
+
+  /* The rendered footer and blog index are data, not markup, so they are
+     checked separately — a dead link there reaches every page at once. */
+  it('resolves every internal href the renderers emit', () => {
+    const rendered = [
+      renderFooterColumns(EN),
+      renderFooterColumns(LOCALES.es),
+      renderBlogIndex(KNOWLEDGE_BASE, 'en'),
+      renderBlogIndex(KNOWLEDGE_BASE, 'es'),
+    ].join('\n');
+    for (const m of rendered.matchAll(/href="(\/[^"]*)"/g)) {
+      const target = pageFor(m[1]);
+      if (!target) continue;
+      expect(
+        existsSync(new URL(`../${target}`, import.meta.url)),
+        `renderer links ${m[1]} — no ${target}`,
+      ).toBe(true);
+    }
   });
 });
