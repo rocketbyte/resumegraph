@@ -4,6 +4,42 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
+    <!--
+      Runs before the stylesheet on purpose: it may redirect, and a visitor
+      should not pay for a CSS download of a page they are about to leave.
+
+      Only the ROOT redirects. A visitor who deep-links to /privacy or /terms
+      gets the page they asked for — bouncing a deep link by browser language
+      breaks shared URLs and is what makes an auto-translating site
+      uncrawlable. Both language trees stay reachable at their own URLs, so the
+      hreflang cluster still resolves for a crawler, which sends no
+      Accept-Language and therefore lands on English exactly as before.
+
+      An explicit choice always wins and is remembered, so the toggle is never
+      overridden on the next visit.
+    -->
+    <script>
+      /* Language preference. See `openspec/changes/marketing-spanish-locale`.
+         Identical on every page so one CSP hash covers all of them. */
+      !(function () {
+        try {
+          var K = 'rg-lang',
+            q = /[?&]lang=(en|es)/.exec(location.search);
+          if (q) localStorage.setItem(K, q[1]);
+          if (location.pathname !== '/') return;
+          var v = q ? q[1] : localStorage.getItem(K);
+          if (!v) {
+            var n =
+              (navigator.languages && navigator.languages[0]) ||
+              navigator.language ||
+              '';
+            v = /^es/i.test(n) ? 'es' : 'en';
+          }
+          if (v === 'es') location.replace('/es/');
+        } catch (e) {}
+      })();
+    </script>
+
     <title>Terms of Service — Resume Graph</title>
     <meta
       name="description"
@@ -73,6 +109,7 @@
           <a href="/#how">How it works</a>
           <a href="/#pricing">Pricing</a>
           <a href="/#faq">FAQ</a>
+          <a href="/blog">Blog</a>
           <a href="/affiliates">Affiliates</a>
         </nav>
         <!--LANG_TOGGLE-->

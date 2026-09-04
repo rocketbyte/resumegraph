@@ -1343,6 +1343,94 @@ svg {
   text-underline-offset: 2px;
 }
 
+/* ------------------------------------------------------------- blog ------ */
+
+.posts {
+  display: grid;
+  gap: var(--space-5);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.post {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--m-line);
+}
+/*
+ * `.legal .post a`, at (0,2,1), because `.legal a:not(.btn)` is also (0,2,1) —
+ * `:not()` takes the specificity of its argument — and it was winning, so every
+ * article title rendered as an underlined brand-blue link. A card whose whole
+ * surface is the link does not also need its heading underlined.
+ *
+ * Third relative of the container-rule trap in this file; the others are
+ * `.plan__rollup`, `.audit__mark` and `.rate__figure`.
+ */
+.legal .post a {
+  text-decoration: none;
+  color: inherit;
+}
+.post h2 {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  letter-spacing: -0.025em;
+  /* Explicit, not inherited: `.post` is an `<li>` and `.legal li` paints it
+     muted, so the title arrived at the same weight as the summary under it. */
+  color: var(--m-ink);
+}
+.legal .post a:hover h2 {
+  color: var(--m-brand);
+}
+.post p {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--m-muted);
+}
+.post__meta {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--m-brand);
+  font-weight: var(--weight-medium);
+}
+
+/*
+ * One rule, as the product states it. The statement is set in ink and the
+ * rationale under it in muted type, because the rule is the claim and the
+ * reason is the support — a blog that presents both at the same weight is
+ * asking the reader to work out which is which.
+ */
+.rules {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rule {
+  padding: var(--space-5);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
+}
+.legal .rule__statement {
+  color: var(--m-ink);
+  font-weight: var(--weight-medium);
+  line-height: 1.6;
+}
+.legal .rule__why {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--m-muted);
+}
+.rule__why span {
+  font-weight: var(--weight-semibold);
+  color: var(--m-brand);
+}
+.rules__count,
+.rules__note {
+  margin-top: var(--space-5);
+  font-size: var(--text-xs);
+  color: var(--m-muted);
+}
+
 /* ------------------------------------------------------------ rates ------ */
 
 /*

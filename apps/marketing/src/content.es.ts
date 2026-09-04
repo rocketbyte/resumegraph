@@ -180,6 +180,7 @@ export const ES: SiteCopy = {
         { text: 'Cómo funciona', href: '/es/#como' },
         { text: 'Precios', href: '/es/#precios' },
         { text: 'Preguntas', href: '/es/#faq' },
+        { text: 'Blog', href: '/es/blog' },
       ],
     },
     {

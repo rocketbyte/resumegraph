@@ -1,4 +1,5 @@
 /// <reference types='vitest' />
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import {
@@ -6,6 +7,9 @@ import {
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
+  renderArticle,
+  renderArticleLd,
+  renderBlogIndex,
   renderBreadcrumbs,
   renderHreflang,
   renderLangToggle,
@@ -14,8 +18,10 @@ import {
   renderShowcase,
   renderStructuredData,
   type PricingCatalog,
+  type Rulebook,
 } from './src/render.js';
 import { LOCALES, type Locale, type PageKey } from './src/locale.js';
+import { ARTICLE_COPY, type ArticleKey } from './src/blog.js';
 import { resolveAppUrl } from './src/app-url.js';
 
 /*
@@ -38,28 +44,36 @@ const APP_URL = resolveAppUrl(process.env['MARKETING_APP_URL']);
  */
 const ROUTES: Record<
   string,
-  { page: PageKey; locale: Locale; crumb?: string }
+  { page: PageKey; locale: Locale; crumb?: string; article?: ArticleKey }
 > = {
   'index.html': { page: 'home', locale: 'en' },
-  'privacy.html': { page: 'privacy', locale: 'en', crumb: 'Privacy Policy' },
-  'terms.html': { page: 'terms', locale: 'en', crumb: 'Terms of Service' },
-  'affiliates.html': {
+  'privacy/index.html': {
+    page: 'privacy',
+    locale: 'en',
+    crumb: 'Privacy Policy',
+  },
+  'terms/index.html': {
+    page: 'terms',
+    locale: 'en',
+    crumb: 'Terms of Service',
+  },
+  'affiliates/index.html': {
     page: 'affiliates',
     locale: 'en',
     crumb: 'Affiliate Programme',
   },
   'es/index.html': { page: 'home', locale: 'es' },
-  'es/privacidad.html': {
+  'es/privacidad/index.html': {
     page: 'privacy',
     locale: 'es',
     crumb: 'Política de Privacidad',
   },
-  'es/terminos.html': {
+  'es/terminos/index.html': {
     page: 'terms',
     locale: 'es',
     crumb: 'Términos del Servicio',
   },
-  'es/afiliados.html': {
+  'es/afiliados/index.html': {
     page: 'affiliates',
     locale: 'es',
     crumb: 'Programa de Afiliados',
@@ -70,11 +84,97 @@ const ROUTES: Record<
    * route table stays exhaustive — an unmapped path throws, and that guard is
    * worth more than the one entry it costs.
    */
+  'blog/index.html': { page: 'blog', locale: 'en', crumb: 'Blog' },
+  'es/blog/index.html': { page: 'blog', locale: 'es', crumb: 'Blog' },
+  'blog/ats-safe-resume-format/index.html': {
+    page: 'ats-format',
+    locale: 'en',
+    article: 'ats-format',
+  },
+  'blog/how-long-should-a-resume-be/index.html': {
+    page: 'length',
+    locale: 'en',
+    article: 'length',
+  },
+  'blog/quantified-resume-bullets/index.html': {
+    page: 'impact',
+    locale: 'en',
+    article: 'impact',
+  },
+  'blog/resume-dates-tense-and-voice/index.html': {
+    page: 'dates-voice',
+    locale: 'en',
+    article: 'dates-voice',
+  },
+  'blog/resume-keywords-from-the-job-posting/index.html': {
+    page: 'keywords',
+    locale: 'en',
+    article: 'keywords',
+  },
+  'blog/resume-sections-and-order/index.html': {
+    page: 'sections',
+    locale: 'en',
+    article: 'sections',
+  },
+  'blog/six-second-resume-scan/index.html': {
+    page: 'six-seconds',
+    locale: 'en',
+    article: 'six-seconds',
+  },
+  'es/blog/cuanto-debe-medir-un-curriculum/index.html': {
+    page: 'length',
+    locale: 'es',
+    article: 'length',
+  },
+  'es/blog/fechas-tiempo-verbal-y-voz/index.html': {
+    page: 'dates-voice',
+    locale: 'es',
+    article: 'dates-voice',
+  },
+  'es/blog/formato-de-curriculum-para-ats/index.html': {
+    page: 'ats-format',
+    locale: 'es',
+    article: 'ats-format',
+  },
+  'es/blog/logros-cuantificados-en-el-curriculum/index.html': {
+    page: 'impact',
+    locale: 'es',
+    article: 'impact',
+  },
+  'es/blog/los-seis-segundos-del-reclutador/index.html': {
+    page: 'six-seconds',
+    locale: 'es',
+    article: 'six-seconds',
+  },
+  'es/blog/palabras-clave-de-la-oferta-en-el-curriculum/index.html': {
+    page: 'keywords',
+    locale: 'es',
+    article: 'keywords',
+  },
+  'es/blog/secciones-del-curriculum/index.html': {
+    page: 'sections',
+    locale: 'es',
+    article: 'sections',
+  },
   '404.html': { page: 'home', locale: 'en' },
 };
 
 export default defineConfig(() => ({
   root: import.meta.dirname,
+  /*
+   * This is a multi-page site, and saying so is load-bearing.
+   *
+   * Vite's default is `spa`, which serves the ROOT index.html for any path it
+   * cannot resolve. So in development every extensionless URL — /affiliates,
+   * /blog, /blog/<slug> — returned 200 with the home page: clicking a nav link
+   * appeared to do nothing, and a broken link was indistinguishable from a
+   * working one because nothing ever 404s.
+   *
+   * `mpa` turns the fallback off and resolves `/x` against `x/index.html`, which
+   * is how the built artifact is laid out and how a static host serves it. Dev
+   * and production now disagree about nothing.
+   */
+  appType: 'mpa',
   cacheDir: '../../node_modules/.vite/apps/marketing',
   server: { port: 4300, host: 'localhost' },
   preview: { port: 4300, host: 'localhost' },
@@ -83,6 +183,37 @@ export default defineConfig(() => ({
     conditions: ['@cvgs/source', 'module', 'browser', 'development', 'default'],
   },
   plugins: [
+    {
+      /*
+       * What Firebase Hosting's `cleanUrls` does, in development.
+       *
+       * The site links `/affiliates`; the file is `affiliates/index.html`. In
+       * production Firebase resolves that. Vite resolves `/affiliates/` but not
+       * `/affiliates`, so without this every nav link 404s in dev — and with the
+       * default `appType: 'spa'` it was worse: it served the home page at 200,
+       * so clicking a link looked like nothing happened and a genuinely broken
+       * link was indistinguishable from a working one.
+       *
+       * Dev-only. It changes no output, and it exists so that development and
+       * the deployed site disagree about nothing.
+       */
+      name: 'cvgs-clean-urls',
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          const url = req.url ?? '';
+          const [path, query = ''] = url.split('?');
+          if (
+            path.length > 1 &&
+            !path.endsWith('/') &&
+            !/\.[a-z0-9]+$/i.test(path) &&
+            existsSync(resolve(import.meta.dirname, `.${path}/index.html`))
+          ) {
+            req.url = `${path}/index.html${query ? `?${query}` : ''}`;
+          }
+          next();
+        });
+      },
+    },
     {
       name: 'cvgs-pricing',
       /*
@@ -106,9 +237,36 @@ export default defineConfig(() => ({
         const catalog = (await import(CORE)) as unknown as PricingCatalog;
         const route = ROUTES[ctx.path.replace(/^\/+/, '')];
         if (!route) throw new Error(`No locale mapping for page: ${ctx.path}`);
-        const { page, locale, crumb } = route;
+        const { page, locale, crumb, article } = route;
         const copy = LOCALES[locale];
-        return html
+        /*
+         * The blog is rendered from `KNOWLEDGE_BASE` — the same 18 rules, with
+         * the same rationales, that `build-guide.ts` renders into the GUIDE the
+         * agent is given. An article cannot recommend something the writer does
+         * not do, because both read this object.
+         */
+        const kb = (catalog as unknown as { KNOWLEDGE_BASE: Rulebook })
+          .KNOWLEDGE_BASE;
+
+        let out = html;
+        if (article) {
+          const ac = ARTICLE_COPY[locale][article];
+          out = out
+            .replaceAll('<!--T-->', `${ac.title} — Resume Graph`)
+            .replaceAll('<!--D-->', ac.description)
+            .replace('<!--H1-->', ac.title)
+            .replace(
+              '<!--SUB-->',
+              locale === 'es'
+                ? `Del manual de Resume Graph · v${kb.version}`
+                : `From the Resume Graph rulebook · v${kb.version}`,
+            )
+            .replace('<!--ARTICLE-->', renderArticle(kb, article, locale))
+            .replace('<!--ARTICLE_LD-->', renderArticleLd(kb, article, locale));
+        }
+
+        return out
+          .replace('<!--BLOG_INDEX-->', renderBlogIndex(kb, locale))
           .replace('<!--PRICING-->', renderPricing(catalog, APP_URL, copy))
           .replace('<!--FAQ-->', renderFaq(catalog, copy))
           .replace('<!--PROBLEM-->', renderProblem(copy))
@@ -144,16 +302,89 @@ export default defineConfig(() => ({
      * actually resolves on the legal ones, which is what they need.
      */
     rollupOptions: {
+      /*
+       * Every page except the root and the 404 is emitted as a DIRECTORY INDEX
+       * (`privacy/index.html`, `blog/<slug>/index.html`).
+       *
+       * The site links extensionless — `/privacy`, `/blog/<slug>` — which only
+       * resolved because Firebase Hosting has `cleanUrls` on. Anywhere else
+       * those links are 404s: a plain static server, `vite preview`, a CDN
+       * without clean URLs, or the built folder opened directly. Every internal
+       * link past an index page was broken outside one host, and the dev server
+       * hid it by guessing the `.html` itself.
+       *
+       * A directory index resolves on every static host there is, and still
+       * resolves under `cleanUrls` — so the URLs in the canonical, the sitemap
+       * and the hreflang cluster are unchanged. Only the file layout moved.
+       */
       input: {
         index: resolve(import.meta.dirname, 'index.html'),
-        privacy: resolve(import.meta.dirname, 'privacy.html'),
-        terms: resolve(import.meta.dirname, 'terms.html'),
-        affiliates: resolve(import.meta.dirname, 'affiliates.html'),
+        privacy: resolve(import.meta.dirname, 'privacy/index.html'),
+        terms: resolve(import.meta.dirname, 'terms/index.html'),
+        affiliates: resolve(import.meta.dirname, 'affiliates/index.html'),
         esIndex: resolve(import.meta.dirname, 'es/index.html'),
-        esPrivacidad: resolve(import.meta.dirname, 'es/privacidad.html'),
-        esTerminos: resolve(import.meta.dirname, 'es/terminos.html'),
-        esAfiliados: resolve(import.meta.dirname, 'es/afiliados.html'),
+        esPrivacidad: resolve(import.meta.dirname, 'es/privacidad/index.html'),
+        esTerminos: resolve(import.meta.dirname, 'es/terminos/index.html'),
+        esAfiliados: resolve(import.meta.dirname, 'es/afiliados/index.html'),
         notFound: resolve(import.meta.dirname, '404.html'),
+        blogEn: resolve(import.meta.dirname, 'blog/index.html'),
+        blogEs: resolve(import.meta.dirname, 'es/blog/index.html'),
+        a0: resolve(
+          import.meta.dirname,
+          'blog/ats-safe-resume-format/index.html',
+        ),
+        a1: resolve(
+          import.meta.dirname,
+          'blog/how-long-should-a-resume-be/index.html',
+        ),
+        a2: resolve(
+          import.meta.dirname,
+          'blog/quantified-resume-bullets/index.html',
+        ),
+        a3: resolve(
+          import.meta.dirname,
+          'blog/resume-dates-tense-and-voice/index.html',
+        ),
+        a4: resolve(
+          import.meta.dirname,
+          'blog/resume-keywords-from-the-job-posting/index.html',
+        ),
+        a5: resolve(
+          import.meta.dirname,
+          'blog/resume-sections-and-order/index.html',
+        ),
+        a6: resolve(
+          import.meta.dirname,
+          'blog/six-second-resume-scan/index.html',
+        ),
+        a7: resolve(
+          import.meta.dirname,
+          'es/blog/cuanto-debe-medir-un-curriculum/index.html',
+        ),
+        a8: resolve(
+          import.meta.dirname,
+          'es/blog/fechas-tiempo-verbal-y-voz/index.html',
+        ),
+        a9: resolve(
+          import.meta.dirname,
+          'es/blog/formato-de-curriculum-para-ats/index.html',
+        ),
+        a10: resolve(
+          import.meta.dirname,
+          'es/blog/logros-cuantificados-en-el-curriculum/index.html',
+        ),
+        a11: resolve(
+          import.meta.dirname,
+          'es/blog/los-seis-segundos-del-reclutador/index.html',
+        ),
+        a12: resolve(
+          import.meta.dirname,
+          'es/blog/palabras-clave-de-la-oferta-en-el-curriculum/index.html',
+        ),
+        a13: resolve(
+          import.meta.dirname,
+          'es/blog/secciones-del-curriculum/index.html',
+        ),
       },
     },
   },

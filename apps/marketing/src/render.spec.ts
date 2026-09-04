@@ -1,4 +1,5 @@
-import { readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import {
   BILLING_TERMS,
   CREDITS,
@@ -10,10 +11,16 @@ import {
   planTerms,
   termSaving,
   type PlanId,
+  KNOWLEDGE_BASE,
 } from '@cvgs/core';
 import { faqEntries, PROBLEM, SHOWCASE, SITE_URL } from './content.js';
 import {
+  articlePath,
   canonicalFor,
+  esc,
+  renderArticle,
+  renderArticleLd,
+  renderBlogIndex,
   renderBreadcrumbs,
   renderDocumentMock,
   renderFaq,
@@ -27,6 +34,7 @@ import {
   renderLangToggle,
   renderStructuredData,
 } from './render.js';
+import { ARTICLE_COPY, ARTICLES, RULE_ES } from './blog.js';
 import {
   EN,
   LOCALES,
@@ -598,8 +606,18 @@ describe('the page ships only the fonts it sets', () => {
 });
 
 const PAGES = ['index', 'privacy', 'terms', 'affiliates'] as const;
-const pageHtml = (name: string) =>
-  readFileSync(new URL(`../${name}.html`, import.meta.url), 'utf8');
+/*
+ * Pages are directory indexes now (`privacy/index.html`), except the roots.
+ * Resolved here so the several dozen call sites below did not each have to
+ * learn the layout.
+ */
+const pageHtml = (name: string) => {
+  const file =
+    name === 'index' || name === 'es/index'
+      ? `${name}.html`
+      : `${name}/index.html`;
+  return readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+};
 
 describe('the legal documents', () => {
   /*
@@ -622,10 +640,13 @@ describe('the legal documents', () => {
     expect(footer).toContain('href="/terms"');
   });
 
-  it.each(PAGES)('%s carries no form and no script', (name) => {
-    const html = pageHtml(name);
-    expect(html).not.toContain('<form');
-    expect(html.match(/<script\b(?![^>]*application\/ld\+json)/g)).toBeNull();
+  /*
+   * Formless is the property that matters here: these pages collect nothing.
+   * The script count is asserted in "the language preference" — it is exactly
+   * one, and it is known.
+   */
+  it.each(PAGES)('%s carries no form', (name) => {
+    expect(pageHtml(name)).not.toContain('<form');
   });
 
   /*
@@ -697,21 +718,81 @@ describe('the legal documents', () => {
   });
 });
 
-describe('the page runs no script', () => {
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+describe('the language preference', () => {
+  const ALL = [
+    ...PAGES,
+    'es/index',
+    'es/privacidad',
+    'es/terminos',
+    'es/afiliados',
+  ];
 
   /*
-   * The comparison slider was the only thing on this page that needed one, and
-   * it is gone: a reveal that clips prose at a seam cuts every line mid-word,
-   * so the figure read as broken however carefully the CSS behaved.
-   *
-   * With it went the last `<script>`. Asserted rather than assumed — a page
-   * that renders completely in its first response is a property worth keeping,
-   * and it is the kind of property that erodes one convenience at a time.
+   * Was: "the page ships no script tag". It ships exactly one now — the language
+   * preference — and the guarantee is narrowed rather than dropped, because
+   * "one small, known script" and "whatever anyone adds later" are very
+   * different properties, and only the first is worth the CSP this site sends.
    */
-  it('ships no script tag and no JSON-LD-free markup', () => {
-    const scripts = html.match(/<script\b(?![^>]*application\/ld\+json)/g);
-    expect(scripts).toBeNull();
+  it.each(ALL)('%s carries exactly one script, and it is that one', (name) => {
+    const html = pageHtml(name);
+    const scripts =
+      html.match(/<script\b(?![^>]*application\/ld\+json)/g) ?? [];
+    expect(scripts).toHaveLength(1);
+    expect(html).toContain('localStorage.setItem(K, q[1])');
+  });
+
+  /*
+   * Byte-identical across every page, or one CSP hash cannot cover them all and
+   * the pages whose copy drifted would silently stop executing it.
+   */
+  it('ships the same script on every page', () => {
+    const bodies = new Set(
+      ALL.map(
+        (n) => pageHtml(n).match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? '',
+      ),
+    );
+    expect(bodies.size).toBe(1);
+  });
+
+  /*
+   * The CSP names the script by hash. Nothing warns you when they diverge — the
+   * browser simply refuses to run it, in production, silently. So the hash is
+   * recomputed here from the script the pages actually carry.
+   */
+  it('is the script the content security policy allows', () => {
+    const body =
+      pageHtml('index').match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? '';
+    const hash = createHash('sha256').update(body).digest('base64');
+    const csp = JSON.parse(
+      readFileSync(new URL('../../../firebase.json', import.meta.url), 'utf8'),
+    )
+      .hosting.find((h: { target?: string }) => h.target === 'marketing')
+      .headers.find((r: { source: string }) => r.source === '**')
+      .headers.find(
+        (x: { key: string }) => x.key === 'Content-Security-Policy',
+      ).value;
+    expect(csp).toContain(`script-src 'sha256-${hash}='`.replace('==', '='));
+    expect(csp).toContain(hash);
+    expect(csp).not.toContain('unsafe-inline');
+  });
+
+  /*
+   * Only the ROOT redirects. Bouncing a deep link by browser language breaks
+   * shared URLs, and it is what makes an auto-translating site uncrawlable —
+   * a crawler sends no Accept-Language, so it must still reach every page.
+   */
+  it('redirects from the root and nowhere else', () => {
+    const body =
+      pageHtml('index').match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? '';
+    expect(body).toContain("location.pathname !== '/'");
+    expect(body).toContain("location.replace('/es/')");
+  });
+
+  /* An explicit choice must survive the next visit, or the site overrides a
+     decision the person already made. */
+  it('lets the toggle record an explicit choice', () => {
+    expect(renderLangToggle('home', 'es')).toContain('?lang=en');
+    expect(renderLangToggle('home', 'en')).toContain('?lang=es');
   });
 });
 
@@ -1181,5 +1262,207 @@ describe('the application origin stays out of the index', () => {
     );
     expect(robots).toContain('Allow: /');
     expect(robots).not.toMatch(/^Disallow: \/$/m);
+  });
+});
+
+describe('the blog is generated from the rulebook', () => {
+  const kb = KNOWLEDGE_BASE;
+
+  /*
+   * The point of the whole design. A résumé blog is the easiest thing in the
+   * world to fill with plausible, unfalsifiable advice, and a product that
+   * promises not to invent a candidate's experience cannot publish invented
+   * guidance beside it. Every statement on the blog is asserted to be a
+   * statement the system actually applies — verbatim, not paraphrased.
+   */
+  it('publishes only rules that exist in the product rulebook', () => {
+    const statements = new Set(kb.rules.map((r) => r.statement));
+    for (const a of ARTICLES) {
+      const html = renderArticle(kb, a.key, 'en');
+      const published = [
+        ...html.matchAll(/rule__statement">([\s\S]*?)<\/p>/g),
+      ].map((m) => m[1]);
+      expect(published.length).toBeGreaterThan(0);
+      for (const p of published) {
+        /* `esc` escapes the markup characters; compare against the same. */
+        const match = [...statements].some((st) => esc(st) === p);
+        expect(match, `not a rulebook statement: ${p.slice(0, 60)}`).toBe(true);
+      }
+    }
+  });
+
+  /* And the other direction: nothing in the rulebook is left unpublished. */
+  it('publishes every rule the product applies', () => {
+    const published = ARTICLES.flatMap((a) =>
+      [...renderArticle(kb, a.key, 'en').matchAll(/id="([a-z0-9-]+)"/g)].map(
+        (m) => m[1],
+      ),
+    );
+    expect(new Set(published).size).toBe(kb.rules.length);
+    for (const rule of kb.rules) expect(published).toContain(rule.id);
+  });
+
+  /* Every dimension is covered by exactly one article, so a new dimension in
+     the rulebook surfaces as a gap rather than disappearing. */
+  it('covers every dimension of the rulebook exactly once', () => {
+    const dims = ARTICLES.map((a) => a.dimension);
+    expect(new Set(dims).size).toBe(dims.length);
+    expect(new Set(dims)).toEqual(new Set(kb.rules.map((r) => r.dimension)));
+  });
+
+  /*
+   * Keyed by rule id, so adding a rule to `libs/core` fails here instead of
+   * silently shifting every Spanish rule onto the wrong English one.
+   */
+  it('has a Spanish rendering for every rule', () => {
+    for (const rule of kb.rules) {
+      expect(RULE_ES[rule.id], `missing Spanish for ${rule.id}`).toBeDefined();
+      expect(RULE_ES[rule.id].statement.length).toBeGreaterThan(20);
+      expect(RULE_ES[rule.id].rationale.length).toBeGreaterThan(20);
+    }
+  });
+
+  it('renders both languages of every article, with distinct copy', () => {
+    for (const a of ARTICLES) {
+      for (const locale of LOCALE_KEYS) {
+        const html = renderArticle(kb, a.key, locale);
+        expect(html).toContain(ARTICLE_COPY[locale][a.key].lede);
+        expect(html).toContain(ARTICLE_COPY[locale][a.key].outro);
+      }
+      expect(ARTICLE_COPY.es[a.key].title).not.toBe(
+        ARTICLE_COPY.en[a.key].title,
+      );
+    }
+  });
+
+  it('lists every article on the index, in both languages', () => {
+    for (const locale of LOCALE_KEYS) {
+      const html = renderBlogIndex(kb, locale);
+      for (const a of ARTICLES) {
+        expect(html).toContain(articlePath(a.key, locale));
+        expect(html).toContain(esc(ARTICLE_COPY[locale][a.key].title));
+      }
+    }
+  });
+
+  /*
+   * The article's version is the RULEBOOK's, not a build timestamp: a date that
+   * moved on every deploy would tell a search engine the content was updated
+   * when nothing had been.
+   */
+  it('versions each article by the rulebook it was rendered from', () => {
+    const ld = renderArticleLd(kb, 'impact', 'en');
+    expect(ld).toContain(`"version":"${kb.version}"`);
+    expect(ld).toContain('"@type":"Article"');
+    expect(ld).toContain('"@type":"BreadcrumbList"');
+  });
+
+  it('gives every article a distinct slug in each language', () => {
+    const urls = ARTICLES.flatMap((a) =>
+      LOCALE_KEYS.map((l) => articlePath(a.key, l)),
+    );
+    expect(new Set(urls).size).toBe(urls.length);
+  });
+});
+
+describe('every internal link resolves to a file', () => {
+  /*
+   * The bug this exists for: the site links extensionless (`/privacy`,
+   * `/blog/<slug>`), which resolved only because Firebase Hosting has
+   * `cleanUrls` on. On any other static host — `vite preview`, a plain server, a
+   * CDN without clean URLs, the folder opened directly — every internal link
+   * past an index page was a 404. The dev server hid it by guessing the `.html`
+   * itself, so nothing in development ever failed.
+   *
+   * Pages are emitted as directory indexes now, which resolve everywhere. This
+   * asserts the layout matches the links, against the SOURCE tree, so it fails
+   * the moment a link is added that only one host could serve.
+   */
+  const pageFor = (href: string): string | null => {
+    const path = href.split('#')[0].split('?')[0];
+    if (!path.startsWith('/')) return null;
+    const rel = path.replace(/^\/+/, '').replace(/\/+$/, '');
+    /* Assets are files, not pages — `/favicon.svg`, `/fonts/...`. Only
+       extensionless paths are pages, and they are what this is about. */
+    if (/\.[a-z0-9]+$/i.test(rel)) return null;
+    return rel === '' ? 'index.html' : `${rel}/index.html`;
+  };
+
+  const SOURCES = [
+    ...PAGES,
+    'es/index',
+    'blog/index',
+    'es/blog/index',
+    ...ARTICLES.flatMap((a) => LOCALE_KEYS.map((l) => articlePath(a.key, l))),
+  ];
+
+  it('resolves every internal href on every page', () => {
+    const checked = new Set<string>();
+    const files = [
+      'index.html',
+      'es/index.html',
+      'privacy/index.html',
+      'terms/index.html',
+      'affiliates/index.html',
+      'blog/index.html',
+      'es/blog/index.html',
+      'es/privacidad/index.html',
+      'es/terminos/index.html',
+      'es/afiliados/index.html',
+      ...ARTICLES.flatMap((a) =>
+        LOCALE_KEYS.map(
+          (l) => `${articlePath(a.key, l).replace(/^\//, '')}/index.html`,
+        ),
+      ),
+    ];
+
+    for (const file of files) {
+      const html = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+      for (const m of html.matchAll(/href="(\/[^"]*)"/g)) {
+        const target = pageFor(m[1]);
+        if (!target) continue;
+        checked.add(target);
+        expect(
+          existsSync(new URL(`../${target}`, import.meta.url)),
+          `${file} links ${m[1]} — no ${target}`,
+        ).toBe(true);
+      }
+    }
+    /* And it actually looked at something. */
+    expect(checked.size).toBeGreaterThan(5);
+    expect(SOURCES.length).toBeGreaterThan(0);
+  });
+
+  /*
+   * `appType: 'mpa'`. The default is `spa`, which serves the ROOT index.html for
+   * any unresolved path — so in development every nav link returned 200 with the
+   * home page, clicking one looked like nothing happened, and a broken link was
+   * indistinguishable from a working one because nothing ever 404s.
+   */
+  it('does not let the dev server fall back to the home page', () => {
+    const config = readFileSync(
+      new URL('../vite.config.mts', import.meta.url),
+      'utf8',
+    );
+    expect(config).toContain("appType: 'mpa'");
+  });
+
+  /* The rendered footer and blog index are data, not markup, so they are
+     checked separately — a dead link there reaches every page at once. */
+  it('resolves every internal href the renderers emit', () => {
+    const rendered = [
+      renderFooterColumns(EN),
+      renderFooterColumns(LOCALES.es),
+      renderBlogIndex(KNOWLEDGE_BASE, 'en'),
+      renderBlogIndex(KNOWLEDGE_BASE, 'es'),
+    ].join('\n');
+    for (const m of rendered.matchAll(/href="(\/[^"]*)"/g)) {
+      const target = pageFor(m[1]);
+      if (!target) continue;
+      expect(
+        existsSync(new URL(`../${target}`, import.meta.url)),
+        `renderer links ${m[1]} — no ${target}`,
+      ).toBe(true);
+    }
   });
 });

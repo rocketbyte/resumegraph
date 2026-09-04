@@ -58,12 +58,21 @@ in the deployed artifact.
 
 The hosting configuration SHALL serve each page at a single URL, without a trailing-slash variant.
 
+The built artifact SHALL resolve every internal link on any static host, without depending on a
+host feature that rewrites or extends request paths. Every page reachable by an extensionless link
+SHALL be emitted where a plain static server finds it.
+
 Fingerprinted assets SHALL be cached immutably. HTML SHALL NOT be cached without revalidation,
 because it carries the fingerprinted asset names and a stale page references files that no longer
 exist.
 
 The site SHALL send a content security policy consistent with a site that executes no script, and
 SHALL serve a `noindex` error page for unknown paths.
+
+#### Scenario: Internal links resolve without host rewriting
+
+- **WHEN** the built artifact is served by a static host that performs no path rewriting
+- **THEN** every internal link on every page resolves to a document
 
 #### Scenario: One URL per page
 

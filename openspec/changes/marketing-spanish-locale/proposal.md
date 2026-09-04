@@ -41,10 +41,19 @@ reaches a page written in English, which competes for none of it.
 
 ## Non-goals
 
-- **No language detection, no redirect, no cookie.** A visitor is never bounced
-  to a language they did not ask for. Auto-redirecting by `Accept-Language` is
-  the single most common way an international site becomes uncrawlable, and it
-  is wrong for the many people who prefer to read technical material in English.
+- **No server-side language negotiation.** A URL never varies its content by
+  request header: each one stays a single document, which is what keeps both
+  language trees crawlable and the hreflang cluster resolvable.
+
+  A first-time visitor **is** sent to the language their browser prefers, but
+  only from the site **root**, only in the client, and only until they choose
+  otherwise — the choice is remembered and always wins. Deep links are never
+  redirected, because bouncing a shared URL is both hostile to the person who
+  received it and the specific behaviour that makes a language-detecting site
+  uncrawlable.
+
+- **No cookie, and nothing sent to the server.** The remembered preference lives
+  in the visitor's own browser.
 
 - **No third language, and no translation framework.** Two locales is a table,
   not an i18n runtime. A third would justify one; two do not.
