@@ -883,8 +883,7 @@ export function renderBlogIndex(kb: Rulebook, locale: Locale): string {
   return `<p class="legal__lede">${esc(c.lede)}</p>
         <ul class="posts">
           ${items}
-        </ul>
-        <p class="rules__note">${esc(c.note)}</p>`;
+        </ul>`;
 }
 
 /**

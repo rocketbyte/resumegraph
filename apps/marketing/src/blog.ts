@@ -8,7 +8,7 @@ import type { Locale } from './locale.js';
  * into the `GUIDE` string injected into every agent call. Nothing here is
  * written as advice and then hoped to be true.
  *
- * That is the whole design. A résumé blog is the easiest thing in the world to
+ * That is the whole design. A resume blog is the easiest thing in the world to
  * fill with plausible, unfalsifiable advice, and a product that promises not to
  * invent a candidate's experience cannot publish invented guidance next to it.
  * Rendering from the rulebook means an article is exactly as valid as the system
@@ -158,24 +158,21 @@ export const BLOG_COPY: Record<
     title: string;
     description: string;
     lede: string;
-    note: string;
     rulesLabel: (n: number) => string;
   }
 > = {
   en: {
     title: 'Blog',
     description:
-      'The résumé standards Resume Graph writes to in 2026 — every rule the system applies, with the reason it applies it.',
-    lede: 'These are not opinions about résumés. They are the rules the product writes to, published from the same file the system reads.',
-    note: 'Every article on this page is generated from the rulebook in the product. If a rule changes, the article changes with it — and the résumé the product writes changes too.',
+      'Practical guides to writing a resume that works in 2026 — formatting, keywords, impact, length, and what recruiters actually look at.',
+    lede: 'Short, practical guides to the things that decide whether your resume gets read — written from the standards we apply to every resume we produce.',
     rulesLabel: (n) => (n === 1 ? '1 rule' : `${n} rules`),
   },
   es: {
     title: 'Blog',
     description:
-      'Los estándares de currículum que Resume Graph aplica en 2026: cada regla que usa el sistema, con la razón por la que la usa.',
-    lede: 'Esto no son opiniones sobre currículums. Son las reglas con las que escribe el producto, publicadas desde el mismo archivo que lee el sistema.',
-    note: 'Cada artículo de esta página se genera desde el manual del producto. Si una regla cambia, el artículo cambia con ella, y el currículum que escribe el producto también.',
+      'Guías prácticas para escribir un currículum que funcione en 2026: formato, palabras clave, logros, extensión y qué mira de verdad quien recluta.',
+    lede: 'Guías breves y prácticas sobre lo que decide si tu currículum se lee — escritas a partir de los estándares que aplicamos a cada currículum que producimos.',
     rulesLabel: (n) => (n === 1 ? '1 regla' : `${n} reglas`),
   },
 };
