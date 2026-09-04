@@ -6,6 +6,7 @@ import {
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
+  renderBreadcrumbs,
   renderHreflang,
   renderLangToggle,
   renderPricing,
@@ -35,15 +36,34 @@ const APP_URL = resolveAppUrl(process.env['MARKETING_APP_URL']);
  * pair resolves to; this owns which file is which — and between them nothing
  * about the locale is inferred from a filename twice.
  */
-const ROUTES: Record<string, { page: PageKey; locale: Locale }> = {
+const ROUTES: Record<
+  string,
+  { page: PageKey; locale: Locale; crumb?: string }
+> = {
   'index.html': { page: 'home', locale: 'en' },
-  'privacy.html': { page: 'privacy', locale: 'en' },
-  'terms.html': { page: 'terms', locale: 'en' },
-  'affiliates.html': { page: 'affiliates', locale: 'en' },
+  'privacy.html': { page: 'privacy', locale: 'en', crumb: 'Privacy Policy' },
+  'terms.html': { page: 'terms', locale: 'en', crumb: 'Terms of Service' },
+  'affiliates.html': {
+    page: 'affiliates',
+    locale: 'en',
+    crumb: 'Affiliate Programme',
+  },
   'es/index.html': { page: 'home', locale: 'es' },
-  'es/privacidad.html': { page: 'privacy', locale: 'es' },
-  'es/terminos.html': { page: 'terms', locale: 'es' },
-  'es/afiliados.html': { page: 'affiliates', locale: 'es' },
+  'es/privacidad.html': {
+    page: 'privacy',
+    locale: 'es',
+    crumb: 'Política de Privacidad',
+  },
+  'es/terminos.html': {
+    page: 'terms',
+    locale: 'es',
+    crumb: 'Términos del Servicio',
+  },
+  'es/afiliados.html': {
+    page: 'affiliates',
+    locale: 'es',
+    crumb: 'Programa de Afiliados',
+  },
   /*
    * The 404 has no counterpart to pair with and must never be indexed, so it
    * gets no hreflang cluster and no canonical. It is listed here only so the
@@ -86,7 +106,7 @@ export default defineConfig(() => ({
         const catalog = (await import(CORE)) as unknown as PricingCatalog;
         const route = ROUTES[ctx.path.replace(/^\/+/, '')];
         if (!route) throw new Error(`No locale mapping for page: ${ctx.path}`);
-        const { page, locale } = route;
+        const { page, locale, crumb } = route;
         const copy = LOCALES[locale];
         return html
           .replace('<!--PRICING-->', renderPricing(catalog, APP_URL, copy))
@@ -100,6 +120,10 @@ export default defineConfig(() => ({
             renderAffiliateExample(catalog, copy),
           )
           .replace('<!--HREFLANG-->', renderHreflang(page, locale))
+          .replace(
+            '<!--BREADCRUMBS-->',
+            crumb ? renderBreadcrumbs(page, locale, crumb) : '',
+          )
           .replace('<!--LANG_TOGGLE-->', renderLangToggle(page, locale))
           .replace(
             '<!--STRUCTURED_DATA-->',

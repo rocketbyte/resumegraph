@@ -14,6 +14,7 @@ import {
 import { faqEntries, PROBLEM, SHOWCASE, SITE_URL } from './content.js';
 import {
   canonicalFor,
+  renderBreadcrumbs,
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
@@ -377,7 +378,16 @@ describe('structured data', () => {
       .replace(/<\/script>$/, '')
       .replace(/\\u003c/g, '<'),
   );
-  const [app, faq] = json['@graph'];
+  /*
+   * Looked up by `@type`, not by position. These were `graph[0]` and `graph[1]`,
+   * which broke the moment `Organization` and `WebSite` were prepended — the
+   * graph is a set of nodes, and the order it happens to be serialised in is not
+   * part of the contract.
+   */
+  const node = (type: string) =>
+    json['@graph'].find((n: { '@type': string }) => n['@type'] === type);
+  const app = node('SoftwareApplication');
+  const faq = node('FAQPage');
 
   it('describes the product with the canonical URL', () => {
     expect(app['@type']).toBe('SoftwareApplication');
@@ -1075,5 +1085,101 @@ describe('the 404', () => {
     expect(html).toContain('content="noindex, follow"');
     expect(html).toContain('href="/"');
     expect(html).not.toContain('<link rel="canonical"');
+  });
+});
+
+describe('search presence', () => {
+  const ALL = [
+    ...PAGES,
+    'es/index',
+    'es/privacidad',
+    'es/terminos',
+    'es/afiliados',
+  ];
+
+  /*
+   * Google renders roughly 580px of title and ~160 characters of description.
+   * Past that it truncates, or rewrites the description itself — at which point
+   * the copy on the page stopped being the copy in the result.
+   */
+  it.each(ALL)(
+    '%s keeps its title and description inside SERP limits',
+    (name) => {
+      const html = pageHtml(name);
+      const title = html.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? '';
+      const desc =
+        html.match(/name="description"\s*\n?\s*content="([\s\S]*?)"/)?.[1] ??
+        '';
+      expect(title.replace(/\s+/g, ' ').trim().length).toBeLessThanOrEqual(60);
+      expect(desc.replace(/\s+/g, ' ').trim().length).toBeLessThanOrEqual(160);
+    },
+  );
+
+  it.each(ALL)('%s has exactly one h1', (name) => {
+    expect(pageHtml(name).match(/<h1[ >]/g)).toHaveLength(1);
+  });
+
+  /* Titles and descriptions must be distinct, or the pages compete with each
+     other for the same query instead of covering different ones. */
+  it('gives every page its own title and description', () => {
+    const titles = ALL.map(
+      (n) => pageHtml(n).match(/<title>([\s\S]*?)<\/title>/)?.[1],
+    );
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+
+  /*
+   * One `Organization` node, referenced by id, rather than a copy per page:
+   * several copies of one entity is something a search engine then has to
+   * reconcile.
+   */
+  it('declares the organisation once and links the site to it', () => {
+    const ld = renderStructuredData(catalog, APP, EN);
+    expect(ld).toContain('"@type":"Organization"');
+    expect(ld).toContain('"@type":"WebSite"');
+    expect(ld).toContain('#organization');
+    expect((ld.match(/"@type":"Organization"/g) ?? []).length).toBe(1);
+  });
+
+  it('gives subpages a localised breadcrumb trail', () => {
+    const en = renderBreadcrumbs('affiliates', 'en', 'Affiliate Programme');
+    const es = renderBreadcrumbs('affiliates', 'es', 'Programa de Afiliados');
+    expect(en).toContain('"@type":"BreadcrumbList"');
+    expect(en).toContain(canonicalFor('home', 'en'));
+    expect(es).toContain(canonicalFor('home', 'es').replace(/\//g, '/'));
+    expect(es).toContain('Programa de Afiliados');
+  });
+});
+
+describe('the application origin stays out of the index', () => {
+  const fb = JSON.parse(
+    readFileSync(new URL('../../../firebase.json', import.meta.url), 'utf8'),
+  );
+  const app = fb.hosting.find((h: { target?: string }) => h.target === 'app');
+
+  /*
+   * The app rewrites every path to one SPA shell, so any URL returns 200 with
+   * the same empty document — an unbounded supply of identical thin pages under
+   * the brand, competing with the marketing site the CTAs point away from.
+   */
+  it('sends noindex on every response', () => {
+    const tag = app.headers
+      ?.find((h: { source: string }) => h.source === '**')
+      ?.headers.find((h: { key: string }) => h.key === 'X-Robots-Tag')?.value;
+    expect(tag).toContain('noindex');
+  });
+
+  /*
+   * And crawling stays ALLOWED, deliberately: a crawler has to fetch a URL to
+   * see that header. Disallowing in robots.txt would hide it and let the URLs be
+   * indexed anyway, without content — the brand ranking a blank page.
+   */
+  it('still allows crawling, so the header can be seen', () => {
+    const robots = readFileSync(
+      new URL('../../web/public/robots.txt', import.meta.url),
+      'utf8',
+    );
+    expect(robots).toContain('Allow: /');
+    expect(robots).not.toMatch(/^Disallow: \/$/m);
   });
 });

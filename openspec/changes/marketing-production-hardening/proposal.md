@@ -25,6 +25,21 @@ missing, and every one of them costs either ranking, speed, or truth.
 - **No 404 page**, and `/privacy` and `/privacy/` were two URLs for one page —
   a canonical can only name one, so the other competes with it.
 
+- **The home pages' titles and descriptions overran what a result shows** — 73
+  and 78 characters of title against roughly 60 rendered, and 236 and 266
+  characters of description against roughly 160. Past that a search engine
+  truncates, or rewrites the description itself, at which point the copy on the
+  page has stopped being the copy in the result.
+
+- **Only the home pages had structured data**, and no page declared the
+  organisation or the site as entities.
+
+- **The application origin was indexable.** It rewrites every path to one SPA
+  shell, so any URL returns 200 with the same empty document — an unbounded
+  supply of identical thin pages under the brand, competing with the marketing
+  site every call to action points at. The marketing `robots.txt` asserted the
+  app "is not linked here", which was never true.
+
 ## What Changes
 
 - **Poppins is self-hosted**: `latin` and `latin-ext` only, four weights, eight
@@ -51,6 +66,19 @@ missing, and every one of them costs either ranking, speed, or truth.
 - **`trailingSlash: false`** alongside `cleanUrls`, so each page has exactly one
   URL, and a **custom 404** that is `noindex` and offers a way back.
 
+- **Titles and descriptions are brought inside SERP limits** on both home
+  pages, and a test holds every page to them.
+
+- **`Organization` and `WebSite` are declared once**, on each home page, and
+  referenced by `@id`; subpages get a localised `BreadcrumbList`. One node with a
+  stable id is what lets eight pages read as one site.
+
+- **The application origin sends `X-Robots-Tag: noindex, nofollow`** on every
+  response, and its `robots.txt` deliberately **allows** crawling — a crawler has
+  to fetch a URL to see that header, and disallowing would hide it while the URLs
+  got indexed anyway, without content. The marketing `robots.txt` now says what
+  is actually true.
+
 - **The privacy pages are corrected in both languages.** They said the only
   third-party request was the typeface. There is now no third-party request at
   all, and the page says that instead — with a test asserting no page links an
@@ -72,10 +100,12 @@ missing, and every one of them costs either ranking, speed, or truth.
 ## Impact
 
 - **Affected specs:** `marketing-site` (MODIFIED — the commercial surface gains
-  delivery, caching and social-metadata obligations).
+  delivery, caching and social-metadata obligations) and `firebase-project`
+  (MODIFIED — the application's hosting target gains response headers).
 
-- **Affected code:** `apps/marketing` and the `marketing` block of
-  `firebase.json`. No shared library is touched.
+- **Affected code:** `apps/marketing`, `apps/web/public/robots.txt`, and the
+  `marketing` and `app` blocks of `firebase.json`. No shared library is touched,
+  and no application code changes — the app's entry is a header, not a build.
 
 - **Cost:** **Zero LLM spend.**
 

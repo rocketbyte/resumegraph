@@ -761,6 +761,41 @@ export function renderLangToggle(page: PageKey, locale: Locale): string {
         >`;
 }
 
+/**
+ * `BreadcrumbList` for a page that is not the home page.
+ *
+ * It is what lets a result show "resumegraph.io › Affiliates" instead of a bare
+ * URL, and it tells a crawler how the pages relate — which a flat site with no
+ * directory structure otherwise has no way to express.
+ *
+ * Localised: the trail on a Spanish page climbs to the Spanish home.
+ */
+export function renderBreadcrumbs(
+  page: PageKey,
+  locale: Locale,
+  name: string,
+): string {
+  const json = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: PRODUCT_NAME,
+        item: canonicalFor('home', locale),
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name,
+        item: canonicalFor(page, locale),
+      },
+    ],
+  });
+  return `<script type="application/ld+json">${json.replace(/</g, '\\u003c')}</script>`;
+}
+
 /* -------------------------------------------------------- structured data -- */
 
 /**
@@ -810,10 +845,36 @@ export function renderStructuredData(
     },
   ];
 
+  /*
+   * `Organization` and `WebSite` are declared ONCE, on the home page of each
+   * language, and referenced by `@id` from everywhere else. Repeating the full
+   * entity on every page invites a search engine to reconcile several copies of
+   * the same thing; one node with a stable id is what lets the pages be read as
+   * one site rather than as eight unrelated documents.
+   */
+  const orgId = `${new URL('/', SITE_URL).toString()}#organization`;
+  const siteId = `${new URL('/', SITE_URL).toString()}#website`;
+
   const graph = [
+    {
+      '@type': 'Organization',
+      '@id': orgId,
+      name: PRODUCT_NAME,
+      url: SITE_URL,
+      logo: new URL('/favicon.svg', SITE_URL).toString(),
+    },
+    {
+      '@type': 'WebSite',
+      '@id': siteId,
+      name: PRODUCT_NAME,
+      url: canonicalFor('home', copy.lang),
+      inLanguage: copy.lang,
+      publisher: { '@id': orgId },
+    },
     {
       '@type': 'SoftwareApplication',
       name: PRODUCT_NAME,
+      publisher: { '@id': orgId },
       applicationCategory: 'BusinessApplication',
       operatingSystem: 'Web',
       url: canonicalFor('home', copy.lang),
