@@ -27,7 +27,9 @@ import {
   renderFaq,
   renderFooterColumns,
   AFFILIATE,
+  TOP_RATE,
   renderAffiliateExample,
+  renderAffiliateHeadline,
   renderPricing,
   renderProblem,
   renderShowcase,
@@ -841,42 +843,61 @@ describe('the sitemap lists every page that is served', () => {
 });
 
 describe('the affiliate programme', () => {
-  const html = renderAffiliateExample(catalog);
+  const html = renderAffiliateExample(catalog, EN);
   const page = pageHtml('affiliates');
 
-  it('states both rates and the window', () => {
-    expect(html).toContain(`${AFFILIATE.inWindowPercent}%`);
-    expect(html).toContain(`${AFFILIATE.afterWindowPercent}%`);
-    expect(html).toContain(`${AFFILIATE.windowDays} days`);
+  /* Every tier plus the standard rate, each with its own figure and example. */
+  it('renders a card for every tier and for the standard rate', () => {
+    const figures = [...html.matchAll(/rate__figure">(\d+)%/g)].map((m) =>
+      Number(m[1]),
+    );
+    expect(figures).toEqual([
+      ...AFFILIATE.tiers.map((t) => t.percent),
+      AFFILIATE.afterPercent,
+    ]);
+    for (const tier of AFFILIATE.tiers) {
+      expect(html).toContain(`${tier.withinDays} days`);
+    }
   });
 
   /*
-   * The money is DERIVED. An affiliate page that hardcodes "you earn $13.77" is
-   * a second source for the same figure, and the day a price moves the two pages
-   * disagree — in front of the one audience that will do the arithmetic.
+   * The money is DERIVED. An affiliate page that hardcodes an amount is a second
+   * source for the same figure, and the day a price moves the two disagree in
+   * front of the one audience that will do the arithmetic.
    */
-  it('computes the example from the catalog, at both rates', () => {
+  it('computes every example from the catalog', () => {
     const entry =
       offered.find(({ details }) => details.featured) ??
       offered[offered.length - 1];
-    /* The monthly term, as the renderer picks it: by shape, not by key. */
     const terms = orderedTerms(entry.id);
     const billed = terms.find((t) => t.details.months === 1)?.details;
     const amount = billed?.billed_cents ?? entry.details.price_cents;
     expect(billed?.months).toBe(1);
 
     for (const pct of [
-      AFFILIATE.inWindowPercent,
-      AFFILIATE.afterWindowPercent,
+      ...AFFILIATE.tiers.map((t) => t.percent),
+      AFFILIATE.afterPercent,
     ]) {
-      const expected = formatPrice(
-        Math.round((amount * pct) / 100),
-        entry.details.currency,
+      expect(html).toContain(
+        formatPrice(Math.round((amount * pct) / 100), entry.details.currency),
       );
-      expect(html).toContain(expected);
     }
-    /* And it names the plan it was worked against, so the figure is checkable. */
     expect(html).toContain(entry.details.name);
+  });
+
+  /*
+   * The headline states the best rate on offer, and it reads it rather than
+   * repeating it — it is the most prominent number on the site that is not a
+   * price, and a headline contradicting the cards beneath it is the worst place
+   * for that drift to land.
+   */
+  it('promises the top rate, and names who has to stay subscribed', () => {
+    for (const locale of LOCALE_KEYS) {
+      const h1 = renderAffiliateHeadline(locale);
+      expect(h1).toContain(String(TOP_RATE));
+      expect(h1).toMatch(locale === 'es' ? /referidos/ : /referrals/);
+    }
+    expect(TOP_RATE).toBe(Math.max(...AFFILIATE.tiers.map((t) => t.percent)));
   });
 
   it('applies by email and promises no dashboard', () => {
@@ -886,13 +907,23 @@ describe('the affiliate programme', () => {
 
   /*
    * A commission expressed as a percentage of payments is worth nothing until
-   * payments are taken, and the pricing page already says none are. The
-   * programme page has to say it in its own words rather than let an affiliate
-   * find out after writing a newsletter about it.
+   * payments are taken, and the pricing page already says none are.
    */
   it('discloses that billing is not switched on yet', () => {
     expect(page).toMatch(/[Bb]illing is not switched on yet/);
   });
+
+  /* The worked examples on the page must agree with the tiers in the model. */
+  it.each(['affiliates', 'es/afiliados'])(
+    '%s prose states every tier rate',
+    (name) => {
+      const p = pageHtml(name);
+      for (const tier of AFFILIATE.tiers) {
+        expect(p).toMatch(new RegExp(`${tier.percent}\\s?%`));
+      }
+      expect(p).toMatch(new RegExp(`${AFFILIATE.afterPercent}\\s?%`));
+    },
+  );
 });
 
 describe('a container rule does not swallow the components inside it', () => {

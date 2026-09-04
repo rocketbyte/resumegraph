@@ -220,12 +220,12 @@ export const ES: SiteCopy = {
     langSwitchLabel: 'View in English',
   },
   affiliate: {
-    inWindowTitle: 'Se suscriben dentro de los 60 días',
-    inWindowBody:
-      'Ganas el 20 % de todo lo que paguen, mientras sigan pagando. No baja con el tiempo y no caduca.',
-    afterWindowTitle: 'Se suscriben después de la ventana',
-    afterWindowBody:
-      'La referencia sigue contando, con la tarifa menor y mientras sigan pagando.',
+    tierTitle: (days) => `Se suscriben en los primeros ${days} días`,
+    tierBody: (percent) =>
+      `Ganas el ${percent} % de todo lo que paguen, mientras sigan pagando. La tarifa se fija cuando se suscriben y nunca baja.`,
+    afterTitle: (days) => `Se suscriben después del día ${days}`,
+    afterBody:
+      'La referencia sigue contando, con la tarifa estándar y mientras sigan pagando.',
     example: (amount, every, plan) =>
       `${amount} cada ${every}, mientras sigan en ${plan}`,
     note: (plan, price, every) =>
