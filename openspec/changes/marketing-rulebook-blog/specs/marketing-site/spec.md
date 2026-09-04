@@ -88,6 +88,11 @@ article SHALL say so, and SHALL state which of the two the product acts on.
 Sources SHALL be identical across languages: a study does not change with the language it is read
 about in, and two lists would drift.
 
+Where an article describes the environment a candidate is applying into — how employers screen, or
+what they are required to disclose — it SHALL reflect the current year's practice and law, and
+SHALL cite a source from that year. Guidance about hiring goes stale on a schedule that guidance
+about writing does not.
+
 #### Scenario: Context is cited
 
 - **WHEN** an article carries a passage of external evidence
@@ -102,6 +107,11 @@ about in, and two lists would drift.
 
 - **WHEN** published evidence points away from the rule the product applies
 - **THEN** the article states the disagreement and names the rule the product acts on
+
+#### Scenario: Claims about current hiring practice are current
+
+- **WHEN** an article states how employers screen candidates now, or what they must disclose
+- **THEN** it cites a source from the year it describes
 
 #### Scenario: The same sources in every language
 

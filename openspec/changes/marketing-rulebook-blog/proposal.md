@@ -36,6 +36,19 @@ string injected into every agent call. That rulebook has never been published.
   dimension**, which is the only part written rather than rendered, and is
   written to claim nothing the product does not do.
 
+- **The articles are short, plain and current** — roughly 500 to 800 words in
+  five or six sections, written warmly, because they are read by people in the
+  middle of a job search.
+
+- **Two 2026 developments are covered**, because advice written against 2018
+  research alone is now incomplete. Résumé screening became a high-risk use under
+  the EU AI Act on 2 August 2026, carrying human-oversight and transparency
+  obligations; Illinois has required employers to tell applicants when AI is used
+  in hiring decisions since 1 January 2026. A 2026 survey of hiring teams found
+  87% use AI in at least one stage of recruitment, and 86% agree AI makes
+  verifying a candidate's authenticity harder — which is the strongest argument
+  there is for specific, checkable detail over polished generic writing.
+
 - **Four articles carry researched context, every passage cited.** The evidence
   is real and checkable: the "75% of résumés are rejected by an ATS" figure
   traces to a 2012 sales pitch from a company that published no methodology and
@@ -97,6 +110,12 @@ string injected into every agent call. That rulebook has never been published.
    allows. Changing it is `resume-knowledge-base`'s call, not this change's — the
    article discloses the disagreement in the meantime.
 
-3. **Three articles carry no external context** because no study was found worth
+3. **Two figures widely repeated for 2026 were deliberately not used.** Several
+   aggregators cite "80% of hiring managers can spot an AI résumé at a glance"
+   and "62% reject AI résumés that lack personalisation" and attribute them to a
+   survey that, on checking the publisher's own report, contains neither. They
+   are not on the site.
+
+4. **Two articles carry no external context** because no study was found worth
    citing for them. That is the honest state and not a gap to be filled with
    filler; if good evidence turns up, it belongs beside the rule it supports.
