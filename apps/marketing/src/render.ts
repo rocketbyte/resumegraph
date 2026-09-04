@@ -17,6 +17,14 @@ import {
   type SiteCopy,
 } from './locale.js';
 import { PRODUCT_NAME, SITE_URL } from './content.js';
+import {
+  ARTICLE_COPY,
+  ARTICLES,
+  BLOG_COPY,
+  RULE_ES,
+  type Article,
+  type ArticleKey,
+} from './blog.js';
 
 /**
  * Every section of the page that is derived from data rather than typed into the
@@ -688,6 +696,154 @@ export function renderFooterColumns(copy: SiteCopy = EN): string {
           </div>`,
     )
     .join('\n          ');
+}
+
+/* ------------------------------------------------------------- blog ------ */
+
+/** What the blog renderers need from `@cvgs/core`, passed in, never imported. */
+export interface Rulebook {
+  version: string;
+  rules: readonly {
+    id: string;
+    dimension: string;
+    statement: string;
+    rationale: string;
+  }[];
+}
+
+export function articleFor(key: ArticleKey): Article {
+  const found = ARTICLES.find((a) => a.key === key);
+  if (!found) throw new Error(`No article for ${key}`);
+  return found;
+}
+
+export function articlePath(key: ArticleKey, locale: Locale): string {
+  const a = articleFor(key);
+  return locale === 'es' ? `/es/blog/${a.slug.es}` : `/blog/${a.slug.en}`;
+}
+
+export function blogPath(locale: Locale): string {
+  return locale === 'es' ? '/es/blog' : '/blog';
+}
+
+/**
+ * One rule, as the product states it.
+ *
+ * The English text is the rulebook's own, verbatim — not a paraphrase. A blog
+ * that restates its source in nicer words is a second copy that starts drifting
+ * the moment either is edited, and this one has to be checkable against the
+ * system that acts on it.
+ */
+function ruleCard(rule: Rulebook['rules'][number], locale: Locale): string {
+  const es = RULE_ES[rule.id];
+  if (locale === 'es' && !es) {
+    throw new Error(`Rule "${rule.id}" has no Spanish rendering (src/blog.ts)`);
+  }
+  const statement = locale === 'es' ? es.statement : rule.statement;
+  const rationale = locale === 'es' ? es.rationale : rule.rationale;
+  const why = locale === 'es' ? 'Por qué' : 'Why';
+  return `<li class="rule" id="${esc(rule.id)}">
+            <p class="rule__statement">${esc(statement)}</p>
+            <p class="rule__why"><span>${why}</span> ${esc(rationale)}</p>
+          </li>`;
+}
+
+/** One article: framing, then the dimension's rules, then what the product does. */
+export function renderArticle(
+  kb: Rulebook,
+  key: ArticleKey,
+  locale: Locale,
+): string {
+  const article = articleFor(key);
+  const copy = ARTICLE_COPY[locale][key];
+  const rules = kb.rules.filter((r) => r.dimension === article.dimension);
+  if (!rules.length) {
+    throw new Error(`Rulebook has no rules for dimension ${article.dimension}`);
+  }
+  const label = BLOG_COPY[locale].rulesLabel(rules.length);
+  const applies =
+    locale === 'es' ? 'Qué hace el producto' : 'What the product does';
+  return `<p class="legal__lede">${esc(copy.lede)}</p>
+        <p class="rules__count">${esc(label)}</p>
+        <ul class="rules">
+          ${rules.map((r) => ruleCard(r, locale)).join('\n          ')}
+        </ul>
+        <h2>${esc(applies)}</h2>
+        <p>${esc(copy.outro)}</p>`;
+}
+
+/** The index: every article, with the number of rules behind it. */
+export function renderBlogIndex(kb: Rulebook, locale: Locale): string {
+  const c = BLOG_COPY[locale];
+  const items = ARTICLES.map((a) => {
+    const copy = ARTICLE_COPY[locale][a.key];
+    const n = kb.rules.filter((r) => r.dimension === a.dimension).length;
+    return `<li class="post">
+            <a href="${esc(articlePath(a.key, locale))}">
+              <h2>${esc(copy.title)}</h2>
+            </a>
+            <p>${esc(copy.description)}</p>
+            <p class="post__meta">${esc(c.rulesLabel(n))}</p>
+          </li>`;
+  }).join('\n          ');
+  return `<p class="legal__lede">${esc(c.lede)}</p>
+        <ul class="posts">
+          ${items}
+        </ul>
+        <p class="rules__note">${esc(c.note)}</p>`;
+}
+
+/**
+ * `Article` structured data, plus the breadcrumb into the blog.
+ *
+ * `dateModified` is the rulebook's VERSION, not a build timestamp: the article
+ * changes when the rules change, and a date that moved on every deploy would
+ * tell a search engine the content was updated when nothing was.
+ */
+export function renderArticleLd(
+  kb: Rulebook,
+  key: ArticleKey,
+  locale: Locale,
+): string {
+  const copy = ARTICLE_COPY[locale][key];
+  const url = new URL(articlePath(key, locale), SITE_URL).toString();
+  const json = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Article',
+        headline: copy.title,
+        description: copy.description,
+        inLanguage: locale,
+        url,
+        mainEntityOfPage: url,
+        author: { '@type': 'Organization', name: PRODUCT_NAME },
+        publisher: {
+          '@id': `${new URL('/', SITE_URL).toString()}#organization`,
+        },
+        version: kb.version,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: PRODUCT_NAME,
+            item: canonicalFor('home', locale),
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: BLOG_COPY[locale].title,
+            item: new URL(blogPath(locale), SITE_URL).toString(),
+          },
+          { '@type': 'ListItem', position: 3, name: copy.title, item: url },
+        ],
+      },
+    ],
+  });
+  return `<script type="application/ld+json">${json.replace(/</g, '\\u003c')}</script>`;
 }
 
 /* -------------------------------------------------------------- seo ------ */

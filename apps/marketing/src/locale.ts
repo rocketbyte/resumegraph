@@ -14,6 +14,7 @@ import {
   type FaqEntry,
 } from './content.js';
 import { ES } from './content.es.js';
+import { ARTICLES, type ArticleKey } from './blog.js';
 
 /**
  * Two languages, one set of renderers.
@@ -31,7 +32,8 @@ import { ES } from './content.es.js';
 export type Locale = 'en' | 'es';
 
 /** The pages that exist in both languages, and where each one lives. */
-export type PageKey = 'home' | 'privacy' | 'terms' | 'affiliates';
+export type PageKey =
+  'home' | 'privacy' | 'terms' | 'affiliates' | 'blog' | ArticleKey;
 
 /**
  * Every URL, per page, per language.
@@ -48,6 +50,19 @@ export const PAGE_PATHS: Record<PageKey, Record<Locale, string>> = {
   privacy: { en: '/privacy', es: '/es/privacidad' },
   terms: { en: '/terms', es: '/es/terminos' },
   affiliates: { en: '/affiliates', es: '/es/afiliados' },
+  blog: { en: '/blog', es: '/es/blog' },
+  /*
+   * Article paths are DERIVED from the article table rather than listed again.
+   * Every one of them is used four times — canonical, both alternates and the
+   * toggle — and a second hand-maintained list is how a cluster ends up pointing
+   * at a slug that was renamed on one side only.
+   */
+  ...(Object.fromEntries(
+    ARTICLES.map((a) => [
+      a.key,
+      { en: `/blog/${a.slug.en}`, es: `/es/blog/${a.slug.es}` },
+    ]),
+  ) as Record<ArticleKey, Record<Locale, string>>),
 };
 
 /** Which language each page is written in, and what to call the other one. */

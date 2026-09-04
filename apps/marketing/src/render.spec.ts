@@ -11,10 +11,16 @@ import {
   planTerms,
   termSaving,
   type PlanId,
+  KNOWLEDGE_BASE,
 } from '@cvgs/core';
 import { faqEntries, PROBLEM, SHOWCASE, SITE_URL } from './content.js';
 import {
+  articlePath,
   canonicalFor,
+  esc,
+  renderArticle,
+  renderArticleLd,
+  renderBlogIndex,
   renderBreadcrumbs,
   renderDocumentMock,
   renderFaq,
@@ -28,6 +34,7 @@ import {
   renderLangToggle,
   renderStructuredData,
 } from './render.js';
+import { ARTICLE_COPY, ARTICLES, RULE_ES } from './blog.js';
 import {
   EN,
   LOCALES,
@@ -1245,5 +1252,105 @@ describe('the application origin stays out of the index', () => {
     );
     expect(robots).toContain('Allow: /');
     expect(robots).not.toMatch(/^Disallow: \/$/m);
+  });
+});
+
+describe('the blog is generated from the rulebook', () => {
+  const kb = KNOWLEDGE_BASE;
+
+  /*
+   * The point of the whole design. A résumé blog is the easiest thing in the
+   * world to fill with plausible, unfalsifiable advice, and a product that
+   * promises not to invent a candidate's experience cannot publish invented
+   * guidance beside it. Every statement on the blog is asserted to be a
+   * statement the system actually applies — verbatim, not paraphrased.
+   */
+  it('publishes only rules that exist in the product rulebook', () => {
+    const statements = new Set(kb.rules.map((r) => r.statement));
+    for (const a of ARTICLES) {
+      const html = renderArticle(kb, a.key, 'en');
+      const published = [
+        ...html.matchAll(/rule__statement">([\s\S]*?)<\/p>/g),
+      ].map((m) => m[1]);
+      expect(published.length).toBeGreaterThan(0);
+      for (const p of published) {
+        /* `esc` escapes the markup characters; compare against the same. */
+        const match = [...statements].some((st) => esc(st) === p);
+        expect(match, `not a rulebook statement: ${p.slice(0, 60)}`).toBe(true);
+      }
+    }
+  });
+
+  /* And the other direction: nothing in the rulebook is left unpublished. */
+  it('publishes every rule the product applies', () => {
+    const published = ARTICLES.flatMap((a) =>
+      [...renderArticle(kb, a.key, 'en').matchAll(/id="([a-z0-9-]+)"/g)].map(
+        (m) => m[1],
+      ),
+    );
+    expect(new Set(published).size).toBe(kb.rules.length);
+    for (const rule of kb.rules) expect(published).toContain(rule.id);
+  });
+
+  /* Every dimension is covered by exactly one article, so a new dimension in
+     the rulebook surfaces as a gap rather than disappearing. */
+  it('covers every dimension of the rulebook exactly once', () => {
+    const dims = ARTICLES.map((a) => a.dimension);
+    expect(new Set(dims).size).toBe(dims.length);
+    expect(new Set(dims)).toEqual(new Set(kb.rules.map((r) => r.dimension)));
+  });
+
+  /*
+   * Keyed by rule id, so adding a rule to `libs/core` fails here instead of
+   * silently shifting every Spanish rule onto the wrong English one.
+   */
+  it('has a Spanish rendering for every rule', () => {
+    for (const rule of kb.rules) {
+      expect(RULE_ES[rule.id], `missing Spanish for ${rule.id}`).toBeDefined();
+      expect(RULE_ES[rule.id].statement.length).toBeGreaterThan(20);
+      expect(RULE_ES[rule.id].rationale.length).toBeGreaterThan(20);
+    }
+  });
+
+  it('renders both languages of every article, with distinct copy', () => {
+    for (const a of ARTICLES) {
+      for (const locale of LOCALE_KEYS) {
+        const html = renderArticle(kb, a.key, locale);
+        expect(html).toContain(ARTICLE_COPY[locale][a.key].lede);
+        expect(html).toContain(ARTICLE_COPY[locale][a.key].outro);
+      }
+      expect(ARTICLE_COPY.es[a.key].title).not.toBe(
+        ARTICLE_COPY.en[a.key].title,
+      );
+    }
+  });
+
+  it('lists every article on the index, in both languages', () => {
+    for (const locale of LOCALE_KEYS) {
+      const html = renderBlogIndex(kb, locale);
+      for (const a of ARTICLES) {
+        expect(html).toContain(articlePath(a.key, locale));
+        expect(html).toContain(esc(ARTICLE_COPY[locale][a.key].title));
+      }
+    }
+  });
+
+  /*
+   * The article's version is the RULEBOOK's, not a build timestamp: a date that
+   * moved on every deploy would tell a search engine the content was updated
+   * when nothing had been.
+   */
+  it('versions each article by the rulebook it was rendered from', () => {
+    const ld = renderArticleLd(kb, 'impact', 'en');
+    expect(ld).toContain(`"version":"${kb.version}"`);
+    expect(ld).toContain('"@type":"Article"');
+    expect(ld).toContain('"@type":"BreadcrumbList"');
+  });
+
+  it('gives every article a distinct slug in each language', () => {
+    const urls = ARTICLES.flatMap((a) =>
+      LOCALE_KEYS.map((l) => articlePath(a.key, l)),
+    );
+    expect(new Set(urls).size).toBe(urls.length);
   });
 });

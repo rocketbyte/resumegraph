@@ -6,6 +6,9 @@ import {
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
+  renderArticle,
+  renderArticleLd,
+  renderBlogIndex,
   renderBreadcrumbs,
   renderHreflang,
   renderLangToggle,
@@ -14,8 +17,10 @@ import {
   renderShowcase,
   renderStructuredData,
   type PricingCatalog,
+  type Rulebook,
 } from './src/render.js';
 import { LOCALES, type Locale, type PageKey } from './src/locale.js';
+import { ARTICLE_COPY, type ArticleKey } from './src/blog.js';
 import { resolveAppUrl } from './src/app-url.js';
 
 /*
@@ -38,7 +43,7 @@ const APP_URL = resolveAppUrl(process.env['MARKETING_APP_URL']);
  */
 const ROUTES: Record<
   string,
-  { page: PageKey; locale: Locale; crumb?: string }
+  { page: PageKey; locale: Locale; crumb?: string; article?: ArticleKey }
 > = {
   'index.html': { page: 'home', locale: 'en' },
   'privacy.html': { page: 'privacy', locale: 'en', crumb: 'Privacy Policy' },
@@ -70,6 +75,78 @@ const ROUTES: Record<
    * route table stays exhaustive — an unmapped path throws, and that guard is
    * worth more than the one entry it costs.
    */
+  'blog/index.html': { page: 'blog', locale: 'en', crumb: 'The rulebook' },
+  'es/blog/index.html': { page: 'blog', locale: 'es', crumb: 'El manual' },
+  'blog/ats-safe-resume-format.html': {
+    page: 'ats-format',
+    locale: 'en',
+    article: 'ats-format',
+  },
+  'blog/how-long-should-a-resume-be.html': {
+    page: 'length',
+    locale: 'en',
+    article: 'length',
+  },
+  'blog/quantified-resume-bullets.html': {
+    page: 'impact',
+    locale: 'en',
+    article: 'impact',
+  },
+  'blog/resume-dates-tense-and-voice.html': {
+    page: 'dates-voice',
+    locale: 'en',
+    article: 'dates-voice',
+  },
+  'blog/resume-keywords-from-the-job-posting.html': {
+    page: 'keywords',
+    locale: 'en',
+    article: 'keywords',
+  },
+  'blog/resume-sections-and-order.html': {
+    page: 'sections',
+    locale: 'en',
+    article: 'sections',
+  },
+  'blog/six-second-resume-scan.html': {
+    page: 'six-seconds',
+    locale: 'en',
+    article: 'six-seconds',
+  },
+  'es/blog/cuanto-debe-medir-un-curriculum.html': {
+    page: 'length',
+    locale: 'es',
+    article: 'length',
+  },
+  'es/blog/fechas-tiempo-verbal-y-voz.html': {
+    page: 'dates-voice',
+    locale: 'es',
+    article: 'dates-voice',
+  },
+  'es/blog/formato-de-curriculum-para-ats.html': {
+    page: 'ats-format',
+    locale: 'es',
+    article: 'ats-format',
+  },
+  'es/blog/logros-cuantificados-en-el-curriculum.html': {
+    page: 'impact',
+    locale: 'es',
+    article: 'impact',
+  },
+  'es/blog/los-seis-segundos-del-reclutador.html': {
+    page: 'six-seconds',
+    locale: 'es',
+    article: 'six-seconds',
+  },
+  'es/blog/palabras-clave-de-la-oferta-en-el-curriculum.html': {
+    page: 'keywords',
+    locale: 'es',
+    article: 'keywords',
+  },
+  'es/blog/secciones-del-curriculum.html': {
+    page: 'sections',
+    locale: 'es',
+    article: 'sections',
+  },
   '404.html': { page: 'home', locale: 'en' },
 };
 
@@ -106,9 +183,36 @@ export default defineConfig(() => ({
         const catalog = (await import(CORE)) as unknown as PricingCatalog;
         const route = ROUTES[ctx.path.replace(/^\/+/, '')];
         if (!route) throw new Error(`No locale mapping for page: ${ctx.path}`);
-        const { page, locale, crumb } = route;
+        const { page, locale, crumb, article } = route;
         const copy = LOCALES[locale];
-        return html
+        /*
+         * The blog is rendered from `KNOWLEDGE_BASE` — the same 18 rules, with
+         * the same rationales, that `build-guide.ts` renders into the GUIDE the
+         * agent is given. An article cannot recommend something the writer does
+         * not do, because both read this object.
+         */
+        const kb = (catalog as unknown as { KNOWLEDGE_BASE: Rulebook })
+          .KNOWLEDGE_BASE;
+
+        let out = html;
+        if (article) {
+          const ac = ARTICLE_COPY[locale][article];
+          out = out
+            .replaceAll('<!--T-->', `${ac.title} — Resume Graph`)
+            .replaceAll('<!--D-->', ac.description)
+            .replace('<!--H1-->', ac.title)
+            .replace(
+              '<!--SUB-->',
+              locale === 'es'
+                ? `Del manual de Resume Graph · v${kb.version}`
+                : `From the Resume Graph rulebook · v${kb.version}`,
+            )
+            .replace('<!--ARTICLE-->', renderArticle(kb, article, locale))
+            .replace('<!--ARTICLE_LD-->', renderArticleLd(kb, article, locale));
+        }
+
+        return out
+          .replace('<!--BLOG_INDEX-->', renderBlogIndex(kb, locale))
           .replace('<!--PRICING-->', renderPricing(catalog, APP_URL, copy))
           .replace('<!--FAQ-->', renderFaq(catalog, copy))
           .replace('<!--PROBLEM-->', renderProblem(copy))
@@ -154,6 +258,52 @@ export default defineConfig(() => ({
         esTerminos: resolve(import.meta.dirname, 'es/terminos.html'),
         esAfiliados: resolve(import.meta.dirname, 'es/afiliados.html'),
         notFound: resolve(import.meta.dirname, '404.html'),
+        blogEn: resolve(import.meta.dirname, 'blog/index.html'),
+        blogEs: resolve(import.meta.dirname, 'es/blog/index.html'),
+        a0: resolve(import.meta.dirname, 'blog/ats-safe-resume-format.html'),
+        a1: resolve(
+          import.meta.dirname,
+          'blog/how-long-should-a-resume-be.html',
+        ),
+        a2: resolve(import.meta.dirname, 'blog/quantified-resume-bullets.html'),
+        a3: resolve(
+          import.meta.dirname,
+          'blog/resume-dates-tense-and-voice.html',
+        ),
+        a4: resolve(
+          import.meta.dirname,
+          'blog/resume-keywords-from-the-job-posting.html',
+        ),
+        a5: resolve(import.meta.dirname, 'blog/resume-sections-and-order.html'),
+        a6: resolve(import.meta.dirname, 'blog/six-second-resume-scan.html'),
+        a7: resolve(
+          import.meta.dirname,
+          'es/blog/cuanto-debe-medir-un-curriculum.html',
+        ),
+        a8: resolve(
+          import.meta.dirname,
+          'es/blog/fechas-tiempo-verbal-y-voz.html',
+        ),
+        a9: resolve(
+          import.meta.dirname,
+          'es/blog/formato-de-curriculum-para-ats.html',
+        ),
+        a10: resolve(
+          import.meta.dirname,
+          'es/blog/logros-cuantificados-en-el-curriculum.html',
+        ),
+        a11: resolve(
+          import.meta.dirname,
+          'es/blog/los-seis-segundos-del-reclutador.html',
+        ),
+        a12: resolve(
+          import.meta.dirname,
+          'es/blog/palabras-clave-de-la-oferta-en-el-curriculum.html',
+        ),
+        a13: resolve(
+          import.meta.dirname,
+          'es/blog/secciones-del-curriculum.html',
+        ),
       },
     },
   },

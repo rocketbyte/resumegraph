@@ -1161,6 +1161,29 @@ single owning change so features never overlap:
   no schema or stored shape moves; **PII reduced** — the only third party that learned a visitor's IP
   on page load is gone, and the CSP forbids reintroducing one.
 
+## Phase 17 — Publishing the rulebook
+
+| #   | Change                    | Capabilities                | Status |
+| --- | ------------------------- | --------------------------- | ------ |
+| 63  | `marketing-rulebook-blog` | (modifies `marketing-site`) | ⬜     |
+
+- `marketing-rulebook-blog`: the site had one commercial page and no reason for anyone to arrive at
+  it, while the product already owned the best answer to the questions its audience searches for.
+  `libs/core/knowledge-base.ts` holds **18 rules across seven dimensions, each with a documented
+  rationale**, and it is the file `build-guide.ts` renders into the `GUIDE` injected into every agent
+  call. It had never been published. This publishes it as seven articles — one per dimension — in
+  both languages, under `/blog` and `/es/blog` with translated slugs. The articles are **generated
+  from `KNOWLEDGE_BASE`, not written**: each renders its dimension's rules **verbatim**, with the
+  rulebook's own rationale, because a paraphrase is a second copy that drifts the moment either side
+  is edited. Two tests bind it in both directions — every published statement must exist in the
+  rulebook, and every rule must be published — so a rule added to `libs/core` appears on the next
+  build and one deleted disappears. The Spanish renderings are keyed by **rule id**, so a new rule
+  fails a test for the missing translation instead of silently shifting every Spanish rule onto the
+  wrong English one. The only authored part is each article's closing paragraph on what the product
+  does about that dimension. Structured data is versioned by the **rulebook's** version, not a build
+  timestamp: a date that moved every deploy would claim an update that never happened. **Zero LLM
+  spend**; `libs/core` is read and not modified; **no PII** — sixteen more static, formless pages.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

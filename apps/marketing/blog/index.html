@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!--
+      Runs before the stylesheet on purpose: it may redirect, and a visitor
+      should not pay for a CSS download of a page they are about to leave.
+
+      Only the ROOT redirects. A visitor who deep-links to /privacy or /terms
+      gets the page they asked for — bouncing a deep link by browser language
+      breaks shared URLs and is what makes an auto-translating site
+      uncrawlable. Both language trees stay reachable at their own URLs, so the
+      hreflang cluster still resolves for a crawler, which sends no
+      Accept-Language and therefore lands on English exactly as before.
+
+      An explicit choice always wins and is remembered, so the toggle is never
+      overridden on the next visit.
+    -->
+    <script>
+      /* Language preference. See `openspec/changes/marketing-spanish-locale`.
+         Identical on every page so one CSP hash covers all of them. */
+      !(function () {
+        try {
+          var K = 'rg-lang',
+            q = /[?&]lang=(en|es)/.exec(location.search);
+          if (q) localStorage.setItem(K, q[1]);
+          if (location.pathname !== '/') return;
+          var v = q ? q[1] : localStorage.getItem(K);
+          if (!v) {
+            var n =
+              (navigator.languages && navigator.languages[0]) ||
+              navigator.language ||
+              '';
+            v = /^es/i.test(n) ? 'es' : 'en';
+          }
+          if (v === 'es') location.replace('/es/');
+        } catch (e) {}
+      })();
+    </script>
+    <title>The rulebook — Resume Graph</title>
+    <meta
+      name="description"
+      content="The résumé standards Resume Graph writes to in 2026 — every rule the system applies, with the reason it applies it."
+    />
+    <!--HREFLANG-->
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Resume Graph" />
+    <meta property="og:title" content="The rulebook — Resume Graph" />
+    <meta
+      property="og:description"
+      content="The résumé standards Resume Graph writes to in 2026 — every rule the system applies, with the reason it applies it."
+    />
+    <meta name="twitter:title" content="The rulebook — Resume Graph" />
+    <meta
+      name="twitter:description"
+      content="The résumé standards Resume Graph writes to in 2026 — every rule the system applies, with the reason it applies it."
+    />
+    <meta name="theme-color" content="#0071e3" />
+    <meta name="color-scheme" content="light" />
+    <meta name="robots" content="index, follow" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!--
+      Poppins is served from this origin — see `src/fonts.css`. Only the two
+      faces that paint above the fold are preloaded: the 700 the headline is set
+      in and the 400 of the paragraph under it. Preloading all eight would put
+      the Spanish accents and the mid weights on the critical path to compete
+      with the text nobody has scrolled to yet.
+    -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/poppins-700-latin.woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/poppins-400-latin.woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/src/site.css" />
+
+    <!--BREADCRUMBS-->
+  </head>
+
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="masthead">
+      <div class="masthead__inner">
+        <a class="brand" href="/" aria-label="Resume Graph home">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M7 4h7l4 4v12H7z" />
+              <path d="M13 4v5h5" />
+              <path d="M10 13h6M10 16h4" />
+            </svg>
+          </span>
+          <span class="brand__name">Resume Graph</span>
+        </a>
+        <nav class="masthead__nav" aria-label="Primary">
+          <a href="/#problem">Why match</a>
+          <a href="/#how">How it works</a>
+          <a href="/#pricing">Pricing</a>
+          <a href="/#faq">FAQ</a>
+          <a href="/blog">Rulebook</a>
+          <a href="/affiliates">Affiliates</a>
+        </nav>
+        <!--LANG_TOGGLE-->
+        <a class="btn btn--primary btn--sm" href="%APP_URL%">Start free</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <article class="legal">
+        <header class="legal__head">
+          <h1>The rulebook</h1>
+          <p class="legal__updated">
+            Every rule the product writes to, and why
+          </p>
+        </header>
+        <!--BLOG_INDEX-->
+      </article>
+    </main>
+
+    <footer class="site-foot">
+      <div class="site-foot__inner">
+        <div class="site-foot__brand">
+          <a class="brand" href="/" aria-label="Resume Graph home">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M7 4h7l4 4v12H7z" />
+                <path d="M13 4v5h5" />
+                <path d="M10 13h6M10 16h4" />
+              </svg>
+            </span>
+            <span class="brand__name">Resume Graph</span>
+          </a>
+          <p>Recruiter-grade matching for every application you send.</p>
+        </div>
+        <div class="site-foot__cols">
+          <!--FOOTER_COLUMNS-->
+        </div>
+      </div>
+      <p class="site-foot__legal">© 2026 Resume Graph</p>
+    </footer>
+  </body>
+</html>
