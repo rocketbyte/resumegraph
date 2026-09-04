@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import {
   BILLING_TERMS,
@@ -622,10 +623,13 @@ describe('the legal documents', () => {
     expect(footer).toContain('href="/terms"');
   });
 
-  it.each(PAGES)('%s carries no form and no script', (name) => {
-    const html = pageHtml(name);
-    expect(html).not.toContain('<form');
-    expect(html.match(/<script\b(?![^>]*application\/ld\+json)/g)).toBeNull();
+  /*
+   * Formless is the property that matters here: these pages collect nothing.
+   * The script count is asserted in "the language preference" — it is exactly
+   * one, and it is known.
+   */
+  it.each(PAGES)('%s carries no form', (name) => {
+    expect(pageHtml(name)).not.toContain('<form');
   });
 
   /*
@@ -697,21 +701,81 @@ describe('the legal documents', () => {
   });
 });
 
-describe('the page runs no script', () => {
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+describe('the language preference', () => {
+  const ALL = [
+    ...PAGES,
+    'es/index',
+    'es/privacidad',
+    'es/terminos',
+    'es/afiliados',
+  ];
 
   /*
-   * The comparison slider was the only thing on this page that needed one, and
-   * it is gone: a reveal that clips prose at a seam cuts every line mid-word,
-   * so the figure read as broken however carefully the CSS behaved.
-   *
-   * With it went the last `<script>`. Asserted rather than assumed — a page
-   * that renders completely in its first response is a property worth keeping,
-   * and it is the kind of property that erodes one convenience at a time.
+   * Was: "the page ships no script tag". It ships exactly one now — the language
+   * preference — and the guarantee is narrowed rather than dropped, because
+   * "one small, known script" and "whatever anyone adds later" are very
+   * different properties, and only the first is worth the CSP this site sends.
    */
-  it('ships no script tag and no JSON-LD-free markup', () => {
-    const scripts = html.match(/<script\b(?![^>]*application\/ld\+json)/g);
-    expect(scripts).toBeNull();
+  it.each(ALL)('%s carries exactly one script, and it is that one', (name) => {
+    const html = pageHtml(name);
+    const scripts =
+      html.match(/<script\b(?![^>]*application\/ld\+json)/g) ?? [];
+    expect(scripts).toHaveLength(1);
+    expect(html).toContain('localStorage.setItem(K, q[1])');
+  });
+
+  /*
+   * Byte-identical across every page, or one CSP hash cannot cover them all and
+   * the pages whose copy drifted would silently stop executing it.
+   */
+  it('ships the same script on every page', () => {
+    const bodies = new Set(
+      ALL.map(
+        (n) => pageHtml(n).match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? '',
+      ),
+    );
+    expect(bodies.size).toBe(1);
+  });
+
+  /*
+   * The CSP names the script by hash. Nothing warns you when they diverge — the
+   * browser simply refuses to run it, in production, silently. So the hash is
+   * recomputed here from the script the pages actually carry.
+   */
+  it('is the script the content security policy allows', () => {
+    const body =
+      pageHtml('index').match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? '';
+    const hash = createHash('sha256').update(body).digest('base64');
+    const csp = JSON.parse(
+      readFileSync(new URL('../../../firebase.json', import.meta.url), 'utf8'),
+    )
+      .hosting.find((h: { target?: string }) => h.target === 'marketing')
+      .headers.find((r: { source: string }) => r.source === '**')
+      .headers.find(
+        (x: { key: string }) => x.key === 'Content-Security-Policy',
+      ).value;
+    expect(csp).toContain(`script-src 'sha256-${hash}='`.replace('==', '='));
+    expect(csp).toContain(hash);
+    expect(csp).not.toContain('unsafe-inline');
+  });
+
+  /*
+   * Only the ROOT redirects. Bouncing a deep link by browser language breaks
+   * shared URLs, and it is what makes an auto-translating site uncrawlable —
+   * a crawler sends no Accept-Language, so it must still reach every page.
+   */
+  it('redirects from the root and nowhere else', () => {
+    const body =
+      pageHtml('index').match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? '';
+    expect(body).toContain("location.pathname !== '/'");
+    expect(body).toContain("location.replace('/es/')");
+  });
+
+  /* An explicit choice must survive the next visit, or the site overrides a
+     decision the person already made. */
+  it('lets the toggle record an explicit choice', () => {
+    expect(renderLangToggle('home', 'es')).toContain('?lang=en');
+    expect(renderLangToggle('home', 'en')).toContain('?lang=es');
   });
 });
 

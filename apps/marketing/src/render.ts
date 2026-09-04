@@ -751,9 +751,20 @@ export function renderHreflang(page: PageKey, locale: Locale): string {
  */
 export function renderLangToggle(page: PageKey, locale: Locale): string {
   const other: Locale = locale === 'en' ? 'es' : 'en';
+  /*
+   * `?lang=` marks the choice as EXPLICIT, and the inline preference script
+   * records it. Without it a Spanish-browser visitor who chooses English is sent
+   * back to Spanish on their next visit to the root — the site would be
+   * overriding a decision the person had already made, which is the failure that
+   * makes language auto-detection feel broken rather than helpful.
+   *
+   * The canonical on the destination has no query, so this parameter creates no
+   * competing URL.
+   */
+  const href = `${canonicalFor(page, other)}${page === 'home' ? '' : ''}?lang=${other}`;
   return `<a
           class="lang"
-          href="${esc(canonicalFor(page, other))}"
+          href="${esc(href)}"
           hreflang="${other}"
           lang="${other}"
           aria-label="${esc(LANG_NAME[other])}"

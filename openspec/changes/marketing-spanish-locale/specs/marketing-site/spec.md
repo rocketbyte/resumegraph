@@ -8,19 +8,37 @@ Every page of the commercial site SHALL be available in both English and Spanish
 pages SHALL be served under an `/es/` prefix with Spanish path segments, and SHALL declare Spanish
 as their document language.
 
-Language SHALL NOT be chosen for the visitor. The system SHALL NOT redirect, or vary the page
-served at a URL, on the basis of a request header or a stored preference — the language a visitor
-asked for is the one they get.
+The site MAY send a first-time visitor to the language their browser prefers, and SHALL do so
+only from the site root. Every other URL SHALL serve the page it names, whatever language the
+visitor's browser prefers — a deep link that redirects breaks a shared URL, and it is what makes a
+language-detecting site uncrawlable.
+
+No URL SHALL vary the content it serves by request header. Where a preference is applied it SHALL
+be applied by the client after the page is served, so that each URL remains one document for a
+crawler, which sends no language preference and therefore reaches the default.
+
+An explicit choice SHALL take precedence over a detected one, and SHALL persist, so the site never
+overrides a decision the visitor has already made.
 
 #### Scenario: Both languages are reachable at stable URLs
 
 - **WHEN** a visitor opens a page in either language
 - **THEN** that page is served in that language, and its document language attribute matches
 
-#### Scenario: No visitor is redirected by language
+#### Scenario: A deep link is never redirected
 
-- **WHEN** a visitor requests a URL in either language, with any `Accept-Language`
-- **THEN** the page served is the one that URL names
+- **WHEN** a visitor opens any URL other than the root, with any browser language
+- **THEN** they are served the page that URL names
+
+#### Scenario: A crawler reaches every page
+
+- **WHEN** a client that expresses no language preference requests any URL
+- **THEN** it receives that URL's own document
+
+#### Scenario: An explicit choice outlives the detected one
+
+- **WHEN** a visitor whose browser prefers one language chooses the other
+- **THEN** that choice is applied on their subsequent visits to the root
 
 ### Requirement: A visitor can switch language without losing their place
 
