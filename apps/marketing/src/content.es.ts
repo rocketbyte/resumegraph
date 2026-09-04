@@ -176,10 +176,10 @@ export const ES: SiteCopy = {
     {
       title: 'Producto',
       links: [
-        { text: 'Por qué adaptar', href: '/es/#problema' },
-        { text: 'Cómo funciona', href: '/es/#como' },
-        { text: 'Precios', href: '/es/#precios' },
-        { text: 'Preguntas', href: '/es/#faq' },
+        { text: 'Por qué adaptar', href: '/es#problema' },
+        { text: 'Cómo funciona', href: '/es#como' },
+        { text: 'Precios', href: '/es#precios' },
+        { text: 'Preguntas', href: '/es#faq' },
         { text: 'Blog', href: '/es/blog' },
       ],
     },

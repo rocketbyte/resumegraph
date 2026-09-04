@@ -46,7 +46,7 @@ export type PageKey =
  * result is ranked on.
  */
 export const PAGE_PATHS: Record<PageKey, Record<Locale, string>> = {
-  home: { en: '/', es: '/es/' },
+  home: { en: '/', es: '/es' },
   privacy: { en: '/privacy', es: '/es/privacidad' },
   terms: { en: '/terms', es: '/es/terminos' },
   affiliates: { en: '/affiliates', es: '/es/afiliados' },
