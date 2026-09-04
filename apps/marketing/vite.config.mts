@@ -75,8 +75,8 @@ const ROUTES: Record<
    * route table stays exhaustive — an unmapped path throws, and that guard is
    * worth more than the one entry it costs.
    */
-  'blog/index.html': { page: 'blog', locale: 'en', crumb: 'The rulebook' },
-  'es/blog/index.html': { page: 'blog', locale: 'es', crumb: 'El manual' },
+  'blog/index.html': { page: 'blog', locale: 'en', crumb: 'Blog' },
+  'es/blog/index.html': { page: 'blog', locale: 'es', crumb: 'Blog' },
   'blog/ats-safe-resume-format.html': {
     page: 'ats-format',
     locale: 'en',

@@ -7,6 +7,13 @@
 The site SHALL publish the résumé standards the product writes to, as articles reachable without
 authentication in every language the site serves, and linked from the primary navigation.
 
+The section SHALL be named for what a reader is looking for rather than for its source: the
+navigation entry and the section's own heading SHALL read as a blog, while the articles state that
+their content is the product's rulebook.
+
+The section's landing page SHALL list every article, each with enough of a summary to choose
+between them.
+
 Each article SHALL correspond to one dimension of the rulebook and SHALL state the rules of that
 dimension together with the reason each is applied.
 
@@ -14,6 +21,11 @@ dimension together with the reason each is applied.
 
 - **WHEN** a visitor with no session opens an article
 - **THEN** it states the rules of one dimension, each with its rationale
+
+#### Scenario: The landing page lists the articles
+
+- **WHEN** a visitor opens the section's landing page in either language
+- **THEN** it lists every article in that language, each with a summary
 
 #### Scenario: The articles are reachable in both languages
 

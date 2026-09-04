@@ -277,7 +277,7 @@ export const FOOTER_COLUMNS = [
       { text: 'How it works', href: '/#how' },
       { text: 'Pricing', href: '/#pricing' },
       { text: 'FAQ', href: '/#faq' },
-      { text: 'Rulebook', href: '/blog' },
+      { text: 'Blog', href: '/blog' },
     ],
   },
   {

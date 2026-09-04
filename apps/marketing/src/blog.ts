@@ -117,7 +117,7 @@ export const BLOG_COPY: Record<
   }
 > = {
   en: {
-    title: 'The rulebook',
+    title: 'Blog',
     description:
       'The résumé standards Resume Graph writes to in 2026 — every rule the system applies, with the reason it applies it.',
     lede: 'These are not opinions about résumés. They are the rules the product writes to, published from the same file the system reads.',
@@ -125,7 +125,7 @@ export const BLOG_COPY: Record<
     rulesLabel: (n) => (n === 1 ? '1 rule' : `${n} rules`),
   },
   es: {
-    title: 'El manual',
+    title: 'Blog',
     description:
       'Los estándares de currículum que Resume Graph aplica en 2026: cada regla que usa el sistema, con la razón por la que la usa.',
     lede: 'Esto no son opiniones sobre currículums. Son las reglas con las que escribe el producto, publicadas desde el mismo archivo que lee el sistema.',
