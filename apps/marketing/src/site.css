@@ -1230,6 +1230,164 @@ svg {
   color: var(--m-muted);
 }
 
+/* ------------------------------------------------------------ legal ------ */
+
+/*
+ * The privacy policy and the terms. One measure, the page's own type scale, and
+ * no tokens of their own — a legal document that looks like a different website
+ * invites the reading that it belongs to somebody else.
+ */
+.legal {
+  width: min(var(--page), 100%);
+  margin-inline: auto;
+  padding: var(--section-y) clamp(1.25rem, 5vw, 2rem) var(--space-8);
+  max-width: 48rem;
+}
+.legal__head {
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--m-line);
+}
+.legal h1 {
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  letter-spacing: -0.035em;
+}
+.legal__updated {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--m-muted);
+}
+.legal__lede {
+  font-size: var(--text-lg);
+  line-height: 1.6;
+  color: var(--m-muted);
+}
+.legal h2 {
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-3);
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+}
+.legal p,
+.legal li {
+  line-height: 1.7;
+  color: var(--m-muted);
+}
+/* A paragraph after a list needs the same air as one after a paragraph. */
+.legal p + p,
+.legal ul + p {
+  margin-top: var(--space-4);
+}
+.legal ul {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding-left: var(--space-5);
+}
+.legal strong {
+  color: var(--m-ink);
+  font-weight: var(--weight-semibold);
+}
+/*
+ * Prose links only — `:not(.btn)` is load-bearing.
+ *
+ * `.legal a` is (0,1,1) and `.btn--primary` is (0,1,0), so this rule won on any
+ * button placed inside a legal page: the CTA rendered as brand-blue text on a
+ * brand-blue fill, i.e. an empty coloured block. It underlined them too.
+ *
+ * Fourth instance of this trap in this stylesheet — `.plan__rollup`,
+ * `.audit__mark` and `.rate__figure` are the others. A container rule that
+ * styles a bare element selector will silently outrank every component class
+ * placed inside it, so the container has to exclude what it does not own.
+ */
+.legal a:not(.btn) {
+  color: var(--m-brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ rates ------ */
+
+/*
+ * The two commission tiers. The figure leads, because the figure is the offer —
+ * a prospective affiliate is scanning for one number and should not have to read
+ * a sentence to find it.
+ */
+.rates {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.rate {
+  padding: var(--space-5);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
+}
+/* The one most affiliates will earn, marked the way the featured plan is. */
+.rate--lead {
+  border-color: var(--m-brand);
+  box-shadow: inset 0 0 0 1px var(--m-brand);
+}
+/*
+ * `.rate .rate__figure`, not `.rate__figure`. `.rate p` is (0,1,1) and sets the
+ * body size; a bare class is (0,1,0) and loses, so the headline figure rendered
+ * at 14px. Third instance of this trap in this stylesheet — `.plan__rollup` and
+ * `.audit__mark` are the others — and the lesson each time is that an element
+ * scoped by a container rule needs the container in its override too.
+ */
+.rate .rate__figure {
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--m-ink);
+}
+.rate--lead .rate__figure {
+  color: var(--m-brand);
+}
+.rate .rate__example {
+  font-size: var(--text-sm);
+}
+.rate h3 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+}
+.rate p {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--m-muted);
+}
+/* Derived from the catalog, so it is stated as a figure rather than as prose. */
+.rate__example {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--m-line);
+  color: var(--m-ink);
+  font-weight: var(--weight-medium);
+}
+.rates__note {
+  margin-top: var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--m-muted);
+}
+/*
+ * The one action on a page of prose, centred under its rule.
+ *
+ * Left-aligned it sat under the last paragraph and read as part of it — the
+ * document just stopped and a button happened to be there. Centred, the rule
+ * above it and the space around it make it the thing the page was building to.
+ */
+.legal__cta {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--m-line);
+  text-align: center;
+}
+
 /* --------------------------------------------------- closing + foot ------ */
 
 .closing {
@@ -1277,14 +1435,29 @@ svg {
   color: var(--m-muted);
 }
 @media (min-width: 44rem) {
+  /*
+   * The link columns get the larger share, not the brand block.
+   *
+   * At 1.4fr / 1fr the three columns had about 460px to sit in and needed
+   * roughly 480 — so `auto-fit` dropped Legal onto a second row and left a hole
+   * under the column beside it. The brand block is one mark and one sentence
+   * and never needed the wider half.
+   */
   .site-foot__inner {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
     gap: var(--space-6);
   }
 }
 .site-foot__brand {
   display: grid;
   justify-items: start;
+  /*
+   * `start`, or the rows stretch. This block is shorter than the columns beside
+   * it, and a stretched auto-row grid distributes the leftover height BETWEEN
+   * its rows — which pushed the tagline half a footer away from the wordmark
+   * and read as a spacing mistake nobody made.
+   */
+  align-content: start;
   gap: var(--space-3);
   max-width: 24rem;
 }
@@ -1294,7 +1467,9 @@ svg {
 .site-foot__cols {
   display: grid;
   gap: var(--space-5);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  /* 7rem, not 9: the shortest column here is two words wide, and the larger
+     minimum was what forced the wrap rather than any lack of room. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
 }
 .site-foot__col-title {
   margin-bottom: var(--space-3);

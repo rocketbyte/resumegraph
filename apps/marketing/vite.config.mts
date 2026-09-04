@@ -1,9 +1,11 @@
 /// <reference types='vitest' />
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import {
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
+  renderAffiliateExample,
   renderPricing,
   renderProblem,
   renderShowcase,
@@ -48,6 +50,7 @@ export default defineConfig(() => ({
           .replace('<!--PRICING-->', renderPricing(catalog, APP_URL))
           .replace('<!--FAQ-->', renderFaq(catalog))
           .replace('<!--PROBLEM-->', renderProblem())
+          .replace('<!--AFFILIATE_EXAMPLE-->', renderAffiliateExample(catalog))
           .replace('<!--SHOWCASE-->', renderShowcase())
           .replace('<!--DOCUMENT-->', renderDocumentMock())
           .replace('<!--FOOTER_COLUMNS-->', renderFooterColumns())
@@ -63,6 +66,20 @@ export default defineConfig(() => ({
     outDir: './dist',
     emptyOutDir: true,
     reportCompressedSize: true,
+    /*
+     * Three pages, one build. The legal documents carry none of the placeholders
+     * the front page does, and `String.replace` on a marker that is not there is
+     * a no-op — so `transformIndexHtml` runs over all three and only `%APP_URL%`
+     * actually resolves on the legal ones, which is what they need.
+     */
+    rollupOptions: {
+      input: {
+        index: resolve(import.meta.dirname, 'index.html'),
+        privacy: resolve(import.meta.dirname, 'privacy.html'),
+        terms: resolve(import.meta.dirname, 'terms.html'),
+        affiliates: resolve(import.meta.dirname, 'affiliates.html'),
+      },
+    },
   },
   test: {
     name: 'marketing',

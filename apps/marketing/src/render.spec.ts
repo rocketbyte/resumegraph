@@ -16,6 +16,8 @@ import {
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
+  AFFILIATE,
+  renderAffiliateExample,
   renderPricing,
   renderProblem,
   renderShowcase,
@@ -67,6 +69,14 @@ describe('pricing section', () => {
    * because there is nothing above it to inherit from.
    */
   const base = offered[0];
+  /*
+   * Widened deliberately. `details.includes` is a readonly tuple of string
+   * LITERALS, so `base.details.includes.includes(item)` narrows the argument to
+   * the baseline's own union and rejects every other plan's lines at compile
+   * time. Vitest transpiles with esbuild and never typechecks, so this only
+   * surfaces under `nx typecheck` — which is a CI gate, and where it belongs.
+   */
+  const baseLines: readonly string[] = base.details.includes;
 
   it('renders the cheapest plan exactly as the catalog states it', () => {
     expect(text).toContain(base.details.name);
@@ -100,8 +110,7 @@ describe('pricing section', () => {
 
     for (const item of plan.includes) {
       const inherited =
-        base.details.includes.includes(item) &&
-        !item.startsWith(`${plan.limit} `);
+        baseLines.includes(item) && !item.startsWith(`${plan.limit} `);
       if (inherited) expect(card).not.toContain(item);
       else expect(card).toContain(item);
     }
@@ -570,6 +579,77 @@ describe('the page requests only the fonts it sets', () => {
   });
 });
 
+const PAGES = ['index', 'privacy', 'terms', 'affiliates'] as const;
+const pageHtml = (name: string) =>
+  readFileSync(new URL(`../${name}.html`, import.meta.url), 'utf8');
+
+describe('the legal documents', () => {
+  /*
+   * A product that takes a résumé, an employment history and a set of answers
+   * about it cannot ship a front door with no privacy policy and no terms.
+   */
+  /*
+   * Split in two, because the links are DATA. The footer is rendered from
+   * `FOOTER_COLUMNS` at build time, so the source pages carry the marker and the
+   * renderer carries the hrefs — asserting the hrefs against the source files
+   * only proves the build has not run yet.
+   */
+  it.each(PAGES)('%s carries the shared footer', (name) => {
+    expect(pageHtml(name)).toContain('<!--FOOTER_COLUMNS-->');
+  });
+
+  it('the shared footer links both documents', () => {
+    const footer = renderFooterColumns();
+    expect(footer).toContain('href="/privacy"');
+    expect(footer).toContain('href="/terms"');
+  });
+
+  it.each(PAGES)('%s carries no form and no script', (name) => {
+    const html = pageHtml(name);
+    expect(html).not.toContain('<form');
+    expect(html.match(/<script\b(?![^>]*application\/ld\+json)/g)).toBeNull();
+  });
+
+  /*
+   * The single most material disclosure this product owes anybody: résumé text
+   * and interview answers are transmitted to a model provider to produce the
+   * output. A policy that omits it is worse than no policy.
+   */
+  it('names the model provider that receives résumé text', () => {
+    expect(pageHtml('privacy')).toContain('Anthropic');
+  });
+
+  /*
+   * The observability boundary is enforced in `apps/api`'s composition root.
+   * The policy describes it as enforced, so this assertion is what keeps the two
+   * from drifting apart in the direction that matters.
+   */
+  it('states the observability boundary the code enforces', () => {
+    const html = pageHtml('privacy');
+    expect(html).toContain('Sentry');
+    expect(html).toMatch(
+      /no résumé text, job posting text or interview answer/,
+    );
+  });
+
+  /*
+   * `pii-retention-deletion` (#28) is not applied: there is no automated
+   * retention window and no self-serve delete control. The policy has to say so
+   * rather than describe a button a reader would go looking for and not find.
+   */
+  it('describes deletion as it exists today, not as intended', () => {
+    const html = pageHtml('privacy');
+    expect(html).toContain('privacy@resumegraph.io');
+    expect(html).toMatch(/not yet an automated retention window/);
+  });
+
+  it('states the guarantee and promises no outcome', () => {
+    const html = pageHtml('terms');
+    expect(html).toMatch(/what your source résumé already states/);
+    expect(html).toMatch(/no interview, no offer and no hiring outcome/);
+  });
+});
+
 describe('the page runs no script', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -585,5 +665,122 @@ describe('the page runs no script', () => {
   it('ships no script tag and no JSON-LD-free markup', () => {
     const scripts = html.match(/<script\b(?![^>]*application\/ld\+json)/g);
     expect(scripts).toBeNull();
+  });
+});
+
+describe('no link points at nothing', () => {
+  const index = pageHtml('index');
+  const ids = new Set([...index.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+
+  /*
+   * `Inside the product` pointed at `#proof` for a while after the section that
+   * carried that id was folded into the spine. Nothing broke loudly — the link
+   * just stopped doing anything, which is the failure mode that survives review.
+   */
+  const anchors = (html: string) =>
+    [...html.matchAll(/href="\/#([^"]+)"/g)].map((m) => m[1]);
+
+  it.each(PAGES)('%s links only fragments the home page has', (name) => {
+    const found = anchors(pageHtml(name));
+    expect(found.length).toBeGreaterThan(0);
+    for (const id of found) expect(ids).toContain(id);
+  });
+
+  it('the footer links only fragments the home page has', () => {
+    for (const id of anchors(renderFooterColumns())) expect(ids).toContain(id);
+  });
+
+  /*
+   * Root-relative, because the footer and masthead are shared with the legal
+   * pages: a bare `#how` there addresses an id that page does not have.
+   */
+  it.each(PAGES)('%s uses root-relative fragments', (name) => {
+    expect(pageHtml(name)).not.toMatch(/href="#(?!main\b)/);
+  });
+});
+
+describe('the sitemap lists every page that is served', () => {
+  const xml = readFileSync(
+    new URL('../public/sitemap.xml', import.meta.url),
+    'utf8',
+  );
+
+  it('carries the front page and both legal documents', () => {
+    expect(xml).toContain('<loc>https://resumegraph.io/</loc>');
+    expect(xml).toContain('<loc>https://resumegraph.io/privacy</loc>');
+    expect(xml).toContain('<loc>https://resumegraph.io/terms</loc>');
+  });
+});
+
+describe('the affiliate programme', () => {
+  const html = renderAffiliateExample(catalog);
+  const page = pageHtml('affiliates');
+
+  it('states both rates and the window', () => {
+    expect(html).toContain(`${AFFILIATE.inWindowPercent}%`);
+    expect(html).toContain(`${AFFILIATE.afterWindowPercent}%`);
+    expect(html).toContain(`${AFFILIATE.windowDays} days`);
+  });
+
+  /*
+   * The money is DERIVED. An affiliate page that hardcodes "you earn $13.77" is
+   * a second source for the same figure, and the day a price moves the two pages
+   * disagree — in front of the one audience that will do the arithmetic.
+   */
+  it('computes the example from the catalog, at both rates', () => {
+    const entry =
+      offered.find(({ details }) => details.featured) ??
+      offered[offered.length - 1];
+    /* The monthly term, as the renderer picks it: by shape, not by key. */
+    const terms = orderedTerms(entry.id);
+    const billed = terms.find((t) => t.details.months === 1)?.details;
+    const amount = billed?.billed_cents ?? entry.details.price_cents;
+    expect(billed?.months).toBe(1);
+
+    for (const pct of [
+      AFFILIATE.inWindowPercent,
+      AFFILIATE.afterWindowPercent,
+    ]) {
+      const expected = formatPrice(
+        Math.round((amount * pct) / 100),
+        entry.details.currency,
+      );
+      expect(html).toContain(expected);
+    }
+    /* And it names the plan it was worked against, so the figure is checkable. */
+    expect(html).toContain(entry.details.name);
+  });
+
+  it('applies by email and promises no dashboard', () => {
+    expect(page).toContain(`mailto:${AFFILIATE.email}`);
+    expect(page).toMatch(/no partner dashboard/);
+  });
+
+  /*
+   * A commission expressed as a percentage of payments is worth nothing until
+   * payments are taken, and the pricing page already says none are. The
+   * programme page has to say it in its own words rather than let an affiliate
+   * find out after writing a newsletter about it.
+   */
+  it('discloses that billing is not switched on yet', () => {
+    expect(page).toMatch(/[Bb]illing is not switched on yet/);
+  });
+});
+
+describe('a container rule does not swallow the components inside it', () => {
+  const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
+
+  /*
+   * `.legal a` is (0,1,1); `.btn--primary` is (0,1,0). Unscoped, the prose-link
+   * rule wins on any button inside a legal page and paints its label the same
+   * colour as its fill — the CTA renders as an empty blue block, and nothing
+   * about the markup looks wrong.
+   *
+   * Asserted on the SELECTOR because no rendering assertion available here can
+   * see it: the anchor, its classes and its text are all present and correct.
+   */
+  it('scopes the legal prose-link rule away from buttons', () => {
+    expect(css).toContain('.legal a:not(.btn)');
+    expect(css).not.toMatch(/^\.legal a \{/m);
   });
 });

@@ -261,21 +261,37 @@ export const SHOWCASE = [
 ];
 
 /** The footer's link columns. */
+/**
+ * The footer's link columns.
+ *
+ * Anchors are ROOT-relative (`/#how`, not `#how`). The footer is shared with
+ * `/privacy` and `/terms`, and a bare fragment there points at an id that page
+ * does not have — the link silently does nothing. `/#how` navigates home and
+ * scrolls, and on the home page it is still a same-document jump.
+ */
 export const FOOTER_COLUMNS = [
   {
     title: 'Product',
     links: [
-      { text: 'How it works', href: '#how' },
-      { text: 'Inside the product', href: '#proof' },
-      { text: 'Pricing', href: '#pricing' },
-      { text: 'FAQ', href: '#faq' },
+      { text: 'Why match', href: '/#problem' },
+      { text: 'How it works', href: '/#how' },
+      { text: 'Pricing', href: '/#pricing' },
+      { text: 'FAQ', href: '/#faq' },
     ],
   },
   {
-    title: 'Start',
+    title: 'Get started',
     links: [
       { text: 'Open the app', href: '%APP_URL%' },
       { text: 'Match a resume free', href: '%APP_URL%' },
+      { text: 'Affiliates', href: '/affiliates' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { text: 'Privacy', href: '/privacy' },
+      { text: 'Terms', href: '/terms' },
     ],
   },
 ];
