@@ -11,7 +11,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   'ats-format': {
     title: 'Cómo dar formato a un currículum para ATS',
     description:
-      'Los sistemas ATS indexan tu currículum para que quien recluta lo encuentre. Cómo asegurarte de que el tuyo llega limpio, y qué cambió en la contratación en 2026.',
+      'Los sistemas ATS indexan tu currículum para que te encuentren. Cómo asegurarte de que el tuyo llega limpio y qué cambió en la contratación en 2026.',
     updated: '2026-09-04',
     lede: 'La parte tranquilizadora: un sistema ATS es una herramienta de búsqueda, no un portero. Cuando sabes qué hace con tu archivo, adaptarlo te lleva unos diez minutos.',
     sections: [
@@ -94,7 +94,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   impact: {
     title: 'Cómo escribir logros en el currículum',
     description:
-      'Por qué «responsable de» es la frase más débil de tu currículum, qué estructura sencilla la sustituye y cómo encontrar un número cuando el trabajo nunca vino con uno.',
+      'Por qué «responsable de» es la frase más débil de tu currículum, qué estructura la sustituye y cómo encontrar un número cuando no tienes ninguno.',
     updated: '2026-09-04',
     lede: 'Dos personas pueden tener el mismo puesto y escribir la misma línea. Solo una dice qué cambió mientras estuvo ahí.',
     sections: [
@@ -202,7 +202,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   'six-seconds': {
     title: 'Qué se mira en los primeros seis segundos',
     description:
-      'La investigación con seguimiento ocular midió cuánto se dedica a un currículum y el recorrido que hace la mirada. Qué significa para el primer tercio de tu página.',
+      'El seguimiento ocular midió cuánto se dedica a un currículum y qué recorrido hace la mirada. Qué significa para el primer tercio de tu página.',
     updated: '2026-09-04',
     lede: 'La primera mirada a tu currículum no es una lectura. Es la decisión de si va a haber una.',
     sections: [
@@ -265,7 +265,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   sections: {
     title: 'Qué secciones lleva un currículum',
     description:
-      'El orden de secciones que se espera, las partes que te están costando espacio en silencio y por qué un encabezado creativo puede romper cómo se archiva tu currículum.',
+      'El orden de secciones que se espera, qué partes te están costando espacio y por qué un encabezado creativo puede romper cómo se archiva tu currículum.',
     updated: '2026-09-04',
     lede: 'Quien revisa busca una forma que reconoce. Todo lo que le obliga a buscar cuesta atención que necesitabas para el contenido.',
     sections: [
