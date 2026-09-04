@@ -1374,10 +1374,18 @@ svg {
   font-size: var(--text-xs);
   color: var(--m-muted);
 }
+/*
+ * The one action on a page of prose, centred under its rule.
+ *
+ * Left-aligned it sat under the last paragraph and read as part of it — the
+ * document just stopped and a button happened to be there. Centred, the rule
+ * above it and the space around it make it the thing the page was building to.
+ */
 .legal__cta {
   margin-top: var(--space-6);
   padding-top: var(--space-6);
   border-top: 1px solid var(--m-line);
+  text-align: center;
 }
 
 /* --------------------------------------------------- closing + foot ------ */
