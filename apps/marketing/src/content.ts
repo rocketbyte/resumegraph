@@ -284,6 +284,7 @@ export const FOOTER_COLUMNS = [
     links: [
       { text: 'Open the app', href: '%APP_URL%' },
       { text: 'Match a resume free', href: '%APP_URL%' },
+      { text: 'Affiliates', href: '/affiliates' },
     ],
   },
   {

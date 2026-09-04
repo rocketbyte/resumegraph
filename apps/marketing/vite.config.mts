@@ -5,6 +5,7 @@ import {
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
+  renderAffiliateExample,
   renderPricing,
   renderProblem,
   renderShowcase,
@@ -49,6 +50,7 @@ export default defineConfig(() => ({
           .replace('<!--PRICING-->', renderPricing(catalog, APP_URL))
           .replace('<!--FAQ-->', renderFaq(catalog))
           .replace('<!--PROBLEM-->', renderProblem())
+          .replace('<!--AFFILIATE_EXAMPLE-->', renderAffiliateExample(catalog))
           .replace('<!--SHOWCASE-->', renderShowcase())
           .replace('<!--DOCUMENT-->', renderDocumentMock())
           .replace('<!--FOOTER_COLUMNS-->', renderFooterColumns())
@@ -75,6 +77,7 @@ export default defineConfig(() => ({
         index: resolve(import.meta.dirname, 'index.html'),
         privacy: resolve(import.meta.dirname, 'privacy.html'),
         terms: resolve(import.meta.dirname, 'terms.html'),
+        affiliates: resolve(import.meta.dirname, 'affiliates.html'),
       },
     },
   },

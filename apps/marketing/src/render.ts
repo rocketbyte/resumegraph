@@ -564,6 +564,86 @@ export function renderShowcase(): string {
   ).join('\n      ');
 }
 
+/* -------------------------------------------------------- affiliate ------ */
+
+/** The programme's terms, in one place so the page and the tests agree. */
+export const AFFILIATE = {
+  windowDays: 60,
+  inWindowPercent: 20,
+  afterWindowPercent: 5,
+  email: 'affiliates@resumegraph.io',
+};
+
+/**
+ * What a referral is actually worth, computed from the catalog.
+ *
+ * DERIVED, not typed. The pricing grid already generates every figure it shows
+ * from `PLANS`; an affiliate page that hardcodes "you earn $13.77" is a second
+ * source for the same money, and the day a price moves the two pages disagree —
+ * in front of the one audience that will do the arithmetic.
+ *
+ * The featured plan at its default term is the example, because that is the
+ * entry the pricing page emphasises and therefore the one a referral most often
+ * lands on.
+ */
+export function renderAffiliateExample(catalog: PricingCatalog): string {
+  const { formatPrice } = catalog;
+  const offered = catalog.offeredPlans();
+  const entry =
+    offered.find(({ details }) => details.featured) ??
+    offered[offered.length - 1];
+  if (!entry) return '';
+
+  const term = catalog.defaultTerm(entry.id);
+  const billed = term
+    ? catalog.orderedTerms(entry.id).find((t) => t.term === term)?.details
+    : undefined;
+  const amount = billed?.billed_cents ?? entry.details.price_cents;
+  const currency = entry.details.currency;
+  const every = billed
+    ? billed.months === 1
+      ? 'month'
+      : `${billed.months} months`
+    : entry.details.cadence;
+
+  const cut = (percent: number) =>
+    formatPrice(Math.round((amount * percent) / 100), currency);
+
+  return `<div class="rates">
+          <article class="rate rate--lead">
+            <p class="rate__figure">${AFFILIATE.inWindowPercent}%</p>
+            <h3>They subscribe within ${AFFILIATE.windowDays} days</h3>
+            <p>
+              You earn ${AFFILIATE.inWindowPercent}% of everything they pay, for
+              as long as they keep paying. It does not step down and it does not
+              expire.
+            </p>
+            <p class="rate__example">
+              ${esc(cut(AFFILIATE.inWindowPercent))} every ${esc(every)}, while they stay on
+              ${esc(entry.details.name)}
+            </p>
+          </article>
+          <article class="rate">
+            <p class="rate__figure">${AFFILIATE.afterWindowPercent}%</p>
+            <h3>They subscribe after the window closes</h3>
+            <p>
+              The referral still counts — at the lower rate, and for as long as
+              they keep paying.
+            </p>
+            <p class="rate__example">
+              ${esc(cut(AFFILIATE.afterWindowPercent))} every ${esc(every)}, while they stay on
+              ${esc(entry.details.name)}
+            </p>
+          </article>
+        </div>
+        <p class="rates__note">
+          Worked against ${esc(entry.details.name)} at ${esc(formatPrice(amount, currency))} every
+          ${esc(every)} — the plan and price on the
+          <a href="/#pricing">pricing page</a>, read from the same catalog, so the
+          two can never quote different money.
+        </p>`;
+}
+
 /* ----------------------------------------------------------- footer ------ */
 
 /**

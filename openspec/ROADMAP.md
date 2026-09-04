@@ -1088,6 +1088,29 @@ single owning change so features never overlap:
   **Zero LLM spend**; no schema, endpoint or stored shape moves; **no PII** — both pages are static,
   session-free and formless, and the site now merely _describes_ the data the application handles.
 
+## Phase 14 — Distribution
+
+| #   | Change                     | Capabilities                | Status |
+| --- | -------------------------- | --------------------------- | ------ |
+| 60  | `marketing-affiliate-page` | (modifies `marketing-site`) | ⬜     |
+
+- `marketing-affiliate-page`: the product has no distribution channel other than whoever finds the
+  front page, and the cheapest one available to it is an affiliate programme — career coaches,
+  bootcamps, CV writers and job-search newsletters already have exactly this audience. They will
+  only carry it if the terms are written down somewhere they can read first, and there was nowhere.
+  Adds `/affiliates`, a nav entry on every page, and a footer link. The terms: a **60-day
+  attribution window**, **20% of everything a referral pays for as long as they keep paying** when
+  they subscribe inside it, **5%** when they subscribe after it closes. The worked example is
+  **generated from `PLANS`** rather than typed — the pricing grid already derives every figure it
+  shows, and an affiliate page that hardcodes an amount is a second source for the same money in
+  front of the one audience that will do the arithmetic. The page also states what is true rather
+  than what sells: **billing is not switched on**, so nothing accrues yet; there is no partner
+  dashboard, no self-serve link generator and no real-time reporting, because none of it exists.
+  **No affiliate system is built here** — no tracking, no cookie, no referral parameter, no partner
+  accounts, no payouts. That is a separate change against the application and needs its own
+  capability. **Zero LLM spend**; no schema, endpoint or stored shape moves; **no PII** — the page
+  is static and formless, and applications arrive as email to a mailbox outside this system.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

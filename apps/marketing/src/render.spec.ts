@@ -16,6 +16,8 @@ import {
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
+  AFFILIATE,
+  renderAffiliateExample,
   renderPricing,
   renderProblem,
   renderShowcase,
@@ -570,7 +572,7 @@ describe('the page requests only the fonts it sets', () => {
   });
 });
 
-const PAGES = ['index', 'privacy', 'terms'] as const;
+const PAGES = ['index', 'privacy', 'terms', 'affiliates'] as const;
 const pageHtml = (name: string) =>
   readFileSync(new URL(`../${name}.html`, import.meta.url), 'utf8');
 
@@ -700,5 +702,60 @@ describe('the sitemap lists every page that is served', () => {
     expect(xml).toContain('<loc>https://resumegraph.io/</loc>');
     expect(xml).toContain('<loc>https://resumegraph.io/privacy</loc>');
     expect(xml).toContain('<loc>https://resumegraph.io/terms</loc>');
+  });
+});
+
+describe('the affiliate programme', () => {
+  const html = renderAffiliateExample(catalog);
+  const page = pageHtml('affiliates');
+
+  it('states both rates and the window', () => {
+    expect(html).toContain(`${AFFILIATE.inWindowPercent}%`);
+    expect(html).toContain(`${AFFILIATE.afterWindowPercent}%`);
+    expect(html).toContain(`${AFFILIATE.windowDays} days`);
+  });
+
+  /*
+   * The money is DERIVED. An affiliate page that hardcodes "you earn $13.77" is
+   * a second source for the same figure, and the day a price moves the two pages
+   * disagree — in front of the one audience that will do the arithmetic.
+   */
+  it('computes the example from the catalog, at both rates', () => {
+    const entry =
+      offered.find(({ details }) => details.featured) ??
+      offered[offered.length - 1];
+    const term = defaultTerm(entry.id);
+    const billed = term
+      ? orderedTerms(entry.id).find((t) => t.term === term)?.details
+      : undefined;
+    const amount = billed?.billed_cents ?? entry.details.price_cents;
+
+    for (const pct of [
+      AFFILIATE.inWindowPercent,
+      AFFILIATE.afterWindowPercent,
+    ]) {
+      const expected = formatPrice(
+        Math.round((amount * pct) / 100),
+        entry.details.currency,
+      );
+      expect(html).toContain(expected);
+    }
+    /* And it names the plan it was worked against, so the figure is checkable. */
+    expect(html).toContain(entry.details.name);
+  });
+
+  it('applies by email and promises no dashboard', () => {
+    expect(page).toContain(`mailto:${AFFILIATE.email}`);
+    expect(page).toMatch(/no partner dashboard/);
+  });
+
+  /*
+   * A commission expressed as a percentage of payments is worth nothing until
+   * payments are taken, and the pricing page already says none are. The
+   * programme page has to say it in its own words rather than let an affiliate
+   * find out after writing a newsletter about it.
+   */
+  it('discloses that billing is not switched on yet', () => {
+    expect(page).toMatch(/[Bb]illing is not switched on yet/);
   });
 });

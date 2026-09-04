@@ -1273,7 +1273,9 @@ svg {
   line-height: 1.7;
   color: var(--m-muted);
 }
-.legal p + p {
+/* A paragraph after a list needs the same air as one after a paragraph. */
+.legal p + p,
+.legal ul + p {
   margin-top: var(--space-4);
 }
 .legal ul {
@@ -1290,6 +1292,80 @@ svg {
   color: var(--m-brand);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ rates ------ */
+
+/*
+ * The two commission tiers. The figure leads, because the figure is the offer —
+ * a prospective affiliate is scanning for one number and should not have to read
+ * a sentence to find it.
+ */
+.rates {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.rate {
+  padding: var(--space-5);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
+}
+/* The one most affiliates will earn, marked the way the featured plan is. */
+.rate--lead {
+  border-color: var(--m-brand);
+  box-shadow: inset 0 0 0 1px var(--m-brand);
+}
+/*
+ * `.rate .rate__figure`, not `.rate__figure`. `.rate p` is (0,1,1) and sets the
+ * body size; a bare class is (0,1,0) and loses, so the headline figure rendered
+ * at 14px. Third instance of this trap in this stylesheet — `.plan__rollup` and
+ * `.audit__mark` are the others — and the lesson each time is that an element
+ * scoped by a container rule needs the container in its override too.
+ */
+.rate .rate__figure {
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--m-ink);
+}
+.rate--lead .rate__figure {
+  color: var(--m-brand);
+}
+.rate .rate__example {
+  font-size: var(--text-sm);
+}
+.rate h3 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+}
+.rate p {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--m-muted);
+}
+/* Derived from the catalog, so it is stated as a figure rather than as prose. */
+.rate__example {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--m-line);
+  color: var(--m-ink);
+  font-weight: var(--weight-medium);
+}
+.rates__note {
+  margin-top: var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--m-muted);
+}
+.legal__cta {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--m-line);
 }
 
 /* --------------------------------------------------- closing + foot ------ */
