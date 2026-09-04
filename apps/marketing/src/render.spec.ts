@@ -69,6 +69,14 @@ describe('pricing section', () => {
    * because there is nothing above it to inherit from.
    */
   const base = offered[0];
+  /*
+   * Widened deliberately. `details.includes` is a readonly tuple of string
+   * LITERALS, so `base.details.includes.includes(item)` narrows the argument to
+   * the baseline's own union and rejects every other plan's lines at compile
+   * time. Vitest transpiles with esbuild and never typechecks, so this only
+   * surfaces under `nx typecheck` — which is a CI gate, and where it belongs.
+   */
+  const baseLines: readonly string[] = base.details.includes;
 
   it('renders the cheapest plan exactly as the catalog states it', () => {
     expect(text).toContain(base.details.name);
@@ -102,8 +110,7 @@ describe('pricing section', () => {
 
     for (const item of plan.includes) {
       const inherited =
-        base.details.includes.includes(item) &&
-        !item.startsWith(`${plan.limit} `);
+        baseLines.includes(item) && !item.startsWith(`${plan.limit} `);
       if (inherited) expect(card).not.toContain(item);
       else expect(card).toContain(item);
     }
