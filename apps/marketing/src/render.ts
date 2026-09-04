@@ -7,19 +7,15 @@ import type {
 } from '@cvgs/core';
 import { creditsUrl, planUrl } from './app-url.js';
 import {
-  AUDIT_MOCK,
-  COVERAGE_LABEL,
-  DESCRIPTION,
-  DOCUMENT_MOCK,
-  faqEntries,
-  FOOTER_COLUMNS,
-  INTERVIEW_MOCK,
-  PRODUCT_NAME,
-  PROBLEM,
-  REQUIREMENT_MOCK,
-  SHOWCASE,
-  SITE_URL,
-} from './content.js';
+  EN,
+  LANG_LABEL,
+  LANG_NAME,
+  PAGE_PATHS,
+  type Locale,
+  type PageKey,
+  type SiteCopy,
+} from './locale.js';
+import { PRODUCT_NAME, SITE_URL } from './content.js';
 
 /**
  * Every section of the page that is derived from data rather than typed into the
@@ -154,12 +150,7 @@ function addedTo(
   );
 }
 
-/** Tab labels. Title case, because these are controls rather than prose. */
-const TERM_TABS: Record<BillingTerm, string> = {
-  monthly: 'Monthly',
-  quarterly: 'Quarterly',
-  annual: 'Annual',
-};
+/* Tab labels come from the locale — see `SiteCopy.ui.termTabs`. */
 
 /**
  * One term's figures, as a panel the term tabs reveal.
@@ -175,11 +166,13 @@ function termPanel(
   catalog: PricingCatalog,
   entry: { term: BillingTerm; details: PlanTerm },
   appUrl: string,
+  copy: SiteCopy,
 ): string {
   const { formatPrice } = catalog;
   const { term, details } = entry;
   const saving = catalog.termSaving(id, term);
-  const every = details.months === 1 ? 'month' : `${details.months} months`;
+  const every =
+    details.months === 1 ? copy.ui.month : copy.ui.months(details.months);
 
   /*
    * The monthly panel states why it shows no saving rather than leaving a gap.
@@ -187,15 +180,15 @@ function termPanel(
    * measured against, which is exactly how `termSaving` computes them.
    */
   const savingLine = saving
-    ? `<p class="plan__saving">Saves ${esc(formatPrice(saving.saved_cents, plan.currency))} (${saving.saved_percent.toFixed(0)}%) against paying monthly</p>`
-    : `<p class="plan__saving plan__saving--base">The rate the other terms are measured against.</p>`;
+    ? `<p class="plan__saving">${esc(copy.ui.saving(formatPrice(saving.saved_cents, plan.currency), saving.saved_percent.toFixed(0)))}</p>`
+    : `<p class="plan__saving plan__saving--base">${esc(copy.ui.savingBase)}</p>`;
 
   return `<div class="plan__panel" data-panel="${esc(term)}">
             <p class="plan__price">
               <span class="plan__amount">${esc(formatPrice(details.per_month_cents, plan.currency))}</span>
-              <span class="plan__cadence">/ month</span>
+              <span class="plan__cadence">${esc(copy.ui.perMonth)}</span>
             </p>
-            <p class="plan__billed">${esc(formatPrice(details.billed_cents, plan.currency))} billed every ${every}</p>
+            <p class="plan__billed">${esc(copy.ui.billedEvery(formatPrice(details.billed_cents, plan.currency), every))}</p>
             ${savingLine}
           </div>`;
 }
@@ -221,20 +214,21 @@ function planCard(
   terms: { term: BillingTerm; details: PlanTerm }[],
   /** The cheapest offered plan, or `undefined` when this IS it. */
   baseline: { name: string; includes: readonly string[] } | undefined,
+  copy: SiteCopy,
 ): string {
   const { formatPrice } = catalog;
   const featured = plan.featured;
   const btn = `btn ${featured ? 'btn--primary' : 'btn--secondary'} btn--block`;
   const lines = baseline ? addedTo(baseline.includes, plan) : plan.includes;
   const rollup = baseline
-    ? `<li class="plan__rollup">Everything in ${esc(baseline.name)}, plus</li>
+    ? `<li class="plan__rollup">${esc(copy.ui.everythingIn(baseline.name))}</li>
             `
     : '';
 
   /* A plan sold at one flat price has no term to choose. */
   if (!terms.length) {
     return `<article class="plan${featured ? ' plan--featured' : ''}" data-plan="${esc(id)}">
-          ${featured ? '<span class="plan__flag">Most popular</span>' : ''}
+          ${featured ? `<span class="plan__flag">${esc(copy.ui.mostPopular)}</span>` : ''}
           <div class="plan__head">
             <h3 class="plan__name">${esc(plan.name)}</h3>
             <p class="plan__tagline">${esc(plan.tagline)}</p>
@@ -249,7 +243,7 @@ function planCard(
             ${rollup}${includes(lines)}
           </ul>
           <a class="${btn}" href="${esc(planUrl(appUrl, id))}"
-            >Start on ${esc(plan.name)}</a
+            >${esc(copy.ui.startOn(plan.name))}</a
           >
         </article>`;
   }
@@ -269,13 +263,13 @@ function planCard(
                 name="term-${esc(id)}"
                 value="${esc(term)}"${term === defaultTerm ? ' checked' : ''}
               />
-              <span>${esc(TERM_TABS[term])}</span>
+              <span>${esc(copy.ui.termTabs[term] ?? term)}</span>
             </label>`,
     )
     .join('\n            ');
 
   const panels = terms
-    .map((entry) => termPanel(id, plan, catalog, entry, appUrl))
+    .map((entry) => termPanel(id, plan, catalog, entry, appUrl, copy))
     .join('\n          ');
 
   /* One call to action per term, each addressing the term it belongs to. */
@@ -283,20 +277,20 @@ function planCard(
     .map(
       ({ term }) => `<div class="plan__cta" data-panel="${esc(term)}">
             <a class="${btn}" href="${esc(planUrl(appUrl, id, term))}"
-              >Start on ${esc(plan.name)}</a
+              >${esc(copy.ui.startOn(plan.name))}</a
             >
           </div>`,
     )
     .join('\n          ');
 
   return `<article class="plan${featured ? ' plan--featured' : ''}" data-plan="${esc(id)}">
-          ${featured ? '<span class="plan__flag">Most popular</span>' : ''}
+          ${featured ? `<span class="plan__flag">${esc(copy.ui.mostPopular)}</span>` : ''}
           <div class="plan__head">
             <h3 class="plan__name">${esc(plan.name)}</h3>
             <p class="plan__tagline">${esc(plan.tagline)}</p>
           </div>
           <fieldset class="plan__terms">
-            <legend class="sr-only">Billing period for ${esc(plan.name)}</legend>
+            <legend class="sr-only">${esc(copy.ui.billingPeriodFor(plan.name))}</legend>
             ${tabs}
           </fieldset>
           ${panels}
@@ -316,21 +310,25 @@ function planCard(
  * what a credit grants, and the minimum, then links to the page that can
  * actually compute.
  */
-function creditsCard(catalog: PricingCatalog, ctaHref: string): string {
+function creditsCard(
+  catalog: PricingCatalog,
+  ctaHref: string,
+  copy: SiteCopy,
+): string {
   const { CREDITS, formatPrice } = catalog;
   return `<article class="plan plan--oneoff" data-credits="unit">
-          <span class="plan__flag plan__flag--oneoff">No subscription</span>
+          <span class="plan__flag plan__flag--oneoff">${esc(copy.ui.noSubscription)}</span>
           <h3 class="plan__name">${esc(CREDITS.name)}</h3>
           <p class="plan__price">
             <span class="plan__amount">${esc(formatPrice(CREDITS.unit_price_cents, CREDITS.currency))}</span>
-            <span class="plan__cadence">per resume</span>
+            <span class="plan__cadence">${esc(copy.ui.perResume)}</span>
           </p>
-          <p class="plan__billed">Buy as many as you need, from ${CREDITS.min_quantity} up. You pay once.</p>
+          <p class="plan__billed">${esc(copy.ui.creditsBilled(CREDITS.min_quantity))}</p>
           <ul class="plan__includes">
             ${includes(CREDITS.includes)}
           </ul>
           <a class="btn btn--secondary btn--block" href="${esc(ctaHref)}"
-            >Choose how many</a
+            >${esc(copy.ui.creditsCta)}</a
           >
         </article>`;
 }
@@ -349,7 +347,11 @@ function creditsCard(catalog: PricingCatalog, ctaHref: string): string {
  * this renderer has no opinion about which plan matters and cannot advertise one
  * that has been retired from sale.
  */
-export function renderPricing(catalog: PricingCatalog, appUrl: string): string {
+export function renderPricing(
+  catalog: PricingCatalog,
+  appUrl: string,
+  copy: SiteCopy = EN,
+): string {
   const offered = catalog.offeredPlans();
   /*
    * The cheapest offered plan is the baseline every other card is written
@@ -369,12 +371,13 @@ export function renderPricing(catalog: PricingCatalog, appUrl: string): string {
         i === 0 || !base
           ? undefined
           : { name: base.details.name, includes: base.details.includes },
+        copy,
       ),
     )
     .join('\n        ');
   return `<div class="plans">
         ${cards}
-        ${creditsCard(catalog, creditsUrl(appUrl, catalog.CREDITS.min_quantity))}
+        ${creditsCard(catalog, creditsUrl(appUrl, catalog.CREDITS.min_quantity), copy)}
       </div>`;
 }
 
@@ -388,8 +391,12 @@ export function renderPricing(catalog: PricingCatalog, appUrl: string): string {
  * rather than from a static import this module cannot afford (see
  * `PricingCatalog` above, and `faqEntries` in `content.ts`).
  */
-export function renderFaq(catalog: PricingCatalog): string {
-  return faqEntries(catalog.PLANS.free.limit)
+export function renderFaq(
+  catalog: PricingCatalog,
+  copy: SiteCopy = EN,
+): string {
+  return copy
+    .faqEntries(catalog.PLANS.free.limit)
     .map(
       ({ q, a }) => `<details class="faq__item" name="faq">
           <summary>
@@ -405,13 +412,15 @@ export function renderFaq(catalog: PricingCatalog): string {
 /* ---------------------------------------------------------- problem ------ */
 
 /** Three beats, as plain type under a hairline — no card, no chip, no icon. */
-export function renderProblem(): string {
-  return PROBLEM.map(
-    (item) => `<article class="beat">
+export function renderProblem(copy: SiteCopy = EN): string {
+  return copy.problem
+    .map(
+      (item) => `<article class="beat">
           <h3>${esc(item.title)}</h3>
           <p>${esc(item.body)}</p>
         </article>`,
-  ).join('\n        ');
+    )
+    .join('\n        ');
 }
 
 /* ---------------------------------------------------- illustrations ------ */
@@ -439,18 +448,19 @@ function mockHead(title: string, meta?: string): string {
 }
 
 /** Illustration 1 — the posting, split into what a screener scores. */
-function requirementMock(label: string): string {
-  const rows = REQUIREMENT_MOCK.rows
+function requirementMock(label: string, copy: SiteCopy): string {
+  const m = copy.requirementMock;
+  const rows = m.rows
     .map(
       (row) => `<li class="req" data-coverage="${esc(row.coverage)}">
                 <span class="req__kind">${esc(row.kind)}</span>
                 <span class="req__text">${esc(row.text)}</span>
-                <span class="req__state">${esc(COVERAGE_LABEL[row.coverage])}</span>
+                <span class="req__state">${esc(copy.coverageLabel[row.coverage])}</span>
               </li>`,
     )
     .join('\n              ');
   return `<figure class="mock mock--req" role="img" aria-label="${esc(label)}">
-            ${mockHead(REQUIREMENT_MOCK.posting, '4 requirements')}
+            ${mockHead(m.posting, m.meta)}
             <ul class="req-list">
               ${rows}
             </ul>
@@ -458,10 +468,10 @@ function requirementMock(label: string): string {
 }
 
 /** Illustration 2 — the interview, in the candidate's own words. */
-function interviewMock(label: string): string {
-  const m = INTERVIEW_MOCK;
+function interviewMock(label: string, copy: SiteCopy): string {
+  const m = copy.interviewMock;
   return `<figure class="mock mock--ask" role="img" aria-label="${esc(label)}">
-            ${mockHead('Quick questions', m.progress)}
+            ${mockHead(m.title, m.progress)}
             <p class="ask__q">${esc(m.question)}</p>
             <div class="ask__a">
               <span class="ask__label">${esc(m.answerLabel)}</span>
@@ -488,8 +498,8 @@ function interviewMock(label: string): string {
  * repo-authored constants in `content.ts` and never reach here from input; the
  * page holds no session and takes no field, so there is no input to reach it.
  */
-function auditMock(label: string): string {
-  const rows = AUDIT_MOCK.rows
+function auditMock(label: string, copy: SiteCopy): string {
+  const rows = copy.auditMock.rows
     .map(
       (row) => `<p class="audit__row audit__row--${row.state}">
               <span class="audit__mark" aria-hidden="true">${row.state === 'ok' ? '✓' : '↗'}</span>
@@ -499,13 +509,13 @@ function auditMock(label: string): string {
     .join('\n            ');
   return `<figure class="mock mock--audit audit" role="img" aria-label="${esc(label)}">
             ${rows}
-            <p class="audit__foot">${esc(AUDIT_MOCK.foot)}</p>
+            <p class="audit__foot">${esc(copy.auditMock.foot)}</p>
           </figure>`;
 }
 
 /** The hero's illustration: the finished document, with its receipt. */
-export function renderDocumentMock(): string {
-  const m = DOCUMENT_MOCK;
+export function renderDocumentMock(copy: SiteCopy = EN): string {
+  const m = copy.documentMock;
   const pills = m.pills
     .map((p) => `<span class="doc__pill">${esc(p)}</span>`)
     .join('\n              ');
@@ -515,7 +525,7 @@ export function renderDocumentMock(): string {
   return `<figure
           class="mock mock--doc"
           role="img"
-          aria-label="Example of a finished matched resume: a single-column document with two quantified bullets, and a footnote reporting four requirements evidenced and one still to strengthen"
+          aria-label="${esc(m.label)}"
         >
           <div class="doc__paper">
             <p class="doc__name">${esc(m.name)}</p>
@@ -534,7 +544,10 @@ export function renderDocumentMock(): string {
         </figure>`;
 }
 
-const FIGURES = {
+const FIGURES: Record<
+  'requirements' | 'interview' | 'audit',
+  (label: string, copy: SiteCopy) => string
+> = {
   requirements: requirementMock,
   interview: interviewMock,
   audit: auditMock,
@@ -546,9 +559,10 @@ const FIGURES = {
  * markup stays copy-then-illustration on every row — which is the order it must
  * be read in when the columns collapse.
  */
-export function renderShowcase(): string {
-  return SHOWCASE.map(
-    (item) => `<article class="show">
+export function renderShowcase(copy: SiteCopy = EN): string {
+  return copy.showcase
+    .map(
+      (item) => `<article class="show">
         <div class="show__copy">
           <p class="show__step">
             <span class="show__num">${esc(item.step)}</span>
@@ -558,10 +572,11 @@ export function renderShowcase(): string {
           <p class="show__body">${esc(item.body)}</p>
         </div>
         <div class="show__figure">
-          ${FIGURES[item.figure](item.label)}
+          ${FIGURES[item.figure](item.label, copy)}
         </div>
       </article>`,
-  ).join('\n      ');
+    )
+    .join('\n      ');
 }
 
 /* -------------------------------------------------------- affiliate ------ */
@@ -586,7 +601,10 @@ export const AFFILIATE = {
  * entry the pricing page emphasises and therefore the one a referral most often
  * lands on.
  */
-export function renderAffiliateExample(catalog: PricingCatalog): string {
+export function renderAffiliateExample(
+  catalog: PricingCatalog,
+  copy: SiteCopy = EN,
+): string {
   const { formatPrice } = catalog;
   const offered = catalog.offeredPlans();
   const entry =
@@ -615,8 +633,8 @@ export function renderAffiliateExample(catalog: PricingCatalog): string {
   const currency = entry.details.currency;
   const every = billed
     ? billed.months === 1
-      ? 'month'
-      : `${billed.months} months`
+      ? copy.ui.month
+      : copy.ui.months(billed.months)
     : entry.details.cadence;
 
   const cut = (percent: number) =>
@@ -625,35 +643,26 @@ export function renderAffiliateExample(catalog: PricingCatalog): string {
   return `<div class="rates">
           <article class="rate rate--lead">
             <p class="rate__figure">${AFFILIATE.inWindowPercent}%</p>
-            <h3>They subscribe within ${AFFILIATE.windowDays} days</h3>
-            <p>
-              You earn ${AFFILIATE.inWindowPercent}% of everything they pay, for
-              as long as they keep paying. It does not step down and it does not
-              expire.
-            </p>
+            <h3>${esc(copy.affiliate.inWindowTitle)}</h3>
+            <p>${esc(copy.affiliate.inWindowBody)}</p>
             <p class="rate__example">
-              ${esc(cut(AFFILIATE.inWindowPercent))} every ${esc(every)}, while they stay on
-              ${esc(entry.details.name)}
+              ${esc(copy.affiliate.example(cut(AFFILIATE.inWindowPercent), every, entry.details.name))}
             </p>
           </article>
           <article class="rate">
             <p class="rate__figure">${AFFILIATE.afterWindowPercent}%</p>
-            <h3>They subscribe after the window closes</h3>
-            <p>
-              The referral still counts — at the lower rate, and for as long as
-              they keep paying.
-            </p>
+            <h3>${esc(copy.affiliate.afterWindowTitle)}</h3>
+            <p>${esc(copy.affiliate.afterWindowBody)}</p>
             <p class="rate__example">
-              ${esc(cut(AFFILIATE.afterWindowPercent))} every ${esc(every)}, while they stay on
-              ${esc(entry.details.name)}
+              ${esc(copy.affiliate.example(cut(AFFILIATE.afterWindowPercent), every, entry.details.name))}
             </p>
           </article>
         </div>
         <p class="rates__note">
-          Worked against ${esc(entry.details.name)} at ${esc(formatPrice(amount, currency))} every
-          ${esc(every)} — the plan and price on the
-          <a href="/#pricing">pricing page</a>, read from the same catalog, so the
-          two can never quote different money.
+          ${esc(copy.affiliate.note(entry.details.name, formatPrice(amount, currency), every))}
+          <a href="${copy.lang === 'es' ? '/es/#precios' : '/#pricing'}"
+            >${copy.lang === 'es' ? 'página de precios' : 'pricing page'}</a
+          >.
         </p>`;
 }
 
@@ -665,9 +674,10 @@ export function renderAffiliateExample(catalog: PricingCatalog): string {
  * written here is resolved by the same substitution as one written in
  * `index.html` — one rule, not two.
  */
-export function renderFooterColumns(): string {
-  return FOOTER_COLUMNS.map(
-    (col) => `<div class="site-foot__col">
+export function renderFooterColumns(copy: SiteCopy = EN): string {
+  return copy.footerColumns
+    .map(
+      (col) => `<div class="site-foot__col">
             <p class="site-foot__col-title">${esc(col.title)}</p>
             <nav aria-label="${esc(col.title)}">
               ${col.links
@@ -675,7 +685,65 @@ export function renderFooterColumns(): string {
                 .join('\n              ')}
             </nav>
           </div>`,
-  ).join('\n          ');
+    )
+    .join('\n          ');
+}
+
+/* -------------------------------------------------------------- seo ------ */
+
+/** The absolute URL of one page in one language. */
+export function canonicalFor(page: PageKey, locale: Locale): string {
+  return new URL(PAGE_PATHS[page][locale], SITE_URL).toString();
+}
+
+/**
+ * The `hreflang` cluster for one page.
+ *
+ * Emitted on BOTH languages and listing BOTH, including a self-reference. That
+ * reciprocity is the part search engines actually check: a Spanish page that
+ * claims an English alternate which does not claim it back is treated as an
+ * unverified assertion and the cluster is dropped, which is the failure mode
+ * where a translation quietly competes with its own original instead of
+ * consolidating with it.
+ *
+ * `x-default` points at English — it is the version served to a visitor whose
+ * language nothing here matches.
+ */
+export function renderHreflang(page: PageKey, locale: Locale): string {
+  const alt = (l: Locale) =>
+    `<link rel="alternate" hreflang="${l}" href="${esc(canonicalFor(page, l))}" />`;
+  return [
+    `<link rel="canonical" href="${esc(canonicalFor(page, locale))}" />`,
+    alt('en'),
+    alt('es'),
+    `<link rel="alternate" hreflang="x-default" href="${esc(canonicalFor(page, 'en'))}" />`,
+    `<meta property="og:locale" content="${locale === 'es' ? 'es_ES' : 'en_US'}" />`,
+    `<meta property="og:locale:alternate" content="${locale === 'es' ? 'en_US' : 'es_ES'}" />`,
+    `<meta property="og:url" content="${esc(canonicalFor(page, locale))}" />`,
+  ].join('\n    ');
+}
+
+/**
+ * The language toggle: a pill showing the language you would switch TO.
+ *
+ * It links the SAME page in the other language, not that language's home page.
+ * Sending a reader from the Spanish terms to the English front door loses their
+ * place and, for a crawler, weakens the very pair the hreflang cluster just
+ * declared.
+ *
+ * `hreflang` and an explicit `lang` on the anchor so assistive technology
+ * announces the label in the language it is written in.
+ */
+export function renderLangToggle(page: PageKey, locale: Locale): string {
+  const other: Locale = locale === 'en' ? 'es' : 'en';
+  return `<a
+          class="lang"
+          href="${esc(canonicalFor(page, other))}"
+          hreflang="${other}"
+          lang="${other}"
+          aria-label="${esc(LANG_NAME[other])}"
+          >${esc(LANG_LABEL[other])}</a
+        >`;
 }
 
 /* -------------------------------------------------------- structured data -- */
@@ -690,6 +758,7 @@ export function renderFooterColumns(): string {
 export function renderStructuredData(
   catalog: PricingCatalog,
   appUrl: string,
+  copy: SiteCopy = EN,
 ): string {
   /*
    * Each offer points at its own entry, so a rich result's "buy" link lands
@@ -732,13 +801,15 @@ export function renderStructuredData(
       name: PRODUCT_NAME,
       applicationCategory: 'BusinessApplication',
       operatingSystem: 'Web',
-      url: SITE_URL,
-      description: DESCRIPTION,
+      url: canonicalFor('home', copy.lang),
+      description: copy.description,
+      inLanguage: copy.lang,
       offers,
     },
     {
       '@type': 'FAQPage',
-      mainEntity: faqEntries(catalog.PLANS.free.limit).map(({ q, a }) => ({
+      inLanguage: copy.lang,
+      mainEntity: copy.faqEntries(catalog.PLANS.free.limit).map(({ q, a }) => ({
         '@type': 'Question',
         name: q,
         acceptedAnswer: { '@type': 'Answer', text: a },

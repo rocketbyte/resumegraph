@@ -13,6 +13,7 @@ import {
 } from '@cvgs/core';
 import { faqEntries, PROBLEM, SHOWCASE, SITE_URL } from './content.js';
 import {
+  canonicalFor,
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
@@ -21,8 +22,17 @@ import {
   renderPricing,
   renderProblem,
   renderShowcase,
+  renderHreflang,
+  renderLangToggle,
   renderStructuredData,
 } from './render.js';
+import {
+  EN,
+  LOCALES,
+  PAGE_PATHS,
+  type Locale,
+  type PageKey,
+} from './locale.js';
 
 const catalog = {
   PLANS,
@@ -782,5 +792,144 @@ describe('a container rule does not swallow the components inside it', () => {
   it('scopes the legal prose-link rule away from buttons', () => {
     expect(css).toContain('.legal a:not(.btn)');
     expect(css).not.toMatch(/^\.legal a \{/m);
+  });
+});
+
+const PAGE_KEYS = Object.keys(PAGE_PATHS) as PageKey[];
+const LOCALE_KEYS = Object.keys(LOCALES) as Locale[];
+
+describe('the Spanish site is a site, not a translation layer', () => {
+  const es = LOCALES.es;
+
+  /*
+   * Same shape, so one set of renderers can serve both. A locale missing a key
+   * would render `undefined` into the page rather than fail, which is the worst
+   * available outcome: it ships.
+   */
+  it('answers every question the English one does', () => {
+    expect(es.faqEntries(3)).toHaveLength(EN.faqEntries(3).length);
+    expect(es.problem).toHaveLength(EN.problem.length);
+    expect(es.showcase).toHaveLength(EN.showcase.length);
+    expect(es.footerColumns).toHaveLength(EN.footerColumns.length);
+  });
+
+  /*
+   * The half-translated page is the real risk. Prose gets translated because
+   * somebody reads it; the strings buried inside a renderer — term tabs, the
+   * savings line, the rollup — do not, and the result reads as a machine
+   * translation of a product nobody maintains.
+   */
+  it('translates the strings that live inside renderers', () => {
+    for (const key of Object.keys(EN.ui.termTabs)) {
+      expect(es.ui.termTabs[key]).toBeDefined();
+      expect(es.ui.termTabs[key]).not.toBe(EN.ui.termTabs[key]);
+    }
+    expect(es.ui.everythingIn('Free')).not.toBe(EN.ui.everythingIn('Free'));
+    expect(es.ui.startOn('Pro')).not.toBe(EN.ui.startOn('Pro'));
+    expect(es.ui.mostPopular).not.toBe(EN.ui.mostPopular);
+    expect(es.coverageLabel.strong).not.toBe(EN.coverageLabel.strong);
+  });
+
+  it('renders every section without falling back to English', () => {
+    const html = [
+      renderPricing(catalog, APP, es),
+      renderFaq(catalog, es),
+      renderProblem(es),
+      renderShowcase(es),
+      renderDocumentMock(es),
+      renderFooterColumns(es),
+      renderAffiliateExample(catalog, es),
+    ].join('\n');
+    expect(html).toContain(es.ui.mostPopular);
+    expect(html).toContain(es.problem[0].title);
+    expect(html).toContain(es.showcase[0].title);
+    expect(html).not.toContain('Most popular');
+    expect(html).not.toContain('Everything in');
+  });
+
+  it('declares its language in the structured data', () => {
+    expect(renderStructuredData(catalog, APP, es)).toContain(
+      '"inLanguage":"es"',
+    );
+  });
+});
+
+describe('hreflang', () => {
+  /*
+   * Reciprocity is the part a search engine actually verifies. A Spanish page
+   * claiming an English alternate that does not claim it back is an unverified
+   * assertion, and the cluster is dropped — the translation then competes with
+   * its own original instead of consolidating with it.
+   */
+  it.each(PAGE_KEYS)('%s declares the same pair in both languages', (page) => {
+    const en = renderHreflang(page, 'en');
+    const es = renderHreflang(page, 'es');
+    for (const html of [en, es]) {
+      expect(html).toContain(
+        `hreflang="en" href="${canonicalFor(page, 'en')}"`,
+      );
+      expect(html).toContain(
+        `hreflang="es" href="${canonicalFor(page, 'es')}"`,
+      );
+      expect(html).toContain(
+        `hreflang="x-default" href="${canonicalFor(page, 'en')}"`,
+      );
+    }
+  });
+
+  it.each(LOCALE_KEYS)('%s canonicals point at themselves', (locale) => {
+    for (const page of PAGE_KEYS) {
+      expect(renderHreflang(page, locale)).toContain(
+        `<link rel="canonical" href="${canonicalFor(page, locale)}" />`,
+      );
+    }
+  });
+
+  it('gives every page a distinct URL in each language', () => {
+    const urls = PAGE_KEYS.flatMap((p) =>
+      LOCALE_KEYS.map((l) => canonicalFor(p, l)),
+    );
+    expect(new Set(urls).size).toBe(urls.length);
+  });
+});
+
+describe('the language toggle', () => {
+  /*
+   * It links the SAME page in the other language. Sending a reader from the
+   * Spanish terms to the English front door loses their place, and for a crawler
+   * it weakens the very pair the hreflang cluster just declared.
+   */
+  it.each(PAGE_KEYS)('%s switches to its own counterpart', (page) => {
+    expect(renderLangToggle(page, 'en')).toContain(canonicalFor(page, 'es'));
+    expect(renderLangToggle(page, 'es')).toContain(canonicalFor(page, 'en'));
+  });
+
+  it('labels the language it switches to, in that language', () => {
+    expect(renderLangToggle('home', 'en')).toContain('>ES</a');
+    expect(renderLangToggle('home', 'es')).toContain('>EN</a');
+    expect(renderLangToggle('home', 'en')).toContain('lang="es"');
+  });
+});
+
+describe('the Spanish pages are wired like the English ones', () => {
+  const ES_FILES = ['es/index', 'es/privacidad', 'es/terminos', 'es/afiliados'];
+
+  it.each(ES_FILES)('%s declares Spanish and carries the SEO slots', (name) => {
+    const html = pageHtml(name);
+    expect(html).toContain('<html lang="es"');
+    expect(html).toContain('<!--HREFLANG-->');
+    expect(html).toContain('<!--LANG_TOGGLE-->');
+    expect(html).toContain('<!--FOOTER_COLUMNS-->');
+  });
+
+  it.each(PAGES)('%s carries the SEO slots too', (name) => {
+    const html = pageHtml(name);
+    expect(html).toContain('<!--HREFLANG-->');
+    expect(html).toContain('<!--LANG_TOGGLE-->');
+  });
+
+  /* A hardcoded canonical would silently outrank the generated cluster. */
+  it.each([...PAGES, ...ES_FILES])('%s hardcodes no canonical', (name) => {
+    expect(pageHtml(name)).not.toMatch(/<link rel="canonical"/);
   });
 });

@@ -1111,6 +1111,30 @@ single owning change so features never overlap:
   capability. **Zero LLM spend**; no schema, endpoint or stored shape moves; **no PII** — the page
   is static and formless, and applications arrive as email to a mailbox outside this system.
 
+## Phase 15 — Two languages
+
+| #   | Change                     | Capabilities                | Status |
+| --- | -------------------------- | --------------------------- | ------ |
+| 61  | `marketing-spanish-locale` | (modifies `marketing-site`) | ⬜     |
+
+- `marketing-spanish-locale`: the commercial site was English only, and a candidate who has to read
+  the pitch in a second language to decide whether a product understands job-hunting has already
+  been told who it was built for. Adds four Spanish pages under `/es/` with **translated slugs**
+  (`/es/privacidad`, `/es/terminos`, `/es/afiliados`), a masthead toggle that switches to the **same
+  page** in the other language, and a full hreflang cluster — self-referencing canonical, reciprocal
+  `en`/`es` alternates on both sides, `x-default` on English, localised `og:locale` and
+  `inLanguage` in the structured data. Every URL comes from **one table** used by the canonical, the
+  alternates, the toggle and the sitemap alike; three hand-maintained copies of a URL map is how a
+  site ends up with an hreflang pointing at a 404. The renderers are **parameterised by locale, not
+  duplicated**: a duplicated renderer drifts silently, because nobody proof-reads the page they do
+  not speak, and the pricing grid alone carries the term tabs, the savings line and the rollup. The
+  half-translated page is the specific risk the tests are aimed at — prose gets translated because
+  somebody reads it, the strings buried inside a control do not. **No language detection and no
+  redirect**: auto-redirecting on `Accept-Language` is the most common way an international site
+  becomes uncrawlable, and it is wrong for the many people who prefer technical material in English.
+  **Zero LLM spend** — the Spanish is written into the repo, not generated; no schema, endpoint or
+  stored shape moves; **no PII**.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

@@ -2,16 +2,19 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import {
+  renderAffiliateExample,
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
-  renderAffiliateExample,
+  renderHreflang,
+  renderLangToggle,
   renderPricing,
   renderProblem,
   renderShowcase,
   renderStructuredData,
   type PricingCatalog,
 } from './src/render.js';
+import { LOCALES, type Locale, type PageKey } from './src/locale.js';
 import { resolveAppUrl } from './src/app-url.js';
 
 /*
@@ -24,6 +27,24 @@ import { resolveAppUrl } from './src/app-url.js';
 const CORE = '@cvgs/core';
 
 const APP_URL = resolveAppUrl(process.env['MARKETING_APP_URL']);
+
+/**
+ * Which page, in which language, each source file is.
+ *
+ * The single place the two languages are joined. `render.ts` owns the URL each
+ * pair resolves to; this owns which file is which — and between them nothing
+ * about the locale is inferred from a filename twice.
+ */
+const ROUTES: Record<string, { page: PageKey; locale: Locale }> = {
+  'index.html': { page: 'home', locale: 'en' },
+  'privacy.html': { page: 'privacy', locale: 'en' },
+  'terms.html': { page: 'terms', locale: 'en' },
+  'affiliates.html': { page: 'affiliates', locale: 'en' },
+  'es/index.html': { page: 'home', locale: 'es' },
+  'es/privacidad.html': { page: 'privacy', locale: 'es' },
+  'es/terminos.html': { page: 'terms', locale: 'es' },
+  'es/afiliados.html': { page: 'affiliates', locale: 'es' },
+};
 
 export default defineConfig(() => ({
   root: import.meta.dirname,
@@ -44,19 +65,38 @@ export default defineConfig(() => ({
        * only source — a price change lands here on the next build with no copy
        * edit.
        */
-      async transformIndexHtml(html: string) {
+      /*
+       * One transform, eight pages, two languages.
+       *
+       * The locale and the page are read from the FILE PATH rather than passed
+       * in, because the path is the only thing that distinguishes these builds
+       * and deriving it here keeps the mapping in one place. A page whose path
+       * is not in the table would silently render in English, so an unknown path
+       * throws instead — a missing entry should fail the build, not ship a
+       * half-translated page.
+       */
+      async transformIndexHtml(html: string, ctx: { path: string }) {
         const catalog = (await import(CORE)) as unknown as PricingCatalog;
+        const route = ROUTES[ctx.path.replace(/^\/+/, '')];
+        if (!route) throw new Error(`No locale mapping for page: ${ctx.path}`);
+        const { page, locale } = route;
+        const copy = LOCALES[locale];
         return html
-          .replace('<!--PRICING-->', renderPricing(catalog, APP_URL))
-          .replace('<!--FAQ-->', renderFaq(catalog))
-          .replace('<!--PROBLEM-->', renderProblem())
-          .replace('<!--AFFILIATE_EXAMPLE-->', renderAffiliateExample(catalog))
-          .replace('<!--SHOWCASE-->', renderShowcase())
-          .replace('<!--DOCUMENT-->', renderDocumentMock())
-          .replace('<!--FOOTER_COLUMNS-->', renderFooterColumns())
+          .replace('<!--PRICING-->', renderPricing(catalog, APP_URL, copy))
+          .replace('<!--FAQ-->', renderFaq(catalog, copy))
+          .replace('<!--PROBLEM-->', renderProblem(copy))
+          .replace('<!--SHOWCASE-->', renderShowcase(copy))
+          .replace('<!--DOCUMENT-->', renderDocumentMock(copy))
+          .replace('<!--FOOTER_COLUMNS-->', renderFooterColumns(copy))
+          .replace(
+            '<!--AFFILIATE_EXAMPLE-->',
+            renderAffiliateExample(catalog, copy),
+          )
+          .replace('<!--HREFLANG-->', renderHreflang(page, locale))
+          .replace('<!--LANG_TOGGLE-->', renderLangToggle(page, locale))
           .replace(
             '<!--STRUCTURED_DATA-->',
-            renderStructuredData(catalog, APP_URL),
+            renderStructuredData(catalog, APP_URL, copy),
           )
           .replaceAll('%APP_URL%', APP_URL);
       },
@@ -78,6 +118,10 @@ export default defineConfig(() => ({
         privacy: resolve(import.meta.dirname, 'privacy.html'),
         terms: resolve(import.meta.dirname, 'terms.html'),
         affiliates: resolve(import.meta.dirname, 'affiliates.html'),
+        esIndex: resolve(import.meta.dirname, 'es/index.html'),
+        esPrivacidad: resolve(import.meta.dirname, 'es/privacidad.html'),
+        esTerminos: resolve(import.meta.dirname, 'es/terminos.html'),
+        esAfiliados: resolve(import.meta.dirname, 'es/afiliados.html'),
       },
     },
   },
