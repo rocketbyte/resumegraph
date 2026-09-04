@@ -17,7 +17,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   'ats-format': {
     title: 'How to format a resume for ATS software',
     description:
-      'Applicant tracking systems index your resume so recruiters can find it. Here is how to make sure yours comes through clean — plus what changed in hiring in 2026.',
+      'Applicant tracking systems index your resume so recruiters can find it. How to make sure yours comes through clean, and what changed in hiring in 2026.',
     updated: '2026-09-04',
     lede: 'Here is the reassuring part: an applicant tracking system is a search tool, not a gatekeeper. Once you know what it does with your file, formatting for it takes about ten minutes.',
     sections: [

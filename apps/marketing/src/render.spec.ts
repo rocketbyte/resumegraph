@@ -1196,6 +1196,31 @@ describe('search presence', () => {
     },
   );
 
+  /*
+   * Blog pages are checked from the COPY, because their titles and descriptions
+   * are assembled at build time and never appear in a source file.
+   *
+   * They were unchecked until now: the earlier attempt to add this was inserted
+   * against an anchor that prettier had already reformatted, and
+   * `String.replace` no-ops silently when its pattern is absent. Five
+   * descriptions were over the limit and nothing failed.
+   */
+  it('keeps every article title and description inside SERP limits', () => {
+    for (const locale of LOCALE_KEYS) {
+      for (const a of ARTICLES) {
+        const copy = ARTICLE_COPY[locale][a.key];
+        expect(
+          `${copy.title} — Resume Graph`.length,
+          `${a.key}/${locale} title`,
+        ).toBeLessThanOrEqual(60);
+        expect(
+          copy.description.length,
+          `${a.key}/${locale} description`,
+        ).toBeLessThanOrEqual(160);
+      }
+    }
+  });
+
   it.each(ALL)('%s has exactly one h1', (name) => {
     expect(pageHtml(name).match(/<h1[ >]/g)).toHaveLength(1);
   });
