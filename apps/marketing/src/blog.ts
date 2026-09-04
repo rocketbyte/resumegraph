@@ -98,11 +98,57 @@ export const ARTICLES: readonly Article[] = [
   },
 ];
 
+export interface Source {
+  title: string;
+  publisher: string;
+  url: string;
+  year: string;
+}
+
+export interface ArticleSection {
+  /** An H2. Written as a question or a claim a reader would search for. */
+  heading: string;
+  paragraphs: readonly string[];
+}
+
 export interface ArticleCopy {
   title: string;
   description: string;
   lede: string;
+  /**
+   * The article itself.
+   *
+   * Prose, in sections, with the evidence woven in where there is evidence —
+   * not a list of rules with a paragraph bolted on. The rules still render
+   * verbatim further down the page, because they are the reference and the
+   * article is the explanation, and the two jobs want different shapes.
+   */
+  sections: readonly ArticleSection[];
   outro: string;
+  /**
+   * The day the article last changed, as an ISO date.
+   *
+   * A date, not a build timestamp and not the rulebook version. A reader
+   * checking whether hiring advice is current wants to know when it was written;
+   * a version number answers a question nobody asked. It is also what
+   * `datePublished` and `dateModified` are for in the structured data, and those
+   * are what a search result shows.
+   *
+   * Set by hand, so it moves when the writing moves and not when the site is
+   * rebuilt — a date that changed on every deploy would claim an update that
+   * never happened.
+   */
+  updated: string;
+  /**
+   * What the article cites.
+   *
+   * A test requires them wherever the prose carries a figure or names a study:
+   * a statistic with no citation is indistinguishable from one somebody made
+   * up, which is precisely the genre this blog exists not to be. Absence is
+   * honest where there is nothing worth citing; absence next to a percentage is
+   * not, and fails.
+   */
+  sources?: readonly Source[];
 }
 
 /** Index-page framing, per language. */
@@ -134,124 +180,12 @@ export const BLOG_COPY: Record<
   },
 };
 
+import { ARTICLE_EN } from './blog-en.js';
+import { ARTICLE_ES } from './blog-es.js';
+
 export const ARTICLE_COPY: Record<Locale, Record<ArticleKey, ArticleCopy>> = {
-  en: {
-    'ats-format': {
-      title: 'The formatting that makes a résumé unreadable to software',
-      description:
-        'Columns, tables and icons are dropped by applicant tracking systems — along with everything inside them. The formatting rules Resume Graph writes to, and why.',
-      lede: 'This is the failure that costs the most and shows the least. A two-column résumé looks considered to a person and arrives at the other end with half its content missing, in an order nobody chose.',
-      outro:
-        'Resume Graph writes to these rules by construction rather than by review: the document it produces is single-column, uses conventional headings, and can be copied out as plain text that survives any parser.',
-    },
-    impact: {
-      title: 'Why “responsible for” is the weakest line on your résumé',
-      description:
-        'Duties describe a job. Outcomes describe you. The rules Resume Graph applies to every bullet, and the reason each one exists.',
-      lede: 'Two people can hold the same title and write the same bullet. Only one of them says what changed while they held it.',
-      outro:
-        'This is the part of the rewrite the interview exists to make possible. The product cannot quantify a bullet you have not quantified for it — so where a figure is missing it asks, and where you do not have one it leaves the claim unquantified rather than inventing a number.',
-    },
-    keywords: {
-      title: 'Keywords: use the posting’s words, not your own',
-      description:
-        'Screening still matches exact strings. The rules on keyword surface forms, expansions, and why stuffing is counterproductive.',
-      lede: 'Say “data pipelines” to a posting that says “ETL” and you read as a gap — with the same experience behind you.',
-      outro:
-        'Resume Graph takes the surface forms out of the posting itself, and will only use a skill it can ground in your résumé or your answers. A keyword you cannot support is reported to you as unmet rather than written in.',
-    },
-    'six-seconds': {
-      title: 'The first six seconds decide the rest',
-      description:
-        'Recruiters triage before they read. What has to be in the top third of the page, and why relevance ordering matters more than completeness.',
-      lede: 'The first pass is not a reading. It is a decision about whether to read.',
-      outro:
-        'Because the product tailors to one posting at a time, it can order for that posting — which is the one thing a single résumé sent everywhere can never do.',
-    },
-    sections: {
-      title: 'Which sections belong on a résumé, and in what order',
-      description:
-        'The conventional section order, what to leave out, and why unexpected sections cost more attention than they earn.',
-      lede: 'A reviewer is looking for a shape they recognise. Anything that makes them hunt is spending attention you needed for the content.',
-      outro:
-        'Every résumé the product writes follows this order, and the summary is rewritten against the specific posting rather than carried over.',
-    },
-    'dates-voice': {
-      title: 'Dates, tense and voice — the details that read as care',
-      description:
-        'Reverse chronological order, YYYY-MM dates, tense by role, and no first person. Small rules that together signal a carefully written document.',
-      lede: 'None of these will win you an interview on their own. Together they are the difference between a document that reads as considered and one that reads as assembled.',
-      outro:
-        'These are applied mechanically by the product, which is the right place for a rule that is easy to state and easy to forget.',
-    },
-    length: {
-      title: 'How long a résumé should be, and what to cut',
-      description:
-        'One page or two, decided by experience rather than by how much you have to say — and the rule for deciding what goes.',
-      lede: 'Length is not a formatting decision. It is the most visible evidence of judgement on the page.',
-      outro:
-        'Tailoring makes the cut decidable: with a specific posting in hand, “does this support the target role” has an answer, which is exactly what a general-purpose résumé lacks.',
-    },
-  },
-  es: {
-    'ats-format': {
-      title: 'El formato que vuelve tu currículum ilegible para el software',
-      description:
-        'Los sistemas ATS descartan columnas, tablas e iconos, y con ellos todo lo que pusiste dentro. Las reglas de formato que aplica Resume Graph, y por qué.',
-      lede: 'Este es el fallo que más cuesta y menos se nota. Un currículum a dos columnas parece cuidado para una persona y llega al otro lado con la mitad del contenido perdido, en un orden que nadie eligió.',
-      outro:
-        'Resume Graph cumple estas reglas por construcción, no por revisión: el documento que produce es de una sola columna, usa encabezados convencionales y se puede copiar como texto plano que sobrevive a cualquier lector automático.',
-    },
-    impact: {
-      title: 'Por qué “responsable de” es la línea más débil de tu currículum',
-      description:
-        'Las funciones describen un puesto. Los resultados te describen a ti. Las reglas que Resume Graph aplica a cada línea, y la razón de cada una.',
-      lede: 'Dos personas pueden tener el mismo cargo y escribir la misma línea. Solo una de las dos dice qué cambió mientras lo tuvo.',
-      outro:
-        'Esta es la parte de la reescritura que hacen posible las preguntas. El producto no puede cuantificar una línea que tú no le has cuantificado: donde falta una cifra, pregunta, y donde no la tienes, deja la afirmación sin cuantificar en lugar de inventarse un número.',
-    },
-    keywords: {
-      title: 'Palabras clave: usa las de la oferta, no las tuyas',
-      description:
-        'El filtrado sigue comparando cadenas exactas. Las reglas sobre la forma literal de las palabras clave, sus expansiones, y por qué saturar es contraproducente.',
-      lede: 'Escribe “pipelines de datos” donde la oferta dice “ETL” y apareces como un hueco, con la misma experiencia detrás.',
-      outro:
-        'Resume Graph toma las formas literales de la propia oferta y solo usa una habilidad que pueda sustentar en tu currículum o en tus respuestas. Una palabra clave que no puedes sustentar se te informa como no cubierta en lugar de escribirse.',
-    },
-    'six-seconds': {
-      title: 'Los primeros seis segundos deciden el resto',
-      description:
-        'Los reclutadores criban antes de leer. Qué tiene que estar en el primer tercio de la página y por qué el orden por relevancia importa más que la exhaustividad.',
-      lede: 'La primera pasada no es una lectura. Es la decisión de si va a haber una.',
-      outro:
-        'Como el producto adapta a una oferta concreta, puede ordenar para esa oferta, que es justo lo que un currículum único enviado a todas partes nunca puede hacer.',
-    },
-    sections: {
-      title: 'Qué secciones lleva un currículum, y en qué orden',
-      description:
-        'El orden convencional de secciones, qué dejar fuera y por qué las secciones inesperadas cuestan más atención de la que aportan.',
-      lede: 'Quien revisa busca una forma que reconoce. Todo lo que le obliga a buscar gasta la atención que necesitabas para el contenido.',
-      outro:
-        'Todos los currículums que escribe el producto siguen este orden, y el resumen se reescribe para la oferta concreta en lugar de arrastrarse igual.',
-    },
-    'dates-voice': {
-      title:
-        'Fechas, tiempo verbal y voz: los detalles que se leen como cuidado',
-      description:
-        'Orden cronológico inverso, fechas AAAA-MM, tiempo verbal por puesto y nada de primera persona. Reglas pequeñas que juntas señalan un documento bien escrito.',
-      lede: 'Ninguna de estas te va a conseguir una entrevista por sí sola. Juntas son la diferencia entre un documento que se lee como pensado y uno que se lee como montado.',
-      outro:
-        'El producto las aplica de forma mecánica, que es el lugar correcto para una regla fácil de enunciar y fácil de olvidar.',
-    },
-    length: {
-      title: 'Cuánto debe medir un currículum, y qué recortar',
-      description:
-        'Una página o dos, según la experiencia y no según lo mucho que tengas que contar, y la regla para decidir qué sobra.',
-      lede: 'La extensión no es una decisión de formato. Es la prueba más visible de criterio que hay en la página.',
-      outro:
-        'Adaptar hace que el recorte se pueda decidir: con una oferta concreta delante, “¿esto sostiene el puesto objetivo?” tiene respuesta, que es exactamente lo que le falta a un currículum genérico.',
-    },
-  },
+  en: ARTICLE_EN,
+  es: ARTICLE_ES,
 };
 
 /**

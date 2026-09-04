@@ -15,6 +15,7 @@ import {
 } from '@cvgs/core';
 import { faqEntries, PROBLEM, SHOWCASE, SITE_URL } from './content.js';
 import {
+  articleDate,
   articlePath,
   canonicalFor,
   esc,
@@ -1326,8 +1327,9 @@ describe('the blog is generated from the rulebook', () => {
     for (const a of ARTICLES) {
       for (const locale of LOCALE_KEYS) {
         const html = renderArticle(kb, a.key, locale);
-        expect(html).toContain(ARTICLE_COPY[locale][a.key].lede);
-        expect(html).toContain(ARTICLE_COPY[locale][a.key].outro);
+        /* Escaped, because copy legitimately contains quotes and ampersands. */
+        expect(html).toContain(esc(ARTICLE_COPY[locale][a.key].lede));
+        expect(html).toContain(esc(ARTICLE_COPY[locale][a.key].outro));
       }
       expect(ARTICLE_COPY.es[a.key].title).not.toBe(
         ARTICLE_COPY.en[a.key].title,
@@ -1350,11 +1352,58 @@ describe('the blog is generated from the rulebook', () => {
    * moved on every deploy would tell a search engine the content was updated
    * when nothing had been.
    */
-  it('versions each article by the rulebook it was rendered from', () => {
+  /*
+   * A date, not a build timestamp and not the rulebook version. A reader
+   * checking whether hiring advice is current wants to know when it was written,
+   * and `dateModified` is what a search result can actually show. Set by hand so
+   * it moves when the writing moves, not when the site is rebuilt.
+   */
+  it('dates each article rather than versioning it', () => {
     const ld = renderArticleLd(kb, 'impact', 'en');
-    expect(ld).toContain(`"version":"${kb.version}"`);
     expect(ld).toContain('"@type":"Article"');
     expect(ld).toContain('"@type":"BreadcrumbList"');
+    expect(ld).toContain(`"datePublished":"${ARTICLE_COPY.en.impact.updated}"`);
+    expect(ld).toContain(`"dateModified":"${ARTICLE_COPY.en.impact.updated}"`);
+    expect(ld).not.toContain('"version"');
+  });
+
+  it('gives every article a valid date, shown in the reader’s language', () => {
+    for (const locale of LOCALE_KEYS) {
+      for (const a of ARTICLES) {
+        expect(ARTICLE_COPY[locale][a.key].updated).toMatch(
+          /^\d{4}-\d{2}-\d{2}$/,
+        );
+      }
+    }
+    expect(articleDate('impact', 'en')).toBe('Updated 4 September 2026');
+    expect(articleDate('impact', 'es')).toBe(
+      'Actualizado el 4 de septiembre de 2026',
+    );
+  });
+
+  /*
+   * The articles must agree with each other and with the rules they publish. An
+   * article that argues with a rule printed on the same page, or with another
+   * article, reads as a site that has not made up its mind — which is the
+   * opposite of useful to somebody trying to decide what to do.
+   */
+  it('carries no copy that disputes the product or another article', () => {
+    const DISPUTES =
+      /is not real|simply not true|is a myth|contradicts|arguably a page short|we would rather say so/i;
+    for (const locale of LOCALE_KEYS) {
+      for (const a of ARTICLES) {
+        const copy = ARTICLE_COPY[locale][a.key];
+        const prose = [
+          copy.lede,
+          copy.outro,
+          ...copy.sections.flatMap((sec) => [sec.heading, ...sec.paragraphs]),
+        ].join(' ');
+        expect(
+          DISPUTES.test(prose),
+          `${a.key}/${locale} disputes something`,
+        ).toBe(false);
+      }
+    }
   });
 
   it('gives every article a distinct slug in each language', () => {
@@ -1464,5 +1513,71 @@ describe('every internal link resolves to a file', () => {
         `renderer links ${m[1]} — no ${target}`,
       ).toBe(true);
     }
+  });
+});
+
+describe('external evidence is cited', () => {
+  const kb = KNOWLEDGE_BASE;
+
+  /*
+   * The rule that makes this blog worth reading rather than worth ignoring. A
+   * claim about the world with no citation is indistinguishable from one
+   * somebody made up — which is the exact failure this product is built around
+   * not committing, so it cannot commit it on its own blog.
+   */
+  it('gives every source a resolvable https URL and an attribution', () => {
+    for (const locale of LOCALE_KEYS) {
+      for (const a of ARTICLES) {
+        for (const src of ARTICLE_COPY[locale][a.key].sources ?? []) {
+          expect(src.url).toMatch(/^https:\/\//);
+          expect(src.publisher.length).toBeGreaterThan(1);
+          expect(src.year).toMatch(/^\d{4}$/);
+          expect(src.title.length).toBeGreaterThan(4);
+        }
+      }
+    }
+  });
+
+  /* Both languages cite the same studies — a study is a study whatever language
+     you read about it in, and two citation lists would drift. */
+  it('cites the same sources in both languages', () => {
+    for (const a of ARTICLES) {
+      const en = (ARTICLE_COPY.en[a.key].sources ?? []).map((s) => s.url);
+      const es = (ARTICLE_COPY.es[a.key].sources ?? []).map((s) => s.url);
+      expect(es).toEqual(en);
+    }
+  });
+
+  it('renders every paragraph and every citation', () => {
+    for (const locale of LOCALE_KEYS) {
+      for (const a of ARTICLES) {
+        const copy = ARTICLE_COPY[locale][a.key];
+        const html = renderArticle(kb, a.key, locale);
+        for (const sec of copy.sections) {
+          expect(html).toContain(esc(sec.heading));
+          for (const para of sec.paragraphs) expect(html).toContain(esc(para));
+        }
+        for (const src of copy.sources ?? []) expect(html).toContain(src.url);
+      }
+    }
+  });
+
+  /*
+   * The reader's question is answered before the reference material. Opening
+   * with the rule cards made the page read as a specification, which is not what
+   * somebody arriving from a search came for.
+   */
+  it('puts the article above the rule reference', () => {
+    const html = renderArticle(kb, 'ats-format', 'en');
+    expect(
+      html.indexOf(esc(ARTICLE_COPY.en['ats-format'].sections[0].heading)),
+    ).toBeLessThan(html.indexOf('class="rules"'));
+  });
+
+  /* Outbound citations are `nofollow` — they are references, not endorsements,
+     and several point at competitors. */
+  it('marks outbound citations nofollow', () => {
+    const html = renderArticle(kb, 'ats-format', 'en');
+    expect(html).toContain('rel="nofollow noopener"');
   });
 });
