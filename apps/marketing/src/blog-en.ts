@@ -15,7 +15,7 @@ import type { ArticleCopy, ArticleKey } from './blog.js';
  */
 export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   'ats-format': {
-    title: 'ATS-friendly résumé format: how to make yours easy to read',
+    title: 'How to format a résumé for ATS software',
     description:
       'Applicant tracking systems index your résumé so recruiters can find it. Here is how to make sure yours comes through clean — plus what changed in hiring in 2026.',
     updated: '2026-09-04',
@@ -98,7 +98,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   },
 
   impact: {
-    title: 'Write résumé bullets that show impact, not duties',
+    title: 'How to write résumé bullets that show impact',
     description:
       'Why “responsible for” is the weakest phrase on your résumé, the simple structure that replaces it, and how to find a number when the work never came with one.',
     updated: '2026-09-04',
@@ -155,7 +155,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   },
 
   keywords: {
-    title: 'Résumé keywords: use the words in the job posting',
+    title: 'How to use keywords from the job posting',
     description:
       'Why “data pipelines” loses to “ETL” even though they mean the same thing, where keywords actually belong, and why stuffing them backfires.',
     updated: '2026-09-04',
@@ -205,7 +205,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   },
 
   'six-seconds': {
-    title: 'The six-second résumé scan: what recruiters look at first',
+    title: 'What recruiters see in the first six seconds',
     description:
       'Eye-tracking research measured how long recruiters spend on a résumé and the path their attention takes. Here is what that means for the top third of your page.',
     updated: '2026-09-04',
@@ -268,7 +268,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   },
 
   sections: {
-    title: 'Résumé sections: what to include, what to cut, and in what order',
+    title: 'Which résumé sections to include',
     description:
       'The section order reviewers expect, the parts that are quietly costing you space, and why a creative heading can break how your résumé is filed.',
     updated: '2026-09-04',
@@ -311,7 +311,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   },
 
   'dates-voice': {
-    title: 'Dates, tense and voice: small details that read as care',
+    title: 'Dates, tense and voice on a résumé',
     description:
       'Reverse chronological order, unambiguous dates, tense by role, and why “I” does not belong on a résumé. Small rules that add up.',
     updated: '2026-09-04',
@@ -352,7 +352,7 @@ export const ARTICLE_EN: Record<ArticleKey, ArticleCopy> = {
   },
 
   length: {
-    title: 'How long should a résumé be? What the research found',
+    title: 'How long should a résumé be?',
     description:
       'One page or two, answered with evidence: what a study of 482 recruiters found, when a second page helps you, and the question that decides every line.',
     updated: '2026-09-04',

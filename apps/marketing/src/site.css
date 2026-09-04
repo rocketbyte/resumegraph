@@ -1345,9 +1345,19 @@ svg {
 
 /* ------------------------------------------------------------- blog ------ */
 
+/*
+ * The index is a listing, not an article, and it was inheriting the article
+ * measure — 48rem, sized for reading paragraphs. That left the titles wrapping
+ * after four or five words and a lot of empty page beside them. A listing is
+ * scanned rather than read, so it gets a wider column and larger titles.
+ */
+.legal--index {
+  max-width: 62rem;
+}
+
 .posts {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-6);
   margin: var(--space-6) 0 0;
   padding: 0;
   list-style: none;
@@ -1370,9 +1380,13 @@ svg {
   color: inherit;
 }
 .post h2 {
-  margin: 0 0 var(--space-2);
-  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
-  letter-spacing: -0.025em;
+  margin: 0 0 var(--space-3);
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  /* No measure cap: the titles are short, and capping them re-created exactly
+     the early wrap and the empty right-hand half that widening was meant to
+     fix. The container width is the constraint. */
   /* Explicit, not inherited: `.post` is an `<li>` and `.legal li` paints it
      muted, so the title arrived at the same weight as the summary under it. */
   color: var(--m-ink);
@@ -1381,7 +1395,8 @@ svg {
   color: var(--m-brand);
 }
 .post p {
-  font-size: var(--text-sm);
+  max-width: 64ch;
+  font-size: var(--text-base);
   line-height: 1.6;
   color: var(--m-muted);
 }

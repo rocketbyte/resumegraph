@@ -9,7 +9,7 @@ import type { ArticleCopy, ArticleKey } from './blog.js';
  */
 export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   'ats-format': {
-    title: 'Formato de currículum para ATS: cómo hacerlo fácil de leer',
+    title: 'Cómo dar formato a un currículum para ATS',
     description:
       'Los sistemas ATS indexan tu currículum para que quien recluta lo encuentre. Cómo asegurarte de que el tuyo llega limpio, y qué cambió en la contratación en 2026.',
     updated: '2026-09-04',
@@ -92,7 +92,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   },
 
   impact: {
-    title: 'Escribe logros, no funciones',
+    title: 'Cómo escribir logros en el currículum',
     description:
       'Por qué «responsable de» es la frase más débil de tu currículum, qué estructura sencilla la sustituye y cómo encontrar un número cuando el trabajo nunca vino con uno.',
     updated: '2026-09-04',
@@ -150,7 +150,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   },
 
   keywords: {
-    title: 'Palabras clave: usa las que están en la oferta',
+    title: 'Cómo usar las palabras clave de la oferta',
     description:
       'Por qué «pipelines de datos» pierde contra «ETL» aunque signifiquen lo mismo, dónde van de verdad las palabras clave y por qué saturar sale mal.',
     updated: '2026-09-04',
@@ -200,7 +200,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   },
 
   'six-seconds': {
-    title: 'Los seis segundos: qué se mira primero en tu currículum',
+    title: 'Qué se mira en los primeros seis segundos',
     description:
       'La investigación con seguimiento ocular midió cuánto se dedica a un currículum y el recorrido que hace la mirada. Qué significa para el primer tercio de tu página.',
     updated: '2026-09-04',
@@ -263,7 +263,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   },
 
   sections: {
-    title: 'Secciones del currículum: qué poner, qué quitar y en qué orden',
+    title: 'Qué secciones lleva un currículum',
     description:
       'El orden de secciones que se espera, las partes que te están costando espacio en silencio y por qué un encabezado creativo puede romper cómo se archiva tu currículum.',
     updated: '2026-09-04',
@@ -306,7 +306,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   },
 
   'dates-voice': {
-    title: 'Fechas, tiempo verbal y voz: detalles pequeños que se notan',
+    title: 'Fechas, tiempo verbal y voz',
     description:
       'Orden cronológico inverso, fechas sin ambigüedad, tiempo verbal por puesto y por qué el «yo» no va en un currículum. Reglas pequeñas que suman.',
     updated: '2026-09-04',
@@ -347,7 +347,7 @@ export const ARTICLE_ES: Record<ArticleKey, ArticleCopy> = {
   },
 
   length: {
-    title: '¿Cuánto debe medir un currículum? Lo que dice la investigación',
+    title: '¿Cuánto debe medir un currículum?',
     description:
       'Una página o dos, con evidencia: qué encontró un estudio con 482 personas de selección, cuándo te ayuda una segunda página y la pregunta que decide cada línea.',
     updated: '2026-09-04',
