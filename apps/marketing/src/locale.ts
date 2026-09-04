@@ -199,10 +199,10 @@ const EN_COPY: SiteCopy = {
   affiliate: {
     tierTitle: (days) => `They subscribe within ${days} days`,
     tierBody: (percent) =>
-      `You earn ${percent}% of everything they pay, for as long as they keep paying. The rate is locked in when they subscribe and never steps down.`,
+      `You earn ${percent}% of everything they pay, for as long as they stay subscribed. The rate is locked in when they subscribe and never steps down.`,
     afterTitle: (days) => `They subscribe after day ${days}`,
     afterBody:
-      'The referral still counts — at the standard rate, and for as long as they keep paying.',
+      'The referral still counts — at the standard rate, and for as long as they stay subscribed.',
     example: (amount, every, plan) =>
       `${amount} every ${every}, while they stay on ${plan}`,
     note: (plan, price, every) =>
