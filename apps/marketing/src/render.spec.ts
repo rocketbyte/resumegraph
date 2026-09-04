@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import {
   BILLING_TERMS,
   CREDITS,
@@ -13,6 +13,8 @@ import {
 } from '@cvgs/core';
 import { faqEntries, PROBLEM, SHOWCASE, SITE_URL } from './content.js';
 import {
+  canonicalFor,
+  renderBreadcrumbs,
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
@@ -21,8 +23,17 @@ import {
   renderPricing,
   renderProblem,
   renderShowcase,
+  renderHreflang,
+  renderLangToggle,
   renderStructuredData,
 } from './render.js';
+import {
+  EN,
+  LOCALES,
+  PAGE_PATHS,
+  type Locale,
+  type PageKey,
+} from './locale.js';
 
 const catalog = {
   PLANS,
@@ -367,7 +378,16 @@ describe('structured data', () => {
       .replace(/<\/script>$/, '')
       .replace(/\\u003c/g, '<'),
   );
-  const [app, faq] = json['@graph'];
+  /*
+   * Looked up by `@type`, not by position. These were `graph[0]` and `graph[1]`,
+   * which broke the moment `Organization` and `WebSite` were prepended — the
+   * graph is a set of nodes, and the order it happens to be serialised in is not
+   * part of the contract.
+   */
+  const node = (type: string) =>
+    json['@graph'].find((n: { '@type': string }) => n['@type'] === type);
+  const app = node('SoftwareApplication');
+  const faq = node('FAQPage');
 
   it('describes the product with the canonical URL', () => {
     expect(app['@type']).toBe('SoftwareApplication');
@@ -543,39 +563,37 @@ describe('the demonstrated features', () => {
   });
 });
 
-describe('the page requests only the fonts it sets', () => {
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+describe('the page ships only the fonts it sets', () => {
   const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
+  const fontCss = readFileSync(new URL('./fonts.css', import.meta.url), 'utf8');
 
   /*
-   * Source Serif 4 was requested in four optical-size axes to render a page
-   * whose stylesheet sets `--font-serif` nowhere — every visitor paid for a
-   * document face and got no document.
+   * Was: "downloads no family Google Fonts was never asked for". The request is
+   * gone — the faces are served from this origin now — so the same guarantee is
+   * asserted against what is SHIPPED instead of what is requested. A face in
+   * `public/fonts` that no rule sets is dead weight on every deploy.
    */
-  it('downloads no family the stylesheet never sets', () => {
-    const families = [...html.matchAll(/family=([A-Za-z+0-9]+)/g)].map((m) =>
-      m[1].replaceAll('+', ' '),
+  it('declares exactly one family, and it is the one the page sets', () => {
+    const families = new Set(
+      [...fontCss.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1]),
     );
-    expect(families.length).toBeGreaterThan(0);
-    for (const family of families) expect(css).toContain(`'${family}'`);
+    expect([...families]).toEqual(['Poppins']);
+    expect(css).toContain("'Poppins'");
   });
 
-  it('sets Poppins on the marketing surface without touching the token library', () => {
-    expect(css).toContain("'Poppins'");
-    /* The override is local. `libs/ui-tokens` keeps Plus Jakarta Sans for the
+  it('carries only latin subsets — nothing on this site sets another script', () => {
+    const files = [...fontCss.matchAll(/url\('\/fonts\/([^']+)'\)/g)].map(
+      (m) => m[1],
+    );
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) expect(f).toMatch(/-latin(-ext)?\.woff2$/);
+  });
+
+  it('sets the family locally without touching the token library', () => {
+    /* The override is local. `libs/ui-tokens` keeps its own typeface for the
        application, and this page must not reach it. */
     expect(css).toContain('--font-sans:');
-    /*
-     * Asserted against the REQUEST, not against the file: the comment above the
-     * link names the family it dropped and explains why, and a substring search
-     * over the whole document would fail on the explanation rather than on a
-     * download.
-     */
-    const request =
-      /<link\s+href="(https:\/\/fonts\.googleapis\.com[^"]+)"/.exec(html);
-    expect(request?.[1]).toBeDefined();
-    expect(request?.[1]).not.toContain('Source+Serif');
-    expect(request?.[1]).not.toContain('Jakarta');
+    expect(css).toContain("@import './fonts.css';");
   });
 });
 
@@ -637,6 +655,35 @@ describe('the legal documents', () => {
    * retention window and no self-serve delete control. The policy has to say so
    * rather than describe a button a reader would go looking for and not find.
    */
+  /*
+   * The policy claims the site makes no third-party requests. That is a claim
+   * about the CODE, so it is asserted against the code — it was true only after
+   * the typeface stopped coming from Google Fonts, and it would quietly become a
+   * lie again the first time anything external was added back.
+   */
+  it('claims no third-party requests, and makes none', () => {
+    expect(pageHtml('privacy')).toMatch(/no third-party requests at all/);
+    expect(pageHtml('es/privacidad')).toMatch(
+      /no hace ninguna petición a terceros/,
+    );
+    for (const name of [
+      'index',
+      'privacy',
+      'terms',
+      'affiliates',
+      'es/index',
+      'es/privacidad',
+      'es/terminos',
+      'es/afiliados',
+    ]) {
+      const html = pageHtml(name);
+      const external = [
+        ...html.matchAll(/(?:href|src)="(https?:)?\/\/([^"/]+)/g),
+      ];
+      expect(external.map((m) => m[2])).toEqual([]);
+    }
+  });
+
   it('describes deletion as it exists today, not as intended', () => {
     const html = pageHtml('privacy');
     expect(html).toContain('privacy@resumegraph.io');
@@ -782,5 +829,357 @@ describe('a container rule does not swallow the components inside it', () => {
   it('scopes the legal prose-link rule away from buttons', () => {
     expect(css).toContain('.legal a:not(.btn)');
     expect(css).not.toMatch(/^\.legal a \{/m);
+  });
+});
+
+const PAGE_KEYS = Object.keys(PAGE_PATHS) as PageKey[];
+const LOCALE_KEYS = Object.keys(LOCALES) as Locale[];
+
+describe('the Spanish site is a site, not a translation layer', () => {
+  const es = LOCALES.es;
+
+  /*
+   * Same shape, so one set of renderers can serve both. A locale missing a key
+   * would render `undefined` into the page rather than fail, which is the worst
+   * available outcome: it ships.
+   */
+  it('answers every question the English one does', () => {
+    expect(es.faqEntries(3)).toHaveLength(EN.faqEntries(3).length);
+    expect(es.problem).toHaveLength(EN.problem.length);
+    expect(es.showcase).toHaveLength(EN.showcase.length);
+    expect(es.footerColumns).toHaveLength(EN.footerColumns.length);
+  });
+
+  /*
+   * The half-translated page is the real risk. Prose gets translated because
+   * somebody reads it; the strings buried inside a renderer — term tabs, the
+   * savings line, the rollup — do not, and the result reads as a machine
+   * translation of a product nobody maintains.
+   */
+  it('translates the strings that live inside renderers', () => {
+    for (const key of Object.keys(EN.ui.termTabs)) {
+      expect(es.ui.termTabs[key]).toBeDefined();
+      expect(es.ui.termTabs[key]).not.toBe(EN.ui.termTabs[key]);
+    }
+    expect(es.ui.everythingIn('Free')).not.toBe(EN.ui.everythingIn('Free'));
+    expect(es.ui.startOn('Pro')).not.toBe(EN.ui.startOn('Pro'));
+    expect(es.ui.mostPopular).not.toBe(EN.ui.mostPopular);
+    expect(es.coverageLabel.strong).not.toBe(EN.coverageLabel.strong);
+  });
+
+  it('renders every section without falling back to English', () => {
+    const html = [
+      renderPricing(catalog, APP, es),
+      renderFaq(catalog, es),
+      renderProblem(es),
+      renderShowcase(es),
+      renderDocumentMock(es),
+      renderFooterColumns(es),
+      renderAffiliateExample(catalog, es),
+    ].join('\n');
+    expect(html).toContain(es.ui.mostPopular);
+    expect(html).toContain(es.problem[0].title);
+    expect(html).toContain(es.showcase[0].title);
+    expect(html).not.toContain('Most popular');
+    expect(html).not.toContain('Everything in');
+  });
+
+  it('declares its language in the structured data', () => {
+    expect(renderStructuredData(catalog, APP, es)).toContain(
+      '"inLanguage":"es"',
+    );
+  });
+});
+
+describe('hreflang', () => {
+  /*
+   * Reciprocity is the part a search engine actually verifies. A Spanish page
+   * claiming an English alternate that does not claim it back is an unverified
+   * assertion, and the cluster is dropped — the translation then competes with
+   * its own original instead of consolidating with it.
+   */
+  it.each(PAGE_KEYS)('%s declares the same pair in both languages', (page) => {
+    const en = renderHreflang(page, 'en');
+    const es = renderHreflang(page, 'es');
+    for (const html of [en, es]) {
+      expect(html).toContain(
+        `hreflang="en" href="${canonicalFor(page, 'en')}"`,
+      );
+      expect(html).toContain(
+        `hreflang="es" href="${canonicalFor(page, 'es')}"`,
+      );
+      expect(html).toContain(
+        `hreflang="x-default" href="${canonicalFor(page, 'en')}"`,
+      );
+    }
+  });
+
+  it.each(LOCALE_KEYS)('%s canonicals point at themselves', (locale) => {
+    for (const page of PAGE_KEYS) {
+      expect(renderHreflang(page, locale)).toContain(
+        `<link rel="canonical" href="${canonicalFor(page, locale)}" />`,
+      );
+    }
+  });
+
+  it('gives every page a distinct URL in each language', () => {
+    const urls = PAGE_KEYS.flatMap((p) =>
+      LOCALE_KEYS.map((l) => canonicalFor(p, l)),
+    );
+    expect(new Set(urls).size).toBe(urls.length);
+  });
+});
+
+describe('the language toggle', () => {
+  /*
+   * It links the SAME page in the other language. Sending a reader from the
+   * Spanish terms to the English front door loses their place, and for a crawler
+   * it weakens the very pair the hreflang cluster just declared.
+   */
+  it.each(PAGE_KEYS)('%s switches to its own counterpart', (page) => {
+    expect(renderLangToggle(page, 'en')).toContain(canonicalFor(page, 'es'));
+    expect(renderLangToggle(page, 'es')).toContain(canonicalFor(page, 'en'));
+  });
+
+  it('labels the language it switches to, in that language', () => {
+    expect(renderLangToggle('home', 'en')).toContain('>ES</a');
+    expect(renderLangToggle('home', 'es')).toContain('>EN</a');
+    expect(renderLangToggle('home', 'en')).toContain('lang="es"');
+  });
+});
+
+describe('the Spanish pages are wired like the English ones', () => {
+  const ES_FILES = ['es/index', 'es/privacidad', 'es/terminos', 'es/afiliados'];
+
+  it.each(ES_FILES)('%s declares Spanish and carries the SEO slots', (name) => {
+    const html = pageHtml(name);
+    expect(html).toContain('<html lang="es"');
+    expect(html).toContain('<!--HREFLANG-->');
+    expect(html).toContain('<!--LANG_TOGGLE-->');
+    expect(html).toContain('<!--FOOTER_COLUMNS-->');
+  });
+
+  it.each(PAGES)('%s carries the SEO slots too', (name) => {
+    const html = pageHtml(name);
+    expect(html).toContain('<!--HREFLANG-->');
+    expect(html).toContain('<!--LANG_TOGGLE-->');
+  });
+
+  /* A hardcoded canonical would silently outrank the generated cluster. */
+  it.each([...PAGES, ...ES_FILES])('%s hardcodes no canonical', (name) => {
+    expect(pageHtml(name)).not.toMatch(/<link rel="canonical"/);
+  });
+});
+
+describe('production hardening', () => {
+  const ALL = [
+    ...PAGES,
+    'es/index',
+    'es/privacidad',
+    'es/terminos',
+    'es/afiliados',
+  ];
+
+  /*
+   * Google Fonts costs two extra DNS+TLS connections and a stylesheet round
+   * trip BEFORE any text can paint, on every page, on the critical path. It also
+   * made the privacy page's claim about third-party requests untrue.
+   */
+  it.each(ALL)('%s loads no third-party font', (name) => {
+    const html = pageHtml(name);
+    expect(html).not.toContain('fonts.googleapis.com');
+    expect(html).not.toContain('fonts.gstatic.com');
+  });
+
+  it.each(ALL)('%s preloads the faces that paint first', (name) => {
+    const html = pageHtml(name);
+    expect(html).toContain('/fonts/poppins-700-latin.woff2');
+    expect(html).toContain('rel="preload"');
+    /* Preloading a font without `crossorigin` fetches it TWICE — the preload and
+       the CSS request are treated as different resources. */
+    expect(html).toMatch(/as="font"[\s\S]{0,200}?crossorigin/);
+  });
+
+  /*
+   * A social crawler does not resolve a relative `og:image`; it drops it, and
+   * the card renders blank — indistinguishable from shipping no image.
+   */
+  it.each(['home', 'privacy', 'terms', 'affiliates'] as PageKey[])(
+    '%s declares an absolute social image in both languages',
+    (page) => {
+      for (const locale of LOCALE_KEYS) {
+        const html = renderHreflang(page, locale);
+        expect(html).toContain(
+          `<meta property="og:image" content="https://resumegraph.io/og-${locale}.png" />`,
+        );
+        expect(html).toContain('og:image:width" content="1200"');
+        expect(html).toContain('twitter:card" content="summary_large_image"');
+      }
+    },
+  );
+
+  it('ships the images those tags point at', () => {
+    for (const locale of LOCALE_KEYS) {
+      const png = new URL(`../public/og-${locale}.png`, import.meta.url);
+      expect(statSync(png).size).toBeGreaterThan(1000);
+    }
+  });
+
+  it('ships every font face its stylesheet declares', () => {
+    const css = readFileSync(new URL('./fonts.css', import.meta.url), 'utf8');
+    const faces = [...css.matchAll(/url\('\/fonts\/([^']+)'\)/g)].map(
+      (m) => m[1],
+    );
+    expect(faces.length).toBeGreaterThan(0);
+    for (const file of faces) {
+      const path = new URL(`../public/fonts/${file}`, import.meta.url);
+      expect(statSync(path).size).toBeGreaterThan(1000);
+    }
+  });
+});
+
+describe('the hosting config', () => {
+  const hosting = JSON.parse(
+    readFileSync(new URL('../../../firebase.json', import.meta.url), 'utf8'),
+  ).hosting.find((h: { target?: string }) => h.target === 'marketing');
+
+  const rule = (source: string) =>
+    hosting.headers.find((h: { source: string }) => h.source === source);
+  const value = (source: string, key: string) =>
+    rule(source)?.headers.find((h: { key: string }) => h.key === key)?.value;
+
+  /*
+   * HTML carries the hashed asset names, so a cached page after a deploy points
+   * at files that no longer exist. This is the one thing that must revalidate.
+   */
+  it('lets hashed assets cache forever and never the HTML', () => {
+    expect(value('/assets/**', 'Cache-Control')).toContain('immutable');
+    expect(value('/fonts/**', 'Cache-Control')).toContain('immutable');
+    expect(value('**/*.html', 'Cache-Control')).toContain('must-revalidate');
+    expect(value('**/*.html', 'Cache-Control')).toContain('max-age=0');
+  });
+
+  /* `/privacy` and `/privacy/` would be two URLs for one page, and a canonical
+     can only name one — the other competes with it. */
+  it('serves each page at exactly one URL', () => {
+    expect(hosting.cleanUrls).toBe(true);
+    expect(hosting.trailingSlash).toBe(false);
+  });
+
+  it('sends a policy matching a site that runs no script', () => {
+    const csp = value('**', 'Content-Security-Policy') as string;
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).not.toContain('unsafe-inline');
+    expect(value('**', 'X-Content-Type-Options')).toBe('nosniff');
+    expect(value('**', 'Strict-Transport-Security')).toContain('max-age=');
+  });
+});
+
+describe('the 404', () => {
+  const html = readFileSync(new URL('../404.html', import.meta.url), 'utf8');
+
+  /* A soft 404 that indexes is worse than a hard one: it competes with the
+     pages it should be sending people to. */
+  it('is noindex and offers a way back', () => {
+    expect(html).toContain('content="noindex, follow"');
+    expect(html).toContain('href="/"');
+    expect(html).not.toContain('<link rel="canonical"');
+  });
+});
+
+describe('search presence', () => {
+  const ALL = [
+    ...PAGES,
+    'es/index',
+    'es/privacidad',
+    'es/terminos',
+    'es/afiliados',
+  ];
+
+  /*
+   * Google renders roughly 580px of title and ~160 characters of description.
+   * Past that it truncates, or rewrites the description itself — at which point
+   * the copy on the page stopped being the copy in the result.
+   */
+  it.each(ALL)(
+    '%s keeps its title and description inside SERP limits',
+    (name) => {
+      const html = pageHtml(name);
+      const title = html.match(/<title>([\s\S]*?)<\/title>/)?.[1] ?? '';
+      const desc =
+        html.match(/name="description"\s*\n?\s*content="([\s\S]*?)"/)?.[1] ??
+        '';
+      expect(title.replace(/\s+/g, ' ').trim().length).toBeLessThanOrEqual(60);
+      expect(desc.replace(/\s+/g, ' ').trim().length).toBeLessThanOrEqual(160);
+    },
+  );
+
+  it.each(ALL)('%s has exactly one h1', (name) => {
+    expect(pageHtml(name).match(/<h1[ >]/g)).toHaveLength(1);
+  });
+
+  /* Titles and descriptions must be distinct, or the pages compete with each
+     other for the same query instead of covering different ones. */
+  it('gives every page its own title and description', () => {
+    const titles = ALL.map(
+      (n) => pageHtml(n).match(/<title>([\s\S]*?)<\/title>/)?.[1],
+    );
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+
+  /*
+   * One `Organization` node, referenced by id, rather than a copy per page:
+   * several copies of one entity is something a search engine then has to
+   * reconcile.
+   */
+  it('declares the organisation once and links the site to it', () => {
+    const ld = renderStructuredData(catalog, APP, EN);
+    expect(ld).toContain('"@type":"Organization"');
+    expect(ld).toContain('"@type":"WebSite"');
+    expect(ld).toContain('#organization');
+    expect((ld.match(/"@type":"Organization"/g) ?? []).length).toBe(1);
+  });
+
+  it('gives subpages a localised breadcrumb trail', () => {
+    const en = renderBreadcrumbs('affiliates', 'en', 'Affiliate Programme');
+    const es = renderBreadcrumbs('affiliates', 'es', 'Programa de Afiliados');
+    expect(en).toContain('"@type":"BreadcrumbList"');
+    expect(en).toContain(canonicalFor('home', 'en'));
+    expect(es).toContain(canonicalFor('home', 'es').replace(/\//g, '/'));
+    expect(es).toContain('Programa de Afiliados');
+  });
+});
+
+describe('the application origin stays out of the index', () => {
+  const fb = JSON.parse(
+    readFileSync(new URL('../../../firebase.json', import.meta.url), 'utf8'),
+  );
+  const app = fb.hosting.find((h: { target?: string }) => h.target === 'app');
+
+  /*
+   * The app rewrites every path to one SPA shell, so any URL returns 200 with
+   * the same empty document — an unbounded supply of identical thin pages under
+   * the brand, competing with the marketing site the CTAs point away from.
+   */
+  it('sends noindex on every response', () => {
+    const tag = app.headers
+      ?.find((h: { source: string }) => h.source === '**')
+      ?.headers.find((h: { key: string }) => h.key === 'X-Robots-Tag')?.value;
+    expect(tag).toContain('noindex');
+  });
+
+  /*
+   * And crawling stays ALLOWED, deliberately: a crawler has to fetch a URL to
+   * see that header. Disallowing in robots.txt would hide it and let the URLs be
+   * indexed anyway, without content — the brand ranking a blank page.
+   */
+  it('still allows crawling, so the header can be seen', () => {
+    const robots = readFileSync(
+      new URL('../../web/public/robots.txt', import.meta.url),
+      'utf8',
+    );
+    expect(robots).toContain('Allow: /');
+    expect(robots).not.toMatch(/^Disallow: \/$/m);
   });
 });

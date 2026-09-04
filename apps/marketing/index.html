@@ -4,20 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>
-      Resume Graph — recruiter-grade resume matching for every job you apply to
-    </title>
+    <title>Resume matching for every job you apply to — Resume Graph</title>
     <meta
       name="description"
-      content="Resume Graph reads a job posting the way a hiring team does, asks you a few quick questions about your work, and writes a resume matched to that role using 2026 recruiter and ATS conventions. Free for 3 matched resumes a month, no card."
+      content="Reads the posting like a hiring team, asks a few quick questions about your work, then writes a resume matched to that role. 3 free a month, no card."
     />
-    <link rel="canonical" href="https://resumegraph.io/" />
+    <!--HREFLANG-->
     <meta name="theme-color" content="#0071e3" />
     <meta name="color-scheme" content="light" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Resume Graph" />
-    <meta property="og:url" content="https://resumegraph.io/" />
     <meta
       property="og:title"
       content="Matched to the role, with a recruiter in your corner."
@@ -26,7 +23,6 @@
       property="og:description"
       content="It reads the posting, asks you a few quick questions about your work, and writes a resume matched to the role. ATS-ready in about ten minutes."
     />
-    <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
       content="Matched to the role, with a recruiter in your corner."
@@ -38,23 +34,25 @@
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!--
-      Poppins, and ONLY Poppins.
-
-      This surface deliberately diverges from `libs/ui-tokens`, which sets Plus
-      Jakarta Sans for the application: a commercial page and the product it
-      sells are different rooms, and the token library is left untouched so the
-      app is not reskinned as a side effect of a landing-page change. The
-      override lives in `src/site.css`, next to the rules that use it.
-
-      Source Serif 4 used to be requested here in four optical-size axes.
-      `site.css` sets `--font-serif` nowhere — there is no document on this page
-      — so every visitor was downloading a face that rendered nothing.
+      Poppins is served from this origin — see `src/fonts.css`. Only the two
+      faces that paint above the fold are preloaded: the 700 the headline is set
+      in and the 400 of the paragraph under it. Preloading all eight would put
+      the Spanish accents and the mid weights on the critical path to compete
+      with the text nobody has scrolled to yet.
     -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/poppins-700-latin.woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/poppins-400-latin.woff2"
+      crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
 
@@ -83,6 +81,7 @@
           <a href="/#faq">FAQ</a>
           <a href="/affiliates">Affiliates</a>
         </nav>
+        <!--LANG_TOGGLE-->
         <a class="btn btn--primary btn--sm" href="%APP_URL%">Start free</a>
       </div>
     </header>

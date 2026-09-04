@@ -1,6 +1,9 @@
 # Everything on this host is public marketing content — crawl it all.
-# The application lives on its own origin and is behind auth; it is not linked
-# here as crawlable content and has nothing to index.
+#
+# The application lives on its own origin and IS linked from here: every call to
+# action points at it. It is kept out of the index by an `X-Robots-Tag` header on
+# that origin rather than by pretending nothing links to it — see the `app`
+# hosting target in firebase.json.
 User-agent: *
 Allow: /
 

@@ -1,0 +1,11 @@
+# The application, not the marketing site.
+#
+# Crawling is ALLOWED on purpose. Every response here carries
+# `X-Robots-Tag: noindex, nofollow` (see the `app` hosting target in
+# firebase.json), and a crawler has to be able to fetch a URL to see that header.
+# Disallowing here would hide the header and let the URLs be indexed anyway —
+# without content, which is worse: the brand would rank a blank page.
+#
+# The commercial site lives on the apex and carries the sitemap.
+User-agent: *
+Allow: /

@@ -17,6 +17,7 @@
  * token spacing scale.
  */
 @import '@cvgs/ui-tokens/tokens.css';
+@import './fonts.css';
 
 :root {
   --page: 72rem; /* one container width for every section */
@@ -277,6 +278,42 @@ svg {
   .masthead__inner {
     position: relative;
   }
+}
+
+/* ------------------------------------------------------------- lang ------ */
+
+/*
+ * The language toggle: a bordered pill showing the language you switch TO.
+ *
+ * Deliberately quieter than the primary action beside it. It is navigation for
+ * the minority of visitors who need it, not a call to action, and a second
+ * filled pill next to "Start free" would split the attention the band exists to
+ * concentrate.
+ */
+.lang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--m-line);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  color: var(--m-muted);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.lang:hover {
+  border-color: var(--m-brand);
+  color: var(--m-brand);
+}
+.lang:focus-visible {
+  outline: 2px solid var(--m-brand);
+  outline-offset: 2px;
 }
 
 /* ---------------------------------------------------------- buttons ------ */

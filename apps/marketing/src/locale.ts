@@ -1,0 +1,199 @@
+import {
+  AUDIT_MOCK,
+  COVERAGE_LABEL,
+  DESCRIPTION,
+  DOCUMENT_MOCK,
+  faqEntries,
+  FOOTER_COLUMNS,
+  INTERVIEW_MOCK,
+  PROBLEM,
+  REQUIREMENT_MOCK,
+  SHOWCASE,
+  TAGLINE,
+  type Coverage,
+  type FaqEntry,
+} from './content.js';
+import { ES } from './content.es.js';
+
+/**
+ * Two languages, one set of renderers.
+ *
+ * The alternative was a second copy of every renderer with Spanish strings in
+ * it, and the reason not to is not tidiness: a duplicated renderer drifts. The
+ * pricing grid alone carries the term tabs, the savings line, the billed-every
+ * sentence and the "everything in Free, plus" rollup, and a Spanish copy of that
+ * would go stale the first time one of them changed — silently, because nobody
+ * reads the page they do not speak.
+ *
+ * So the MARKUP is written once and the WORDS are data. A locale is a bundle of
+ * strings; a renderer takes one and knows nothing else about language.
+ */
+export type Locale = 'en' | 'es';
+
+/** The pages that exist in both languages, and where each one lives. */
+export type PageKey = 'home' | 'privacy' | 'terms' | 'affiliates';
+
+/**
+ * Every URL, per page, per language.
+ *
+ * ONE table, because these paths are used three times each — the canonical, the
+ * hreflang pair, and the language toggle — and three hand-maintained copies of a
+ * URL map is how a site ends up with an hreflang pointing at a 404. The Spanish
+ * slugs are translated rather than mirrored (`/es/privacidad`, not
+ * `/es/privacy`): a Spanish-language URL is part of what a Spanish-language
+ * result is ranked on.
+ */
+export const PAGE_PATHS: Record<PageKey, Record<Locale, string>> = {
+  home: { en: '/', es: '/es/' },
+  privacy: { en: '/privacy', es: '/es/privacidad' },
+  terms: { en: '/terms', es: '/es/terminos' },
+  affiliates: { en: '/affiliates', es: '/es/afiliados' },
+};
+
+/** Which language each page is written in, and what to call the other one. */
+export const LANG_LABEL: Record<Locale, string> = { en: 'EN', es: 'ES' };
+export const LANG_NAME: Record<Locale, string> = {
+  en: 'English',
+  es: 'Español',
+};
+
+/**
+ * Everything on the site that is words.
+ *
+ * `ui` is the short, structural end of it — the strings that live inside a
+ * renderer rather than inside a content file, and which a half-done translation
+ * leaves in English while the prose around them is Spanish. That mix is worse
+ * than an untranslated page, because it reads as a machine translation of a
+ * product nobody maintains.
+ */
+export interface SiteCopy {
+  lang: Locale;
+  tagline: string;
+  description: string;
+  faqEntries: (freeLimit: number) => FaqEntry[];
+  problem: readonly { title: string; body: string }[];
+  coverageLabel: Record<Coverage, string>;
+  requirementMock: {
+    posting: string;
+    meta: string;
+    rows: readonly {
+      kind: string;
+      text: string;
+      coverage: Coverage;
+    }[];
+  };
+  interviewMock: {
+    title: string;
+    progress: string;
+    question: string;
+    answerLabel: string;
+    answer: string;
+    note: string;
+  };
+  auditMock: {
+    rows: readonly { state: 'ok' | 'gap'; text: string }[];
+    foot: string;
+  };
+  documentMock: {
+    name: string;
+    role: string;
+    pills: readonly string[];
+    bullets: readonly string[];
+    receipt: string;
+    label: string;
+  };
+  showcase: readonly {
+    figure: 'requirements' | 'interview' | 'audit';
+    step: string;
+    time: string;
+    title: string;
+    body: string;
+    label: string;
+  }[];
+  footerColumns: readonly {
+    title: string;
+    links: readonly { text: string; href: string }[];
+  }[];
+  ui: {
+    termTabs: Record<string, string>;
+    billingPeriodFor: (plan: string) => string;
+    perMonth: string;
+    billedEvery: (amount: string, every: string) => string;
+    saving: (amount: string, percent: string) => string;
+    savingBase: string;
+    mostPopular: string;
+    noSubscription: string;
+    everythingIn: (plan: string) => string;
+    startOn: (plan: string) => string;
+    creditsBilled: (min: number) => string;
+    creditsCta: string;
+    perResume: string;
+    month: string;
+    months: (n: number) => string;
+    langSwitchLabel: string;
+  };
+  affiliate: {
+    inWindowTitle: string;
+    inWindowBody: string;
+    afterWindowTitle: string;
+    afterWindowBody: string;
+    example: (amount: string, every: string, plan: string) => string;
+    note: (plan: string, price: string, every: string) => string;
+  };
+}
+
+const EN_COPY: SiteCopy = {
+  lang: 'en',
+  tagline: TAGLINE,
+  description: DESCRIPTION,
+  faqEntries,
+  problem: PROBLEM,
+  coverageLabel: COVERAGE_LABEL,
+  requirementMock: { ...REQUIREMENT_MOCK, meta: '4 requirements' },
+  interviewMock: { ...INTERVIEW_MOCK, title: 'Quick questions' },
+  auditMock: AUDIT_MOCK,
+  documentMock: {
+    ...DOCUMENT_MOCK,
+    label:
+      'Example of a finished matched resume: a single-column document with two quantified bullets, and a footnote reporting four requirements evidenced and one still to strengthen',
+  },
+  showcase: SHOWCASE,
+  footerColumns: FOOTER_COLUMNS,
+  ui: {
+    termTabs: { monthly: 'Monthly', quarterly: 'Quarterly', annual: 'Annual' },
+    billingPeriodFor: (plan) => `Billing period for ${plan}`,
+    perMonth: '/ month',
+    billedEvery: (amount, every) => `${amount} billed every ${every}`,
+    saving: (amount, percent) =>
+      `Saves ${amount} (${percent}%) against paying monthly`,
+    savingBase: 'The rate the other terms are measured against.',
+    mostPopular: 'Most popular',
+    noSubscription: 'No subscription',
+    everythingIn: (plan) => `Everything in ${plan}, plus`,
+    startOn: (plan) => `Start on ${plan}`,
+    creditsBilled: (min) =>
+      `Buy as many as you need, from ${min} up. You pay once.`,
+    creditsCta: 'Choose how many',
+    perResume: 'per resume',
+    month: 'month',
+    months: (n) => `${n} months`,
+    langSwitchLabel: 'Ver en español',
+  },
+  affiliate: {
+    inWindowTitle: 'They subscribe within 60 days',
+    inWindowBody:
+      'You earn 20% of everything they pay, for as long as they keep paying. It does not step down and it does not expire.',
+    afterWindowTitle: 'They subscribe after the window closes',
+    afterWindowBody:
+      'The referral still counts — at the lower rate, and for as long as they keep paying.',
+    example: (amount, every, plan) =>
+      `${amount} every ${every}, while they stay on ${plan}`,
+    note: (plan, price, every) =>
+      `Worked against ${plan} at ${price} every ${every} — the plan and price on the`,
+  },
+};
+
+export const LOCALES: Record<Locale, SiteCopy> = { en: EN_COPY, es: ES };
+
+/** The English bundle, for renderers whose callers do not name a locale. */
+export const EN = EN_COPY;
