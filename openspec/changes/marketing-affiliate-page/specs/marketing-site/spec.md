@@ -13,8 +13,13 @@ that window, the rate earned by one that converts outside it, and for how long e
 #### Scenario: A prospective affiliate can read the terms before committing
 
 - **WHEN** a visitor with no session opens the affiliate page
-- **THEN** it states the attribution window in days, both commission rates, and the duration each
-  is paid for
+- **THEN** it states each tier's window in days, each tier's rate, the rate after the last window,
+  and the duration each is paid for
+
+#### Scenario: The headline cannot contradict the rates
+
+- **WHEN** a commission tier is repriced
+- **THEN** the headline and the rate cards state the new figure without either being edited
 
 #### Scenario: The programme is reachable from the menu
 

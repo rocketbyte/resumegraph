@@ -148,10 +148,12 @@ export interface SiteCopy {
     langSwitchLabel: string;
   };
   affiliate: {
-    inWindowTitle: string;
-    inWindowBody: string;
-    afterWindowTitle: string;
-    afterWindowBody: string;
+    /* Written as functions of the tier, so repricing or adding one needs no
+       copy edit — the same rule the pricing catalog follows. */
+    tierTitle: (days: number) => string;
+    tierBody: (percent: number) => string;
+    afterTitle: (days: number) => string;
+    afterBody: string;
     example: (amount: string, every: string, plan: string) => string;
     note: (plan: string, price: string, every: string) => string;
   };
@@ -195,12 +197,12 @@ const EN_COPY: SiteCopy = {
     langSwitchLabel: 'Ver en español',
   },
   affiliate: {
-    inWindowTitle: 'They subscribe within 60 days',
-    inWindowBody:
-      'You earn 20% of everything they pay, for as long as they keep paying. It does not step down and it does not expire.',
-    afterWindowTitle: 'They subscribe after the window closes',
-    afterWindowBody:
-      'The referral still counts — at the lower rate, and for as long as they keep paying.',
+    tierTitle: (days) => `They subscribe within ${days} days`,
+    tierBody: (percent) =>
+      `You earn ${percent}% of everything they pay, for as long as they keep paying. The rate is locked in when they subscribe and never steps down.`,
+    afterTitle: (days) => `They subscribe after day ${days}`,
+    afterBody:
+      'The referral still counts — at the standard rate, and for as long as they keep paying.',
     example: (amount, every, plan) =>
       `${amount} every ${every}, while they stay on ${plan}`,
     note: (plan, price, every) =>

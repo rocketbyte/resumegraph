@@ -1478,6 +1478,24 @@ svg {
   margin-top: var(--space-4);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 }
+/*
+ * Three tiers, one row.
+ *
+ * The article measure is 48rem, which fits two cards and wraps the third onto a
+ * line of its own — and a lone third card reads as a mistake rather than as the
+ * last step of a scale. The row breaks out of the measure by the same amount on
+ * both sides, so it widens without leaving the axis the text above it sits on.
+ *
+ * Only above 64rem, where there is room either side to break out into; below
+ * that the cards stack, which is the right shape on a phone anyway.
+ */
+@media (min-width: 64rem) {
+  .rates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 56rem;
+    margin-inline: -4rem;
+  }
+}
 .rate {
   padding: var(--space-5);
   border: 1px solid var(--m-line);

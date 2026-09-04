@@ -591,12 +591,33 @@ export function renderShowcase(copy: SiteCopy = EN): string {
 /* -------------------------------------------------------- affiliate ------ */
 
 /** The programme's terms, in one place so the page and the tests agree. */
+/**
+ * The programme, as tiers.
+ *
+ * The rate is set by how quickly a referral subscribes after following the
+ * link, and then holds for the life of that subscription. Sooner is worth more;
+ * nothing decays afterwards.
+ *
+ * A LIST rather than three named fields, so the page renders whatever tiers
+ * exist. Adding or repricing one is a change here and nowhere else — the
+ * headline, the cards and the worked examples all read this.
+ */
 export const AFFILIATE = {
-  windowDays: 60,
-  inWindowPercent: 20,
-  afterWindowPercent: 5,
+  tiers: [
+    { withinDays: 30, percent: 30 },
+    { withinDays: 60, percent: 20 },
+  ] as const,
+  /** After the last tier's window closes. */
+  afterPercent: 5,
   email: 'affiliates@resumegraph.io',
 };
+
+/** The best rate on offer — what the headline promises. */
+export const TOP_RATE = Math.max(...AFFILIATE.tiers.map((t) => t.percent));
+/** The last window to close, in days. */
+export const LAST_WINDOW = Math.max(
+  ...AFFILIATE.tiers.map((t) => t.withinDays),
+);
 
 /**
  * What a referral is actually worth, computed from the catalog.
@@ -610,6 +631,25 @@ export const AFFILIATE = {
  * entry the pricing page emphasises and therefore the one a referral most often
  * lands on.
  */
+/**
+ * The affiliate headline.
+ *
+ * Built from `AFFILIATE.inWindowPercent` rather than typing "20%" into the
+ * page. It is the single most prominent number on the site that is not a price,
+ * and a headline promising a rate the rate cards below it contradict is the
+ * worst possible place for that drift to appear.
+ *
+ * Structured as a promise in two beats — do it once, get paid indefinitely —
+ * because that contrast is the offer. And it names the referrals explicitly:
+ * "for as long as they stay" leaves a reader working out who "they" are, in the
+ * one sentence that has to land immediately.
+ */
+export function renderAffiliateHeadline(locale: Locale): string {
+  return locale === 'es'
+    ? `Recomienda una vez. Gana hasta un ${TOP_RATE} % cada mes que tus referidos sigan suscritos.`
+    : `Refer once. Earn up to ${TOP_RATE}% every month your referrals stay subscribed.`;
+}
+
 export function renderAffiliateExample(
   catalog: PricingCatalog,
   copy: SiteCopy = EN,
@@ -649,23 +689,39 @@ export function renderAffiliateExample(
   const cut = (percent: number) =>
     formatPrice(Math.round((amount * percent) / 100), currency);
 
+  const card = (
+    percent: number,
+    title: string,
+    body: string,
+    lead: boolean,
+  ) => `<article class="rate${lead ? ' rate--lead' : ''}">
+            <p class="rate__figure">${percent}%</p>
+            <h3>${esc(title)}</h3>
+            <p>${esc(body)}</p>
+            <p class="rate__example">
+              ${esc(copy.affiliate.example(cut(percent), every, entry.details.name))}
+            </p>
+          </article>`;
+
+  const cards = [
+    ...AFFILIATE.tiers.map((tier, i) =>
+      card(
+        tier.percent,
+        copy.affiliate.tierTitle(tier.withinDays),
+        copy.affiliate.tierBody(tier.percent),
+        i === 0,
+      ),
+    ),
+    card(
+      AFFILIATE.afterPercent,
+      copy.affiliate.afterTitle(LAST_WINDOW),
+      copy.affiliate.afterBody,
+      false,
+    ),
+  ].join('\n          ');
+
   return `<div class="rates">
-          <article class="rate rate--lead">
-            <p class="rate__figure">${AFFILIATE.inWindowPercent}%</p>
-            <h3>${esc(copy.affiliate.inWindowTitle)}</h3>
-            <p>${esc(copy.affiliate.inWindowBody)}</p>
-            <p class="rate__example">
-              ${esc(copy.affiliate.example(cut(AFFILIATE.inWindowPercent), every, entry.details.name))}
-            </p>
-          </article>
-          <article class="rate">
-            <p class="rate__figure">${AFFILIATE.afterWindowPercent}%</p>
-            <h3>${esc(copy.affiliate.afterWindowTitle)}</h3>
-            <p>${esc(copy.affiliate.afterWindowBody)}</p>
-            <p class="rate__example">
-              ${esc(copy.affiliate.example(cut(AFFILIATE.afterWindowPercent), every, entry.details.name))}
-            </p>
-          </article>
+          ${cards}
         </div>
         <p class="rates__note">
           ${esc(copy.affiliate.note(entry.details.name, formatPrice(amount, currency), every))}

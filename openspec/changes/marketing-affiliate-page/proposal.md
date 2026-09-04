@@ -16,10 +16,25 @@ statement of what a referral is worth.
 - **A new page, `/affiliates`**, and an **Affiliates entry in the primary menu**
   on every page, plus a footer link.
 
-- **The terms, stated exactly**: a **60-day attribution window**. Someone who
-  subscribes within 60 days of following an affiliate's link earns that affiliate
-  **20% of everything they pay, for as long as they keep paying**. Someone who
-  subscribes after the window has closed earns **5%**.
+- **The terms, stated exactly.** The rate is set by how quickly a referral
+  subscribes after following the link, and then holds for the life of that
+  subscription:
+
+  | They subscribe | The affiliate earns, for as long as the subscription lasts |
+  | -------------- | ---------------------------------------------------------- |
+  | within 30 days | **30%** of everything they pay                             |
+  | within 60 days | **20%**                                                    |
+  | after day 60   | **5%**                                                     |
+
+  Nothing decays: the rate is locked on the day they subscribe and does not step
+  down later.
+
+- **The tiers are a list, not three fields.** The headline, the cards and the
+  worked examples all read the same table, so repricing a tier or adding one is a
+  change in a single place. The headline states the best rate on offer by
+  reading it rather than repeating it — it is the most prominent number on the
+  site that is not a price, and a headline contradicting the cards beneath it is
+  the worst place for that drift to appear.
 
 - **The worked example is generated from the plan catalog**, not typed. The page
   shows what 20% and 5% of a real plan actually come to, and it derives both from

@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import {
   renderAffiliateExample,
+  renderAffiliateHeadline,
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
@@ -273,6 +274,7 @@ export default defineConfig(() => ({
             '<!--AFFILIATE_EXAMPLE-->',
             renderAffiliateExample(catalog, copy),
           )
+          .replace('<!--AFFILIATE_H1-->', renderAffiliateHeadline(locale))
           .replace('<!--HREFLANG-->', renderHreflang(page, locale))
           .replace(
             '<!--BREADCRUMBS-->',
