@@ -296,3 +296,122 @@ export const FOOTER_COLUMNS = [
     ],
   },
 ];
+
+/* ------------------------------------------------- template gallery ------ */
+
+/**
+ * One invented candidate per template, for the gallery on the home page.
+ *
+ * INVENTED, and the reason is the same one the mocks above carry: a page whose
+ * promise is that it will not fabricate a candidate's experience cannot
+ * advertise itself with somebody's real résumé. Nobody here is a customer, a
+ * testimonial, or a person — which is also why the gallery publishes no
+ * structured data about them. Telling a search engine that four fabricated
+ * people are real is not an SEO tactic, it is a false claim.
+ *
+ * Four different careers on purpose. Four renderings of one résumé would show
+ * the templates and say nothing about whose résumé they are for.
+ *
+ * Kept SHORT deliberately. These panels are read at a glance, and every line
+ * here is paid for on the most important page of the site — see the gallery's
+ * weight budget in `render.spec.ts`.
+ */
+export interface TemplatePreview {
+  name: string;
+  role: string;
+  summary: string;
+  experience: readonly {
+    title: string;
+    org: string;
+    dates: string;
+    bullet: string;
+  }[];
+  skills: string;
+}
+
+export const TEMPLATE_PREVIEW: Record<string, TemplatePreview> = {
+  harvard: {
+    name: 'Priya Raghunathan',
+    role: 'Registered Nurse · Critical Care',
+    summary:
+      'ICU nurse of nine years, charge shift lead, trauma and post-surgical.',
+    experience: [
+      {
+        title: 'Charge Nurse, ICU',
+        org: 'Riverbend Medical Center',
+        dates: '2021-03 — Present',
+        bullet: 'Ran a 14-bed unit across night shift; cut handover time 22%.',
+      },
+      {
+        title: 'Staff Nurse',
+        org: 'St. Alder Hospital',
+        dates: '2017-06 — 2021-02',
+        bullet: 'Precepted 11 new graduates through their first rotation.',
+      },
+    ],
+    skills: 'ACLS · Ventilator management · Triage · Epic · Preceptorship',
+  },
+  executive: {
+    name: 'Marcus Adeyemi',
+    role: 'Director of Operations',
+    summary:
+      'Operations leader scaling regional logistics teams through fast growth.',
+    experience: [
+      {
+        title: 'Director of Operations',
+        org: 'Northgate Distribution',
+        dates: '2020-01 — Present',
+        bullet: 'Grew throughput 3× on flat headcount; on-time rate 91% → 98%.',
+      },
+      {
+        title: 'Regional Operations Manager',
+        org: 'Vessel Freight',
+        dates: '2016-08 — 2019-12',
+        bullet: 'Opened four depots; owned a $12M regional budget.',
+      },
+    ],
+    skills: 'P&L ownership · Lean · Vendor negotiation · SAP · Team building',
+  },
+  meridian: {
+    name: 'Lena Kowalczyk',
+    role: 'Data Analyst · Growth',
+    summary:
+      'Analyst turning product and marketing data into decisions people act on.',
+    experience: [
+      {
+        title: 'Senior Data Analyst',
+        org: 'Halcyon Retail Group',
+        dates: '2022-04 — Present',
+        bullet: 'Built the churn model that cut voluntary churn 18% in a year.',
+      },
+      {
+        title: 'Marketing Analyst',
+        org: 'Brightline Media',
+        dates: '2019-09 — 2022-03',
+        bullet: 'Rebuilt attribution; reallocated 30% of spend to paid search.',
+      },
+    ],
+    skills: 'SQL · Python · dbt · Looker · Experiment design · Forecasting',
+  },
+  cobalt: {
+    name: 'Tomás Herrera',
+    role: 'Mechanical Engineer · Product',
+    summary:
+      'Mechanical engineer taking consumer hardware from concept to tooling.',
+    experience: [
+      {
+        title: 'Mechanical Engineer II',
+        org: 'Kestrel Instruments',
+        dates: '2021-07 — Present',
+        bullet: 'Took two enclosures to production; cut unit cost 27%.',
+      },
+      {
+        title: 'Design Engineer',
+        org: 'Ardent Devices',
+        dates: '2018-05 — 2021-06',
+        bullet: 'Owned tolerance analysis across a 40-part assembly.',
+      },
+    ],
+    skills: 'SolidWorks · GD&T · DFM · Injection moulding · FEA · Prototyping',
+  },
+};

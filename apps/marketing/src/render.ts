@@ -754,6 +754,111 @@ export function renderFooterColumns(copy: SiteCopy = EN): string {
     .join('\n          ');
 }
 
+/* ------------------------------------------------- template gallery ------ */
+
+/**
+ * What the gallery needs from `@cvgs/core`, passed in, never imported — the
+ * same reason `PricingCatalog` and `Rulebook` are passed in above.
+ */
+export interface TemplateCatalog {
+  TEMPLATES: Record<string, { name: string; ats: readonly string[] }>;
+}
+
+/**
+ * The template gallery: every template the product ships, as a filled résumé.
+ *
+ * These previews are marketing's OWN markup, not the real renderers, and that is
+ * a decision rather than an oversight. `libs/resume-templates` is React plus
+ * Craft.js, and its export test records what happens when you reach for the
+ * obvious shortcut: `renderToStaticMarkup` "produces a document of exactly the
+ * right shape with every field `undefined`, because Craft.js populates node
+ * props in an effect and the server renderer runs none. It does not throw." A
+ * static build that server-rendered them would ship four blank résumés and pass
+ * every check.
+ *
+ * So each panel echoes its template's SIGNATURE — Harvard's centred name over
+ * ruled headings, Executive's colour band and monogram, Meridian's crown band
+ * over two columns, Cobalt's crest beside a serif name. They are interpretations
+ * and they go stale if a template is redesigned; the SET cannot drift, because
+ * `render.spec.ts` asserts it against the catalog in both directions, but the
+ * APPEARANCE is guarded by review. Redesign a template, revisit its panel.
+ *
+ * The résumé body is `aria-hidden`. It is illustrative filler, and reading four
+ * invented résumés aloud is noise to somebody who came here to choose a layout —
+ * the template name, its ATS guarantee and the action carry the meaning. A
+ * crawler still reads every word of it, which is the point: this is the only
+ * on-topic prose on the page that talks about résumés as documents.
+ *
+ * Scrolling is the browser's. A carousel library would be a second <script>,
+ * which the CSP refuses and which `render.spec.ts` fails, and native scrolling
+ * brings momentum, touch, trackpad and keyboard behaviour that no library
+ * reimplements as well.
+ */
+export function renderTemplateGallery(
+  catalog: TemplateCatalog,
+  appUrl: string,
+  copy: SiteCopy = EN,
+): string {
+  const g = copy.templateGallery;
+  const ids = Object.keys(catalog.TEMPLATES);
+
+  const panels = ids
+    .map((id) => {
+      const tpl = catalog.TEMPLATES[id];
+      const p = g.previews[id];
+      if (!p) {
+        throw new Error(`No gallery preview for template ${id}`);
+      }
+      const roles = p.experience
+        .map(
+          (e) => `<li class="tpl__prole-item">
+                    <p class="tpl__pline">
+                      <span class="tpl__ptitle">${esc(e.title)}</span>
+                      <span class="tpl__pdates">${esc(e.dates)}</span>
+                    </p>
+                    <p class="tpl__porg">${esc(e.org)}</p>
+                    <p class="tpl__pbullet">${esc(e.bullet)}</p>
+                  </li>`,
+        )
+        .join('\n                  ');
+      /*
+       * `?template=` is the parameter the editor already reads and validates
+       * (`useDesignerState.ts`), so choosing here lands on that template with
+       * nothing new on the app side.
+       */
+      const href = `${appUrl}?template=${encodeURIComponent(id)}`;
+      return `<li class="tpl" data-template="${esc(id)}">
+              <div class="tpl__frame">
+                <div class="tpl__paper tpl__paper--${esc(id)}" aria-hidden="true">
+                  <p class="tpl__pname">${esc(p.name)}</p>
+                  <p class="tpl__prole">${esc(p.role)}</p>
+                  <p class="tpl__psummary">${esc(p.summary)}</p>
+                  <ul class="tpl__proles">
+                  ${roles}
+                  </ul>
+                  <p class="tpl__pskills">${esc(p.skills)}</p>
+                </div>
+                <a class="tpl__pick btn btn--primary btn--sm" href="${esc(href)}"
+                  >${esc(g.selectLabel)}<span class="sr-only"> — ${esc(
+                    tpl.name,
+                  )}</span></a
+                >
+              </div>
+              <h3 class="tpl__label">${esc(tpl.name)}</h3>
+              <p class="tpl__ats">${esc(tpl.ats[0] ?? '')}</p>
+            </li>`;
+    })
+    .join('\n            ');
+
+  return `<header class="section__head">
+          <h2>${esc(g.heading)}</h2>
+          <p class="lede">${esc(g.lede)}</p>
+        </header>
+        <ul class="tpls">
+            ${panels}
+        </ul>`;
+}
+
 /* ------------------------------------------------------------- blog ------ */
 
 /** What the blog renderers need from `@cvgs/core`, passed in, never imported. */

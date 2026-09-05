@@ -172,6 +172,105 @@ export const ES: SiteCopy = {
         'Ejemplo de informe de coincidencia: dos requisitos evidenciados por la reescritura y uno señalado como pendiente de reforzar',
     },
   ],
+  /*
+   * Candidatos propios, no una traducción de los ingleses. Una persona inventada
+   * se lee como plantilla en cuanto su nombre y su empleo vienen de otro idioma,
+   * y estas cuatro existen para mostrar a quién sirve cada plantilla. Las claves
+   * sí coinciden con el catálogo: eso es lo que se verifica.
+   */
+  templateGallery: {
+    heading: 'Cuatro plantillas. Todas compatibles con ATS.',
+    lede: 'Currículums de ejemplo, no clientes: elige una plantilla y empieza.',
+    selectLabel: 'Elegir plantilla',
+    selectFor: (template) => `Elegir la plantilla ${template}`,
+    previews: {
+      harvard: {
+        name: 'Valentina Ocampo',
+        role: 'Enfermera · Cuidados intensivos',
+        summary: 'Nueve años en UCI, líder de turno, trauma y posquirúrgico.',
+        experience: [
+          {
+            title: 'Enfermera jefe de turno, UCI',
+            org: 'Hospital San Bernabé',
+            dates: '2021-03 — Actualidad',
+            bullet: 'Unidad de 14 camas en turno noche; relevo 22% más corto.',
+          },
+          {
+            title: 'Enfermera asistencial',
+            org: 'Clínica Los Robles',
+            dates: '2017-06 — 2021-02',
+            bullet: 'Acompañó a 11 recién egresadas en su primera rotación.',
+          },
+        ],
+        skills: 'ACLS · Ventilación mecánica · Triaje · Epic · Docencia',
+      },
+      executive: {
+        name: 'Andrés Villalobos',
+        role: 'Director de Operaciones',
+        summary:
+          'Líder de operaciones que escala equipos logísticos en crecimiento.',
+        experience: [
+          {
+            title: 'Director de Operaciones',
+            org: 'Distribuidora Norteña',
+            dates: '2020-01 — Actualidad',
+            bullet:
+              'Volumen ×3 sin ampliar plantilla; entregas a tiempo 91% → 98%.',
+          },
+          {
+            title: 'Gerente Regional de Operaciones',
+            org: 'Transportes Vessel',
+            dates: '2016-08 — 2019-12',
+            bullet: 'Abrió cuatro centros; presupuesto regional de 12 M USD.',
+          },
+        ],
+        skills: 'P&L · Lean · Negociación · SAP · Formación de equipos',
+      },
+      meridian: {
+        name: 'Camila Restrepo',
+        role: 'Analista de datos · Crecimiento',
+        summary:
+          'Convierte datos de producto y marketing en decisiones accionables.',
+        experience: [
+          {
+            title: 'Analista de datos sénior',
+            org: 'Grupo Halcyon Retail',
+            dates: '2022-04 — Actualidad',
+            bullet: 'Modelo de abandono que redujo la fuga voluntaria un 18%.',
+          },
+          {
+            title: 'Analista de marketing',
+            org: 'Brightline Medios',
+            dates: '2019-09 — 2022-03',
+            bullet:
+              'Rehízo la atribución; movió 30% del gasto a búsqueda pagada.',
+          },
+        ],
+        skills: 'SQL · Python · dbt · Looker · Experimentación · Pronóstico',
+      },
+      cobalt: {
+        name: 'Mateo Iriarte',
+        role: 'Ingeniero mecánico · Producto',
+        summary:
+          'Lleva hardware de consumo del concepto al molde de producción.',
+        experience: [
+          {
+            title: 'Ingeniero mecánico II',
+            org: 'Instrumentos Kestrel',
+            dates: '2021-07 — Actualidad',
+            bullet: 'Dos carcasas a producción; costo unitario 27% menor.',
+          },
+          {
+            title: 'Ingeniero de diseño',
+            org: 'Dispositivos Ardent',
+            dates: '2018-05 — 2021-06',
+            bullet: 'Análisis de tolerancias en un ensamble de 40 piezas.',
+          },
+        ],
+        skills: 'SolidWorks · GD&T · DFM · Inyección · FEA · Prototipado',
+      },
+    },
+  },
   footerColumns: [
     {
       title: 'Producto',

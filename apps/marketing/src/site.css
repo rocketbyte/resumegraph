@@ -1676,3 +1676,273 @@ svg {
   font-size: var(--text-xs);
   color: var(--m-muted);
 }
+
+/* ------------------------------------------------- template gallery ------ */
+
+/*
+ * The gallery: every template the product ships, as a filled résumé.
+ *
+ * Scrolling is the BROWSER'S. A carousel library would be a second <script>,
+ * which this site's CSP refuses and `render.spec.ts` fails on every page — and
+ * native scrolling is the better answer anyway: momentum, trackpad, touch and
+ * keyboard all behave the way the visitor's own platform taught them, and
+ * nothing here breaks when a script fails to load.
+ *
+ * `proximity` rather than `mandatory`, so a reader may rest the row between two
+ * panels instead of being dragged back to a snap point. `overscroll-behavior-x`
+ * stops a fling at the end of the row becoming a browser back-navigation.
+ */
+.tpls {
+  display: flex;
+  gap: var(--space-5);
+  margin: 0;
+  padding: var(--space-2) var(--space-1) var(--space-5);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+}
+.tpl {
+  flex: 0 0 min(19rem, 76vw);
+  scroll-snap-align: start;
+}
+
+/*
+ * Fixed aspect, so the row holds its final size from first paint. That is this
+ * section's entire layout-shift story: space that is reserved cannot shift, and
+ * CLS on the home page is the one metric a band of this size could plausibly
+ * have damaged.
+ */
+.tpl__frame {
+  position: relative;
+  aspect-ratio: 8.5 / 11;
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-mock);
+  background: #fff;
+  box-shadow: var(--m-shadow);
+}
+
+/*
+ * The paper.
+ *
+ * These previews are marketing's own markup, NOT the real renderers — see the
+ * note on `renderTemplateGallery`. But the palettes and the typographic moves
+ * below are lifted from the real stylesheets in `libs/resume-templates`, value
+ * for value, so a panel is a fair likeness rather than an impression: Harvard's
+ * #111 ink and ruled uppercase headings, Executive's #26314a band, Meridian's
+ * #383838 crown and #a84026 accent, Cobalt's #1f58bc crest over a serif name.
+ *
+ * Copied rather than imported on purpose. `apps/marketing` may depend on
+ * `scope:core`, `scope:design` and `scope:billing` — not `scope:templates`, and
+ * that boundary exists so a static site never acquires a React and Craft.js
+ * dependency. The cost of the copy is drift: redesign a template, revisit its
+ * panel here. The SET cannot drift — `render.spec.ts` asserts it against the
+ * catalog both ways — but the LIKENESS is guarded by review.
+ */
+.tpl__paper {
+  height: 100%;
+  padding: 1.1rem 1rem;
+  font-size: 0.6rem;
+  line-height: 1.5;
+  color: #111;
+  text-align: left;
+  transition:
+    filter 0.18s ease,
+    opacity 0.18s ease;
+}
+.tpl__pname {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+}
+.tpl__prole {
+  margin: 0.15rem 0 0;
+  color: #555;
+}
+.tpl__psummary {
+  margin: 0.5rem 0 0;
+  color: #444;
+}
+.tpl__proles {
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tpl__prole-item + .tpl__prole-item {
+  margin-top: 0.45rem;
+}
+.tpl__pline {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: space-between;
+  margin: 0;
+}
+.tpl__ptitle {
+  font-weight: 700;
+}
+.tpl__pdates,
+.tpl__porg {
+  color: #666;
+}
+.tpl__porg,
+.tpl__pbullet {
+  margin: 0;
+}
+.tpl__pskills {
+  margin: 0.55rem 0 0;
+  color: #444;
+}
+
+/* Harvard — centred name block, rule-underlined uppercase headings. */
+.tpl__paper--harvard {
+  font-family: 'Times New Roman', Times, serif;
+}
+.tpl__paper--harvard .tpl__pname,
+.tpl__paper--harvard .tpl__prole,
+.tpl__paper--harvard .tpl__psummary {
+  text-align: center;
+}
+.tpl__paper--harvard .tpl__proles {
+  margin-top: 0.7rem;
+  border-top: 1px solid #111;
+  padding-top: 0.45rem;
+}
+
+/* Executive — a navy band carrying the name in white small capitals. */
+.tpl__paper--executive {
+  padding: 0;
+}
+.tpl__paper--executive .tpl__pname {
+  background: #26314a;
+  color: #fff;
+  margin: 0 0 0.55rem;
+  padding: 0.75rem 1rem 0.6rem;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.tpl__paper--executive .tpl__prole,
+.tpl__paper--executive .tpl__psummary,
+.tpl__paper--executive .tpl__proles,
+.tpl__paper--executive .tpl__pskills {
+  padding: 0 1rem;
+}
+.tpl__paper--executive .tpl__pskills {
+  padding-bottom: 1rem;
+}
+
+/* Meridian — a charcoal crown band, centred, over a two-column body. */
+.tpl__paper--meridian {
+  padding: 0;
+}
+.tpl__paper--meridian .tpl__pname {
+  background: #383838;
+  color: #fff;
+  margin: 0;
+  padding: 0.7rem 1rem;
+  text-align: center;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+}
+.tpl__paper--meridian .tpl__prole {
+  text-align: center;
+  color: #a84026;
+  padding: 0.35rem 1rem 0;
+}
+.tpl__paper--meridian .tpl__psummary,
+.tpl__paper--meridian .tpl__pskills {
+  padding: 0 1rem;
+}
+.tpl__paper--meridian .tpl__proles {
+  padding: 0 1rem;
+  columns: 2;
+  column-gap: 0.7rem;
+}
+.tpl__paper--meridian .tpl__prole-item {
+  break-inside: avoid;
+}
+.tpl__paper--meridian .tpl__prole-item + .tpl__prole-item {
+  margin-top: 0;
+}
+
+/* Cobalt — a cobalt crest beside a serif name, cobalt section rules. */
+.tpl__paper--cobalt {
+  font-family: Cambria, 'Times New Roman', Times, serif;
+}
+.tpl__paper--cobalt .tpl__pname {
+  color: #1f58bc;
+  font-size: 1.15rem;
+  border-left: 0.22rem solid #1f58bc;
+  padding-left: 0.45rem;
+}
+.tpl__paper--cobalt .tpl__proles {
+  border-top: 1px solid #1f58bc;
+  padding-top: 0.45rem;
+}
+.tpl__paper--cobalt .tpl__ptitle {
+  color: #1f58bc;
+}
+
+/*
+ * The action. In the markup for every panel, ALWAYS — never injected by a hover
+ * state. On a touch screen it simply sits at the foot of the frame, because a
+ * hover-only control is unreachable for most of this site's traffic and Google
+ * indexes mobile-first.
+ */
+.tpl__pick {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.tpl__label {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-base);
+}
+.tpl__ats {
+  margin: 0.15rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--m-muted);
+}
+
+/*
+ * Hover is decoration laid over a control that already works. Gated on a fine
+ * pointer that can actually hover, so a touch visitor never meets a permanently
+ * blurred panel with an invisible button — the failure mode of lifting a desktop
+ * hover pattern without guarding it. Keyboard gets the same treatment through
+ * `:focus-within`, because arriving by Tab is not a lesser way to arrive.
+ */
+@media (hover: hover) and (pointer: fine) {
+  .tpl__pick {
+    opacity: 0;
+    transform: translateX(-50%) translateY(0.35rem);
+    transition:
+      opacity 0.18s ease,
+      transform 0.18s ease;
+  }
+  .tpl__frame:hover .tpl__paper,
+  .tpl__frame:focus-within .tpl__paper {
+    filter: blur(2px);
+    opacity: 0.5;
+  }
+  .tpl__frame:hover .tpl__pick,
+  .tpl__frame:focus-within .tpl__pick {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tpls {
+    scroll-behavior: auto;
+  }
+  .tpl__paper,
+  .tpl__pick {
+    transition: none;
+  }
+}

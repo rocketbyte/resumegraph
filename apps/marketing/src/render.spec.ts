@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import {
   BILLING_TERMS,
@@ -12,6 +13,8 @@ import {
   termSaving,
   type PlanId,
   KNOWLEDGE_BASE,
+  TEMPLATES,
+  TemplateIdSchema,
 } from '@cvgs/core';
 import { faqEntries, PROBLEM, SHOWCASE, SITE_URL } from './content.js';
 import {
@@ -36,6 +39,7 @@ import {
   renderHreflang,
   renderLangToggle,
   renderStructuredData,
+  renderTemplateGallery,
 } from './render.js';
 import { ARTICLE_COPY, ARTICLES, RULE_ES } from './blog.js';
 import {
@@ -1746,5 +1750,155 @@ describe('no internal URL points at a redirect', () => {
     for (const m of xml.matchAll(/https:\/\/resumegraph\.io(\/[^<"]*)/g)) {
       expect(trailing(m[1]), `sitemap has ${m[1]}`).toBe(false);
     }
+  });
+});
+
+/* ------------------------------------------------- template gallery ------ */
+
+describe('the template gallery', () => {
+  const TEMPLATE_CATALOG = { TEMPLATES };
+  const ids = Object.keys(TEMPLATES);
+  const locales: Locale[] = ['en', 'es'];
+  const galleryFor = (locale: Locale) =>
+    renderTemplateGallery(TEMPLATE_CATALOG, APP, LOCALES[locale]);
+
+  /*
+   * Both directions, for the same reason the blog asserts its rules and its
+   * translations both ways: a template added to `libs/core` must FAIL this
+   * build rather than quietly not existing on the site, and a preview left
+   * behind by a removed template must fail rather than advertise something the
+   * app can no longer open.
+   */
+  it.each(locales)('shows every catalog template, and only those (%s)', (l) => {
+    const html = galleryFor(l);
+    for (const id of ids) {
+      expect(html).toContain(`data-template="${id}"`);
+    }
+    const shown = [...html.matchAll(/data-template="([a-z-]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(shown.sort()).toEqual([...ids].sort());
+  });
+
+  it.each(locales)('has a preview for every template (%s)', (l) => {
+    const previews = LOCALES[l].templateGallery.previews;
+    expect(Object.keys(previews).sort()).toEqual([...ids].sort());
+  });
+
+  /*
+   * The panel must read as a DOCUMENT, not an empty frame. This is the
+   * assertion that would have caught the failure mode that made the previews
+   * marketing's own markup in the first place: server-rendering the real
+   * templates yields "a document of exactly the right shape with every field
+   * `undefined`" — correct structure, no content.
+   */
+  it.each(locales)('fills every panel with a résumé (%s)', (l) => {
+    const previews = LOCALES[l].templateGallery.previews;
+    const html = galleryFor(l);
+    for (const id of ids) {
+      const p = previews[id];
+      expect(html).toContain(esc(p.name));
+      expect(html).toContain(esc(p.summary));
+      expect(html).toContain(esc(p.skills));
+      expect(p.experience.length).toBeGreaterThan(0);
+      for (const e of p.experience) {
+        expect(html).toContain(esc(e.org));
+        /* A date, because a résumé without dates is not one a screener reads. */
+        expect(e.dates).toMatch(/\d{4}-\d{2}/);
+      }
+    }
+  });
+
+  /* Four renderings of one person would show the templates and say nothing
+     about whose résumé they are for. */
+  it.each(locales)('gives each template a different candidate (%s)', (l) => {
+    const previews = LOCALES[l].templateGallery.previews;
+    const names = ids.map((id) => previews[id].name);
+    expect(new Set(names).size).toBe(ids.length);
+    const roles = ids.map((id) => previews[id].role);
+    expect(new Set(roles).size).toBe(ids.length);
+  });
+
+  it.each(locales)('deep-links the app by template id (%s)', (l) => {
+    const html = galleryFor(l);
+    const links = [...html.matchAll(/href="([^"]*\?template=[^"]*)"/g)].map(
+      (m) => m[1],
+    );
+    expect(links).toHaveLength(ids.length);
+    for (const href of links) {
+      expect(href.startsWith(`${APP}?template=`)).toBe(true);
+      const id = new URL(href).searchParams.get('template');
+      /* The id must be one the editor will accept, not merely a string. */
+      expect(TemplateIdSchema.safeParse(id).success).toBe(true);
+    }
+  });
+
+  /*
+   * The action exists in the markup unconditionally. A hover-only control is
+   * unreachable for most traffic to a job-search site, and Google indexes
+   * mobile-first — so the reveal may DECORATE the action, never create it.
+   */
+  it.each(locales)('carries the action without hover (%s)', (l) => {
+    const html = galleryFor(l);
+    const actions = [...html.matchAll(/class="tpl__pick[^"]*"/g)];
+    expect(actions).toHaveLength(ids.length);
+    expect(html).not.toContain(':hover');
+  });
+
+  /* Distinct link text per panel, or a screen reader hears "Select Template"
+     four times with nothing to tell them apart. */
+  it.each(locales)('names the template in each action (%s)', (l) => {
+    const html = galleryFor(l);
+    for (const id of ids) {
+      expect(html).toContain(esc(TEMPLATES[id as keyof typeof TEMPLATES].name));
+    }
+  });
+
+  it('confines the hover treatment to pointers that can hover', () => {
+    const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
+    const guarded = css.slice(css.indexOf('.tpls {'));
+    const hoverRules = guarded.indexOf('.tpl__frame:hover');
+    const mediaGuard = guarded.indexOf('@media (hover: hover)');
+    expect(mediaGuard).toBeGreaterThan(-1);
+    /* The hover rules must come AFTER the guard opens, i.e. be inside it. */
+    expect(hoverRules).toBeGreaterThan(mediaGuard);
+  });
+
+  it('introduces no inline style, script or image', () => {
+    for (const l of locales) {
+      const html = galleryFor(l);
+      expect(html).not.toContain('<script');
+      expect(html).not.toContain('<style');
+      expect(html).not.toContain('<img');
+      expect(html).not.toMatch(/\sstyle="/);
+    }
+  });
+
+  /*
+   * The people in these panels are invented. Publishing structured data that
+   * described them as real would be a false claim to a search engine, which is
+   * the opposite of what the gallery is for.
+   */
+  it('publishes no structured data about a preview candidate', () => {
+    for (const l of locales) {
+      const ld = renderStructuredData(catalog, APP, LOCALES[l]);
+      const previews = LOCALES[l].templateGallery.previews;
+      for (const id of ids) {
+        expect(ld).not.toContain(previews[id].name);
+      }
+      expect(ld).not.toContain('"Person"');
+    }
+  });
+
+  /*
+   * Budgeted, not hoped for. This markup is inline on the most important page
+   * on the site, so it is paid for on every view and never cached separately —
+   * and the home page is the one whose Core Web Vitals Search Console reports.
+   */
+  it.each(locales)('stays inside its weight budget (%s)', (l) => {
+    const bytes = gzipSync(Buffer.from(galleryFor(l), 'utf8'), {
+      level: 9,
+    }).length;
+    expect(bytes).toBeLessThanOrEqual(6 * 1024);
   });
 });
