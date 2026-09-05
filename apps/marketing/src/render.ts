@@ -805,15 +805,12 @@ export interface TemplateCatalog {
  * differ, so these differ.
  */
 /**
- * One preview, at one of two densities.
+ * One preview: the WHOLE document, drawn as that template draws it.
  *
- * `concise` is the landing page: the top two roles, one line each, and no
- * education — enough to read the LAYOUT at a glance, in a panel the reader
- * scrolls past. The full document belongs on the template's own page, where
- * somebody has chosen to look at it.
- *
- * One data source, two densities, rather than two sets of invented people that
- * would drift apart.
+ * A panel that stopped after two roles left half the paper white, and a résumé
+ * that stops half way down the page reads as an empty one — which is the
+ * opposite of what a section arguing "the output is good" should show. Every
+ * section the record carries is drawn.
  */
 export function renderTemplatePaper(
   id: string,
@@ -826,20 +823,8 @@ export function renderTemplatePaper(
     links: string;
     certifications: string;
   },
-  concise = false,
 ): string {
-  const p: TemplatePreview = concise
-    ? {
-        ...full,
-        experience: full.experience
-          .slice(0, 2)
-          .map((e) => ({ ...e, bullets: e.bullets.slice(0, 1) })),
-        education: [],
-        skills: full.skills.slice(0, 2),
-        certifications: [],
-        custom: [],
-      }
-    : full;
+  const p = full;
 
   const h = (label: string) => `<h4 class="tp__heading">${esc(label)}</h4>`;
   const bullets = (items: readonly string[]) =>
@@ -1007,7 +992,7 @@ export function renderTemplateGallery(
       return `<li class="tpl" data-template="${esc(id)}">
               <div class="tpl__frame">
                 <div class="tp tp--${esc(id)}" aria-hidden="true">
-                  ${renderTemplatePaper(id, p, g.sections, true)}
+                  ${renderTemplatePaper(id, p, g.sections)}
                 </div>
                 <a class="tpl__pick btn btn--primary btn--sm" href="${esc(href)}"
                   >${esc(g.selectLabel)}<span class="sr-only"> — ${esc(

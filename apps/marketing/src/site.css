@@ -1904,6 +1904,10 @@ svg {
   background: currentColor;
   opacity: 0.7;
 }
+.tp--meridian .tp__crown .tp__name,
+.tp--meridian .tp__crown .tp__monogram {
+  color: #fff;
+}
 .tp--meridian .tp__name {
   margin-top: 0.15rem;
   font-family: Georgia, 'Times New Roman', serif;
@@ -1944,18 +1948,27 @@ svg {
 }
 .tp--cobalt .tp__head {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr;
   column-gap: 0.5rem;
   align-items: center;
-  padding: 0.85rem 0.85rem 0.5rem;
+  padding: 0.8rem 0.85rem 0.45rem;
   border-bottom: 1px solid #c9cfd8;
+}
+/* The name must not wrap under the crest — it is the widest thing in the row. */
+.tp--cobalt .tp__name {
+  white-space: nowrap;
+}
+.tp--cobalt .tp__contact {
+  grid-column: 1 / -1;
+  text-align: left;
+  margin-top: 0.18rem;
 }
 .tp--cobalt .tp__crest {
   position: relative;
   display: grid;
   place-items: center;
-  width: 1.75rem;
-  height: 1.5rem;
+  width: 1.5rem;
+  height: 1.3rem;
   color: #26406b;
 }
 .tp--cobalt .tp__crest svg {
@@ -1971,11 +1984,8 @@ svg {
 }
 .tp--cobalt .tp__name {
   color: #26406b;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   letter-spacing: 0.01em;
-}
-.tp--cobalt .tp__contact {
-  text-align: right;
 }
 .tp--cobalt .tp__split {
   display: grid;

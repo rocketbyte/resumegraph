@@ -1813,16 +1813,21 @@ describe('the template gallery', () => {
     }
   });
 
-  /* Concise means concise: a panel that grew back into a full document would
-     put four résumés on the home page and blow the weight budget with them. */
-  it.each(locales)('keeps the panel shorter than the record (%s)', (l) => {
+  /*
+   * The panel draws the WHOLE record. A panel that stopped early left half the
+   * paper white, which reads as an empty résumé — the opposite of the point.
+   */
+  it.each(locales)('draws the whole record in the panel (%s)', (l) => {
     const previews = LOCALES[l].templateGallery.previews;
     const html = galleryFor(l);
     for (const id of ids) {
       const p = previews[id];
-      const dropped = p.experience.slice(2);
-      for (const e of dropped) expect(html).not.toContain(esc(e.org));
-      for (const ed of p.education) expect(html).not.toContain(esc(ed.school));
+      for (const e of p.experience) expect(html).toContain(esc(e.org));
+      for (const ed of p.education) expect(html).toContain(esc(ed.school));
+      for (const g of p.skills) expect(html).toContain(esc(g.items));
+      expect(html).toContain(esc(p.certifications[0]));
+      expect(html).toContain(esc(p.custom[0].heading));
+      expect(html).toContain(esc(p.links[0].label));
     }
   });
 
