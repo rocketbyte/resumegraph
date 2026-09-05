@@ -27,6 +27,14 @@ The claim SHALL be made when the screen has the content it claimed the width FOR
 route is entered, so that a route which turns out to be an error or an empty state does not move
 the shell on its way to saying so.
 
+When the sidebar changes width, the shell SHALL tell the layout **after** the sidebar has finished
+moving, never while it is moving. A screen that sizes its content to the room it has SHALL
+therefore re-fit into a column that has already stopped changing, so the sidebar closing and the
+content growing read as two steps rather than as two animations running over each other.
+
+The announcement SHALL survive there being no transition to wait for — reduced motion removes it —
+so a candidate who has asked for less motion SHALL still get content that fits the room it has.
+
 #### Scenario: The editor takes the width while it is open
 
 - **WHEN** a candidate opens the résumé editor and its document is on the page
@@ -56,3 +64,14 @@ the shell on its way to saying so.
 
 - **WHEN** a candidate expands the sidebar while a screen is claiming it
 - **THEN** the sidebar expands, and it is still expanded after they leave that screen
+
+#### Scenario: The content re-fits after the sidebar has stopped moving
+
+- **WHEN** the sidebar collapses or expands
+- **THEN** nothing re-measures the room until the sidebar has finished moving, and the content
+  then fits the room it has
+
+#### Scenario: Reduced motion still re-fits
+
+- **WHEN** the sidebar changes width with no transition to wait for
+- **THEN** the content is still told the room changed, and still fits it

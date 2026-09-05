@@ -26,6 +26,14 @@ that has no use for a rail.
   ALREADY collapsed stays collapsed — nothing is handed to them that they had
   given away.
 
+- **The sidebar moves first, then the document re-fits.** Two things were
+  wrong before: nothing told the editor its width had changed, so the document
+  kept its old zoom in a wider canvas; and telling it immediately would have
+  been worse, starting the page growing into a column that was itself still
+  shrinking. The shell now announces the new room only once the sidebar has
+  finished moving, so the two 200ms animations run in sequence — the sidebar
+  closes, then the résumé grows — rather than over each other.
+
 - **A claim is not a preference.** The candidate's choice is never overwritten,
   so nothing has to remember a "state before the editor" and there is no
   remembered state to go stale, be missed on an unexpected exit, or survive
@@ -62,6 +70,13 @@ that has no use for a rail.
 
 - **Cost: zero.** No request, no model call, no stored write — a claim is
   deliberately the one part of this flag that is NOT persisted.
+
+- **No new coupling across the boundary.** The new room is announced as a
+  `resize`, which `useFitZoom` and the paginator already listen for, rather than
+  as a prop threaded from the shell through the workbench and the editor to the
+  paged sheet. `scope:templates` learns nothing about a sidebar it must not know
+  exists, and the memoised editor gains no prop — which is the one change that
+  re-renders the whole document.
 
 - **Performance:** the claim setter lives in a second context whose value never
   changes identity, so the editor claims the width without subscribing to it.

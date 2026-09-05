@@ -23,6 +23,19 @@
 - [x] 2.2 `apps/web` — no other screen claims. Width is only worth taking where a document renders
       at real size.
 
+## 2b. The sidebar moves first, then the document re-fits
+
+- [x] 2b.1 `apps/web` — after the collapsed flag changes, wait for the shell grid's
+      `grid-template-columns` transition to end before announcing the new room. Announcing during
+      it would grow the page into a column that is still shrinking.
+- [x] 2b.2 `apps/web` — a timeout backstop, because `prefers-reduced-motion` removes the transition
+      and `transitionend` then never arrives. Comfortably longer than `--dur-base` so the event
+      wins whenever there is one.
+- [x] 2b.3 `apps/web` — announce as a `resize`: `useFitZoom` and the paginator already listen for
+      it, `scope:templates` stays ignorant of the sidebar, and the memoised editor gains no prop.
+- [x] 2b.4 `apps/web` — skip the announcement on mount. Nothing has moved, and the first layout is
+      a plain render rather than a transition.
+
 ## 3. Tests
 
 - [x] 3.1 `apps/web` — `SidebarCollapse.spec.tsx`: claimed once ready and not while loading; an
@@ -30,6 +43,9 @@
       written to storage; the candidate can overrule a claim and it survives leaving.
 - [x] 3.2 `apps/web` — every case re-renders ONE tree rather than mounting a fresh one, so the
       provider keeps its state across the navigation exactly as it does in the app.
+- [x] 3.3 `apps/web` — the ORDER, which is the request: nothing announced while the shell is still
+      moving, exactly one announcement once it stops, a non-width transition ignored, nothing on
+      mount, and the reduced-motion path still announcing via the backstop.
 
 ## 4. Close it out
 

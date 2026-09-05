@@ -304,3 +304,96 @@ describe('a screen that claims the sidebar', () => {
     expect(railAttr()).toBeNull();
   });
 });
+
+/*
+ * The sidebar moves, THEN the document re-fits — never both at once.
+ *
+ * `useFitZoom` picks a zoom from the width it measures and listens for
+ * `resize` to know that width changed. Collapsing the sidebar re-declares a CSS
+ * token rather than resizing the window, so without this the editor kept its
+ * old zoom in a wider canvas; announcing it immediately instead would start the
+ * page growing into a column that was still shrinking, and run the shell's
+ * 200ms width transition and the sheet's 200ms zoom over each other.
+ *
+ * What is asserted here is the ORDER, which is the whole request: nothing is
+ * announced while the shell is still moving, and exactly one announcement lands
+ * once it has stopped.
+ */
+describe('announcing the width the sidebar gave up', () => {
+  const shellSettles = () =>
+    fireEvent(
+      document,
+      Object.assign(new Event('transitionend', { bubbles: true }), {
+        propertyName: 'grid-template-columns',
+      }),
+    );
+
+  let resizes = 0;
+  const count = () => (resizes += 1);
+
+  beforeEach(() => {
+    resizes = 0;
+    window.addEventListener('resize', count);
+  });
+  afterEach(() => window.removeEventListener('resize', count));
+
+  it('says nothing on mount — nothing has moved', () => {
+    renderShellParts();
+    shellSettles();
+    expect(resizes).toBe(0);
+  });
+
+  it('waits for the shell to stop moving', () => {
+    renderShellParts();
+    fireEvent.click(railToggle());
+
+    // The flag has flipped and the grid is mid-transition. Measuring now would
+    // measure a column that is still changing size.
+    expect(railAttr()).toBe('collapsed');
+    expect(resizes).toBe(0);
+
+    shellSettles();
+    expect(resizes).toBe(1);
+  });
+
+  it('ignores a transition that is not the shell changing width', () => {
+    renderShellParts();
+    fireEvent.click(railToggle());
+
+    fireEvent(
+      document,
+      Object.assign(new Event('transitionend', { bubbles: true }), {
+        propertyName: 'opacity',
+      }),
+    );
+    expect(resizes).toBe(0);
+  });
+
+  it('still announces when there is no transition to wait for', () => {
+    /*
+     * `prefers-reduced-motion` removes the transition, so `transitionend` never
+     * arrives. The editor must still be told, or reduced motion would mean a
+     * document that never re-fits.
+     */
+    vi.useFakeTimers();
+    try {
+      renderShellParts();
+      fireEvent.click(railToggle());
+      expect(resizes).toBe(0);
+
+      vi.advanceTimersByTime(400);
+      expect(resizes).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('announces once, not once per signal', () => {
+    renderShellParts();
+    fireEvent.click(railToggle());
+
+    shellSettles();
+    shellSettles();
+    expect(resizes).toBe(1);
+  });
+});
