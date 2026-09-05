@@ -777,6 +777,8 @@ export interface TemplateCatalog {
  * static build that server-rendered them would ship four blank résumés and pass
  * every check.
  *
+ * The process for adding one is `docs/marketing-template-previews.md`.
+ *
  * So each panel echoes its template's SIGNATURE — Harvard's centred name over
  * ruled headings, Executive's colour band and monogram, Meridian's crown band
  * over two columns, Cobalt's crest beside a serif name. They are interpretations

@@ -1764,6 +1764,10 @@ svg {
  * navy contact strip under the charcoal crown; and Cobalt's narrow column is on
  * the LEFT with experience beside it, not the other way round.
  *
+ * Adding a template: `docs/marketing-template-previews.md`. Work from a
+ * rendered PDF, never from these selectors — that is how the first four came
+ * out wrong.
+ *
  * Copied rather than imported. `apps/marketing` may depend on `scope:core`,
  * `scope:design` and `scope:billing` — not `scope:templates` — and that boundary
  * exists so a static site never acquires a React and Craft.js dependency. The
