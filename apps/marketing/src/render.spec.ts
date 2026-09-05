@@ -40,6 +40,7 @@ import {
   renderLangToggle,
   renderStructuredData,
   renderTemplateGallery,
+  renderTemplatePaper,
 } from './render.js';
 import { ARTICLE_COPY, ARTICLES, RULE_ES } from './blog.js';
 import {
@@ -1822,6 +1823,46 @@ describe('the template gallery', () => {
       const dropped = p.experience.slice(2);
       for (const e of dropped) expect(html).not.toContain(esc(e.org));
       for (const ed of p.education) expect(html).not.toContain(esc(ed.school));
+    }
+  });
+
+  /*
+   * Every section a template can draw is present in the record. A preview that
+   * omits one is a preview of a template that does not exist — and the sections
+   * most likely to be skipped (certifications, a custom section, links) are
+   * exactly the ones whose layout is worth showing.
+   */
+  it.each(locales)('covers every section the templates support (%s)', (l) => {
+    const previews = LOCALES[l].templateGallery.previews;
+    for (const id of ids) {
+      const p = previews[id];
+      expect(p.summary.length).toBeGreaterThan(0);
+      expect(p.links.length).toBeGreaterThanOrEqual(1);
+      expect(p.experience.length).toBeGreaterThanOrEqual(3);
+      expect(p.education.length).toBeGreaterThanOrEqual(1);
+      expect(p.skills.length).toBeGreaterThanOrEqual(3);
+      expect(p.certifications.length).toBeGreaterThanOrEqual(1);
+      expect(p.custom.length).toBeGreaterThanOrEqual(1);
+      for (const sec of p.custom) {
+        expect(sec.heading.length).toBeGreaterThan(0);
+        expect(sec.entries.length).toBeGreaterThanOrEqual(1);
+      }
+    }
+  });
+
+  /* The full density draws them all; the concise panel deliberately does not. */
+  it.each(locales)('draws every section at full density (%s)', (l) => {
+    const copy = LOCALES[l];
+    const previews = copy.templateGallery.previews;
+    for (const id of ids) {
+      const p = previews[id];
+      const full = renderTemplatePaper(id, p, copy.templateGallery.sections);
+      expect(full).toContain(esc(p.links[0].label));
+      expect(full).toContain(esc(p.certifications[0]));
+      expect(full).toContain(esc(p.custom[0].heading));
+      expect(full).toContain(esc(p.custom[0].entries[0].title));
+      expect(full).toContain(esc(p.education[0].school));
+      for (const g of p.skills) expect(full).toContain(esc(g.items));
     }
   });
 

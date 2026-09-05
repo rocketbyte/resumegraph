@@ -145,6 +145,8 @@ export interface SiteCopy {
       skills: string;
       education: string;
       profile: string;
+      links: string;
+      certifications: string;
     };
     /*
      * What each panel's heading LEADS with. "Harvard" is a brand name nobody
@@ -215,6 +217,8 @@ const EN_COPY: SiteCopy = {
       skills: 'Skills',
       education: 'Education',
       profile: 'Profile',
+      links: 'Links',
+      certifications: 'Certifications',
     },
     seoLabel: {
       harvard: 'Single-column ATS resume template',

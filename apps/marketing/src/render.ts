@@ -825,10 +825,17 @@ function initialsOf(name: string): string {
  * One data source, two densities, rather than two sets of invented people that
  * would drift apart.
  */
-function templatePaper(
+export function renderTemplatePaper(
   id: string,
   full: TemplatePreview,
-  t: { experience: string; skills: string; education: string; profile: string },
+  t: {
+    experience: string;
+    skills: string;
+    education: string;
+    profile: string;
+    links: string;
+    certifications: string;
+  },
   concise = false,
 ): string {
   const p: TemplatePreview = concise
@@ -839,6 +846,8 @@ function templatePaper(
           .map((e) => ({ ...e, bullets: e.bullets.slice(0, 1) })),
         education: [],
         skills: full.skills.slice(0, 2),
+        certifications: [],
+        custom: [],
       }
     : full;
   const ini = esc(initialsOf(p.name));
@@ -855,6 +864,7 @@ function templatePaper(
                         .map((b) => `<li>${esc(b)}</li>`)
                         .join('\n                      ')}
                     </ul>
+                    ${e.tech ? `<p class="tp__tech">${esc(e.tech)}</p>` : ''}
                   </li>`,
     )
     .join('\n                  ');
@@ -895,6 +905,34 @@ function templatePaper(
                   </div>`;
   const profile = `${h(t.profile)}
                   <p class="tp__prose">${esc(p.summary)}</p>`;
+  const links = p.links.length
+    ? `<p class="tp__links">${p.links.map((k) => esc(k.label)).join(' · ')}</p>`
+    : '';
+  const certs = p.certifications.length
+    ? `${h(t.certifications)}
+                  <div class="tp__skills">
+                  ${p.certifications
+                    .map((c) => `<p class="tp__skill">${esc(c)}</p>`)
+                    .join('\n                  ')}
+                  </div>`
+    : '';
+  const custom = p.custom
+    .map(
+      (sec) => `${h(sec.heading)}
+                  <ul class="tp__entries">
+                  ${sec.entries
+                    .map(
+                      (e) => `<li class="tp__entry">
+                    <p class="tp__entry-head"><span class="tp__role">${esc(
+                      e.title,
+                    )}</span></p>
+                    <p class="tp__org">${esc(e.detail)}</p>
+                  </li>`,
+                    )
+                    .join('\n                  ')}
+                  </ul>`,
+    )
+    .join('\n                  ');
 
   switch (id) {
     /* Centred name block over rule-underlined headings; no colour, no rail. */
@@ -902,10 +940,13 @@ function templatePaper(
       return `<p class="tp__name">${esc(p.name)}</p>
                   <p class="tp__contact">${esc(p.contact)}</p>
                   <p class="tp__contact">${esc(p.role)}</p>
+                  ${links}
                   ${profile}
                   ${exp}
                   ${education}
-                  ${skills}`;
+                  ${skills}
+                  ${certs}
+                  ${custom}`;
 
     /* A navy band: outlined square monogram, then the identity beside it. */
     case 'executive':
@@ -918,10 +959,13 @@ function templatePaper(
                     </span>
                   </header>
                   <div class="tp__body">
+                    ${links}
                     ${profile}
                     ${exp}
                     ${education}
                     ${skills}
+                    ${certs}
+                    ${custom}
                   </div>`;
 
     /* A dark crown, centred — then a wide main column beside a narrow aside. */
@@ -938,8 +982,11 @@ function templatePaper(
                       ${exp}
                     </div>
                     <aside class="tp__aside">
+                      ${links}
                       ${skills}
                       ${education}
+                      ${certs}
+                      ${custom}
                     </aside>
                   </div>`;
 
@@ -958,10 +1005,13 @@ function templatePaper(
                       <span class="tp__where">${esc(p.contact)}</span>
                     </span>
                   </header>
+                  ${links}
                   ${profile}
                   ${exp}
                   ${education}
-                  ${skills}`;
+                  ${skills}
+                  ${certs}
+                  ${custom}`;
 
     default:
       throw new Error(`No preview layout for template ${id}`);
@@ -992,7 +1042,7 @@ export function renderTemplateGallery(
       return `<li class="tpl" data-template="${esc(id)}">
               <div class="tpl__frame">
                 <div class="tp tp--${esc(id)}" aria-hidden="true">
-                  ${templatePaper(id, p, g.sections, true)}
+                  ${renderTemplatePaper(id, p, g.sections, true)}
                 </div>
                 <a class="tpl__pick btn btn--primary btn--sm" href="${esc(href)}"
                   >${esc(g.selectLabel)}<span class="sr-only"> — ${esc(

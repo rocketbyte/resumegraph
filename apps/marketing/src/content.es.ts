@@ -188,6 +188,8 @@ export const ES: SiteCopy = {
       skills: 'Habilidades',
       education: 'Formación',
       profile: 'Perfil',
+      links: 'Enlaces',
+      certifications: 'Certificaciones',
     },
     seoLabel: {
       harvard: 'Plantilla de currículum ATS de una columna',
@@ -248,6 +250,24 @@ export const ES: SiteCopy = {
             items: 'Docencia · Jefatura de turno · Auditoría',
           },
         ],
+        links: [
+          { label: 'linkedin.com/in/vocampo', url: 'https://ejemplo.com' },
+        ],
+        certifications: [
+          'CCRN — Cuidados críticos de adultos (2019)',
+          'TNCC — Enfermería en trauma (2018)',
+        ],
+        custom: [
+          {
+            heading: 'Comités',
+            entries: [
+              {
+                title: 'Comité de prevención de caídas',
+                detail: 'Representante de unidad, 2019 — 2022',
+              },
+            ],
+          },
+        ],
       },
       executive: {
         name: 'Andrés Villalobos',
@@ -301,6 +321,24 @@ export const ES: SiteCopy = {
           { group: 'Comercial', items: 'Negociación · Gestión de contratos' },
           { group: 'Sistemas', items: 'SAP · NetSuite · Power BI' },
         ],
+        links: [
+          { label: 'linkedin.com/in/avillalobos', url: 'https://ejemplo.com' },
+        ],
+        certifications: [
+          'APICS CSCP (2019)',
+          'Lean Six Sigma, Black Belt (2017)',
+        ],
+        custom: [
+          {
+            heading: 'Consejos y asesorías',
+            entries: [
+              {
+                title: 'Consejo Logístico de Buenos Aires',
+                detail: 'Miembro asesor, 2022 — actualidad',
+              },
+            ],
+          },
+        ],
       },
       meridian: {
         name: 'Camila Restrepo',
@@ -351,6 +389,22 @@ export const ES: SiteCopy = {
             items: 'Experimentación · Pronóstico · Cohortes',
           },
         ],
+        links: [
+          { label: 'linkedin.com/in/crestrepo', url: 'https://ejemplo.com' },
+          { label: 'github.com/crestrepo', url: 'https://ejemplo.com' },
+        ],
+        certifications: ['dbt Analytics Engineering (2023)'],
+        custom: [
+          {
+            heading: 'Charlas',
+            entries: [
+              {
+                title: '«Atribución sin adivinanzas»',
+                detail: 'Meetup de Analítica, Bogotá, 2023',
+              },
+            ],
+          },
+        ],
       },
       cobalt: {
         name: 'Mateo Iriarte',
@@ -399,6 +453,21 @@ export const ES: SiteCopy = {
           {
             group: 'Análisis',
             items: 'FEA · Cadena de tolerancias · Prototipado',
+          },
+        ],
+        links: [
+          { label: 'linkedin.com/in/miriarte', url: 'https://ejemplo.com' },
+        ],
+        certifications: ['SolidWorks Professional (CSWP), 2020'],
+        custom: [
+          {
+            heading: 'Patentes',
+            entries: [
+              {
+                title: 'US 11.482.904 — Conjunto de cierre de carcasa',
+                detail: 'Coinventor, concedida 2022',
+              },
+            ],
           },
         ],
       },

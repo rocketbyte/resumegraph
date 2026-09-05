@@ -2037,3 +2037,13 @@ svg {
     transition: none;
   }
 }
+
+.tp__links {
+  margin: 0.1rem 0 0;
+  color: #5a5a5a;
+}
+.tp__tech {
+  margin: 0.05rem 0 0;
+  color: #666;
+  font-style: italic;
+}

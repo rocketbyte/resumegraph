@@ -316,21 +316,41 @@ export const FOOTER_COLUMNS = [
  * here is paid for on the most important page of the site — see the gallery's
  * weight budget in `render.spec.ts`.
  */
+/*
+ * Every section a template can draw, so a preview exercises the whole layout
+ * rather than the three sections that happen to be easy. The shape mirrors
+ * `ResumeObject` in `libs/core` — summary, links, experience with bullets and
+ * tech, education, skills, certifications and a custom section — because a
+ * preview that omits a section is a preview of a template that does not exist.
+ */
 export interface TemplatePreview {
   name: string;
   role: string;
   /** One line, the way a résumé header carries it. */
   contact: string;
+  links: readonly { label: string; url: string }[];
   summary: string;
   experience: readonly {
     title: string;
     org: string;
     dates: string;
     bullets: readonly string[];
+    tech?: string;
   }[];
-  education: readonly { degree: string; school: string; dates: string }[];
+  education: readonly {
+    degree: string;
+    school: string;
+    field?: string;
+    dates: string;
+  }[];
   /** Grouped, so the aside templates have something shaped to put in an aside. */
   skills: readonly { group: string; items: string }[];
+  certifications: readonly string[];
+  /** `custom_sections` — the escape hatch every template renders. */
+  custom: readonly {
+    heading: string;
+    entries: readonly { title: string; detail: string }[];
+  }[];
 }
 
 export const TEMPLATE_PREVIEW: Record<string, TemplatePreview> = {
@@ -382,6 +402,24 @@ export const TEMPLATE_PREVIEW: Record<string, TemplatePreview> = {
       },
       { group: 'Systems', items: 'Epic · Cerner · CPOE' },
       { group: 'Leadership', items: 'Preceptorship · Charge relief · Audit' },
+    ],
+    links: [
+      { label: 'linkedin.com/in/praghunathan', url: 'https://example.com' },
+    ],
+    certifications: [
+      'CCRN — Adult Critical Care (2019)',
+      'TNCC — Trauma Nursing Core Course (2018)',
+    ],
+    custom: [
+      {
+        heading: 'Committees',
+        entries: [
+          {
+            title: 'Falls Prevention Committee',
+            detail: 'Unit representative, 2019 — 2022',
+          },
+        ],
+      },
     ],
   },
   executive: {
@@ -439,6 +477,19 @@ export const TEMPLATE_PREVIEW: Record<string, TemplatePreview> = {
       },
       { group: 'Systems', items: 'SAP · NetSuite · Power BI' },
     ],
+    links: [{ label: 'linkedin.com/in/madeyemi', url: 'https://example.com' }],
+    certifications: ['APICS CSCP (2019)', 'Lean Six Sigma, Black Belt (2017)'],
+    custom: [
+      {
+        heading: 'Board & advisory',
+        entries: [
+          {
+            title: 'Atlanta Logistics Council',
+            detail: 'Advisory member, 2022 — present',
+          },
+        ],
+      },
+    ],
   },
   meridian: {
     name: 'Lena Kowalczyk',
@@ -483,6 +534,22 @@ export const TEMPLATE_PREVIEW: Record<string, TemplatePreview> = {
       { group: 'Languages', items: 'SQL · Python · R' },
       { group: 'Stack', items: 'dbt · Snowflake · Looker · Airflow' },
       { group: 'Methods', items: 'Experiment design · Forecasting · Cohorts' },
+    ],
+    links: [
+      { label: 'linkedin.com/in/lkowalczyk', url: 'https://example.com' },
+      { label: 'github.com/lkowalczyk', url: 'https://example.com' },
+    ],
+    certifications: ['dbt Analytics Engineering (2023)'],
+    custom: [
+      {
+        heading: 'Talks',
+        entries: [
+          {
+            title: '“Attribution without the guesswork”',
+            detail: 'Seattle Analytics Meetup, 2023',
+          },
+        ],
+      },
     ],
   },
   cobalt: {
@@ -531,6 +598,19 @@ export const TEMPLATE_PREVIEW: Record<string, TemplatePreview> = {
         items: 'DFM · Injection moulding · Sheet metal',
       },
       { group: 'Analysis', items: 'FEA · Tolerance stack-up · Prototyping' },
+    ],
+    links: [{ label: 'linkedin.com/in/therrera', url: 'https://example.com' }],
+    certifications: ['SolidWorks Professional (CSWP), 2020'],
+    custom: [
+      {
+        heading: 'Patents',
+        entries: [
+          {
+            title: 'US 11,482,904 — Enclosure latch assembly',
+            detail: 'Co-inventor, granted 2022',
+          },
+        ],
+      },
     ],
   },
 };
