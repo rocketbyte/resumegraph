@@ -1223,9 +1223,9 @@ single owning change so features never overlap:
 
 ## Phase 18 — The library shows the work
 
-| #   | Change                      | Capabilities                              | Status |
-| --- | --------------------------- | ----------------------------------------- | ------ |
-| 66  | `library-template-previews` | (modifies `runs-api`, `resume-library`)   | ⬜     |
+| #   | Change                      | Capabilities                            | Status |
+| --- | --------------------------- | --------------------------------------- | ------ |
+| 66  | `library-template-previews` | (modifies `runs-api`, `resume-library`) | ⬜     |
 
 - `library-template-previews`: the Resumes list drew four grey bars on every card — a stand-in for
   a rasterized thumbnail that needed a render service (#21) nobody built. Meanwhile the app grew
@@ -1248,9 +1248,9 @@ single owning change so features never overlap:
 
 ## Phase 19 — The editor gets the width
 
-| #   | Change                     | Capabilities            | Status |
-| --- | -------------------------- | ----------------------- | ------ |
-| 67  | `editor-claims-the-sidebar` | (modifies `app-shell`)  | ⬜     |
+| #   | Change                      | Capabilities           | Status |
+| --- | --------------------------- | ---------------------- | ------ |
+| 67  | `editor-claims-the-sidebar` | (modifies `app-shell`) | ⬜     |
 
 - `editor-claims-the-sidebar`: the editor is the one screen short of width — a résumé at real size
   beside a control rail, with 268px of sidebar in front of it — so a candidate's first act on
@@ -1274,7 +1274,6 @@ single owning change so features never overlap:
   `scope:templates` must not cross.
   **Zero LLM spend**; **no PII**; nothing new persisted — a claim is the one part of this flag that
   is deliberately not stored.
-
 
 ## Cross-cutting (woven through, not a single change)
 

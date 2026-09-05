@@ -354,7 +354,11 @@
   display: block;
   height: 100%;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, oklch(0.74 0.12 256), oklch(0.66 0.15 256));
+  background: linear-gradient(
+    90deg,
+    oklch(0.74 0.12 256),
+    oklch(0.66 0.15 256)
+  );
   transition: width var(--dur-base) var(--ease-out);
 }
 .shell__plan-bar-fill[data-low] {

@@ -22,7 +22,9 @@ const CANDIDATES = [
 ];
 
 const paths = (svg: string) =>
-  [...svg.matchAll(/\sd="([^"]+)"/g)].map(([, d]) => d.replace(/\s+/g, ' ').trim());
+  [...svg.matchAll(/\sd="([^"]+)"/g)].map(([, d]) =>
+    d.replace(/\s+/g, ' ').trim(),
+  );
 
 describe('BrandMark', () => {
   it('draws the same logo the landing page does', () => {
@@ -38,9 +40,9 @@ describe('BrandMark', () => {
   it('is decoration beside the product name, and nameable on its own', () => {
     // Beside the wordmark the mark says nothing a screen reader needs twice.
     const { container, rerender } = render(<BrandMark />);
-    expect(
-      container.querySelector('svg')?.getAttribute('aria-hidden'),
-    ).toBe('true');
+    expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
 
     rerender(<BrandMark label="Resume Graph" />);
     expect(screen.getByRole('img', { name: 'Resume Graph' })).toBeTruthy();

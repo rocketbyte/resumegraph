@@ -80,8 +80,10 @@ const tree = (screenState: 'gone' | 'loading' | 'ready') => (
 
 function renderWithScreen(screenState: 'gone' | 'loading' | 'ready') {
   const view = render(tree(screenState));
-  return { ...view, go: (next: Parameters<typeof tree>[0]) =>
-    view.rerender(tree(next)) };
+  return {
+    ...view,
+    go: (next: Parameters<typeof tree>[0]) => view.rerender(tree(next)),
+  };
 }
 
 const railToggle = () => screen.getByRole('button', { name: /sidebar/i });

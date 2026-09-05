@@ -18,7 +18,7 @@ Resume text fails the test outright, which is why the miniature draws a shape.
 The moment the list carries a name or a bullet, every listing response becomes
 a document disclosure, `listByOwner` stops being a projection, and the change
 needs a retention and deletion story. Drawing the template's silhouette gets the
-candidate what they actually need from a list — *which of these is which* — at
+candidate what they actually need from a list — _which of these is which_ — at
 no privacy cost at all.
 
 ## D2. Reuse `TEMPLATE_THUMBS`; do not draw a second set

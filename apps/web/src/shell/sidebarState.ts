@@ -65,5 +65,7 @@ export function applyToDocument(collapsed: boolean): void {
  * answer to "was the sidebar already collapsed when this screen opened".
  */
 export function readAppliedCollapsed(): boolean {
-  return globalThis.document?.documentElement.getAttribute(ATTR) === 'collapsed';
+  return (
+    globalThis.document?.documentElement.getAttribute(ATTR) === 'collapsed'
+  );
 }
