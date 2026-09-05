@@ -101,16 +101,21 @@
   display: none;
 }
 
-/* --- The document, framed ------------------------------------------------ */
+/* --- The document, on its ground ----------------------------------------- */
 
+/*
+ * The stage carries its ground and nothing else. It used to draw a hairline
+ * ring (`--ring-inset`) and hold itself 14px off the card above it, which put
+ * two edges between the reader and the résumé — the ring, then the page's own
+ * shadow. The paper is the thing with a boundary; the stage it rests on does
+ * not need one of its own.
+ */
 .preview__stage {
-  margin-top: 14px;
   display: flex;
   justify-content: center;
   padding: 30px 30px 40px;
   border-radius: var(--radius-2xl);
   background: var(--color-canvas-sunken);
-  box-shadow: var(--ring-inset);
 }
 /*
  * The page. White in BOTH themes, deliberately: it is paper, and the résumé
