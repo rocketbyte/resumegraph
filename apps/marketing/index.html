@@ -43,7 +43,7 @@
     <title>Resume matching for every job you apply to — Resume Graph</title>
     <meta
       name="description"
-      content="Reads the posting like a hiring team, asks a few quick questions about your work, then writes a resume matched to that role. 3 free a month, no card."
+      content="Reads the posting like a hiring team, asks a few quick questions about your work, then writes a resume matched to that role. One free resume, no card."
     />
     <!--HREFLANG-->
     <meta name="theme-color" content="#0071e3" />
@@ -155,7 +155,7 @@
             <a class="btn btn--secondary btn--lg" href="/#how">See how</a>
           </div>
           <p class="trust">
-            Free for 3 a month · no credit card · about 10 minutes each
+            <!--HERO_TRUST-->
           </p>
         </div>
 
@@ -178,19 +178,6 @@
         </div>
       </section>
 
-      <!-- ============================================= templates ==========
-           Every template the product ships, as a filled resume. The row scrolls
-           with the browser's own scrolling — a carousel library would be a
-           second script element, which the CSP refuses and render.spec.ts
-           fails. (Spelled out rather than written as a tag: that test counts
-           the tag, and it counts it inside comments too, which is how this
-           comment failed the build once.) Placed below the hero on purpose: it
-           must not become the LCP element. The people in these panels are
-           invented; see content.ts. -->
-      <section class="section" id="templates">
-        <!--TEMPLATE_GALLERY-->
-      </section>
-
       <!-- ================================================== how ==========
            The spine. Three steps, each one shown rather than described — this
            band replaced a capability grid, a steps rail and a features section
@@ -202,6 +189,36 @@
         <div class="shows">
           <!--SHOWCASE-->
         </div>
+      </section>
+
+      <!-- ================================================== proof ==========
+           The honesty band. It answers "will it make things up about me?" at
+           the point the reader has just understood that an AI does the writing
+           — which is above the price, where the FAQ answer sits. -->
+      <section class="section" id="proof">
+        <header class="section__head">
+          <h2>It writes only what you can back up.</h2>
+          <p class="lede">
+            Grounded in your resume and your own answers — and honest about what
+            it could not evidence.
+          </p>
+        </header>
+        <div class="beats">
+          <!--PROOF-->
+        </div>
+      </section>
+
+      <!-- ============================================= templates ==========
+           Every template the product ships, as a filled resume. The row scrolls
+           with the browser's own scrolling — a carousel library would be a
+           second script element, which the CSP refuses and render.spec.ts
+           fails. (Spelled out rather than written as a tag: that test counts
+           the tag, and it counts it inside comments too, which is how this
+           comment failed the build once.) Placed below the hero on purpose: it
+           must not become the LCP element. The people in these panels are
+           invented; see content.ts. -->
+      <section class="section" id="templates">
+        <!--TEMPLATE_GALLERY-->
       </section>
 
       <!-- ============================================== pricing ========== -->

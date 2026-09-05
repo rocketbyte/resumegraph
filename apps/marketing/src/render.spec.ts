@@ -41,6 +41,8 @@ import {
   renderStructuredData,
   renderTemplateGallery,
   renderTemplatePaper,
+  renderHeroTrust,
+  renderProof,
 } from './render.js';
 import { ARTICLE_COPY, ARTICLES, RULE_ES } from './blog.js';
 import {
@@ -2094,5 +2096,101 @@ describe('the template gallery', () => {
       level: 9,
     }).length;
     expect(bytes).toBeLessThanOrEqual(6 * 1024);
+  });
+});
+
+/* ------------------------------------------------- hero, proof, order ---- */
+
+describe('the hero reassurance line', () => {
+  const locales: Locale[] = ['en', 'es'];
+
+  /*
+   * The bug this exists for: the hero read "Free for 3 a month" while
+   * `PLANS.free.limit` was 1 and the generated FAQ below it said "one". The
+   * only copy on the page that was not rendered from the catalog was the only
+   * copy that was wrong.
+   */
+  /*
+   * It states NO allowance. The line read "Free for 3 a month" while
+   * `PLANS.free.limit` was 1 and the FAQ said "one" — so the figure is gone
+   * from here entirely and lives in the pricing grid, which renders it from the
+   * catalog and cannot drift.
+   */
+  it.each(locales)('quotes no allowance in the hero (%s)', (l) => {
+    const line = renderHeroTrust(LOCALES[l]);
+    const numbers = (line.match(/\d+/g) ?? []).map(Number);
+    /* The only number allowed here is the ten-minute claim. */
+    expect(numbers.every((n) => n === 10)).toBe(true);
+  });
+
+  it.each(['index', 'es/index'])(
+    '%s renders the line rather than hard-coding it',
+    (name) => {
+      const html = pageHtml(name);
+      expect(html).toContain('<!--HERO_TRUST-->');
+      /*
+       * No allowance may be typed into the page at all — not beside the
+       * marker, and not in the metadata either. The meta description carried
+       * the same wrong "3" and that is the copy Google prints in the result,
+       * so it was claiming an allowance the meter would refuse before anyone
+       * had even clicked.
+       */
+      expect(html).not.toMatch(/\b[2-9]\s*(?:free|gratis)\b/i);
+      expect(html).not.toMatch(/Free for \d+ a month/i);
+    },
+  );
+});
+
+describe('the proof band', () => {
+  const locales: Locale[] = ['en', 'es'];
+
+  it.each(locales)('states the three honesty claims (%s)', (l) => {
+    const html = renderProof(LOCALES[l]);
+    expect(LOCALES[l].proof).toHaveLength(3);
+    for (const item of LOCALES[l].proof) {
+      expect(html).toContain(esc(item.title));
+      expect(html).toContain(esc(item.body));
+    }
+  });
+
+  /* It stands where a testimonial normally would, and must never become one. */
+  it.each(locales)('claims nothing about other customers (%s)', (l) => {
+    const html = renderProof(LOCALES[l]).toLowerCase();
+    for (const banned of [
+      'users',
+      'usuarios',
+      'customers',
+      'clientes',
+      'rated',
+      'trusted by',
+      'reviews',
+    ]) {
+      expect(html).not.toContain(banned);
+    }
+  });
+});
+
+describe('the order of the page', () => {
+  /*
+   * Problem → how → proof → templates → pricing.
+   *
+   * The templates band used to sit between the problem and the solution, which
+   * broke the argument at its weakest joint: the reader met the output before
+   * knowing what produced it. Proof sits after "how" because that is where the
+   * doubt is — an AI has just been shown rewriting their resume — and it is
+   * above the price rather than in the FAQ below it.
+   */
+  it.each([
+    ['index', ['problem', 'how', 'proof', 'templates', 'pricing', 'faq']],
+    [
+      'es/index',
+      ['problema', 'como', 'prueba', 'plantillas', 'precios', 'faq'],
+    ],
+  ])('%s puts the argument in order', (name, expected) => {
+    const html = pageHtml(name);
+    const found = [...html.matchAll(/<section[^>]*id="([^"]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(found).toEqual(expected);
   });
 });

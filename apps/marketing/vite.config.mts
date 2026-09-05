@@ -17,8 +17,10 @@ import {
   renderLangToggle,
   renderPricing,
   renderProblem,
+  renderProof,
   renderShowcase,
   renderStructuredData,
+  renderHeroTrust,
   renderTemplateGallery,
   type PricingCatalog,
   type TemplateCatalog,
@@ -268,7 +270,9 @@ export default defineConfig(() => ({
           .replace('<!--BLOG_INDEX-->', renderBlogIndex(kb, locale))
           .replace('<!--PRICING-->', renderPricing(catalog, APP_URL, copy))
           .replace('<!--FAQ-->', renderFaq(catalog, copy))
+          .replace('<!--HERO_TRUST-->', renderHeroTrust(copy))
           .replace('<!--PROBLEM-->', renderProblem(copy))
+          .replace('<!--PROOF-->', renderProof(copy))
           .replace('<!--SHOWCASE-->', renderShowcase(copy))
           .replace('<!--DOCUMENT-->', renderDocumentMock(copy))
           .replace(

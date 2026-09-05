@@ -419,11 +419,43 @@ export function renderFaq(
     .join('\n        ');
 }
 
+/**
+ * The hero's reassurance line, from the plan catalog.
+ *
+ * Generated rather than typed, and the reason is a bug this replaces: the page
+ * read "Free for 3 a month" while `PLANS.free.limit` was 1 and the FAQ below it
+ * said "one". The only copy on the page that was not rendered from the catalog
+ * was the only copy that was wrong.
+ */
+export function renderHeroTrust(copy: SiteCopy = EN): string {
+  return esc(copy.ui.heroTrust);
+}
+
 /* ---------------------------------------------------------- problem ------ */
 
 /** Three beats, as plain type under a hairline — no card, no chip, no icon. */
 export function renderProblem(copy: SiteCopy = EN): string {
   return copy.problem
+    .map(
+      (item) => `<article class="beat">
+          <h3>${esc(item.title)}</h3>
+          <p>${esc(item.body)}</p>
+        </article>`,
+    )
+    .join('\n        ');
+}
+
+/**
+ * The honesty band, in the same plain shape as `renderProblem`.
+ *
+ * It sits between how the product works and what it produces, which is where
+ * the reader's doubt actually is: they have just understood that an AI will
+ * rewrite their resume, and the next question is whether it will make things up
+ * about them. Answering it there is worth more than answering it in the FAQ,
+ * which is below the price.
+ */
+export function renderProof(copy: SiteCopy = EN): string {
+  return copy.proof
     .map(
       (item) => `<article class="beat">
           <h3>${esc(item.title)}</h3>

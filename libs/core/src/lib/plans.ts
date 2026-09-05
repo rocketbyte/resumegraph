@@ -94,7 +94,7 @@ export const PLANS = {
        * operation — so at a limit of one, a free account can produce one or the
        * other. Advertising both would be a promise the meter refuses to keep.
        */
-      '1 resume matched to a job posting each month, or a cover letter',
+      '1 resume matched to a job posting, or a cover letter, to try',
       'Your own coach, to find the experience the posting is asking for',
       /*
        * True, and worth saying loudly: editing is not metered. `PUT
