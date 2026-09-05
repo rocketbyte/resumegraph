@@ -2032,6 +2032,22 @@ describe('the template gallery', () => {
     expect(html).not.toContain('tpl__badge');
   });
 
+  /*
+   * The row breaks out of the page container to full viewport width. That is
+   * only safe alongside `overflow-x: clip` on the body: a 50vw breakout is
+   * marginally wider than the content box whenever a classic scrollbar is
+   * present, and without the guard the whole PAGE gains a horizontal scrollbar.
+   * The two belong together, so they are asserted together — and `clip` rather
+   * than `hidden`, which would create a scroll container and kill the sticky
+   * masthead.
+   */
+  it('breaks out to full width only with the overflow guard', () => {
+    const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
+    expect(css).toContain('margin-inline: calc(50% - 50vw)');
+    expect(css).toMatch(/body \{[\s\S]*?overflow-x: clip;/);
+    expect(css).not.toMatch(/body \{[\s\S]*?overflow-x: hidden;/);
+  });
+
   it('confines the hover treatment to pointers that can hover', () => {
     const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
     const guarded = css.slice(css.indexOf('.tpls {'));

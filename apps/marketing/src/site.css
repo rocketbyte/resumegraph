@@ -139,6 +139,15 @@ html {
 
 body {
   margin: 0;
+  /*
+   * `clip`, NOT `hidden`. The template row breaks out of the 72rem container to
+   * the full viewport, and a `50vw` breakout is a hair wider than the content
+   * box whenever a classic vertical scrollbar is present — which would put a
+   * horizontal scrollbar on the whole page. `clip` removes that without
+   * creating a scroll container, so the sticky masthead keeps working;
+   * `hidden` would create one and break it.
+   */
+  overflow-x: clip;
   background: var(--m-page);
   color: var(--m-ink);
   font-family: var(--font-sans);
@@ -1693,18 +1702,29 @@ svg {
  * stops a fling at the end of the row becoming a browser back-navigation.
  */
 /*
- * Centred, with `safe`. Plain `justify-content: center` on a scroller clips the
+ * The row runs the full width of the viewport, not the 72rem container the rest
+ * of the page sits in — four résumés at a readable size need more room than a
+ * reading measure, and a scroller that stops short of the edge reads as a
+ * mistake rather than as a boundary.
+ *
+ * The breakout is `calc(50% - 50vw)` against the centred container, with the
+ * page's own gutter added back as padding so the first card is not flush to the
+ * glass. It depends on `overflow-x: clip` on the body — see the note there.
+ *
+ * Centred with `safe`. Plain `justify-content: center` on a scroller clips the
  * first item once the row overflows — the classic centred-carousel bug — and a
  * browser that does not understand `safe center` drops the declaration and
  * keeps the left-aligned default, which is the behaviour worth degrading to.
  */
 .tpls {
   display: flex;
-  width: 100%;
+  justify-self: stretch;
+  width: auto;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: clamp(1.25rem, 5vw, 2rem);
   justify-content: safe center;
   gap: var(--space-5);
-  margin: 0;
-  padding: var(--space-2) var(--space-1) var(--space-5);
+  padding-block: var(--space-2) var(--space-5);
   list-style: none;
   overflow-x: auto;
   overscroll-behavior-x: contain;
