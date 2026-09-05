@@ -95,23 +95,20 @@
   gap: 11px;
   padding: 0 6px;
 }
+/*
+ * The logo, at the rail's mark size.
+ *
+ * No chip, no gradient, no glow: the mark carries its own shape and colour —
+ * the blob IS the silhouette — so a filled square behind it would draw a
+ * second, competing shape. This is the landing page's `.brand__mark` treatment,
+ * because it is the landing page's logo.
+ */
 .shell__brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   flex: 0 0 auto;
   width: 38px;
   height: 38px;
-  border-radius: 13px;
-  /* Filled and reversed out, per the canvas — a tinted chip with a coloured
-     glyph reads as a disabled control rather than as a brand mark. */
-  background: linear-gradient(
-    150deg,
-    oklch(0.72 0.11 288),
-    oklch(0.6 0.13 292)
-  );
-  color: #fff;
-  box-shadow: 0 6px 14px -6px oklch(0.6 0.13 292 / 0.7);
 }
 /*
  * One line, always. The product's name is "Resume Graph" — breaking it puts
@@ -357,7 +354,7 @@
   display: block;
   height: 100%;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, oklch(0.74 0.1 292), oklch(0.66 0.13 288));
+  background: linear-gradient(90deg, oklch(0.74 0.12 256), oklch(0.66 0.15 256));
   transition: width var(--dur-base) var(--ease-out);
 }
 .shell__plan-bar-fill[data-low] {

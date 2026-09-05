@@ -974,3 +974,17 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+/*
+ * --- Brand mark ---
+ *
+ * `BrandMark` fills whatever box its host gives it. `overflow: visible` because
+ * the blob's outer path runs to the very edge of its 500x500 viewBox and a
+ * clipped edge reads as a flat side on an organic shape.
+ */
+.brand-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}

@@ -4,29 +4,46 @@
  * Light-default, dark-capable. Components reference ONLY the semantic tokens
  * (--color-*, --space-*, …) — never the private palette scales or raw literals.
  * Rebrand = change values here; nothing else.
+ *
+ * The accent is the LANDING PAGE's azure (`--m-brand`, #0071e3 — hue ≈ 256 in
+ * oklch), not the canvas's violet. The two surfaces sell and deliver the same
+ * product, so they carry the same primary; the marketing sheet keeps its own
+ * `--m-` ramp because it also owns a typeface and a radius scale the app does
+ * not, but the hue is now one decision made here.
+ *
+ * Only the ACCENT family moved. The neutrals stay on their warm off-white ramp
+ * and every documented contrast ratio below was re-measured against the new
+ * values rather than carried over — the rebrand kept each token's LIGHTNESS so
+ * the ratios are preserved by construction, and the few that shifted are
+ * written down as they now measure.
  */
 
 :root {
   /* --- Private palette scales (do not use directly in components) --- */
-  /* Indigo, anchored on the reference's primary #4441c4 / container #5d5cde. */
   /*
-   * Violet, per the redesign's canvas (hue ≈ 290 in oklch).
+   * Azure, hue ≈ 256 in oklch — the LANDING PAGE's blue, brought into the
+   * product so the page that sells it and the app it opens are one brand.
    *
-   * The 500/600 steps are held DARK enough to stay legible as text on white —
-   * `--color-accent` is used for links, savings figures and section headings,
-   * not only for filled buttons, so lifting it to the canvas's brighter fill
-   * value would have quietly failed AA everywhere it is set as a colour.
-   * The brighter value lives on `--color-accent-alt`, which only ever fills.
+   * `--blue-500` is `#0071e3` exactly: the marketing site's `--m-brand`. The
+   * ramp is the old indigo ramp's LIGHTNESS steps rehued and re-saturated to
+   * what blue can carry in gamut, so every contrast measurement in this file
+   * was re-derived from the same structure rather than re-guessed.
+   *
+   * The 500/600 steps are still held DARK enough to stay legible as text on
+   * white — `--color-accent` is used for links, savings figures and section
+   * headings, not only for filled buttons, so lifting it to a brighter fill
+   * value would quietly fail AA everywhere it is set as a colour. The brighter
+   * value lives on `--color-accent-alt`, which only ever fills.
    */
-  --indigo-50: #f3f0fd;
-  --indigo-100: #e7e2fb;
-  --indigo-200: #cec6f6;
-  --indigo-300: #ad9ff0;
-  --indigo-400: #8c78e6;
-  --indigo-500: #6f56d8;
-  --indigo-600: #5940bd;
-  --indigo-700: #4732a0;
-  --indigo-800: #1f1170;
+  --blue-50: #ebf3ff;
+  --blue-100: #d7e8ff;
+  --blue-200: #add0ff;
+  --blue-300: #72afff;
+  --blue-400: #298aff;
+  --blue-500: #0071e3;
+  --blue-600: #0059b4;
+  --blue-700: #004896;
+  --blue-800: #002759;
 
   /* Neutrals: the reference's surface-container ramp + on-surface pair. */
   /*
@@ -85,9 +102,9 @@
   /* Layered container ramp — a panel on a panel steps up, never invents a color.
      The canvas tints these toward the accent rather than toward grey, which is
      most of why its chrome reads warm instead of technical. */
-  --color-surface-2: oklch(0.965 0.016 288);
-  --color-surface-3: oklch(0.945 0.02 288);
-  --color-surface-4: oklch(0.92 0.02 292);
+  --color-surface-2: oklch(0.965 0.016 256);
+  --color-surface-3: oklch(0.945 0.02 256);
+  --color-surface-4: oklch(0.92 0.02 262);
   /* `border` is decorative separation (cards, panels, dividers) and has no
      contrast minimum; `border-strong` bounds interactive controls and does. */
   /*
@@ -99,7 +116,7 @@
    */
   --color-border: oklch(0.935 0.012 70);
   --color-border-strong: var(--neutral-450);
-  --color-text: oklch(0.32 0.02 285);
+  --color-text: oklch(0.32 0.02 256);
   /*
    * MEASURED against every ground the token actually lands on — not only
    * `--color-surface`, which is the lightest one there is.
@@ -110,11 +127,11 @@
    * tint spends exactly the headroom that measurement assumed:
    *
    *              old     new    ground
-   *   muted     4.60 →  6.19    --color-surface
-   *   muted     4.38 →  5.90    --color-accent-tint   (improvement tiles)
+   *   muted     4.60 →  6.17    --color-surface
+   *   muted     4.38 →  5.87    --color-accent-tint   (improvement tiles)
    *   muted     4.21 →  5.66    --color-surface-2
-   *   muted     4.11 →  5.52    the score card's gradient  ← worst case
-   *   muted     4.50 →  6.05    --color-accent-tile, composited over it
+   *   muted     4.11 →  5.51    the score card's gradient  ← worst case
+   *   muted     4.50 →  6.07    --color-accent-tile, composited over it
    *
    * Three of those five failed AA and a fourth sat exactly on the line, all in
    * light mode; dark was already 7:1+ and is unchanged. `0.49` clears 4.5:1 on
@@ -123,32 +140,43 @@
    *
    * A TINTED ground is therefore part of this contract: re-measure here before
    * moving this value, and use `--color-text` for body copy — sentences meant
-   * to be read are not secondary text. `--color-text` is 12.74:1 on surface and
+   * to be read are not secondary text. `--color-text` is 12.49:1 on surface and
    * 11.90:1 on the tint.
    *
-   * `--color-text-subtle` (2.89:1) is the canvas's value for section eyebrows
+   * `--color-text-subtle` (2.84:1) is the canvas's value for section eyebrows
    * ("WORKSPACE") and secondary captions. It is reproduced faithfully here, it
    * does not clear 4.5:1, and it is deliberately NOT used for body text. See
    * the note above `--color-on-accent`.
    */
-  --color-text-muted: oklch(0.49 0.02 285);
-  --color-text-subtle: oklch(0.68 0.02 285);
-  /* The canvas's LINK violet — 5.07:1 on surface, so accent-as-text passes. */
-  --color-accent: oklch(0.55 0.13 288);
-  /* Its FILL violet. Lighter, and only ever a background. */
-  --color-accent-alt: oklch(0.6 0.13 292);
-  --color-accent-hover: oklch(0.46 0.14 288);
-  --color-accent-weak: oklch(0.965 0.016 288);
-  --color-accent-fixed: oklch(0.94 0.028 288);
-  --color-on-accent-fixed: var(--indigo-800);
+  --color-text-muted: oklch(0.49 0.02 256);
+  --color-text-subtle: oklch(0.68 0.02 256);
   /*
-   * White on the canvas's accent gradient measures 3.24:1 at its light end and
-   * 4.90:1 at its dark end — so a filled button's label FAILS AA across the
-   * top of the gradient. Reproduced as authored; flagged rather than silently
-   * darkened, because the alternative is not being pixel perfect.
+   * The LINK blue — 5.07:1 on surface, so accent-as-text passes.
+   *
+   * Not `--blue-500` (`#0071e3`) itself: the marketing brand measures 4.62:1
+   * here and drops to 4.35:1 on `--color-accent-tint`, which is under AA on a
+   * ground this token routinely sets text against. Held one lightness step
+   * darker at the SAME hue, it clears every ground the app puts it on — 4.83:1
+   * on the tint, 4.65:1 on `--color-surface-2` — and reads as the same blue.
+   * The landing page's exact value fills instead, on `--color-accent-alt`.
+   */
+  --color-accent: oklch(0.54 0.17 256);
+  /* Its FILL blue — `--blue-500`'s brightness. Only ever a background. */
+  --color-accent-alt: oklch(0.6 0.17 256);
+  --color-accent-hover: oklch(0.46 0.16 256);
+  --color-accent-weak: oklch(0.965 0.016 256);
+  --color-accent-fixed: oklch(0.94 0.03 256);
+  --color-on-accent-fixed: var(--blue-800);
+  /*
+   * White on the accent gradient measures 3.13:1 at its light end and 4.72:1
+   * at its dark end — so a filled button's label FAILS AA across the top of
+   * the gradient. This is inherited from the canvas's gradient, whose stop
+   * LIGHTNESSES the rebrand kept (it measured 3.24:1 / 4.90:1 in violet);
+   * still flagged rather than silently darkened, because darkening it is a
+   * change to the gradient's design and not to its hue.
    */
   --color-on-accent: #ffffff;
-  --color-focus-ring: oklch(0.6 0.13 292);
+  --color-focus-ring: oklch(0.6 0.17 256);
   --color-success: var(--green-500);
   --color-warning: var(--amber-500);
   /*
@@ -176,8 +204,8 @@
    */
   --gradient-accent: linear-gradient(
     160deg,
-    oklch(0.66 0.13 290),
-    oklch(0.56 0.14 292)
+    oklch(0.66 0.15 256),
+    oklch(0.56 0.17 256)
   );
   --gradient-ai: var(--gradient-accent);
 
@@ -204,32 +232,32 @@
   /* --color-canvas-sunken: oklch(0.988 0.01 70); */
   --color-canvas-sunken: #f8f9fb;
 
-  /* A violet-tinted surface: the current nav row, the plan card, the identity
+  /* A blue-tinted surface: the current nav row, the plan card, the identity
      row, the score panel. `-tint` is a row INSIDE one of those, `-tile` a tile
      on one, `-line` the hairline around one. */
-  --color-accent-surface: oklch(0.968 0.014 288);
-  --color-accent-tint: oklch(0.978 0.01 288);
-  --color-accent-tile: oklch(0.995 0.004 290 / 0.8);
-  --color-accent-line: oklch(0.9 0.035 290);
-  --color-accent-track: oklch(0.92 0.02 292);
+  --color-accent-surface: oklch(0.968 0.014 256);
+  --color-accent-tint: oklch(0.978 0.01 256);
+  --color-accent-tile: oklch(0.995 0.004 256 / 0.8);
+  --color-accent-line: oklch(0.9 0.035 256);
+  --color-accent-track: oklch(0.92 0.02 256);
   --gradient-accent-soft: linear-gradient(
     165deg,
-    oklch(0.972 0.018 288),
-    oklch(0.958 0.028 296)
+    oklch(0.972 0.018 256),
+    oklch(0.958 0.028 262)
   );
   /*
    * Text ON a tinted surface. Not `--color-accent`: the surface is already
    * carrying the hue, so the text on it does not have to be the accent to read
-   * as current — it has to be legible. 6.76:1 light, 10.46:1 dark.
+   * as current — it has to be legible. 6.84:1 light, 9.50:1 dark.
    */
-  --color-accent-ink: oklch(0.45 0.1 290);
-  /* Secondary text on one. 4.91:1 light, 7.23:1 dark — this one is used at
+  --color-accent-ink: oklch(0.45 0.12 256);
+  /* Secondary text on one. 5.02:1 light, 6.57:1 dark — this one is used at
      11.5px, so it is the least forgiving pairing in the set. */
-  --color-accent-ink-soft: oklch(0.52 0.05 292);
-  /* The product's name, in the rail. Near-black with a violet cast rather than
+  --color-accent-ink-soft: oklch(0.52 0.06 256);
+  /* The product's name, in the rail. Near-black with a blue cast rather than
      the accent: set in the accent it competed with the mark beside it, and two
-     violets at different lightnesses read as a mistake rather than a pair. */
-  --color-brand-ink: oklch(0.33 0.055 290);
+     blues at different lightnesses read as a mistake rather than a pair. */
+  --color-brand-ink: oklch(0.33 0.06 256);
 
   /* "This went up" / "this was grounded" — the score's movement, the finished
      pill, the tick beside a change. 6.44:1 light, 9.79:1 dark. */
@@ -325,7 +353,7 @@
   --shadow-sm: 0 1px 2px oklch(0.4 0.03 60 / 0.04);
   --shadow-md: 0 12px 30px -18px oklch(0.4 0.03 60 / 0.18);
   --shadow-lg: 0 22px 50px -22px oklch(0.4 0.03 60 / 0.45);
-  --shadow-accent: 0 8px 18px -10px oklch(0.56 0.14 292 / 0.9);
+  --shadow-accent: 0 8px 18px -10px oklch(0.56 0.17 256 / 0.9);
   /* The panel ring, drawn inside the radius — see the canvas's `inset 0 0 0 1px`. */
   --ring-inset: inset 0 0 0 1px oklch(0.95 0.008 70);
 
@@ -362,21 +390,21 @@
   --color-surface-4: #33383e;
   --color-border: #2c2f36;
   /* Was #5a5d6b — only 2.59:1 against the dark surface, under the 3:1 needed
-     to identify a control's edge. Now 3.37:1. */
-  --color-border-strong: #6b6e82;
+     to identify a control's edge. Now 3.47:1. */
+  --color-border-strong: #6b7182;
   --color-text: #eceef1;
   --color-text-muted: #b6b8c2;
   --color-text-subtle: #8b8d99;
-  --color-accent: var(--indigo-400);
-  --color-accent-alt: var(--indigo-300);
-  --color-accent-hover: var(--indigo-300);
+  --color-accent: var(--blue-400);
+  --color-accent-alt: var(--blue-300);
+  --color-accent-hover: var(--blue-300);
   /* Deep enough that the accent-on-weak pairing (the active nav row, 16px
-     bold — not "large text") clears AA at 4.79:1 rather than 4.34:1. */
-  --color-accent-weak: #1e1c3e;
-  --color-accent-fixed: #2f2d63;
-  --color-on-accent-fixed: var(--indigo-200);
-  --color-on-accent: #0d0b23;
-  --color-focus-ring: var(--indigo-300);
+     bold — not "large text") clears AA, at 4.91:1. */
+  --color-accent-weak: #101c3e;
+  --color-accent-fixed: #152d63;
+  --color-on-accent-fixed: var(--blue-200);
+  --color-on-accent: #00142d;
+  --color-focus-ring: var(--blue-300);
   --color-danger: #ff8f86;
   /* White on this measures 6.55:1 — light's destructive button measures 6.46:1,
      so the control reads with the same weight in both themes. */
@@ -405,19 +433,19 @@
   --color-canvas: #191c1f;
   --color-canvas-sunken: #141619;
 
-  --color-accent-surface: oklch(0.28 0.03 288);
-  --color-accent-tint: oklch(0.24 0.02 288);
-  --color-accent-tile: oklch(0.34 0.03 292 / 0.55);
-  --color-accent-line: oklch(0.4 0.05 290);
-  --color-accent-track: oklch(0.36 0.03 292);
+  --color-accent-surface: oklch(0.28 0.05 256);
+  --color-accent-tint: oklch(0.24 0.03 256);
+  --color-accent-tile: oklch(0.34 0.05 256 / 0.55);
+  --color-accent-line: oklch(0.4 0.07 256);
+  --color-accent-track: oklch(0.36 0.05 256);
   --gradient-accent-soft: linear-gradient(
     165deg,
-    oklch(0.28 0.035 288),
-    oklch(0.25 0.05 296)
+    oklch(0.28 0.05 256),
+    oklch(0.25 0.07 262)
   );
-  --color-accent-ink: oklch(0.86 0.06 290);
-  --color-accent-ink-soft: oklch(0.75 0.03 292);
-  --color-brand-ink: oklch(0.9 0.04 290);
+  --color-accent-ink: oklch(0.86 0.08 256);
+  --color-accent-ink-soft: oklch(0.75 0.04 256);
+  --color-brand-ink: oklch(0.9 0.05 256);
 
   --color-success-weak: oklch(0.3 0.06 155);
   --color-success-ink: oklch(0.82 0.14 155);
@@ -430,7 +458,7 @@
    * edge legible where a shadow on a dark ground has almost nothing to fall
    * on — so it cannot stay the light value, which was invisible.
    */
-  --ring-inset: inset 0 0 0 1px oklch(0.32 0.01 285);
+  --ring-inset: inset 0 0 0 1px oklch(0.32 0.01 256);
 }
 
 /* --- Base reset + element defaults --- */

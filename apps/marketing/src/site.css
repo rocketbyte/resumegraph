@@ -1,16 +1,20 @@
 /*
  * Marketing site — white, rounded, and sold.
  *
- * Structural values (spacing, motion, the violet accent) come from the shared
- * token layer so this page and the app remain one product. Everything the
- * REFERENCE contributes — the typeface, the near-black action, the large radii,
- * the soft panel — is defined here under an `--m-` prefix, because it belongs to
- * the commercial page and must not reach the application.
+ * Structural values (spacing, motion) come from the shared token layer so this
+ * page and the app remain one product. Everything the REFERENCE contributes —
+ * the typeface, the near-black action, the large radii, the soft panel — is
+ * defined here under an `--m-` prefix, because it belongs to the commercial
+ * page and must not reach the application.
  *
- * `libs/ui-tokens` is deliberately NOT edited by this stylesheet's existence:
- * `design-system` is owned elsewhere (#14 / #19 / #55), and a landing page that
- * reskins the product as a side effect is the overlap the workspace's rules
- * exist to prevent.
+ * The BRAND HUE is the exception, and it travels the other way: `--m-brand`
+ * (#0071e3) is the value `libs/ui-tokens` now anchors `--blue-500` and the
+ * whole product accent on, so the page that sells the app and the app itself
+ * carry one primary. That edit was made in the token library, deliberately —
+ * `design-system` is still owned there (#14 / #19 / #55), and a landing page
+ * that reskins the product as a SIDE EFFECT is the overlap the workspace's
+ * rules exist to prevent. The `--m-` ramp below stays local because this page
+ * also owns a typeface and a radius scale the application does not.
  *
  * Two rules still keep it honest: everything sits on one measure (--measure)
  * inside one container width (--page), and vertical rhythm is a multiple of the

@@ -2,11 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Resume Graph — tailor your resume</title>
+    <title>Resume Graph</title>
     <base href="/" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <!--
+      The logo, as the tab icon — the same `favicon.svg` the marketing site
+      serves, so the app's tab and the landing page's tab are one brand.
+      The ONLY icon, which is the point: a `.ico` fallback was listed here
+      beside it and won, because a browser takes the LAST `rel="icon"` it
+      supports rather than the first. The tab kept showing the mark this
+      change exists to replace. The marketing site ships the SVG alone and
+      that is now the whole of the rule — a fallback that can only ever be
+      the wrong brand is worse than no fallback.
+    -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- Pre-paint theme boot: set data-theme before first paint to avoid FOUC.
          Kept in sync with THEME_BOOT_SNIPPET in src/ui/theme.ts. -->
     <script>

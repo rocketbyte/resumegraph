@@ -1,4 +1,4 @@
-import { Badge, Card, Icon, type IconName } from '../../ui/index.js';
+import { Badge, BrandMark, Card, Icon, type IconName } from '../../ui/index.js';
 
 const VALUE_POINTS: { title: string; body: string; icon: IconName }[] = [
   {
@@ -23,8 +23,8 @@ export function ValuePanel() {
   return (
     <section className="auth-value" aria-label="Why Resume Graph">
       <div className="auth-brand">
-        <span className="auth-logo" aria-hidden="true">
-          cv
+        <span className="auth-logo">
+          <BrandMark />
         </span>
         <span className="auth-brand__text">
           <strong>Resume Graph</strong>
