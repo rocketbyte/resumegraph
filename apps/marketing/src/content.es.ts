@@ -185,9 +185,9 @@ export const ES: SiteCopy = {
     selectFor: (template) => `Elegir la plantilla ${template}`,
     sections: {
       experience: 'Experiencia',
-      skills: 'Habilidades',
+      skills: 'Habilidades técnicas',
       education: 'Formación',
-      profile: 'Perfil',
+      profile: 'Resumen profesional',
       links: 'Enlaces',
       certifications: 'Certificaciones',
     },

@@ -214,9 +214,9 @@ const EN_COPY: SiteCopy = {
     selectFor: (template) => `Select the ${template} template`,
     sections: {
       experience: 'Experience',
-      skills: 'Skills',
+      skills: 'Technical Skills',
       education: 'Education',
-      profile: 'Profile',
+      profile: 'Professional Summary',
       links: 'Links',
       certifications: 'Certifications',
     },
