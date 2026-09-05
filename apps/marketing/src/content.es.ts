@@ -183,6 +183,7 @@ export const ES: SiteCopy = {
     lede: 'Currículums de ejemplo, no clientes: elige una plantilla y empieza.',
     selectLabel: 'Elegir plantilla',
     selectFor: (template) => `Elegir la plantilla ${template}`,
+    atsBadge: 'Compatible con ATS',
     sections: {
       experience: 'Experiencia',
       skills: 'Habilidades técnicas',

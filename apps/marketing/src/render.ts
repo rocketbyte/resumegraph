@@ -998,7 +998,17 @@ export function renderTemplateGallery(
                   )}</span></a
                 >
               </div>
-              <h3 class="tpl__label">${esc(tpl.name)}</h3>
+              <h3 class="tpl__label">${esc(tpl.name)}${
+                /*
+                 * Derived, not decided here: a template earns the badge by
+                 * declaring format guarantees in the catalog. One that declared
+                 * none would show none, rather than the page claiming something
+                 * `libs/core` does not.
+                 */
+                tpl.ats.length
+                  ? `<span class="tpl__badge">${esc(g.atsBadge)}</span>`
+                  : ''
+              }</h3>
             </li>`;
     })
     .join('\n            ');

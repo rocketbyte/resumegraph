@@ -1954,14 +1954,41 @@ describe('the template gallery', () => {
     expect(html).toContain('27.18,0.92 79.82,0.92 106.13,46.5');
   });
 
-  /* The card names the template and nothing else; the searchable description
+  /* The card names the template and badges it; the searchable description
      belongs on a page that can carry a URL. */
   it.each(locales)('labels each card with the template name (%s)', (l) => {
     const html = galleryFor(l);
     for (const id of ids) {
       const name = TEMPLATES[id as keyof typeof TEMPLATES].name;
-      expect(html).toContain(`<h3 class="tpl__label">${name}</h3>`);
+      expect(html).toContain(`<h3 class="tpl__label">${name}`);
     }
+  });
+
+  /*
+   * The badge is DERIVED. A template earns it by declaring format guarantees in
+   * `libs/core`; one that declared none would show none. That keeps the page
+   * from claiming an ATS guarantee the catalog does not make — which is the
+   * whole reason the `ats` array is written for a candidate to read.
+   */
+  it.each(locales)('badges every template that guarantees format (%s)', (l) => {
+    const badge = LOCALES[l].templateGallery.atsBadge;
+    const html = galleryFor(l);
+    const badged = [...html.matchAll(/class="tpl__badge"/g)].length;
+    const guaranteeing = ids.filter(
+      (id) => TEMPLATES[id as keyof typeof TEMPLATES].ats.length > 0,
+    ).length;
+    expect(badged).toBe(guaranteeing);
+    expect(html).toContain(`>${esc(badge)}</span>`);
+  });
+
+  it('shows no badge for a template that guarantees nothing', () => {
+    /* A real id, so it has a layout — with the guarantees taken away. */
+    const html = renderTemplateGallery(
+      { TEMPLATES: { harvard: { name: 'Harvard', ats: [] } } },
+      APP,
+      EN,
+    );
+    expect(html).not.toContain('tpl__badge');
   });
 
   it('confines the hover treatment to pointers that can hover', () => {

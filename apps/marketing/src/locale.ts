@@ -139,6 +139,11 @@ export interface SiteCopy {
     selectLabel: string;
     /** Reads "Select Template — Harvard" to a screen reader. */
     selectFor: (template: string) => string;
+    /*
+     * Shown only on a template that actually declares format guarantees, so the
+     * badge is read off the catalog rather than asserted by the page.
+     */
+    atsBadge: string;
     /** Section headings inside the preview paper. */
     sections: {
       experience: string;
@@ -205,6 +210,7 @@ const EN_COPY: SiteCopy = {
     lede: 'Example resumes, not customers — pick a template and start on it.',
     selectLabel: 'Select Template',
     selectFor: (template) => `Select the ${template} template`,
+    atsBadge: 'ATS-safe',
     sections: {
       experience: 'Experience',
       skills: 'Technical Skills',
