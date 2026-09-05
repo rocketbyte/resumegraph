@@ -7,6 +7,7 @@ import {
   FOOTER_COLUMNS,
   INTERVIEW_MOCK,
   PROBLEM,
+  PROOF,
   REQUIREMENT_MOCK,
   SHOWCASE,
   TAGLINE,
@@ -119,6 +120,8 @@ export interface SiteCopy {
     receipt: string;
     label: string;
   };
+  /* The honesty band — see PROOF in content.ts. */
+  proof: readonly { title: string; body: string }[];
   showcase: readonly {
     figure: 'requirements' | 'interview' | 'audit';
     step: string;
@@ -177,6 +180,14 @@ export interface SiteCopy {
     month: string;
     months: (n: number) => string;
     langSwitchLabel: string;
+    /*
+     * The hero's reassurance line. Rendered from the plan catalog rather than
+     * typed into the page: it used to read "Free for 3 a month" while
+     * `PLANS.free.limit` was 1, and the FAQ below it said "one" — the most-read
+     * line on the site over-promising three times the real allowance, on a
+     * product whose whole claim is that it does not invent things.
+     */
+    heroTrust: (freeLimit: number) => string;
   };
   affiliate: {
     /* Written as functions of the tier, so repricing or adding one needs no
@@ -205,6 +216,7 @@ const EN_COPY: SiteCopy = {
     label:
       'Example of a finished matched resume: a single-column document with two quantified bullets, and a footnote reporting four requirements evidenced and one still to strengthen',
   },
+  proof: PROOF,
   showcase: SHOWCASE,
   templateGallery: {
     heading: 'Four templates. Every one of them ATS-safe.',
@@ -248,6 +260,8 @@ const EN_COPY: SiteCopy = {
     month: 'month',
     months: (n) => `${n} months`,
     langSwitchLabel: 'Ver en español',
+    heroTrust: (n) =>
+      `${n === 1 ? 'One free resume' : `${n} free resumes`} a month · no credit card · ready in about 10 minutes`,
   },
   affiliate: {
     tierTitle: (days) => `They subscribe within ${days} days`,

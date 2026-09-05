@@ -470,6 +470,20 @@ export const ES: SiteCopy = {
       },
     },
   },
+  proof: [
+    {
+      title: 'Solo escribe lo que puedes sostener',
+      body: 'Cada línea sale de tu currículum o de una respuesta tuya. Nada se infiere, se redondea ni se rellena para que un requisito parezca cumplido.',
+    },
+    {
+      title: 'Te dice lo que no pudo respaldar',
+      body: 'Si la oferta pide algo que no has evidenciado, te lo señala y lo deja fuera: decides tú qué agregar, en vez de descubrir un invento en una entrevista.',
+    },
+    {
+      title: 'Las reglas que aplica están publicadas',
+      body: 'Dieciocho reglas en siete dimensiones, cada una con su porqué y sus fuentes. El mismo reglamento que recibe el redactor es el que puedes leer tú.',
+    },
+  ],
   footerColumns: [
     {
       title: 'Producto',
@@ -516,6 +530,8 @@ export const ES: SiteCopy = {
     month: 'mes',
     months: (n) => `${n} meses`,
     langSwitchLabel: 'View in English',
+    heroTrust: (n) =>
+      `${n === 1 ? 'Un currículum gratis' : `${n} currículums gratis`} al mes · sin tarjeta · listo en unos 10 minutos`,
   },
   affiliate: {
     tierTitle: (days) => `Se suscriben en los primeros ${days} días`,

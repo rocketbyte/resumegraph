@@ -614,3 +614,33 @@ export const TEMPLATE_PREVIEW: Record<string, TemplatePreview> = {
     ],
   },
 };
+
+/* ----------------------------------------------------------- proof ------- */
+
+/**
+ * The honesty band.
+ *
+ * Three claims that are the product's actual differentiators and that a
+ * competitor cannot copy by writing better adjectives: the rewrite is grounded
+ * only in what the candidate already had or confirmed, the gaps are reported
+ * rather than filled, and the rules it writes to are published with their
+ * reasoning and their sources.
+ *
+ * This is what stands where a testimonial normally would. There are no
+ * customers to quote yet, and inventing them would be a lie on a page whose
+ * promise is that it will not invent a candidate's experience.
+ */
+export const PROOF = [
+  {
+    title: 'It writes only what you can back up',
+    body: 'Every line is grounded in your resume or in an answer you gave. Nothing is inferred, rounded up, or filled in to make a requirement look met.',
+  },
+  {
+    title: 'It tells you what it could not prove',
+    body: 'Where the posting asks for something you have not evidenced, it says so and leaves it out — so you decide what to add, rather than discovering an invention in an interview.',
+  },
+  {
+    title: 'The rules it writes to are published',
+    body: 'Eighteen rules across seven dimensions, each with the reasoning and the outside sources behind it. The same rulebook the writer is given is the one you can read.',
+  },
+];
