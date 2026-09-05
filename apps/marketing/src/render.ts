@@ -1180,7 +1180,13 @@ export function renderStructuredData(
       '@id': orgId,
       name: PRODUCT_NAME,
       url: SITE_URL,
-      logo: new URL('/favicon.svg', SITE_URL).toString(),
+      /*
+       * The raster, not the favicon. Google renders this one in knowledge
+       * panels and wants a real image it can resize; the SVG is the site icon,
+       * sized for a 16px tab, and is the wrong asset for that job even though
+       * the two are the same logo.
+       */
+      logo: new URL('/logo.png', SITE_URL).toString(),
     },
     {
       '@type': 'WebSite',
