@@ -835,49 +835,46 @@
 }
 
 /* --- Document cards (dashboard + resume library) --- */
-.doc-card {
+/*
+ * `.ui-card.doc-card`, not `.doc-card`: both are single-class selectors, so a
+ * bare `.doc-card` would depend on which stylesheet the bundler happened to
+ * emit last to beat `.ui-card`'s padding. The compound is the specificity, said
+ * out loud.
+ *
+ * The padding comes down a step because the track did. A 24px inset on a 200px
+ * card spends a quarter of its width on air.
+ */
+.ui-card.doc-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   height: 100%;
+  padding: var(--space-3);
 }
-/* Stands in for the reference's rasterized document thumbnail, which needs the
-   render service (#21). Same frame; swapped for the real preview when it lands. */
+/*
+ * The frame the template's miniature sits in — `.thumb` draws the page itself
+ * and brings its own `8.5 / 11`, so this holds only the border, the radius and
+ * the clip. It carries no padding and no flex column: it used to centre four
+ * grey bars standing in for a thumbnail the render service (#21) never
+ * delivered, and the miniature it now holds is a full-bleed page.
+ */
 .doc-card__preview {
   position: relative;
-  aspect-ratio: 3 / 4;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-5);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
-.doc-card__preview-rule {
-  height: 3px;
-  width: 40%;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
-  margin-bottom: var(--space-2);
-}
-.doc-card__preview-line {
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-4);
-}
 .doc-card__score {
   position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
+  top: var(--space-2);
+  right: var(--space-2);
 }
 .doc-card__title {
   font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
 }
 .doc-card__meta {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 .doc-card__foot {
@@ -885,7 +882,7 @@
   align-items: center;
   gap: var(--space-2);
   margin-top: auto;
-  padding-top: var(--space-3);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--color-border);
 }
 

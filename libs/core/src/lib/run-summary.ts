@@ -50,9 +50,14 @@ export function deriveRequirementCoverage(
 
 /**
  * Project a stored run down to its PII-free summary (id, created_at, target
- * role, match scores, status) — deliberately omitting resume text and answers so
- * a listing can never widen PII exposure. Used by every `RunStore` adapter's
- * `listByOwner`. Lives outside the ports barrel, which stays interfaces-only.
+ * role, match scores, template, status) — deliberately omitting resume text and
+ * answers so a listing can never widen PII exposure. Used by every `RunStore`
+ * adapter's `listByOwner`. Lives outside the ports barrel, which stays
+ * interfaces-only.
+ *
+ * `template_id` is projected here rather than in each adapter for the reason
+ * this helper exists at all: a listing's shape is decided once, so an adapter
+ * cannot quietly answer with more than the summary allows.
  */
 export function toRunSummary(record: RunRecord): RunSummary {
   return {
@@ -61,6 +66,7 @@ export function toRunSummary(record: RunRecord): RunSummary {
     target_role: record.job_spec?.title,
     match_score: record.gap_report?.match_score,
     match_score_after: deriveMatchScoreAfter(record),
+    template_id: record.presentation?.template_id,
     status: record.status,
   };
 }

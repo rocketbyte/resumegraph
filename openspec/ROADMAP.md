@@ -1221,6 +1221,28 @@ single owning change so features never overlap:
   goal. **Zero LLM spend**; `libs/core` read, not modified; **no PII** — every candidate is
   invented, on the same basis as the existing mocks.
 
+## Phase 18 — The library shows the work
+
+| #   | Change                      | Capabilities                              | Status |
+| --- | --------------------------- | ----------------------------------------- | ------ |
+| 66  | `library-template-previews` | (modifies `runs-api`, `resume-library`)   | ⬜     |
+
+- `library-template-previews`: the Resumes list drew four grey bars on every card — a stand-in for
+  a rasterized thumbnail that needed a render service (#21) nobody built. Meanwhile the app grew
+  four visibly different templates and already drew a **miniature per template** for the chooser
+  (`TEMPLATE_THUMBS`), and the landing page started showing filled résumé panels to logged-out
+  visitors. The one missing piece is that a summary never said which template its resume uses. This
+  adds `template_id` to the `GET /runs` summary — **one four-value enum, no resume text**, the same
+  argument that admitted the match score — and points each card at the miniature the chooser
+  already draws, so a card and the chooser cannot disagree. A resume with no chosen template shows
+  the **default's** miniature rather than a blank frame, which is also what a newer client sees
+  against an older server. The cards shrink: page-shaped preview, a narrower grid track, one type
+  step down — but the badge, the status pill and the action keep their size, because a library that
+  is easier to scan and harder to click is not an improvement. **Zero LLM spend**; **PII unchanged
+  and no retention or delete impact** — the field is a projection of `presentation.template_id`,
+  already stored on the run and already deleted with it. The rejected alternative, rendering the
+  candidate's real document into the list, is exactly what would have had one.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

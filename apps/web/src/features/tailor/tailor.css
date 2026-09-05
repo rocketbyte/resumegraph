@@ -505,13 +505,20 @@
   gap: var(--space-4);
   flex-wrap: wrap;
 }
+/*
+ * A library is for finding one of many, so the measure of this grid is how many
+ * fit a screen — not how large one looks. The track came down from 17rem once
+ * the cards started showing a page-shaped miniature instead of a 3/4 block of
+ * grey bars: a document reads at a glance at this size, and a row now holds
+ * four or five where it held three.
+ */
 .resume-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+  gap: var(--space-3);
 }
 .resume-row {
   display: block;

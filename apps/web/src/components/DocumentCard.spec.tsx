@@ -1,0 +1,75 @@
+import { render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { DEFAULT_TEMPLATE_ID, type RunSummary } from '@cvgs/core';
+import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
+import { DocumentCard } from './DocumentCard.js';
+
+/**
+ * A card draws the resume's own template, and draws it the way the chooser does.
+ *
+ * The assertion is a comparison against `TEMPLATE_THUMBS` rather than against
+ * any class name inside a miniature. That is deliberate: the requirement is
+ * "the same drawing the chooser shows", so the test states exactly that and
+ * stays true when a template is restyled. A test that reached for
+ * `.thumb__crest` would be asserting Cobalt's current markup, which is a
+ * different and much more breakable claim.
+ */
+const run = (over: Partial<RunSummary> = {}): RunSummary => ({
+  run_id: 'run-1',
+  created_at: '2026-08-18T10:00:00.000Z',
+  target_role: 'Senior Backend Engineer',
+  status: 'done',
+  ...over,
+});
+
+const cardPreview = (summary: RunSummary) => {
+  const { container } = render(
+    <MemoryRouter>
+      <DocumentCard run={summary} />
+    </MemoryRouter>,
+  );
+  return container.querySelector('.doc-card__preview');
+};
+
+const thumbFor = (id: keyof typeof TEMPLATE_THUMBS) => {
+  const Thumb = TEMPLATE_THUMBS[id];
+  return render(<Thumb />).container.innerHTML;
+};
+
+describe('DocumentCard', () => {
+  it('draws the template the resume is presented in', () => {
+    const preview = cardPreview(run({ template_id: 'cobalt' }));
+    expect(preview?.innerHTML).toContain(thumbFor('cobalt'));
+  });
+
+  it('tells one template from another', () => {
+    // The point of the whole change: two resumes in a library must not look
+    // identical. Without this, rendering the default for everything would pass
+    // the test above for a run that happened to be Harvard.
+    const cobalt = cardPreview(run({ template_id: 'cobalt' }))?.innerHTML;
+    const executive = cardPreview(
+      run({ run_id: 'run-2', template_id: 'executive' }),
+    )?.innerHTML;
+
+    expect(cobalt).not.toEqual(executive);
+  });
+
+  it('draws the default for a resume nobody has designed', () => {
+    // Not a blank frame: such a resume already renders and exports through the
+    // catalog's default, so this is what it would print as. It is also the
+    // branch taken against a server too old to send the field.
+    const preview = cardPreview(run({ template_id: undefined }));
+
+    expect(preview?.innerHTML).toContain(thumbFor(DEFAULT_TEMPLATE_ID));
+    expect(preview?.innerHTML).not.toBe('');
+  });
+
+  it('shows no resume text — the miniature is drawn from the id alone', () => {
+    const preview = cardPreview(run({ template_id: 'meridian' }));
+
+    // The miniatures are boxes: no text node at all. Anything here would have
+    // come from the run, and a listing that renders a candidate's words is the
+    // disclosure this design exists to avoid.
+    expect(preview?.textContent?.trim()).toBe('');
+  });
+});

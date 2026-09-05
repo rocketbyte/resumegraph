@@ -962,6 +962,52 @@ describe('GET /runs', () => {
     expect(JSON.stringify(list)).not.toContain('OTHER');
   });
 
+  /*
+   * The template a listing draws each entry with (`library-template-previews`).
+   *
+   * It rides in the summary because a library that cannot tell one resume from
+   * another is not a library. It is admitted on the same terms as the score
+   * before it: a value from the fixed catalog describing PRESENTATION, so the
+   * listing's promise — no resume text, no answers, no edits — is asserted here
+   * again rather than assumed to still hold.
+   */
+  it('carries the chosen template, and still no resume text', async () => {
+    const store = createInMemoryRunStore();
+    const designed = await store.create({
+      owner_id: 'user-1',
+      resume_text: 'RESUME-DESIGNED',
+      job_text: 'JOB',
+    });
+    await store.update(designed.run_id, 'user-1', {
+      presentation: {
+        template_id: 'cobalt',
+        edits: [{ kind: 'set', path: 'summary', value: 'EDITED-SUMMARY' }],
+        updated_at: new Date().toISOString(),
+      },
+    });
+    const bare = await store.create({
+      owner_id: 'user-1',
+      resume_text: 'RESUME-BARE',
+      job_text: 'JOB',
+    });
+
+    const { app } = appWith([], { runStore: store, owner: 'user-1' });
+    const list = await jsonOf<RunSummary[]>(await app.request('/runs'));
+
+    expect(list.find((s) => s.run_id === designed.run_id)?.template_id).toBe(
+      'cobalt',
+    );
+    // Absent, not defaulted: the reader decides what an undesigned resume
+    // draws as, and cannot if the wire has already guessed for it.
+    expect(
+      list.find((s) => s.run_id === bare.run_id)?.template_id,
+    ).toBeUndefined();
+
+    const wire = JSON.stringify(list);
+    expect(wire).not.toContain('RESUME');
+    expect(wire).not.toContain('EDITED-SUMMARY');
+  });
+
   it('rejects an unauthenticated list with 401', async () => {
     const app = createApp(
       buildDeps({
