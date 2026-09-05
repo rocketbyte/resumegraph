@@ -1854,6 +1854,48 @@ describe('the template gallery', () => {
     }
   });
 
+  /*
+   * Each panel follows its own template's structure, not one shared shape with
+   * four skins. This is the assertion the first version would have failed:
+   * Meridian rendered as two cramped columns of experience when the real
+   * template is a wide main column beside a narrow aside, and Cobalt had a
+   * plain rule where the real one carries a hexagonal crest.
+   */
+  it.each(locales)('gives each template its own structure (%s)', (l) => {
+    const html = galleryFor(l);
+    expect(html).toContain('tp--harvard');
+    /* Executive: a band carrying an outlined monogram. */
+    expect(html).toMatch(/tp--executive[\s\S]*?tp__band[\s\S]*?tp__monogram/);
+    /* Meridian: a crown over a main/aside split, not columned experience. */
+    expect(html).toMatch(/tp--meridian[\s\S]*?tp__crown[\s\S]*?tp__split/);
+    expect(html).toMatch(/tp--meridian[\s\S]*?tp__aside/);
+    /* Cobalt: the crest, drawn with the real template's own polygon. */
+    expect(html).toMatch(/tp--cobalt[\s\S]*?tp__crest/);
+    expect(html).toContain('27.18,0.92 79.82,0.92 106.13,46.5');
+  });
+
+  /*
+   * The heading leads with what the template IS. "Harvard" is a brand name
+   * nobody searches; the descriptor is the phrase they type. Both appear, in
+   * that order — this is the one place the section can earn a query.
+   */
+  it.each(locales)('leads each heading with a searchable phrase (%s)', (l) => {
+    const g = LOCALES[l].templateGallery;
+    expect(Object.keys(g.seoLabel).sort()).toEqual([...ids].sort());
+    const html = galleryFor(l);
+    for (const id of ids) {
+      const label = g.seoLabel[id];
+      expect(label.length).toBeGreaterThan(10);
+      /* The descriptor precedes the brand name inside the same heading. */
+      const h3 = html.slice(html.indexOf(esc(label)));
+      expect(
+        h3.indexOf(TEMPLATES[id as keyof typeof TEMPLATES].name),
+      ).toBeGreaterThan(-1);
+    }
+    /* Distinct per template, or four headings compete for one phrase. */
+    expect(new Set(Object.values(g.seoLabel)).size).toBe(ids.length);
+  });
+
   it('confines the hover treatment to pointers that can hover', () => {
     const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
     const guarded = css.slice(css.indexOf('.tpls {'));

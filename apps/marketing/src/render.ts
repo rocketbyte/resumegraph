@@ -16,6 +16,7 @@ import {
   type PageKey,
   type SiteCopy,
 } from './locale.js';
+import type { TemplatePreview } from './content.js';
 import { PRODUCT_NAME, SITE_URL } from './content.js';
 import {
   ARTICLE_COPY,
@@ -794,6 +795,114 @@ export interface TemplateCatalog {
  * brings momentum, touch, trackpad and keyboard behaviour that no library
  * reimplements as well.
  */
+/** Initials for the monogram/crest, as Executive and Meridian and Cobalt draw. */
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => [...w][0] ?? '')
+    .join('')
+    .toUpperCase();
+}
+
+/**
+ * The four papers, each following its own template's real structure.
+ *
+ * Not one shared shape with four skins — that is what the first version was,
+ * and it is why Meridian came out as two cramped columns of experience when the
+ * real template is a wide main column beside a narrow aside, and why Cobalt had
+ * a plain rule where the real one carries a hexagonal crest. The structures
+ * differ, so these differ.
+ */
+function templatePaper(
+  id: string,
+  p: TemplatePreview,
+  t: { experience: string; skills: string },
+): string {
+  const ini = esc(initialsOf(p.name));
+  const roles = p.experience
+    .map(
+      (e) => `<li class="tp__entry">
+                    <p class="tp__entry-head">
+                      <span class="tp__role">${esc(e.title)}</span>
+                      <span class="tp__when">${esc(e.dates)}</span>
+                    </p>
+                    <p class="tp__org">${esc(e.org)}</p>
+                    <p class="tp__bullet">${esc(e.bullet)}</p>
+                  </li>`,
+    )
+    .join('\n                  ');
+  const exp = `<h4 class="tp__heading">${esc(t.experience)}</h4>
+                  <ul class="tp__entries">
+                  ${roles}
+                  </ul>`;
+  const skills = `<h4 class="tp__heading">${esc(t.skills)}</h4>
+                  <p class="tp__skills">${esc(p.skills)}</p>`;
+
+  switch (id) {
+    /* Centred name block over rule-underlined headings; no colour, no rail. */
+    case 'harvard':
+      return `<p class="tp__name">${esc(p.name)}</p>
+                  <p class="tp__contact">${esc(p.role)}</p>
+                  <p class="tp__prose">${esc(p.summary)}</p>
+                  ${exp}
+                  ${skills}`;
+
+    /* A navy band: outlined square monogram, then the identity beside it. */
+    case 'executive':
+      return `<header class="tp__band">
+                    <span class="tp__monogram">${ini}</span>
+                    <span class="tp__identity">
+                      <span class="tp__name">${esc(p.name)}</span>
+                      <span class="tp__where">${esc(p.role)}</span>
+                    </span>
+                  </header>
+                  <div class="tp__body">
+                    <p class="tp__prose">${esc(p.summary)}</p>
+                    ${exp}
+                    ${skills}
+                  </div>`;
+
+    /* A dark crown, centred — then a wide main column beside a narrow aside. */
+    case 'meridian':
+      return `<header class="tp__crown">
+                    <span class="tp__monogram">${ini}</span>
+                    <span class="tp__name">${esc(p.name)}</span>
+                    <span class="tp__contact">${esc(p.role)}</span>
+                  </header>
+                  <div class="tp__split">
+                    <div class="tp__main">
+                      <p class="tp__prose">${esc(p.summary)}</p>
+                      ${exp}
+                    </div>
+                    <aside class="tp__aside">
+                      ${skills}
+                    </aside>
+                  </div>`;
+
+    /* A hexagonal crest beside a serif name, over a cobalt rule. */
+    case 'cobalt':
+      return `<header class="tp__head">
+                    <span class="tp__crest">
+                      <svg viewBox="0 0 107 93" aria-hidden="true"><polygon
+                        points="27.18,0.92 79.82,0.92 106.13,46.5 79.82,92.08 27.18,92.08 0.87,46.5"
+                        fill="none" stroke="currentColor" stroke-width="3" /></svg>
+                      <span class="tp__initials">${ini}</span>
+                    </span>
+                    <span class="tp__identity">
+                      <span class="tp__name">${esc(p.name)}</span>
+                      <span class="tp__where">${esc(p.role)}</span>
+                    </span>
+                  </header>
+                  <p class="tp__prose">${esc(p.summary)}</p>
+                  ${exp}
+                  ${skills}`;
+
+    default:
+      throw new Error(`No preview layout for template ${id}`);
+  }
+}
+
 export function renderTemplateGallery(
   catalog: TemplateCatalog,
   appUrl: string,
@@ -806,21 +915,9 @@ export function renderTemplateGallery(
     .map((id) => {
       const tpl = catalog.TEMPLATES[id];
       const p = g.previews[id];
-      if (!p) {
-        throw new Error(`No gallery preview for template ${id}`);
-      }
-      const roles = p.experience
-        .map(
-          (e) => `<li class="tpl__prole-item">
-                    <p class="tpl__pline">
-                      <span class="tpl__ptitle">${esc(e.title)}</span>
-                      <span class="tpl__pdates">${esc(e.dates)}</span>
-                    </p>
-                    <p class="tpl__porg">${esc(e.org)}</p>
-                    <p class="tpl__pbullet">${esc(e.bullet)}</p>
-                  </li>`,
-        )
-        .join('\n                  ');
+      const seo = g.seoLabel[id];
+      if (!p) throw new Error(`No gallery preview for template ${id}`);
+      if (!seo) throw new Error(`No gallery label for template ${id}`);
       /*
        * `?template=` is the parameter the editor already reads and validates
        * (`useDesignerState.ts`), so choosing here lands on that template with
@@ -829,14 +926,8 @@ export function renderTemplateGallery(
       const href = `${appUrl}?template=${encodeURIComponent(id)}`;
       return `<li class="tpl" data-template="${esc(id)}">
               <div class="tpl__frame">
-                <div class="tpl__paper tpl__paper--${esc(id)}" aria-hidden="true">
-                  <p class="tpl__pname">${esc(p.name)}</p>
-                  <p class="tpl__prole">${esc(p.role)}</p>
-                  <p class="tpl__psummary">${esc(p.summary)}</p>
-                  <ul class="tpl__proles">
-                  ${roles}
-                  </ul>
-                  <p class="tpl__pskills">${esc(p.skills)}</p>
+                <div class="tp tp--${esc(id)}" aria-hidden="true">
+                  ${templatePaper(id, p, g.sections)}
                 </div>
                 <a class="tpl__pick btn btn--primary btn--sm" href="${esc(href)}"
                   >${esc(g.selectLabel)}<span class="sr-only"> — ${esc(
@@ -844,7 +935,9 @@ export function renderTemplateGallery(
                   )}</span></a
                 >
               </div>
-              <h3 class="tpl__label">${esc(tpl.name)}</h3>
+              <h3 class="tpl__label">${esc(seo)}
+                <span class="tpl__brand">${esc(tpl.name)}</span>
+              </h3>
               <p class="tpl__ats">${esc(tpl.ats[0] ?? '')}</p>
             </li>`;
     })

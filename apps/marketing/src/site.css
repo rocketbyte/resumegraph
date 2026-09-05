@@ -1682,11 +1682,11 @@ svg {
 /*
  * The gallery: every template the product ships, as a filled résumé.
  *
- * Scrolling is the BROWSER'S. A carousel library would be a second <script>,
- * which this site's CSP refuses and `render.spec.ts` fails on every page — and
- * native scrolling is the better answer anyway: momentum, trackpad, touch and
- * keyboard all behave the way the visitor's own platform taught them, and
- * nothing here breaks when a script fails to load.
+ * Scrolling is the BROWSER'S. A carousel library would be a second script
+ * element, which this site's CSP refuses and `render.spec.ts` fails on every
+ * page — and native scrolling is the better answer anyway: momentum, trackpad,
+ * touch and keyboard all behave the way the visitor's own platform taught them,
+ * and nothing here breaks when a script fails to load.
  *
  * `proximity` rather than `mandatory`, so a reader may rest the row between two
  * panels instead of being dragged back to a snap point. `overscroll-behavior-x`
@@ -1727,12 +1727,18 @@ svg {
 /*
  * The paper.
  *
- * These previews are marketing's own markup, NOT the real renderers — see the
- * note on `renderTemplateGallery`. But the palettes and the typographic moves
- * below are lifted from the real stylesheets in `libs/resume-templates`, value
- * for value, so a panel is a fair likeness rather than an impression: Harvard's
- * #111 ink and ruled uppercase headings, Executive's #26314a band, Meridian's
- * #383838 crown and #a84026 accent, Cobalt's #1f58bc crest over a serif name.
+ * These are marketing's OWN markup, not the real renderers — see the note on
+ * `renderTemplateGallery`. But each one follows its template's real STRUCTURE,
+ * and the palettes and typographic moves are lifted from the real stylesheets
+ * in `libs/resume-templates` value for value: Harvard's #111 ink over ruled
+ * headings, Executive's #26314a band with its outlined monogram, Meridian's
+ * #383838 crown over a 344/174 split with the #a84026 accent, Cobalt's #1f58bc
+ * hexagon — the same polygon the real template draws — over a serif name.
+ *
+ * An earlier version gave all four one shared shape with four skins, and it
+ * showed: Meridian came out as two cramped columns of experience when the real
+ * template is a wide main column beside a narrow aside, and Cobalt had a plain
+ * rule where the real one carries a crest. The structures differ, so these do.
  *
  * Copied rather than imported on purpose. `apps/marketing` may depend on
  * `scope:core`, `scope:design` and `scope:billing` — not `scope:templates`, and
@@ -1741,10 +1747,11 @@ svg {
  * panel here. The SET cannot drift — `render.spec.ts` asserts it against the
  * catalog both ways — but the LIKENESS is guarded by review.
  */
-.tpl__paper {
+.tp {
   height: 100%;
-  padding: 1.1rem 1rem;
-  font-size: 0.6rem;
+  overflow: hidden;
+  padding: 1rem 0.95rem;
+  font-size: 0.57rem;
   line-height: 1.5;
   color: #111;
   text-align: left;
@@ -1752,138 +1759,194 @@ svg {
     filter 0.18s ease,
     opacity 0.18s ease;
 }
-.tpl__pname {
+.tp__name {
+  display: block;
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
   line-height: 1.15;
+  letter-spacing: 0.01em;
 }
-.tpl__prole {
-  margin: 0.15rem 0 0;
-  color: #555;
+.tp__contact,
+.tp__where {
+  display: block;
+  margin: 0.12rem 0 0;
+  color: #5a5a5a;
 }
-.tpl__psummary {
+.tp__prose {
   margin: 0.5rem 0 0;
-  color: #444;
+  color: #333;
 }
-.tpl__proles {
-  margin: 0.55rem 0 0;
+.tp__heading {
+  margin: 0.6rem 0 0.25rem;
+  font-size: 0.55rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.tp__entries {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.tpl__prole-item + .tpl__prole-item {
-  margin-top: 0.45rem;
+.tp__entry + .tp__entry {
+  margin-top: 0.4rem;
 }
-.tpl__pline {
+.tp__entry-head {
   display: flex;
   gap: 0.4rem;
   justify-content: space-between;
   margin: 0;
 }
-.tpl__ptitle {
+.tp__role {
   font-weight: 700;
 }
-.tpl__pdates,
-.tpl__porg {
+.tp__when,
+.tp__org {
   color: #666;
 }
-.tpl__porg,
-.tpl__pbullet {
+.tp__org,
+.tp__bullet {
   margin: 0;
 }
-.tpl__pskills {
-  margin: 0.55rem 0 0;
-  color: #444;
-}
-
-/* Harvard — centred name block, rule-underlined uppercase headings. */
-.tpl__paper--harvard {
-  font-family: 'Times New Roman', Times, serif;
-}
-.tpl__paper--harvard .tpl__pname,
-.tpl__paper--harvard .tpl__prole,
-.tpl__paper--harvard .tpl__psummary {
-  text-align: center;
-}
-.tpl__paper--harvard .tpl__proles {
-  margin-top: 0.7rem;
-  border-top: 1px solid #111;
-  padding-top: 0.45rem;
-}
-
-/* Executive — a navy band carrying the name in white small capitals. */
-.tpl__paper--executive {
-  padding: 0;
-}
-.tpl__paper--executive .tpl__pname {
-  background: #26314a;
-  color: #fff;
-  margin: 0 0 0.55rem;
-  padding: 0.75rem 1rem 0.6rem;
-  font-size: 0.82rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.tpl__paper--executive .tpl__prole,
-.tpl__paper--executive .tpl__psummary,
-.tpl__paper--executive .tpl__proles,
-.tpl__paper--executive .tpl__pskills {
-  padding: 0 1rem;
-}
-.tpl__paper--executive .tpl__pskills {
-  padding-bottom: 1rem;
-}
-
-/* Meridian — a charcoal crown band, centred, over a two-column body. */
-.tpl__paper--meridian {
-  padding: 0;
-}
-.tpl__paper--meridian .tpl__pname {
-  background: #383838;
-  color: #fff;
+.tp__skills {
   margin: 0;
-  padding: 0.7rem 1rem;
-  text-align: center;
-  font-variant: small-caps;
+  color: #333;
+}
+.tp__monogram,
+.tp__initials {
+  font-weight: 700;
   letter-spacing: 0.04em;
 }
-.tpl__paper--meridian .tpl__prole {
+
+/* --- Harvard: a centred name block over rule-underlined headings. --------- */
+.tp--harvard {
+  font-family: 'Times New Roman', Times, serif;
+}
+.tp--harvard .tp__name,
+.tp--harvard .tp__contact,
+.tp--harvard .tp__prose {
   text-align: center;
-  color: #a84026;
-  padding: 0.35rem 1rem 0;
 }
-.tpl__paper--meridian .tpl__psummary,
-.tpl__paper--meridian .tpl__pskills {
-  padding: 0 1rem;
-}
-.tpl__paper--meridian .tpl__proles {
-  padding: 0 1rem;
-  columns: 2;
-  column-gap: 0.7rem;
-}
-.tpl__paper--meridian .tpl__prole-item {
-  break-inside: avoid;
-}
-.tpl__paper--meridian .tpl__prole-item + .tpl__prole-item {
-  margin-top: 0;
+.tp--harvard .tp__heading {
+  border-bottom: 1px solid #111;
+  padding-bottom: 0.1rem;
 }
 
-/* Cobalt — a cobalt crest beside a serif name, cobalt section rules. */
-.tpl__paper--cobalt {
-  font-family: Cambria, 'Times New Roman', Times, serif;
+/* --- Executive: a navy band, outlined monogram, identity beside it. ------- */
+.tp--executive {
+  padding: 0;
 }
-.tpl__paper--cobalt .tpl__pname {
+.tp--executive .tp__band {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.95rem;
+  background: #26314a;
+  color: #fff;
+}
+.tp--executive .tp__monogram {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  font-size: 0.72rem;
+  border: 1px solid #fff;
+}
+.tp--executive .tp__name {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tp--executive .tp__where {
+  color: #c9cdd6;
+}
+.tp--executive .tp__body {
+  padding: 0.65rem 0.95rem;
+}
+.tp--executive .tp__heading {
+  color: #26314a;
+}
+
+/* --- Meridian: a dark crown, then a wide main beside a narrow aside. ------ */
+.tp--meridian {
+  padding: 0;
+}
+.tp--meridian .tp__crown {
+  display: block;
+  padding: 0.7rem 0.95rem 0.6rem;
+  background: #383838;
+  color: #fff;
+  text-align: center;
+}
+.tp--meridian .tp__monogram {
+  display: block;
+  font-size: 0.6rem;
+  letter-spacing: 0.22em;
+  opacity: 0.75;
+}
+.tp--meridian .tp__name {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-variant: small-caps;
+  letter-spacing: 0.03em;
+}
+.tp--meridian .tp__contact {
+  color: #d6d6d6;
+}
+.tp--meridian .tp__split {
+  display: grid;
+  grid-template-columns: 344fr 174fr;
+  gap: 0.7rem;
+  padding: 0.65rem 0.95rem;
+}
+.tp--meridian .tp__main,
+.tp--meridian .tp__aside {
+  min-width: 0;
+}
+.tp--meridian .tp__heading {
+  color: #a84026;
+  border-bottom: 1px solid #a84026;
+  padding-bottom: 0.1rem;
+}
+
+/* --- Cobalt: a hexagonal crest beside a serif name, over a cobalt rule. --- */
+.tp--cobalt {
+  font-family: Cambria, Georgia, 'Times New Roman', serif;
+}
+.tp--cobalt .tp__head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.6rem;
+  align-items: center;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #1f58bc;
+}
+.tp--cobalt .tp__crest {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.1rem;
   color: #1f58bc;
-  font-size: 1.15rem;
-  border-left: 0.22rem solid #1f58bc;
-  padding-left: 0.45rem;
 }
-.tpl__paper--cobalt .tpl__proles {
-  border-top: 1px solid #1f58bc;
-  padding-top: 0.45rem;
+.tp--cobalt .tp__crest svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-.tpl__paper--cobalt .tpl__ptitle {
+.tp--cobalt .tp__initials {
+  position: relative;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: #1f58bc;
+}
+.tp--cobalt .tp__name {
+  color: #1f58bc;
+  font-size: 1.05rem;
+}
+.tp--cobalt .tp__heading {
   color: #1f58bc;
 }
 
@@ -1900,9 +1963,18 @@ svg {
   transform: translateX(-50%);
   white-space: nowrap;
 }
+/*
+ * The heading leads with what the template IS and names it second. "Harvard" is
+ * a brand nobody searches for; "Single-column ATS resume template" is the
+ * phrase they type. Both are in one heading, in that order.
+ */
 .tpl__label {
   margin: var(--space-3) 0 0;
   font-size: var(--text-base);
+}
+.tpl__brand {
+  color: var(--m-muted);
+  font-weight: var(--weight-regular, 400);
 }
 .tpl__ats {
   margin: 0.15rem 0 0;
@@ -1925,8 +1997,8 @@ svg {
       opacity 0.18s ease,
       transform 0.18s ease;
   }
-  .tpl__frame:hover .tpl__paper,
-  .tpl__frame:focus-within .tpl__paper {
+  .tpl__frame:hover .tp,
+  .tpl__frame:focus-within .tp {
     filter: blur(2px);
     opacity: 0.5;
   }
@@ -1941,7 +2013,7 @@ svg {
   .tpls {
     scroll-behavior: auto;
   }
-  .tpl__paper,
+  .tp,
   .tpl__pick {
     transition: none;
   }

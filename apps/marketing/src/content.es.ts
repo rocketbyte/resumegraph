@@ -183,6 +183,13 @@ export const ES: SiteCopy = {
     lede: 'Currículums de ejemplo, no clientes: elige una plantilla y empieza.',
     selectLabel: 'Elegir plantilla',
     selectFor: (template) => `Elegir la plantilla ${template}`,
+    sections: { experience: 'Experiencia', skills: 'Habilidades' },
+    seoLabel: {
+      harvard: 'Plantilla de currículum ATS de una columna',
+      executive: 'Plantilla de currículum ejecutivo profesional',
+      meridian: 'Plantilla de currículum moderna a dos columnas',
+      cobalt: 'Plantilla de currículum creativa con serifa',
+    },
     previews: {
       harvard: {
         name: 'Valentina Ocampo',
