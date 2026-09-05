@@ -1236,7 +1236,8 @@ single owning change so features never overlap:
   argument that admitted the match score — and points each card at the miniature the chooser
   already draws, so a card and the chooser cannot disagree. A resume with no chosen template shows
   the **default's** miniature rather than a blank frame, which is also what a newer client sees
-  against an older server. The **whole card** opens the resume, replacing the `Open` button in its
+  against an older server. The cards come down a step — a 15rem grid track and a tighter inset,
+  with the type left alone. The **whole card** opens the resume, replacing the `Open` button in its
   corner: the card already lifted on hover and carried `cursor: pointer`, so it looked pressable
   everywhere and worked in one small rectangle. `Continue` goes with it — a `<Link>` inside a
   `<Link>` is invalid markup — while the routing is untouched, so an unfinished interview still

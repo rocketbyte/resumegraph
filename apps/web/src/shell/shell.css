@@ -853,11 +853,18 @@
   outline-offset: 2px;
   border-radius: var(--radius-lg);
 }
-.doc-card {
+/*
+ * `.ui-card.doc-card`, not `.doc-card`: both are single-class selectors, so a
+ * bare `.doc-card` would depend on which stylesheet the bundler happened to
+ * emit last to beat `.ui-card`'s padding. The compound is the specificity, said
+ * out loud.
+ */
+.ui-card.doc-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   height: 100%;
+  padding: var(--space-4);
 }
 /*
  * The frame the template's miniature sits in — `.thumb` draws the page itself

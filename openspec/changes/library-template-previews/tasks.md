@@ -57,11 +57,11 @@
 - [x] 4b.3 `apps/web` — the focus ring moves to the wrapping link, since the card is now the
       target. `.doc-card-link` also resets the link colour and underline it would otherwise give
       the card's text.
-- [x] 4b.4 `apps/web` — restore the card scale the shrink took: `.resume-list` back to a 17rem
-      track and `--space-4` gap, the card's padding and gap back to `--space-5`/`--space-4`, and
-      the title and meta back to their original type steps. The page-shaped preview stays — 8.5/11
-      is slightly SHORTER than the 3/4 it replaced, so the restored track restores the old height
-      too.
+- [x] 4b.4 `apps/web` — settle the card scale between the original and the first shrink: a 15rem
+      track with a `--space-4` grid gap, and `--space-4` of card padding. The title and meta keep
+      their original type steps — 12.5rem was too far, and what made it too far was the type and
+      the foot row rather than the track. The page-shaped preview stays: 8.5/11 is slightly SHORTER
+      than the 3/4 it replaced, so it costs no height.
 - [x] 4b.5 `apps/web` — update `Resumes.spec.tsx`: the entry's href is on the card, not on a
       descendant, and the unfinished-interview rule is asserted over every card's href rather than
       over a button that no longer exists.
