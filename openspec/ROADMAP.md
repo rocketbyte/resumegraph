@@ -1236,9 +1236,11 @@ single owning change so features never overlap:
   argument that admitted the match score — and points each card at the miniature the chooser
   already draws, so a card and the chooser cannot disagree. A resume with no chosen template shows
   the **default's** miniature rather than a blank frame, which is also what a newer client sees
-  against an older server. The cards shrink: page-shaped preview, a narrower grid track, one type
-  step down — but the badge, the status pill and the action keep their size, because a library that
-  is easier to scan and harder to click is not an improvement. **Zero LLM spend**; **PII unchanged
+  against an older server. The **whole card** opens the resume, replacing the `Open` button in its
+  corner: the card already lifted on hover and carried `cursor: pointer`, so it looked pressable
+  everywhere and worked in one small rectangle. `Continue` goes with it — a `<Link>` inside a
+  `<Link>` is invalid markup — while the routing is untouched, so an unfinished interview still
+  targets the interview rather than an empty document. **Zero LLM spend**; **PII unchanged
   and no retention or delete impact** — the field is a projection of `presentation.template_id`,
   already stored on the run and already deleted with it. The rejected alternative, rendering the
   candidate's real document into the list, is exactly what would have had one.

@@ -46,6 +46,26 @@
       Backend-Heavy`) still fits the narrower card without the foot row moving, since the cards
       share a row height.
 
+## 4b. The card is the target
+
+- [x] 4b.1 `apps/web` — wrap `DocumentCard` in a `Link` whose destination keeps the existing
+      status routing (review, or the interview for an unfinished one). Remove the `Open` and
+      `Continue` buttons: a `<Link>` inside a `<Link>` is invalid markup, so the corner control
+      could not survive the card becoming one.
+- [x] 4b.2 `apps/web` — give the link an `aria-label` saying what activating it does. Unlabelled it
+      announces as every fact on the card and none of the action.
+- [x] 4b.3 `apps/web` — the focus ring moves to the wrapping link, since the card is now the
+      target. `.doc-card-link` also resets the link colour and underline it would otherwise give
+      the card's text.
+- [x] 4b.4 `apps/web` — restore the card scale the shrink took: `.resume-list` back to a 17rem
+      track and `--space-4` gap, the card's padding and gap back to `--space-5`/`--space-4`, and
+      the title and meta back to their original type steps. The page-shaped preview stays — 8.5/11
+      is slightly SHORTER than the 3/4 it replaced, so the restored track restores the old height
+      too.
+- [x] 4b.5 `apps/web` — update `Resumes.spec.tsx`: the entry's href is on the card, not on a
+      descendant, and the unfinished-interview rule is asserted over every card's href rather than
+      over a button that no longer exists.
+
 ## 5. Close it out
 
 - [x] 5.1 `nx run-many -t test lint build -p core api web` green.

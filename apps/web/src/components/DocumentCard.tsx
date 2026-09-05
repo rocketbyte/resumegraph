@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { DEFAULT_TEMPLATE_ID, type RunSummary } from '@cvgs/core';
-import { Badge, Card, Icon } from '../ui/index.js';
+import { Badge, Card } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 
 const STATUS_TONE = {
@@ -57,67 +57,84 @@ export function DocumentCard({ run }: DocumentCardProps) {
    */
   const Thumb = TEMPLATE_THUMBS[run.template_id ?? DEFAULT_TEMPLATE_ID];
 
+  /*
+   * Where the whole card goes.
+   *
+   * A run whose interview never finished has no document to open. Sending it to
+   * the saved-resume page would show an empty shell of something the candidate
+   * has already paid an allowance for; sending it back into the flow is the only
+   * destination that means anything. That routing predates the card being one
+   * link and is unchanged by it — what moved is where you press, not where you
+   * land.
+   */
+  const pending = run.status === 'awaiting_answers';
+  const to = pending
+    ? `/resumes/${run.run_id}/interview`
+    : `/resumes/${run.run_id}`;
+  const role = run.target_role ?? 'Tailored resume';
+
   return (
-    <Card interactive className="doc-card">
-      <div className="doc-card__preview">
-        <Thumb />
-        {/*
-          The TAILORED resume's match once the run has produced one, the
-          original's while it has not (#27). The card has room for one number,
-          so the label says which it is — a finished resume and an in-flight one
-          must not read as the same measurement.
-        */}
-        {(run.match_score_after ?? run.match_score) != null && (
-          <span className="doc-card__score">
-            <Badge tone="accent">
-              {run.match_score_after ?? run.match_score}%{' '}
-              {run.match_score_after != null ? 'tailored' : 'original'}
-            </Badge>
-          </span>
-        )}
-      </div>
+    /*
+     * The CARD is the link, so the target is the whole card rather than a
+     * button in the corner of it. The button it replaces sat inside a surface
+     * that already lifted on hover and already carried `cursor: pointer` — so
+     * the card looked clickable, was clickable-looking everywhere, and worked in
+     * one small rectangle.
+     *
+     * `aria-label` rather than the card's own text: unlabelled, this link
+     * announces as "96% tailored Senior Backend Engineer Aug 18 2026 Ready",
+     * which is every fact on the card and no indication of what pressing it
+     * does. The content stays readable to anyone browsing the card itself.
+     */
+    <Link
+      to={to}
+      className="doc-card-link"
+      aria-label={
+        pending ? `Continue the interview for ${role}` : `Open ${role}`
+      }
+    >
+      <Card interactive className="doc-card">
+        <div className="doc-card__preview">
+          <Thumb />
+          {/*
+            The TAILORED resume's match once the run has produced one, the
+            original's while it has not (#27). The card has room for one number,
+            so the label says which it is — a finished resume and an in-flight
+            one must not read as the same measurement.
+          */}
+          {(run.match_score_after ?? run.match_score) != null && (
+            <span className="doc-card__score">
+              <Badge tone="accent">
+                {run.match_score_after ?? run.match_score}%{' '}
+                {run.match_score_after != null ? 'tailored' : 'original'}
+              </Badge>
+            </span>
+          )}
+        </div>
 
-      <div>
-        <p className="doc-card__title">
-          {run.target_role ?? 'Tailored resume'}
-        </p>
-        <p className="doc-card__meta">
-          {new Date(run.created_at).toLocaleDateString(undefined, {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-          })}
-        </p>
-      </div>
+        <div>
+          <p className="doc-card__title">{role}</p>
+          <p className="doc-card__meta">
+            {new Date(run.created_at).toLocaleDateString(undefined, {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+            })}
+          </p>
+        </div>
 
-      <div className="doc-card__foot">
-        <Badge tone={STATUS_TONE[run.status]}>{STATUS_LABEL[run.status]}</Badge>
         {/*
-          A run whose interview never finished has no document to open. Sending
-          it to the saved-resume page would show an empty shell of something the
-          candidate has already paid an allowance for; sending it back into the
-          flow is the only action that means anything.
+          Status alone now. The action buttons are gone with the card becoming
+          the action — and a `<Link>` inside a `<Link>` is invalid markup that
+          browsers resolve by guessing, so keeping "Continue" here was not an
+          option once the card itself became one.
         */}
-        {run.status === 'awaiting_answers' ? (
-          <Link
-            to={`/resumes/${run.run_id}/interview`}
-            className="ui-btn ui-btn--primary ui-btn--sm"
-            style={{ marginLeft: 'auto' }}
-          >
-            <Icon name="forum" size={16} />
-            Continue
-          </Link>
-        ) : (
-          <Link
-            to={`/resumes/${run.run_id}`}
-            className="ui-btn ui-btn--secondary ui-btn--sm"
-            style={{ marginLeft: 'auto' }}
-          >
-            <Icon name="description" size={16} />
-            Open
-          </Link>
-        )}
-      </div>
-    </Card>
+        <div className="doc-card__foot">
+          <Badge tone={STATUS_TONE[run.status]}>
+            {STATUS_LABEL[run.status]}
+          </Badge>
+        </div>
+      </Card>
+    </Link>
   );
 }

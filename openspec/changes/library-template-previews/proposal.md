@@ -40,6 +40,14 @@ so the list cannot draw the right miniature even though the drawing is there.
   blank frame. Every resume renders through a template whether or not its owner
   has opened the designer; the card shows what it would print as.
 
+- **The whole card opens the resume**, replacing the `Open` button in its
+  corner. The card already lifted on hover and already carried
+  `cursor: pointer`, so it looked pressable everywhere and worked in one small
+  rectangle. `Continue` goes with it: a `<Link>` inside a `<Link>` is invalid
+  markup, and the amber `Interview pending` status already says which of the two
+  destinations a card has. The routing itself is untouched — an unfinished
+  interview still targets the interview, never an empty document.
+
 - **The cards get smaller.** The preview is page-shaped (8.5/11) rather than
   3/4, the grid packs more per row, and the type and padding come down a step.
   A library is for finding one of many, so more of them on a screen is the
