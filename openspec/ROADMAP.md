@@ -1267,8 +1267,9 @@ single owning change so features never overlap:
   without subscribing to it, which is the re-render `TemplateEditor`'s memo cannot afford. The
   sidebar moves FIRST and the document re-fits after: nothing was telling the editor its width had
   changed, and telling it immediately would have grown the page into a column still shrinking, so
-  the new room is announced only once the shell's transition ends — as a `resize`, which the fit
-  and the paginator already listen for, rather than as a prop threaded across a boundary
+  the new room is announced only once the shell's transition ends, and half a second after that, so
+  the two movements read as one following the other. Announced as a `resize`, which the fit and the
+  paginator already listen for, rather than as a prop threaded across a boundary
   `scope:templates` must not cross.
   **Zero LLM spend**; **no PII**; nothing new persisted — a claim is the one part of this flag that
   is deliberately not stored.

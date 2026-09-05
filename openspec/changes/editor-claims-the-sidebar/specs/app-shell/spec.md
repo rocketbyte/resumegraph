@@ -32,6 +32,11 @@ moving, never while it is moving. A screen that sizes its content to the room it
 therefore re-fit into a column that has already stopped changing, so the sidebar closing and the
 content growing read as two steps rather than as two animations running over each other.
 
+There SHALL be a brief pause between the sidebar stopping and the content re-fitting, so the two
+movements read as one following the other rather than as one continuous animation. If the sidebar
+moves again during that pause, the pending re-fit SHALL be abandoned rather than allowed to land
+late and describe a layout that no longer exists.
+
 The announcement SHALL survive there being no transition to wait for — reduced motion removes it —
 so a candidate who has asked for less motion SHALL still get content that fits the room it has.
 
@@ -75,3 +80,8 @@ so a candidate who has asked for less motion SHALL still get content that fits t
 
 - **WHEN** the sidebar changes width with no transition to wait for
 - **THEN** the content is still told the room changed, and still fits it
+
+#### Scenario: A re-fit pending when the sidebar moves again is abandoned
+
+- **WHEN** the sidebar moves again before a pending re-fit has run
+- **THEN** that re-fit does not run, and the content re-fits once for the layout it ends in

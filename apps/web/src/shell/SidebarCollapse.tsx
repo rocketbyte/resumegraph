@@ -115,6 +115,22 @@ const SHELL_WIDTH_PROPERTY = 'grid-template-columns';
 const SHELL_SETTLE_TIMEOUT_MS = 400;
 
 /**
+ * A beat between the sidebar finishing and the document re-fitting.
+ *
+ * Nothing technical needs it — the transition is already over by then, and the
+ * measurement would be correct without it. It is a deliberate pause so the two
+ * movements read as one thing following another rather than as one long
+ * animation: the sidebar closes, the eye catches up, and then the résumé grows
+ * into the room.
+ *
+ * Which is why it is a plain number here rather than a token: it is a beat, not
+ * a duration shared with a transition. Nothing in CSS reads it, and nothing in
+ * CSS should — if a stylesheet ever needs it, it has stopped being a pause and
+ * become part of an animation.
+ */
+const ZOOM_HOLD_MS = 500;
+
+/**
  * Run `then` once the shell has finished changing width.
  *
  * `transitionend` bubbles, so this listens on the document and filters by
@@ -236,8 +252,8 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
    * would start growing into a column that was itself still shrinking, and the
    * two 200ms animations — the shell's `grid-template-columns` and the sheet's
    * `zoom` — would run over each other. Waiting for the first means the page
-   * re-fits into a canvas that has already stopped moving: the sidebar closes,
-   * then the résumé grows.
+   * re-fits into a canvas that has already stopped moving, and `ZOOM_HOLD_MS`
+   * puts a beat between them: the sidebar closes, then the résumé grows.
    *
    * A `resize` event, rather than a prop threaded from here down through the
    * workbench and the editor to the paged sheet. It is the vocabulary both
@@ -255,9 +271,19 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
       firstRun.current = false;
       return;
     }
-    return whenShellSettles(() =>
-      globalThis.dispatchEvent?.(new Event('resize')),
-    );
+    let hold: ReturnType<typeof setTimeout> | undefined;
+    const cancel = whenShellSettles(() => {
+      hold = setTimeout(
+        () => globalThis.dispatchEvent?.(new Event('resize')),
+        ZOOM_HOLD_MS,
+      );
+    });
+    /* Both, and in this order: the sidebar can move again mid-hold, and a hold
+       left running would then re-fit the document for a width it no longer has. */
+    return () => {
+      cancel();
+      clearTimeout(hold);
+    };
   }, [collapsed]);
 
   /*

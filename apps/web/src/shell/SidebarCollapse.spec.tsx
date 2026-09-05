@@ -331,19 +331,29 @@ describe('announcing the width the sidebar gave up', () => {
   let resizes = 0;
   const count = () => (resizes += 1);
 
+  /* Fake timers throughout: the hold after the transition is 500ms, and a test
+     that waited it out in real time would be a slow test asserting a constant. */
   beforeEach(() => {
     resizes = 0;
+    vi.useFakeTimers();
     window.addEventListener('resize', count);
   });
-  afterEach(() => window.removeEventListener('resize', count));
+  afterEach(() => {
+    window.removeEventListener('resize', count);
+    vi.useRealTimers();
+  });
+
+  /** The beat between the sidebar stopping and the document re-fitting. */
+  const HOLD = 500;
 
   it('says nothing on mount — nothing has moved', () => {
     renderShellParts();
     shellSettles();
+    vi.advanceTimersByTime(HOLD);
     expect(resizes).toBe(0);
   });
 
-  it('waits for the shell to stop moving', () => {
+  it('waits for the shell to stop moving, then holds a beat', () => {
     renderShellParts();
     fireEvent.click(railToggle());
 
@@ -353,6 +363,14 @@ describe('announcing the width the sidebar gave up', () => {
     expect(resizes).toBe(0);
 
     shellSettles();
+    // Still nothing: the sidebar has stopped, and the pause is deliberate so
+    // the two movements read as one following the other.
+    expect(resizes).toBe(0);
+
+    vi.advanceTimersByTime(HOLD - 1);
+    expect(resizes).toBe(0);
+
+    vi.advanceTimersByTime(1);
     expect(resizes).toBe(1);
   });
 
@@ -366,6 +384,7 @@ describe('announcing the width the sidebar gave up', () => {
         propertyName: 'opacity',
       }),
     );
+    vi.advanceTimersByTime(HOLD);
     expect(resizes).toBe(0);
   });
 
@@ -375,17 +394,13 @@ describe('announcing the width the sidebar gave up', () => {
      * arrives. The editor must still be told, or reduced motion would mean a
      * document that never re-fits.
      */
-    vi.useFakeTimers();
-    try {
-      renderShellParts();
-      fireEvent.click(railToggle());
-      expect(resizes).toBe(0);
+    renderShellParts();
+    fireEvent.click(railToggle());
+    expect(resizes).toBe(0);
 
-      vi.advanceTimersByTime(400);
-      expect(resizes).toBe(1);
-    } finally {
-      vi.useRealTimers();
-    }
+    // The backstop, and then the same beat after it.
+    vi.advanceTimersByTime(400 + HOLD);
+    expect(resizes).toBe(1);
   });
 
   it('announces once, not once per signal', () => {
@@ -394,6 +409,28 @@ describe('announcing the width the sidebar gave up', () => {
 
     shellSettles();
     shellSettles();
+    vi.advanceTimersByTime(HOLD);
+    expect(resizes).toBe(1);
+  });
+
+  it('abandons the hold when the sidebar moves again inside it', () => {
+    /*
+     * Re-fitting for a width the document no longer has is the failure a hold
+     * makes possible: half a second is long enough for a candidate to change
+     * their mind, and the announcement would then describe the previous layout.
+     */
+    renderShellParts();
+    fireEvent.click(railToggle());
+    shellSettles();
+    vi.advanceTimersByTime(HOLD - 100);
+
+    fireEvent.click(railToggle());
+    vi.advanceTimersByTime(100);
+    // The first hold was dropped rather than allowed to land late.
+    expect(resizes).toBe(0);
+
+    shellSettles();
+    vi.advanceTimersByTime(HOLD);
     expect(resizes).toBe(1);
   });
 });

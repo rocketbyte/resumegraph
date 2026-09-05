@@ -35,6 +35,13 @@
       it, `scope:templates` stays ignorant of the sidebar, and the memoised editor gains no prop.
 - [x] 2b.4 `apps/web` — skip the announcement on mount. Nothing has moved, and the first layout is
       a plain render rather than a transition.
+- [x] 2b.5 `apps/web` — hold 500ms between the transition ending and the announcement. Nothing
+      technical needs it; it is the beat that makes the two movements read as one following the
+      other. A plain constant, not a token — nothing in CSS reads it, and if anything ever did it
+      would have stopped being a pause.
+- [x] 2b.6 `apps/web` — cancel a pending hold when the sidebar moves again inside it. Half a second
+      is long enough to change your mind, and a late announcement would re-fit the document for a
+      width it no longer has.
 
 ## 3. Tests
 
@@ -44,8 +51,10 @@
 - [x] 3.2 `apps/web` — every case re-renders ONE tree rather than mounting a fresh one, so the
       provider keeps its state across the navigation exactly as it does in the app.
 - [x] 3.3 `apps/web` — the ORDER, which is the request: nothing announced while the shell is still
-      moving, exactly one announcement once it stops, a non-width transition ignored, nothing on
-      mount, and the reduced-motion path still announcing via the backstop.
+      moving, nothing during the hold, exactly one announcement after it, a non-width transition
+      ignored, nothing on mount, the reduced-motion path still announcing via the backstop, and a
+      hold abandoned when the sidebar moves again inside it. On fake timers, so the suite asserts
+      the sequence rather than waiting out a constant.
 
 ## 4. Close it out
 
