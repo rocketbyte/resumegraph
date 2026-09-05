@@ -17,6 +17,7 @@ import {
   TemplateIdSchema,
 } from '@cvgs/core';
 import { faqEntries, PROBLEM, SHOWCASE, SITE_URL } from './content.js';
+import { resolveSubscribeUrl } from './app-url.js';
 import {
   articleDate,
   articlePath,
@@ -43,6 +44,7 @@ import {
   renderTemplatePaper,
   renderHeroTrust,
   renderProof,
+  renderSubscribe,
 } from './render.js';
 import { ARTICLE_COPY, ARTICLES, RULE_ES } from './blog.js';
 import {
@@ -654,7 +656,15 @@ describe('the legal documents', () => {
    * The script count is asserted in "the language preference" — it is exactly
    * one, and it is known.
    */
-  it.each(PAGES)('%s carries no form', (name) => {
+  it.each(PAGES)('%s carries no form of its own', (name) => {
+    /*
+     * Narrowed, not dropped. The subscribe band posts to a hosted list provider
+     * and is injected at build time, so the SOURCE pages still carry no form —
+     * and nothing on this site ever posts to this site. `connect-src` is still
+     * `'none'`, the script count is still one, and these pages still store
+     * nothing. What changed is that one band hands an address to somebody else,
+     * which is asserted in "the subscribe band" below.
+     */
     expect(pageHtml(name)).not.toContain('<form');
   });
 
@@ -2192,5 +2202,83 @@ describe('the order of the page', () => {
       (m) => m[1],
     );
     expect(found).toEqual(expected);
+  });
+});
+
+/* --------------------------------------------------------- subscribe ---- */
+
+describe('the subscribe band', () => {
+  const locales: Locale[] = ['en', 'es'];
+  const URL_ = 'https://buttondown.email/api/emails/embed-subscribe/example';
+
+  /*
+   * The property that matters: a form whose action is a guess would take an
+   * address, post it into nothing, and tell the visitor it worked. On a page
+   * arguing that it does not invent things, that is worse than no band.
+   */
+  it('renders nothing when no destination is configured', () => {
+    for (const l of locales) {
+      expect(renderSubscribe(null, LOCALES[l])).toBe('');
+    }
+    expect(resolveSubscribeUrl(undefined)).toBeNull();
+    expect(resolveSubscribeUrl('')).toBeNull();
+    expect(resolveSubscribeUrl('   ')).toBeNull();
+  });
+
+  it('refuses a destination that is not https', () => {
+    expect(() => resolveSubscribeUrl('http://example.com')).toThrow();
+    expect(() => resolveSubscribeUrl('javascript:alert(1)')).toThrow();
+  });
+
+  it.each(locales)('posts to the configured destination (%s)', (l) => {
+    const html = renderSubscribe(URL_, LOCALES[l]);
+    expect(html).toContain(`action="${URL_}"`);
+    expect(html).toContain('method="post"');
+    /* The browser validates; there is no script here to do it. */
+    expect(html).toContain('type="email"');
+    expect(html).toContain('required');
+    expect(html).not.toContain('<script');
+    expect(html).not.toMatch(/\son[a-z]+=/);
+  });
+
+  it.each(locales)('labels the field for a screen reader (%s)', (l) => {
+    const html = renderSubscribe(URL_, LOCALES[l]);
+    const c = LOCALES[l].subscribe;
+    expect(html).toContain('for="sub-email"');
+    expect(html).toContain('id="sub-email"');
+    expect(html).toContain(esc(c.label));
+    /* A placeholder is not a label. Both are present, and they differ. */
+    expect(c.placeholder).not.toBe(c.label);
+    for (const part of [c.title, c.body, c.cta, c.note]) {
+      expect(html).toContain(esc(part));
+    }
+  });
+
+  /*
+   * The CSP is static and cannot read the environment, so the destination and
+   * the policy that permits it are two separate edits. This is the test that
+   * fails when only one of them is made — otherwise the form would render,
+   * look right, and be blocked by the browser on submit with nothing in the UI
+   * to say so.
+   */
+  it('is permitted by the marketing CSP', () => {
+    const cfg = JSON.parse(
+      readFileSync(new URL('../../../firebase.json', import.meta.url), 'utf8'),
+    ) as {
+      hosting: {
+        target?: string;
+        headers?: { headers: { key: string; value: string }[] }[];
+      }[];
+    };
+    const site = cfg.hosting.find((h) => h.target === 'marketing');
+    const csp = site?.headers
+      ?.flatMap((h) => h.headers)
+      .find((h) => h.key === 'Content-Security-Policy')?.value;
+    expect(csp).toBeDefined();
+    const formAction = /form-action ([^;]+);/.exec(csp ?? '')?.[1] ?? '';
+    expect(formAction).not.toBe("'none'");
+    expect(formAction).toContain(new URL(URL_).origin);
+    /* Still nothing may open a socket from these pages. */
+    expect(csp).toContain("connect-src 'none'");
   });
 });

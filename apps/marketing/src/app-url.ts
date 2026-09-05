@@ -51,3 +51,26 @@ export function creditsUrl(appUrl: string, quantity: number): string {
     String(quantity),
   )}`;
 }
+
+/**
+ * Where the subscribe band posts, from the environment.
+ *
+ * There is no default, and that is the point. A form whose action is a guess
+ * posts a visitor's email address into nothing and tells them it worked — worse
+ * than no form at all, on a page whose argument is that it does not fabricate
+ * things. Unset means the band is not rendered.
+ *
+ * The host must also be named in `form-action` in `firebase.json`, because the
+ * CSP is static and cannot read this. Changing provider is therefore TWO edits,
+ * and the test that pairs them says so when only one is made.
+ */
+export function resolveSubscribeUrl(value: string | undefined): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  if (!/^https:\/\//.test(trimmed)) {
+    throw new Error(
+      `MARKETING_SUBSCRIBE_URL must be an https URL, got: ${trimmed}`,
+    );
+  }
+  return trimmed;
+}

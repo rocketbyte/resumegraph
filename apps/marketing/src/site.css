@@ -2124,3 +2124,90 @@ svg {
   color: #666;
   font-style: italic;
 }
+
+/* ------------------------------------------------------- subscribe ------- */
+
+/*
+ * The subscribe band, under the closing call to action.
+ *
+ * Quiet on purpose. It follows the page's loudest moment — a black panel with
+ * the primary CTA in it — and a second shouting band there would compete with
+ * the thing the page is actually for. This one sits on the page's own ground,
+ * and the field is the only object with an edge.
+ */
+.sub {
+  width: min(var(--page), 100%);
+  margin-inline: auto;
+  padding: var(--space-8) clamp(1.25rem, 5vw, 2rem) var(--space-12);
+  text-align: center;
+}
+.sub__inner {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  max-width: 34rem;
+  margin-inline: auto;
+}
+.sub__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+}
+.sub__body {
+  margin: 0;
+  max-width: 30rem;
+  color: var(--m-muted);
+}
+/*
+ * One row on a comfortable viewport, stacked when the field would be squeezed.
+ * `flex-wrap` rather than a media query: the wrap point is decided by the
+ * field's own minimum, so the button drops when it actually needs to.
+ */
+.sub__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+  width: 100%;
+  margin-top: var(--space-2);
+}
+.sub__field {
+  flex: 1 1 15rem;
+  min-width: 0;
+  padding: 0.72rem var(--space-4);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-btn);
+  background: #fff;
+  color: var(--m-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.sub__field::placeholder {
+  color: var(--m-ink-muted);
+}
+.sub__field:hover {
+  border-color: var(--m-muted);
+}
+.sub__field:focus-visible {
+  outline: 2px solid var(--m-brand);
+  outline-offset: 1px;
+  border-color: var(--m-brand);
+}
+/*
+ * The browser validates. `:invalid` alone would paint the field red before the
+ * visitor has finished typing the first character, so it is scoped to a field
+ * that has been filled and left — the same moment a person would notice.
+ */
+.sub__field:not(:placeholder-shown):invalid {
+  border-color: var(--m-gap);
+}
+.sub__go {
+  flex: 0 0 auto;
+}
+.sub__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--m-muted);
+}

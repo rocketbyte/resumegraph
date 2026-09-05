@@ -18,6 +18,7 @@ import {
   renderPricing,
   renderProblem,
   renderProof,
+  renderSubscribe,
   renderShowcase,
   renderStructuredData,
   renderHeroTrust,
@@ -28,7 +29,7 @@ import {
 } from './src/render.js';
 import { LOCALES, type Locale, type PageKey } from './src/locale.js';
 import { ARTICLE_COPY, type ArticleKey } from './src/blog.js';
-import { resolveAppUrl } from './src/app-url.js';
+import { resolveAppUrl, resolveSubscribeUrl } from './src/app-url.js';
 
 /*
  * Held in a variable so the bundler that loads this config cannot resolve it
@@ -40,6 +41,13 @@ import { resolveAppUrl } from './src/app-url.js';
 const CORE = '@cvgs/core';
 
 const APP_URL = resolveAppUrl(process.env['MARKETING_APP_URL']);
+/*
+ * Unset means no subscribe band. See `resolveSubscribeUrl`: a form posting to a
+ * guessed destination is worse than no form.
+ */
+const SUBSCRIBE_URL = resolveSubscribeUrl(
+  process.env['MARKETING_SUBSCRIBE_URL'],
+);
 
 /**
  * Which page, in which language, each source file is.
@@ -273,6 +281,7 @@ export default defineConfig(() => ({
           .replace('<!--HERO_TRUST-->', renderHeroTrust(copy))
           .replace('<!--PROBLEM-->', renderProblem(copy))
           .replace('<!--PROOF-->', renderProof(copy))
+          .replace('<!--SUBSCRIBE-->', renderSubscribe(SUBSCRIBE_URL, copy))
           .replace('<!--SHOWCASE-->', renderShowcase(copy))
           .replace('<!--DOCUMENT-->', renderDocumentMock(copy))
           .replace(
