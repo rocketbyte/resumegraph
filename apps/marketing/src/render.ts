@@ -1006,7 +1006,11 @@ export function renderTemplateGallery(
                  * `libs/core` does not.
                  */
                 tpl.ats.length
-                  ? `<span class="tpl__badge">${esc(g.atsBadge)}</span>`
+                  ? `<a class="tpl__badge" href="${esc(
+                      articlePath('ats-format', copy.lang),
+                    )}" aria-label="${esc(g.atsBadgeFor(tpl.name))}">${esc(
+                      g.atsBadge,
+                    )}</a>`
                   : ''
               }</h3>
             </li>`;

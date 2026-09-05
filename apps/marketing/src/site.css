@@ -2033,7 +2033,14 @@ svg {
   margin: var(--space-3) 0 0;
   font-size: var(--text-base);
 }
+/*
+ * A link, not an ornament. It points at the article that proves the claim,
+ * which is the only indexable destination this section offers — the Select
+ * Template action goes to an origin that serves `noindex, nofollow`.
+ */
 .tpl__badge {
+  display: inline-block;
+  text-decoration: none;
   padding: 0.15rem 0.5rem;
   border-radius: var(--radius-full);
   background: var(--m-panel);
@@ -2041,6 +2048,10 @@ svg {
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   white-space: nowrap;
+}
+.tpl__badge:hover {
+  background: var(--m-brand-tint, var(--m-panel));
+  color: var(--m-brand);
 }
 
 /*

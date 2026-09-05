@@ -180,10 +180,12 @@ export const ES: SiteCopy = {
    */
   templateGallery: {
     heading: 'Cuatro plantillas. Todas compatibles con ATS.',
-    lede: 'Currículums de ejemplo, no clientes: elige una plantilla y empieza.',
+    lede: 'Plantillas de currículum de una columna compatibles con ATS, modernas a dos columnas, ejecutivas y creativas con serifa. Currículums de ejemplo, no clientes: elige una y empieza.',
     selectLabel: 'Elegir plantilla',
     selectFor: (template) => `Elegir la plantilla ${template}`,
     atsBadge: 'Compatible con ATS',
+    atsBadgeFor: (template) =>
+      `Cómo funciona el formato compatible con ATS — ${template}`,
     sections: {
       experience: 'Experiencia',
       skills: 'Habilidades técnicas',

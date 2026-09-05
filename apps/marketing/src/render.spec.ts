@@ -1978,7 +1978,48 @@ describe('the template gallery', () => {
       (id) => TEMPLATES[id as keyof typeof TEMPLATES].ats.length > 0,
     ).length;
     expect(badged).toBe(guaranteeing);
-    expect(html).toContain(`>${esc(badge)}</span>`);
+    expect(html).toContain(`>${esc(badge)}</a>`);
+  });
+
+  /*
+   * The badge is the section's only INDEXABLE outbound link. Select Template
+   * goes to app.resumegraph.io, which serves `noindex, nofollow`, so without
+   * this the whole band is a crawl dead end — and the article it points at had
+   * exactly one inbound link before this.
+   */
+  it.each(locales)(
+    'points the badge at the article that proves it (%s)',
+    (l) => {
+      const html = galleryFor(l);
+      const target = articlePath('ats-format', l);
+      const links = [
+        ...html.matchAll(/class="tpl__badge" href="([^"]+)"/g),
+      ].map((m) => m[1]);
+      expect(links).toHaveLength(ids.length);
+      for (const href of links) expect(href).toBe(target);
+      /* Named for a screen reader: four identical "ATS-safe" links otherwise. */
+      for (const id of ids) {
+        const name = TEMPLATES[id as keyof typeof TEMPLATES].name;
+        expect(html).toContain(
+          esc(LOCALES[l].templateGallery.atsBadgeFor(name)),
+        );
+      }
+    },
+  );
+
+  /* The lede carries the phrases a candidate actually searches for. The cards
+     show only names, so this is where the section states what these ARE. */
+  it.each(locales)('names the template kinds in the lede (%s)', (l) => {
+    const lede = LOCALES[l].templateGallery.lede;
+    const wanted =
+      l === 'es'
+        ? ['una columna', 'dos columnas', 'ATS', 'ejecutiva']
+        : ['single-column', 'two-column', 'ats', 'executive'];
+    for (const w of wanted) {
+      expect(lede.toLowerCase()).toContain(w.toLowerCase());
+    }
+    /* And it must still say these are not customers. */
+    expect(lede.toLowerCase()).toMatch(/no clientes|not customers/);
   });
 
   it('shows no badge for a template that guarantees nothing', () => {

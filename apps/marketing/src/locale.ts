@@ -144,6 +144,7 @@ export interface SiteCopy {
      * badge is read off the catalog rather than asserted by the page.
      */
     atsBadge: string;
+    atsBadgeFor: (template: string) => string;
     /** Section headings inside the preview paper. */
     sections: {
       experience: string;
@@ -207,10 +208,16 @@ const EN_COPY: SiteCopy = {
   showcase: SHOWCASE,
   templateGallery: {
     heading: 'Four templates. Every one of them ATS-safe.',
-    lede: 'Example resumes, not customers — pick a template and start on it.',
+    lede: 'Single-column ATS, two-column modern, professional executive and serif creative resume templates. Example resumes, not customers — pick one and start on it.',
     selectLabel: 'Select Template',
     selectFor: (template) => `Select the ${template} template`,
     atsBadge: 'ATS-safe',
+    /*
+     * The badge LINKS to the article that proves the claim. It reads as a
+     * label, so the destination is named for a screen reader rather than left
+     * to a bare "ATS-safe" among four identical ones.
+     */
+    atsBadgeFor: (template) => `How ATS-safe formatting works — ${template}`,
     sections: {
       experience: 'Experience',
       skills: 'Technical Skills',
