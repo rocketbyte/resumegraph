@@ -43,7 +43,7 @@ function esFaq(freeLimit: number): FaqEntry[] {
     },
     {
       q: '¿Necesito tarjeta para empezar?',
-      a: `No. El plan gratuito te da ${allowance} al mes, sin tarjeta y sin cuenta regresiva de prueba.`,
+      a: `No. El plan gratuito te da ${allowance} para probarlo, sin tarjeta y sin cuenta regresiva de prueba.`,
     },
     {
       q: '¿Cuántas preguntas me va a hacer?',
@@ -530,8 +530,7 @@ export const ES: SiteCopy = {
     month: 'mes',
     months: (n) => `${n} meses`,
     langSwitchLabel: 'View in English',
-    heroTrust: (n) =>
-      `${n === 1 ? 'Un currículum gratis' : `${n} currículums gratis`} al mes · sin tarjeta · listo en unos 10 minutos`,
+    heroTrust: 'Empieza gratis · sin tarjeta · listo en unos 10 minutos',
   },
   affiliate: {
     tierTitle: (days) => `Se suscriben en los primeros ${days} días`,

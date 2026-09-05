@@ -181,13 +181,19 @@ export interface SiteCopy {
     months: (n: number) => string;
     langSwitchLabel: string;
     /*
-     * The hero's reassurance line. Rendered from the plan catalog rather than
-     * typed into the page: it used to read "Free for 3 a month" while
-     * `PLANS.free.limit` was 1, and the FAQ below it said "one" — the most-read
-     * line on the site over-promising three times the real allowance, on a
-     * product whose whole claim is that it does not invent things.
+     * The hero's reassurance line.
+     *
+     * It states no allowance ON PURPOSE. This line read "Free for 3 a month"
+     * while `PLANS.free.limit` was 1 and the FAQ below it said "one" — the
+     * most-read copy on the site over-promising three times the real number, on
+     * a product whose whole claim is that it does not invent things. A hero
+     * reassurance is the wrong place for a figure that has to stay in step with
+     * the meter; the pricing grid states it, rendered from the catalog.
+     *
+     * Still rendered through a marker rather than typed into the page, so the
+     * next person cannot put a number back here by hand.
      */
-    heroTrust: (freeLimit: number) => string;
+    heroTrust: string;
   };
   affiliate: {
     /* Written as functions of the tier, so repricing or adding one needs no
@@ -260,8 +266,7 @@ const EN_COPY: SiteCopy = {
     month: 'month',
     months: (n) => `${n} months`,
     langSwitchLabel: 'Ver en español',
-    heroTrust: (n) =>
-      `${n === 1 ? 'One free resume' : `${n} free resumes`} a month · no credit card · ready in about 10 minutes`,
+    heroTrust: 'Start free · no credit card · ready in about 10 minutes',
   },
   affiliate: {
     tierTitle: (days) => `They subscribe within ${days} days`,

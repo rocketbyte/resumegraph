@@ -2110,15 +2110,17 @@ describe('the hero reassurance line', () => {
    * only copy on the page that was not rendered from the catalog was the only
    * copy that was wrong.
    */
-  it.each(locales)('quotes the allowance the catalog enforces (%s)', (l) => {
-    const line = renderHeroTrust(catalog, LOCALES[l]);
-    const limit = catalog.PLANS.free.limit;
+  /*
+   * It states NO allowance. The line read "Free for 3 a month" while
+   * `PLANS.free.limit` was 1 and the FAQ said "one" — so the figure is gone
+   * from here entirely and lives in the pricing grid, which renders it from the
+   * catalog and cannot drift.
+   */
+  it.each(locales)('quotes no allowance in the hero (%s)', (l) => {
+    const line = renderHeroTrust(LOCALES[l]);
     const numbers = (line.match(/\d+/g) ?? []).map(Number);
-    for (const n of numbers) {
-      /* Every number in the line is the allowance or the minutes claim. */
-      expect([limit, 10]).toContain(n);
-    }
-    if (limit === 1) expect(line).not.toMatch(/\b[2-9]\b/);
+    /* The only number allowed here is the ten-minute claim. */
+    expect(numbers.every((n) => n === 10)).toBe(true);
   });
 
   it.each(['index', 'es/index'])(

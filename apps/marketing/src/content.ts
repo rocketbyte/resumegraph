@@ -85,7 +85,7 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
     },
     {
       q: 'Do I need a credit card to start?',
-      a: `No. The free plan gives you ${freeLimit === 1 ? 'one matched resume' : `${freeLimit} matched resumes`} a month with no card and no trial countdown.`,
+      a: `No. The free plan gives you ${freeLimit === 1 ? 'one matched resume' : `${freeLimit} matched resumes`} to try, with no card and no trial countdown.`,
     },
     {
       q: 'How many questions will it ask me?',

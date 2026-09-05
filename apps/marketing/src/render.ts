@@ -427,11 +427,8 @@ export function renderFaq(
  * said "one". The only copy on the page that was not rendered from the catalog
  * was the only copy that was wrong.
  */
-export function renderHeroTrust(
-  catalog: PricingCatalog,
-  copy: SiteCopy = EN,
-): string {
-  return esc(copy.ui.heroTrust(catalog.PLANS.free.limit));
+export function renderHeroTrust(copy: SiteCopy = EN): string {
+  return esc(copy.ui.heroTrust);
 }
 
 /* ---------------------------------------------------------- problem ------ */
