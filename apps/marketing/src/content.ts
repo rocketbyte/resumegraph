@@ -632,8 +632,8 @@ export const TEMPLATE_PREVIEW: Record<string, TemplatePreview> = {
  */
 export const PROOF = [
   {
-    title: 'It writes only what you can back up',
-    body: 'Every line is grounded in your resume or in an answer you gave. Nothing is inferred, rounded up, or filled in to make a requirement look met.',
+    title: 'It asks instead of inventing',
+    body: 'A chatbot fills the gap with something plausible. This asks you a couple of questions and writes only what you confirmed — nothing inferred, rounded up, or filled in to make a requirement look met.',
   },
   {
     title: 'It tells you what it could not prove',

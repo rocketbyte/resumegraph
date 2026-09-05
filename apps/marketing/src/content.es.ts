@@ -480,8 +480,8 @@ export const ES: SiteCopy = {
   },
   proof: [
     {
-      title: 'Solo escribe lo que puedes sostener',
-      body: 'Cada línea sale de tu currículum o de una respuesta tuya. Nada se infiere, se redondea ni se rellena para que un requisito parezca cumplido.',
+      title: 'Pregunta en vez de inventar',
+      body: 'Un chatbot rellena el hueco con algo verosímil. Esto te hace un par de preguntas y escribe solo lo que confirmaste: nada se infiere, se redondea ni se rellena para que un requisito parezca cumplido.',
     },
     {
       title: 'Te dice lo que no pudo respaldar',
