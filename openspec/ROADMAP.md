@@ -1163,9 +1163,10 @@ single owning change so features never overlap:
 
 ## Phase 17 — Publishing the rulebook
 
-| #   | Change                    | Capabilities                | Status |
-| --- | ------------------------- | --------------------------- | ------ |
-| 63  | `marketing-rulebook-blog` | (modifies `marketing-site`) | ⬜     |
+| #   | Change                       | Capabilities                | Status |
+| --- | ---------------------------- | --------------------------- | ------ |
+| 63  | `marketing-rulebook-blog`    | (modifies `marketing-site`) | ⬜     |
+| 64  | `marketing-article-diagrams` | (modifies `marketing-site`) | ⬜     |
 
 - `marketing-rulebook-blog`: the site had one commercial page and no reason for anyone to arrive at
   it, while the product already owned the best answer to the questions its audience searches for.
@@ -1183,6 +1184,20 @@ single owning change so features never overlap:
   does about that dimension. Structured data is versioned by the **rulebook's** version, not a build
   timestamp: a date that moved every deploy would claim an update that never happened. **Zero LLM
   spend**; `libs/core` is read and not modified; **no PII** — sixteen more static, formless pages.
+
+- `marketing-article-diagrams`: the articles were seven walls of type. Each one explains a
+  _mechanism_ — how a parser loses a two-column layout, what a six-second scan actually lands on,
+  where a keyword travels from — and a mechanism is the one thing prose is worst at and a diagram
+  is best at. Each article gains **one small figure that animates what it describes**, built the
+  way the home page's mocks already are: ordinary markup on the same design tokens, reflowable,
+  `role="img"` carrying the meaning as its accessible name — never a screenshot, which goes stale
+  in silence and reads to a screen reader as nothing. The deployed CSP settles the technique
+  before taste does: `script-src` is a single hash and `style-src` is `'self'`, so there is no
+  animation library and no inline style, and the motion lives in `site.css` behind the same
+  `prefers-reduced-motion` guard the three existing blocks use — a reader who asked for stillness
+  gets the diagram without the movement, not a diagram that vanishes. **Zero LLM spend**; no
+  schema or stored shape moves; **no PII** — the figures are drawn from the rulebook's own
+  dimensions, and the site still ships no images.
 
 ## Cross-cutting (woven through, not a single change)
 
