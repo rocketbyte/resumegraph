@@ -814,11 +814,33 @@ function initialsOf(name: string): string {
  * a plain rule where the real one carries a hexagonal crest. The structures
  * differ, so these differ.
  */
+/**
+ * One preview, at one of two densities.
+ *
+ * `concise` is the landing page: the top two roles, one line each, and no
+ * education — enough to read the LAYOUT at a glance, in a panel the reader
+ * scrolls past. The full document belongs on the template's own page, where
+ * somebody has chosen to look at it.
+ *
+ * One data source, two densities, rather than two sets of invented people that
+ * would drift apart.
+ */
 function templatePaper(
   id: string,
-  p: TemplatePreview,
+  full: TemplatePreview,
   t: { experience: string; skills: string; education: string; profile: string },
+  concise = false,
 ): string {
+  const p: TemplatePreview = concise
+    ? {
+        ...full,
+        experience: full.experience
+          .slice(0, 2)
+          .map((e) => ({ ...e, bullets: e.bullets.slice(0, 1) })),
+        education: [],
+        skills: full.skills.slice(0, 2),
+      }
+    : full;
   const ini = esc(initialsOf(p.name));
   const roles = p.experience
     .map(
@@ -861,10 +883,12 @@ function templatePaper(
                   <ul class="tp__entries">
                   ${roles}
                   </ul>`;
-  const education = `${h(t.education)}
+  const education = p.education.length
+    ? `${h(t.education)}
                   <ul class="tp__entries">
                   ${edu}
-                  </ul>`;
+                  </ul>`
+    : '';
   const skills = `${h(t.skills)}
                   <div class="tp__skills">
                   ${skillRows}
@@ -968,7 +992,7 @@ export function renderTemplateGallery(
       return `<li class="tpl" data-template="${esc(id)}">
               <div class="tpl__frame">
                 <div class="tp tp--${esc(id)}" aria-hidden="true">
-                  ${templatePaper(id, p, g.sections)}
+                  ${templatePaper(id, p, g.sections, true)}
                 </div>
                 <a class="tpl__pick btn btn--primary btn--sm" href="${esc(href)}"
                   >${esc(g.selectLabel)}<span class="sr-only"> — ${esc(

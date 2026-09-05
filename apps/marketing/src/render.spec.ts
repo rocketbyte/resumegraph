@@ -1800,15 +1800,28 @@ describe('the template gallery', () => {
       expect(html).toContain(esc(p.name));
       expect(html).toContain(esc(p.contact));
       expect(html).toContain(esc(p.summary));
-      for (const e of p.experience) {
+      /* The panel is CONCISE — the top two roles, one line each. The whole
+         document belongs on the template's own page, not in a card someone
+         scrolls past. */
+      for (const e of p.experience.slice(0, 2)) {
         expect(html).toContain(esc(e.org));
-        /* A date, because a résumé without dates is not one a screener reads. */
         expect(e.dates).toMatch(/\d{4}-\d{2}/);
-        expect(e.bullets.length).toBeGreaterThan(0);
-        for (const b of e.bullets) expect(html).toContain(esc(b));
+        expect(html).toContain(esc(e.bullets[0]));
       }
-      for (const ed of p.education) expect(html).toContain(esc(ed.school));
-      for (const g of p.skills) expect(html).toContain(esc(g.items));
+      expect(html).toContain(esc(p.skills[0].items));
+    }
+  });
+
+  /* Concise means concise: a panel that grew back into a full document would
+     put four résumés on the home page and blow the weight budget with them. */
+  it.each(locales)('keeps the panel shorter than the record (%s)', (l) => {
+    const previews = LOCALES[l].templateGallery.previews;
+    const html = galleryFor(l);
+    for (const id of ids) {
+      const p = previews[id];
+      const dropped = p.experience.slice(2);
+      for (const e of dropped) expect(html).not.toContain(esc(e.org));
+      for (const ed of p.education) expect(html).not.toContain(esc(ed.school));
     }
   });
 
