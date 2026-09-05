@@ -470,6 +470,14 @@ export const ES: SiteCopy = {
       },
     },
   },
+  subscribe: {
+    title: 'Entérate de las novedades.',
+    body: 'Notas ocasionales sobre nuevas plantillas, nuevas reglas de la guía y lo que cambió.',
+    label: 'Correo electrónico',
+    placeholder: 'tu@ejemplo.com',
+    cta: 'Mantenme al tanto',
+    note: 'Sin spam. Te das de baja en un clic, cuando quieras.',
+  },
   proof: [
     {
       title: 'Solo escribe lo que puedes sostener',

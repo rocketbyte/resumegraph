@@ -120,6 +120,18 @@ export interface SiteCopy {
     receipt: string;
     label: string;
   };
+  /*
+   * The subscribe band. Rendered only when a destination is configured — see
+   * `resolveSubscribeUrl`.
+   */
+  subscribe: {
+    title: string;
+    body: string;
+    label: string;
+    placeholder: string;
+    cta: string;
+    note: string;
+  };
   /* The honesty band — see PROOF in content.ts. */
   proof: readonly { title: string; body: string }[];
   showcase: readonly {
@@ -221,6 +233,14 @@ const EN_COPY: SiteCopy = {
     ...DOCUMENT_MOCK,
     label:
       'Example of a finished matched resume: a single-column document with two quantified bullets, and a footnote reporting four requirements evidenced and one still to strengthen',
+  },
+  subscribe: {
+    title: 'Know what’s new.',
+    body: 'Occasional notes on new templates, new rules in the guide, and what changed.',
+    label: 'Email address',
+    placeholder: 'you@example.com',
+    cta: 'Keep me posted',
+    note: 'No spam. Unsubscribe in one click, any time.',
   },
   proof: PROOF,
   showcase: SHOWCASE,

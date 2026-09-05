@@ -465,6 +465,63 @@ export function renderProof(copy: SiteCopy = EN): string {
     .join('\n        ');
 }
 
+/**
+ * The subscribe band.
+ *
+ * A real form, posting to a hosted list provider — not to this site. That is
+ * what keeps the page's own promise intact: it stores nothing, it holds no
+ * session, and the provider owns the address, the confirmation and the
+ * unsubscribe. `firebase.json` names that provider in `form-action`; the CSP is
+ * static and cannot read the environment, so provider and policy are TWO edits
+ * and a test fails when only one is made.
+ *
+ * Returns EMPTY when no destination is configured. A form whose action is a
+ * guess takes an email address, posts it into nothing, and tells the visitor it
+ * worked — which is a worse thing to ship than no band at all, on a page whose
+ * whole argument is that it does not invent things.
+ *
+ * `method="post"`, no script, no fetch: `connect-src` is `'none'` here and the
+ * page carries exactly one known script. The browser's own validation does the
+ * work — `type="email"` and `required` — so an empty or malformed address never
+ * leaves the page and no JavaScript is needed to say so.
+ */
+export function renderSubscribe(
+  subscribeUrl: string | null,
+  copy: SiteCopy = EN,
+): string {
+  if (!subscribeUrl) return '';
+  const c = copy.subscribe;
+  return `<section class="sub" aria-labelledby="sub-title">
+        <div class="sub__inner">
+          <h2 class="sub__title" id="sub-title">${esc(c.title)}</h2>
+          <p class="sub__body">${esc(c.body)}</p>
+          <form
+            class="sub__form"
+            action="${esc(subscribeUrl)}"
+            method="post"
+            target="_blank"
+            rel="noopener"
+          >
+            <label class="sr-only" for="sub-email">${esc(c.label)}</label>
+            <input
+              class="sub__field"
+              id="sub-email"
+              type="email"
+              name="email"
+              autocomplete="email"
+              spellcheck="false"
+              required
+              placeholder="${esc(c.placeholder)}"
+            />
+            <button class="btn btn--invert sub__go" type="submit">${esc(
+              c.cta,
+            )}</button>
+          </form>
+          <p class="sub__note">${esc(c.note)}</p>
+        </div>
+      </section>`;
+}
+
 /* ---------------------------------------------------- illustrations ------ */
 
 /*
