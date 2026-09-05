@@ -795,16 +795,6 @@ export interface TemplateCatalog {
  * brings momentum, touch, trackpad and keyboard behaviour that no library
  * reimplements as well.
  */
-/** Initials for the monogram/crest, as Executive and Meridian and Cobalt draw. */
-function initialsOf(name: string): string {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => [...w][0] ?? '')
-    .join('')
-    .toUpperCase();
-}
-
 /**
  * The four papers, each following its own template's real structure.
  *
