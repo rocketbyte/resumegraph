@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { DEFAULT_TEMPLATE_ID, type RunSummary } from '@cvgs/core';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
@@ -71,5 +71,95 @@ describe('DocumentCard', () => {
     // come from the run, and a listing that renders a candidate's words is the
     // disclosure this design exists to avoid.
     expect(preview?.textContent?.trim()).toBe('');
+  });
+});
+
+/*
+ * The overflow menu, and the reason the card's markup changed to hold it.
+ *
+ * `<a>` may not contain interactive content. The card used to be a link wrapped
+ * around everything, so a button inside it was markup browsers resolve by
+ * guessing — and the guess is usually "follow the link", which would have made
+ * the dots open the résumé. The link is the title now, stretched over the card
+ * by a pseudo-element, and the button is its sibling.
+ */
+describe('DocumentCardMenu', () => {
+  const openMenu = (summary: RunSummary) => {
+    const { container } = render(
+      <MemoryRouter>
+        <DocumentCard run={summary} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /more for/i }));
+    return { container, menu: screen.getByRole('menu') };
+  };
+
+  it('is a button beside the card link, never inside it', () => {
+    render(
+      <MemoryRouter>
+        <DocumentCard run={run()} />
+      </MemoryRouter>,
+    );
+    const trigger = screen.getByRole('button', { name: /more for/i });
+
+    // The assertion that keeps the markup valid: no ancestor anchor.
+    expect(trigger.closest('a')).toBeNull();
+  });
+
+  it('names the resume it belongs to', () => {
+    // A library is a page of identical dot buttons otherwise.
+    render(
+      <MemoryRouter>
+        <DocumentCard run={run()} />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByRole('button', { name: /more for senior backend engineer/i }),
+    ).toBeTruthy();
+  });
+
+  it('offers the editor, which the list has no other route to', () => {
+    const { menu } = openMenu(run({ status: 'done' }));
+    const edit = within(menu).getByRole('menuitem', { name: /edit design/i });
+    expect(edit.getAttribute('href')).toBe('/resumes/run-1/editor');
+  });
+
+  it('sends an unfinished interview back into the flow', () => {
+    const { menu } = openMenu(run({ status: 'awaiting_answers' }));
+    const cont = within(menu).getByRole('menuitem', {
+      name: /continue interview/i,
+    });
+    expect(cont.getAttribute('href')).toBe('/resumes/run-1/interview');
+  });
+
+  it('lists the editor as unavailable rather than hiding it', () => {
+    /*
+     * `DownloadMenu`'s rule for `.docx`, applied here: naming a gap is cheaper
+     * than having it discovered. A candidate who cannot edit yet learns why in
+     * a second instead of hunting for the entry.
+     */
+    const { menu } = openMenu(run({ status: 'awaiting_answers' }));
+    const edit = within(menu).getByRole('menuitem', { name: /edit design/i });
+
+    expect(edit.getAttribute('href')).toBeNull();
+    expect(edit.getAttribute('aria-disabled')).toBe('true');
+    expect(edit.textContent).toMatch(/after the interview/i);
+  });
+
+  it('closes on Escape', () => {
+    openMenu(run());
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('stays shut until it is asked for', () => {
+    // It must not add links to the card by existing — the library's routing
+    // assertions count every link on the page.
+    render(
+      <MemoryRouter>
+        <DocumentCard run={run()} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });

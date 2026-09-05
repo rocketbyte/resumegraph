@@ -840,22 +840,32 @@
 
 /* --- Document cards (dashboard + resume library) --- */
 /*
- * The card is inside a link now, so it fills it and inherits nothing of a
- * link's own colour or underline — the text inside keeps the colours the card
- * gives it.
+ * The whole card opens the résumé, but the LINK is the title.
+ *
+ * The link used to wrap the card. That was simpler and became wrong when the
+ * card grew a menu button: `<a>` may not contain interactive content, and a
+ * browser resolving the invalid nesting decides you followed the link. So the
+ * title's link stretches a pseudo-element over the card instead, and the button
+ * raises itself above that — both are then legitimate siblings and the target
+ * is still the whole card.
  */
-.doc-card-link {
-  display: block;
-  height: 100%;
+.doc-card__open {
   color: inherit;
   text-decoration: none;
 }
-/* The lift is the card's, and the card is the whole target, so the focus ring
-   belongs on the link that wraps it rather than on a control inside. */
-.doc-card-link:focus-visible {
+.doc-card__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* Below anything that raises itself, so the menu's own hit area wins. */
+  z-index: 0;
+}
+/* The ring belongs on the CARD: the link's own box is a line of text, and an
+   outline around it would point at the title rather than at what is going to
+   open. `:has()` is already how the shell reserves the side panel's track. */
+.doc-card:has(.doc-card__open:focus-visible) {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
-  border-radius: var(--radius-lg);
 }
 /*
  * `.ui-card.doc-card`, not `.doc-card`: both are single-class selectors, so a
@@ -864,6 +874,8 @@
  * out loud.
  */
 .ui-card.doc-card {
+  /* The stretched link positions against this. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -902,6 +914,90 @@
   margin-top: auto;
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
+}
+
+/* --- The card's overflow menu --- */
+
+/*
+ * Raised out of the stretched link's reach, so pressing the dots opens the menu
+ * instead of the résumé. `position` is what makes `z-index` mean anything here.
+ */
+.doc-menu {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+}
+.doc-menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.doc-menu__trigger:hover,
+.doc-menu__trigger[aria-expanded='true'] {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+/*
+ * Opens UPWARD and to the left. The trigger sits at the bottom-right of a card
+ * in a grid, so a menu dropping down would open off the last row and a menu
+ * opening right would leave the card entirely.
+ */
+.doc-menu__list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-1));
+  z-index: 2;
+  min-width: 11rem;
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+.doc-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.doc-menu__item:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+/* Present, named, and plainly unavailable — the reason sits beside it rather
+   than the entry being withheld. */
+.doc-menu__item--off {
+  color: var(--color-text-subtle);
+  cursor: default;
+}
+.doc-menu__item--off:hover {
+  background: transparent;
+  color: var(--color-text-subtle);
+}
+.doc-menu__hint {
+  margin-left: auto;
+  padding-left: var(--space-2);
+  font-size: var(--text-xs);
+  font-style: normal;
+  color: var(--color-text-subtle);
 }
 
 /* --- Collapsed to an icon rail (shell-collapsible-sidebar, #49) ------------

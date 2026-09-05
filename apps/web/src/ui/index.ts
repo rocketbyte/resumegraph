@@ -1,4 +1,5 @@
 export { cx } from './cx.js';
+export { useDismiss } from './useDismiss.js';
 export {
   themeController,
   THEME_BOOT_SNIPPET,

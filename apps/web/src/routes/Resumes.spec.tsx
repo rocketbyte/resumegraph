@@ -55,10 +55,10 @@ describe('Resumes library', () => {
     // An in-flight run has no tailored resume yet, so it shows the original's.
     expect(screen.getByText('40% original')).toBeTruthy();
     expect(screen.getByText('Interview pending')).toBeTruthy();
-    // The whole card is the link, so the target is the card itself rather than
-    // a control inside it.
-    const card = screen.getByText('Staff SRE').closest('.doc-card-link');
-    expect(card?.getAttribute('href')).toBe('/resumes/run-2');
+    // The card's title IS the link, and it stretches over the whole card — so
+    // the target is the card, and the href lives on the title.
+    const open = screen.getByText('Staff SRE').closest('a');
+    expect(open?.getAttribute('href')).toBe('/resumes/run-2');
   });
 
   it('offers starting a new tailoring from its empty state', async () => {

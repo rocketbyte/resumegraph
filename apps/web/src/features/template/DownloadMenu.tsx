@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cheapestPlanGranting } from '@cvgs/core';
-import { Icon } from '../../ui/index.js';
+import { Icon, useDismiss } from '../../ui/index.js';
 import './controls.css';
 
 export interface DownloadMenuProps {
@@ -95,20 +95,12 @@ export function DownloadMenu({
   const unlock = cheapestPlanGranting('template_export');
   const root = useRef<HTMLDivElement>(null);
 
-  // Close on an outside click or Escape — the two ways anyone dismisses a menu.
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  /* Was inline here; shared with the library card's menu since #68. */
+  useDismiss(
+    open,
+    root,
+    useCallback(() => setOpen(false), []),
+  );
 
   const choose = (format: Format) => {
     if (!format.run) return;
