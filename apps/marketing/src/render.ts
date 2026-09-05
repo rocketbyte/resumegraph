@@ -980,9 +980,7 @@ export function renderTemplateGallery(
     .map((id) => {
       const tpl = catalog.TEMPLATES[id];
       const p = g.previews[id];
-      const seo = g.seoLabel[id];
       if (!p) throw new Error(`No gallery preview for template ${id}`);
-      if (!seo) throw new Error(`No gallery label for template ${id}`);
       /*
        * `?template=` is the parameter the editor already reads and validates
        * (`useDesignerState.ts`), so choosing here lands on that template with
@@ -1000,10 +998,7 @@ export function renderTemplateGallery(
                   )}</span></a
                 >
               </div>
-              <h3 class="tpl__label">${esc(seo)}
-                <span class="tpl__brand">${esc(tpl.name)}</span>
-              </h3>
-              <p class="tpl__ats">${esc(tpl.ats[0] ?? '')}</p>
+              <h3 class="tpl__label">${esc(tpl.name)}</h3>
             </li>`;
     })
     .join('\n            ');

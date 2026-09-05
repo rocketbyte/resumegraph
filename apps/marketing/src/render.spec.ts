@@ -1954,26 +1954,14 @@ describe('the template gallery', () => {
     expect(html).toContain('27.18,0.92 79.82,0.92 106.13,46.5');
   });
 
-  /*
-   * The heading leads with what the template IS. "Harvard" is a brand name
-   * nobody searches; the descriptor is the phrase they type. Both appear, in
-   * that order — this is the one place the section can earn a query.
-   */
-  it.each(locales)('leads each heading with a searchable phrase (%s)', (l) => {
-    const g = LOCALES[l].templateGallery;
-    expect(Object.keys(g.seoLabel).sort()).toEqual([...ids].sort());
+  /* The card names the template and nothing else; the searchable description
+     belongs on a page that can carry a URL. */
+  it.each(locales)('labels each card with the template name (%s)', (l) => {
     const html = galleryFor(l);
     for (const id of ids) {
-      const label = g.seoLabel[id];
-      expect(label.length).toBeGreaterThan(10);
-      /* The descriptor precedes the brand name inside the same heading. */
-      const h3 = html.slice(html.indexOf(esc(label)));
-      expect(
-        h3.indexOf(TEMPLATES[id as keyof typeof TEMPLATES].name),
-      ).toBeGreaterThan(-1);
+      const name = TEMPLATES[id as keyof typeof TEMPLATES].name;
+      expect(html).toContain(`<h3 class="tpl__label">${name}</h3>`);
     }
-    /* Distinct per template, or four headings compete for one phrase. */
-    expect(new Set(Object.values(g.seoLabel)).size).toBe(ids.length);
   });
 
   it('confines the hover treatment to pointers that can hover', () => {

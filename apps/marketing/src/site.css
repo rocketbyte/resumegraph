@@ -1692,8 +1692,16 @@ svg {
  * panels instead of being dragged back to a snap point. `overscroll-behavior-x`
  * stops a fling at the end of the row becoming a browser back-navigation.
  */
+/*
+ * Centred, with `safe`. Plain `justify-content: center` on a scroller clips the
+ * first item once the row overflows — the classic centred-carousel bug — and a
+ * browser that does not understand `safe center` drops the declaration and
+ * keeps the left-aligned default, which is the behaviour worth degrading to.
+ */
 .tpls {
   display: flex;
+  width: 100%;
+  justify-content: safe center;
   gap: var(--space-5);
   margin: 0;
   padding: var(--space-2) var(--space-1) var(--space-5);
@@ -2015,23 +2023,12 @@ svg {
   transform: translateX(-50%);
   white-space: nowrap;
 }
-/*
- * The heading leads with what the template IS and names it second. "Harvard" is
- * a brand nobody searches for; "Single-column ATS resume template" is the
- * phrase they type. Both are in one heading, in that order.
- */
+/* Just the name. The searchable description belongs on the template's own
+   page, where it can carry a URL, rather than under a card that links out. */
 .tpl__label {
   margin: var(--space-3) 0 0;
   font-size: var(--text-base);
-}
-.tpl__brand {
-  color: var(--m-muted);
-  font-weight: var(--weight-regular, 400);
-}
-.tpl__ats {
-  margin: 0.15rem 0 0;
-  font-size: var(--text-sm);
-  color: var(--m-muted);
+  text-align: center;
 }
 
 /*

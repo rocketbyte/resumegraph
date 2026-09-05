@@ -191,12 +191,6 @@ export const ES: SiteCopy = {
       links: 'Enlaces',
       certifications: 'Certificaciones',
     },
-    seoLabel: {
-      harvard: 'Plantilla de currículum ATS de una columna',
-      executive: 'Plantilla de currículum ejecutivo profesional',
-      meridian: 'Plantilla de currículum moderna a dos columnas',
-      cobalt: 'Plantilla de currículum creativa con serifa',
-    },
     previews: {
       harvard: {
         name: 'Valentina Ocampo',

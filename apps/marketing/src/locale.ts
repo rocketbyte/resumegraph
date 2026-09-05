@@ -148,13 +148,6 @@ export interface SiteCopy {
       links: string;
       certifications: string;
     };
-    /*
-     * What each panel's heading LEADS with. "Harvard" is a brand name nobody
-     * searches; "Single-column ATS resume template" is the phrase they type.
-     * The brand name still follows it — this is the same template, described
-     * before it is named.
-     */
-    seoLabel: Record<string, string>;
     previews: Record<string, TemplatePreview>;
   };
   footerColumns: readonly {
@@ -219,12 +212,6 @@ const EN_COPY: SiteCopy = {
       profile: 'Professional Summary',
       links: 'Links',
       certifications: 'Certifications',
-    },
-    seoLabel: {
-      harvard: 'Single-column ATS resume template',
-      executive: 'Professional executive resume template',
-      meridian: 'Two-column modern resume template',
-      cobalt: 'Serif creative resume template',
     },
     previews: TEMPLATE_PREVIEW,
   },
