@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AnswerAttributionSchema, RoleOptionSchema } from './attribution.js';
 import { TailoredResumeSchema } from './tailoring.js';
-import { ResumePresentationSchema } from './template.js';
+import { ResumePresentationSchema, TemplateIdSchema } from './template.js';
 import type { JobSpec } from './job.js';
 
 /**
@@ -214,6 +214,24 @@ export const RunSummarySchema = z.object({
   target_role: z.string().optional(),
   match_score: z.number().optional(),
   match_score_after: z.number().optional(),
+  /**
+   * The template this resume is presented in, so a listing can draw each entry
+   * as the document it actually is rather than as a generic placeholder
+   * (`library-template-previews`).
+   *
+   * It carries no personal data and passes the same test the score above did.
+   * It is one of four literal values from the fixed catalog, it describes the
+   * PRESENTATION rather than the candidate, and two owners who picked the same
+   * template share the value — nothing about either is learnable from it. The
+   * resume itself stays where it was: this is an id, not a document.
+   *
+   * Optional for the usual two reasons, and a third that matters to the client:
+   * a run whose owner never opened the designer has no presentation, an older
+   * client must keep parsing this response unchanged, and absent must stay
+   * distinguishable from a choice — the reader substitutes the DEFAULT
+   * template, which is what such a resume already renders and exports as.
+   */
+  template_id: TemplateIdSchema.optional(),
   status: RunStatusSchema,
 });
 export type RunSummary = z.infer<typeof RunSummarySchema>;

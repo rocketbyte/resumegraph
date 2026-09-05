@@ -835,38 +835,49 @@
 }
 
 /* --- Document cards (dashboard + resume library) --- */
-.doc-card {
+/*
+ * The card is inside a link now, so it fills it and inherits nothing of a
+ * link's own colour or underline — the text inside keeps the colours the card
+ * gives it.
+ */
+.doc-card-link {
+  display: block;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+/* The lift is the card's, and the card is the whole target, so the focus ring
+   belongs on the link that wraps it rather than on a control inside. */
+.doc-card-link:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-lg);
+}
+/*
+ * `.ui-card.doc-card`, not `.doc-card`: both are single-class selectors, so a
+ * bare `.doc-card` would depend on which stylesheet the bundler happened to
+ * emit last to beat `.ui-card`'s padding. The compound is the specificity, said
+ * out loud.
+ */
+.ui-card.doc-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   height: 100%;
+  padding: var(--space-4);
 }
-/* Stands in for the reference's rasterized document thumbnail, which needs the
-   render service (#21). Same frame; swapped for the real preview when it lands. */
+/*
+ * The frame the template's miniature sits in — `.thumb` draws the page itself
+ * and brings its own `8.5 / 11`, so this holds only the border, the radius and
+ * the clip. It carries no padding and no flex column: it used to centre four
+ * grey bars standing in for a thumbnail the render service (#21) never
+ * delivered, and the miniature it now holds is a full-bleed page.
+ */
 .doc-card__preview {
   position: relative;
-  aspect-ratio: 3 / 4;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-5);
-  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
-}
-.doc-card__preview-rule {
-  height: 3px;
-  width: 40%;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
-  margin-bottom: var(--space-2);
-}
-.doc-card__preview-line {
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-4);
 }
 .doc-card__score {
   position: absolute;

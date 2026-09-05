@@ -55,11 +55,10 @@ describe('Resumes library', () => {
     // An in-flight run has no tailored resume yet, so it shows the original's.
     expect(screen.getByText('40% original')).toBeTruthy();
     expect(screen.getByText('Interview pending')).toBeTruthy();
-    // Each card links to its run detail.
-    const card = screen.getByText('Staff SRE').closest('.doc-card');
-    expect(card?.querySelector('a')?.getAttribute('href')).toBe(
-      '/resumes/run-2',
-    );
+    // The whole card is the link, so the target is the card itself rather than
+    // a control inside it.
+    const card = screen.getByText('Staff SRE').closest('.doc-card-link');
+    expect(card?.getAttribute('href')).toBe('/resumes/run-2');
   });
 
   it('offers starting a new tailoring from its empty state', async () => {
@@ -143,22 +142,34 @@ describe('Resumes library', () => {
  * has already spent an allowance on.
  */
 describe('an unfinished interview in the library', () => {
-  it('offers to continue it, back in the tailoring flow', async () => {
+  it('sends the whole card back into the tailoring flow', async () => {
     renderResumes(stubClient());
-    const link = await screen.findByRole('link', { name: /continue/i });
+    const link = await screen.findByRole('link', {
+      name: /continue the interview for platform engineer/i,
+    });
     expect(link.getAttribute('href')).toBe('/resumes/run-1/interview');
   });
 
   it('still opens a finished one as a document', async () => {
     renderResumes(stubClient());
-    const link = await screen.findByRole('link', { name: /^open$/i });
+    const link = await screen.findByRole('link', { name: /open staff sre/i });
     expect(link.getAttribute('href')).toBe('/resumes/run-2');
   });
 
-  it('does not offer Open for the unfinished one', async () => {
+  it('never routes an unfinished one at its own document', async () => {
+    /*
+     * The card is the only target now, so this is the only place the rule can
+     * be enforced — there is no longer a button to withhold. Asserted over
+     * every card's href rather than over the one we expect to be wrong, so a
+     * third status routed carelessly fails here too.
+     */
     renderResumes(stubClient());
-    await screen.findByRole('link', { name: /continue/i });
-    // Exactly one Open, and it belongs to the finished run.
-    expect(screen.getAllByRole('link', { name: /^open$/i })).toHaveLength(1);
+    await screen.findByText('Platform Engineer');
+
+    const hrefs = screen
+      .getAllByRole('link')
+      .map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('/resumes/run-1/interview');
+    expect(hrefs).not.toContain('/resumes/run-1');
   });
 });

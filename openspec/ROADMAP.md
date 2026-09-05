@@ -1221,6 +1221,61 @@ single owning change so features never overlap:
   goal. **Zero LLM spend**; `libs/core` read, not modified; **no PII** — every candidate is
   invented, on the same basis as the existing mocks.
 
+## Phase 18 — The library shows the work
+
+| #   | Change                      | Capabilities                              | Status |
+| --- | --------------------------- | ----------------------------------------- | ------ |
+| 66  | `library-template-previews` | (modifies `runs-api`, `resume-library`)   | ⬜     |
+
+- `library-template-previews`: the Resumes list drew four grey bars on every card — a stand-in for
+  a rasterized thumbnail that needed a render service (#21) nobody built. Meanwhile the app grew
+  four visibly different templates and already drew a **miniature per template** for the chooser
+  (`TEMPLATE_THUMBS`), and the landing page started showing filled résumé panels to logged-out
+  visitors. The one missing piece is that a summary never said which template its resume uses. This
+  adds `template_id` to the `GET /runs` summary — **one four-value enum, no resume text**, the same
+  argument that admitted the match score — and points each card at the miniature the chooser
+  already draws, so a card and the chooser cannot disagree. A resume with no chosen template shows
+  the **default's** miniature rather than a blank frame, which is also what a newer client sees
+  against an older server. The cards come down a step — a 15rem grid track and a tighter inset,
+  with the type left alone. The **whole card** opens the resume, replacing the `Open` button in its
+  corner: the card already lifted on hover and carried `cursor: pointer`, so it looked pressable
+  everywhere and worked in one small rectangle. `Continue` goes with it — a `<Link>` inside a
+  `<Link>` is invalid markup — while the routing is untouched, so an unfinished interview still
+  targets the interview rather than an empty document. **Zero LLM spend**; **PII unchanged
+  and no retention or delete impact** — the field is a projection of `presentation.template_id`,
+  already stored on the run and already deleted with it. The rejected alternative, rendering the
+  candidate's real document into the list, is exactly what would have had one.
+
+## Phase 19 — The editor gets the width
+
+| #   | Change                     | Capabilities            | Status |
+| --- | -------------------------- | ----------------------- | ------ |
+| 67  | `editor-claims-the-sidebar` | (modifies `app-shell`)  | ⬜     |
+
+- `editor-claims-the-sidebar`: the editor is the one screen short of width — a résumé at real size
+  beside a control rail, with 268px of sidebar in front of it — so a candidate's first act on
+  arriving was to collapse the sidebar by hand, every time, and their last act on leaving was to
+  forget to put it back. A screen can now **claim** the width while it is open. The claim is
+  deliberately NOT a remembered "state before the editor": the candidate's choice is never
+  overwritten, the sidebar shows `chosen || claimed`, and releasing evaluates back to `chosen`. So
+  "put it back only if it was open" is not a branch, there is no saved value for an unexpected exit
+  to miss, and a session that ends inside the editor leaves storage holding exactly what they
+  chose. Claimed on the DOCUMENT being ready rather than the route being entered, so a run that
+  turns out to have nothing to edit does not move the shell on its way to saying so. The toggle
+  negates what is on SCREEN and ends the claim, so expanding inside the editor works and sticks.
+  The setter lives in a second context whose identity never changes — the editor claims the width
+  without subscribing to it, which is the re-render `TemplateEditor`'s memo cannot afford. The
+  sidebar moves FIRST and the document re-fits after: nothing was telling the editor its width had
+  changed, and telling it immediately would have grown the page into a column still shrinking, so
+  the menu hides first and the new room is announced two seconds later — one wait, which outlasts
+  the sidebar's own 200ms transition many times over and so both keeps anything from measuring a
+  column still changing size and leaves a beat between the two movements. Announced as a `resize`, which the fit
+  and the paginator already listen for, rather than as a prop threaded across a boundary
+  `scope:templates` must not cross.
+  **Zero LLM spend**; **no PII**; nothing new persisted — a claim is the one part of this flag that
+  is deliberately not stored.
+
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

@@ -51,3 +51,19 @@ export function applyToDocument(collapsed: boolean): void {
   if (collapsed) root.setAttribute(ATTR, 'collapsed');
   else root.removeAttribute(ATTR);
 }
+
+/**
+ * What the sidebar is doing RIGHT NOW, read back off the document.
+ *
+ * Deliberately not the React value. A screen that only needs to know whether
+ * the layout is about to move should not subscribe to a flag that changes every
+ * time the sidebar does — `SidebarCollapse.tsx` explains what that costs the
+ * editor — and this answers the question without a subscription, from the same
+ * attribute CSS resolves the width from.
+ *
+ * Read it during a first render, before any claim has been made, and it is the
+ * answer to "was the sidebar already collapsed when this screen opened".
+ */
+export function readAppliedCollapsed(): boolean {
+  return globalThis.document?.documentElement.getAttribute(ATTR) === 'collapsed';
+}

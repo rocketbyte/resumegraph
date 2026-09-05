@@ -5,6 +5,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -15,8 +16,21 @@ import {
 } from './sidebarState.js';
 
 export interface SidebarCollapseValue {
+  /** What the shell is actually showing — the candidate's choice, or a claim. */
   collapsed: boolean;
   toggle: () => void;
+}
+
+export interface SidebarClaimValue {
+  /**
+   * Ask for the rail while a screen is open, and give it back when it closes.
+   *
+   * A CLAIM, not a setting: it never expands anything, and it never touches
+   * what the candidate chose. Releasing it returns the sidebar to their choice,
+   * which is how "put it back only if it was open" is true without this having
+   * to remember anything.
+   */
+  setClaimed: (claimed: boolean) => void;
 }
 
 /*
@@ -40,12 +54,70 @@ const SidebarCollapseContext = createContext<SidebarCollapseValue>({
   toggle: () => undefined,
 });
 
+/*
+ * The claim is a SECOND context, and that is the whole reason it works.
+ *
+ * The value above changes whenever the sidebar moves, so anything reading it
+ * re-renders when it does. The editor cannot afford that — the note above is
+ * about exactly this — and the editor is the screen that needs to claim the
+ * width. So the setter lives in its own context whose value never changes
+ * identity: a screen can claim the rail without subscribing to it, and the
+ * route that builds the editor's props re-renders no more often than before.
+ */
+const SidebarClaimContext = createContext<SidebarClaimValue>({
+  setClaimed: () => undefined,
+});
+
 /** Read the collapsed flag and the control that flips it. */
 export const useSidebarCollapse = (): SidebarCollapseValue =>
   useContext(SidebarCollapseContext);
 
+/**
+ * Hold the sidebar collapsed while `active`, and release it on the way out.
+ *
+ * The release is the point. It restores the candidate's own choice rather than
+ * expanding: a sidebar they had already collapsed stays collapsed when they
+ * leave, and one they had open comes back. Nothing here stores a "previous
+ * state" — the choice was never overwritten, so there is nothing to restore
+ * from and nothing that can go stale.
+ */
+export function useSidebarClaim(active: boolean): void {
+  const { setClaimed } = useContext(SidebarClaimContext);
+  useEffect(() => {
+    if (!active) return;
+    setClaimed(true);
+    return () => setClaimed(false);
+  }, [active, setClaimed]);
+}
+
 /** ⌘B / Ctrl+B, the same chord editors use for the same panel. */
 const SHORTCUT_KEY = 'b';
+
+/**
+ * How long the layout is left alone after the sidebar moves, before anything
+ * that sizes itself to the room is told the room changed.
+ *
+ * One wait, deliberately. The sidebar's own transition is 200ms, so this
+ * outlasts it many times over — which means it does the job the transition
+ * would have reported (never measure a column that is still changing size) AND
+ * the job of a pause, without an event listener that has to be
+ * feature-detected, backstopped for `prefers-reduced-motion`, and reasoned
+ * about twice.
+ *
+ * Read: the menu hides, the screen is left alone, and then the résumé grows
+ * into the room. The beat is the point — a document that re-fitted the instant
+ * the sidebar stopped read as one long animation rather than as two movements.
+ *
+ * Chosen by eye rather than derived. It is well beyond what any measurement
+ * needs, so if it is ever retuned the thing to judge is how the pair of
+ * movements READS, not whether the number is still sufficient — it always will
+ * be.
+ *
+ * A plain constant, not a token: nothing in CSS reads it, and if a stylesheet
+ * ever needed it, it would have stopped being a pause and become part of an
+ * animation.
+ */
+const REFIT_DELAY_MS = 2000;
 
 /**
  * Whether the keystroke belongs to something the candidate is typing into.
@@ -66,8 +138,33 @@ function isTyping(target: EventTarget | null): boolean {
 
 /** Owns the collapsed flag for the authenticated shell. */
 export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
-  const [collapsed, setCollapsed] = useState(readCollapsed);
-  const toggle = useCallback(() => setCollapsed((c) => !c), []);
+  /*
+   * Two pieces, and only one of them is the candidate's.
+   *
+   * `chosen` is what they set and what survives a reload. `claimed` is a screen
+   * asking for the width for as long as it is open. The sidebar shows
+   * `chosen || claimed`, so a claim can take width but never give it: a
+   * candidate who collapsed the sidebar sees nothing happen when they open the
+   * editor, and nothing happen when they leave it.
+   */
+  const [chosen, setChosen] = useState(readCollapsed);
+  const [claimed, setClaimed] = useState(false);
+  const collapsed = chosen || claimed;
+
+  /*
+   * A manual toggle negates what they can SEE, and ends any claim.
+   *
+   * Both halves matter. Negating `chosen` while a claim is up would look
+   * broken — pressing Expand on a claimed rail would leave it collapsed — and
+   * keeping the claim would mean the shell overrode them on their own screen.
+   * Expanding the sidebar inside the editor therefore sticks, and it is still
+   * expanded on the way out, because by then it is their choice and not a
+   * claim.
+   */
+  const toggle = useCallback(() => {
+    setChosen(!collapsed);
+    setClaimed(false);
+  }, [collapsed]);
 
   /*
    * Before paint, not after: an effect would let one frame render at the full
@@ -79,9 +176,61 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
     applyToDocument(collapsed);
   }, [collapsed]);
 
-  /* Persisting is not worth blocking a frame for, so it is a separate effect. */
+  /*
+   * `chosen`, never `collapsed`. A claim is a property of the screen that is
+   * open, not of the device — persisting it would mean closing the tab inside
+   * the editor taught the app that this candidate likes a collapsed sidebar,
+   * and every screen after the next reload would open with one they never
+   * asked for.
+   *
+   * Persisting is not worth blocking a frame for, so it is a separate effect.
+   */
   useEffect(() => {
-    writeCollapsed(collapsed);
+    writeCollapsed(chosen);
+  }, [chosen]);
+
+  /*
+   * Tell the layout the room changed — but only AFTER the sidebar has finished
+   * moving, never while it is still moving.
+   *
+   * The editor measures the width it has and picks a zoom to fit. Nothing was
+   * telling it that width had changed: `useFitZoom` listens for `resize`, and
+   * collapsing the sidebar re-declares a CSS token rather than resizing the
+   * window, so the document kept its old zoom and simply sat in a wider canvas.
+   *
+   * Announcing it immediately would be worse than not announcing it. The page
+   * would start growing into a column that was itself still shrinking, and the
+   * shell's 200ms width transition and the sheet's 200ms zoom would run over
+   * each other. `REFIT_DELAY_MS` outlasts the first many times over, so the
+   * page re-fits into a canvas that stopped moving long ago: the menu hides,
+   * the screen rests, and then the résumé grows.
+   *
+   * A `resize` event, rather than a prop threaded from here down through the
+   * workbench and the editor to the paged sheet. It is the vocabulary both
+   * sides already speak, `scope:templates` learns nothing about a sidebar it
+   * must not know exists, and it costs the editor's memoisation nothing — the
+   * alternative is a new prop on the memoised component, which is the one thing
+   * that re-renders the whole document.
+   *
+   * Cancelled if the sidebar moves again inside the wait. Two seconds is far
+   * more than long enough for a candidate to change their mind, and a late
+   * announcement would re-fit the document for a width it no longer has — the
+   * longer the pause, the more this matters.
+   *
+   * Skipped on mount: nothing has moved yet, and the first layout is a plain
+   * render rather than a transition (see the layout effect above).
+   */
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    const timer = setTimeout(
+      () => globalThis.dispatchEvent?.(new Event('resize')),
+      REFIT_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
   }, [collapsed]);
 
   /*
@@ -104,10 +253,18 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
   }, [toggle]);
 
   const value = useMemo(() => ({ collapsed, toggle }), [collapsed, toggle]);
+  /*
+   * `setClaimed` is `useState`'s own setter, so this object is built once and
+   * never again. That is the contract `useSidebarClaim` relies on: claiming the
+   * width costs the claiming screen no re-render, ever.
+   */
+  const claim = useMemo(() => ({ setClaimed }), []);
 
   return (
-    <SidebarCollapseContext.Provider value={value}>
-      {children}
-    </SidebarCollapseContext.Provider>
+    <SidebarClaimContext.Provider value={claim}>
+      <SidebarCollapseContext.Provider value={value}>
+        {children}
+      </SidebarCollapseContext.Provider>
+    </SidebarClaimContext.Provider>
   );
 }
