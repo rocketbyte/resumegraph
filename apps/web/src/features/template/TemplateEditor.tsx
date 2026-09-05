@@ -32,6 +32,38 @@ import {
 } from '@cvgs/resume-templates';
 import '@cvgs/resume-templates/document.css';
 import { editsFromNodes } from './serialize.js';
+import { readAppliedCollapsed } from '../../shell/sidebarState.js';
+
+/**
+ * How long the page waits before it is first fitted to the room it has.
+ *
+ * The pause is not for the measurement — it is for the EYE. This screen claims
+ * the sidebar's width as it opens, so the shell spends the first moments
+ * retracting a 268px column to a rail. Fitting into that measures a column
+ * still changing size, and lands the page at its new scale in the same breath
+ * as everything else moving, which makes the one deliberate movement on the
+ * screen invisible among the rest.
+ *
+ * Waiting makes the sequence legible: the résumé paints at its own size, the
+ * menu finishes retracting, and then the page grows into the room — measured
+ * against a layout that has stopped, and animated by `paged.css`'s zoom
+ * transition, which has a previous value to ease from only because of this.
+ */
+const FIT_AFTER_COLLAPSE_MS = 400;
+
+/**
+ * The same wait, for a screen with no collapse to sit through.
+ *
+ * Not zero. Zero fits during the first layout pass, so the page is simply BORN
+ * at its new scale — correct, instant, and invisible: the candidate never sees
+ * that the document was sized to their window. A hundred milliseconds is enough
+ * for a frame at the page's own size to reach the screen, which is all the CSS
+ * transition needs to have something to ease from.
+ *
+ * So the difference between the two values is not "wait" versus "do not wait".
+ * It is how much there is to wait FOR: a menu retracting, or just a first paint.
+ */
+const FIT_WHEN_SETTLED_MS = 100;
 
 export interface TemplateEditorProps {
   templateId: TemplateId;
@@ -308,6 +340,29 @@ function TemplateEditorImpl({
   const { Document, resolver } = TEMPLATE_RENDERERS[templateId];
 
   /*
+   * No collapse to wait out, no wait.
+   *
+   * The long delay buys one thing: a menu retraction that does not have a zoom
+   * running over it. A candidate who had already collapsed the sidebar before
+   * opening this screen gets no retraction — the shell's claim finds it
+   * collapsed and nothing moves — so waiting the full beat would be four
+   * hundred milliseconds of nothing before a page grew for no visible reason.
+   * They get the short one instead, which is still a wait, just not for a
+   * movement that is not happening.
+   *
+   * Read from the document rather than from `useSidebarCollapse`, and captured
+   * once. Subscribing to that context would re-render this component every time
+   * the sidebar moved, which is the memoisation `TemplateEditor` exists to
+   * keep — see the note on the export below. `useState`'s initialiser runs
+   * during this first render, before the route's claim effect has fired, so
+   * what it reads is the state the sidebar was in when the candidate pressed
+   * Edit.
+   */
+  const [fitDelay] = useState(() =>
+    readAppliedCollapsed() ? FIT_WHEN_SETTLED_MS : FIT_AFTER_COLLAPSE_MS,
+  );
+
+  /*
    * Only the STRUCTURAL operations reach the authoring layer, and that is not a
    * narrowing for tidiness: `collectionOrder` reads appends, drops, hides and
    * orderings and nothing else, while the replacements change on every
@@ -411,24 +466,9 @@ function TemplateEditorImpl({
                * renderer take the default of 1, because a rendered page is the page.
                */
               maxZoom={1.15}
-              /*
-               * And applied a beat AFTER the editor is on screen, not during
-               * its first layout pass.
-               *
-               * Two things are happening as this screen arrives: the shell is
-               * handing over the sidebar's width, and the document is being
-               * built. Fitting during that measures a column that is still
-               * changing size, and it lands the page at 115% in the same breath
-               * as everything else moving — so the one deliberate movement on
-               * the screen is invisible among the rest.
-               *
-               * Waiting makes the sequence legible. The résumé paints at its
-               * own size, the screen finishes arriving, and then the page grows
-               * into the room it has — measured against a layout that has
-               * stopped moving, and animated by `paged.css`'s zoom transition,
-               * which has a previous value to ease from only because of this.
-               */
-              fitDelayMs={400}
+              /* See `fitDelay` — a beat, but only when there is a collapse to
+               * wait out. */
+              fitDelayMs={fitDelay}
             >
               <DocumentTree
                 /*
@@ -482,6 +522,9 @@ function TemplateEditorImpl({
       base,
       onEditsChange,
       onSelectionChange,
+      /* Captured once and never set again, so it costs this memo nothing — it
+         is here because it is read inside, not because it can change. */
+      fitDelay,
     ],
   );
 
