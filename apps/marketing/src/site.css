@@ -139,6 +139,15 @@ html {
 
 body {
   margin: 0;
+  /*
+   * `clip`, NOT `hidden`. The template row breaks out of the 72rem container to
+   * the full viewport, and a `50vw` breakout is a hair wider than the content
+   * box whenever a classic vertical scrollbar is present — which would put a
+   * horizontal scrollbar on the whole page. `clip` removes that without
+   * creating a scroll container, so the sticky masthead keeps working;
+   * `hidden` would create one and break it.
+   */
+  overflow-x: clip;
   background: var(--m-page);
   color: var(--m-ink);
   font-family: var(--font-sans);
@@ -1675,4 +1684,443 @@ svg {
   border-top: 1px solid var(--m-line);
   font-size: var(--text-xs);
   color: var(--m-muted);
+}
+
+/* ------------------------------------------------- template gallery ------ */
+
+/*
+ * The gallery: every template the product ships, as a filled résumé.
+ *
+ * Scrolling is the BROWSER'S. A carousel library would be a second script
+ * element, which this site's CSP refuses and `render.spec.ts` fails on every
+ * page — and native scrolling is the better answer anyway: momentum, trackpad,
+ * touch and keyboard all behave the way the visitor's own platform taught them,
+ * and nothing here breaks when a script fails to load.
+ *
+ * `proximity` rather than `mandatory`, so a reader may rest the row between two
+ * panels instead of being dragged back to a snap point. `overscroll-behavior-x`
+ * stops a fling at the end of the row becoming a browser back-navigation.
+ */
+/*
+ * The row runs the full width of the viewport, not the 72rem container the rest
+ * of the page sits in — four résumés at a readable size need more room than a
+ * reading measure, and a scroller that stops short of the edge reads as a
+ * mistake rather than as a boundary.
+ *
+ * The breakout is `calc(50% - 50vw)` against the centred container, with the
+ * page's own gutter added back as padding so the first card is not flush to the
+ * glass. It depends on `overflow-x: clip` on the body — see the note there.
+ *
+ * Centred with `safe`. Plain `justify-content: center` on a scroller clips the
+ * first item once the row overflows — the classic centred-carousel bug — and a
+ * browser that does not understand `safe center` drops the declaration and
+ * keeps the left-aligned default, which is the behaviour worth degrading to.
+ */
+.tpls {
+  display: flex;
+  justify-self: stretch;
+  width: auto;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: clamp(1.25rem, 5vw, 2rem);
+  justify-content: safe center;
+  gap: var(--space-5);
+  padding-block: var(--space-2) var(--space-5);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+}
+.tpl {
+  flex: 0 0 min(19rem, 76vw);
+  scroll-snap-align: start;
+}
+
+/*
+ * Fixed aspect, so the row holds its final size from first paint. That is this
+ * section's entire layout-shift story: space that is reserved cannot shift, and
+ * CLS on the home page is the one metric a band of this size could plausibly
+ * have damaged.
+ */
+.tpl__frame {
+  position: relative;
+  aspect-ratio: 8.5 / 11;
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-mock);
+  background: #fff;
+  box-shadow: var(--m-shadow);
+}
+
+/*
+ * The paper.
+ *
+ * Marketing's own markup, not the real renderers — see `renderTemplateGallery`.
+ * But the layouts, palettes and typographic moves below are taken from the
+ * templates' own PDF output, page by page, rather than inferred from class
+ * names. An earlier pass guessed from the CSS and got four things wrong:
+ * Harvard is SANS-serif, not the serif its "classic résumé" description
+ * suggests; Executive's monogram carries ONE initial, not two; Meridian has a
+ * navy contact strip under the charcoal crown; and Cobalt's narrow column is on
+ * the LEFT with experience beside it, not the other way round.
+ *
+ * Adding a template: `docs/marketing-template-previews.md`. Work from a
+ * rendered PDF, never from these selectors — that is how the first four came
+ * out wrong.
+ *
+ * Copied rather than imported. `apps/marketing` may depend on `scope:core`,
+ * `scope:design` and `scope:billing` — not `scope:templates` — and that boundary
+ * exists so a static site never acquires a React and Craft.js dependency. The
+ * cost is drift: redesign a template, revisit its panel. The SET cannot drift;
+ * `render.spec.ts` asserts it against the catalog both ways.
+ */
+.tp {
+  height: 100%;
+  overflow: hidden;
+  padding: 0;
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: 0.44rem;
+  line-height: 1.5;
+  color: #333c47;
+  text-align: left;
+  transition:
+    filter 0.18s ease,
+    opacity 0.18s ease;
+}
+.tp__head {
+  padding: 0.9rem 0.9rem 0;
+}
+.tp__name {
+  display: block;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  color: #2c3e50;
+}
+.tp__contact,
+.tp__where {
+  display: block;
+  margin: 0.1rem 0 0;
+  color: #5f6b7a;
+}
+.tp__links {
+  margin: 0.1rem 0 0;
+  color: #5f6b7a;
+}
+/* Uppercase, letter-spaced, and ruled edge to edge — all four do this. */
+.tp__heading {
+  margin: 0.55rem 0 0.2rem;
+  padding-bottom: 0.1rem;
+  font-size: 0.42rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #2c3e50;
+  border-bottom: 1px solid #c9cfd8;
+}
+.tp__prose {
+  margin: 0;
+}
+.tp__entries,
+.tp__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tp__entry + .tp__entry {
+  margin-top: 0.3rem;
+}
+.tp__entry-head {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: space-between;
+  margin: 0;
+}
+.tp__org {
+  font-weight: 700;
+  color: #2c3e50;
+}
+.tp__role,
+.tp__when {
+  margin: 0;
+  color: #5f6b7a;
+}
+.tp__bullets {
+  margin: 0.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tp__bullets li,
+.tp__list li {
+  position: relative;
+  padding-left: 0.42rem;
+}
+.tp__bullets li::before,
+.tp__list li::before {
+  content: '·';
+  position: absolute;
+  left: 0.08rem;
+}
+.tp__tech {
+  margin: 0.05rem 0 0;
+  font-style: italic;
+  color: #6b7684;
+}
+
+/* --- Harvard: centred name block, everything ruled, one column. ----------- */
+.tp--harvard {
+  padding: 0 0.9rem 0.9rem;
+}
+.tp--harvard .tp__head {
+  padding: 0.9rem 0 0;
+  text-align: center;
+}
+
+/* --- Executive: a navy band with a one-initial square monogram. ----------- */
+.tp--executive .tp__band {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 0.85rem;
+  background: #26314a;
+  color: #fff;
+}
+.tp--executive .tp__monogram {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border: 1px solid #fff;
+}
+.tp--executive .tp__name {
+  color: #fff;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+.tp--executive .tp__where {
+  color: #c9cdd6;
+}
+.tp--executive .tp__body {
+  padding: 0.6rem 0.85rem;
+}
+/* Skills run in two visual columns over ONE list — the template's own claim. */
+.tp--executive .tp__list {
+  columns: 2;
+  column-gap: 0.7rem;
+}
+
+/* --- Meridian: charcoal crown, navy strip, main beside a ruled aside. ----- */
+.tp--meridian .tp__crown {
+  display: block;
+  padding: 0.75rem 0.85rem 0.6rem;
+  background: #3a4149;
+  color: #fff;
+  text-align: center;
+}
+.tp--meridian .tp__monogram {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  font-size: 0.42rem;
+  letter-spacing: 0.14em;
+}
+.tp--meridian .tp__monogram i {
+  width: 1.1rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+.tp--meridian .tp__crown .tp__name,
+.tp--meridian .tp__crown .tp__monogram {
+  color: #fff;
+}
+.tp--meridian .tp__name {
+  margin-top: 0.15rem;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+}
+.tp--meridian .tp__strip {
+  margin: 0;
+  padding: 0.28rem 0.85rem;
+  background: #26314a;
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+}
+.tp--meridian .tp__split {
+  display: grid;
+  grid-template-columns: 344fr 174fr;
+  gap: 0.6rem;
+  padding: 0.6rem 0.85rem;
+}
+.tp--meridian .tp__aside {
+  border-left: 1px solid #c9cfd8;
+  padding-left: 0.55rem;
+}
+.tp--meridian .tp__heading {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-variant: small-caps;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 0.55rem;
+  border-bottom: 0;
+}
+
+/* --- Cobalt: hexagon crest, serif headings, NARROW column on the left. ---- */
+.tp--cobalt {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #3a4450;
+}
+.tp--cobalt .tp__head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.5rem;
+  align-items: center;
+  padding: 0.8rem 0.85rem 0.45rem;
+  border-bottom: 1px solid #c9cfd8;
+}
+/* The name must not wrap under the crest — it is the widest thing in the row. */
+.tp--cobalt .tp__name {
+  white-space: nowrap;
+}
+.tp--cobalt .tp__contact {
+  grid-column: 1 / -1;
+  text-align: left;
+  margin-top: 0.18rem;
+}
+.tp--cobalt .tp__crest {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.3rem;
+  color: #26406b;
+}
+.tp--cobalt .tp__crest svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tp--cobalt .tp__initials {
+  position: relative;
+  font-size: 0.6rem;
+  color: #26406b;
+}
+.tp--cobalt .tp__name {
+  color: #26406b;
+  font-size: 0.85rem;
+  letter-spacing: 0.01em;
+}
+.tp--cobalt .tp__split {
+  display: grid;
+  grid-template-columns: 200fr 320fr;
+  gap: 0.7rem;
+  padding: 0.55rem 0.85rem;
+}
+.tp--cobalt .tp__heading {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #26406b;
+}
+
+/*
+ * The action. In the markup for every panel, ALWAYS — never injected by a hover
+ * state. On a touch screen it simply sits at the foot of the frame, because a
+ * hover-only control is unreachable for most of this site's traffic and Google
+ * indexes mobile-first.
+ */
+.tpl__pick {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+/* Just the name. The searchable description belongs on the template's own
+   page, where it can carry a URL, rather than under a card that links out. */
+.tpl__label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-base);
+}
+/*
+ * A link, not an ornament. It points at the article that proves the claim,
+ * which is the only indexable destination this section offers — the Select
+ * Template action goes to an origin that serves `noindex, nofollow`.
+ */
+.tpl__badge {
+  display: inline-block;
+  text-decoration: none;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--m-panel);
+  color: var(--m-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+.tpl__badge:hover {
+  background: var(--m-brand-tint, var(--m-panel));
+  color: var(--m-brand);
+}
+
+/*
+ * Hover is decoration laid over a control that already works. Gated on a fine
+ * pointer that can actually hover, so a touch visitor never meets a permanently
+ * blurred panel with an invisible button — the failure mode of lifting a desktop
+ * hover pattern without guarding it. Keyboard gets the same treatment through
+ * `:focus-within`, because arriving by Tab is not a lesser way to arrive.
+ */
+@media (hover: hover) and (pointer: fine) {
+  .tpl__pick {
+    opacity: 0;
+    transform: translateX(-50%) translateY(0.35rem);
+    transition:
+      opacity 0.18s ease,
+      transform 0.18s ease;
+  }
+  .tpl__frame:hover .tp,
+  .tpl__frame:focus-within .tp {
+    filter: blur(2px);
+    opacity: 0.5;
+  }
+  .tpl__frame:hover .tpl__pick,
+  .tpl__frame:focus-within .tpl__pick {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tpls {
+    scroll-behavior: auto;
+  }
+  .tp,
+  .tpl__pick {
+    transition: none;
+  }
+}
+
+.tp__links {
+  margin: 0.1rem 0 0;
+  color: #5a5a5a;
+}
+.tp__tech {
+  margin: 0.05rem 0 0;
+  color: #666;
+  font-style: italic;
 }

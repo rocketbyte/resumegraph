@@ -10,8 +10,10 @@ import {
   REQUIREMENT_MOCK,
   SHOWCASE,
   TAGLINE,
+  TEMPLATE_PREVIEW,
   type Coverage,
   type FaqEntry,
+  type TemplatePreview,
 } from './content.js';
 import { ES } from './content.es.js';
 import { ARTICLES, type ArticleKey } from './blog.js';
@@ -125,6 +127,35 @@ export interface SiteCopy {
     body: string;
     label: string;
   }[];
+  /*
+   * The template gallery. `previews` is keyed by the template id from the
+   * catalog in `libs/core` and is asserted against it in both directions, so a
+   * template added to the product fails this build rather than quietly not
+   * existing on the site.
+   */
+  templateGallery: {
+    heading: string;
+    lede: string;
+    selectLabel: string;
+    /** Reads "Select Template — Harvard" to a screen reader. */
+    selectFor: (template: string) => string;
+    /*
+     * Shown only on a template that actually declares format guarantees, so the
+     * badge is read off the catalog rather than asserted by the page.
+     */
+    atsBadge: string;
+    atsBadgeFor: (template: string) => string;
+    /** Section headings inside the preview paper. */
+    sections: {
+      experience: string;
+      skills: string;
+      education: string;
+      profile: string;
+      links: string;
+      certifications: string;
+    };
+    previews: Record<string, TemplatePreview>;
+  };
   footerColumns: readonly {
     title: string;
     links: readonly { text: string; href: string }[];
@@ -175,6 +206,28 @@ const EN_COPY: SiteCopy = {
       'Example of a finished matched resume: a single-column document with two quantified bullets, and a footnote reporting four requirements evidenced and one still to strengthen',
   },
   showcase: SHOWCASE,
+  templateGallery: {
+    heading: 'Four templates. Every one of them ATS-safe.',
+    lede: 'Single-column ATS, two-column modern, professional executive and serif creative resume templates. Example resumes, not customers — pick one and start on it.',
+    selectLabel: 'Select Template',
+    selectFor: (template) => `Select the ${template} template`,
+    atsBadge: 'ATS-safe',
+    /*
+     * The badge LINKS to the article that proves the claim. It reads as a
+     * label, so the destination is named for a screen reader rather than left
+     * to a bare "ATS-safe" among four identical ones.
+     */
+    atsBadgeFor: (template) => `How ATS-safe formatting works — ${template}`,
+    sections: {
+      experience: 'Experience',
+      skills: 'Technical Skills',
+      education: 'Education',
+      profile: 'Professional Summary',
+      links: 'Links',
+      certifications: 'Certifications',
+    },
+    previews: TEMPLATE_PREVIEW,
+  },
   footerColumns: FOOTER_COLUMNS,
   ui: {
     termTabs: { monthly: 'Monthly', quarterly: 'Quarterly', annual: 'Annual' },
