@@ -335,7 +335,7 @@ describe('announcing the width the sidebar gave up', () => {
   });
 
   /** The wait between the menu hiding and the document re-fitting. */
-  const DELAY = 500;
+  const DELAY = 2000;
 
   it('says nothing on mount — nothing has moved', () => {
     renderShellParts();
@@ -379,8 +379,9 @@ describe('announcing the width the sidebar gave up', () => {
   it('abandons the wait when the sidebar moves again inside it', () => {
     /*
      * Re-fitting for a width the document no longer has is the failure a pause
-     * makes possible: half a second is long enough for a candidate to change
-     * their mind, and the announcement would then describe the previous layout.
+     * makes possible, and a longer pause makes likelier: two seconds is ample
+     * time for a candidate to change their mind, and the announcement would
+     * then describe the previous layout.
      */
     renderShellParts();
     fireEvent.click(railToggle());
@@ -388,6 +389,7 @@ describe('announcing the width the sidebar gave up', () => {
 
     fireEvent.click(railToggle());
     vi.advanceTimersByTime(100);
+    // Past where the first wait would have fired, had it survived.
     // The first wait was dropped rather than allowed to land late.
     expect(resizes).toBe(0);
 

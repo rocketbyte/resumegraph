@@ -98,20 +98,26 @@ const SHORTCUT_KEY = 'b';
  * that sizes itself to the room is told the room changed.
  *
  * One wait, deliberately. The sidebar's own transition is 200ms, so this
- * outlasts it comfortably — which means it does the job the transition would
- * have reported (never measure a column that is still changing size) AND the
- * job of a pause, without an event listener that has to be feature-detected,
- * backstopped for `prefers-reduced-motion`, and reasoned about twice.
+ * outlasts it many times over — which means it does the job the transition
+ * would have reported (never measure a column that is still changing size) AND
+ * the job of a pause, without an event listener that has to be
+ * feature-detected, backstopped for `prefers-reduced-motion`, and reasoned
+ * about twice.
  *
- * Read: the sidebar closes, the eye catches up, then the résumé grows into the
- * room. The beat is the point — a document that re-fitted the instant the
- * sidebar stopped read as one long animation rather than as two movements.
+ * Read: the menu hides, the screen is left alone, and then the résumé grows
+ * into the room. The beat is the point — a document that re-fitted the instant
+ * the sidebar stopped read as one long animation rather than as two movements.
+ *
+ * Chosen by eye rather than derived. It is well beyond what any measurement
+ * needs, so if it is ever retuned the thing to judge is how the pair of
+ * movements READS, not whether the number is still sufficient — it always will
+ * be.
  *
  * A plain constant, not a token: nothing in CSS reads it, and if a stylesheet
  * ever needed it, it would have stopped being a pause and become part of an
  * animation.
  */
-const REFIT_DELAY_MS = 500;
+const REFIT_DELAY_MS = 2000;
 
 /**
  * Whether the keystroke belongs to something the candidate is typing into.
@@ -195,9 +201,9 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
    * Announcing it immediately would be worse than not announcing it. The page
    * would start growing into a column that was itself still shrinking, and the
    * shell's 200ms width transition and the sheet's 200ms zoom would run over
-   * each other. `REFIT_DELAY_MS` outlasts the first, so the page re-fits into a
-   * canvas that stopped moving 300ms ago: the menu hides, and then the résumé
-   * grows.
+   * each other. `REFIT_DELAY_MS` outlasts the first many times over, so the
+   * page re-fits into a canvas that stopped moving long ago: the menu hides,
+   * the screen rests, and then the résumé grows.
    *
    * A `resize` event, rather than a prop threaded from here down through the
    * workbench and the editor to the paged sheet. It is the vocabulary both
@@ -206,9 +212,10 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
    * alternative is a new prop on the memoised component, which is the one thing
    * that re-renders the whole document.
    *
-   * Cancelled if the sidebar moves again inside the wait: half a second is long
-   * enough for a candidate to change their mind, and a late announcement would
-   * re-fit the document for a width it no longer has.
+   * Cancelled if the sidebar moves again inside the wait. Two seconds is far
+   * more than long enough for a candidate to change their mind, and a late
+   * announcement would re-fit the document for a width it no longer has — the
+   * longer the pause, the more this matters.
    *
    * Skipped on mount: nothing has moved yet, and the first layout is a plain
    * render rather than a transition (see the layout effect above).

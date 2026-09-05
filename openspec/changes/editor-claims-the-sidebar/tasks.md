@@ -25,10 +25,11 @@
 
 ## 2b. The sidebar moves first, then the document re-fits
 
-- [x] 2b.1 `apps/web` — after the collapsed flag changes, wait 500ms before announcing the new
-      room. ONE wait: it outlasts the sidebar's own 200ms transition, so it both keeps anything
-      from measuring a column that is still changing size and provides the beat between the two
-      movements.
+- [x] 2b.1 `apps/web` — after the collapsed flag changes, wait 2s before announcing the new room.
+      ONE wait: it outlasts the sidebar's own 200ms transition many times over, so it both keeps
+      anything from measuring a column that is still changing size and provides the beat between
+      the two movements. Chosen by eye — it is well past what any measurement needs, so retuning it
+      is a judgement about how the pair of movements reads.
 - [x] 2b.2 `apps/web` — no `transitionend` listener. It would need feature detection and a timeout
       backstop for `prefers-reduced-motion` (which removes the transition, so the event never
       fires), and would make the total wait the transition PLUS the pause — two numbers to reason
@@ -40,9 +41,9 @@
 - [x] 2b.5 `apps/web` — a plain constant, not a token: nothing in CSS reads the pause, and if a
       stylesheet ever needed it, it would have stopped being a pause and become part of an
       animation.
-- [x] 2b.6 `apps/web` — cancel a pending wait when the sidebar moves again inside it. Half a second
-      is long enough to change your mind, and a late announcement would re-fit the document for a
-      width it no longer has.
+- [x] 2b.6 `apps/web` — cancel a pending wait when the sidebar moves again inside it. Two seconds
+      is ample time to change your mind, and a late announcement would re-fit the document for a
+      width it no longer has — the longer the pause, the more this matters.
 
 ## 3. Tests
 
