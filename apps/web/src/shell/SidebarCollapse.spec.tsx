@@ -306,33 +306,24 @@ describe('a screen that claims the sidebar', () => {
 });
 
 /*
- * The sidebar moves, THEN the document re-fits — never both at once.
+ * The menu hides, half a second passes, and then the document re-fits.
  *
- * `useFitZoom` picks a zoom from the width it measures and listens for
- * `resize` to know that width changed. Collapsing the sidebar re-declares a CSS
- * token rather than resizing the window, so without this the editor kept its
- * old zoom in a wider canvas; announcing it immediately instead would start the
- * page growing into a column that was still shrinking, and run the shell's
- * 200ms width transition and the sheet's 200ms zoom over each other.
+ * `useFitZoom` picks a zoom from the width it measures and listens for `resize`
+ * to know that width changed. Collapsing the sidebar re-declares a CSS token
+ * rather than resizing the window, so without this the editor kept its old zoom
+ * in a wider canvas; announcing it immediately instead would start the page
+ * growing into a column that was still shrinking.
  *
- * What is asserted here is the ORDER, which is the whole request: nothing is
- * announced while the shell is still moving, and exactly one announcement lands
- * once it has stopped.
+ * The wait outlasts the sidebar's own 200ms transition, so it is doing two jobs
+ * with one timer: never measure a column that is still moving, and leave a beat
+ * between the two movements. What is asserted here is the ORDER and the pause,
+ * on fake timers — waiting out a constant in real time would be a slow test
+ * asserting a number.
  */
 describe('announcing the width the sidebar gave up', () => {
-  const shellSettles = () =>
-    fireEvent(
-      document,
-      Object.assign(new Event('transitionend', { bubbles: true }), {
-        propertyName: 'grid-template-columns',
-      }),
-    );
-
   let resizes = 0;
   const count = () => (resizes += 1);
 
-  /* Fake timers throughout: the hold after the transition is 500ms, and a test
-     that waited it out in real time would be a slow test asserting a constant. */
   beforeEach(() => {
     resizes = 0;
     vi.useFakeTimers();
@@ -343,94 +334,64 @@ describe('announcing the width the sidebar gave up', () => {
     vi.useRealTimers();
   });
 
-  /** The beat between the sidebar stopping and the document re-fitting. */
-  const HOLD = 500;
+  /** The wait between the menu hiding and the document re-fitting. */
+  const DELAY = 500;
 
   it('says nothing on mount — nothing has moved', () => {
     renderShellParts();
-    shellSettles();
-    vi.advanceTimersByTime(HOLD);
+    vi.advanceTimersByTime(DELAY * 2);
     expect(resizes).toBe(0);
   });
 
-  it('waits for the shell to stop moving, then holds a beat', () => {
+  it('hides the menu first, then waits, then announces', () => {
     renderShellParts();
     fireEvent.click(railToggle());
 
-    // The flag has flipped and the grid is mid-transition. Measuring now would
-    // measure a column that is still changing size.
+    // The menu is already hidden — that is not what waits.
     expect(railAttr()).toBe('collapsed');
     expect(resizes).toBe(0);
 
-    shellSettles();
-    // Still nothing: the sidebar has stopped, and the pause is deliberate so
-    // the two movements read as one following the other.
+    // Past the sidebar's own 200ms transition, and still nothing: the pause is
+    // deliberate, so the two movements read as one following the other.
+    vi.advanceTimersByTime(200);
     expect(resizes).toBe(0);
 
-    vi.advanceTimersByTime(HOLD - 1);
+    vi.advanceTimersByTime(DELAY - 200 - 1);
     expect(resizes).toBe(0);
 
     vi.advanceTimersByTime(1);
     expect(resizes).toBe(1);
   });
 
-  it('ignores a transition that is not the shell changing width', () => {
+  it('announces when the sidebar comes back too', () => {
+    // Leaving the editor gives the width back, and the document has to re-fit
+    // down into the smaller canvas by the same route.
     renderShellParts();
     fireEvent.click(railToggle());
-
-    fireEvent(
-      document,
-      Object.assign(new Event('transitionend', { bubbles: true }), {
-        propertyName: 'opacity',
-      }),
-    );
-    vi.advanceTimersByTime(HOLD);
-    expect(resizes).toBe(0);
-  });
-
-  it('still announces when there is no transition to wait for', () => {
-    /*
-     * `prefers-reduced-motion` removes the transition, so `transitionend` never
-     * arrives. The editor must still be told, or reduced motion would mean a
-     * document that never re-fits.
-     */
-    renderShellParts();
-    fireEvent.click(railToggle());
-    expect(resizes).toBe(0);
-
-    // The backstop, and then the same beat after it.
-    vi.advanceTimersByTime(400 + HOLD);
+    vi.advanceTimersByTime(DELAY);
     expect(resizes).toBe(1);
-  });
 
-  it('announces once, not once per signal', () => {
-    renderShellParts();
     fireEvent.click(railToggle());
-
-    shellSettles();
-    shellSettles();
-    vi.advanceTimersByTime(HOLD);
-    expect(resizes).toBe(1);
+    vi.advanceTimersByTime(DELAY);
+    expect(resizes).toBe(2);
   });
 
-  it('abandons the hold when the sidebar moves again inside it', () => {
+  it('abandons the wait when the sidebar moves again inside it', () => {
     /*
-     * Re-fitting for a width the document no longer has is the failure a hold
+     * Re-fitting for a width the document no longer has is the failure a pause
      * makes possible: half a second is long enough for a candidate to change
      * their mind, and the announcement would then describe the previous layout.
      */
     renderShellParts();
     fireEvent.click(railToggle());
-    shellSettles();
-    vi.advanceTimersByTime(HOLD - 100);
+    vi.advanceTimersByTime(DELAY - 100);
 
     fireEvent.click(railToggle());
     vi.advanceTimersByTime(100);
-    // The first hold was dropped rather than allowed to land late.
+    // The first wait was dropped rather than allowed to land late.
     expect(resizes).toBe(0);
 
-    shellSettles();
-    vi.advanceTimersByTime(HOLD);
+    vi.advanceTimersByTime(DELAY);
     expect(resizes).toBe(1);
   });
 });

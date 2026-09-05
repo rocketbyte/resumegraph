@@ -94,80 +94,24 @@ export function useSidebarClaim(active: boolean): void {
 const SHORTCUT_KEY = 'b';
 
 /**
- * The property whose transition IS the sidebar moving.
+ * How long the layout is left alone after the sidebar moves, before anything
+ * that sizes itself to the room is told the room changed.
  *
- * `shell.css` animates the shell grid's `grid-template-columns` — the sidebar
- * has no width of its own to watch, because `--sidebar-w` is a token the grid
- * resolves. So this is the one event that means "the column has finished
- * changing size".
+ * One wait, deliberately. The sidebar's own transition is 200ms, so this
+ * outlasts it comfortably — which means it does the job the transition would
+ * have reported (never measure a column that is still changing size) AND the
+ * job of a pause, without an event listener that has to be feature-detected,
+ * backstopped for `prefers-reduced-motion`, and reasoned about twice.
+ *
+ * Read: the sidebar closes, the eye catches up, then the résumé grows into the
+ * room. The beat is the point — a document that re-fitted the instant the
+ * sidebar stopped read as one long animation rather than as two movements.
+ *
+ * A plain constant, not a token: nothing in CSS reads it, and if a stylesheet
+ * ever needed it, it would have stopped being a pause and become part of an
+ * animation.
  */
-const SHELL_WIDTH_PROPERTY = 'grid-template-columns';
-
-/**
- * The longest we wait for that transition before giving up on it.
- *
- * A fallback, not a duration to tune: `prefers-reduced-motion` removes the
- * transition entirely and jsdom never runs one, so `transitionend` is a signal
- * that may simply never arrive. Comfortably longer than `--dur-base` (200ms) so
- * that when the event does fire it is what settles this, and the timer is only
- * ever the backstop.
- */
-const SHELL_SETTLE_TIMEOUT_MS = 400;
-
-/**
- * A beat between the sidebar finishing and the document re-fitting.
- *
- * Nothing technical needs it — the transition is already over by then, and the
- * measurement would be correct without it. It is a deliberate pause so the two
- * movements read as one thing following another rather than as one long
- * animation: the sidebar closes, the eye catches up, and then the résumé grows
- * into the room.
- *
- * Which is why it is a plain number here rather than a token: it is a beat, not
- * a duration shared with a transition. Nothing in CSS reads it, and nothing in
- * CSS should — if a stylesheet ever needs it, it has stopped being a pause and
- * become part of an animation.
- */
-const ZOOM_HOLD_MS = 500;
-
-/**
- * Run `then` once the shell has finished changing width.
- *
- * `transitionend` bubbles, so this listens on the document and filters by
- * property rather than holding a ref to a grid that belongs to `AppShell`.
- * Whichever of the event and the timer arrives first wins, and the other is
- * torn down — so this fires exactly once, or not at all if the sidebar moves
- * again before it settles.
- */
-function whenShellSettles(then: () => void): () => void {
-  let spent = false;
-  let stop = () => undefined as void;
-
-  const finish = () => {
-    if (spent) return;
-    spent = true;
-    stop();
-    then();
-  };
-
-  const onTransitionEnd = (event: Event) => {
-    if ((event as TransitionEvent).propertyName === SHELL_WIDTH_PROPERTY) {
-      finish();
-    }
-  };
-
-  const timer = setTimeout(finish, SHELL_SETTLE_TIMEOUT_MS);
-  globalThis.document?.addEventListener('transitionend', onTransitionEnd);
-  stop = () => {
-    clearTimeout(timer);
-    globalThis.document?.removeEventListener('transitionend', onTransitionEnd);
-  };
-
-  return () => {
-    spent = true;
-    stop();
-  };
-}
+const REFIT_DELAY_MS = 500;
 
 /**
  * Whether the keystroke belongs to something the candidate is typing into.
@@ -250,10 +194,10 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
    *
    * Announcing it immediately would be worse than not announcing it. The page
    * would start growing into a column that was itself still shrinking, and the
-   * two 200ms animations — the shell's `grid-template-columns` and the sheet's
-   * `zoom` — would run over each other. Waiting for the first means the page
-   * re-fits into a canvas that has already stopped moving, and `ZOOM_HOLD_MS`
-   * puts a beat between them: the sidebar closes, then the résumé grows.
+   * shell's 200ms width transition and the sheet's 200ms zoom would run over
+   * each other. `REFIT_DELAY_MS` outlasts the first, so the page re-fits into a
+   * canvas that stopped moving 300ms ago: the menu hides, and then the résumé
+   * grows.
    *
    * A `resize` event, rather than a prop threaded from here down through the
    * workbench and the editor to the paged sheet. It is the vocabulary both
@@ -261,6 +205,10 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
    * must not know exists, and it costs the editor's memoisation nothing — the
    * alternative is a new prop on the memoised component, which is the one thing
    * that re-renders the whole document.
+   *
+   * Cancelled if the sidebar moves again inside the wait: half a second is long
+   * enough for a candidate to change their mind, and a late announcement would
+   * re-fit the document for a width it no longer has.
    *
    * Skipped on mount: nothing has moved yet, and the first layout is a plain
    * render rather than a transition (see the layout effect above).
@@ -271,19 +219,11 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
       firstRun.current = false;
       return;
     }
-    let hold: ReturnType<typeof setTimeout> | undefined;
-    const cancel = whenShellSettles(() => {
-      hold = setTimeout(
-        () => globalThis.dispatchEvent?.(new Event('resize')),
-        ZOOM_HOLD_MS,
-      );
-    });
-    /* Both, and in this order: the sidebar can move again mid-hold, and a hold
-       left running would then re-fit the document for a width it no longer has. */
-    return () => {
-      cancel();
-      clearTimeout(hold);
-    };
+    const timer = setTimeout(
+      () => globalThis.dispatchEvent?.(new Event('resize')),
+      REFIT_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
   }, [collapsed]);
 
   /*

@@ -25,21 +25,22 @@
 
 ## 2b. The sidebar moves first, then the document re-fits
 
-- [x] 2b.1 `apps/web` — after the collapsed flag changes, wait for the shell grid's
-      `grid-template-columns` transition to end before announcing the new room. Announcing during
-      it would grow the page into a column that is still shrinking.
-- [x] 2b.2 `apps/web` — a timeout backstop, because `prefers-reduced-motion` removes the transition
-      and `transitionend` then never arrives. Comfortably longer than `--dur-base` so the event
-      wins whenever there is one.
+- [x] 2b.1 `apps/web` — after the collapsed flag changes, wait 500ms before announcing the new
+      room. ONE wait: it outlasts the sidebar's own 200ms transition, so it both keeps anything
+      from measuring a column that is still changing size and provides the beat between the two
+      movements.
+- [x] 2b.2 `apps/web` — no `transitionend` listener. It would need feature detection and a timeout
+      backstop for `prefers-reduced-motion` (which removes the transition, so the event never
+      fires), and would make the total wait the transition PLUS the pause — two numbers to reason
+      about where one will do.
 - [x] 2b.3 `apps/web` — announce as a `resize`: `useFitZoom` and the paginator already listen for
       it, `scope:templates` stays ignorant of the sidebar, and the memoised editor gains no prop.
 - [x] 2b.4 `apps/web` — skip the announcement on mount. Nothing has moved, and the first layout is
       a plain render rather than a transition.
-- [x] 2b.5 `apps/web` — hold 500ms between the transition ending and the announcement. Nothing
-      technical needs it; it is the beat that makes the two movements read as one following the
-      other. A plain constant, not a token — nothing in CSS reads it, and if anything ever did it
-      would have stopped being a pause.
-- [x] 2b.6 `apps/web` — cancel a pending hold when the sidebar moves again inside it. Half a second
+- [x] 2b.5 `apps/web` — a plain constant, not a token: nothing in CSS reads the pause, and if a
+      stylesheet ever needed it, it would have stopped being a pause and become part of an
+      animation.
+- [x] 2b.6 `apps/web` — cancel a pending wait when the sidebar moves again inside it. Half a second
       is long enough to change your mind, and a late announcement would re-fit the document for a
       width it no longer has.
 
@@ -50,11 +51,11 @@
       written to storage; the candidate can overrule a claim and it survives leaving.
 - [x] 3.2 `apps/web` — every case re-renders ONE tree rather than mounting a fresh one, so the
       provider keeps its state across the navigation exactly as it does in the app.
-- [x] 3.3 `apps/web` — the ORDER, which is the request: nothing announced while the shell is still
-      moving, nothing during the hold, exactly one announcement after it, a non-width transition
-      ignored, nothing on mount, the reduced-motion path still announcing via the backstop, and a
-      hold abandoned when the sidebar moves again inside it. On fake timers, so the suite asserts
-      the sequence rather than waiting out a constant.
+- [x] 3.3 `apps/web` — the ORDER, which is the request: the menu hidden immediately, nothing
+      announced for the whole wait (checked past the 200ms transition, then to the last
+      millisecond), exactly one announcement after it, the same on the way back, nothing on mount,
+      and a wait abandoned when the sidebar moves again inside it. On fake timers, so the suite
+      asserts the sequence rather than waiting out a constant.
 
 ## 4. Close it out
 

@@ -27,18 +27,17 @@ The claim SHALL be made when the screen has the content it claimed the width FOR
 route is entered, so that a route which turns out to be an error or an empty state does not move
 the shell on its way to saying so.
 
-When the sidebar changes width, the shell SHALL tell the layout **after** the sidebar has finished
-moving, never while it is moving. A screen that sizes its content to the room it has SHALL
-therefore re-fit into a column that has already stopped changing, so the sidebar closing and the
-content growing read as two steps rather than as two animations running over each other.
+When the sidebar changes width, the shell SHALL hide or restore the sidebar FIRST and only then
+tell the layout that the room changed, after a pause long enough that the sidebar has demonstrably
+finished moving. A screen that sizes its content to the room it has SHALL therefore re-fit into a
+column that stopped changing some time ago, and the sidebar moving and the content re-fitting SHALL
+read as one thing following another rather than as two animations running over each other.
 
-There SHALL be a brief pause between the sidebar stopping and the content re-fitting, so the two
-movements read as one following the other rather than as one continuous animation. If the sidebar
-moves again during that pause, the pending re-fit SHALL be abandoned rather than allowed to land
-late and describe a layout that no longer exists.
+If the sidebar moves again during that pause, the pending re-fit SHALL be abandoned rather than
+allowed to land late and describe a layout that no longer exists.
 
-The announcement SHALL survive there being no transition to wait for — reduced motion removes it —
-so a candidate who has asked for less motion SHALL still get content that fits the room it has.
+The pause SHALL NOT depend on an animation having run, so that a candidate who has asked for
+reduced motion still gets content that fits the room it has.
 
 #### Scenario: The editor takes the width while it is open
 
@@ -70,16 +69,16 @@ so a candidate who has asked for less motion SHALL still get content that fits t
 - **WHEN** a candidate expands the sidebar while a screen is claiming it
 - **THEN** the sidebar expands, and it is still expanded after they leave that screen
 
-#### Scenario: The content re-fits after the sidebar has stopped moving
+#### Scenario: The menu hides first, then the content re-fits
 
 - **WHEN** the sidebar collapses or expands
-- **THEN** nothing re-measures the room until the sidebar has finished moving, and the content
-  then fits the room it has
+- **THEN** the sidebar moves immediately, nothing re-measures the room for a beat afterwards, and
+  the content then fits the room it has
 
 #### Scenario: Reduced motion still re-fits
 
-- **WHEN** the sidebar changes width with no transition to wait for
-- **THEN** the content is still told the room changed, and still fits it
+- **WHEN** the sidebar changes width with no animation
+- **THEN** the content is still told the room changed after the same pause, and still fits it
 
 #### Scenario: A re-fit pending when the sidebar moves again is abandoned
 

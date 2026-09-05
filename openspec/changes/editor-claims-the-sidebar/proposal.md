@@ -31,9 +31,10 @@ that has no use for a rail.
   kept its old zoom in a wider canvas; and telling it immediately would have
   been worse, starting the page growing into a column that was itself still
   shrinking. The shell now announces the new room only once the sidebar has
-  finished moving, and holds half a second before it does, so the two 200ms
-  animations run in sequence with a beat between them — the sidebar closes, the
-  eye catches up, then the résumé grows — rather than over each other.
+  moved, half a second later — one wait, which outlasts the sidebar's own 200ms
+  transition and so does two jobs at once: never measure a column that is still
+  changing size, and leave a beat between the movements. The menu hides, the eye
+  catches up, then the résumé grows.
 
 - **A claim is not a preference.** The candidate's choice is never overwritten,
   so nothing has to remember a "state before the editor" and there is no
