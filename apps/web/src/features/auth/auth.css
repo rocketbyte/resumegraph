@@ -89,18 +89,14 @@
   align-items: center;
   gap: var(--space-3);
 }
+/* The logo, unchipped — see `.shell__brand-mark`. This panel used to show the
+   letters "cv" on a gradient tile, which was a third brand on a screen the
+   visitor reached from the landing page's second one. */
 .auth-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: var(--radius-md);
-  background: var(--gradient-ai);
-  color: var(--color-on-accent);
-  font-family: var(--font-display);
-  font-weight: var(--weight-bold);
-  font-size: var(--text-sm);
 }
 .auth-brand__text {
   display: flex;

@@ -6,6 +6,7 @@ export {
   type ResolvedTheme,
 } from './theme.js';
 export { ThemeToggle } from './ThemeToggle.js';
+export { BrandMark, type BrandMarkProps } from './BrandMark.js';
 export {
   Button,
   type ButtonProps,

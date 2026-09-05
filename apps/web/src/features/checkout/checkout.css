@@ -530,7 +530,7 @@
   width: 3.5rem;
   height: 2.4rem;
   padding: 0 var(--space-2);
-  border: 1px solid oklch(0.88 0.01 285);
+  border: 1px solid oklch(0.88 0.01 256);
   border-radius: var(--radius-md);
   background: #ffffff;
 }

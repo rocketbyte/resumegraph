@@ -32,7 +32,7 @@ import {
   type ResumeClient,
 } from '../api.js';
 import { currentUserEmail } from '../auth.js';
-import { Icon, LoadingState, cx } from '../ui/index.js';
+import { BrandMark, LoadingState, cx } from '../ui/index.js';
 import { ScreenActionSlotProvider } from './ScreenActions.js';
 import { DrawerToggle, RailToggle } from './ShellControls.js';
 import { Sidebar } from './Sidebar.js';
@@ -346,8 +346,8 @@ export function AppShell({
       */}
         <div className={cx('shell__aside', drawerOpen && 'shell__aside--open')}>
           <div className="shell__brand">
-            <span className="shell__brand-mark" aria-hidden="true">
-              <Icon name="description" size={20} />
+            <span className="shell__brand-mark">
+              <BrandMark />
             </span>
             <strong className="shell__brand-name">Resume Graph</strong>
           </div>
