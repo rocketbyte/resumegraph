@@ -1167,6 +1167,7 @@ single owning change so features never overlap:
 | --- | ---------------------------- | --------------------------- | ------ |
 | 63  | `marketing-rulebook-blog`    | (modifies `marketing-site`) | ⬜     |
 | 64  | `marketing-article-diagrams` | (modifies `marketing-site`) | ⬜     |
+| 65  | `marketing-template-gallery` | (modifies `marketing-site`) | ⬜     |
 
 - `marketing-rulebook-blog`: the site had one commercial page and no reason for anyone to arrive at
   it, while the product already owned the best answer to the questions its audience searches for.
@@ -1198,6 +1199,27 @@ single owning change so features never overlap:
   gets the diagram without the movement, not a diagram that vanishes. **Zero LLM spend**; no
   schema or stored shape moves; **no PII** — the figures are drawn from the rulebook's own
   dimensions, and the site still ships no images.
+
+- `marketing-template-gallery`: the product ships four résumé templates and the commercial page
+  never showed one — a visitor was asked to believe the output was good without being shown a line
+  of it. This puts every catalog template on the home page as a **filled résumé**: four invented
+  candidates in four careers, both languages, each with a `Select Template` action opening the app
+  at `?template=<id>` — the parameter the editor **already** reads, so nothing on the app side
+  moves. Two constraints settled the technique before preference did. A carousel library is a
+  second `<script>`, which the CSP refuses and `render.spec.ts` fails, so the row is native CSS
+  scroll-snap — which also gets momentum, touch and keyboard scrolling for free and cannot break
+  when a script fails to load. And the previews are **marketing-owned markup, not the real
+  renderers**: those are React plus Craft.js, and their own test records that `renderToStaticMarkup`
+  "renders an empty résumé" without throwing, so a build that server-rendered them would ship four
+  blank pages and pass every check. Hover blur is scoped to `@media (hover: hover)`, so a touch
+  visitor never meets an obscured panel with an invisible button. The catalog is asserted **both
+  ways** — a template added to `libs/core` fails the marketing build rather than quietly not
+  existing on the site. SEO is a requirement here rather than a hope: crawlable on-topic prose is
+  the gain, bought under explicit budgets — no layout shift, no new LCP candidate, no horizontal
+  page scroll, ≤ 6 KB gzipped — and with **no structured data describing an invented person**,
+  because telling a search engine that four fabricated candidates are real is the opposite of the
+  goal. **Zero LLM spend**; `libs/core` read, not modified; **no PII** — every candidate is
+  invented, on the same basis as the existing mocks.
 
 ## Cross-cutting (woven through, not a single change)
 
