@@ -85,3 +85,21 @@ index is `openspec/ROADMAP.md`. Read both before working on this repo.
   recording rather than a second, untested one.
 - **Metering gate.** No billable LLM endpoint is publicly reachable before
   `usage-metering-billing` is applied.
+
+## Marketing template previews
+
+- **Adding a résumé template to the landing page gallery — or fixing a panel — starts by
+  reading `docs/marketing-template-previews.md`.** Invoke the `add-template-preview` skill.
+  Do not begin from the templates' stylesheets: inferring the designs from selectors once
+  produced four confident, wrong panels. **Work from a rendered PDF of the real template, and
+  ask for one if it is missing.**
+- The panels are **marketing-owned markup, not the real renderers**. `renderToStaticMarkup` of
+  `libs/resume-templates` silently renders EMPTY résumés (`export/entry.spec.ts` records it),
+  and `scope:marketing` may not depend on `scope:templates`. The accepted cost is drift: the
+  _set_ of panels is asserted against `TEMPLATES` both ways, the _likeness_ is not — so a
+  redesigned template needs its panel revisited by hand.
+- **No carousel or animation library.** `render.spec.ts` asserts one byte-identical `<script>`
+  per page so a single CSP hash covers them; a library fails that test and the CSP. Scrolling
+  is CSS scroll-snap.
+- Images of the templates, importing the real template CSS, and `dist-export/bundle.css` were
+  each evaluated and rejected on measured weight. Do not re-propose them without new numbers.

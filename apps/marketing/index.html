@@ -178,6 +178,19 @@
         </div>
       </section>
 
+      <!-- ============================================= templates ==========
+           Every template the product ships, as a filled resume. The row scrolls
+           with the browser's own scrolling — a carousel library would be a
+           second script element, which the CSP refuses and render.spec.ts
+           fails. (Spelled out rather than written as a tag: that test counts
+           the tag, and it counts it inside comments too, which is how this
+           comment failed the build once.) Placed below the hero on purpose: it
+           must not become the LCP element. The people in these panels are
+           invented; see content.ts. -->
+      <section class="section" id="templates">
+        <!--TEMPLATE_GALLERY-->
+      </section>
+
       <!-- ================================================== how ==========
            The spine. Three steps, each one shown rather than described — this
            band replaced a capability grid, a steps rail and a features section

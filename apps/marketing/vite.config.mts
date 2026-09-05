@@ -19,7 +19,9 @@ import {
   renderProblem,
   renderShowcase,
   renderStructuredData,
+  renderTemplateGallery,
   type PricingCatalog,
+  type TemplateCatalog,
   type Rulebook,
 } from './src/render.js';
 import { LOCALES, type Locale, type PageKey } from './src/locale.js';
@@ -269,6 +271,14 @@ export default defineConfig(() => ({
           .replace('<!--PROBLEM-->', renderProblem(copy))
           .replace('<!--SHOWCASE-->', renderShowcase(copy))
           .replace('<!--DOCUMENT-->', renderDocumentMock(copy))
+          .replace(
+            '<!--TEMPLATE_GALLERY-->',
+            renderTemplateGallery(
+              catalog as unknown as TemplateCatalog,
+              APP_URL,
+              copy,
+            ),
+          )
           .replace('<!--FOOTER_COLUMNS-->', renderFooterColumns(copy))
           .replace(
             '<!--AFFILIATE_EXAMPLE-->',

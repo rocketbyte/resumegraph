@@ -296,3 +296,321 @@ export const FOOTER_COLUMNS = [
     ],
   },
 ];
+
+/* ------------------------------------------------- template gallery ------ */
+
+/**
+ * One invented candidate per template, for the gallery on the home page.
+ *
+ * INVENTED, and the reason is the same one the mocks above carry: a page whose
+ * promise is that it will not fabricate a candidate's experience cannot
+ * advertise itself with somebody's real résumé. Nobody here is a customer, a
+ * testimonial, or a person — which is also why the gallery publishes no
+ * structured data about them. Telling a search engine that four fabricated
+ * people are real is not an SEO tactic, it is a false claim.
+ *
+ * Four different careers on purpose. Four renderings of one résumé would show
+ * the templates and say nothing about whose résumé they are for.
+ *
+ * Kept SHORT deliberately. These panels are read at a glance, and every line
+ * here is paid for on the most important page of the site — see the gallery's
+ * weight budget in `render.spec.ts`.
+ */
+/*
+ * Every section a template can draw, so a preview exercises the whole layout
+ * rather than the three sections that happen to be easy. The shape mirrors
+ * `ResumeObject` in `libs/core` — summary, links, experience with bullets and
+ * tech, education, skills, certifications and a custom section — because a
+ * preview that omits a section is a preview of a template that does not exist.
+ */
+export interface TemplatePreview {
+  name: string;
+  role: string;
+  /** One line, the way a résumé header carries it. */
+  contact: string;
+  links: readonly { label: string; url: string }[];
+  summary: string;
+  experience: readonly {
+    title: string;
+    org: string;
+    dates: string;
+    bullets: readonly string[];
+    tech?: string;
+  }[];
+  education: readonly {
+    degree: string;
+    school: string;
+    field?: string;
+    dates: string;
+  }[];
+  /** Grouped, so the aside templates have something shaped to put in an aside. */
+  skills: readonly { group: string; items: string }[];
+  certifications: readonly string[];
+  /** `custom_sections` — the escape hatch every template renders. */
+  custom: readonly {
+    heading: string;
+    entries: readonly { title: string; detail: string }[];
+  }[];
+}
+
+export const TEMPLATE_PREVIEW: Record<string, TemplatePreview> = {
+  harvard: {
+    name: 'Priya Raghunathan',
+    role: 'Registered Nurse · Critical Care',
+    contact: 'p.raghunathan@example.com · (312) 555-0148 · Chicago, IL',
+    summary:
+      'ICU nurse of nine years and charge shift lead, working trauma and post-surgical recovery in a level II unit. Precepts new graduates and owns the unit’s handover protocol.',
+    experience: [
+      {
+        title: 'Charge Nurse, Intensive Care',
+        org: 'Riverbend Medical Center · Chicago, IL',
+        dates: '2021-03 — Present',
+        bullets: [
+          'Run a 14-bed unit across night shift; cut handover time 22% by rewriting the SBAR checklist.',
+          'Led the sepsis-bundle rollout across three units; time-to-antibiotic down from 74 to 41 minutes.',
+        ],
+      },
+      {
+        title: 'Staff Nurse, Surgical ICU',
+        org: 'St. Alder Hospital · Evanston, IL',
+        dates: '2017-06 — 2021-02',
+        bullets: [
+          'Precepted 11 new graduates through their first rotation; all 11 retained at one year.',
+          'Sat on the falls-prevention committee; unit falls per 1,000 patient-days fell 3.1 to 1.4.',
+        ],
+      },
+      {
+        title: 'Medical–Surgical Nurse',
+        org: 'Lakeshore Community Hospital',
+        dates: '2015-08 — 2017-05',
+        bullets: [
+          'Carried a 6-patient assignment on a 32-bed floor; charge relief on weekends.',
+        ],
+      },
+    ],
+    education: [
+      {
+        degree: 'BSN, Nursing',
+        school: 'University of Illinois Chicago',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Clinical',
+        items: 'ACLS · BLS · Ventilator management · Triage',
+      },
+      { group: 'Systems', items: 'Epic · Cerner · CPOE' },
+      { group: 'Leadership', items: 'Preceptorship · Charge relief · Audit' },
+    ],
+    links: [
+      { label: 'linkedin.com/in/praghunathan', url: 'https://example.com' },
+    ],
+    certifications: [
+      'CCRN — Adult Critical Care (2019)',
+      'TNCC — Trauma Nursing Core Course (2018)',
+    ],
+    custom: [
+      {
+        heading: 'Committees',
+        entries: [
+          {
+            title: 'Falls Prevention Committee',
+            detail: 'Unit representative, 2019 — 2022',
+          },
+        ],
+      },
+    ],
+  },
+  executive: {
+    name: 'Marcus Adeyemi',
+    role: 'Director of Operations',
+    contact: 'm.adeyemi@example.com · (404) 555-0172 · Atlanta, GA',
+    summary:
+      'Operations leader scaling regional logistics through fast growth. Owns P&L, network design and the vendor book across four depots and 180 staff.',
+    experience: [
+      {
+        title: 'Director of Operations',
+        org: 'Northgate Distribution',
+        dates: '2020-01 — Present',
+        bullets: [
+          'Grew throughput 3× on flat headcount; on-time delivery 91% → 98%.',
+          'Rebuilt the carrier mix and renegotiated 14 contracts; freight cost per unit down 19%.',
+          'Stood up an S&OP cadence across sales and supply; forecast error 28% → 11%.',
+        ],
+      },
+      {
+        title: 'Regional Operations Manager',
+        org: 'Vessel Freight',
+        dates: '2016-08 — 2019-12',
+        bullets: [
+          'Opened four depots on schedule; owned a $12M regional budget.',
+          'Cut agency labour from 31% to 8% of hours by building an internal bench.',
+        ],
+      },
+      {
+        title: 'Operations Supervisor',
+        org: 'Copperline Logistics',
+        dates: '2013-04 — 2016-07',
+        bullets: [
+          'Ran a 60-person shift across two shifts and a weekend crew.',
+        ],
+      },
+    ],
+    education: [
+      {
+        degree: 'MBA, Operations',
+        school: 'Georgia State University',
+        dates: '2014 — 2016',
+      },
+      {
+        degree: 'BSc, Industrial Engineering',
+        school: 'University of Lagos',
+        dates: '2007 — 2011',
+      },
+    ],
+    skills: [
+      { group: 'Operations', items: 'P&L · Lean · S&OP · Network design' },
+      {
+        group: 'Commercial',
+        items: 'Vendor negotiation · Contract management',
+      },
+      { group: 'Systems', items: 'SAP · NetSuite · Power BI' },
+    ],
+    links: [{ label: 'linkedin.com/in/madeyemi', url: 'https://example.com' }],
+    certifications: ['APICS CSCP (2019)', 'Lean Six Sigma, Black Belt (2017)'],
+    custom: [
+      {
+        heading: 'Board & advisory',
+        entries: [
+          {
+            title: 'Atlanta Logistics Council',
+            detail: 'Advisory member, 2022 — present',
+          },
+        ],
+      },
+    ],
+  },
+  meridian: {
+    name: 'Lena Kowalczyk',
+    role: 'Data Analyst · Growth',
+    contact: 'lena.k@example.com · (206) 555-0119 · Seattle, WA',
+    summary:
+      'Analyst turning product and marketing data into decisions people act on. Builds the model, then the dashboard the team actually opens.',
+    experience: [
+      {
+        title: 'Senior Data Analyst',
+        org: 'Halcyon Retail Group',
+        dates: '2022-04 — Present',
+        bullets: [
+          'Built the churn model behind an 18% cut in voluntary churn in one year.',
+          'Rebuilt the analytics layer in dbt; 340 models under test, nightly run 51 → 12 minutes.',
+        ],
+      },
+      {
+        title: 'Marketing Analyst',
+        org: 'Brightline Media',
+        dates: '2019-09 — 2022-03',
+        bullets: [
+          'Rebuilt attribution; reallocated 30% of spend to paid search at flat CAC.',
+          'Ran a 40-experiment programme; documented lift on 9 of them.',
+        ],
+      },
+      {
+        title: 'Analyst, Insights',
+        org: 'Fernwood Consumer',
+        dates: '2018-01 — 2019-08',
+        bullets: ['Owned weekly category reporting for six national accounts.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BSc, Statistics',
+        school: 'University of Washington',
+        dates: '2014 — 2018',
+      },
+    ],
+    skills: [
+      { group: 'Languages', items: 'SQL · Python · R' },
+      { group: 'Stack', items: 'dbt · Snowflake · Looker · Airflow' },
+      { group: 'Methods', items: 'Experiment design · Forecasting · Cohorts' },
+    ],
+    links: [
+      { label: 'linkedin.com/in/lkowalczyk', url: 'https://example.com' },
+      { label: 'github.com/lkowalczyk', url: 'https://example.com' },
+    ],
+    certifications: ['dbt Analytics Engineering (2023)'],
+    custom: [
+      {
+        heading: 'Talks',
+        entries: [
+          {
+            title: '“Attribution without the guesswork”',
+            detail: 'Seattle Analytics Meetup, 2023',
+          },
+        ],
+      },
+    ],
+  },
+  cobalt: {
+    name: 'Tomás Herrera',
+    role: 'Mechanical Engineer · Product',
+    contact: 't.herrera@example.com · (512) 555-0163 · Austin, TX',
+    summary:
+      'Mechanical engineer taking consumer hardware from concept to production tooling, with the DFM conversations owned end to end.',
+    experience: [
+      {
+        title: 'Mechanical Engineer II',
+        org: 'Kestrel Instruments',
+        dates: '2021-07 — Present',
+        bullets: [
+          'Took two enclosures from concept to production; unit cost down 27%.',
+          'Owned tooling reviews with three suppliers across two continents.',
+        ],
+      },
+      {
+        title: 'Design Engineer',
+        org: 'Ardent Devices',
+        dates: '2018-05 — 2021-06',
+        bullets: [
+          'Owned tolerance analysis across a 40-part assembly; field returns down 34%.',
+          'Ran the drop-test programme; passed 1.2m on the first production build.',
+        ],
+      },
+      {
+        title: 'Design Engineer, Intern to Associate',
+        org: 'Vantage Tooling',
+        dates: '2016-06 — 2018-04',
+        bullets: ['Detailed fixtures and jigs for a 12-station assembly line.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BSc, Mechanical Engineering',
+        school: 'UT Austin',
+        dates: '2012 — 2016',
+      },
+    ],
+    skills: [
+      { group: 'CAD', items: 'SolidWorks · Creo · GD&T' },
+      {
+        group: 'Manufacturing',
+        items: 'DFM · Injection moulding · Sheet metal',
+      },
+      { group: 'Analysis', items: 'FEA · Tolerance stack-up · Prototyping' },
+    ],
+    links: [{ label: 'linkedin.com/in/therrera', url: 'https://example.com' }],
+    certifications: ['SolidWorks Professional (CSWP), 2020'],
+    custom: [
+      {
+        heading: 'Patents',
+        entries: [
+          {
+            title: 'US 11,482,904 — Enclosure latch assembly',
+            detail: 'Co-inventor, granted 2022',
+          },
+        ],
+      },
+    ],
+  },
+};

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import {
   BILLING_TERMS,
@@ -12,6 +13,8 @@ import {
   termSaving,
   type PlanId,
   KNOWLEDGE_BASE,
+  TEMPLATES,
+  TemplateIdSchema,
 } from '@cvgs/core';
 import { faqEntries, PROBLEM, SHOWCASE, SITE_URL } from './content.js';
 import {
@@ -36,6 +39,8 @@ import {
   renderHreflang,
   renderLangToggle,
   renderStructuredData,
+  renderTemplateGallery,
+  renderTemplatePaper,
 } from './render.js';
 import { ARTICLE_COPY, ARTICLES, RULE_ES } from './blog.js';
 import {
@@ -1746,5 +1751,348 @@ describe('no internal URL points at a redirect', () => {
     for (const m of xml.matchAll(/https:\/\/resumegraph\.io(\/[^<"]*)/g)) {
       expect(trailing(m[1]), `sitemap has ${m[1]}`).toBe(false);
     }
+  });
+});
+
+/* ------------------------------------------------- template gallery ------ */
+
+describe('the template gallery', () => {
+  const TEMPLATE_CATALOG = { TEMPLATES };
+  const ids = Object.keys(TEMPLATES);
+  const locales: Locale[] = ['en', 'es'];
+  const galleryFor = (locale: Locale) =>
+    renderTemplateGallery(TEMPLATE_CATALOG, APP, LOCALES[locale]);
+
+  /*
+   * Both directions, for the same reason the blog asserts its rules and its
+   * translations both ways: a template added to `libs/core` must FAIL this
+   * build rather than quietly not existing on the site, and a preview left
+   * behind by a removed template must fail rather than advertise something the
+   * app can no longer open.
+   */
+  it.each(locales)('shows every catalog template, and only those (%s)', (l) => {
+    const html = galleryFor(l);
+    for (const id of ids) {
+      expect(html).toContain(`data-template="${id}"`);
+    }
+    const shown = [...html.matchAll(/data-template="([a-z-]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(shown.sort()).toEqual([...ids].sort());
+  });
+
+  it.each(locales)('has a preview for every template (%s)', (l) => {
+    const previews = LOCALES[l].templateGallery.previews;
+    expect(Object.keys(previews).sort()).toEqual([...ids].sort());
+  });
+
+  /*
+   * The panel must read as a DOCUMENT, not an empty frame. This is the
+   * assertion that would have caught the failure mode that made the previews
+   * marketing's own markup in the first place: server-rendering the real
+   * templates yields "a document of exactly the right shape with every field
+   * `undefined`" — correct structure, no content.
+   */
+  it.each(locales)('fills every panel with a résumé (%s)', (l) => {
+    const previews = LOCALES[l].templateGallery.previews;
+    const html = galleryFor(l);
+    for (const id of ids) {
+      const p = previews[id];
+      expect(html).toContain(esc(p.name));
+      expect(html).toContain(esc(p.contact));
+      expect(html).toContain(esc(p.summary));
+      /* The panel is CONCISE — the top two roles, one line each. The whole
+         document belongs on the template's own page, not in a card someone
+         scrolls past. */
+      for (const e of p.experience.slice(0, 2)) {
+        expect(html).toContain(esc(e.org));
+        expect(e.dates).toMatch(/\d{4}-\d{2}/);
+        expect(html).toContain(esc(e.bullets[0]));
+      }
+      expect(html).toContain(esc(p.skills[0].items));
+    }
+  });
+
+  /*
+   * The panel draws the WHOLE record. A panel that stopped early left half the
+   * paper white, which reads as an empty résumé — the opposite of the point.
+   */
+  it.each(locales)('draws the whole record in the panel (%s)', (l) => {
+    const previews = LOCALES[l].templateGallery.previews;
+    const html = galleryFor(l);
+    for (const id of ids) {
+      const p = previews[id];
+      for (const e of p.experience) expect(html).toContain(esc(e.org));
+      for (const ed of p.education) expect(html).toContain(esc(ed.school));
+      for (const g of p.skills) expect(html).toContain(esc(g.items));
+      expect(html).toContain(esc(p.certifications[0]));
+      expect(html).toContain(esc(p.custom[0].heading));
+      expect(html).toContain(esc(p.links[0].label));
+    }
+  });
+
+  /*
+   * Every section a template can draw is present in the record. A preview that
+   * omits one is a preview of a template that does not exist — and the sections
+   * most likely to be skipped (certifications, a custom section, links) are
+   * exactly the ones whose layout is worth showing.
+   */
+  it.each(locales)('covers every section the templates support (%s)', (l) => {
+    const previews = LOCALES[l].templateGallery.previews;
+    for (const id of ids) {
+      const p = previews[id];
+      expect(p.summary.length).toBeGreaterThan(0);
+      expect(p.links.length).toBeGreaterThanOrEqual(1);
+      expect(p.experience.length).toBeGreaterThanOrEqual(3);
+      expect(p.education.length).toBeGreaterThanOrEqual(1);
+      expect(p.skills.length).toBeGreaterThanOrEqual(3);
+      expect(p.certifications.length).toBeGreaterThanOrEqual(1);
+      expect(p.custom.length).toBeGreaterThanOrEqual(1);
+      for (const sec of p.custom) {
+        expect(sec.heading.length).toBeGreaterThan(0);
+        expect(sec.entries.length).toBeGreaterThanOrEqual(1);
+      }
+    }
+  });
+
+  /* The full density draws them all; the concise panel deliberately does not. */
+  it.each(locales)('draws every section at full density (%s)', (l) => {
+    const copy = LOCALES[l];
+    const previews = copy.templateGallery.previews;
+    for (const id of ids) {
+      const p = previews[id];
+      const full = renderTemplatePaper(id, p, copy.templateGallery.sections);
+      expect(full).toContain(esc(p.links[0].label));
+      expect(full).toContain(esc(p.certifications[0]));
+      expect(full).toContain(esc(p.custom[0].heading));
+      expect(full).toContain(esc(p.custom[0].entries[0].title));
+      expect(full).toContain(esc(p.education[0].school));
+      for (const g of p.skills) expect(full).toContain(esc(g.items));
+    }
+  });
+
+  /*
+   * Depth, asserted as a floor rather than left to taste. A panel showing one
+   * role and a skills line is a layout sample; a résumé that stops half way
+   * down the page reads as an empty document, which is the opposite of what
+   * this section is for.
+   */
+  it.each(locales)('shows a full document, not a fragment (%s)', (l) => {
+    const previews = LOCALES[l].templateGallery.previews;
+    for (const id of ids) {
+      const p = previews[id];
+      expect(p.experience.length).toBeGreaterThanOrEqual(3);
+      expect(p.education.length).toBeGreaterThanOrEqual(1);
+      expect(p.skills.length).toBeGreaterThanOrEqual(3);
+      const bullets = p.experience.reduce((n, e) => n + e.bullets.length, 0);
+      expect(bullets).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  /* Four renderings of one person would show the templates and say nothing
+     about whose résumé they are for. */
+  it.each(locales)('gives each template a different candidate (%s)', (l) => {
+    const previews = LOCALES[l].templateGallery.previews;
+    const names = ids.map((id) => previews[id].name);
+    expect(new Set(names).size).toBe(ids.length);
+    const roles = ids.map((id) => previews[id].role);
+    expect(new Set(roles).size).toBe(ids.length);
+  });
+
+  it.each(locales)('deep-links the app by template id (%s)', (l) => {
+    const html = galleryFor(l);
+    const links = [...html.matchAll(/href="([^"]*\?template=[^"]*)"/g)].map(
+      (m) => m[1],
+    );
+    expect(links).toHaveLength(ids.length);
+    for (const href of links) {
+      expect(href.startsWith(`${APP}?template=`)).toBe(true);
+      const id = new URL(href).searchParams.get('template');
+      /* The id must be one the editor will accept, not merely a string. */
+      expect(TemplateIdSchema.safeParse(id).success).toBe(true);
+    }
+  });
+
+  /*
+   * The action exists in the markup unconditionally. A hover-only control is
+   * unreachable for most traffic to a job-search site, and Google indexes
+   * mobile-first — so the reveal may DECORATE the action, never create it.
+   */
+  it.each(locales)('carries the action without hover (%s)', (l) => {
+    const html = galleryFor(l);
+    const actions = [...html.matchAll(/class="tpl__pick[^"]*"/g)];
+    expect(actions).toHaveLength(ids.length);
+    expect(html).not.toContain(':hover');
+  });
+
+  /* Distinct link text per panel, or a screen reader hears "Select Template"
+     four times with nothing to tell them apart. */
+  it.each(locales)('names the template in each action (%s)', (l) => {
+    const html = galleryFor(l);
+    for (const id of ids) {
+      expect(html).toContain(esc(TEMPLATES[id as keyof typeof TEMPLATES].name));
+    }
+  });
+
+  /*
+   * Each panel follows its own template's structure, not one shared shape with
+   * four skins. This is the assertion the first version would have failed:
+   * Meridian rendered as two cramped columns of experience when the real
+   * template is a wide main column beside a narrow aside, and Cobalt had a
+   * plain rule where the real one carries a hexagonal crest.
+   */
+  it.each(locales)('gives each template its own structure (%s)', (l) => {
+    const html = galleryFor(l);
+    expect(html).toContain('tp--harvard');
+    /* Executive: a band carrying an outlined monogram. */
+    expect(html).toMatch(/tp--executive[\s\S]*?tp__band[\s\S]*?tp__monogram/);
+    /* Meridian: a crown over a main/aside split, not columned experience. */
+    expect(html).toMatch(/tp--meridian[\s\S]*?tp__crown[\s\S]*?tp__split/);
+    expect(html).toMatch(/tp--meridian[\s\S]*?tp__aside/);
+    /* Cobalt: the crest, drawn with the real template's own polygon. */
+    expect(html).toMatch(/tp--cobalt[\s\S]*?tp__crest/);
+    expect(html).toContain('27.18,0.92 79.82,0.92 106.13,46.5');
+  });
+
+  /* The card names the template and badges it; the searchable description
+     belongs on a page that can carry a URL. */
+  it.each(locales)('labels each card with the template name (%s)', (l) => {
+    const html = galleryFor(l);
+    for (const id of ids) {
+      const name = TEMPLATES[id as keyof typeof TEMPLATES].name;
+      expect(html).toContain(`<h3 class="tpl__label">${name}`);
+    }
+  });
+
+  /*
+   * The badge is DERIVED. A template earns it by declaring format guarantees in
+   * `libs/core`; one that declared none would show none. That keeps the page
+   * from claiming an ATS guarantee the catalog does not make — which is the
+   * whole reason the `ats` array is written for a candidate to read.
+   */
+  it.each(locales)('badges every template that guarantees format (%s)', (l) => {
+    const badge = LOCALES[l].templateGallery.atsBadge;
+    const html = galleryFor(l);
+    const badged = [...html.matchAll(/class="tpl__badge"/g)].length;
+    const guaranteeing = ids.filter(
+      (id) => TEMPLATES[id as keyof typeof TEMPLATES].ats.length > 0,
+    ).length;
+    expect(badged).toBe(guaranteeing);
+    expect(html).toContain(`>${esc(badge)}</a>`);
+  });
+
+  /*
+   * The badge is the section's only INDEXABLE outbound link. Select Template
+   * goes to app.resumegraph.io, which serves `noindex, nofollow`, so without
+   * this the whole band is a crawl dead end — and the article it points at had
+   * exactly one inbound link before this.
+   */
+  it.each(locales)(
+    'points the badge at the article that proves it (%s)',
+    (l) => {
+      const html = galleryFor(l);
+      const target = articlePath('ats-format', l);
+      const links = [
+        ...html.matchAll(/class="tpl__badge" href="([^"]+)"/g),
+      ].map((m) => m[1]);
+      expect(links).toHaveLength(ids.length);
+      for (const href of links) expect(href).toBe(target);
+      /* Named for a screen reader: four identical "ATS-safe" links otherwise. */
+      for (const id of ids) {
+        const name = TEMPLATES[id as keyof typeof TEMPLATES].name;
+        expect(html).toContain(
+          esc(LOCALES[l].templateGallery.atsBadgeFor(name)),
+        );
+      }
+    },
+  );
+
+  /* The lede carries the phrases a candidate actually searches for. The cards
+     show only names, so this is where the section states what these ARE. */
+  it.each(locales)('names the template kinds in the lede (%s)', (l) => {
+    const lede = LOCALES[l].templateGallery.lede;
+    const wanted =
+      l === 'es'
+        ? ['una columna', 'dos columnas', 'ATS', 'ejecutiva']
+        : ['single-column', 'two-column', 'ats', 'executive'];
+    for (const w of wanted) {
+      expect(lede.toLowerCase()).toContain(w.toLowerCase());
+    }
+    /* And it must still say these are not customers. */
+    expect(lede.toLowerCase()).toMatch(/no clientes|not customers/);
+  });
+
+  it('shows no badge for a template that guarantees nothing', () => {
+    /* A real id, so it has a layout — with the guarantees taken away. */
+    const html = renderTemplateGallery(
+      { TEMPLATES: { harvard: { name: 'Harvard', ats: [] } } },
+      APP,
+      EN,
+    );
+    expect(html).not.toContain('tpl__badge');
+  });
+
+  /*
+   * The row breaks out of the page container to full viewport width. That is
+   * only safe alongside `overflow-x: clip` on the body: a 50vw breakout is
+   * marginally wider than the content box whenever a classic scrollbar is
+   * present, and without the guard the whole PAGE gains a horizontal scrollbar.
+   * The two belong together, so they are asserted together — and `clip` rather
+   * than `hidden`, which would create a scroll container and kill the sticky
+   * masthead.
+   */
+  it('breaks out to full width only with the overflow guard', () => {
+    const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
+    expect(css).toContain('margin-inline: calc(50% - 50vw)');
+    expect(css).toMatch(/body \{[\s\S]*?overflow-x: clip;/);
+    expect(css).not.toMatch(/body \{[\s\S]*?overflow-x: hidden;/);
+  });
+
+  it('confines the hover treatment to pointers that can hover', () => {
+    const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
+    const guarded = css.slice(css.indexOf('.tpls {'));
+    const hoverRules = guarded.indexOf('.tpl__frame:hover');
+    const mediaGuard = guarded.indexOf('@media (hover: hover)');
+    expect(mediaGuard).toBeGreaterThan(-1);
+    /* The hover rules must come AFTER the guard opens, i.e. be inside it. */
+    expect(hoverRules).toBeGreaterThan(mediaGuard);
+  });
+
+  it('introduces no inline style, script or image', () => {
+    for (const l of locales) {
+      const html = galleryFor(l);
+      expect(html).not.toContain('<script');
+      expect(html).not.toContain('<style');
+      expect(html).not.toContain('<img');
+      expect(html).not.toMatch(/\sstyle="/);
+    }
+  });
+
+  /*
+   * The people in these panels are invented. Publishing structured data that
+   * described them as real would be a false claim to a search engine, which is
+   * the opposite of what the gallery is for.
+   */
+  it('publishes no structured data about a preview candidate', () => {
+    for (const l of locales) {
+      const ld = renderStructuredData(catalog, APP, LOCALES[l]);
+      const previews = LOCALES[l].templateGallery.previews;
+      for (const id of ids) {
+        expect(ld).not.toContain(previews[id].name);
+      }
+      expect(ld).not.toContain('"Person"');
+    }
+  });
+
+  /*
+   * Budgeted, not hoped for. This markup is inline on the most important page
+   * on the site, so it is paid for on every view and never cached separately —
+   * and the home page is the one whose Core Web Vitals Search Console reports.
+   */
+  it.each(locales)('stays inside its weight budget (%s)', (l) => {
+    const bytes = gzipSync(Buffer.from(galleryFor(l), 'utf8'), {
+      level: 9,
+    }).length;
+    expect(bytes).toBeLessThanOrEqual(6 * 1024);
   });
 });

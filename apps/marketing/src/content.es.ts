@@ -172,6 +172,304 @@ export const ES: SiteCopy = {
         'Ejemplo de informe de coincidencia: dos requisitos evidenciados por la reescritura y uno señalado como pendiente de reforzar',
     },
   ],
+  /*
+   * Candidatos propios, no una traducción de los ingleses. Una persona inventada
+   * se lee como plantilla en cuanto su nombre y su empleo vienen de otro idioma,
+   * y estas cuatro existen para mostrar a quién sirve cada plantilla. Las claves
+   * sí coinciden con el catálogo: eso es lo que se verifica.
+   */
+  templateGallery: {
+    heading: 'Cuatro plantillas. Todas compatibles con ATS.',
+    lede: 'Plantillas de currículum de una columna compatibles con ATS, modernas a dos columnas, ejecutivas y creativas con serifa. Currículums de ejemplo, no clientes: elige una y empieza.',
+    selectLabel: 'Elegir plantilla',
+    selectFor: (template) => `Elegir la plantilla ${template}`,
+    atsBadge: 'Compatible con ATS',
+    atsBadgeFor: (template) =>
+      `Cómo funciona el formato compatible con ATS — ${template}`,
+    sections: {
+      experience: 'Experiencia',
+      skills: 'Habilidades técnicas',
+      education: 'Formación',
+      profile: 'Resumen profesional',
+      links: 'Enlaces',
+      certifications: 'Certificaciones',
+    },
+    previews: {
+      harvard: {
+        name: 'Valentina Ocampo',
+        role: 'Enfermera · Cuidados intensivos',
+        contact: 'v.ocampo@ejemplo.com · (55) 5555-0148 · Ciudad de México',
+        summary:
+          'Nueve años en UCI y líder de turno, en trauma y recuperación posquirúrgica. Acompaña a personal de nuevo ingreso y gestiona el protocolo de relevo de la unidad.',
+        experience: [
+          {
+            title: 'Enfermera jefe de turno, UCI',
+            org: 'Hospital San Bernabé · CDMX',
+            dates: '2021-03 — Actualidad',
+            bullets: [
+              'Unidad de 14 camas en turno noche; relevo 22% más corto tras reescribir la lista SBAR.',
+              'Lideró el protocolo de sepsis en tres unidades; antibiótico de 74 a 41 minutos.',
+            ],
+          },
+          {
+            title: 'Enfermera asistencial, UCI quirúrgica',
+            org: 'Clínica Los Robles',
+            dates: '2017-06 — 2021-02',
+            bullets: [
+              'Acompañó a 11 recién egresadas en su primera rotación; las 11 siguen al año.',
+              'Comité de prevención de caídas; caídas por 1.000 días-paciente de 3,1 a 1,4.',
+            ],
+          },
+          {
+            title: 'Enfermera médico-quirúrgica',
+            org: 'Hospital Comunitario Lakeshore',
+            dates: '2015-08 — 2017-05',
+            bullets: [
+              'Asignación de 6 pacientes en piso de 32 camas; relevo de jefatura en fines de semana.',
+            ],
+          },
+        ],
+        education: [
+          {
+            degree: 'Licenciatura en Enfermería',
+            school: 'Universidad Nacional',
+            dates: '2011 — 2015',
+          },
+        ],
+        skills: [
+          {
+            group: 'Clínica',
+            items: 'ACLS · BLS · Ventilación mecánica · Triaje',
+          },
+          { group: 'Sistemas', items: 'Epic · Cerner · CPOE' },
+          {
+            group: 'Liderazgo',
+            items: 'Docencia · Jefatura de turno · Auditoría',
+          },
+        ],
+        links: [
+          { label: 'linkedin.com/in/vocampo', url: 'https://ejemplo.com' },
+        ],
+        certifications: [
+          'CCRN — Cuidados críticos de adultos (2019)',
+          'TNCC — Enfermería en trauma (2018)',
+        ],
+        custom: [
+          {
+            heading: 'Comités',
+            entries: [
+              {
+                title: 'Comité de prevención de caídas',
+                detail: 'Representante de unidad, 2019 — 2022',
+              },
+            ],
+          },
+        ],
+      },
+      executive: {
+        name: 'Andrés Villalobos',
+        role: 'Director de Operaciones',
+        contact: 'a.villalobos@ejemplo.com · (11) 5555-0172 · Buenos Aires',
+        summary:
+          'Líder de operaciones que escala logística regional en crecimiento acelerado. Responsable de P&L, diseño de red y proveedores en cuatro centros y 180 personas.',
+        experience: [
+          {
+            title: 'Director de Operaciones',
+            org: 'Distribuidora Norteña',
+            dates: '2020-01 — Actualidad',
+            bullets: [
+              'Volumen ×3 sin ampliar plantilla; entregas a tiempo de 91% a 98%.',
+              'Renegoció 14 contratos de transporte; costo de flete por unidad 19% menor.',
+              'Instauró S&OP entre ventas y suministro; error de pronóstico de 28% a 11%.',
+            ],
+          },
+          {
+            title: 'Gerente Regional de Operaciones',
+            org: 'Transportes Vessel',
+            dates: '2016-08 — 2019-12',
+            bullets: [
+              'Abrió cuatro centros en plazo; presupuesto regional de 12 M USD.',
+              'Bajó el personal eventual de 31% a 8% de las horas con un equipo propio.',
+            ],
+          },
+          {
+            title: 'Supervisor de Operaciones',
+            org: 'Logística Copperline',
+            dates: '2013-04 — 2016-07',
+            bullets: [
+              'Condujo un turno de 60 personas más una cuadrilla de fin de semana.',
+            ],
+          },
+        ],
+        education: [
+          {
+            degree: 'MBA, Operaciones',
+            school: 'Universidad Austral',
+            dates: '2014 — 2016',
+          },
+          {
+            degree: 'Ingeniería Industrial',
+            school: 'Universidad de Buenos Aires',
+            dates: '2007 — 2011',
+          },
+        ],
+        skills: [
+          { group: 'Operaciones', items: 'P&L · Lean · S&OP · Diseño de red' },
+          { group: 'Comercial', items: 'Negociación · Gestión de contratos' },
+          { group: 'Sistemas', items: 'SAP · NetSuite · Power BI' },
+        ],
+        links: [
+          { label: 'linkedin.com/in/avillalobos', url: 'https://ejemplo.com' },
+        ],
+        certifications: [
+          'APICS CSCP (2019)',
+          'Lean Six Sigma, Black Belt (2017)',
+        ],
+        custom: [
+          {
+            heading: 'Consejos y asesorías',
+            entries: [
+              {
+                title: 'Consejo Logístico de Buenos Aires',
+                detail: 'Miembro asesor, 2022 — actualidad',
+              },
+            ],
+          },
+        ],
+      },
+      meridian: {
+        name: 'Camila Restrepo',
+        role: 'Analista de datos · Crecimiento',
+        contact: 'c.restrepo@ejemplo.com · (601) 555-0119 · Bogotá',
+        summary:
+          'Convierte datos de producto y marketing en decisiones accionables. Construye el modelo y también el tablero que el equipo abre de verdad.',
+        experience: [
+          {
+            title: 'Analista de datos sénior',
+            org: 'Grupo Halcyon Retail',
+            dates: '2022-04 — Actualidad',
+            bullets: [
+              'Modelo de abandono detrás de una caída del 18% en fuga voluntaria en un año.',
+              'Rehízo la capa analítica en dbt; 340 modelos con pruebas, corrida de 51 a 12 minutos.',
+            ],
+          },
+          {
+            title: 'Analista de marketing',
+            org: 'Brightline Medios',
+            dates: '2019-09 — 2022-03',
+            bullets: [
+              'Rehízo la atribución; movió 30% del gasto a búsqueda pagada sin subir el CAC.',
+              'Programa de 40 experimentos; efecto documentado en 9 de ellos.',
+            ],
+          },
+          {
+            title: 'Analista de insights',
+            org: 'Fernwood Consumo',
+            dates: '2018-01 — 2019-08',
+            bullets: [
+              'Reporte semanal de categoría para seis cuentas nacionales.',
+            ],
+          },
+        ],
+        education: [
+          {
+            degree: 'Estadística',
+            school: 'Universidad de los Andes',
+            dates: '2014 — 2018',
+          },
+        ],
+        skills: [
+          { group: 'Lenguajes', items: 'SQL · Python · R' },
+          { group: 'Stack', items: 'dbt · Snowflake · Looker · Airflow' },
+          {
+            group: 'Métodos',
+            items: 'Experimentación · Pronóstico · Cohortes',
+          },
+        ],
+        links: [
+          { label: 'linkedin.com/in/crestrepo', url: 'https://ejemplo.com' },
+          { label: 'github.com/crestrepo', url: 'https://ejemplo.com' },
+        ],
+        certifications: ['dbt Analytics Engineering (2023)'],
+        custom: [
+          {
+            heading: 'Charlas',
+            entries: [
+              {
+                title: '«Atribución sin adivinanzas»',
+                detail: 'Meetup de Analítica, Bogotá, 2023',
+              },
+            ],
+          },
+        ],
+      },
+      cobalt: {
+        name: 'Mateo Iriarte',
+        role: 'Ingeniero mecánico · Producto',
+        contact: 'm.iriarte@ejemplo.com · (2) 555-0163 · Santiago',
+        summary:
+          'Lleva hardware de consumo del concepto al molde de producción, con las conversaciones de manufacturabilidad a su cargo de principio a fin.',
+        experience: [
+          {
+            title: 'Ingeniero mecánico II',
+            org: 'Instrumentos Kestrel',
+            dates: '2021-07 — Actualidad',
+            bullets: [
+              'Llevó dos carcasas del concepto a producción; costo unitario 27% menor.',
+              'Condujo revisiones de molde con tres proveedores en dos continentes.',
+            ],
+          },
+          {
+            title: 'Ingeniero de diseño',
+            org: 'Dispositivos Ardent',
+            dates: '2018-05 — 2021-06',
+            bullets: [
+              'Análisis de tolerancias en un ensamble de 40 piezas; devoluciones 34% menos.',
+              'Dirigió las pruebas de caída; aprobó 1,2 m en la primera corrida de producción.',
+            ],
+          },
+          {
+            title: 'Ingeniero de diseño, práctica a asociado',
+            org: 'Herramentales Vantage',
+            dates: '2016-06 — 2018-04',
+            bullets: [
+              'Detalló dispositivos y plantillas para una línea de 12 estaciones.',
+            ],
+          },
+        ],
+        education: [
+          {
+            degree: 'Ingeniería Mecánica',
+            school: 'Universidad de Chile',
+            dates: '2012 — 2016',
+          },
+        ],
+        skills: [
+          { group: 'CAD', items: 'SolidWorks · Creo · GD&T' },
+          { group: 'Manufactura', items: 'DFM · Inyección · Chapa metálica' },
+          {
+            group: 'Análisis',
+            items: 'FEA · Cadena de tolerancias · Prototipado',
+          },
+        ],
+        links: [
+          { label: 'linkedin.com/in/miriarte', url: 'https://ejemplo.com' },
+        ],
+        certifications: ['SolidWorks Professional (CSWP), 2020'],
+        custom: [
+          {
+            heading: 'Patentes',
+            entries: [
+              {
+                title: 'US 11.482.904 — Conjunto de cierre de carcasa',
+                detail: 'Coinventor, concedida 2022',
+              },
+            ],
+          },
+        ],
+      },
+    },
+  },
   footerColumns: [
     {
       title: 'Producto',
