@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { DEFAULT_TEMPLATE_ID, type RunSummary } from '@cvgs/core';
 import { Badge, Card } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
+import { DocumentCardMenu } from './DocumentCardMenu.js';
 
 const STATUS_TONE = {
   done: 'success',
@@ -74,67 +75,68 @@ export function DocumentCard({ run }: DocumentCardProps) {
   const role = run.target_role ?? 'Tailored resume';
 
   return (
-    /*
-     * The CARD is the link, so the target is the whole card rather than a
-     * button in the corner of it. The button it replaces sat inside a surface
-     * that already lifted on hover and already carried `cursor: pointer` — so
-     * the card looked clickable, was clickable-looking everywhere, and worked in
-     * one small rectangle.
-     *
-     * `aria-label` rather than the card's own text: unlabelled, this link
-     * announces as "96% tailored Senior Backend Engineer Aug 18 2026 Ready",
-     * which is every fact on the card and no indication of what pressing it
-     * does. The content stays readable to anyone browsing the card itself.
-     */
-    <Link
-      to={to}
-      className="doc-card-link"
-      aria-label={
-        pending ? `Continue the interview for ${role}` : `Open ${role}`
-      }
-    >
-      <Card interactive className="doc-card">
-        <div className="doc-card__preview">
-          <Thumb />
-          {/*
-            The TAILORED resume's match once the run has produced one, the
-            original's while it has not (#27). The card has room for one number,
-            so the label says which it is — a finished resume and an in-flight
-            one must not read as the same measurement.
-          */}
-          {(run.match_score_after ?? run.match_score) != null && (
-            <span className="doc-card__score">
-              <Badge tone="accent">
-                {run.match_score_after ?? run.match_score}%{' '}
-                {run.match_score_after != null ? 'tailored' : 'original'}
-              </Badge>
-            </span>
-          )}
-        </div>
-
-        <div>
-          <p className="doc-card__title">{role}</p>
-          <p className="doc-card__meta">
-            {new Date(run.created_at).toLocaleDateString(undefined, {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric',
-            })}
-          </p>
-        </div>
-
+    <Card interactive className="doc-card">
+      <div className="doc-card__preview">
+        <Thumb />
         {/*
-          Status alone now. The action buttons are gone with the card becoming
-          the action — and a `<Link>` inside a `<Link>` is invalid markup that
-          browsers resolve by guessing, so keeping "Continue" here was not an
-          option once the card itself became one.
+          The TAILORED resume's match once the run has produced one, the
+          original's while it has not (#27). The card has room for one number,
+          so the label says which it is — a finished resume and an in-flight one
+          must not read as the same measurement.
         */}
-        <div className="doc-card__foot">
-          <Badge tone={STATUS_TONE[run.status]}>
-            {STATUS_LABEL[run.status]}
-          </Badge>
-        </div>
-      </Card>
-    </Link>
+        {(run.match_score_after ?? run.match_score) != null && (
+          <span className="doc-card__score">
+            <Badge tone="accent">
+              {run.match_score_after ?? run.match_score}%{' '}
+              {run.match_score_after != null ? 'tailored' : 'original'}
+            </Badge>
+          </span>
+        )}
+      </div>
+
+      <div>
+        <p className="doc-card__title">
+          {/*
+           * The link is the TITLE, and it stretches over the whole card with a
+           * pseudo-element (`.doc-card__open::after`) so pressing anywhere opens
+           * the résumé.
+           *
+           * It used to be an `<a>` wrapped around the card, which was simpler
+           * and became wrong the moment the card grew a menu button: `<a>` may
+           * not contain interactive content, and a browser resolving that
+           * invalid nesting generally decides you followed the link. The
+           * stretch keeps the whole card as the target while leaving the button
+           * a legitimate sibling.
+           *
+           * `aria-label` rather than the card's own text: unlabelled, this
+           * announces as "91% tailored Staff SRE Jul 20 2026 Ready" — every
+           * fact on the card and no indication of what pressing it does.
+           */}
+          <Link
+            to={to}
+            className="doc-card__open"
+            aria-label={
+              pending ? `Continue the interview for ${role}` : `Open ${role}`
+            }
+          >
+            {role}
+          </Link>
+        </p>
+        <p className="doc-card__meta">
+          {new Date(run.created_at).toLocaleDateString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+          })}
+        </p>
+      </div>
+
+      {/* Status on the left, the overflow menu on the right. The action buttons
+          that used to live here went when the card itself became the action. */}
+      <div className="doc-card__foot">
+        <Badge tone={STATUS_TONE[run.status]}>{STATUS_LABEL[run.status]}</Badge>
+        <DocumentCardMenu run={run} />
+      </div>
+    </Card>
   );
 }
