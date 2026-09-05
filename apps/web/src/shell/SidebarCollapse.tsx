@@ -15,8 +15,21 @@ import {
 } from './sidebarState.js';
 
 export interface SidebarCollapseValue {
+  /** What the shell is actually showing — the candidate's choice, or a claim. */
   collapsed: boolean;
   toggle: () => void;
+}
+
+export interface SidebarClaimValue {
+  /**
+   * Ask for the rail while a screen is open, and give it back when it closes.
+   *
+   * A CLAIM, not a setting: it never expands anything, and it never touches
+   * what the candidate chose. Releasing it returns the sidebar to their choice,
+   * which is how "put it back only if it was open" is true without this having
+   * to remember anything.
+   */
+  setClaimed: (claimed: boolean) => void;
 }
 
 /*
@@ -40,9 +53,41 @@ const SidebarCollapseContext = createContext<SidebarCollapseValue>({
   toggle: () => undefined,
 });
 
+/*
+ * The claim is a SECOND context, and that is the whole reason it works.
+ *
+ * The value above changes whenever the sidebar moves, so anything reading it
+ * re-renders when it does. The editor cannot afford that — the note above is
+ * about exactly this — and the editor is the screen that needs to claim the
+ * width. So the setter lives in its own context whose value never changes
+ * identity: a screen can claim the rail without subscribing to it, and the
+ * route that builds the editor's props re-renders no more often than before.
+ */
+const SidebarClaimContext = createContext<SidebarClaimValue>({
+  setClaimed: () => undefined,
+});
+
 /** Read the collapsed flag and the control that flips it. */
 export const useSidebarCollapse = (): SidebarCollapseValue =>
   useContext(SidebarCollapseContext);
+
+/**
+ * Hold the sidebar collapsed while `active`, and release it on the way out.
+ *
+ * The release is the point. It restores the candidate's own choice rather than
+ * expanding: a sidebar they had already collapsed stays collapsed when they
+ * leave, and one they had open comes back. Nothing here stores a "previous
+ * state" — the choice was never overwritten, so there is nothing to restore
+ * from and nothing that can go stale.
+ */
+export function useSidebarClaim(active: boolean): void {
+  const { setClaimed } = useContext(SidebarClaimContext);
+  useEffect(() => {
+    if (!active) return;
+    setClaimed(true);
+    return () => setClaimed(false);
+  }, [active, setClaimed]);
+}
 
 /** ⌘B / Ctrl+B, the same chord editors use for the same panel. */
 const SHORTCUT_KEY = 'b';
@@ -66,8 +111,33 @@ function isTyping(target: EventTarget | null): boolean {
 
 /** Owns the collapsed flag for the authenticated shell. */
 export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
-  const [collapsed, setCollapsed] = useState(readCollapsed);
-  const toggle = useCallback(() => setCollapsed((c) => !c), []);
+  /*
+   * Two pieces, and only one of them is the candidate's.
+   *
+   * `chosen` is what they set and what survives a reload. `claimed` is a screen
+   * asking for the width for as long as it is open. The sidebar shows
+   * `chosen || claimed`, so a claim can take width but never give it: a
+   * candidate who collapsed the sidebar sees nothing happen when they open the
+   * editor, and nothing happen when they leave it.
+   */
+  const [chosen, setChosen] = useState(readCollapsed);
+  const [claimed, setClaimed] = useState(false);
+  const collapsed = chosen || claimed;
+
+  /*
+   * A manual toggle negates what they can SEE, and ends any claim.
+   *
+   * Both halves matter. Negating `chosen` while a claim is up would look
+   * broken — pressing Expand on a claimed rail would leave it collapsed — and
+   * keeping the claim would mean the shell overrode them on their own screen.
+   * Expanding the sidebar inside the editor therefore sticks, and it is still
+   * expanded on the way out, because by then it is their choice and not a
+   * claim.
+   */
+  const toggle = useCallback(() => {
+    setChosen(!collapsed);
+    setClaimed(false);
+  }, [collapsed]);
 
   /*
    * Before paint, not after: an effect would let one frame render at the full
@@ -79,10 +149,18 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
     applyToDocument(collapsed);
   }, [collapsed]);
 
-  /* Persisting is not worth blocking a frame for, so it is a separate effect. */
+  /*
+   * `chosen`, never `collapsed`. A claim is a property of the screen that is
+   * open, not of the device — persisting it would mean closing the tab inside
+   * the editor taught the app that this candidate likes a collapsed sidebar,
+   * and every screen after the next reload would open with one they never
+   * asked for.
+   *
+   * Persisting is not worth blocking a frame for, so it is a separate effect.
+   */
   useEffect(() => {
-    writeCollapsed(collapsed);
-  }, [collapsed]);
+    writeCollapsed(chosen);
+  }, [chosen]);
 
   /*
    * The attribute is on the document root, which outlives this component —
@@ -104,10 +182,18 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
   }, [toggle]);
 
   const value = useMemo(() => ({ collapsed, toggle }), [collapsed, toggle]);
+  /*
+   * `setClaimed` is `useState`'s own setter, so this object is built once and
+   * never again. That is the contract `useSidebarClaim` relies on: claiming the
+   * width costs the claiming screen no re-render, ever.
+   */
+  const claim = useMemo(() => ({ setClaimed }), []);
 
   return (
-    <SidebarCollapseContext.Provider value={value}>
-      {children}
-    </SidebarCollapseContext.Provider>
+    <SidebarClaimContext.Provider value={claim}>
+      <SidebarCollapseContext.Provider value={value}>
+        {children}
+      </SidebarCollapseContext.Provider>
+    </SidebarClaimContext.Provider>
   );
 }

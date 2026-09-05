@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { planDetails, type UsageView, type UserProfile } from '@cvgs/core';
-import { SidebarCollapseProvider } from './SidebarCollapse';
+import { SidebarCollapseProvider, useSidebarClaim } from './SidebarCollapse';
 import { Sidebar } from './Sidebar';
 import { RailToggle } from './ShellControls';
 
@@ -44,6 +44,43 @@ function renderShellParts() {
       </SidebarCollapseProvider>
     </MemoryRouter>,
   );
+}
+
+/**
+ * A screen that wants the width, like the editor does.
+ *
+ * `open` is the route being mounted; `ready` is its document having loaded.
+ * The editor claims on the second, not the first, so both are modelled here.
+ */
+function ClaimingScreen({ ready }: { ready: boolean }) {
+  useSidebarClaim(ready);
+  return <div>editor</div>;
+}
+
+/* One tree, re-rendered — so the provider keeps its state across a navigation
+   the way it does in the app, and every case below is a real path rather than
+   a fresh mount dressed up as one. */
+const tree = (screenState: 'gone' | 'loading' | 'ready') => (
+  <MemoryRouter initialEntries={['/resumes']}>
+    <SidebarCollapseProvider>
+      <RailToggle />
+      <Sidebar
+        usage={usage}
+        profile={profile}
+        open={false}
+        onNavigate={() => undefined}
+      />
+      {screenState !== 'gone' && (
+        <ClaimingScreen ready={screenState === 'ready'} />
+      )}
+    </SidebarCollapseProvider>
+  </MemoryRouter>
+);
+
+function renderWithScreen(screenState: 'gone' | 'loading' | 'ready') {
+  const view = render(tree(screenState));
+  return { ...view, go: (next: Parameters<typeof tree>[0]) =>
+    view.rerender(tree(next)) };
 }
 
 const railToggle = () => screen.getByRole('button', { name: /sidebar/i });
@@ -190,5 +227,80 @@ describe('remembering the choice', () => {
 
     fireEvent.click(railToggle());
     expect(expanded()).toBe('false');
+  });
+});
+
+/*
+ * A screen claiming the width, and giving back exactly what it took.
+ *
+ * The requirement is asymmetric and that asymmetry is the whole feature: the
+ * editor may CLOSE the sidebar and must never OPEN one the candidate had
+ * already closed. Nothing stores a "state before the editor" — the candidate's
+ * choice is never overwritten in the first place, so these tests are really
+ * asserting that no such memory exists to go stale.
+ */
+describe('a screen that claims the sidebar', () => {
+  it('collapses it once the screen is ready, not when it mounts', () => {
+    const { go } = renderWithScreen('loading');
+    // Mounted but still loading: the shell has not moved. Nothing should flinch
+    // for a route that may yet turn out to be an error card.
+    expect(railAttr()).toBeNull();
+
+    go('ready');
+    expect(railAttr()).toBe('collapsed');
+  });
+
+  it('gives an open sidebar back on the way out', () => {
+    const { go } = renderWithScreen('ready');
+    expect(railAttr()).toBe('collapsed');
+
+    go('gone');
+    expect(railAttr()).toBeNull();
+    expect(expanded()).toBe('true');
+  });
+
+  it('leaves a collapsed sidebar collapsed, coming and going', () => {
+    /*
+     * The case the feature is really about, and the one an implementation that
+     * remembered a "state before the editor" would get wrong: a candidate who
+     * had ALREADY given the width back must not have it handed to them on the
+     * way out. Nothing visible may change at either boundary.
+     */
+    const { go } = renderWithScreen('gone');
+    fireEvent.click(railToggle());
+    expect(railAttr()).toBe('collapsed');
+
+    go('ready');
+    expect(railAttr()).toBe('collapsed');
+
+    go('gone');
+    expect(railAttr()).toBe('collapsed');
+    expect(expanded()).toBe('false');
+  });
+
+  it('never stores a claim as the candidate’s choice', () => {
+    /*
+     * Closing the tab inside the editor must not teach the app that this device
+     * prefers a rail. Only what they chose is written down — so the sidebar is
+     * collapsed on screen while storage still says nothing was ever chosen.
+     */
+    renderWithScreen('ready');
+    expect(railAttr()).toBe('collapsed');
+    expect(localStorage.getItem('cvgs.sidebar')).toBeNull();
+  });
+
+  it('lets the candidate overrule a claim, and keeps that on the way out', () => {
+    const { go } = renderWithScreen('ready');
+    expect(railAttr()).toBe('collapsed');
+
+    // Expanding on the claimed screen has to work — a toggle that negated the
+    // stored choice rather than what is on screen would do nothing here, and
+    // the control would look broken on the one screen that claims the width.
+    fireEvent.click(railToggle());
+    expect(railAttr()).toBeNull();
+    expect(expanded()).toBe('true');
+
+    go('gone');
+    expect(railAttr()).toBeNull();
   });
 });

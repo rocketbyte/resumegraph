@@ -7,6 +7,7 @@ import { DocumentAutosaveProvider } from '@cvgs/resume-templates';
 import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
 import { Alert, Card, Icon, LoadingState, Spinner } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
+import { useSidebarClaim } from '../shell/SidebarCollapse.js';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
 import { downloadResumeText } from '../features/template/downloadResume.js';
 import {
@@ -113,6 +114,21 @@ export function EditResume({
     [written],
   );
   const presented = usePresentedResume(run, edits, templateId);
+
+  /*
+   * The editor takes the sidebar's width for as long as it has a document.
+   *
+   * Claimed on `presented`, not on mount: while this route is still loading it
+   * may yet turn out to be the failure card or the "nothing to edit yet" card,
+   * and moving the shell for a screen that never becomes an editor is a
+   * flinch. Waiting until the document is actually on the page also means the
+   * rail closes into a screen that is finished settling rather than during it.
+   *
+   * Released automatically when the route unmounts, which restores whatever the
+   * candidate had chosen — collapsed stays collapsed, open comes back open.
+   * Claiming costs this component no re-render; see `useSidebarClaim`.
+   */
+  useSidebarClaim(Boolean(presented && base));
 
   if (loadFailed) {
     return (

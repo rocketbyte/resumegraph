@@ -1246,6 +1246,29 @@ single owning change so features never overlap:
   already stored on the run and already deleted with it. The rejected alternative, rendering the
   candidate's real document into the list, is exactly what would have had one.
 
+## Phase 19 — The editor gets the width
+
+| #   | Change                     | Capabilities            | Status |
+| --- | -------------------------- | ----------------------- | ------ |
+| 67  | `editor-claims-the-sidebar` | (modifies `app-shell`)  | ⬜     |
+
+- `editor-claims-the-sidebar`: the editor is the one screen short of width — a résumé at real size
+  beside a control rail, with 268px of sidebar in front of it — so a candidate's first act on
+  arriving was to collapse the sidebar by hand, every time, and their last act on leaving was to
+  forget to put it back. A screen can now **claim** the width while it is open. The claim is
+  deliberately NOT a remembered "state before the editor": the candidate's choice is never
+  overwritten, the sidebar shows `chosen || claimed`, and releasing evaluates back to `chosen`. So
+  "put it back only if it was open" is not a branch, there is no saved value for an unexpected exit
+  to miss, and a session that ends inside the editor leaves storage holding exactly what they
+  chose. Claimed on the DOCUMENT being ready rather than the route being entered, so a run that
+  turns out to have nothing to edit does not move the shell on its way to saying so. The toggle
+  negates what is on SCREEN and ends the claim, so expanding inside the editor works and sticks.
+  The setter lives in a second context whose identity never changes — the editor claims the width
+  without subscribing to it, which is the re-render `TemplateEditor`'s memo cannot afford.
+  **Zero LLM spend**; **no PII**; nothing new persisted — a claim is the one part of this flag that
+  is deliberately not stored.
+
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
