@@ -21,10 +21,10 @@
 
 ## 3. The card draws the template (apps/web)
 
-- [x] 3.1 `apps/web` — `DocumentCard` renders `TEMPLATE_THUMBS[run.template_id ??
-      DEFAULT_TEMPLATE_ID]` in place of the four `doc-card__preview-line` bars. Import
-      `TEMPLATE_THUMBS` only — never `registry.ts`, which would pull Craft.js into the library
-      screen (D2).
+- [x] 3.1 `apps/web` — `DocumentCard` renders the miniature for
+      `run.template_id ?? DEFAULT_TEMPLATE_ID` in place of the four
+      `doc-card__preview-line` bars. Import `TEMPLATE_THUMBS` only — never `registry.ts`, which
+      would pull Craft.js into the library screen (D2).
 - [x] 3.2 `apps/web` — the score badge stays on top of the miniature, positioned against the
       preview frame rather than the removed bars.
 - [x] 3.3 `apps/web` — delete `.doc-card__preview-rule` / `.doc-card__preview-line` and the
@@ -42,9 +42,9 @@
 - [x] 4.3 `apps/web` — leave the score badge, the status pill and the action button at their
       current sizes. A library that is easier to scan and harder to click is not an improvement
       (D4).
-- [ ] 4.4 `apps/web` — check the two-line role (`Senior AI-Assisted Software Engineer –
-      Backend-Heavy`) still fits the narrower card without the foot row moving, since the cards
-      share a row height.
+- [ ] 4.4 `apps/web` — check that a two-line role still fits the narrower card without the foot
+      row moving, since the cards share a row height. The long one on screen today is
+      "Senior AI-Assisted Software Engineer – Backend-Heavy".
 
 ## 4b. The card is the target
 
