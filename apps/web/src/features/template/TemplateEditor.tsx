@@ -411,6 +411,24 @@ function TemplateEditorImpl({
                * renderer take the default of 1, because a rendered page is the page.
                */
               maxZoom={1.15}
+              /*
+               * And applied a second AFTER the editor is on screen, not during
+               * its first layout pass.
+               *
+               * Two things are happening as this screen arrives: the shell is
+               * handing over the sidebar's width, and the document is being
+               * built. Fitting during that measures a column that is still
+               * changing size, and it lands the page at 115% in the same breath
+               * as everything else moving — so the one deliberate movement on
+               * the screen is invisible among the rest.
+               *
+               * Waiting makes the sequence legible. The résumé paints at its
+               * own size, the screen finishes arriving, and then the page grows
+               * into the room it has — measured against a layout that has
+               * stopped moving, and animated by `paged.css`'s zoom transition,
+               * which has a previous value to ease from only because of this.
+               */
+              fitDelayMs={1000}
             >
               <DocumentTree
                 /*
