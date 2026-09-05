@@ -1798,14 +1798,35 @@ describe('the template gallery', () => {
     for (const id of ids) {
       const p = previews[id];
       expect(html).toContain(esc(p.name));
+      expect(html).toContain(esc(p.contact));
       expect(html).toContain(esc(p.summary));
-      expect(html).toContain(esc(p.skills));
-      expect(p.experience.length).toBeGreaterThan(0);
       for (const e of p.experience) {
         expect(html).toContain(esc(e.org));
         /* A date, because a résumé without dates is not one a screener reads. */
         expect(e.dates).toMatch(/\d{4}-\d{2}/);
+        expect(e.bullets.length).toBeGreaterThan(0);
+        for (const b of e.bullets) expect(html).toContain(esc(b));
       }
+      for (const ed of p.education) expect(html).toContain(esc(ed.school));
+      for (const g of p.skills) expect(html).toContain(esc(g.items));
+    }
+  });
+
+  /*
+   * Depth, asserted as a floor rather than left to taste. A panel showing one
+   * role and a skills line is a layout sample; a résumé that stops half way
+   * down the page reads as an empty document, which is the opposite of what
+   * this section is for.
+   */
+  it.each(locales)('shows a full document, not a fragment (%s)', (l) => {
+    const previews = LOCALES[l].templateGallery.previews;
+    for (const id of ids) {
+      const p = previews[id];
+      expect(p.experience.length).toBeGreaterThanOrEqual(3);
+      expect(p.education.length).toBeGreaterThanOrEqual(1);
+      expect(p.skills.length).toBeGreaterThanOrEqual(3);
+      const bullets = p.experience.reduce((n, e) => n + e.bullets.length, 0);
+      expect(bullets).toBeGreaterThanOrEqual(4);
     }
   });
 

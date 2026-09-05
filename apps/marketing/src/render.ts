@@ -817,7 +817,7 @@ function initialsOf(name: string): string {
 function templatePaper(
   id: string,
   p: TemplatePreview,
-  t: { experience: string; skills: string },
+  t: { experience: string; skills: string; education: string; profile: string },
 ): string {
   const ini = esc(initialsOf(p.name));
   const roles = p.experience
@@ -828,24 +828,59 @@ function templatePaper(
                       <span class="tp__when">${esc(e.dates)}</span>
                     </p>
                     <p class="tp__org">${esc(e.org)}</p>
-                    <p class="tp__bullet">${esc(e.bullet)}</p>
+                    <ul class="tp__bullets">
+                      ${e.bullets
+                        .map((b) => `<li>${esc(b)}</li>`)
+                        .join('\n                      ')}
+                    </ul>
                   </li>`,
     )
     .join('\n                  ');
-  const exp = `<h4 class="tp__heading">${esc(t.experience)}</h4>
+  const edu = p.education
+    .map(
+      (e) => `<li class="tp__entry">
+                    <p class="tp__entry-head">
+                      <span class="tp__role">${esc(e.degree)}</span>
+                      <span class="tp__when">${esc(e.dates)}</span>
+                    </p>
+                    <p class="tp__org">${esc(e.school)}</p>
+                  </li>`,
+    )
+    .join('\n                  ');
+  const skillRows = p.skills
+    .map(
+      (g) =>
+        `<p class="tp__skill"><span class="tp__skill-group">${esc(
+          g.group,
+        )}</span> ${esc(g.items)}</p>`,
+    )
+    .join('\n                  ');
+
+  const h = (label: string) => `<h4 class="tp__heading">${esc(label)}</h4>`;
+  const exp = `${h(t.experience)}
                   <ul class="tp__entries">
                   ${roles}
                   </ul>`;
-  const skills = `<h4 class="tp__heading">${esc(t.skills)}</h4>
-                  <p class="tp__skills">${esc(p.skills)}</p>`;
+  const education = `${h(t.education)}
+                  <ul class="tp__entries">
+                  ${edu}
+                  </ul>`;
+  const skills = `${h(t.skills)}
+                  <div class="tp__skills">
+                  ${skillRows}
+                  </div>`;
+  const profile = `${h(t.profile)}
+                  <p class="tp__prose">${esc(p.summary)}</p>`;
 
   switch (id) {
     /* Centred name block over rule-underlined headings; no colour, no rail. */
     case 'harvard':
       return `<p class="tp__name">${esc(p.name)}</p>
+                  <p class="tp__contact">${esc(p.contact)}</p>
                   <p class="tp__contact">${esc(p.role)}</p>
-                  <p class="tp__prose">${esc(p.summary)}</p>
+                  ${profile}
                   ${exp}
+                  ${education}
                   ${skills}`;
 
     /* A navy band: outlined square monogram, then the identity beside it. */
@@ -855,11 +890,13 @@ function templatePaper(
                     <span class="tp__identity">
                       <span class="tp__name">${esc(p.name)}</span>
                       <span class="tp__where">${esc(p.role)}</span>
+                      <span class="tp__where">${esc(p.contact)}</span>
                     </span>
                   </header>
                   <div class="tp__body">
-                    <p class="tp__prose">${esc(p.summary)}</p>
+                    ${profile}
                     ${exp}
+                    ${education}
                     ${skills}
                   </div>`;
 
@@ -869,14 +906,16 @@ function templatePaper(
                     <span class="tp__monogram">${ini}</span>
                     <span class="tp__name">${esc(p.name)}</span>
                     <span class="tp__contact">${esc(p.role)}</span>
+                    <span class="tp__contact">${esc(p.contact)}</span>
                   </header>
                   <div class="tp__split">
                     <div class="tp__main">
-                      <p class="tp__prose">${esc(p.summary)}</p>
+                      ${profile}
                       ${exp}
                     </div>
                     <aside class="tp__aside">
                       ${skills}
+                      ${education}
                     </aside>
                   </div>`;
 
@@ -892,10 +931,12 @@ function templatePaper(
                     <span class="tp__identity">
                       <span class="tp__name">${esc(p.name)}</span>
                       <span class="tp__where">${esc(p.role)}</span>
+                      <span class="tp__where">${esc(p.contact)}</span>
                     </span>
                   </header>
-                  <p class="tp__prose">${esc(p.summary)}</p>
+                  ${profile}
                   ${exp}
+                  ${education}
                   ${skills}`;
 
     default:

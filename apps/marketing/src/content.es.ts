@@ -183,7 +183,12 @@ export const ES: SiteCopy = {
     lede: 'Currículums de ejemplo, no clientes: elige una plantilla y empieza.',
     selectLabel: 'Elegir plantilla',
     selectFor: (template) => `Elegir la plantilla ${template}`,
-    sections: { experience: 'Experiencia', skills: 'Habilidades' },
+    sections: {
+      experience: 'Experiencia',
+      skills: 'Habilidades',
+      education: 'Formación',
+      profile: 'Perfil',
+    },
     seoLabel: {
       harvard: 'Plantilla de currículum ATS de una columna',
       executive: 'Plantilla de currículum ejecutivo profesional',
@@ -194,87 +199,208 @@ export const ES: SiteCopy = {
       harvard: {
         name: 'Valentina Ocampo',
         role: 'Enfermera · Cuidados intensivos',
-        summary: 'Nueve años en UCI, líder de turno, trauma y posquirúrgico.',
+        contact: 'v.ocampo@ejemplo.com · (55) 5555-0148 · Ciudad de México',
+        summary:
+          'Nueve años en UCI y líder de turno, en trauma y recuperación posquirúrgica. Acompaña a personal de nuevo ingreso y gestiona el protocolo de relevo de la unidad.',
         experience: [
           {
             title: 'Enfermera jefe de turno, UCI',
-            org: 'Hospital San Bernabé',
+            org: 'Hospital San Bernabé · CDMX',
             dates: '2021-03 — Actualidad',
-            bullet: 'Unidad de 14 camas en turno noche; relevo 22% más corto.',
+            bullets: [
+              'Unidad de 14 camas en turno noche; relevo 22% más corto tras reescribir la lista SBAR.',
+              'Lideró el protocolo de sepsis en tres unidades; antibiótico de 74 a 41 minutos.',
+            ],
           },
           {
-            title: 'Enfermera asistencial',
+            title: 'Enfermera asistencial, UCI quirúrgica',
             org: 'Clínica Los Robles',
             dates: '2017-06 — 2021-02',
-            bullet: 'Acompañó a 11 recién egresadas en su primera rotación.',
+            bullets: [
+              'Acompañó a 11 recién egresadas en su primera rotación; las 11 siguen al año.',
+              'Comité de prevención de caídas; caídas por 1.000 días-paciente de 3,1 a 1,4.',
+            ],
+          },
+          {
+            title: 'Enfermera médico-quirúrgica',
+            org: 'Hospital Comunitario Lakeshore',
+            dates: '2015-08 — 2017-05',
+            bullets: [
+              'Asignación de 6 pacientes en piso de 32 camas; relevo de jefatura en fines de semana.',
+            ],
           },
         ],
-        skills: 'ACLS · Ventilación mecánica · Triaje · Epic · Docencia',
+        education: [
+          {
+            degree: 'Licenciatura en Enfermería',
+            school: 'Universidad Nacional',
+            dates: '2011 — 2015',
+          },
+        ],
+        skills: [
+          {
+            group: 'Clínica',
+            items: 'ACLS · BLS · Ventilación mecánica · Triaje',
+          },
+          { group: 'Sistemas', items: 'Epic · Cerner · CPOE' },
+          {
+            group: 'Liderazgo',
+            items: 'Docencia · Jefatura de turno · Auditoría',
+          },
+        ],
       },
       executive: {
         name: 'Andrés Villalobos',
         role: 'Director de Operaciones',
+        contact: 'a.villalobos@ejemplo.com · (11) 5555-0172 · Buenos Aires',
         summary:
-          'Líder de operaciones que escala equipos logísticos en crecimiento.',
+          'Líder de operaciones que escala logística regional en crecimiento acelerado. Responsable de P&L, diseño de red y proveedores en cuatro centros y 180 personas.',
         experience: [
           {
             title: 'Director de Operaciones',
             org: 'Distribuidora Norteña',
             dates: '2020-01 — Actualidad',
-            bullet:
-              'Volumen ×3 sin ampliar plantilla; entregas a tiempo 91% → 98%.',
+            bullets: [
+              'Volumen ×3 sin ampliar plantilla; entregas a tiempo de 91% a 98%.',
+              'Renegoció 14 contratos de transporte; costo de flete por unidad 19% menor.',
+              'Instauró S&OP entre ventas y suministro; error de pronóstico de 28% a 11%.',
+            ],
           },
           {
             title: 'Gerente Regional de Operaciones',
             org: 'Transportes Vessel',
             dates: '2016-08 — 2019-12',
-            bullet: 'Abrió cuatro centros; presupuesto regional de 12 M USD.',
+            bullets: [
+              'Abrió cuatro centros en plazo; presupuesto regional de 12 M USD.',
+              'Bajó el personal eventual de 31% a 8% de las horas con un equipo propio.',
+            ],
+          },
+          {
+            title: 'Supervisor de Operaciones',
+            org: 'Logística Copperline',
+            dates: '2013-04 — 2016-07',
+            bullets: [
+              'Condujo un turno de 60 personas más una cuadrilla de fin de semana.',
+            ],
           },
         ],
-        skills: 'P&L · Lean · Negociación · SAP · Formación de equipos',
+        education: [
+          {
+            degree: 'MBA, Operaciones',
+            school: 'Universidad Austral',
+            dates: '2014 — 2016',
+          },
+          {
+            degree: 'Ingeniería Industrial',
+            school: 'Universidad de Buenos Aires',
+            dates: '2007 — 2011',
+          },
+        ],
+        skills: [
+          { group: 'Operaciones', items: 'P&L · Lean · S&OP · Diseño de red' },
+          { group: 'Comercial', items: 'Negociación · Gestión de contratos' },
+          { group: 'Sistemas', items: 'SAP · NetSuite · Power BI' },
+        ],
       },
       meridian: {
         name: 'Camila Restrepo',
         role: 'Analista de datos · Crecimiento',
+        contact: 'c.restrepo@ejemplo.com · (601) 555-0119 · Bogotá',
         summary:
-          'Convierte datos de producto y marketing en decisiones accionables.',
+          'Convierte datos de producto y marketing en decisiones accionables. Construye el modelo y también el tablero que el equipo abre de verdad.',
         experience: [
           {
             title: 'Analista de datos sénior',
             org: 'Grupo Halcyon Retail',
             dates: '2022-04 — Actualidad',
-            bullet: 'Modelo de abandono que redujo la fuga voluntaria un 18%.',
+            bullets: [
+              'Modelo de abandono detrás de una caída del 18% en fuga voluntaria en un año.',
+              'Rehízo la capa analítica en dbt; 340 modelos con pruebas, corrida de 51 a 12 minutos.',
+            ],
           },
           {
             title: 'Analista de marketing',
             org: 'Brightline Medios',
             dates: '2019-09 — 2022-03',
-            bullet:
-              'Rehízo la atribución; movió 30% del gasto a búsqueda pagada.',
+            bullets: [
+              'Rehízo la atribución; movió 30% del gasto a búsqueda pagada sin subir el CAC.',
+              'Programa de 40 experimentos; efecto documentado en 9 de ellos.',
+            ],
+          },
+          {
+            title: 'Analista de insights',
+            org: 'Fernwood Consumo',
+            dates: '2018-01 — 2019-08',
+            bullets: [
+              'Reporte semanal de categoría para seis cuentas nacionales.',
+            ],
           },
         ],
-        skills: 'SQL · Python · dbt · Looker · Experimentación · Pronóstico',
+        education: [
+          {
+            degree: 'Estadística',
+            school: 'Universidad de los Andes',
+            dates: '2014 — 2018',
+          },
+        ],
+        skills: [
+          { group: 'Lenguajes', items: 'SQL · Python · R' },
+          { group: 'Stack', items: 'dbt · Snowflake · Looker · Airflow' },
+          {
+            group: 'Métodos',
+            items: 'Experimentación · Pronóstico · Cohortes',
+          },
+        ],
       },
       cobalt: {
         name: 'Mateo Iriarte',
         role: 'Ingeniero mecánico · Producto',
+        contact: 'm.iriarte@ejemplo.com · (2) 555-0163 · Santiago',
         summary:
-          'Lleva hardware de consumo del concepto al molde de producción.',
+          'Lleva hardware de consumo del concepto al molde de producción, con las conversaciones de manufacturabilidad a su cargo de principio a fin.',
         experience: [
           {
             title: 'Ingeniero mecánico II',
             org: 'Instrumentos Kestrel',
             dates: '2021-07 — Actualidad',
-            bullet: 'Dos carcasas a producción; costo unitario 27% menor.',
+            bullets: [
+              'Llevó dos carcasas del concepto a producción; costo unitario 27% menor.',
+              'Condujo revisiones de molde con tres proveedores en dos continentes.',
+            ],
           },
           {
             title: 'Ingeniero de diseño',
             org: 'Dispositivos Ardent',
             dates: '2018-05 — 2021-06',
-            bullet: 'Análisis de tolerancias en un ensamble de 40 piezas.',
+            bullets: [
+              'Análisis de tolerancias en un ensamble de 40 piezas; devoluciones 34% menos.',
+              'Dirigió las pruebas de caída; aprobó 1,2 m en la primera corrida de producción.',
+            ],
+          },
+          {
+            title: 'Ingeniero de diseño, práctica a asociado',
+            org: 'Herramentales Vantage',
+            dates: '2016-06 — 2018-04',
+            bullets: [
+              'Detalló dispositivos y plantillas para una línea de 12 estaciones.',
+            ],
           },
         ],
-        skills: 'SolidWorks · GD&T · DFM · Inyección · FEA · Prototipado',
+        education: [
+          {
+            degree: 'Ingeniería Mecánica',
+            school: 'Universidad de Chile',
+            dates: '2012 — 2016',
+          },
+        ],
+        skills: [
+          { group: 'CAD', items: 'SolidWorks · Creo · GD&T' },
+          { group: 'Manufactura', items: 'DFM · Inyección · Chapa metálica' },
+          {
+            group: 'Análisis',
+            items: 'FEA · Cadena de tolerancias · Prototipado',
+          },
+        ],
       },
     },
   },

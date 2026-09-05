@@ -140,7 +140,12 @@ export interface SiteCopy {
     /** Reads "Select Template — Harvard" to a screen reader. */
     selectFor: (template: string) => string;
     /** Section headings inside the preview paper. */
-    sections: { experience: string; skills: string };
+    sections: {
+      experience: string;
+      skills: string;
+      education: string;
+      profile: string;
+    };
     /*
      * What each panel's heading LEADS with. "Harvard" is a brand name nobody
      * searches; "Single-column ATS resume template" is the phrase they type.
@@ -205,7 +210,12 @@ const EN_COPY: SiteCopy = {
     lede: 'Example resumes, not customers — pick a template and start on it.',
     selectLabel: 'Select Template',
     selectFor: (template) => `Select the ${template} template`,
-    sections: { experience: 'Experience', skills: 'Skills' },
+    sections: {
+      experience: 'Experience',
+      skills: 'Skills',
+      education: 'Education',
+      profile: 'Profile',
+    },
     seoLabel: {
       harvard: 'Single-column ATS resume template',
       executive: 'Professional executive resume template',
