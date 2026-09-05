@@ -412,8 +412,8 @@ function TemplateEditorImpl({
                */
               maxZoom={1.15}
               /*
-               * And applied a second AFTER the editor is on screen, not during
-               * its first layout pass.
+               * And applied half a second AFTER the editor is on screen, not
+               * during its first layout pass.
                *
                * Two things are happening as this screen arrives: the shell is
                * handing over the sidebar's width, and the document is being
@@ -428,7 +428,7 @@ function TemplateEditorImpl({
                * stopped moving, and animated by `paged.css`'s zoom transition,
                * which has a previous value to ease from only because of this.
                */
-              fitDelayMs={1000}
+              fitDelayMs={500}
             >
               <DocumentTree
                 /*
