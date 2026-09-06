@@ -62,8 +62,9 @@
       strips `[data-chrome]` before comparing and the button carried it.
 - [x] 4.2 `libs/resume-templates` — every template offers an add control for a résumé with no
       links, and renders `label` in preference to `url`.
-- [ ] 4.3 `libs/resume-templates` — the popover writes the entry: changing either field updates
-      `links[i]` and not a format.
+- [x] 4.3 `libs/resume-templates` — the popover writes the entry: typing in either field reaches
+      the NODE the save collects, not merely the input. Includes the anchor following a changed
+      address, which is what makes the link followable in the exported file.
 - [x] 4.4 `libs/resume-templates` — extend `collections.spec.tsx`'s print assertions to the new
       chrome.
 
