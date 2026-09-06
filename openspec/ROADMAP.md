@@ -1275,6 +1275,29 @@ single owning change so features never overlap:
   **Zero LLM spend**; **no PII**; nothing new persisted — a claim is the one part of this flag that
   is deliberately not stored.
 
+## Phase 20 — One link, every template
+
+| #   | Change              | Capabilities                                        | Status |
+| --- | ------------------- | --------------------------------------------------- | ------ |
+| 68  | `shared-link-field` | (modifies `template-editing`, `template-rendering`) | ⬜     |
+
+- `shared-link-field`: links were the one field each template solved differently, and three of the
+  four solved it by leaving it out. Harvard rendered a `Collection` inline in the contact line with
+  `label ?? url`; Cobalt, Executive and Meridian rendered a bare `.map()` of the URL as the visible
+  text behind `{links.length > 0 && …}` — **no collection, so no way to add a link at all**, and a
+  résumé moved between templates lost its labels. One shared `LinkField` now owns what a link is —
+  the text shown and the address behind it — while where it SITS stays the template's decision. The
+  address is edited in a **popover on the field**, replacing reading a URL out of the rail while
+  looking at its label on the page, and it writes the `links[]` entry rather than a text format,
+  because an entry IS the address for that field. The second defect is the one that was hardest to
+  see: Harvard's add control sat IN the contact paragraph, so the editor's header line was longer
+  than the file's. `collection.css` had argued an in-flow add is safe because "a template omits a
+  section it has no data for, so there is no line below it to push" — sound for a section, false
+  inside a line — so a link's chrome now meets the same contract `SpaceHandle` and `EntryOverlay`
+  already do, and the invariant is asserted per template: the editing DOM and the reading DOM
+  differ only by elements that take no space. **Zero LLM spend**; **no PII** — `links[]` already
+  carries both fields, so nothing new is stored and the export is unchanged by construction.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
