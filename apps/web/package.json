@@ -10,7 +10,6 @@
     ]
   },
   "dependencies": {
-    "@craftjs/core": "^0.2.12",
     "@cvgs/core": "workspace:*",
     "@cvgs/resume-templates": "workspace:*",
     "@cvgs/ui-billing": "workspace:*",

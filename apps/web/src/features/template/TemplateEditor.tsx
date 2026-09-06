@@ -7,8 +7,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Editor, Element, Frame, useEditor } from '@craftjs/core';
-import type { NodeData, Nodes } from '@craftjs/core';
+import { useSyncExternalStore } from 'react';
+import {
+  FieldRegistryProvider,
+  useFieldRegistry,
+} from '@cvgs/resume-templates';
 import { documentShapeKey } from '@cvgs/core';
 import type {
   DocumentStyle,
@@ -31,7 +34,7 @@ import {
   type SpaceTarget,
 } from '@cvgs/resume-templates';
 import '@cvgs/resume-templates/document.css';
-import { editsFromNodes } from './serialize.js';
+import { editsFromFields } from './serialize.js';
 import { readAppliedCollapsed } from '../../shell/sidebarState.js';
 
 /**
@@ -119,38 +122,6 @@ export interface TemplateEditorProps {
 }
 
 /**
- * The document's CONTENT: every node's data, and nothing about how it is being
- * pointed at.
- *
- * Craft keeps a node's `selected` and `hovered` flags in the same map as its
- * props, so `state.nodes` gets a new identity when the pointer merely CROSSES a
- * field. Both subscribers below read that map as their change signal, and so
- * both read a mouse movement as an edit: dragging the pointer across a résumé
- * re-diffed every node into an overlay and re-measured every page, dozens of
- * times a second, for a document that had not changed a character. Clicking a
- * field did it too — which is what a candidate reported as the editor
- * stuttering when they clicked into a line.
- *
- * `data` is the answer to "what does this node say", which is the question both
- * of them are actually asking. It also happens to be everything they need:
- * `editsFromNodes` reads `props` off it, so the signal and the input are one
- * value.
- *
- * The comparison stays cheap because Craft's store is immutable. An untouched
- * node keeps the same `data` object, so Craft's collector — which compares the
- * collected value deeply — settles on identity for all but the one node that
- * actually changed.
- */
-function contentOf(nodes: Nodes): Record<string, NodeData> {
-  const content: Record<string, NodeData> = {};
-  for (const id of Object.keys(nodes)) {
-    const node = nodes[id];
-    if (node) content[id] = node.data;
-  }
-  return content;
-}
-
-/**
  * Reports which field is selected, by its DOMAIN PATH rather than its Craft node
  * id — so the toolbar, the overlay and the stored formats all speak the same
  * language and nothing outside this file needs to know node ids exist.
@@ -158,14 +129,18 @@ function contentOf(nodes: Nodes): Record<string, NodeData> {
 function SelectionReporter({
   onSelectionChange,
 }: Pick<TemplateEditorProps, 'onSelectionChange'>) {
-  const { path } = useEditor((state) => {
-    const [id] = Array.from(state.events.selected);
-    const props = id ? state.nodes[id]?.data.props : undefined;
-    return {
-      path:
-        typeof props?.['path'] === 'string' ? (props['path'] as string) : null,
-    };
-  });
+  /*
+   * The selection IS a path now. It used to be a node id that this component
+   * translated back into one by looking inside the node's props — the
+   * indirection `retire-craftjs` removed, since the path was always what every
+   * caller wanted.
+   */
+  const registry = useFieldRegistry();
+  const path = useSyncExternalStore(
+    registry?.selection.subscribe ?? noSubscribe,
+    () => registry?.selection.get() ?? null,
+    () => null,
+  );
 
   useEffect(() => {
     onSelectionChange(path);
@@ -173,6 +148,9 @@ function SelectionReporter({
 
   return null;
 }
+
+/** For a store that is not there — the read-only document mounts none. */
+const noSubscribe = () => () => undefined;
 
 /**
  * Clears the selection before the page is painted for print.
@@ -183,12 +161,14 @@ function SelectionReporter({
  * the page.
  */
 function ClearSelectionOnPrint() {
-  const { actions } = useEditor();
+  const registry = useFieldRegistry();
   useEffect(() => {
-    const clear = () => actions.clearEvents();
+    const selection = registry?.selection;
+    if (!selection) return;
+    const clear = () => selection.set(null);
     window.addEventListener('beforeprint', clear);
     return () => window.removeEventListener('beforeprint', clear);
-  }, [actions]);
+  }, [registry]);
   return null;
 }
 
@@ -207,19 +187,26 @@ function EditsReporter({
   structural,
 }: Pick<TemplateEditorProps, 'base' | 'onEditsChange' | 'structural'>) {
   /*
-   * The node DATA, which is both the signal and the input: it gets a new
-   * identity when a field's text changes and keeps the old one when the pointer
-   * merely passes over it, and `editsFromNodes` reads the props straight off it.
-   * Nothing is serialized — `query.serialize()` would stringify the whole tree
-   * per character typed only for this to parse it back.
+   * The registry's revision, which is the signal; the values are the input.
+   *
+   * They are separate now because the values live in a ref and are mutated in
+   * place — the map's identity never changes, so it cannot be a dependency. The
+   * counter moves only when a value does, which is the property the old node
+   * map had and the reason this was never hung on selection: the pointer
+   * crossing a field must not rebuild the overlay.
    */
-  const { content } = useEditor((state) => ({
-    content: contentOf(state.nodes),
-  }));
+  const registry = useFieldRegistry();
+  const revision = useSyncExternalStore(
+    registry?.revision.subscribe ?? noSubscribe,
+    () => registry?.revision.get() ?? 0,
+    () => 0,
+  );
 
   useEffect(() => {
-    onEditsChange(editsFromNodes(content, base, structural));
-  }, [content, base, onEditsChange, structural]);
+    if (!registry) return;
+    void revision;
+    onEditsChange(editsFromFields(registry.values.current, base, structural));
+  }, [registry, revision, base, onEditsChange, structural]);
 
   return null;
 }
@@ -242,10 +229,13 @@ function EditsReporter({
  */
 function RepaginateOnContentChange() {
   const repaginate = useRepaginate();
-  const { content } = useEditor((state) => ({
-    content: contentOf(state.nodes),
-  }));
-  useLayoutEffect(repaginate, [content, repaginate]);
+  const registry = useFieldRegistry();
+  const revision = useSyncExternalStore(
+    registry?.revision.subscribe ?? noSubscribe,
+    () => registry?.revision.get() ?? 0,
+    () => 0,
+  );
+  useLayoutEffect(repaginate, [revision, repaginate]);
   return null;
 }
 
@@ -274,7 +264,6 @@ function RepaginateOnContentChange() {
  */
 function DocumentTree({
   Document,
-  resolver,
   presented,
   base,
   onEditsChange,
@@ -286,15 +275,12 @@ function DocumentTree({
 > & {
   presented: () => ResumeObject;
   Document: (typeof TEMPLATE_RENDERERS)[TemplateId]['Document'];
-  resolver: (typeof TEMPLATE_RENDERERS)[TemplateId]['resolver'];
 }) {
   const [initial] = useState(presented);
 
   return (
-    <Editor resolver={resolver}>
-      <Frame>
-        <Element is={Document} resume={initial} />
-      </Frame>
+    <FieldRegistryProvider enabled>
+      <Document resume={initial} />
       <RepaginateOnContentChange />
       <EditsReporter
         base={base}
@@ -303,7 +289,7 @@ function DocumentTree({
       />
       <SelectionReporter onSelectionChange={onSelectionChange} />
       <ClearSelectionOnPrint />
-    </Editor>
+    </FieldRegistryProvider>
   );
 }
 
@@ -337,7 +323,7 @@ function TemplateEditorImpl({
   sectionSpacing,
   onSpaceChange,
 }: TemplateEditorProps) {
-  const { Document, resolver } = TEMPLATE_RENDERERS[templateId];
+  const { Document } = TEMPLATE_RENDERERS[templateId];
 
   /*
    * No collapse to wait out, no wait.
@@ -488,7 +474,6 @@ function TemplateEditorImpl({
                  */
                 key={`${templateId}:${shape}`}
                 Document={Document}
-                resolver={resolver}
                 presented={readPresented}
                 base={base}
                 onEditsChange={onEditsChange}
@@ -517,7 +502,6 @@ function TemplateEditorImpl({
       shape,
       snapshot,
       Document,
-      resolver,
       readPresented,
       base,
       onEditsChange,
