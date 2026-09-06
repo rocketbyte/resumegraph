@@ -188,7 +188,21 @@ jobs:
           app=false; marketing=false
           # libs/core feeds both: the domain for the app, the plan catalog for
           # the marketing site's generated pricing.
-          if echo "${CHANGED}" | grep -Eq '^(apps/(web|api)/|libs/(core|agents|ui-tokens)/|firestore\.|storage\.rules|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)'; then
+          #
+          # EVERY lib the app depends on is listed, and the list is the thing to
+          # check when a lib is added. `resume-templates` was missing, and it
+          # feeds BOTH halves of the app: the SPA bundles it for the editor and
+          # the preview, and `apps/api/package.json` copies its `dist-export`
+          # into the function artifact for the PDF renderer. So a fix confined to
+          # that lib — the pagination reset that had exported résumés breaking a
+          # page early — passed CI on main and then deployed nothing at all,
+          # which is the one failure this job can have that looks like success.
+          # `ui-billing` was missing for the same reason and is app-only.
+          #
+          # Marketing's list stays shorter on purpose: `scope:marketing` may not
+          # depend on `scope:templates` or `scope:billing`, so adding them there
+          # would republish the site for a lib it cannot import.
+          if echo "${CHANGED}" | grep -Eq '^(apps/(web|api)/|libs/(core|agents|ui-tokens|resume-templates|ui-billing)/|firestore\.|storage\.rules|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)'; then
             app=true
           fi
           if echo "${CHANGED}" | grep -Eq '^(apps/marketing/|libs/(core|ui-tokens)/|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)'; then
