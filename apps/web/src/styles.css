@@ -2,6 +2,24 @@
  * Design tokens + primitives own the look; this file holds only app-level layout
  * for the tailoring screen. All values come from tokens (no literals). */
 @import '@cvgs/ui-tokens/tokens.css';
+/*
+ * The résumé's own typefaces, DECLARED EAGERLY — the rest of the document's
+ * styles still ship with the document.
+ *
+ * `document.css` imports these too, and that was the only place they were
+ * reached from. Both surfaces that draw a résumé are code-split, so the
+ * `@font-face` blocks resolved into the lazily-loaded editing chunk: on first
+ * paint of the preview the browser had no declaration for `TeX Gyre Heros` at
+ * all and drew the fallback, which is not metrically equal to it. The paginator
+ * then measured a document whose line breaking was about to change.
+ *
+ * A declaration is not a download. Nothing here fetches a woff2 until a
+ * document actually asks for one, so the cost of moving it forward is ~5KB of
+ * CSS text and the benefit is that the first thing measured is the real face.
+ * `PagedSheet` waits for `document.fonts.ready` as well, which covers the
+ * fetch; this covers the window before the rule to fetch by even exists.
+ */
+@import '@cvgs/resume-templates/fonts.css';
 @import './ui/primitives.css';
 @import './ui/side-panel.css';
 
