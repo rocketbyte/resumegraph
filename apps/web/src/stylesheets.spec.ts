@@ -74,3 +74,28 @@ describe('stylesheets', () => {
     ).toEqual([]);
   });
 });
+
+/**
+ * The résumé's typefaces are declared before anything draws a résumé.
+ *
+ * The defect this locks out: `@font-face` for the document faces was reached
+ * only through `document.css`, which only the two code-split surfaces that draw
+ * a résumé import. So the declarations resolved into the lazily-loaded editing
+ * chunk, and on first paint of the preview the browser had no rule for
+ * `TeX Gyre Heros` at all — it drew the fallback, whose metrics differ, and the
+ * paginator measured a document whose line breaking was about to change. The
+ * exported file and the screen then disagreed by a block.
+ *
+ * A declaration is not a download: no woff2 is fetched until a document asks
+ * for one, so this costs the entry ~5KB of CSS text and removes the window in
+ * which the wrong face is the only one available.
+ *
+ * Checked here rather than in the lib, because it is a property of how THIS app
+ * splits its bundles — the lib is imported the same way either side of the bug.
+ */
+describe('the document faces are eager', () => {
+  it('declares them from the entry stylesheet, not only from document.css', () => {
+    const entry = readFileSync(join(root, 'styles.css'), 'utf8');
+    expect(entry).toMatch(/@import\s+'@cvgs\/resume-templates\/fonts\.css'/);
+  });
+});
