@@ -1298,6 +1298,33 @@ single owning change so features never overlap:
   differ only by elements that take no space. **Zero LLM spend**; **no PII** — `links[]` already
   carries both fields, so nothing new is stored and the export is unchanged by construction.
 
+## Phase 21 — The editor stops being a page builder
+
+| #   | Change           | Capabilities                  | Status |
+| --- | ---------------- | ----------------------------- | ------ |
+| 69  | `retire-craftjs` | (modifies `template-editing`) | ⬜     |
+
+- `retire-craftjs`: Craft.js is a page-builder library and this editor is deliberately the opposite
+  of one — the design that introduced it said its job was "to take what Craft.js gives (node tree,
+  per-node props, selection state, serialization) and refuse what it also gives (drag, drop, layout
+  manipulation, style props)". The fence is now larger than what it fences. Across 22 files the
+  whole consumed surface is `connect`, `events.selected`, `setProp`, `options.enabled` and
+  `state.nodes`: no canvas, no drag, no drop, no `serialize()`, no history. Reordering is
+  `@dnd-kit`; persistence is a domain overlay Craft never touches. Against that we carry
+  `LOCKED_RULES`, the `nodes.spec` assertions that no node is a canvas and no drag connector is
+  called, and ~1MB of dependency that pulls all of lodash. And it leaks: **props frozen at mount**
+  is why a link's address updated its field and left the document pointing at the old URL, and why
+  presentation has to travel by context; **opaque node ids** are why `LinkField` scans the node map
+  for the path it already knows. A **field registry keyed by the résumé's own paths** replaces the
+  tree — the path was always the identity and the node id a layer in front of it. Unusually
+  low-risk for a framework removal, because the two things that normally make one hard are already
+  independent by earlier decisions: the overlay is domain-shaped and never held Craft's tree, and
+  `PlainTextField`, which does the actual editing, has no Craft import. `presentationEdits` does not
+  move, so **stored documents are byte-identical** — that is the one invariant, and the gate between
+  every step of the swap. The design-is-unreachable guarantee gets _stronger_: from "every node
+  refuses to be dragged", which is configuration, to "there is no capability to move anything",
+  which is structure. **Zero LLM spend**; **no PII**; no stored shape, API or export change.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
