@@ -21,12 +21,21 @@
 
 ## 2. The add control stops occupying the line (libs/resume-templates)
 
-- [x] 2.1 `libs/resume-templates` — `.tpl-collection__add` becomes chrome for an INLINE collection.
-      Its comment currently argues it can be in-flow because "a template omits a section it has no
-      data for, so there is no line below it to push" — true of a section, false of Harvard's
-      contact line, where it sits between the phone number and the end of the line (D2).
-- [x] 2.2 `libs/resume-templates` — keep the in-flow control where the reasoning holds, so a
-      section-level add is unchanged. This is a narrowing, not a replacement.
+- [x] 2.1 `libs/resume-templates` — `Collection` takes `emptyAdd`, and an INLINE collection draws
+      an empty field with a placeholder instead of a block button. Marking the block control
+      `data-chrome` was never enough — chrome that sits in the flow still moves the document, and a
+      `<div>` inside a `<p>` is invalid nesting a browser resolves by closing the paragraph, which
+      is why it appeared on a line of its own below the contact row.
+- [x] 2.2 `libs/resume-templates` — the block control is unchanged where the reasoning holds, so a
+      section-level add still sits on its own line. A narrowing, not a replacement.
+- [x] 2.3 `libs/resume-templates` — Harvard's links pass `emptyAdd="inline"`.
+- [ ] 2.4 `libs/resume-templates` — **the same defect one level up, found by this change and not
+      fixed.** Every template builds its contact row as
+      `CONTACT_FIELDS.filter((f) => authoring || resume.contact[f])`, so the editor renders empty
+      optional fields the preview does not: three items in Harvard's contact line against one. An
+      empty optional field should render in BOTH states and be drawn as a placeholder only in the
+      editor — which is already how `education.location` behaves. `LinkField.spec.tsx` carries an
+      `it.todo` naming it.
 
 ## 3. Every template uses it
 
@@ -45,8 +54,12 @@
 
 - [x] 4.1 `libs/resume-templates` — the layout invariant, per template: the same résumé rendered
       for editing and for reading yields DOMs that differ only by elements carrying `data-chrome`
-      (D5). This is the "pixel perfect" requirement, and it catches any future control, not only
-      these.
+      (D5). Scoped to Craft's `enabled` state; the authoring-context case is 2.4 and is an
+      `it.todo`.
+- [x] 4.1a `libs/resume-templates` — the assertion that stripping chrome CANNOT make: an inline
+      empty state renders a field and not a block, and the contact paragraph contains no block
+      element. The first version of 4.1 passed while the dashed button was on screen, because it
+      strips `[data-chrome]` before comparing and the button carried it.
 - [x] 4.2 `libs/resume-templates` — every template offers an add control for a résumé with no
       links, and renders `label` in preference to `url`.
 - [ ] 4.3 `libs/resume-templates` — the popover writes the entry: changing either field updates
