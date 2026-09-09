@@ -428,48 +428,68 @@
  */
 
 /*
- * Collapse / expand, docked on the sidebar's own trailing edge.
+ * Collapse / expand: the rail's handle, sitting ASTRIDE its trailing edge.
  *
  * Half on the panel and half off it, so it reads as the panel's handle rather
- * than as a button that happens to be nearby. It stays put when the rail
- * collapses, which is what keeps a collapsed sidebar from being a trap for
- * someone who does not know ⌘B.
+ * than as a button that happens to be nearby — which is what it had become. It
+ * stays on the edge when the rail collapses, which is what keeps a collapsed
+ * sidebar from being a trap for someone who does not know ⌘B.
  */
 .shell__rail-toggle {
   /*
-   * OUTSIDE the rail, floating on the seam between the two cards.
+   * NOT in the brand row. It fits beside the brand at full width, but the rail
+   * collapses to 5rem — and 80px does not hold a 38px mark and a 32px control
+   * side by side, so it ended up on top of the logo. Anything sharing that row
+   * is only ever one collapse away from that, so nothing shares it.
    *
-   * It fits beside the brand at full width, but the rail collapses to 5rem —
-   * and 80px does not hold a 38px mark and a 28px control side by side, so it
-   * ended up on top of the logo. Anything sharing that row is only ever one
-   * collapse away from that, so nothing shares it.
+   * HORIZONTAL, and this is the arithmetic the old value got wrong. The shell
+   * insets its cards by `--app-frame` and gaps them by 10px, so the rail's
+   * trailing edge is at `--app-frame + --sidebar-w` and the content card
+   * starts 10px after it. `left: calc(--sidebar-w + 7px)` put the button's
+   * LEFT edge on that seam — so all 28px of it sat in the gutter and on the
+   * content card, touching the rail not at all. It read as a loose dot beside
+   * a card corner because that is what it was.
    *
-   * Set DOWN the seam rather than at the top of it: at the top both cards are
-   * curving away, and a control laid across two radii reads as a collision.
-   * Level with the first group of rows, both edges are straight.
+   * Subtracting half the button's own width centres it ON the edge instead:
+   * half over the rail, half over the gutter. It belongs to the rail visually
+   * because it is the rail it acts on.
+   *
+   * VERTICAL: the middle, which is the one position on this edge that is not a
+   * number somebody chose. It replaces `top: 96px` — an offset picked to clear
+   * the cards' corner radii, which mid-height clears by construction, and which
+   * is also the far end of the screen from the content card's own corner the
+   * control was colliding with.
    *
    * `left` tracks `--sidebar-w`, so collapsing the rail carries the handle
-   * across with it and it stays centred on the gutter in both states.
+   * across with it and it stays on the edge in both states.
    */
   position: fixed;
-  left: calc(var(--sidebar-w) + 7px);
-  top: 96px;
+  left: calc(var(--app-frame) + var(--sidebar-w) - 1rem);
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 46;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  /* 2rem, up from 1.75rem: a 28px target clears WCAG 2.5.8's 24px floor and
+     nothing else, and this is a control people reach for with a mouse in a
+     hurry. */
+  width: 2rem;
+  height: 2rem;
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
+  /* Opaque, because it lies across two different grounds — the rail and the
+     page behind the gutter — and a translucent handle would show the seam
+     running through it. */
   background: var(--color-surface);
   color: var(--color-text-subtle);
   box-shadow: var(--shadow-sm);
   cursor: pointer;
   transition:
     color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 /*
  * Always visible, not revealed on hover.
@@ -482,6 +502,7 @@
 .shell__rail-toggle:hover {
   color: var(--color-accent);
   border-color: var(--color-accent);
+  box-shadow: var(--shadow-md);
 }
 .shell__rail-toggle:focus-visible {
   outline: 2px solid var(--color-accent);
@@ -489,6 +510,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .shell__rail-toggle {
+    /* `transition`, not `all` — `transform` here is the vertical centring, not
+       an animation, and resetting it would drop the handle half its own height
+       down the edge. */
     transition: none;
   }
 }
