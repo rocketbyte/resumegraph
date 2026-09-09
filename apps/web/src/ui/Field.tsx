@@ -92,8 +92,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   );
 });
 
-export interface TextareaProps
-  extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   invalid?: boolean;
 }
 
@@ -103,7 +102,11 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <textarea
         ref={ref}
-        className={cx('ui-textarea', invalid && 'ui-textarea--invalid', className)}
+        className={cx(
+          'ui-textarea',
+          invalid && 'ui-textarea--invalid',
+          className,
+        )}
         aria-invalid={invalid || undefined}
         {...rest}
       />
