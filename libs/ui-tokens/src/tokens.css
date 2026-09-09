@@ -192,6 +192,21 @@
   --color-on-danger: #ffffff;
   --color-danger-weak: #ffdad6;
   --color-scrim: rgba(25, 28, 30, 0.45);
+  /*
+   * Text selection.
+   *
+   * `::selection` used to take `--color-accent-weak`, which measures 1.11:1
+   * against white — a tint built to sit UNDER a nav row, not to be seen as a
+   * mark on top of text. Dragging across a paragraph produced almost no visible
+   * change, so on the one screen where selecting text is the whole interaction
+   * — the résumé editor — the candidate could not see what they had selected.
+   *
+   * 1.58:1 against white, which is the register a native selection sits in, and
+   * `--color-text` on it measures 8.01:1 light and 7.33:1 dark. It is a
+   * SELECTION, so the floor that matters is the selected text staying readable,
+   * not the wash clearing a contrast minimum of its own.
+   */
+  --color-selection: oklch(0.85 0.08 256);
 
   /* Translucent panel + brand gradient, at the canvas's own values. */
   --panel-glass-bg: oklch(0.995 0.004 75 / 0.92);
@@ -425,6 +440,8 @@
   --color-danger-fill: oklch(0.5 0.17 25);
   --color-danger-weak: #3b1512;
   --color-scrim: rgba(0, 0, 0, 0.6);
+  /* 1.99:1 against `--color-surface`, with `--color-text` at 7.33:1 on it. */
+  --color-selection: oklch(0.42 0.11 256);
 
   --panel-glass-bg: rgba(35, 38, 42, 0.7);
   --panel-glass-border: rgba(44, 47, 54, 0.7);
@@ -524,8 +541,13 @@ a:hover {
   color: var(--color-accent-hover);
 }
 
+/*
+ * The app's selection. The RÉSUMÉ overrides this — it is drawn on paper, which
+ * is white in both themes, so `--color-text` there would go near-white in dark
+ * mode and make selected text vanish. See `.tpl-editor` in `document.css`.
+ */
 ::selection {
-  background: var(--color-accent-weak);
+  background: var(--color-selection);
   color: var(--color-text);
 }
 
