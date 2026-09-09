@@ -19,7 +19,9 @@ function stubActions(overrides: Partial<AuthActions> = {}): AuthActions {
 }
 
 function fillCredentials(email = 'ada@example.com', password = 'hunter2') {
-  fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText('Email'), {
+    target: { value: email },
+  });
   fireEvent.change(screen.getByLabelText('Password'), {
     target: { value: password },
   });
@@ -48,20 +50,24 @@ describe('SignInForm', () => {
   it('signs in with Google', async () => {
     const actions = stubActions();
     render(<SignInForm actions={actions} onForgotPassword={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /continue with google/i }));
-    await waitFor(() => expect(actions.signInWithGoogle).toHaveBeenCalledOnce());
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue with google/i }),
+    );
+    await waitFor(() =>
+      expect(actions.signInWithGoogle).toHaveBeenCalledOnce(),
+    );
   });
 
   it('shows a pending state and cannot double-submit', async () => {
     let resolve: () => void = () => undefined;
     const actions = stubActions({
-      signInWithEmail: vi.fn(
-        () => new Promise<void>((r) => (resolve = r)),
-      ),
+      signInWithEmail: vi.fn(() => new Promise<void>((r) => (resolve = r))),
     });
     render(<SignInForm actions={actions} onForgotPassword={vi.fn()} />);
     fillCredentials();
-    const btn = screen.getByRole('button', { name: 'Sign in' }) as HTMLButtonElement;
+    const btn = screen.getByRole('button', {
+      name: 'Sign in',
+    }) as HTMLButtonElement;
     fireEvent.click(btn);
     expect(btn.disabled).toBe(true);
     fireEvent.click(btn); // ignored while busy
@@ -109,7 +115,9 @@ describe('SignInForm', () => {
     expect(password.type).toBe('password');
 
     fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
-    expect((screen.getByLabelText('Password') as HTMLInputElement).type).toBe('text');
+    expect((screen.getByLabelText('Password') as HTMLInputElement).type).toBe(
+      'text',
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
     expect((screen.getByLabelText('Password') as HTMLInputElement).type).toBe(
