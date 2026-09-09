@@ -265,6 +265,20 @@
   --color-success-ink: oklch(0.44 0.11 155);
   /* Text on a danger-tinted surface, as distinct from the danger fill. */
   --color-danger-ink: oklch(0.53 0.14 25);
+  /*
+   * "This is worth strengthening" — the missing member of the `-ink` set.
+   *
+   * `--color-warning` is `--amber-500` (#f59e0b), which is a FILL: as small
+   * text on `--color-surface` it measures about 2.2:1 and fails AA outright.
+   * The marketing site hit this first and answered it with `--m-gap` (#9a5b09),
+   * described there as "the page's only warm colour, which is exactly why it
+   * still reads as the thing wanting attention". This is that decision, made
+   * once here, in the space the app's other `-ink` tokens are stated in.
+   *
+   * 5.56:1 on `--color-surface` and 5.10:1 on `--color-surface-2` (the tinted
+   * panel it is actually read on) — measured, not carried over.
+   */
+  --color-warning-ink: oklch(0.52 0.11 70);
 
   /* The scrollbar, which is chrome on every surface and therefore neither. */
   --color-scrollbar: oklch(0.9 0.012 75);
@@ -450,6 +464,8 @@
   --color-success-weak: oklch(0.3 0.06 155);
   --color-success-ink: oklch(0.82 0.14 155);
   --color-danger-ink: oklch(0.8 0.11 25);
+  /* 9.54:1 on `--color-surface`, 8.56:1 on `--color-surface-2`. */
+  --color-warning-ink: oklch(0.82 0.13 75);
 
   --color-scrollbar: #3a3e45;
 
