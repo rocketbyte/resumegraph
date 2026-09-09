@@ -14,6 +14,7 @@ import {
 } from '@cvgs/core';
 import type {
   PutPresentationRequest,
+  ResumeEdits,
   ResumePresentation,
   RunView,
   UsageView,
@@ -1127,6 +1128,42 @@ describe('the editor route', () => {
     expect(await screen.findByText('Staff Engineer')).toBeTruthy();
     // Already saved — the stored overlay is not a pending change.
     expect(saveState()).toBe('All changes saved');
+  });
+
+  it('drops additions nobody ever typed into when it opens one', async () => {
+    /*
+     * An overlay records what the candidate decided; an entry with nothing in it
+     * records none, draws no item in the preview or the export, and one press
+     * brings back an identical one. What it does do is persist — so a control
+     * that appeared not to work left one behind per press. The links add wrote
+     * entries every reader silently skipped, and a résumé accumulated a hundred
+     * blank links that appeared the moment that was fixed.
+     */
+    const blanks: ResumeEdits = Array.from({ length: 5 }, (_, i) => ({
+      kind: 'append' as const,
+      ref: `add-${i}`,
+      section: 'links' as const,
+      author: 'candidate' as const,
+      entry: { label: '', url: '' },
+    }));
+
+    const { saved, container } = renderRoute({
+      result: RESUME,
+      presentation: {
+        template_id: 'harvard',
+        edits: blanks,
+        updated_at: '2026-07-30T00:00:00Z',
+      },
+    });
+    await screen.findByText('Harvard');
+
+    // Not on the page, and not merely hidden.
+    expect(container.querySelectorAll('[data-path^="links."]')).toHaveLength(0);
+
+    // And gone for good: the pruning is a change the document saves, so it does
+    // not come back on the next reload.
+    await waitForSaves(saved, 1);
+    expect(saved[0]?.edits).toEqual([]);
   });
 
   it('carries the overlay across a template change, and stores the choice', async () => {

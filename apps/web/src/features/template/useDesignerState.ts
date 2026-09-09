@@ -8,6 +8,7 @@ import {
   formatIsEmpty,
   isSetEdit,
   planHasGrant,
+  withoutUnfilledAdditions,
   type ResumeSectionSpacing,
   type SectionSpaceId,
   type DocumentStyle,
@@ -227,8 +228,30 @@ export function useDesignerState(
       .then((view) => {
         if (!alive) return;
         setRun(view);
-        const stored = view.presentation?.edits ?? [];
-        setSavedEdits(stored);
+        /*
+         * The stored overlay, minus additions nobody ever typed into.
+         *
+         * An overlay records what the candidate decided, and an entry with
+         * nothing in it records none — it draws no item in the preview or the
+         * export, and one press brings back an identical one. What it does do is
+         * PERSIST, so a control that appeared not to work left one behind per
+         * press: the links add wrote entries every reader silently skipped, and
+         * a résumé accumulated a hundred blank links that showed up the moment
+         * that was fixed.
+         *
+         * Pruned HERE, at the one point a stored overlay is adopted, rather than
+         * in the projection or the save. In the projection it would delete the
+         * entry the candidate has this second pressed add for; in the save it
+         * would race their typing. At load the question is unambiguous — this
+         * survived a reload with nothing in it.
+         *
+         * `savedEdits` keeps what the SERVER has, so the difference reads as an
+         * unsaved change and the next save persists the pruning. A save that
+         * fails leaves the document exactly as it was, which is the rule the
+         * rest of this hook already follows.
+         */
+        const stored = withoutUnfilledAdditions(view.presentation?.edits ?? []);
+        setSavedEdits(view.presentation?.edits ?? []);
         setEditsState(stored);
         // Absent style means the template's own, which is what the default is.
         const storedStyle = view.presentation?.style ?? DEFAULT_DOCUMENT_STYLE;
