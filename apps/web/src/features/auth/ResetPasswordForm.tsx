@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Field, Input } from '../../ui/index.js';
+import { Button, Field, Icon, Input } from '../../ui/index.js';
 import type { AuthActions } from './actions.js';
 
 export interface ResetPasswordFormProps {
@@ -34,12 +34,18 @@ export function ResetPasswordForm({ actions, onBack }: ResetPasswordFormProps) {
 
   if (sent) {
     return (
-      <div className="stack">
-        <Alert tone="success">
-          If an account exists for that email, a reset link is on its way. Check
-          your inbox.
-        </Alert>
-        <Button variant="secondary" onClick={onBack}>
+      <div className="auth-form">
+        <header className="auth-form__head">
+          <span className="auth-form__glyph" aria-hidden="true">
+            <Icon name="mail" size={22} />
+          </span>
+          <h2>Check your inbox</h2>
+          <p className="muted">
+            If an account exists for that email, a reset link is on its way. It
+            can take a minute to arrive.
+          </p>
+        </header>
+        <Button variant="secondary" size="lg" onClick={onBack}>
           Back to sign in
         </Button>
       </div>
@@ -47,33 +53,43 @@ export function ResetPasswordForm({ actions, onBack }: ResetPasswordFormProps) {
   }
 
   return (
-    <form className="stack" onSubmit={onSubmit}>
-      <p className="muted">
-        Enter your email and we’ll send you a link to reset your password.
-      </p>
-      <Field label="Email">
-        {({ id, describedBy }) => (
-          <Input
-            id={id}
-            aria-describedby={describedBy}
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        )}
-      </Field>
-      <Button type="submit" loading={busy}>
-        Send reset link
-      </Button>
-      <button
-        type="button"
-        className="ui-btn ui-btn--ghost ui-btn--sm"
-        onClick={onBack}
-      >
+    <div className="auth-form">
+      <header className="auth-form__head">
+        <h2>Reset your password</h2>
+        <p className="muted">
+          Enter your email and we’ll send you a link to set a new one.
+        </p>
+      </header>
+
+      <form className="stack" onSubmit={onSubmit}>
+        <Field label="Email">
+          {({ id, describedBy }) => (
+            <Input
+              id={id}
+              aria-describedby={describedBy}
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          )}
+        </Field>
+        <Button
+          className="auth-form__submit"
+          type="submit"
+          size="lg"
+          loading={busy}
+        >
+          Send reset link
+        </Button>
+      </form>
+
+      <button type="button" className="auth-form__back" onClick={onBack}>
+        <Icon name="arrow_back" size={16} />
         Back to sign in
       </button>
-    </form>
+    </div>
   );
 }
