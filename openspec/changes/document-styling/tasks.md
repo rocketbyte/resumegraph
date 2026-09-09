@@ -124,6 +124,46 @@
 - [ ] 4.3 Assert accent-on-background pairs meet a contrast threshold, so greyscale print stays
       legible.
 
+## 4a. What the catalog was missing, and what the panel cost to read
+
+Found in use, after the feature shipped.
+
+- [x] 4a.1 `libs/core` + `libs/resume-templates` — **six typefaces were two typefaces.**
+      Helvetica, Arial and Calibri are one register drawn three ways, and Georgia, Garamond and
+      Times are another, so a candidate could change the NAME of their typeface without much
+      changing how the document reads. Four entries added, each covering a register none of the six
+      reaches: `lato` (humanist sans), `condensed` (Roboto Condensed, fits more on the page),
+      `ptserif` (screen serif), `bitter` (slab). They stand in for nothing, so unlike the six they
+      carry no metric obligation.
+- [x] 4a.2 `libs/resume-templates` — built through the pipeline `fonts/README.md` records, not
+      around it: upstream Google Fonts TTFs, variable families instanced to a static 400 and 700
+      first, cut to Google's `latin` range, hinting dropped, the same nine layout features, WOFF2,
+      four styles each, licences vendored. 258KB for the four.
+- [x] 4a.3 `libs/resume-templates` — **the README's account of the cut was wrong.** It claimed
+      "`latin` and `latin-ext` unioned"; `arimo-400.woff2` carries 230 codepoints and none at all
+      from `U+0100-017F`, `U+1E00-1EFF` or `U+A720-A7FF`. Building the new four to the documented
+      range instead of the real one produced a Lato five times the size of every shipped face. The
+      file now records what actually ships.
+- [x] 4a.4 `libs/resume-templates` — two named candidates rejected with numbers, so neither is
+      re-proposed: **Roboto Slab** has no true italic and every entry ships four styles; and
+      **Merriweather** cuts to 184KB a family against PT Serif's 61KB for the same screen-serif
+      slot, 99KB of it `GPOS` alone.
+- [x] 4a.5 `apps/web` — **the panel spent more height on prose than on controls.** Five paragraphs
+      to eight rows: a lede under every heading, a hint under two groups, and a description under
+      each of the four theme cards. Each explains a control the first time you meet it and repeats
+      itself on every visit after. Folded behind one disclosure per section — `aria-expanded`, a
+      real disclosure and not a tooltip, which is unreachable by touch and gone the moment you move
+      toward what it describes.
+- [x] 4a.6 `apps/web` — the rows line up. A fixed label column, so eight controls start at one
+      x-position rather than five; themes four-across instead of two-up with prose; accent folded
+      into the document section it shares a palette with rather than carrying a heading of its own
+      for one control; emphasis and alignment on one row, since both answer how the line is set.
+- [x] 4a.7 `apps/web` — each typeface is drawn in its own face in the picker. Ten names in the UI
+      font is a list of words; ten names each set in the face it names is a choice that can be made
+      by looking. Asserted, along with the picker offering the catalog and nothing else — derived
+      from `DOCUMENT_FONTS` rather than a hardcoded list, which used to fail for the sole reason
+      that a typeface had been added.
+
 ## 5. Verification
 
 - [ ] 5.1 `openspec validate document-styling --strict` passes.
