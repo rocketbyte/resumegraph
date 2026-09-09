@@ -58,6 +58,17 @@ export interface EntryRenderProps<T> {
   chrome: ReactNode;
   /** Spread onto the entry's root element. Opaque; see {@link ItemRootProps}. */
   itemProps: ItemRootProps;
+  /**
+   * Add another item after this one, or `null` where the collection cannot
+   * grow — a singular location, or a document being read.
+   *
+   * Offered to the ENTRY, and not only by the empty state, because a collection
+   * that renders inside a LINE has nowhere to put a control of its own once it
+   * has items: a block below the line is a line the preview does not have. The
+   * entry knows where its own text ends, so it is the only thing that can place
+   * one without moving the document.
+   */
+  onAdd: (() => void) | null;
 }
 
 export interface CollectionItemsProps<T> {
@@ -82,6 +93,8 @@ export interface CollectionItemsProps<T> {
    * so a template that renders entries gets its gaps by saying nothing.
    */
   gap?: boolean;
+  /** Where the empty-state add sits — see `Collection`. Defaults to `block`. */
+  emptyAdd?: 'block' | 'inline';
   /** The template's entry component. MUST return a single element. */
   children: (props: EntryRenderProps<T>) => ReactElement | null;
 }
@@ -127,6 +140,8 @@ function ReadOnlyItem<T>({
     index,
     chrome: null,
     itemProps: gap ? { ...space.rootProps } : {},
+    /* A document being read grows nothing, so there is nothing to offer. */
+    onAdd: null,
   });
   return isValidElement(element) ? element : null;
 }
@@ -163,6 +178,7 @@ export function CollectionItems<T>({
   noun,
   label,
   gap = true,
+  emptyAdd = 'block',
   children,
 }: CollectionItemsProps<T>) {
   const authoring = useAuthoring();
@@ -195,9 +211,10 @@ export function CollectionItems<T>({
   ));
 
   /*
-   * An empty collection has no item to hang "add below" on. Rendering an
-   * in-flow control here moves nothing, because a template omits a section it
-   * has no data for — there is no line below it to push.
+   * An empty collection has no item to hang "add below" on. A BLOCK control
+   * here moves nothing, because a template omits a section it has no data for —
+   * there is no line below it to push. Inside a line of the document that is
+   * false, and `emptyAdd` is how a template says so.
    */
   const empty = authoring && collection.canAdd && collection.items.length === 0;
 
@@ -226,21 +243,51 @@ export function CollectionItems<T>({
         rendered
       )}
 
-      {empty && (
-        <div
-          className="tpl-collection__add"
-          data-chrome
-          contentEditable={false}
-        >
+      {/*
+       * Adding to a collection that is empty.
+       *
+       * `block` is a control on its own line, and it can be: a template omits a
+       * section it has no data for, so there is no line below it to push.
+       *
+       * `inline` exists because that reasoning stops at a section. A collection
+       * rendered INSIDE a line — the links in a contact row — was drawing a
+       * dashed button on a second line the preview does not have, so the header
+       * was one line taller in the editor than in the file. Marking it chrome
+       * was not enough: chrome that sits in the flow still moves the document,
+       * which is what `LinkField.spec.tsx` could not see, because it strips
+       * chrome before comparing.
+       *
+       * The inline form is an empty FIELD with a placeholder, sized like the
+       * items beside it. Pressing it mints the entry, and the entry's own field
+       * takes over — so the line keeps its shape and the control reads as the
+       * thing it produces.
+       */}
+      {empty &&
+        (emptyAdd === 'inline' ? (
           <button
             type="button"
-            className="tpl-collection__add-btn"
+            className="tpl-collection__add-inline"
+            data-chrome
+            contentEditable={false}
+            data-placeholder={`Add ${noun}s`}
+            aria-label={`Add a ${noun}`}
             onClick={() => collection.add()}
+          />
+        ) : (
+          <div
+            className="tpl-collection__add"
+            data-chrome
+            contentEditable={false}
           >
-            + Add {noun}
-          </button>
-        </div>
-      )}
+            <button
+              type="button"
+              className="tpl-collection__add-btn"
+              onClick={() => collection.add()}
+            >
+              + Add {noun}
+            </button>
+          </div>
+        ))}
     </>
   );
 }

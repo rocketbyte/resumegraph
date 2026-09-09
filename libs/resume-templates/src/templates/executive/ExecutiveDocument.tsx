@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react';
-import { Element, useNode } from '@craftjs/core';
 import {
   DENSITIES,
   DOCUMENT_FONTS,
@@ -12,13 +11,13 @@ import { EditableText } from '../../nodes/EditableText.js';
 import { EditableBulletList } from '../../nodes/EditableBulletList.js';
 import { CustomSections } from '../../nodes/CustomSections.js';
 import { Collection } from '../../collections/Collection.js';
+import { LinkField } from '../../nodes/LinkField.js';
 import { useAuthoring } from '../../collections/authoring-context.js';
 import {
   ExecCustomEntry,
   ExecEducationEntry,
   ExecExperienceEntry,
 } from './entries.js';
-import { LOCKED_RULES } from '../../nodes/locked.js';
 import { useDocumentStyle } from '../../presentation-context.js';
 import './executive.css';
 
@@ -79,9 +78,6 @@ export interface ExecutiveDocumentProps {
 }
 
 export function ExecutiveDocument({ resume }: ExecutiveDocumentProps) {
-  const {
-    connectors: { connect },
-  } = useNode();
   const style = useDocumentStyle();
   /*
    * A section with nothing in it is omitted from the DOCUMENT and offered in
@@ -103,9 +99,6 @@ export function ExecutiveDocument({ resume }: ExecutiveDocumentProps) {
 
   return (
     <article
-      ref={(ref) => {
-        if (ref) connect(ref);
-      }}
       className="tpl-exec"
       style={documentStyle(style)}
       aria-label="Resume document"
@@ -118,19 +111,12 @@ export function ExecutiveDocument({ resume }: ExecutiveDocumentProps) {
 
         <div className="tpl-exec__identity">
           <h1 className="tpl-exec__name">
-            <Element
-              id="name"
-              is={EditableText}
-              path="name"
-              value={resume.name}
-            />
+            <EditableText path="name" value={resume.name} />
           </h1>
 
           {resume.contact.location && (
             <p className="tpl-exec__where">
-              <Element
-                id="contact.location"
-                is={EditableText}
+              <EditableText
                 path="contact.location"
                 value={resume.contact.location}
               />
@@ -141,9 +127,7 @@ export function ExecutiveDocument({ resume }: ExecutiveDocumentProps) {
             <p className="tpl-exec__contact">
               {contact.map(({ path }) => (
                 <span key={path} className="tpl-exec__contact-item">
-                  <Element
-                    id={path}
-                    is={EditableText}
+                  <EditableText
                     path={path}
                     value={String(
                       resume.contact[
@@ -165,13 +149,7 @@ export function ExecutiveDocument({ resume }: ExecutiveDocumentProps) {
               Professional Summary
             </h2>
             <p className="tpl-exec__prose" data-block>
-              <Element
-                id="summary"
-                is={EditableText}
-                path="summary"
-                value={resume.summary}
-                multiline
-              />
+              <EditableText path="summary" value={resume.summary} multiline />
             </p>
           </section>
         )}
@@ -188,10 +166,8 @@ export function ExecutiveDocument({ resume }: ExecutiveDocumentProps) {
              */}
             <div className="tpl-exec__columns" data-block>
               {technical.map(({ group, index }) => (
-                <Element
+                <EditableBulletList
                   key={index}
-                  id={`skills.${index}.items`}
-                  is={EditableBulletList}
                   path={`skills.${index}.items`}
                   items={group.items}
                 />
@@ -245,10 +221,8 @@ export function ExecutiveDocument({ resume }: ExecutiveDocumentProps) {
               {languages.map((group) => {
                 const index = resume.skills.indexOf(group);
                 return (
-                  <Element
+                  <EditableBulletList
                     key={index}
-                    id={`skills.${index}.items`}
-                    is={EditableBulletList}
                     path={`skills.${index}.items`}
                     items={group.items}
                   />
@@ -264,9 +238,7 @@ export function ExecutiveDocument({ resume }: ExecutiveDocumentProps) {
               Certifications
             </h2>
             <div data-block>
-              <Element
-                id="certifications"
-                is={EditableBulletList}
+              <EditableBulletList
                 path="certifications"
                 items={resume.certifications}
               />
@@ -281,12 +253,7 @@ export function ExecutiveDocument({ resume }: ExecutiveDocumentProps) {
             </h2>
             <p className="tpl-exec__prose" data-block>
               {'Title: '}
-              <Element
-                id="headline"
-                is={EditableText}
-                path="headline"
-                value={resume.headline}
-              />
+              <EditableText path="headline" value={resume.headline} />
             </p>
           </section>
         )}
@@ -304,23 +271,20 @@ export function ExecutiveDocument({ resume }: ExecutiveDocumentProps) {
           </section>
         )}
 
-        {resume.links.length > 0 && (
+        {(resume.links.length > 0 || authoring) && (
           <section className="tpl-exec__section">
             <h2 className="tpl-exec__heading" data-block data-keep-with-next>
               Websites, Portfolios, Profiles
             </h2>
             <ul className="tpl-exec__links" data-block>
-              {resume.links.map((link, i) => (
-                <li key={i} className="tpl-exec__link">
-                  <Element
-                    id={`links.${i}.url`}
-                    is={EditableText}
-                    path={`links.${i}.url`}
-                    value={link.url}
-                    href={link.url}
-                  />
-                </li>
-              ))}
+              <Collection section="links" items={resume.links} gap={false}>
+                {({ item, path, chrome, itemProps, onAdd }) => (
+                  <li {...itemProps} className="tpl-exec__link">
+                    {chrome}
+                    <LinkField item={item} path={path} onAdd={onAdd} />
+                  </li>
+                )}
+              </Collection>
             </ul>
           </section>
         )}
@@ -339,8 +303,3 @@ export function ExecutiveDocument({ resume }: ExecutiveDocumentProps) {
     </article>
   );
 }
-
-ExecutiveDocument.craft = {
-  displayName: 'ExecutiveDocument',
-  rules: LOCKED_RULES,
-};

@@ -1275,6 +1275,56 @@ single owning change so features never overlap:
   **Zero LLM spend**; **no PII**; nothing new persisted — a claim is the one part of this flag that
   is deliberately not stored.
 
+## Phase 20 — One link, every template
+
+| #   | Change              | Capabilities                                        | Status |
+| --- | ------------------- | --------------------------------------------------- | ------ |
+| 68  | `shared-link-field` | (modifies `template-editing`, `template-rendering`) | ⬜     |
+
+- `shared-link-field`: links were the one field each template solved differently, and three of the
+  four solved it by leaving it out. Harvard rendered a `Collection` inline in the contact line with
+  `label ?? url`; Cobalt, Executive and Meridian rendered a bare `.map()` of the URL as the visible
+  text behind `{links.length > 0 && …}` — **no collection, so no way to add a link at all**, and a
+  résumé moved between templates lost its labels. One shared `LinkField` now owns what a link is —
+  the text shown and the address behind it — while where it SITS stays the template's decision. The
+  address is edited in a **popover on the field**, replacing reading a URL out of the rail while
+  looking at its label on the page, and it writes the `links[]` entry rather than a text format,
+  because an entry IS the address for that field. The second defect is the one that was hardest to
+  see: Harvard's add control sat IN the contact paragraph, so the editor's header line was longer
+  than the file's. `collection.css` had argued an in-flow add is safe because "a template omits a
+  section it has no data for, so there is no line below it to push" — sound for a section, false
+  inside a line — so a link's chrome now meets the same contract `SpaceHandle` and `EntryOverlay`
+  already do, and the invariant is asserted per template: the editing DOM and the reading DOM
+  differ only by elements that take no space. **Zero LLM spend**; **no PII** — `links[]` already
+  carries both fields, so nothing new is stored and the export is unchanged by construction.
+
+## Phase 21 — The editor stops being a page builder
+
+| #   | Change           | Capabilities                  | Status |
+| --- | ---------------- | ----------------------------- | ------ |
+| 69  | `retire-craftjs` | (modifies `template-editing`) | ⬜     |
+
+- `retire-craftjs`: Craft.js is a page-builder library and this editor is deliberately the opposite
+  of one — the design that introduced it said its job was "to take what Craft.js gives (node tree,
+  per-node props, selection state, serialization) and refuse what it also gives (drag, drop, layout
+  manipulation, style props)". The fence is now larger than what it fences. Across 22 files the
+  whole consumed surface is `connect`, `events.selected`, `setProp`, `options.enabled` and
+  `state.nodes`: no canvas, no drag, no drop, no `serialize()`, no history. Reordering is
+  `@dnd-kit`; persistence is a domain overlay Craft never touches. Against that we carry
+  `LOCKED_RULES`, the `nodes.spec` assertions that no node is a canvas and no drag connector is
+  called, and ~1MB of dependency that pulls all of lodash. And it leaks: **props frozen at mount**
+  is why a link's address updated its field and left the document pointing at the old URL, and why
+  presentation has to travel by context; **opaque node ids** are why `LinkField` scans the node map
+  for the path it already knows. A **field registry keyed by the résumé's own paths** replaces the
+  tree — the path was always the identity and the node id a layer in front of it. Unusually
+  low-risk for a framework removal, because the two things that normally make one hard are already
+  independent by earlier decisions: the overlay is domain-shaped and never held Craft's tree, and
+  `PlainTextField`, which does the actual editing, has no Craft import. `presentationEdits` does not
+  move, so **stored documents are byte-identical** — that is the one invariant, and the gate between
+  every step of the swap. The design-is-unreachable guarantee gets _stronger_: from "every node
+  refuses to be dragged", which is configuration, to "there is no capability to move anything",
+  which is structure. **Zero LLM spend**; **no PII**; no stored shape, API or export change.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

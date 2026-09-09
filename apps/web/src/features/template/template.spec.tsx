@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { Editor, Element, Frame } from '@craftjs/core';
+import { FieldRegistryProvider } from '@cvgs/resume-templates';
 import {
   type ResumeEdits,
   applyPresentation,
@@ -25,7 +25,7 @@ import {
   preloadEditingLayer,
 } from '@cvgs/resume-templates';
 import { TemplateEditor } from './TemplateEditor.js';
-import { editsFromSerialized, valuesFromSerialized } from './serialize.js';
+import { editsFromFields, valuesFromRegistry } from './serialize.js';
 
 /**
  * The Harvard document and the editing affordances over it.
@@ -125,42 +125,36 @@ function renderPresented(
   data: ResumeObject,
   presentation: { style?: DocumentStyle; formats?: ResumeFormats },
 ) {
-  const { Document, resolver } = TEMPLATE_RENDERERS[DEFAULT_TEMPLATE_ID];
+  const { Document } = TEMPLATE_RENDERERS[DEFAULT_TEMPLATE_ID];
   return render(
     <DocumentPresentationProvider {...presentation}>
-      <Editor resolver={resolver}>
-        <Frame>
-          <Element is={Document} resume={data} />
-        </Frame>
-      </Editor>
+      <FieldRegistryProvider enabled>
+        <Document resume={data} />
+      </FieldRegistryProvider>
     </DocumentPresentationProvider>,
   );
 }
 
 /** The document alone, with no editor chrome — for structural assertions. */
 function renderDocument(data: ResumeObject) {
-  const { Document, resolver } = TEMPLATE_RENDERERS[DEFAULT_TEMPLATE_ID];
+  const { Document } = TEMPLATE_RENDERERS[DEFAULT_TEMPLATE_ID];
   return render(
-    <Editor resolver={resolver}>
-      <Frame>
-        <Element is={Document} resume={data} />
-      </Frame>
-    </Editor>,
+    <FieldRegistryProvider enabled>
+      <Document resume={data} />
+    </FieldRegistryProvider>,
   );
 }
 
 /** The same document, mounted as AUTHORABLE — which is what offers empty fields. */
 function renderEditableDocument(data: ResumeObject) {
-  const { Document, resolver } = TEMPLATE_RENDERERS[DEFAULT_TEMPLATE_ID];
+  const { Document } = TEMPLATE_RENDERERS[DEFAULT_TEMPLATE_ID];
   return render(
     <DocumentAuthoringProvider
       value={{ base: data, edits: [], onEditsChange: () => undefined }}
     >
-      <Editor resolver={resolver}>
-        <Frame>
-          <Element is={Document} resume={data} />
-        </Frame>
-      </Editor>
+      <FieldRegistryProvider enabled>
+        <Document resume={data} />
+      </FieldRegistryProvider>
     </DocumentAuthoringProvider>,
   );
 }
@@ -736,38 +730,62 @@ describe('the overlay the editor produces', () => {
   });
 });
 
-describe('reading a serialized tree', () => {
-  const tree = JSON.stringify({
-    ROOT: { props: { resume: { name: 'ignored — no path prop' } } },
-    a: { props: { kind: 'set', path: 'summary', value: '  Trimmed.  ' } },
-    b: {
-      props: {
-        kind: 'set',
-        path: 'experience.0.bullets',
-        items: ['One.', '  ', ''],
-      },
-    },
-    c: { props: { nothing: 'to see' } },
-  });
-
-  it('reads only the nodes that carry a domain path', () => {
-    expect(Object.keys(valuesFromSerialized(tree)).sort()).toEqual([
-      'experience.0.bullets',
-      'summary',
-    ]);
-  });
+describe('reading the fields the save stores', () => {
+  /*
+   * These used to walk Craft's serialized node tree, looking for nodes that
+   * carried a `path` prop. There is no tree — the registry is keyed by path —
+   * so what is left is the NORMALISATION, and it is the part that always
+   * mattered: it decides what a stored overlay contains.
+   */
+  const values = new Map<string, string | string[]>([
+    ['summary', '  Trimmed.  '],
+    ['experience.0.bullets', ['One.', '  ', '']],
+  ]);
 
   it('trims text and drops blank list entries', () => {
-    // A blank line is not content — it is a bullet the candidate emptied.
-    expect(valuesFromSerialized(tree)).toEqual({
+    // A blank line is not content — it is a bullet the candidate emptied. And
+    // an untrimmed field differs from the writer's wording by a space, which
+    // would be stored as an edit the candidate never made.
+    expect(valuesFromRegistry(values)).toEqual({
       summary: 'Trimmed.',
       'experience.0.bullets': ['One.'],
     });
   });
 
-  it('survives a tree it cannot parse', () => {
-    expect(valuesFromSerialized('not json')).toEqual({});
-    expect(editsFromSerialized('not json', resume())).toEqual([]);
+  it('stores nothing for a document nobody touched', () => {
+    expect(editsFromFields(new Map(), resume())).toEqual([]);
+  });
+
+  it('produces the overlay it has always produced', () => {
+    /*
+     * THE invariant of `retire-craftjs`, as one assertion.
+     *
+     * The editing mechanism changed underneath this; the stored document must
+     * not have. The overlay is what reaches Firestore, what a template switch
+     * re-projects, and what every résumé saved before this change is written
+     * in — so a difference here is not a refactor, it is a migration nobody
+     * planned.
+     *
+     * Pinned as a literal rather than derived, because a derived expectation
+     * moves with the code it is checking. These exact bytes are what the node
+     * walk produced.
+     */
+    const base = resume();
+    const values = new Map<string, string | string[]>([
+      /* Unchanged from the writer's résumé: must NOT appear in the overlay. */
+      ['name', base.name],
+      /* Changed: must appear, trimmed. */
+      ['summary', '  A shorter summary.  '],
+      ['experience.0.title', 'Staff Engineer'],
+      /* A list, with the blanks the candidate emptied dropped. */
+      ['experience.0.bullets', ['Shipped it.', '   ', '']],
+    ]);
+
+    expect(editsFromFields(values, base)).toEqual([
+      { kind: 'set', path: 'experience.0.bullets', value: ['Shipped it.'] },
+      { kind: 'set', path: 'experience.0.title', value: 'Staff Engineer' },
+      { kind: 'set', path: 'summary', value: 'A shorter summary.' },
+    ]);
   });
 });
 
@@ -990,14 +1008,12 @@ describe('an overlay is template-independent', () => {
 
   function renderIn(templateId: 'harvard' | 'executive') {
     const base = resume();
-    const { Document, resolver } = TEMPLATE_RENDERERS[templateId];
+    const { Document } = TEMPLATE_RENDERERS[templateId];
     return render(
       <DocumentPresentationProvider>
-        <Editor resolver={resolver}>
-          <Frame>
-            <Element is={Document} resume={applyPresentation(base, EDITS)} />
-          </Frame>
-        </Editor>
+        <FieldRegistryProvider enabled>
+          <Document resume={applyPresentation(base, EDITS)} />
+        </FieldRegistryProvider>
       </DocumentPresentationProvider>,
     );
   }

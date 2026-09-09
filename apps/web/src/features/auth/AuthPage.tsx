@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, ThemeToggle } from '../../ui/index.js';
+import { BrandMark, Card } from '../../ui/index.js';
 import { realAuthActions, type AuthActions } from './actions.js';
 import { SignInForm } from './SignInForm.js';
 import { ResetPasswordForm } from './ResetPasswordForm.js';
@@ -17,6 +17,11 @@ export interface AuthPageProps {
  * Signed-out entry surface: value/demo panel beside the auth form. On narrow
  * viewports the form stacks first so it's reachable without scrolling past the
  * marketing content. The signed-out/in gate is wired by the app shell (#16).
+ *
+ * NO THEME CONTROL here. It used to float above the card, which made the first
+ * decision the screen offered a visitor a question about its own appearance —
+ * and it is not a decision that has to be made before signing in: the page
+ * follows the system preference until the account menu or Preferences sets one.
  */
 export function AuthPage({
   actions = realAuthActions,
@@ -31,23 +36,54 @@ export function AuthPage({
       </div>
 
       <div className="auth-page__form">
-        <div className="auth-page__form-top">
-          <ThemeToggle />
+        <div className="auth-page__column">
+          {/*
+            The brand, for the narrow layout only — there the value panel is
+            below the form, so without this the first screen carries no mark at
+            all. Hidden from assistive tech because the panel below names the
+            product properly; this is the same name a second time.
+          */}
+          <div className="auth-page__brand" aria-hidden="true">
+            <span className="auth-logo">
+              <BrandMark />
+            </span>
+            <strong>Resume Graph</strong>
+          </div>
+
+          <Card className="auth-card">
+            {view === 'signin' ? (
+              <SignInForm
+                actions={actions}
+                onForgotPassword={() => setView('reset')}
+                onAuthenticated={onAuthenticated}
+              />
+            ) : (
+              <ResetPasswordForm
+                actions={actions}
+                onBack={() => setView('signin')}
+              />
+            )}
+          </Card>
+
+          {/*
+            The landing page's hero reassurance, verbatim (`locale.ts`,
+            `ui.heroTrust`) — the last three risks, removed at the point of
+            action rather than a scroll away from it.
+
+            It states NO ALLOWANCE, and that is the marketing sheet's decision
+            carried over rather than an omission: a reassurance line is the
+            wrong place for a figure that has to stay in step with the meter.
+            The plans screen states it, rendered from the catalog.
+
+            Privacy is not in this line. It moved to the value panel, where it
+            has room to be the FAQ's actual answer instead of a fragment.
+          */}
+          <p className="auth-page__trust">
+            <span>Start free</span>
+            <span>no credit card</span>
+            <span>ready in about 10 minutes</span>
+          </p>
         </div>
-        <Card className="auth-card">
-          {view === 'signin' ? (
-            <SignInForm
-              actions={actions}
-              onForgotPassword={() => setView('reset')}
-              onAuthenticated={onAuthenticated}
-            />
-          ) : (
-            <ResetPasswordForm
-              actions={actions}
-              onBack={() => setView('signin')}
-            />
-          )}
-        </Card>
       </div>
     </main>
   );

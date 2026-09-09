@@ -87,6 +87,13 @@
   font-weight: var(--weight-medium);
   color: var(--color-text);
 }
+/* Label plus the control that shares its row (see `Field`'s `labelAction`). */
+.ui-field__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
 .ui-field__hint {
   font-size: var(--text-xs);
   color: var(--color-text-muted);

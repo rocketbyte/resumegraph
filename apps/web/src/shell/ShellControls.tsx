@@ -19,12 +19,15 @@ export interface RailToggleProps {
 }
 
 /**
- * Collapse / expand, docked on the sidebar's own edge.
+ * Collapse / expand, sitting astride the sidebar's own trailing edge.
  *
- * Attached to the panel it moves rather than floating in a corner: the control
- * is where the thing it controls ends, so its meaning needs no icon literacy.
- * It stays on the edge when collapsed, which is what keeps a collapsed sidebar
- * from being a trap for someone who does not know the shortcut.
+ * Attached to the panel it moves rather than floating near it: the control is
+ * ON the edge that the click moves, so its meaning needs no icon literacy. It
+ * rides that edge when the rail collapses, which is what keeps a collapsed
+ * sidebar from being a trap for someone who does not know the shortcut.
+ *
+ * Placement — which edge, and where along it — is `.shell__rail-toggle`'s, and
+ * the arithmetic is written down there.
  */
 export function RailToggle({ id }: RailToggleProps) {
   const { collapsed, toggle } = useSidebarCollapse();

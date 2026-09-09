@@ -36,7 +36,10 @@ export type IconName =
   | 'copy'
   | 'save'
   | 'download'
-  | 'more';
+  | 'more'
+  | 'lock'
+  | 'visibility'
+  | 'visibility_off';
 
 const PATHS: Record<IconName, string> = {
   description:
@@ -78,6 +81,13 @@ const PATHS: Record<IconName, string> = {
   save: 'M5 4h11l3 3v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M8 4v5h7V4M8 14h8v7H8z',
   download:
     'M12 4v10m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+  lock: 'M8 10V7a4 4 0 0 1 8 0v3M6.5 10h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5v-7A1.5 1.5 0 0 1 6.5 10',
+  // The password reveal pair. Drawn as one path each because `Icon` renders a
+  // single `d` — the struck-through variant carries its slash as a subpath.
+  visibility:
+    'M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+  visibility_off:
+    'M4 4l16 16M9.9 6.3A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.4 4.1M6.7 8A16.6 16.6 0 0 0 2.5 12S6 18 12 18a9.6 9.6 0 0 0 3.6-.7M9.9 9.9a3 3 0 0 0 4.2 4.2',
 };
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {

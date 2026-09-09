@@ -15,14 +15,8 @@ import {
  * decision 1.
  */
 
-/** A node, however it is reached: serialized (`props`) or live (`data.props`). */
-interface NodeLike {
-  props?: Record<string, unknown>;
-  data?: { props?: Record<string, unknown> };
-}
-
 /** A blank line is not content — it is a bullet the candidate emptied. */
-function cleanList(items: unknown[]): string[] {
+function cleanList(items: readonly unknown[]): string[] {
   return items
     .filter((item): item is string => typeof item === 'string')
     .map((item) => item.trim())
@@ -30,75 +24,37 @@ function cleanList(items: unknown[]): string[] {
 }
 
 /**
- * Read every editable node's current value out of a serialized tree.
+ * The same read, from the field registry (`retire-craftjs`, #69).
  *
- * A node is editable exactly when it carries a `path` prop, so the walk does not
- * need to know which node types exist — adding a fourth editable node needs no
- * change here.
- */
-function collect(nodes: Record<string, NodeLike>): Record<string, EditValue> {
-  const values: Record<string, EditValue> = {};
-  for (const node of Object.values(nodes)) {
-    const props = node?.props ?? node?.data?.props;
-    const path = props?.['path'];
-    if (!props || typeof path !== 'string') continue;
-
-    if (Array.isArray(props['items'])) {
-      values[path] = cleanList(props['items']);
-    } else if (typeof props['value'] === 'string') {
-      values[path] = props['value'].trim();
-    }
-  }
-  return values;
-}
-
-/**
- * Read the editable values straight off Craft's LIVE node map.
+ * The registry is keyed by résumé path, so there is no tree to walk and no node
+ * to look inside: `collect` existed to find the nodes that carried a `path` and
+ * pull `value` or `items` off them, and the map already IS that answer.
  *
- * This is the hot path — it runs on every keystroke — so it reads the props
- * where they already are. `query.serialize()` would JSON-stringify the entire
- * node tree and this would immediately JSON-parse it back, per character typed,
- * to reach the same objects.
+ * What survives is the NORMALISATION, and it has to: a blank line is not
+ * content — it is a bullet the candidate emptied — and an untrimmed field would
+ * differ from the writer's wording by a space and be stored as an edit. Those
+ * two rules decided what a stored overlay contains long before the editing
+ * mechanism changed, and they outlive it.
  */
-export function valuesFromNodes(
-  nodes: Record<string, NodeLike>,
+export function valuesFromRegistry(
+  values: ReadonlyMap<string, EditValue>,
 ): Record<string, EditValue> {
-  return collect(nodes);
-}
-
-/** The same read, from a serialized tree. Kept for anything that has a string. */
-export function valuesFromSerialized(
-  serialized: string,
-): Record<string, EditValue> {
-  try {
-    return collect(JSON.parse(serialized) as Record<string, NodeLike>);
-  } catch {
-    return {};
+  const out: Record<string, EditValue> = {};
+  for (const [path, value] of values) {
+    if (Array.isArray(value)) out[path] = cleanList(value);
+    else if (typeof value === 'string') out[path] = value.trim();
   }
+  return out;
 }
 
-/**
- * The save path: serialized tree → the overlay that gets stored.
- *
- * Only what differs from the writer's resume survives, so an untouched document
- * stores nothing and a field restored to its original wording stops being an
- * edit rather than becoming one that happens to match.
- */
-export function editsFromSerialized(
-  serialized: string,
+/** The save path, from the field registry. */
+export function editsFromFields(
+  values: ReadonlyMap<string, EditValue>,
   base: ResumeObject,
-): ResumeEdits {
-  return presentationEdits(base, valuesFromSerialized(serialized));
-}
-
-/** The save path, from the live node map. */
-export function editsFromNodes(
-  nodes: Record<string, NodeLike>,
-  base: ResumeObject,
-  /* Carried through: structural operations are not derivable from node props. */
+  /* Carried through: structural operations are not derivable from a field. */
   structural: ResumeEdits = [],
 ): ResumeEdits {
-  return presentationEdits(base, valuesFromNodes(nodes), structural);
+  return presentationEdits(base, valuesFromRegistry(values), structural);
 }
 
 /** Whether two overlays are the same. Both are sorted, so text is enough. */

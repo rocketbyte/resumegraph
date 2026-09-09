@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react';
-import { Element, useNode } from '@craftjs/core';
 import {
   DENSITIES,
   DOCUMENT_FONTS,
@@ -11,13 +10,13 @@ import { EditableText } from '../../nodes/EditableText.js';
 import { EditableBulletList } from '../../nodes/EditableBulletList.js';
 import { CustomSections } from '../../nodes/CustomSections.js';
 import { Collection } from '../../collections/Collection.js';
+import { LinkField } from '../../nodes/LinkField.js';
 import { useAuthoring } from '../../collections/authoring-context.js';
 import {
   CobaltCustomEntry,
   CobaltEducationEntry,
   CobaltExperienceEntry,
 } from './entries.js';
-import { LOCKED_RULES } from '../../nodes/locked.js';
 import { useDocumentStyle } from '../../presentation-context.js';
 import { isLanguages } from '../skills.js';
 import './cobalt.css';
@@ -123,9 +122,6 @@ export interface CobaltDocumentProps {
 }
 
 export function CobaltDocument({ resume }: CobaltDocumentProps) {
-  const {
-    connectors: { connect },
-  } = useNode();
   const style = useDocumentStyle();
   /*
    * A section with nothing in it is omitted from the DOCUMENT and offered in
@@ -153,9 +149,6 @@ export function CobaltDocument({ resume }: CobaltDocumentProps) {
 
   return (
     <article
-      ref={(ref) => {
-        if (ref) connect(ref);
-      }}
       className="tpl-cob"
       style={documentStyle(style)}
       aria-label="Resume document"
@@ -184,21 +177,14 @@ export function CobaltDocument({ resume }: CobaltDocumentProps) {
         </div>
 
         <h1 className="tpl-cob__name">
-          <Element
-            id="name"
-            is={EditableText}
-            path="name"
-            value={resume.name}
-          />
+          <EditableText path="name" value={resume.name} />
         </h1>
 
         {contact.length > 0 && (
           <div className="tpl-cob__contact">
             {contact.map((path) => (
               <p key={path} className="tpl-cob__contact-item">
-                <Element
-                  id={path}
-                  is={EditableText}
+                <EditableText
                   path={path}
                   value={String(
                     resume.contact[
@@ -225,13 +211,7 @@ export function CobaltDocument({ resume }: CobaltDocumentProps) {
                 Professional Summary
               </h2>
               <p className="tpl-cob__prose" data-block>
-                <Element
-                  id="summary"
-                  is={EditableText}
-                  path="summary"
-                  value={resume.summary}
-                  multiline
-                />
+                <EditableText path="summary" value={resume.summary} multiline />
               </p>
             </section>
           )}
@@ -245,10 +225,8 @@ export function CobaltDocument({ resume }: CobaltDocumentProps) {
                   skills. As one block it is taller than the paper. */}
               <div data-block data-split>
                 {technical.map(({ group, index }) => (
-                  <Element
+                  <EditableBulletList
                     key={index}
-                    id={`skills.${index}.items`}
-                    is={EditableBulletList}
                     path={`skills.${index}.items`}
                     items={group.items}
                   />
@@ -281,9 +259,7 @@ export function CobaltDocument({ resume }: CobaltDocumentProps) {
                 Certifications
               </h2>
               <div data-block data-split>
-                <Element
-                  id="certifications"
-                  is={EditableBulletList}
+                <EditableBulletList
                   path="certifications"
                   items={resume.certifications}
                 />
@@ -321,10 +297,8 @@ export function CobaltDocument({ resume }: CobaltDocumentProps) {
                 {languages.map((group) => {
                   const index = resume.skills.indexOf(group);
                   return (
-                    <Element
+                    <EditableBulletList
                       key={index}
-                      id={`skills.${index}.items`}
-                      is={EditableBulletList}
                       path={`skills.${index}.items`}
                       items={group.items}
                     />
@@ -341,12 +315,7 @@ export function CobaltDocument({ resume }: CobaltDocumentProps) {
               </h2>
               <p className="tpl-cob__prose" data-block>
                 {'Title: '}
-                <Element
-                  id="headline"
-                  is={EditableText}
-                  path="headline"
-                  value={resume.headline}
-                />
+                <EditableText path="headline" value={resume.headline} />
               </p>
             </section>
           )}
@@ -364,23 +333,20 @@ export function CobaltDocument({ resume }: CobaltDocumentProps) {
             </section>
           )}
 
-          {resume.links.length > 0 && (
+          {(resume.links.length > 0 || authoring) && (
             <section className="tpl-cob__section">
               <h2 className="tpl-cob__heading" data-block data-keep-with-next>
                 Websites, Portfolios, Profiles
               </h2>
               <ul className="tpl-cob__links" data-block data-split>
-                {resume.links.map((link, i) => (
-                  <li key={i} className="tpl-cob__link">
-                    <Element
-                      id={`links.${i}.url`}
-                      is={EditableText}
-                      path={`links.${i}.url`}
-                      value={link.url}
-                      href={link.url}
-                    />
-                  </li>
-                ))}
+                <Collection section="links" items={resume.links} gap={false}>
+                  {({ item, path, chrome, itemProps, onAdd }) => (
+                    <li {...itemProps} className="tpl-cob__link">
+                      {chrome}
+                      <LinkField item={item} path={path} onAdd={onAdd} />
+                    </li>
+                  )}
+                </Collection>
               </ul>
             </section>
           )}
@@ -400,8 +366,3 @@ export function CobaltDocument({ resume }: CobaltDocumentProps) {
     </article>
   );
 }
-
-CobaltDocument.craft = {
-  displayName: 'CobaltDocument',
-  rules: LOCKED_RULES,
-};

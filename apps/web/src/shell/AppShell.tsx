@@ -360,7 +360,7 @@ export function AppShell({
             signOut={signOut}
           />
         </div>
-        {/* Outside the rail, on the seam — see `.shell__rail-toggle`. */}
+        {/* Astride the rail's trailing edge — see `.shell__rail-toggle`. */}
         <RailToggle />
         <ScreenActionSlotProvider value={actionSlot}>
           <div className="shell__body" ref={bodyRef}>

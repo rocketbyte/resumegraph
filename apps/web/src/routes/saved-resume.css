@@ -101,6 +101,41 @@
   display: none;
 }
 
+/*
+ * The header holds still; the document is what scrolls.
+ *
+ * What it says — which résumé this is, and whether it is finished — and what
+ * you can do with it are true at the top of the page and at the bottom of a
+ * three-page document. Scrolling them away means scrolling back up to export,
+ * on the one screen whose entire purpose is "read this, then do something
+ * with it".
+ *
+ * `sticky`, against `.shell__body`. The shell is exactly `100vh`, so the window
+ * has nothing to scroll and the content card is the scrollport — which is also
+ * why this needs no offset: `.shell__main` drops its top padding for a screen
+ * that opens with a card, so the header already starts on the scrollport's top
+ * line and `top: 0` holds it exactly where it renders. No jump on the first
+ * pixel of scroll.
+ *
+ * The `z-index` is what makes it occlude rather than be occluded: sticky alone
+ * paints in DOM order, and the stage comes after, so the résumé would slide
+ * over the top of the header. 3 clears the page beneath it and stays well under
+ * the docked column (25) and the shell's own fixed chrome (44+), neither of
+ * which this may cover.
+ *
+ * Above the drawer breakpoint only — the same one that zeroes the padding this
+ * relies on. Below it the floating drawer toggle owns the top-left corner, the
+ * routed padding is what clears it, and a pinned header would both slide under
+ * that toggle and spend height a phone does not have.
+ */
+@media (min-width: 901px) {
+  .preview__head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+}
+
 /* --- The document, on its ground ----------------------------------------- */
 
 /*
@@ -277,5 +312,10 @@
     padding: 0;
     background: none;
     box-shadow: none;
+  }
+  /* Pinning is a scrollport idea and there is no scrollport on paper — left
+     sticky, the header can repeat or strand itself on a page of its own. */
+  .preview__head {
+    position: static;
   }
 }

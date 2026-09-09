@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react';
-import { Element, useNode } from '@craftjs/core';
 import {
   DENSITIES,
   DOCUMENT_FONTS,
@@ -15,13 +14,13 @@ import { EditableInlineList } from '../../nodes/EditableInlineList.js';
 import { CustomSections } from '../../nodes/CustomSections.js';
 import { Collection } from '../../collections/Collection.js';
 import { useSpaceSlot } from '../../spacing/SpaceHandle.js';
+import { LinkField } from '../../nodes/LinkField.js';
 import {
   HarvardCustomEntry,
   HarvardEducationEntry,
   HarvardExperienceEntry,
   HarvardSkillGroup,
 } from './entries.js';
-import { LOCKED_RULES } from '../../nodes/locked.js';
 import './harvard.css';
 
 /**
@@ -69,9 +68,6 @@ function documentStyle(style: DocumentStyle | undefined): CSSProperties {
 }
 
 export function HarvardDocument({ resume }: HarvardDocumentProps) {
-  const {
-    connectors: { connect },
-  } = useNode();
   // Live, for the reason `presentation-context.tsx` explains: a node prop would
   // be frozen at mount and no style change would ever appear.
   const style = useDocumentStyle();
@@ -120,31 +116,18 @@ export function HarvardDocument({ resume }: HarvardDocumentProps) {
 
   return (
     <article
-      ref={(ref) => {
-        if (ref) connect(ref);
-      }}
       className="tpl-harvard"
       style={documentStyle(style)}
       aria-label="Resume document"
     >
       <header className="tpl-harvard__head" data-block>
         <h1 className="tpl-harvard__name">
-          <Element
-            id="name"
-            is={EditableText}
-            path="name"
-            value={resume.name}
-          />
+          <EditableText path="name" value={resume.name} />
         </h1>
 
         {resume.headline && (
           <p className="tpl-harvard__headline">
-            <Element
-              id="headline"
-              is={EditableText}
-              path="headline"
-              value={resume.headline}
-            />
+            <EditableText path="headline" value={resume.headline} />
           </p>
         )}
 
@@ -154,9 +137,7 @@ export function HarvardDocument({ resume }: HarvardDocumentProps) {
                 writer did not have cannot leave a stray bar behind it. */}
             {contact.map(({ path, field }) => (
               <span key={path} className="tpl-harvard__contact-item">
-                <Element
-                  id={path}
-                  is={EditableText}
+                <EditableText
                   path={path}
                   value={String(resume.contact[field] ?? '')}
                   placeholder={PLACEHOLDERS[field]}
@@ -172,24 +153,25 @@ export function HarvardDocument({ resume }: HarvardDocumentProps) {
              * the in-flow "+ Add link" it shows when there are none at all —
              * so LinkedIn and GitHub are a click away rather than absent.
              */}
-            <Collection section="links" items={resume.links} gap={false}>
-              {({ item, path, chrome, itemProps }) => (
+            {/*
+             * `inline`, because this collection lives INSIDE the contact line.
+             * The block add control drew a dashed button on a second line the
+             * preview does not have — see `CollectionItems`.
+             */}
+            <Collection
+              section="links"
+              items={resume.links}
+              gap={false}
+              emptyAdd="inline"
+            >
+              {({ item, path, chrome, itemProps, onAdd }) => (
                 <span {...itemProps} className="tpl-harvard__contact-item">
                   {chrome}
-                  <Element
-                    id={`${path}.label`}
-                    is={EditableText}
-                    path={`${path}.label`}
-                    value={item.label ?? item.url}
+                  <LinkField
+                    item={item}
+                    path={path}
                     placeholder={PLACEHOLDERS['label']}
-                    /*
-                     * `undefined` rather than `''` for a link with no address
-                     * yet. `href ?? format?.href` falls back only on nullish,
-                     * so an empty string SHADOWED the address the candidate
-                     * sets from the rail — a link they had just addressed still
-                     * printed as dead text.
-                     */
-                    href={item.url || undefined}
+                    onAdd={onAdd}
                   />
                 </span>
               )}
@@ -212,13 +194,7 @@ export function HarvardDocument({ resume }: HarvardDocumentProps) {
             Professional Summary
           </h2>
           <p className="tpl-harvard__summary" data-block>
-            <Element
-              id="summary"
-              is={EditableText}
-              path="summary"
-              value={resume.summary}
-              multiline
-            />
+            <EditableText path="summary" value={resume.summary} multiline />
           </p>
         </section>
       )}
@@ -317,9 +293,7 @@ export function HarvardDocument({ resume }: HarvardDocumentProps) {
             Certifications
           </h2>
           <p className="tpl-harvard__inline-list" data-block>
-            <Element
-              id="certifications"
-              is={EditableInlineList}
+            <EditableInlineList
               path="certifications"
               items={resume.certifications}
               placeholder={PLACEHOLDERS['certifications']}
@@ -341,8 +315,3 @@ export function HarvardDocument({ resume }: HarvardDocumentProps) {
     </article>
   );
 }
-
-HarvardDocument.craft = {
-  displayName: 'HarvardDocument',
-  rules: LOCKED_RULES,
-};
