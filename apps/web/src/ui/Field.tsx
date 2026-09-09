@@ -9,6 +9,16 @@ import { cx } from './cx.js';
 
 export interface FieldProps {
   label: ReactNode;
+  /**
+   * A control that belongs to the label's row rather than to the field — the
+   * classic "Forgot password?" beside a password label.
+   *
+   * Rendered as a SIBLING of the `<label>`, never inside it: an element inside
+   * the label becomes part of the control's accessible name, so a password box
+   * would answer to "Password Forgot password?" and a click on the link would
+   * also focus the input.
+   */
+  labelAction?: ReactNode;
   hint?: ReactNode;
   error?: ReactNode;
   /** Renders the control; receives ids to wire aria-* correctly. */
@@ -21,7 +31,14 @@ export interface FieldProps {
 }
 
 /** Labelled form group that wires aria-describedby / aria-invalid to its control. */
-export function Field({ label, hint, error, children, className }: FieldProps) {
+export function Field({
+  label,
+  labelAction,
+  hint,
+  error,
+  children,
+  className,
+}: FieldProps) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
@@ -29,9 +46,18 @@ export function Field({ label, hint, error, children, className }: FieldProps) {
 
   return (
     <div className={cx('ui-field', className)}>
-      <label className="ui-field__label" htmlFor={id}>
-        {label}
-      </label>
+      {labelAction ? (
+        <div className="ui-field__label-row">
+          <label className="ui-field__label" htmlFor={id}>
+            {label}
+          </label>
+          {labelAction}
+        </div>
+      ) : (
+        <label className="ui-field__label" htmlFor={id}>
+          {label}
+        </label>
+      )}
       {children({ id, describedBy, invalid: Boolean(error) })}
       {hint && (
         <span id={hintId} className="ui-field__hint">
