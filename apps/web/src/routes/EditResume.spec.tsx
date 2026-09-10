@@ -7,6 +7,9 @@ import {
   within,
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   asResumeObject,
   cheapestPlanGranting,
@@ -1516,5 +1519,39 @@ describe('the template rail', () => {
     );
     expect(await screen.findByText('Popular')).toBeTruthy();
     expect(screen.getByText('Served description.')).toBeTruthy();
+  });
+});
+
+/**
+ * The editor's own way back, pinned.
+ *
+ * This screen has no header band by design — a second "back" link was removed
+ * from it for being chrome above the document — which left the rail as the only
+ * exit, and the rail collapses to 5rem. On a résumé long enough to scroll, a
+ * candidate two pages down had the document, the panel, and nothing that went
+ * anywhere.
+ */
+describe('the way back off the editor', () => {
+  it('returns to the resume it is editing', async () => {
+    renderRoute({ result: RESUME });
+    const back = await screen.findByRole('link', { name: /back to resume/i });
+    expect(back.getAttribute('href')).toBe('/resumes/r1');
+  });
+
+  it('is fixed, so it cannot scroll away', () => {
+    /*
+     * jsdom lays nothing out, so the assertion is the property that produces
+     * it: the control is `position: fixed` in the stylesheet, docked to the
+     * rail's own width token so collapsing the rail carries it across rather
+     * than needing a second value kept in step.
+     */
+    const css = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '..', 'shell', 'shell.css'),
+      'utf8',
+    );
+    const rule = css.slice(css.indexOf('.float-back {'));
+    const body = rule.slice(0, rule.indexOf('}'));
+    expect(body).toMatch(/position:\s*fixed/);
+    expect(body).toMatch(/--sidebar-w/);
   });
 });

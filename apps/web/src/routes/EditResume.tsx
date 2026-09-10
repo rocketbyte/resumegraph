@@ -1,3 +1,4 @@
+import { FloatingBack } from '../components/FloatingBack.js';
 import { useMemo } from 'react';
 import { createResumeClient } from '../api.js';
 import { useExportPdf } from '../features/template/useExportPdf.js';
@@ -167,6 +168,17 @@ export function EditResume({
 
   return (
     <div className="section">
+      {/*
+       * The way back to the résumé, pinned rather than in the flow.
+       *
+       * This screen deliberately has no header band — a second "back" link was
+       * removed from it for being chrome above the thing the page exists to
+       * show — which left the rail as the only exit, and the rail collapses to
+       * 5rem. Two pages down a long résumé there was nothing on screen that
+       * went anywhere.
+       */}
+      <FloatingBack to={`/resumes/${id}`} label="resume" />
+
       {/*
        * Saving reaches the document through CONTEXT, not through the workbench
        * and the editor and the nodes below them.

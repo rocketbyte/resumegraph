@@ -79,10 +79,21 @@ describe('toRunSummary', () => {
     expect(wire).not.toContain('Alex Moreno');
     expect(wire).not.toContain('I led the migration myself.');
     expect(wire).not.toContain('Ten years shipping payments.');
+    /*
+     * `origin` passes the same test `template_id` did, and is listed here for
+     * the same reason the list exists: a field is added to a listing on
+     * purpose, never by arriving.
+     *
+     * It is one of two literal values describing how the document was MADE —
+     * against a posting, or from a blank page. It says nothing about the
+     * candidate, and every owner who started the same way shares the value, so
+     * nothing about either is learnable from it.
+     */
     expect(Object.keys(summary).sort()).toEqual([
       'created_at',
       'match_score',
       'match_score_after',
+      'origin',
       'run_id',
       'status',
       'target_role',

@@ -128,6 +128,16 @@ export const SubmitAnswersRequestSchema = z.object({
 });
 export type SubmitAnswersRequest = z.infer<typeof SubmitAnswersRequestSchema>;
 
+/**
+ * How a document came to exist.
+ *
+ * `tailored` is a run against a posting: analyzed, interviewed, written.
+ * `scratch` is a blank page the candidate started and fills in themselves —
+ * no posting, so no job spec, no gap report and no match score.
+ */
+export const DocumentOriginSchema = z.enum(['tailored', 'scratch']);
+export type DocumentOrigin = z.infer<typeof DocumentOriginSchema>;
+
 export const RunStatusSchema = z.enum([
   'analyzing',
   'awaiting_answers',
@@ -184,6 +194,21 @@ export const RunViewSchema = z.object({
    */
   job: JobSummarySchema.optional(),
   /**
+   * Where this document came from: a posting, or a blank page.
+   *
+   * Stated rather than inferred. The absence of `job` says the same thing today
+   * — a run tailored against a posting always parsed one — but it says it by
+   * coincidence, and every screen that wanted to know had to re-derive it and
+   * agree about what the coincidence meant. A document started from scratch was
+   * being announced as "Tailored resume · Generated", and neither word was
+   * true: nothing tailored it and nothing generated it.
+   *
+   * Optional, so a client that predates it keeps parsing this response
+   * unchanged — and absent reads as `tailored`, which is what every document
+   * was before the blank page existed.
+   */
+  origin: DocumentOriginSchema.optional(),
+  /**
    * When the run last changed — created, tailored, or re-designed.
    *
    * Optional because the field is a projection of the stored record and an
@@ -212,6 +237,8 @@ export const RunSummarySchema = z.object({
   run_id: z.string(),
   created_at: z.string(),
   target_role: z.string().optional(),
+  /** Where this document came from — see {@link DocumentOriginSchema}. */
+  origin: DocumentOriginSchema.optional(),
   match_score: z.number().optional(),
   match_score_after: z.number().optional(),
   /**

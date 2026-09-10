@@ -21,6 +21,7 @@ import {
   LoadingState,
   SidePanelCard,
   SidePanelColumn,
+  cx,
 } from '../ui/index.js';
 import { TemplateDocument } from '@cvgs/resume-templates';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
@@ -143,8 +144,16 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
     run.requirements_total != null &&
     run.requirements_total > 0;
 
+  /*
+   * A document written from scratch has no posting behind it — so no match
+   * score, no requirement audit and no account of what the writer changed,
+   * because there was no writer. Absent reads as `tailored`: every document was
+   * one before the blank page existed.
+   */
+  const scratch = run.origin === 'scratch';
+
   return (
-    <div className="section preview">
+    <div className={cx('section', 'preview', scratch && 'preview--solo')}>
       <PreviewHeader run={run} id={id} canExport={canExport} client={client} />
 
       {/* A page on its own ground, the way the editor presents the same
@@ -158,90 +167,102 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
         </div>
       </section>
 
-      <SidePanelColumn label="How this resume was tailored">
-        <SidePanelCard className="preview__score">
-          {/* The same card the live review renders — #27 exists to stop this
+      {/*
+       * The whole column, not just its empty cards.
+       *
+       * It is titled "How this resume was tailored", and for a document nobody
+       * tailored that question has no answer rather than an empty one — the
+       * score card drew a blank tile, and the improvements card drew nothing at
+       * all. A panel that reports on work is absent when there was no work.
+       */}
+      {!scratch && (
+        <SidePanelColumn label="How this resume was tailored">
+          <SidePanelCard className="preview__score">
+            {/* The same card the live review renders — #27 exists to stop this
               page keeping a second copy of it. */}
-          <MatchScoreCard
-            before={run.match_score ?? null}
-            after={run.match_score_after ?? null}
-          />
+            <MatchScoreCard
+              before={run.match_score ?? null}
+              after={run.match_score_after ?? null}
+            />
 
-          {/*
-           * Figures the run genuinely produced. Absent rather than zeroed when
-           * it produced none: a run predating these fields showing "0 changes"
-           * would be reporting a failure that did not happen.
-           */}
-          {(coverage || changes.length > 0 || stillMissing.length > 0) && (
-            <div className="preview__stats">
-              {coverage ? (
-                <p className="preview__stat">
-                  <span className="preview__stat-label">Requirements</span>
-                  <span className="preview__stat-value">
-                    {run.requirements_evidenced} / {run.requirements_total}
-                  </span>
-                </p>
-              ) : (
-                changes.length > 0 && (
-                  <p className="preview__stat">
-                    <span className="preview__stat-label">Changes made</span>
-                    <span className="preview__stat-value">
-                      {changes.length}
-                    </span>
-                  </p>
-                )
-              )}
-              {stillMissing.length > 0 && (
-                <p className="preview__stat">
-                  <span className="preview__stat-label">Gaps left</span>
-                  <span className="preview__stat-value">
-                    {stillMissing.length}
-                  </span>
-                </p>
-              )}
-            </div>
-          )}
-        </SidePanelCard>
-
-        {changes.length > 0 && (
-          <SidePanelCard
-            grow
-            header={
-              <h2 className="preview__card-title">
-                <Icon name="auto_fix" size={15} />
-                Key improvements
-              </h2>
-            }
-          >
             {/*
-             * The writer's own account of its work — evidence, not an audit.
-             * Titled for what it is: these are the changes it made, not a
-             * guarantee that each one improved the résumé.
+             * Figures the run genuinely produced. Absent rather than zeroed when
+             * it produced none: a run predating these fields showing "0 changes"
+             * would be reporting a failure that did not happen.
              */}
-            {changes.map((change, i) => (
-              <p className="preview__change" key={i}>
-                <span className="preview__change-tick" aria-hidden="true">
-                  <Icon name="check" size={11} />
-                </span>
-                <span>{change}</span>
-              </p>
-            ))}
-            {stillMissing.length > 0 && (
-              <>
-                <h3 className="preview__card-subtitle">Still not evidenced</h3>
-                {stillMissing.map((item, i) => (
-                  <p className="preview__change preview__change--gap" key={i}>
-                    <span className="preview__change-tick" aria-hidden="true">
-                      <Icon name="more" size={11} />
+            {(coverage || changes.length > 0 || stillMissing.length > 0) && (
+              <div className="preview__stats">
+                {coverage ? (
+                  <p className="preview__stat">
+                    <span className="preview__stat-label">Requirements</span>
+                    <span className="preview__stat-value">
+                      {run.requirements_evidenced} / {run.requirements_total}
                     </span>
-                    <span>{item}</span>
                   </p>
-                ))}
-              </>
+                ) : (
+                  changes.length > 0 && (
+                    <p className="preview__stat">
+                      <span className="preview__stat-label">Changes made</span>
+                      <span className="preview__stat-value">
+                        {changes.length}
+                      </span>
+                    </p>
+                  )
+                )}
+                {stillMissing.length > 0 && (
+                  <p className="preview__stat">
+                    <span className="preview__stat-label">Gaps left</span>
+                    <span className="preview__stat-value">
+                      {stillMissing.length}
+                    </span>
+                  </p>
+                )}
+              </div>
             )}
           </SidePanelCard>
-        )}
-      </SidePanelColumn>
+
+          {changes.length > 0 && (
+            <SidePanelCard
+              grow
+              header={
+                <h2 className="preview__card-title">
+                  <Icon name="auto_fix" size={15} />
+                  Key improvements
+                </h2>
+              }
+            >
+              {/*
+               * The writer's own account of its work — evidence, not an audit.
+               * Titled for what it is: these are the changes it made, not a
+               * guarantee that each one improved the résumé.
+               */}
+              {changes.map((change, i) => (
+                <p className="preview__change" key={i}>
+                  <span className="preview__change-tick" aria-hidden="true">
+                    <Icon name="check" size={11} />
+                  </span>
+                  <span>{change}</span>
+                </p>
+              ))}
+              {stillMissing.length > 0 && (
+                <>
+                  <h3 className="preview__card-subtitle">
+                    Still not evidenced
+                  </h3>
+                  {stillMissing.map((item, i) => (
+                    <p className="preview__change preview__change--gap" key={i}>
+                      <span className="preview__change-tick" aria-hidden="true">
+                        <Icon name="more" size={11} />
+                      </span>
+                      <span>{item}</span>
+                    </p>
+                  ))}
+                </>
+              )}
+            </SidePanelCard>
+          )}
+        </SidePanelColumn>
+      )}
     </div>
   );
 }
@@ -272,6 +293,9 @@ function PreviewHeader({
    * when the run does not carry it, so the line never ends on a dangling
    * separator or an empty field.
    */
+  /* Absent reads as `tailored`: every document was, before the blank page. */
+  const scratch = run.origin === 'scratch';
+
   const provenance = [
     run.job?.title,
     run.job?.company,
@@ -286,10 +310,28 @@ function PreviewHeader({
     <header className="preview__head">
       <div className="preview__ident">
         <div className="preview__title-row">
-          <h1 className="preview__title">Tailored resume</h1>
-          <span className="preview__status" data-status={run.status}>
-            {run.status === 'done' ? 'Generated' : run.status}
-          </span>
+          {/*
+           * What this document IS, which is not the same for both kinds.
+           *
+           * A document started from a blank page was announced as "Tailored
+           * resume · Generated" and neither word was true: nothing tailored it
+           * and nothing generated it — the candidate wrote it. Claiming
+           * otherwise on the page they are about to send an employer is the
+           * product describing work it did not do.
+           *
+           * The badge goes with it rather than being reworded. It reports what
+           * the PIPELINE did, and for this document the pipeline did nothing;
+           * an unfinished status still shows, because that is a fact about a
+           * run and a scratch document has no run to be unfinished.
+           */}
+          <h1 className="preview__title">
+            {scratch ? 'Resume' : 'Tailored resume'}
+          </h1>
+          {!scratch && (
+            <span className="preview__status" data-status={run.status}>
+              {run.status === 'done' ? 'Generated' : run.status}
+            </span>
+          )}
         </div>
         {provenance && <p className="preview__provenance">{provenance}</p>}
       </div>

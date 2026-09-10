@@ -12,6 +12,19 @@
   padding-inline-end: calc(var(--side-panel-w) + var(--side-panel-gutter));
 }
 
+/*
+ * A document with no column beside it reserves nothing.
+ *
+ * A résumé written from scratch has no posting behind it, so there is no match
+ * score and no account of what the writer changed — the column is not empty,
+ * it is absent. Keeping the reservation would leave a panel's worth of blank
+ * gutter down the right of the page and push the document off centre, which is
+ * the same defect as a column nothing accounts for, mirrored.
+ */
+.preview--solo {
+  padding-inline-end: 0;
+}
+
 /* --- Header card --------------------------------------------------------- */
 
 .preview__head {

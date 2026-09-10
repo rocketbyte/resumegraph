@@ -96,11 +96,16 @@ export function DocumentCard({
     ? `/resumes/${run.run_id}/interview`
     : `/resumes/${run.run_id}`;
   /*
-   * A document started FROM SCRATCH has no posting, so it has no target role to
-   * be named after. "Tailored resume" would be the one word for it that is
-   * false — it was tailored to nothing.
+   * A document started FROM SCRATCH has no posting, so no target role to be
+   * named after — and "Tailored resume" is the one name for it that is false.
+   *
+   * Read from `origin` rather than from the missing role. The two agree today,
+   * but a tailored run whose posting had no title would take the same branch
+   * and be renamed on the strength of a gap in the parse.
    */
-  const role = run.target_role ?? 'Untitled resume';
+  const role =
+    run.target_role ??
+    (run.origin === 'scratch' ? 'Untitled resume' : 'Tailored resume');
   /* A cover letter is grounded in a finished résumé and the answers behind it,
      so a run still in the pipeline has nothing to write one from. */
   const writable = run.status === 'done';
