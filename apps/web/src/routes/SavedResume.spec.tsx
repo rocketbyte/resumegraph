@@ -58,7 +58,7 @@ function mount(view: RunView, plan: 'free' | 'starter' = 'free') {
   const account = {
     getUsage: async () => ({ plan }),
   } as unknown as AccountClient;
-  render(
+  return render(
     <MemoryRouter initialEntries={['/resumes/r1']}>
       <Routes>
         <Route
@@ -307,5 +307,78 @@ describe('when it last moved', () => {
     mount(run({ updated_at: undefined }));
     await ready();
     expect(screen.queryByText(/updated/i)).toBeNull();
+  });
+});
+
+/**
+ * A document nobody generated does not say it was generated.
+ *
+ * The header announced every document as "Tailored resume · Generated". For one
+ * the candidate started from a blank page and wrote themselves, neither word is
+ * true — and claiming otherwise on the page they are about to send an employer
+ * is the product describing work it did not do.
+ */
+describe('a resume started from scratch', () => {
+  it('is not called tailored, and is not badged as generated', async () => {
+    mount(run({ origin: 'scratch', status: 'done' }));
+    expect(await screen.findByRole('heading', { name: 'Resume' })).toBeTruthy();
+    expect(screen.queryByText('Generated')).toBeNull();
+  });
+
+  it('leaves a tailored one exactly as it was', async () => {
+    mount(run({ status: 'done' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Tailored resume' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Generated')).toBeTruthy();
+  });
+
+  it('shows no account of tailoring, because there was none', async () => {
+    /*
+     * The column is titled "How this resume was tailored", and for a document
+     * nobody tailored that question has no answer rather than an empty one. The
+     * score card drew a blank tile and the improvements card drew nothing at
+     * all — a panel that reports on work is absent when there was no work.
+     */
+    mount(run({ origin: 'scratch', status: 'done' }));
+    await screen.findByRole('heading', { name: 'Resume' });
+    expect(
+      screen.queryByRole('region', {
+        name: /how this resume was tailored/i,
+      }),
+    ).toBeNull();
+  });
+
+  it('reserves no room for the column it does not have', async () => {
+    /*
+     * The page reserves the pinned column's width with `padding-inline-end`.
+     * Keeping that with no column leaves a panel's worth of blank gutter and
+     * pushes the document off centre — the same defect as a column nothing
+     * accounts for, mirrored.
+     */
+    const { container } = mount(run({ origin: 'scratch', status: 'done' }));
+    await screen.findByRole('heading', { name: 'Resume' });
+    expect(container.querySelector('.preview--solo')).toBeTruthy();
+  });
+
+  it('keeps the column for a tailored document', async () => {
+    const { container } = mount(run({ status: 'done' }));
+    await screen.findByRole('heading', { name: 'Tailored resume' });
+    expect(container.querySelector('.preview--solo')).toBeNull();
+    expect(
+      screen.getByRole('region', { name: /how this resume was tailored/i }),
+    ).toBeTruthy();
+  });
+
+  it('reads an absent origin as tailored', async () => {
+    /*
+     * Every document was tailored before the blank page existed, so a stored
+     * run from before this field — and a client talking to a server that does
+     * not send it — must keep its old name rather than being demoted.
+     */
+    mount(run({ origin: undefined, status: 'done' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Tailored resume' }),
+    ).toBeTruthy();
   });
 });

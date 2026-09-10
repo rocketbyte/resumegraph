@@ -224,6 +224,24 @@ describe('POST /runs/blank', () => {
     expect(stored?.gap_report).toBeUndefined();
   });
 
+  it('says the document came from a blank page', async () => {
+    /*
+     * Stated rather than inferred. The absence of `job` says the same thing
+     * today, and every screen that wanted to know would have had to re-derive
+     * it and agree about what the coincidence meant — which is how a document
+     * nobody generated came to be labelled "Generated".
+     */
+    const careerProfileStore = await withName();
+    const { app } = appWith([], { careerProfileStore });
+    const created = await app.request('/runs/blank', { method: 'POST' });
+    const { run_id } = (await created.json()) as { run_id: string };
+
+    const res = await app.request(`/runs/${run_id}`);
+    const view = (await res.json()) as { origin?: string; job?: unknown };
+    expect(view.origin).toBe('scratch');
+    expect(view.job, 'no posting behind it').toBeUndefined();
+  });
+
   it('refuses when it has no name on file', async () => {
     /*
      * Refused rather than filled in. A résumé that tells a screening system the

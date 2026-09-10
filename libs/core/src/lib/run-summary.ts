@@ -68,5 +68,8 @@ export function toRunSummary(record: RunRecord): RunSummary {
     match_score_after: deriveMatchScoreAfter(record),
     template_id: record.presentation?.template_id,
     status: record.status,
+    /* No posting behind it means the candidate started from a blank page — the
+       one fact the card needs to stop calling it a tailored résumé. */
+    origin: record.job_text === undefined ? 'scratch' : 'tailored',
   };
 }

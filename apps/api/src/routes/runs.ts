@@ -527,6 +527,12 @@ export function runsRoutes(deps: RunsDeps): Hono {
        */
       ...(run.job_spec ? { job: summarizeJob(run.job_spec) } : {}),
       /*
+       * Where this document came from, stated rather than left to be inferred
+       * from the absence of `job` above. The two say the same thing today, and
+       * one of them says it on purpose.
+       */
+      origin: run.job_text === undefined ? 'scratch' : 'tailored',
+      /*
        * Requirement coverage, derived on read from the audit the run already
        * stored — no model call, and every finished run carries it without a
        * backfill. Absent until there is a tailored resume to describe.
