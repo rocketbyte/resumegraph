@@ -25,7 +25,10 @@ export function createFirestoreRunStore(): RunStore {
         run_id: randomUUID(),
         owner_id: input.owner_id,
         resume_text: input.resume_text,
-        job_text: input.job_text,
+        /* Spread, never `job_text: undefined`: a document started from
+         scratch has no posting, and Firestore refuses `undefined` as a
+         value rather than treating it as absent. */
+        ...(input.job_text === undefined ? {} : { job_text: input.job_text }),
         status: 'analyzing',
         created_at: now,
         updated_at: now,

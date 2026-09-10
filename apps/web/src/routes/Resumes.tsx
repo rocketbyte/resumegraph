@@ -4,10 +4,12 @@ import type { CoverLetterSummary, RunSummary } from '@cvgs/core';
 import {
   createCoverLetterClient,
   createResumeClient,
+  type BlankRunClient,
   type CoverLetterClient,
   type ResumeClient,
 } from '../api.js';
 import { DocumentCard } from '../components/DocumentCard.js';
+import { NewDocumentCard } from '../components/NewDocumentCard.js';
 import {
   Card,
   EmptyState,
@@ -22,6 +24,8 @@ export interface ResumesProps {
   client?: ResumeClient;
   /** Likewise. Read only to say which jobs already have a letter written. */
   coverClient?: CoverLetterClient;
+  /** Likewise. Mints the empty document the blank tile opens. */
+  blankClient?: BlankRunClient;
 }
 
 type Filter = 'all' | 'ready' | 'in-progress';
@@ -33,7 +37,7 @@ const FILTERS: readonly SegmentOption<Filter>[] = [
 ];
 
 /** The Resumes library: the user's saved tailored resumes + a new-run entry. */
-export function Resumes({ client, coverClient }: ResumesProps) {
+export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [letters, setLetters] = useState<CoverLetterSummary[]>([]);
   const [error, setError] = useState(false);
@@ -168,6 +172,16 @@ export function Resumes({ client, coverClient }: ResumesProps) {
         )
       ) : (
         <ul className="resume-list">
+          {/*
+           * First in the grid, and only once there is a library to be first in
+           * — the empty state already invites this at length, and two
+           * invitations on one empty screen is the second apologising for the
+           * first. Last would move as the library grows; first is the same
+           * place forever.
+           */}
+          <li>
+            <NewDocumentCard client={blankClient} />
+          </li>
           {visible.map((run) => (
             <li key={run.run_id}>
               <DocumentCard

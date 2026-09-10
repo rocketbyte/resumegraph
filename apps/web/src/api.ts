@@ -375,6 +375,17 @@ export function createTemplateClient(): TemplateClient {
  * Cover-letter generation + reads (#18). Generation is a billable, metered,
  * SSE-streamed endpoint mirroring the writer.
  */
+/** Starting a document from scratch: no posting, no model call, no allowance. */
+export interface BlankRunClient {
+  createBlankRun(): Promise<{ run_id: string }>;
+}
+
+export function createBlankRunClient(): BlankRunClient {
+  return {
+    createBlankRun: () => jsonRequest<{ run_id: string }>('/runs/blank', {}),
+  };
+}
+
 export interface CoverLetterClient {
   generateCoverLetter(
     runId: string,

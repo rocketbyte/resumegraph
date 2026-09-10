@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type {
   CoverLetterSummary,
@@ -8,7 +8,7 @@ import type {
   RunView,
 } from '@cvgs/core';
 import { Resumes } from './Resumes';
-import type { CoverLetterClient, ResumeClient } from '../api';
+import type { BlankRunClient, CoverLetterClient, ResumeClient } from '../api';
 
 const summaries: RunSummary[] = [
   {
@@ -55,14 +55,30 @@ function stubCover(letters: CoverLetterSummary[] = []): CoverLetterClient {
   };
 }
 
+/* Where the screen navigated to, since a blank document is minted and then
+   OPENED — the destination is half of what that control does. */
+function Where() {
+  return <span data-testid="where">{useLocation().pathname}</span>;
+}
+
+function stubBlank(overrides: Partial<BlankRunClient> = {}): BlankRunClient {
+  return { createBlankRun: async () => ({ run_id: 'blank-1' }), ...overrides };
+}
+
 function renderResumes(
   client: ResumeClient,
   search = '',
   coverClient: CoverLetterClient = stubCover(),
+  blankClient: Partial<BlankRunClient> = {},
 ) {
   return render(
     <MemoryRouter initialEntries={[`/resumes${search}`]}>
-      <Resumes client={client} coverClient={coverClient} />
+      <Resumes
+        client={client}
+        coverClient={coverClient}
+        blankClient={stubBlank(blankClient)}
+      />
+      <Where />
     </MemoryRouter>,
   );
 }
@@ -323,5 +339,84 @@ describe('the cover letter for a job', () => {
         name: /write a cover letter for staff sre/i,
       }),
     ).toBeTruthy();
+  });
+});
+
+/**
+ * Starting another document, from the place you are already looking.
+ *
+ * The sidebar has a row for it, which is the chrome. This is the same
+ * destination as a page-shaped thing standing in the grid beside the documents
+ * it would join — the shape of what you get being the clearest description of
+ * it.
+ */
+describe('the blank page at the head of the library', () => {
+  it('is the first tile, before the documents', async () => {
+    /*
+     * First, not last. Last moves as the library grows — in the corner with
+     * three documents, below the fold with twelve — and a control whose
+     * position depends on how much you own is one you have to look for.
+     */
+    const { container } = renderResumes(stubClient());
+    await screen.findByText('Staff SRE');
+
+    const cards = [...container.querySelectorAll('.resume-list > li')];
+    expect(cards[0]?.querySelector('.doc-new')).toBeTruthy();
+    expect(cards).toHaveLength(3); // the tile plus two résumés
+  });
+
+  it('mints a document and opens the editor on it', async () => {
+    /*
+     * From scratch means a real document, not a form: an empty résumé carrying
+     * the candidate's own name, straight into the editor. The review screen
+     * would be a page of headings with nothing under them.
+     */
+    renderResumes(stubClient());
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /start a resume from scratch/i,
+      }),
+    );
+    expect(await screen.findByTestId('where')).toHaveProperty(
+      'textContent',
+      '/resumes/blank-1/editor',
+    );
+  });
+
+  it('offers tailoring underneath, without competing with it', async () => {
+    // The product's other answer, named here rather than left to the sidebar —
+    // and secondary, so the two offers do not compete to be pressed.
+    renderResumes(stubClient());
+    const alt = (await screen.findByText(/or tailor one to a job/i)).closest(
+      'a',
+    );
+    expect(alt?.getAttribute('href')).toBe('/resumes/new');
+  });
+
+  it('says so when it could not start one', async () => {
+    renderResumes(stubClient(), '', stubCover(), {
+      createBlankRun: async () => {
+        throw new Error('offline');
+      },
+    });
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /start a resume from scratch/i,
+      }),
+    );
+    expect(await screen.findByText(/couldn.t start it/i)).toBeTruthy();
+  });
+
+  it('stays away from an empty library', async () => {
+    /*
+     * That screen already has an empty state whose whole job is this, with room
+     * to say what a document is and what starting one costs. Two invitations on
+     * one empty screen is the second one apologising for the first.
+     */
+    renderResumes(stubClient({ listRuns: async () => [] }));
+    expect(
+      await screen.findByText(/let.s make your first resume/i),
+    ).toBeTruthy();
+    expect(screen.queryByText('New document')).toBeNull();
   });
 });

@@ -85,7 +85,12 @@ export function DocumentCard({ run, coverLetter }: DocumentCardProps) {
   const to = pending
     ? `/resumes/${run.run_id}/interview`
     : `/resumes/${run.run_id}`;
-  const role = run.target_role ?? 'Tailored resume';
+  /*
+   * A document started FROM SCRATCH has no posting, so it has no target role to
+   * be named after. "Tailored resume" would be the one word for it that is
+   * false — it was tailored to nothing.
+   */
+  const role = run.target_role ?? 'Untitled resume';
   /* A cover letter is grounded in a finished résumé and the answers behind it,
      so a run still in the pipeline has nothing to write one from. */
   const writable = run.status === 'done';
