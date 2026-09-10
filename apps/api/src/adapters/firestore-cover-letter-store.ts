@@ -57,5 +57,16 @@ export function createFirestoreCoverLetterStore(): CoverLetterStore {
           target_role: d.target_role,
         }));
     },
+
+    async removeByRun(owner_id, run_id) {
+      /* Both predicates in the query, so a letter belonging to another owner is
+         never read, let alone deleted. Equality on two fields needs no
+         composite index. */
+      const snap = await collection()
+        .where('owner_id', '==', owner_id)
+        .where('run_id', '==', run_id)
+        .get();
+      await Promise.all(snap.docs.map((d) => d.ref.delete()));
+    },
   };
 }

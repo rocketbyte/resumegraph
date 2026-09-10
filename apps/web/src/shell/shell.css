@@ -1219,6 +1219,40 @@
   background: transparent;
   color: var(--color-text-subtle);
 }
+/*
+ * Delete: last in the menu, and the only item that cannot be undone.
+ *
+ * Coloured only on approach. It sits under two ordinary items and a résumé is
+ * something a candidate spent an allowance on, so a permanently red row in the
+ * list would be the loudest thing in a menu whose other entries are "Open" and
+ * "Edit design".
+ *
+ * A `<button>` among links, so its own reset is needed: the items around it are
+ * anchors, which bring none of a button's chrome.
+ */
+.doc-menu__item--danger {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  cursor: pointer;
+}
+
+.doc-menu__item--danger:hover,
+.doc-menu__item--danger:focus-visible {
+  color: var(--color-danger, var(--color-warning));
+  background: var(--color-danger-tint, var(--color-surface-2));
+}
+
+/* The one place this menu reports a failure — the deletion that did not
+   happen, said inside the dialog that asked for it. */
+.doc-menu__error {
+  margin: 0;
+  color: var(--color-danger, var(--color-warning));
+}
+
 .doc-menu__hint {
   margin-left: auto;
   padding-left: var(--space-2);

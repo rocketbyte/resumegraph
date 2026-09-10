@@ -68,4 +68,18 @@ export interface RunStore {
    * widen PII exposure. The projection helper is `toRunSummary` in `@cvgs/core`.
    */
   listByOwner(owner_id: string): Promise<RunSummary[]>;
+
+  /**
+   * Hard-delete one run. Owner-scoped like every other read here, and a no-op
+   * for a run that does not exist or belongs to somebody else.
+   *
+   * A run holds the candidate's résumé text and their interview answers, both
+   * of which are personal data — so "delete this document" has to mean the
+   * record is gone, not hidden. Hidden is what a `drop` edit does INSIDE a
+   * document, where the match score and the requirement audit are derived
+   * against what the writer produced and would otherwise describe a document
+   * that no longer exists. Nothing is derived against a run once the run is
+   * gone, so here there is nothing to preserve.
+   */
+  remove(run_id: string, owner_id: string): Promise<void>;
 }

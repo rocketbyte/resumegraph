@@ -72,6 +72,10 @@ export function createInMemoryRunStore(): RunStore {
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .map(toRunSummary);
     },
+    async remove(run_id, owner_id) {
+      const record = store.get(run_id);
+      if (record?.owner_id === owner_id) store.delete(run_id);
+    },
   };
 }
 
@@ -104,6 +108,13 @@ export function createInMemoryCoverLetterStore(): CoverLetterStore {
           created_at: v.created_at,
           target_role: v.target_role,
         }));
+    },
+    async removeByRun(owner_id, run_id) {
+      for (const [id, e] of store) {
+        if (e.owner_id === owner_id && e.view.run_id === run_id) {
+          store.delete(id);
+        }
+      }
     },
   };
 }

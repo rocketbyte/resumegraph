@@ -4,6 +4,7 @@ import {
   type CoverLetterSummary,
   type RunSummary,
 } from '@cvgs/core';
+import type { ResumeClient } from '../api.js';
 import { Badge, Card, Icon } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
@@ -26,6 +27,10 @@ const STATUS_LABEL: Record<RunSummary['status'], string> = {
 
 export interface DocumentCardProps {
   run: RunSummary;
+  /** Told when this document was deleted, so the library can drop the card. */
+  onDeleted?: (runId: string) => void;
+  /** Injectable for tests; the menu falls back to the real client without it. */
+  client?: Pick<ResumeClient, 'deleteRun'>;
   /**
    * The cover letter already written for this job, if there is one.
    *
@@ -57,7 +62,12 @@ export interface DocumentCardProps {
  * for it to draw a small picture would pull the whole editing machinery into
  * the library screen — the coupling `thumbnails.ts` exists to avoid.
  */
-export function DocumentCard({ run, coverLetter }: DocumentCardProps) {
+export function DocumentCard({
+  run,
+  coverLetter,
+  onDeleted,
+  client,
+}: DocumentCardProps) {
   /*
    * The default, not a blank frame, for a resume nobody has designed. Such a
    * resume is not undesigned — it renders and exports through the catalog's
@@ -212,7 +222,7 @@ export function DocumentCard({ run, coverLetter }: DocumentCardProps) {
           </Link>
         )}
 
-        <DocumentCardMenu run={run} />
+        <DocumentCardMenu run={run} onDeleted={onDeleted} client={client} />
       </div>
     </Card>
   );

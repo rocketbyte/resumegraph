@@ -39,7 +39,8 @@ export type IconName =
   | 'more'
   | 'lock'
   | 'visibility'
-  | 'visibility_off';
+  | 'visibility_off'
+  | 'delete';
 
 const PATHS: Record<IconName, string> = {
   description:
@@ -76,6 +77,10 @@ const PATHS: Record<IconName, string> = {
     'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2',
   copy: 'M9 9V5.5A1.5 1.5 0 0 1 10.5 4h8A1.5 1.5 0 0 1 20 5.5v8a1.5 1.5 0 0 1-1.5 1.5H15M5.5 9h8A1.5 1.5 0 0 1 15 10.5v8a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 18.5v-8A1.5 1.5 0 0 1 5.5 9',
   more: 'M12 6.5h.01M12 12h.01M12 17.5h.01',
+  /* A bin: lid, body, and the two lines that make it read as a bin rather than
+     as a cup at this size. */
+  delete:
+    'M4 7h16M10 4h4M9.5 11v6M14.5 11v6M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7',
   // A disk, because a check would read as "already saved" on a control whose
   // whole job is to say there is something left to do.
   save: 'M5 4h11l3 3v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M8 4v5h7V4M8 14h8v7H8z',

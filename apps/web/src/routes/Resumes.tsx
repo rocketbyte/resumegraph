@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { CoverLetterSummary, RunSummary } from '@cvgs/core';
 import {
@@ -38,6 +38,10 @@ const FILTERS: readonly SegmentOption<Filter>[] = [
 
 /** The Resumes library: the user's saved tailored resumes + a new-run entry. */
 export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
+  /* Resolved once and held, because the CARDS need it too — the menu's delete
+     goes through the same client this screen lists with, so a test that stubs
+     the listing stubs the deletion with it. */
+  const [resumes] = useState(() => client ?? createResumeClient());
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [letters, setLetters] = useState<CoverLetterSummary[]>([]);
   const [error, setError] = useState(false);
@@ -46,7 +50,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   const query = params.get('q')?.trim().toLowerCase() ?? '';
 
   useEffect(() => {
-    const c = client ?? createResumeClient();
+    const c = resumes;
     let alive = true;
     c.listRuns()
       .then((r) => alive && setRuns(r))
@@ -54,7 +58,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
     return () => {
       alive = false;
     };
-  }, [client]);
+  }, [resumes]);
 
   /*
    * Which jobs already have a cover letter, in ONE request for the whole list.
@@ -103,6 +107,20 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
       return (run.target_role ?? '').toLowerCase().includes(query);
     });
   }, [runs, filter, query]);
+
+  /*
+   * Drop a deleted document from the list without re-fetching it.
+   *
+   * The server has already removed it, so a re-list would return the same
+   * answer one round trip later — and the count in the sidebar reads from this
+   * same state. Its letters go with it, which is what the server did too: the
+   * card for a run that is gone must not keep offering to open a letter written
+   * from it.
+   */
+  const forget = useCallback((runId: string) => {
+    setRuns((current) => current?.filter((r) => r.run_id !== runId) ?? null);
+    setLetters((current) => current.filter((l) => l.run_id !== runId));
+  }, []);
 
   return (
     <div className="section">
@@ -187,6 +205,8 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
               <DocumentCard
                 run={run}
                 coverLetter={lettersByRun.get(run.run_id)}
+                onDeleted={forget}
+                client={resumes}
               />
             </li>
           ))}

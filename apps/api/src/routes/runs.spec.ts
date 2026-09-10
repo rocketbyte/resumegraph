@@ -2,7 +2,10 @@ import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
 import { createTestMetering } from '../testing/in-memory-meter.js';
-import { createInMemoryCareerProfileStore } from '../dev/memory.js';
+import {
+  createInMemoryCareerProfileStore,
+  createInMemoryCoverLetterStore,
+} from '../dev/memory.js';
 import {
   FakeLlm,
   sampleGapReport,
@@ -14,6 +17,7 @@ import {
   roleKey,
   UnauthorizedError,
   type CareerProfileStore,
+  type CoverLetterStore,
   type CreateRunResponse,
   type ResumeObject,
   type RunStore,
@@ -37,6 +41,7 @@ function appWith(
     meter?: UsageMeter;
     owner?: string;
     careerProfileStore?: CareerProfileStore;
+    coverLetterStore?: CoverLetterStore;
   } = {},
 ) {
   const llm = new FakeLlm(responses);
@@ -48,6 +53,9 @@ function appWith(
       llm,
       runStore,
       careerProfileStore,
+      ...(opts.coverLetterStore
+        ? { coverLetterStore: opts.coverLetterStore }
+        : {}),
       routing,
       meter: opts.meter ?? createTestMetering().meter,
       usageView: async () => ({
@@ -66,6 +74,99 @@ function appWith(
 }
 
 const createBody = { resume_text: 'RESUME', job_text: 'JOB' };
+
+describe('DELETE /runs/:id', () => {
+  async function aRun(store: ReturnType<typeof createInMemoryRunStore>) {
+    return store.create({
+      owner_id: 'user-1',
+      resume_text: 'RESUME',
+      job_text: 'JOB',
+    });
+  }
+
+  it('removes the document, and its cover letters with it', async () => {
+    /*
+     * A HARD delete. A run holds the candidate's résumé text and their
+     * interview answers; a letter written from it carries the same content, so
+     * keeping the letter would leave that under a job they can no longer see.
+     */
+    const runStore = createInMemoryRunStore();
+    const run = await aRun(runStore);
+    const coverLetterStore = createInMemoryCoverLetterStore();
+    await coverLetterStore.save({
+      owner_id: 'user-1',
+      run_id: run.run_id,
+      target_role: 'Staff SRE',
+      letter: {
+        greeting: 'Dear Hiring Team,',
+        paragraphs: ['Hello.'],
+        closing: 'Sincerely,',
+        signature: 'Ada',
+        still_missing: [],
+      },
+    });
+    const { app } = appWith([], { runStore, coverLetterStore });
+
+    const res = await app.request(`/runs/${run.run_id}`, { method: 'DELETE' });
+    expect(res.status).toBe(204);
+    expect(await runStore.get(run.run_id, 'user-1')).toBeNull();
+    expect(await coverLetterStore.listByOwner('user-1')).toEqual([]);
+  });
+
+  it('leaves another owner’s document alone, and says nothing about it', async () => {
+    /*
+     * `204` either way: the response discloses nothing about whether the run
+     * existed or whose it was, the reasoning the other run routes already
+     * record. The store answers ownership itself rather than taking the
+     * caller's word for it.
+     */
+    const runStore = createInMemoryRunStore();
+    const theirs = await runStore.create({
+      owner_id: 'user-2',
+      resume_text: 'THEIRS',
+      job_text: 'JOB',
+    });
+    const { app } = appWith([], { runStore });
+
+    const res = await app.request(`/runs/${theirs.run_id}`, {
+      method: 'DELETE',
+    });
+    expect(res.status).toBe(204);
+    expect(await runStore.get(theirs.run_id, 'user-2')).not.toBeNull();
+  });
+
+  it('is 204 for a run that never existed', async () => {
+    const { app } = appWith([]);
+    const res = await app.request('/runs/nope', { method: 'DELETE' });
+    expect(res.status).toBe(204);
+  });
+
+  it('keeps letters written from OTHER runs', async () => {
+    // The cascade is scoped to the run being deleted, not to the owner.
+    const runStore = createInMemoryRunStore();
+    const gone = await aRun(runStore);
+    const kept = await aRun(runStore);
+    const coverLetterStore = createInMemoryCoverLetterStore();
+    for (const run_id of [gone.run_id, kept.run_id]) {
+      await coverLetterStore.save({
+        owner_id: 'user-1',
+        run_id,
+        letter: {
+          greeting: 'Dear Hiring Team,',
+          paragraphs: ['Hello.'],
+          closing: 'Sincerely,',
+          signature: 'Ada',
+          still_missing: [],
+        },
+      });
+    }
+    const { app } = appWith([], { runStore, coverLetterStore });
+
+    await app.request(`/runs/${gone.run_id}`, { method: 'DELETE' });
+    const left = await coverLetterStore.listByOwner('user-1');
+    expect(left.map((l) => l.run_id)).toEqual([kept.run_id]);
+  });
+});
 
 describe('POST /runs/blank', () => {
   /*
