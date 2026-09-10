@@ -347,6 +347,18 @@
 }
 
 /* ---------- Dialog ---------- */
+/*
+ * The scrim arrives, and the panel arrives with it.
+ *
+ * A dialog that appears instantly reads as the page having changed rather than
+ * as something opening ON it — the eye has nothing to follow from where the
+ * press was to where the answer now is. Two short curves: the scrim fades, and
+ * the panel rises a few pixels behind it, slightly slower so it looks like it
+ * came from underneath rather than being cut in.
+ *
+ * Short on purpose. This is confirmation before a destructive act, and anything
+ * a candidate has to wait through before answering is a toll on the answer.
+ */
 .ui-dialog__scrim {
   position: fixed;
   inset: 0;
@@ -356,6 +368,20 @@
   justify-content: center;
   padding: var(--space-4);
   z-index: 70;
+  animation: ui-dialog-scrim 140ms var(--ease-out) both;
+}
+
+@keyframes ui-dialog-scrim {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-dialog-panel {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
 }
 .ui-dialog {
   background: var(--color-surface);
@@ -363,8 +389,74 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   padding: var(--space-5);
-  max-width: 30rem;
+  max-width: 27rem;
   width: 100%;
+  animation: ui-dialog-panel 180ms var(--ease-out) both;
+}
+
+/*
+ * Motion is the enhancement; the dialog is the mechanism. With it switched off
+ * the panel still appears, it simply does not travel — a preference about
+ * motion is not a preference about being asked before something is deleted.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .ui-dialog__scrim,
+  .ui-dialog {
+    animation: none;
+  }
+}
+
+/*
+ * The title carries the question; the body answers what pressing yes will do.
+ *
+ * Sized as a heading rather than left to the page's `<h2>`, which is a section
+ * title on every screen in this app and far too large inside a 27rem panel —
+ * it set the question at almost the same weight as "My documents" behind it.
+ */
+.ui-dialog__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg, 1.0625rem);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+/*
+ * Reading size, and paragraphs that are separated.
+ *
+ * Both were the page's defaults before: body text at the size of the surrounding
+ * screen, and no margin between two `<p>`s, so three sentences arrived as one
+ * block that had to be read from the top to find the one line that mattered.
+ */
+.ui-dialog__body {
+  font-size: var(--text-sm, 0.875rem);
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.ui-dialog__body > p {
+  margin: 0;
+}
+
+.ui-dialog__body > p + p {
+  margin-top: var(--space-3);
+}
+
+/*
+ * The actions, given room of their own.
+ *
+ * They sat directly under the last sentence, so the safe way out and the
+ * destructive one both read as part of the paragraph above them. `flex-end`
+ * puts them where a dialog's actions are looked for, and the gap is what stops
+ * "Keep it" and "Delete it" from being one two-word target.
+ */
+.ui-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
 }
 
 /* ---------- ThemeToggle (segmented) ---------- */

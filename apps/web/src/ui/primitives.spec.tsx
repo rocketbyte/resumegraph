@@ -227,3 +227,44 @@ describe('LoadingState', () => {
     expect(container.textContent).not.toMatch(/Loading…/);
   });
 });
+
+/**
+ * A dialog is drawn over the PAGE, wherever it was declared.
+ *
+ * The scrim is `position: fixed; inset: 0`, which covers the viewport only
+ * while no ancestor has made itself a containing block — and a `transform`
+ * does. `.ui-card--interactive:hover` lifts a card by two pixels, so a dialog
+ * opened from a control inside one was laid out against THE CARD: a scrim the
+ * size of a library tile with the panel centred in it.
+ *
+ * jsdom applies no stylesheet and lays nothing out, so the assertion is the
+ * property that makes the failure impossible rather than the appearance: the
+ * dialog is mounted in the body, not inside the element that opened it.
+ */
+describe('a dialog escapes whatever opened it', () => {
+  it('mounts in the body, not in its declaring container', () => {
+    const { container } = render(
+      <div className="ui-card ui-card--interactive">
+        <Dialog open onClose={() => undefined} title="Delete it?">
+          <p>Gone for good.</p>
+        </Dialog>
+      </div>,
+    );
+
+    expect(document.body.querySelector('.ui-dialog__scrim')).toBeTruthy();
+    expect(
+      container.querySelector('.ui-dialog__scrim'),
+      'inside a transformed ancestor the scrim is the size of that ancestor',
+    ).toBeNull();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('renders nothing at all while it is shut', () => {
+    render(
+      <Dialog open={false} onClose={() => undefined} title="Delete it?">
+        <p>Gone for good.</p>
+      </Dialog>,
+    );
+    expect(document.body.querySelector('.ui-dialog__scrim')).toBeNull();
+  });
+});
