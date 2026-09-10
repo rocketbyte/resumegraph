@@ -1143,6 +1143,111 @@
   }
 }
 
+/* ---------------------------------------------------------------------------
+ * The floating way back off a document screen.
+ * ------------------------------------------------------------------------ */
+
+/*
+ * Fixed, and docked to the rail's trailing edge.
+ *
+ * `left` tracks `--sidebar-w` — the token the shell grid, the drawer and the
+ * editor all resolve against, and the one collapsing the rail redeclares — so
+ * this travels with the rail instead of needing a second width kept in step
+ * with the first. The same arithmetic `.shell__rail-toggle` uses, minus the
+ * half-width nudge: that control belongs ON the seam because it acts on the
+ * rail, and this one belongs on the CONTENT because it acts on the page.
+ *
+ * Near the top, because mid-height is taken by that collapse handle, and two
+ * controls on one seam at one height is a coin toss about which you pressed.
+ */
+.float-back {
+  position: fixed;
+  z-index: 45;
+  top: calc(var(--app-frame) + var(--space-5));
+  /* `--space-6` off the rail's trailing edge, not `--space-4`: at 16px the pill
+     sat in the gutter between the rail and the content card rather than on the
+     page, so it read as attached to the rail — which is the one thing it is
+     not, since it acts on the document. */
+  left: calc(var(--app-frame) + var(--sidebar-w) + var(--space-6));
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-md);
+
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+/*
+ * `left` tracks a token the rail animates, so this animates with it — without
+ * the transition it jumps to the new position a frame before the rail arrives.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .float-back {
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out),
+      left var(--dur-base) var(--ease-out);
+  }
+}
+
+.float-back:hover {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  transform: translateX(-2px);
+}
+
+.float-back:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/*
+ * Below the shell's breakpoint the rail is off-canvas, so there is no edge to
+ * dock to — `--sidebar-w` still resolves, but to a column that is not on the
+ * screen. It goes to the frame instead, and the label goes with it: at that
+ * width the document needs every pixel across.
+ */
+@media (max-width: 60rem) {
+  .float-back {
+    left: var(--app-frame);
+    padding: var(--space-2);
+  }
+
+  .float-back__label {
+    /* Clipped, not removed: the accessible name is on the link itself, and a
+       `display: none` label would take the icon's own name with it in some
+       screen readers. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The document is the only thing on the page when it prints. */
+@media print {
+  .float-back {
+    display: none !important;
+  }
+}
+
 /* --- The card's overflow menu --- */
 
 /*
