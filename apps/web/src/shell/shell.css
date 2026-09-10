@@ -940,6 +940,63 @@
   border-top: 1px solid var(--color-border);
 }
 
+/*
+ * The cover-letter action, in the footer row beside the menu.
+ *
+ * A mark AND a word. Icon-only was tried and does not survive this action: an
+ * envelope reads as email, a sparkle as "the model did something", and the
+ * honest picture — a document — is what this card's menu already uses for the
+ * RÉSUMÉ. The word is what makes it unambiguous; the mark carries which of the
+ * two states it is in.
+ *
+ * It was also a full-width button on a line of its own, which gave a card with
+ * a letter a different height from one without — so a grid of documents lined
+ * up or did not on the strength of a fact about one of them. In the footer it
+ * costs the card no height.
+ *
+ * `white-space: nowrap` because the label is two words in a narrow column and
+ * a wrapped one would put the row back to two lines, which is the defect this
+ * placement exists to avoid.
+ *
+ * `margin-left: auto` pushes this and everything after it to the trailing edge,
+ * which is why the menu's own auto margin is cancelled when this is present —
+ * two auto margins would split the free space and leave a gap between them.
+ */
+.doc-card__cover {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.doc-card__cover:hover {
+  color: var(--color-accent);
+  background: var(--color-surface-2);
+}
+
+.doc-card__cover:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.doc-card__cover + .doc-menu {
+  margin-left: 0;
+}
+
 /* --- The card's overflow menu --- */
 
 /*

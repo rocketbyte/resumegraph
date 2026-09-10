@@ -1,6 +1,10 @@
 import { Link } from 'react-router-dom';
-import { DEFAULT_TEMPLATE_ID, type RunSummary } from '@cvgs/core';
-import { Badge, Card } from '../ui/index.js';
+import {
+  DEFAULT_TEMPLATE_ID,
+  type CoverLetterSummary,
+  type RunSummary,
+} from '@cvgs/core';
+import { Badge, Card, Icon } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
 
@@ -22,6 +26,15 @@ const STATUS_LABEL: Record<RunSummary['status'], string> = {
 
 export interface DocumentCardProps {
   run: RunSummary;
+  /**
+   * The cover letter already written for this job, if there is one.
+   *
+   * Supplied by the screen rather than fetched here: one listing answers it for
+   * every card, where a card asking on its own behalf would be one request per
+   * résumé for a fact the list already has. `undefined` means none — and also
+   * means a listing that failed, which is the same offer either way: write one.
+   */
+  coverLetter?: CoverLetterSummary;
 }
 
 /**
@@ -44,7 +57,7 @@ export interface DocumentCardProps {
  * for it to draw a small picture would pull the whole editing machinery into
  * the library screen — the coupling `thumbnails.ts` exists to avoid.
  */
-export function DocumentCard({ run }: DocumentCardProps) {
+export function DocumentCard({ run, coverLetter }: DocumentCardProps) {
   /*
    * The default, not a blank frame, for a resume nobody has designed. Such a
    * resume is not undesigned — it renders and exports through the catalog's
@@ -73,6 +86,9 @@ export function DocumentCard({ run }: DocumentCardProps) {
     ? `/resumes/${run.run_id}/interview`
     : `/resumes/${run.run_id}`;
   const role = run.target_role ?? 'Tailored resume';
+  /* A cover letter is grounded in a finished résumé and the answers behind it,
+     so a run still in the pipeline has nothing to write one from. */
+  const writable = run.status === 'done';
 
   return (
     <Card interactive className="doc-card">
@@ -131,10 +147,66 @@ export function DocumentCard({ run }: DocumentCardProps) {
         </p>
       </div>
 
-      {/* Status on the left, the overflow menu on the right. The action buttons
-          that used to live here went when the card itself became the action. */}
+      {/* Status on the left, the card's actions on the right. */}
       <div className="doc-card__foot">
         <Badge tone={STATUS_TONE[run.status]}>{STATUS_LABEL[run.status]}</Badge>
+
+        {/*
+         * The cover letter for THIS job — the one other document a candidate
+         * makes for a posting, and until now reachable only from a screen that
+         * asked them to find the résumé again in a select.
+         *
+         * One control with two states rather than two controls: a job has at
+         * most one letter, so writing and viewing are the same slot answering
+         * whether it exists.
+         *
+         * A WORD, not a glyph alone. Icon-only was tried and does not survive
+         * this particular action: an envelope reads as email, a sparkle as "the
+         * model did something", and the honest picture — a document — is what
+         * this card's menu already uses to mean the RÉSUMÉ. At 18px, beside a
+         * résumé, nothing draws "cover letter". The icon still carries the
+         * STATE, since only the two labels differ; `sparkle` is this product's
+         * mark for something the model writes, used on the interview and intake
+         * panels already, and `mail` is the letter itself — "it is there"
+         * rather than "make one".
+         *
+         * In the footer row beside the menu, not a full-width button under it.
+         * A row of its own gave the two cards that had one a different height
+         * from the card that did not, so a grid of documents stopped lining up
+         * on the strength of whether a letter existed. The `title` stays for the
+         * pointer and `aria-label` for the full sentence a screen reader needs —
+         * "Write letter" does not say which job, and a page of these would
+         * otherwise announce the same three words over and over.
+         *
+         * Never GENERATES from here: that is a billable call, and a card in a
+         * grid has nowhere to put progress or a failure. This carries the job to
+         * the screen that has both.
+         *
+         * Offered only for a finished résumé, because a letter is grounded in
+         * one and there is nothing yet to ground it in. Raised above the card's
+         * stretched link, the way the menu is: a link inside another link's hit
+         * area is a link a browser decides between.
+         */}
+        {writable && (
+          <Link
+            to={
+              coverLetter
+                ? `/cover-letters?letter=${coverLetter.id}`
+                : `/cover-letters?run=${run.run_id}`
+            }
+            className="doc-card__cover"
+            aria-label={
+              coverLetter
+                ? `View the cover letter for ${role}`
+                : `Write a cover letter for ${role}`
+            }
+            title={coverLetter ? 'View cover letter' : 'Write cover letter'}
+          >
+            <Icon name={coverLetter ? 'mail' : 'sparkle'} size={16} />
+            {coverLetter ? 'Cover letter' : 'Write letter'}
+          </Link>
+        )}
+
         <DocumentCardMenu run={run} />
       </div>
     </Card>
