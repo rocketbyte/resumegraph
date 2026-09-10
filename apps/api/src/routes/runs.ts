@@ -25,6 +25,7 @@ import {
   type RoleOption,
   type RunView,
   type TailoredResume,
+  blankTailoredResume,
 } from '@cvgs/core';
 import {
   deriveQuestions,
@@ -83,6 +84,60 @@ export function runsRoutes(deps: RunsDeps): Hono {
     if (!profile || !careerProfileHasContent(profile)) return undefined;
     return profile.resume;
   }
+
+  /*
+   * POST /runs/blank — a document the candidate starts FROM SCRATCH.
+   *
+   * No posting, so no analyze, no interview and no writer: nothing here calls a
+   * model, which is why it reserves no allowance. The metering gate exists to
+   * stand in front of billable work, and putting it in front of free work would
+   * charge a candidate for pressing New.
+   *
+   * It lands at `done` immediately because it IS done — an empty résumé is a
+   * complete document with nothing in it yet, and the editor is where it gets
+   * filled in. Any other status would send the library card into an interview
+   * that does not exist.
+   *
+   * Declared BEFORE `/runs/:id` would match it. `/runs/blank` and `/runs/:id`
+   * are the same shape to a router, and the first registered wins.
+   */
+  r.post('/runs/blank', async (c) => {
+    const owner = await deps.owner(c);
+
+    /*
+     * The candidate's own name, from what the product already knows: the career
+     * record if they have one, else the account they signed in with. A résumé
+     * must carry a name — `ResumeObjectSchema` requires it — and starting from
+     * scratch should not begin by asking for something already on file.
+     */
+    const record = await grounding(owner);
+    const profile = await deps.profileStore.get(owner).catch(() => null);
+    const accountName = [profile?.first_name, profile?.last_name]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    const name = record?.name?.trim() || accountName;
+    /*
+     * Refused rather than filled in with a placeholder. A résumé that tells a
+     * screening system the candidate is called "Your name" is worse than one
+     * that was never created — the same rule the placeholders follow, which are
+     * drawn by CSS precisely so they cannot be exported or extracted.
+     */
+    if (!name) return c.json({ error: 'no_name_on_file' }, 400);
+
+    const run = await deps.runStore.create({
+      owner_id: owner,
+      /* No source document and no posting: this one is not tailored FROM
+         anything, which is the whole of what "from scratch" means. */
+      resume_text: '',
+    });
+    const updated = await deps.runStore.update(run.run_id, owner, {
+      status: 'done',
+      result: blankTailoredResume(name),
+    });
+
+    return c.json({ run_id: updated.run_id }, 201);
+  });
 
   // POST /runs — analyze; returns the batched form. Metering gate lives here.
   r.post('/runs', async (c) => {

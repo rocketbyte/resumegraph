@@ -389,33 +389,12 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Structural authoring and links (editor-structural-authoring).
+ * Structural authoring (editor-structural-authoring).
+ *
+ * The rail's link control was here and is gone: a link is content, so it lives
+ * in the résumé's `links[]` and is edited on the link itself. See the note in
+ * `ControlRail`'s line section.
  * ------------------------------------------------------------------------ */
-
-/* The link control: an address for the selected line, refused visibly. */
-.rail__link {
-  display: grid;
-  gap: var(--space-1);
-  flex: 1;
-  min-width: 0;
-}
-.rail__link-input {
-  width: 100%;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: inherit;
-  font: inherit;
-  font-size: var(--text-xs);
-}
-.rail__link-input[aria-invalid='true'] {
-  border-color: var(--color-danger, var(--color-warning));
-}
-.rail__link-error {
-  font-size: var(--text-xs);
-  color: var(--color-danger, var(--color-warning));
-}
 
 /* Named actions, never a palette — see `AuthoringGroup`. */
 .rail__add {

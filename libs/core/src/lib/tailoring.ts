@@ -92,3 +92,38 @@ export const TailoredResumeSchema = z.object({
     ),
 });
 export type TailoredResume = z.infer<typeof TailoredResumeSchema>;
+
+/**
+ * A document the candidate is starting FROM SCRATCH.
+ *
+ * Everything the writer produces is either empty or absent: no experience, no
+ * skills, no summary, and none of the three derived lists, because nothing has
+ * been written and nothing has been judged. It is a valid `TailoredResume`
+ * rather than a special shape, so every surface that already renders, edits,
+ * paginates and exports one takes it unchanged — the editor is the same editor,
+ * and the export is the same export.
+ *
+ * The NAME is the one field that cannot be blank: `ResumeObjectSchema` requires
+ * it, correctly, since a résumé addressed to nobody is not a document. It comes
+ * from what the product already knows about the candidate — their career record
+ * or their account — so starting from scratch does not begin by asking them to
+ * retype their own name.
+ *
+ * There is no `job_text`, no `job_spec` and no `gap_report` behind a document
+ * built this way, so there is no match score to show and no requirement audit
+ * to run. Those are derived against a posting, and this one has none.
+ */
+export function blankTailoredResume(name: string): TailoredResume {
+  return TailoredResumeSchema.parse({
+    resume_object: {
+      name,
+      contact: {},
+      links: [],
+      summary: '',
+      skills: [],
+      experience: [],
+      education: [],
+      certifications: [],
+    },
+  });
+}

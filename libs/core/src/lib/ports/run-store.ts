@@ -21,7 +21,15 @@ export interface RunRecord {
   run_id: string;
   owner_id: string;
   resume_text: PersonalData<string>;
-  job_text: string;
+  /**
+   * The posting this run was tailored against.
+   *
+   * Absent on a document the candidate started FROM SCRATCH: there is no
+   * posting, which is why such a document has no job spec, no gap report and no
+   * match score either. Every one of those is derived against a job, so the
+   * absence is one fact and not four.
+   */
+  job_text?: string;
   status: RunStatus;
   job_spec?: JobSpec;
   gap_report?: GapReport;
@@ -36,7 +44,8 @@ export interface RunRecord {
 export interface CreateRunInput {
   owner_id: string;
   resume_text: PersonalData<string>;
-  job_text: string;
+  /** Absent for a document started from scratch — see {@link RunRecord}. */
+  job_text?: string;
 }
 
 /**

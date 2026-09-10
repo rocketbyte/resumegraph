@@ -1,9 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import type { RunSummary, RunView } from '@cvgs/core';
+import type {
+  CoverLetterSummary,
+  CoverLetterView,
+  RunSummary,
+  RunView,
+} from '@cvgs/core';
 import { Resumes } from './Resumes';
-import type { ResumeClient } from '../api';
+import type { BlankRunClient, CoverLetterClient, ResumeClient } from '../api';
 
 const summaries: RunSummary[] = [
   {
@@ -35,10 +40,45 @@ function stubClient(overrides: Partial<ResumeClient> = {}): ResumeClient {
   };
 }
 
-function renderResumes(client: ResumeClient, search = '') {
+/*
+ * Injected in every render, so the screen never reaches for the real
+ * fetch-backed client. Defaults to "no letters written", which is what a new
+ * account has and what a failed listing degrades to.
+ */
+function stubCover(letters: CoverLetterSummary[] = []): CoverLetterClient {
+  return {
+    listCoverLetters: async () => letters,
+    getCoverLetter: async () => ({}) as CoverLetterView,
+    generateCoverLetter: async () => {
+      throw new Error('this fake writes nothing');
+    },
+  };
+}
+
+/* Where the screen navigated to, since a blank document is minted and then
+   OPENED — the destination is half of what that control does. */
+function Where() {
+  return <span data-testid="where">{useLocation().pathname}</span>;
+}
+
+function stubBlank(overrides: Partial<BlankRunClient> = {}): BlankRunClient {
+  return { createBlankRun: async () => ({ run_id: 'blank-1' }), ...overrides };
+}
+
+function renderResumes(
+  client: ResumeClient,
+  search = '',
+  coverClient: CoverLetterClient = stubCover(),
+  blankClient: Partial<BlankRunClient> = {},
+) {
   return render(
     <MemoryRouter initialEntries={[`/resumes${search}`]}>
-      <Resumes client={client} />
+      <Resumes
+        client={client}
+        coverClient={coverClient}
+        blankClient={stubBlank(blankClient)}
+      />
+      <Where />
     </MemoryRouter>,
   );
 }
@@ -171,5 +211,212 @@ describe('an unfinished interview in the library', () => {
       .map((a) => a.getAttribute('href'));
     expect(hrefs).toContain('/resumes/run-1/interview');
     expect(hrefs).not.toContain('/resumes/run-1');
+  });
+});
+
+/**
+ * The other document a candidate makes for a posting.
+ *
+ * It was reachable only from a screen that asked them to find the résumé again
+ * in a select of every résumé they own — the same act they had just performed
+ * by choosing a card. One control per card, with two states, because a job has
+ * at most one letter.
+ */
+describe('the cover letter for a job', () => {
+  const letter: CoverLetterSummary = {
+    id: 'cl-1',
+    run_id: 'run-2',
+    created_at: '2026-07-21T10:00:00.000Z',
+    target_role: 'Staff SRE',
+  };
+
+  it('offers to write one for a finished resume', async () => {
+    renderResumes(stubClient());
+    const write = await screen.findByRole('link', {
+      name: /write a cover letter for staff sre/i,
+    });
+    // Carries the job to the screen that can write it, rather than landing
+    // there empty.
+    expect(write.getAttribute('href')).toBe('/cover-letters?run=run-2');
+  });
+
+  it('offers to view the one already written', async () => {
+    renderResumes(stubClient(), '', stubCover([letter]));
+    const view = await screen.findByRole('link', {
+      name: /view the cover letter for staff sre/i,
+    });
+    expect(view.getAttribute('href')).toBe('/cover-letters?letter=cl-1');
+    expect(
+      screen.queryByRole('link', {
+        name: /write a cover letter for staff sre/i,
+      }),
+      'one slot, two states — never both',
+    ).toBeNull();
+  });
+
+  it('says what it does with an icon and a tooltip, not a line of its own', async () => {
+    /*
+     * A full-width button under the status row gave a card with a letter a
+     * different height from one without, so a grid of documents lined up or did
+     * not on the strength of a fact about one of them.
+     *
+     * Icon-only needs both halves: `aria-label` is the name a screen reader
+     * reads, `title` the tooltip a pointer gets. The menu button beside it
+     * already carries that pair, and one tooltip mechanism next to a different
+     * one is worse than either.
+     */
+    renderResumes(stubClient());
+    const write = await screen.findByRole('link', {
+      name: /write a cover letter for staff sre/i,
+    });
+    /*
+     * A WORD, not a glyph alone. Icon-only was tried and does not survive this
+     * action: an envelope reads as email, a sparkle as "the model did
+     * something", and the honest picture — a document — is what this card's
+     * menu already uses for the RÉSUMÉ. Nothing at 18px draws "cover letter"
+     * beside a résumé.
+     */
+    expect(write.textContent).toBe('Write letter');
+    expect(write.getAttribute('title')).toBe('Write cover letter');
+    expect(write.querySelector('svg'), 'the mark is drawn too').toBeTruthy();
+    /* The full sentence stays the accessible name: "Write letter" does not say
+       which job, and a page of these would announce the same three words. */
+    expect(write.getAttribute('aria-label')).toMatch(/for staff sre/i);
+
+    // In the footer row with the status and the menu, not below them.
+    const foot = write.closest('.doc-card__foot');
+    expect(foot, 'it sits in the footer row').toBeTruthy();
+    expect(foot?.querySelector('.doc-menu'), 'beside the menu').toBeTruthy();
+  });
+
+  it('marks a written letter differently from one still to write', async () => {
+    // The icon is the only thing that says which, so the two must not share it.
+    const { unmount } = renderResumes(stubClient(), '', stubCover([letter]));
+    const view = await screen.findByRole('link', {
+      name: /view the cover letter for staff sre/i,
+    });
+    const viewMark = view.querySelector('svg path')?.getAttribute('d');
+    expect(view.textContent).toBe('Cover letter');
+    expect(view.getAttribute('title')).toBe('View cover letter');
+    unmount();
+
+    renderResumes(stubClient());
+    const write = await screen.findByRole('link', {
+      name: /write a cover letter for staff sre/i,
+    });
+    expect(write.querySelector('svg path')?.getAttribute('d')).not.toBe(
+      viewMark,
+    );
+  });
+
+  it('offers nothing for a resume that is not finished', async () => {
+    /*
+     * A letter is grounded in a finished résumé and the answers behind it, so a
+     * run still in the pipeline has nothing to write one from — which is the
+     * same rule the cover-letters screen applies to its own select.
+     */
+    renderResumes(stubClient());
+    await screen.findByText('Platform Engineer');
+    expect(
+      screen.queryByRole('link', {
+        name: /cover letter for platform engineer/i,
+      }),
+    ).toBeNull();
+  });
+
+  it('still lists the documents when the letters cannot be loaded', async () => {
+    // The screen is for résumés. A failing letters listing degrades to "none
+    // written", which is one press away from the truth either way.
+    renderResumes(stubClient(), '', {
+      ...stubCover(),
+      listCoverLetters: async () => {
+        throw new Error('offline');
+      },
+    });
+    expect(await screen.findByText('Staff SRE')).toBeTruthy();
+    expect(
+      await screen.findByRole('link', {
+        name: /write a cover letter for staff sre/i,
+      }),
+    ).toBeTruthy();
+  });
+});
+
+/**
+ * Starting another document, from the place you are already looking.
+ *
+ * The sidebar has a row for it, which is the chrome. This is the same
+ * destination as a page-shaped thing standing in the grid beside the documents
+ * it would join — the shape of what you get being the clearest description of
+ * it.
+ */
+describe('the blank page at the head of the library', () => {
+  it('is the first tile, before the documents', async () => {
+    /*
+     * First, not last. Last moves as the library grows — in the corner with
+     * three documents, below the fold with twelve — and a control whose
+     * position depends on how much you own is one you have to look for.
+     */
+    const { container } = renderResumes(stubClient());
+    await screen.findByText('Staff SRE');
+
+    const cards = [...container.querySelectorAll('.resume-list > li')];
+    expect(cards[0]?.querySelector('.doc-new')).toBeTruthy();
+    expect(cards).toHaveLength(3); // the tile plus two résumés
+  });
+
+  it('mints a document and opens the editor on it', async () => {
+    /*
+     * From scratch means a real document, not a form: an empty résumé carrying
+     * the candidate's own name, straight into the editor. The review screen
+     * would be a page of headings with nothing under them.
+     */
+    renderResumes(stubClient());
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /start a resume from scratch/i,
+      }),
+    );
+    expect(await screen.findByTestId('where')).toHaveProperty(
+      'textContent',
+      '/resumes/blank-1/editor',
+    );
+  });
+
+  it('offers tailoring underneath, without competing with it', async () => {
+    // The product's other answer, named here rather than left to the sidebar —
+    // and secondary, so the two offers do not compete to be pressed.
+    renderResumes(stubClient());
+    const alt = (await screen.findByText(/or tailor one to a job/i)).closest(
+      'a',
+    );
+    expect(alt?.getAttribute('href')).toBe('/resumes/new');
+  });
+
+  it('says so when it could not start one', async () => {
+    renderResumes(stubClient(), '', stubCover(), {
+      createBlankRun: async () => {
+        throw new Error('offline');
+      },
+    });
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /start a resume from scratch/i,
+      }),
+    );
+    expect(await screen.findByText(/couldn.t start it/i)).toBeTruthy();
+  });
+
+  it('stays away from an empty library', async () => {
+    /*
+     * That screen already has an empty state whose whole job is this, with room
+     * to say what a document is and what starting one costs. Two invitations on
+     * one empty screen is the second one apologising for the first.
+     */
+    renderResumes(stubClient({ listRuns: async () => [] }));
+    expect(
+      await screen.findByText(/let.s make your first resume/i),
+    ).toBeTruthy();
+    expect(screen.queryByText('New document')).toBeNull();
   });
 });

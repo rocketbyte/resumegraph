@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { CoverLetter, CoverLetterSummary, RunSummary } from '@cvgs/core';
 import {
   createCoverLetterClient,
@@ -30,9 +31,26 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
   const [cover] = useState(() => coverClient ?? createCoverLetterClient());
   const [resumes] = useState(() => resumeClient ?? createResumeClient());
 
+  /*
+   * The screen can be ARRIVED AT about one résumé.
+   *
+   * A library card asks for a letter for the job it is for, which is the only
+   * moment a candidate has that job in mind. The alternative was landing here
+   * and re-finding it in a select of every résumé they own — the same act they
+   * had just performed by choosing a card.
+   *
+   * `?run=` preselects; `?letter=` opens one already written. Neither
+   * GENERATES: writing a letter is a billable call, and a link that spends an
+   * allowance on arrival is one a candidate can follow by accident, from a
+   * back button or a shared URL.
+   */
+  const [params] = useSearchParams();
+  const wantedRun = params.get('run') ?? '';
+  const wantedLetter = params.get('letter');
+
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [letters, setLetters] = useState<CoverLetterSummary[] | null>(null);
-  const [selectedRun, setSelectedRun] = useState('');
+  const [selectedRun, setSelectedRun] = useState(wantedRun);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState('');
   const [current, setCurrent] = useState<CoverLetter | null>(null);
@@ -79,6 +97,23 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
       setBusy(false);
     }
   }
+
+  /*
+   * Opening the letter the URL named, once.
+   *
+   * A ref rather than a dependency on `current`: fetching sets `current`, and an
+   * effect that watched it would re-run and re-fetch. It is also what makes
+   * closing a letter stick — without it, arriving with `?letter=` would reopen
+   * whatever the candidate had just dismissed.
+   */
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!wantedLetter || opened.current) return;
+    opened.current = true;
+    void open(wantedLetter);
+    // `open` is declared below and is stable for the life of this screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantedLetter]);
 
   async function open(id: string) {
     setError(null);

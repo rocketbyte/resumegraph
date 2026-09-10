@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   fireEvent,
   render,
@@ -7,6 +10,7 @@ import {
 } from '@testing-library/react';
 import {
   DENSITIES,
+  DOCUMENT_FONTS,
   INK_COLORS,
   SCALE_MAX,
   SCALE_MIN,
@@ -16,6 +20,8 @@ import {
   type FieldFormat,
 } from '@cvgs/core';
 import { ControlRail } from './ControlRail.js';
+
+const RAIL_DIR = dirname(fileURLToPath(import.meta.url));
 
 /**
  * The rail: every control that governs how the document looks, in one column.
@@ -227,19 +233,42 @@ describe('the tab follows the selection', () => {
 
 describe('the document controls', () => {
   it('offers only typefaces from the catalog', () => {
+    /*
+     * Derived from `DOCUMENT_FONTS` rather than listed here. A hardcoded six
+     * meant adding a typeface failed this test for being a new typeface, which
+     * says nothing — the claim worth keeping is that the picker offers the
+     * catalog and nothing else, whatever the catalog holds. `fonts.spec.ts` is
+     * where an entry with no font files behind it is caught.
+     */
     rail();
     openTab('Style');
     const options = Array.from(
       within(section('Type')).getByRole('combobox').querySelectorAll('option'),
     ).map((o) => o.textContent);
-    expect(options).toEqual([
-      'Helvetica',
-      'Arial',
-      'Calibri',
-      'Georgia',
-      'Garamond',
-      'Times',
-    ]);
+    expect(options).toEqual(Object.values(DOCUMENT_FONTS).map((f) => f.name));
+  });
+
+  it('draws each typeface in its own face', () => {
+    // Ten names in the UI font is a list of words; ten names each set in the
+    // face it names is a choice a candidate can make by looking.
+    rail();
+    openTab('Style');
+    const options = Array.from(
+      within(section('Type')).getByRole('combobox').querySelectorAll('option'),
+    );
+    /* The face the option is SET in, which is the first family of its stack.
+       Compared by name rather than by the whole string: the DOM normalises the
+       quoting, so `'TeX Gyre Heros'` comes back as `"TeX Gyre Heros"`. */
+    const leading = (stack: string) =>
+      (stack.split(',')[0] ?? '').trim().replace(/^['"]|['"]$/g, '');
+
+    for (const [id, font] of Object.entries(DOCUMENT_FONTS)) {
+      const option = options.find((o) => o.getAttribute('value') === id);
+      expect(
+        leading(option?.style.fontFamily ?? ''),
+        `${id} is drawn in its own face`,
+      ).toBe(font.supplied);
+    }
   });
 
   it('offers only inks from the catalog', () => {
@@ -287,12 +316,68 @@ describe('the document controls', () => {
 
 describe('the whole-document controls', () => {
   it('offers every theme the catalog defines, each described', () => {
+    /*
+     * The description is no longer drawn under the name — it was four lines of
+     * prose about a starting point the candidate is about to overwrite, and the
+     * tallest block in the panel. It is the button's accessible NAME now, so a
+     * screen reader still hears it and a pointer still gets it on hover, which
+     * is what "each described" has to mean once the panel stops printing it.
+     */
     rail();
     openTab('Style');
-    const themes = within(section('Base theme')).getAllByRole('button');
+    const themes = within(
+      within(section('Base theme')).getByRole('group', { name: 'Base theme' }),
+    ).getAllByRole('button');
     expect(themes.map((b) => b.textContent)).toEqual(
-      Object.values(THEMES).map((t) => `${t.name}${t.description}`),
+      Object.values(THEMES).map((t) => t.name),
     );
+    expect(themes.map((b) => b.getAttribute('aria-label'))).toEqual(
+      Object.values(THEMES).map((t) => `${t.name} — ${t.description}`),
+    );
+  });
+
+  it('gives the theme buttons their own ink', () => {
+    /*
+     * They carried none. The name and description were spans that set a colour;
+     * with those gone the `<button>` fell back to the UA's `buttontext` rather
+     * than the page's ink, and four named themes rendered as four empty pills.
+     * `font: inherit` does not carry colour.
+     */
+    rail();
+    openTab('Style');
+    const themes = within(
+      within(section('Base theme')).getByRole('group', { name: 'Base theme' }),
+    ).getAllByRole('button');
+    for (const button of themes) {
+      expect(
+        button.textContent?.trim().length,
+        'the name is drawn',
+      ).toBeGreaterThan(0);
+    }
+    const css = readFileSync(join(RAIL_DIR, 'designer.css'), 'utf8');
+    const rule = css.slice(css.indexOf('.theme-card {'));
+    expect(rule.slice(0, rule.indexOf('}'))).toMatch(
+      /color:\s*var\(--color-text\)/,
+    );
+  });
+
+  it('folds a section’s explanation away behind one control', () => {
+    /*
+     * Five paragraphs of prose to eight rows of controls was the panel's real
+     * complaint. A disclosure rather than a tooltip: a tooltip is unreachable
+     * by touch and gone the moment you move toward what it describes.
+     */
+    rail();
+    openTab('Style');
+    const note = within(section('Base theme')).getByRole('button', {
+      name: /about base themes/i,
+    });
+    expect(note.getAttribute('aria-expanded')).toBe('false');
+    expect(section('Base theme').textContent).not.toMatch(/starting point/i);
+
+    fireEvent.click(note);
+    expect(note.getAttribute('aria-expanded')).toBe('true');
+    expect(section('Base theme').textContent).toMatch(/starting point/i);
   });
 
   it('applies a theme as concrete values, keeping the size scale', () => {
@@ -437,57 +522,36 @@ describe('scope is structural, not a matter of labelling', () => {
  * follow rather than a word to retype, so these hold the two properties that
  * decide whether anyone finds it and whether it can be trusted.
  */
-describe('the link control', () => {
-  it('is the first control on a selected line', () => {
+describe('a line is formatted here, and linked on the link', () => {
+  it('offers no link control', () => {
     /*
-     * Order is the whole discoverability story here. A link is CONTENT; bold,
-     * align and colour are decoration — and last in the list this was the one
-     * control nobody scrolled to.
+     * It used to lead this section, on the argument that a link is CONTENT
+     * where emphasis and colour are decoration. That argument is the reason it
+     * is gone: a link IS content, so it belongs to the résumé's `links[]` and is
+     * edited on the link itself. A second way to attach an address — to
+     * arbitrary selected text, stored as a per-field format — was two answers
+     * to one question, and the two could disagree about the same field.
      */
     rail({ selected: { path: 'summary' } });
+    expect(screen.queryByLabelText('Link address for this line')).toBeNull();
     const line = section('Selected line');
-    const labels = within(line)
-      .getAllByText(/^(Link|Emphasis|Align|Colour)$/)
-      .map((el) => el.textContent);
-    expect(labels[0]).toBe('Link');
+    expect(
+      within(line).queryAllByText(/^Link$/),
+      'no row is labelled Link',
+    ).toHaveLength(0);
   });
 
-  it('advertises itself before anything is selected', () => {
+  it('invites formatting, and does not promise linking', () => {
+    // Copy that offered something the panel no longer does would send a
+    // candidate looking for a control that is not there.
     rail({ selected: null });
-    // The invitation names linking, not just formatting.
-    expect(section('Selected line').textContent).toMatch(/link/i);
+    expect(section('Selected line').textContent).not.toMatch(/link/i);
   });
 
-  it('refuses a target that could not safely be linked', () => {
+  it('still formats the line', () => {
+    // A narrowing, not a removal of the panel.
     rail({ selected: { path: 'summary' } });
-    const field = screen.getByLabelText('Link address for this line');
-
-    fireEvent.change(field, { target: { value: 'javascript:alert(1)' } });
-    fireEvent.blur(field);
-
-    // Refused VISIBLY, and never handed to the document.
-    expect(patches).toEqual([]);
-    expect(screen.getByRole('alert').textContent).toMatch(/https/i);
-  });
-
-  it('accepts a real address', () => {
-    rail({ selected: { path: 'summary' } });
-    const field = screen.getByLabelText('Link address for this line');
-
-    fireEvent.change(field, { target: { value: 'https://github.com/ada' } });
-    fireEvent.blur(field);
-
-    expect(patches).toContainEqual({ href: 'https://github.com/ada' });
-  });
-
-  it('clears the link when the address is emptied', () => {
-    rail({ selected: { path: 'summary', href: 'https://github.com/ada' } });
-    const field = screen.getByLabelText('Link address for this line');
-
-    fireEvent.change(field, { target: { value: '' } });
-    fireEvent.blur(field);
-
-    // Undefined, not an empty string: the field carries no link at all.
-    expect(patches).toContainEqual({ href: undefined });
+    fireEvent.click(screen.getByLabelText('Bold'));
+    expect(patches).toContainEqual({ bold: true });
   });
 });

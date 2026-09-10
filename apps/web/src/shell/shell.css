@@ -940,6 +940,209 @@
   border-top: 1px solid var(--color-border);
 }
 
+/*
+ * The cover-letter action, in the footer row beside the menu.
+ *
+ * A mark AND a word. Icon-only was tried and does not survive this action: an
+ * envelope reads as email, a sparkle as "the model did something", and the
+ * honest picture — a document — is what this card's menu already uses for the
+ * RÉSUMÉ. The word is what makes it unambiguous; the mark carries which of the
+ * two states it is in.
+ *
+ * It was also a full-width button on a line of its own, which gave a card with
+ * a letter a different height from one without — so a grid of documents lined
+ * up or did not on the strength of a fact about one of them. In the footer it
+ * costs the card no height.
+ *
+ * `white-space: nowrap` because the label is two words in a narrow column and
+ * a wrapped one would put the row back to two lines, which is the defect this
+ * placement exists to avoid.
+ *
+ * `margin-left: auto` pushes this and everything after it to the trailing edge,
+ * which is why the menu's own auto margin is cancelled when this is present —
+ * two auto margins would split the free space and leave a gap between them.
+ */
+.doc-card__cover {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.doc-card__cover:hover {
+  color: var(--color-accent);
+  background: var(--color-surface-2);
+}
+
+.doc-card__cover:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.doc-card__cover + .doc-menu {
+  margin-left: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * The blank page that starts a document from scratch.
+ * ------------------------------------------------------------------------ */
+
+/*
+ * The tile reads as PAPER, not as a panel.
+ *
+ * Its surface is the same off-white the résumé sheet is drawn on rather than
+ * the card grey, and the grid's own background shows through around it — so it
+ * sits in a row of documents as the one that has not been written yet, instead
+ * of as a control that wandered into the list.
+ */
+.ui-card.doc-card--new {
+  background: linear-gradient(
+    180deg,
+    var(--color-accent-tint, var(--color-surface)) 0%,
+    var(--color-surface) 62%
+  );
+  border-style: dashed;
+  border-color: var(--color-accent-line, var(--color-border));
+}
+
+.doc-card--new:hover {
+  border-color: var(--color-accent);
+}
+
+/* The tile is one button, edge to edge, so the whole page-shaped thing is the
+   target. No stretched pseudo-element: there is nothing here to stay clear of. */
+.doc-new {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.doc-new:disabled {
+  cursor: progress;
+}
+
+/*
+ * The page itself: white, because that is what paper is and what every
+ * miniature beside it is drawn on. The dash is the only thing that says it is
+ * empty — a grey fill would have said "disabled" instead.
+ */
+.doc-new__page {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 8.5 / 11;
+  background: var(--color-surface);
+  border-style: dashed;
+  border-color: var(--color-accent-line, var(--color-border));
+}
+
+.doc-new__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  color: var(--color-accent);
+  background: var(--color-accent-tint, var(--color-surface-2));
+  border: 1px solid var(--color-accent-line, var(--color-border));
+  border-radius: 999px;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.doc-new__label {
+  font-weight: var(--weight-semibold);
+}
+
+.doc-new__lede {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-subtle);
+}
+
+/*
+ * The whole tile answers the pointer, not just the mark — a hover that lit only
+ * a circle would read as the circle being the button and the page around it
+ * being decoration.
+ */
+.doc-card--new:hover .doc-new__page {
+  border-color: var(--color-accent);
+}
+
+.doc-card--new:hover .doc-new__mark {
+  background: var(--color-accent-surface, var(--color-surface-2));
+  transform: scale(1.06);
+}
+
+.doc-new:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 4px;
+  border-radius: var(--radius-md);
+}
+
+/*
+ * The other way in, under the tile and quieter than it.
+ *
+ * `margin-top: auto` pins it to the foot of the card, where the documents
+ * beside it carry their status row — so the row of cards has one baseline
+ * across it rather than this one ending wherever its text happens to stop.
+ */
+.doc-new__alt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--space-3);
+  font-size: 0.75rem;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.doc-new__alt:hover {
+  color: var(--color-accent);
+}
+
+.doc-new__alt:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doc-new__mark {
+    transition: none;
+  }
+
+  .doc-card--new:hover .doc-new__mark {
+    transform: none;
+  }
+}
+
 /* --- The card's overflow menu --- */
 
 /*

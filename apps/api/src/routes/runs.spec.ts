@@ -67,6 +67,82 @@ function appWith(
 
 const createBody = { resume_text: 'RESUME', job_text: 'JOB' };
 
+describe('POST /runs/blank', () => {
+  /*
+   * A document the candidate starts FROM SCRATCH: no posting, so no analyze, no
+   * interview and no writer. Nothing here calls a model.
+   */
+  async function withName() {
+    const careerProfileStore = createInMemoryCareerProfileStore();
+    await careerProfileStore.put(
+      {
+        owner_id: 'user-1',
+        resume: {
+          name: 'Ada Lovelace',
+          contact: {},
+          links: [],
+          summary: 'Engineer.',
+          skills: [],
+          experience: [],
+          education: [],
+          certifications: [],
+          custom_sections: [],
+        },
+        sources: [],
+        provenance: [],
+        evidence: [],
+      },
+      0,
+    );
+    return careerProfileStore;
+  }
+
+  it('creates a finished, empty document without calling a model', async () => {
+    const careerProfileStore = await withName();
+    const { app, llm, runStore } = appWith([], { careerProfileStore });
+
+    const res = await app.request('/runs/blank', { method: 'POST' });
+    expect(res.status).toBe(201);
+    const { run_id } = (await res.json()) as { run_id: string };
+
+    /* Nothing was asked of the model, which is why this spends no allowance:
+       the metering gate stands in front of billable work. */
+    expect(llm.calls).toHaveLength(0);
+
+    const stored = await runStore.get(run_id, 'user-1');
+    /* `done` because it IS done — an empty résumé is a complete document with
+       nothing in it yet, and any other status sends the library card into an
+       interview that does not exist. */
+    expect(stored?.status).toBe('done');
+    expect(stored?.result?.resume_object.name).toBe('Ada Lovelace');
+    expect(stored?.result?.resume_object.experience).toEqual([]);
+    /* No posting, so no job spec, no gap report and no match score — one
+       absence, not four. */
+    expect(stored?.job_text).toBeUndefined();
+    expect(stored?.job_spec).toBeUndefined();
+    expect(stored?.gap_report).toBeUndefined();
+  });
+
+  it('refuses when it has no name on file', async () => {
+    /*
+     * Refused rather than filled in. A résumé that tells a screening system the
+     * candidate is called "Your name" is worse than one never created — the
+     * rule the drawn placeholders already follow.
+     */
+    const { app } = appWith([]);
+    const res = await app.request('/runs/blank', { method: 'POST' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'no_name_on_file' });
+  });
+
+  it('is reachable — `/runs/:id` does not swallow it', async () => {
+    // The two are the same shape to a router, and the first registered wins.
+    const { app } = appWith([]);
+    const res = await app.request('/runs/blank', { method: 'POST' });
+    expect(res.status).not.toBe(404);
+  });
+});
+
 describe('POST /runs', () => {
   it('creates a run and returns match_score + questions, no resume text', async () => {
     const { app } = appWith([sampleJobSpec, sampleGapReport]);

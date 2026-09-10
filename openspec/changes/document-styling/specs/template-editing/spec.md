@@ -144,3 +144,50 @@ Applying a theme SHALL be reversible by the editor's undo.
 
 - **WHEN** a candidate applies a theme and then changes the typeface
 - **THEN** the typeface changes and the theme's other values remain
+
+### Requirement: The style panel is a list of controls, not a page of prose
+
+The controls that style a document SHALL be readable as a list: one row per control, their labels
+aligned to a common column, and groups separated by less space than the panel spends between
+sections. A candidate opens this panel to change something, and a panel whose height is mostly
+explanation makes them scroll past what they came for.
+
+Each group's explanation SHALL be available and SHALL NOT be permanently drawn. It explains a
+control the first time it is met and repeats itself on every visit afterwards, so it belongs behind
+a disclosure the candidate opens — with an expanded state a screen reader can report, and not as a
+tooltip, which cannot be reached by touch and disappears the moment the pointer moves toward what
+it describes.
+
+Guidance that stops being drawn SHALL survive as an accessible name, so nothing is lost to a screen
+reader or to a pointer that hovers.
+
+#### Scenario: A section's explanation is folded away
+
+- **WHEN** a candidate opens the style panel
+- **THEN** each group shows its controls, and its explanation only after they ask for it
+
+#### Scenario: What is no longer printed is still announced
+
+- **WHEN** guidance is folded away from a control that used to print it
+- **THEN** that control still carries it as its accessible name
+
+### Requirement: The typeface catalog offers more than one look
+
+The typefaces on offer SHALL cover more than one typographic register, so that choosing between
+them changes how the résumé reads rather than only what the typeface is called.
+
+Each SHALL be drawn in its own face where it is chosen. A list of names set in the interface's own
+font asks the candidate to already know what each one looks like.
+
+Every entry SHALL be backed by font files the product ships, in the four styles the templates set.
+An entry without them is a document drawn in whatever the reader happens to have installed.
+
+#### Scenario: A typeface is chosen by looking
+
+- **WHEN** a candidate opens the typeface picker
+- **THEN** each name is drawn in the face it names
+
+#### Scenario: The picker offers the catalog and nothing else
+
+- **WHEN** the typeface picker is drawn
+- **THEN** it offers exactly the entries the domain catalog declares

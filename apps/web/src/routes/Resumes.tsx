@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import type { RunSummary } from '@cvgs/core';
-import { createResumeClient, type ResumeClient } from '../api.js';
+import type { CoverLetterSummary, RunSummary } from '@cvgs/core';
+import {
+  createCoverLetterClient,
+  createResumeClient,
+  type BlankRunClient,
+  type CoverLetterClient,
+  type ResumeClient,
+} from '../api.js';
 import { DocumentCard } from '../components/DocumentCard.js';
+import { NewDocumentCard } from '../components/NewDocumentCard.js';
 import {
   Card,
   EmptyState,
@@ -15,6 +22,10 @@ import {
 export interface ResumesProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
   client?: ResumeClient;
+  /** Likewise. Read only to say which jobs already have a letter written. */
+  coverClient?: CoverLetterClient;
+  /** Likewise. Mints the empty document the blank tile opens. */
+  blankClient?: BlankRunClient;
 }
 
 type Filter = 'all' | 'ready' | 'in-progress';
@@ -26,8 +37,9 @@ const FILTERS: readonly SegmentOption<Filter>[] = [
 ];
 
 /** The Resumes library: the user's saved tailored resumes + a new-run entry. */
-export function Resumes({ client }: ResumesProps) {
+export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
+  const [letters, setLetters] = useState<CoverLetterSummary[]>([]);
   const [error, setError] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [params] = useSearchParams();
@@ -43,6 +55,42 @@ export function Resumes({ client }: ResumesProps) {
       alive = false;
     };
   }, [client]);
+
+  /*
+   * Which jobs already have a cover letter, in ONE request for the whole list.
+   *
+   * A card offering "write" or "view" needs to know, and asking per card would
+   * be one request per résumé for a fact a single listing answers. Its own
+   * effect rather than a chained `then`, so a slow or failing letters listing
+   * cannot hold up or break the documents this screen is actually for.
+   *
+   * A failure is not surfaced: with no letters known, every finished résumé is
+   * offered "write", which is what a candidate with no letters would see anyway
+   * and one press away from the truth either way.
+   */
+  useEffect(() => {
+    const c = coverClient ?? createCoverLetterClient();
+    let alive = true;
+    c.listCoverLetters()
+      .then((l) => alive && setLetters(l))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [coverClient]);
+
+  /*
+   * The letter for a job, by the run it was written from. The FIRST of any
+   * duplicates: the listing is newest-first, so a job written for twice shows
+   * its most recent letter.
+   */
+  const lettersByRun = useMemo(() => {
+    const map = new Map<string, CoverLetterSummary>();
+    for (const letter of letters) {
+      if (!map.has(letter.run_id)) map.set(letter.run_id, letter);
+    }
+    return map;
+  }, [letters]);
 
   // Filtering is client-side over the already-loaded summaries: the list is
   // owner-scoped and summary-only, and there is no server search endpoint.
@@ -124,9 +172,22 @@ export function Resumes({ client }: ResumesProps) {
         )
       ) : (
         <ul className="resume-list">
+          {/*
+           * First in the grid, and only once there is a library to be first in
+           * — the empty state already invites this at length, and two
+           * invitations on one empty screen is the second apologising for the
+           * first. Last would move as the library grows; first is the same
+           * place forever.
+           */}
+          <li>
+            <NewDocumentCard client={blankClient} />
+          </li>
           {visible.map((run) => (
             <li key={run.run_id}>
-              <DocumentCard run={run} />
+              <DocumentCard
+                run={run}
+                coverLetter={lettersByRun.get(run.run_id)}
+              />
             </li>
           ))}
         </ul>

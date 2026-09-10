@@ -295,7 +295,10 @@
 .rail__section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  /* Rows, not blocks: the panel is a list of controls with a heading over each
+     group, so the space between two rows should read as smaller than the space
+     between two groups. It did not — both were `--space-3`. */
+  gap: var(--space-2);
 }
 
 /*
@@ -313,14 +316,23 @@
   border-top: 1px solid var(--color-border);
 }
 
-/* A section's own heading and the line that says what it governs. */
+/*
+ * A section's heading, and the one control that explains it.
+ *
+ * A row rather than a column: the lede that used to sit under the title is
+ * folded behind the button beside it, and `flex-wrap` is what lets the opened
+ * text fall to a full-width line below both.
+ */
 .rail__head {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .rail__lede {
+  /* Its own line under the title and the note beside it — see `.rail__head`. */
+  flex-basis: 100%;
   margin: 0;
   font-size: 0.6875rem;
   line-height: 1.4;
@@ -339,17 +351,85 @@
   color: var(--color-text-subtle);
 }
 
-/* A control and the scope it acts on, on one line. */
+/*
+ * A control and the scope it acts on, on one line.
+ *
+ * The label column is FIXED rather than shrink-to-fit, so the controls down the
+ * panel start at one x-position instead of five. `space-between` alone left
+ * every row a different shape — a select pushed to the far edge, a stepper
+ * floating in the middle — which is most of why a panel of eight rows read as
+ * eight unrelated things.
+ */
 .rail__row {
   display: flex;
   gap: var(--space-2);
   align-items: center;
-  justify-content: space-between;
 }
 
 .rail__row-label {
   flex: none;
+  width: 4.25rem;
   font-size: 0.75rem;
+  color: var(--color-text-subtle);
+}
+
+/* Whatever the row holds fills the rest of it, so the right edges line up. */
+.rail__row > :not(.rail__row-label) {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Except a lone toggle, which should be its own size and sit at the start. */
+.rail__row > .fmt__btn {
+  flex: none;
+}
+
+/*
+ * A section's explanation, folded away behind one letter.
+ *
+ * Five paragraphs of prose to eight rows of controls was the panel's real
+ * complaint — none of it wrong, none of it needed on the second visit. The
+ * button is `aria-expanded` and the text is a real disclosure rather than a
+ * tooltip, which is unreachable by touch and gone the moment you move toward
+ * what it describes.
+ */
+.rail__info {
+  display: contents;
+}
+
+.rail__info-btn {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  padding: 0;
+  font: inherit;
+  font-size: 0.625rem;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+  color: var(--color-text-subtle);
+  cursor: pointer;
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+.rail__info-btn:hover,
+.rail__info-btn[aria-expanded='true'] {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.rail__info-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.rail__info-body {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.6875rem;
+  line-height: 1.45;
   color: var(--color-text-subtle);
 }
 
@@ -732,19 +812,30 @@
  * stores no theme id, so the moment a candidate changes the typeface
  * afterwards, any highlight would be claiming something untrue.
  */
+/*
+ * Four across, one row.
+ *
+ * Two-up with a description under each name made this the tallest block in the
+ * panel — four lines of prose about a starting point the candidate is about to
+ * overwrite. The description is the button's accessible name and its `title`
+ * now, so nothing is lost to a screen reader or to a pointer.
+ */
 .rail__themes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
 }
 
 .theme-card {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: var(--space-2);
+  padding: 5px 2px;
   font: inherit;
-  text-align: left;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  /* Stated, not inherited: `font: inherit` carries no colour, and a `<button>`
+     falls back to the UA's `buttontext` rather than to the page's ink — which
+     is how four named themes came to render as four empty pills. */
+  color: var(--color-text);
+  text-align: center;
   cursor: pointer;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -762,18 +853,6 @@
 .theme-card:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
-}
-
-.theme-card__name {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.theme-card__desc {
-  font-size: 0.625rem;
-  line-height: 1.35;
-  color: var(--color-text-subtle);
 }
 
 /* The accent is a decision about the page, so its swatches are not a detail. */

@@ -15,7 +15,6 @@ import {
   THEMES,
   applyTheme,
   isAppendEdit,
-  isSafeLinkTarget,
   isSectionEdit,
   normalizeScale,
   type DensityId,
@@ -245,7 +244,6 @@ export function ControlRail({
       >
         <ThemeSection style={style} onStyleChange={onStyleChange} />
         <TypeSection style={style} onStyleChange={onStyleChange} />
-        <AccentSection style={style} onStyleChange={onStyleChange} />
         <LineSection selected={selectedFormat} onFieldChange={onFieldChange} />
         {/*
          * Structural authoring, in the same panel as the rest of the document's
@@ -278,6 +276,39 @@ export function ControlRail({
 
 /* ── Base theme ───────────────────────────────────────────────────────────── */
 
+/**
+ * A note the panel keeps folded away.
+ *
+ * Every section here used to carry a `rail__lede` under its heading and some a
+ * `rail__hint` under its controls, and together they were more of the panel's
+ * height than the controls were: five paragraphs of prose to eight rows of
+ * things a candidate can press. None of it is wrong and none of it is needed
+ * twice — it explains a control the first time you meet it, then repeats itself
+ * on every visit for the rest of the document's life.
+ *
+ * So it is one affordance per section, closed by default, `aria-expanded` and a
+ * real disclosure rather than a tooltip: a tooltip is unreachable by touch and
+ * gone the moment you move toward what it describes.
+ */
+function Note({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="rail__info">
+      <button
+        type="button"
+        className="rail__info-btn"
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        onClick={() => setOpen((v) => !v)}
+      >
+        i
+      </button>
+      {open && <p className="rail__info-body">{children}</p>}
+    </div>
+  );
+}
+
 interface StyleSectionProps {
   style: DocumentStyle;
   onStyleChange: (style: DocumentStyle) => void;
@@ -298,50 +329,35 @@ function ThemeSection({ style, onStyleChange }: StyleSectionProps) {
     <section className="rail__section" aria-label="Base theme">
       <header className="rail__head">
         <h2 className="rail__title">Base theme</h2>
-        <p className="rail__lede">A starting point. Adjust anything after.</p>
+        <Note label="About base themes">
+          A starting point, not a mode: applying one writes concrete values, so
+          nothing here stays pressed and adjusting the type afterwards cannot
+          make a highlight lie.
+        </Note>
       </header>
 
+      {/*
+       * Four names on one row rather than four cards two-up.
+       *
+       * The description under each name was the taller half of the tallest
+       * block in the panel, and it described a starting point the candidate is
+       * about to overwrite. It is the button's accessible name now, so a screen
+       * reader still hears it and a pointer still gets it on hover.
+       */}
       <div className="rail__themes" role="group" aria-label="Base theme">
         {(Object.keys(THEMES) as ThemeId[]).map((id) => (
           <button
             key={id}
             type="button"
             className="theme-card"
+            aria-label={`${THEMES[id].name} — ${THEMES[id].description}`}
+            title={THEMES[id].description}
             onClick={() => onStyleChange(applyTheme(style, id))}
           >
-            <span className="theme-card__name">{THEMES[id].name}</span>
-            <span className="theme-card__desc">{THEMES[id].description}</span>
+            {THEMES[id].name}
           </button>
         ))}
       </div>
-    </section>
-  );
-}
-
-/* ── Accent ───────────────────────────────────────────────────────────────── */
-
-/**
- * The colour a template rules its headings and bands with.
- *
- * Drawn from the SAME palette as the document ink, because an accent IS a
- * document colour and the product keeps one vetted set of those — low-chroma
- * and dark enough to survive a greyscale print. A second palette would be a
- * second answer to the same question and a second thing to keep honest.
- */
-function AccentSection({ style, onStyleChange }: StyleSectionProps) {
-  return (
-    <section className="rail__section" aria-label="Accent colour">
-      <header className="rail__head">
-        <h2 className="rail__title">Accent</h2>
-        <p className="rail__lede">Rules, headings and bands.</p>
-      </header>
-
-      <InkSwatches
-        label="Accent colour"
-        value={style.accent}
-        large
-        onSelect={(accent) => onStyleChange({ ...style, accent })}
-      />
     </section>
   );
 }
@@ -374,8 +390,12 @@ function TypeSection({ style, onStyleChange }: TypeSectionProps) {
   return (
     <section className="rail__section" aria-label="Type">
       <header className="rail__head">
-        <h2 className="rail__title">Typeface &amp; size</h2>
-        <p className="rail__lede">Applies to the whole document.</p>
+        <h2 className="rail__title">Document</h2>
+        <Note label="About type and spacing">
+          Applies to the whole document. Size and spacing are multiples of the
+          template’s own, so headings stay larger than body text at every
+          setting.
+        </Note>
       </header>
 
       <div className="rail__row">
@@ -454,10 +474,20 @@ function TypeSection({ style, onStyleChange }: TypeSectionProps) {
         </div>
       </div>
 
-      <p className="rail__hint">
-        Size and spacing are multiples of the template’s own, so headings stay
-        larger than body text at every setting.
-      </p>
+      {/*
+       * Accent had a section of its own — heading, lede and a row of swatches
+       * — for one control drawn from the SAME palette as the ink two rows
+       * above it. Two headings for two colours of one document was the panel
+       * explaining its own structure rather than the document's.
+       */}
+      <div className="rail__row">
+        <span className="rail__row-label">Accent</span>
+        <InkSwatches
+          label="Accent colour"
+          value={style.accent}
+          onSelect={(accent) => onStyleChange({ ...style, accent })}
+        />
+      </div>
     </section>
   );
 }
@@ -470,8 +500,7 @@ function TypeSection({ style, onStyleChange }: TypeSectionProps) {
  * The rail's own words, not a screen's: it describes how THIS rail works, so it
  * is the same sentence everywhere and belongs to the component that is true of.
  */
-const SELECT_A_LINE =
-  'Click any line in the document to format it or turn it into a link.';
+const SELECT_A_LINE = 'Click any line in the document to format it.';
 
 interface LineSectionProps {
   selected: FieldFormat | null;
@@ -498,6 +527,16 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
     >
       <header className="rail__head">
         <h2 className="rail__title">Selected line</h2>
+        {/*
+         * The one lede that stays drawn, because it is not an explanation: it
+         * says whether this section is live. The note beside it carries what IS
+         * an explanation, in the same place the other two sections keep theirs
+         * — a disclosure at the foot of the panel read as a stray mark.
+         */}
+        <Note label="About line overrides">
+          Press an active colour or alignment again to clear it and return this
+          line to the template.
+        </Note>
         <p className="rail__lede">
           {selected === null
             ? 'Nothing selected yet.'
@@ -510,24 +549,30 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
       ) : (
         <>
           {/*
-           * FIRST among the per-line controls, and deliberately.
+           * No link control here, and that is a narrowing rather than an
+           * omission.
            *
-           * A link is CONTENT — where a word points — while emphasis,
-           * alignment and colour are decoration. It also carries the whole
-           * "make GitHub clickable" job, which is the thing a candidate
-           * arrives wanting; last in the list it was the one control nobody
-           * scrolled to.
+           * It used to lead this section, on the argument that a link is
+           * CONTENT where the rest is decoration. That argument was right and
+           * is the reason it moved: a link IS content, so it belongs to the
+           * résumé's `links[]` and is edited on the link itself, in the popover
+           * `LinkField` opens. Offering a second way to attach an address —
+           * to arbitrary selected text, stored as a per-field FORMAT — was two
+           * answers to one question, and the two could disagree about the same
+           * field. `EditableText` had to rank them (`href ?? format?.href`),
+           * which is the shape of a rule that exists because a model has two
+           * homes for one fact.
+           *
+           * `FieldFormat.href` is still READ, for documents that were formatted
+           * while this control existed. Nothing writes one any more.
+           */}
+          {/*
+           * Emphasis and alignment share a row. They were a row each, labelled
+           * with a word longer than the control it introduced — and both answer
+           * the same question, which is how this line should be set.
            */}
           <div className="rail__row">
-            <span className="rail__row-label">Link</span>
-            <LinkField
-              value={selected.href}
-              onChange={(href) => onFieldChange({ href })}
-            />
-          </div>
-
-          <div className="rail__row">
-            <span className="rail__row-label">Emphasis</span>
+            <span className="rail__row-label">Style</span>
             <button
               type="button"
               className="fmt__btn fmt__btn--bold"
@@ -537,10 +582,6 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
             >
               B
             </button>
-          </div>
-
-          <div className="rail__row">
-            <span className="rail__row-label">Align</span>
             <div className="fmt__segmented" role="group" aria-label="Alignment">
               {ALIGNMENTS.map((a) => (
                 <button
@@ -575,85 +616,9 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
               }
             />
           </div>
-
-          <p className="rail__hint">
-            Press an active colour or alignment again to clear it and return
-            this line to the template.
-          </p>
         </>
       )}
     </section>
-  );
-}
-
-/**
- * The link control for the selected field.
- *
- * REFUSES VISIBLY. A target that fails domain validation is reported here and
- * not stored — the alternative, dropping it quietly, leaves a candidate looking
- * at a word they believe is a link and an employer clicking nothing. The check
- * is `isSafeLinkTarget` from `libs/core`, so this control cannot disagree with
- * what the document will accept.
- *
- * Committed on blur and on Enter rather than per keystroke: a half-typed URL is
- * invalid almost all the way through, and validating as you type would show an
- * error against every prefix of a correct address.
- */
-function LinkField({
-  value,
-  onChange,
-}: {
-  value: string | undefined;
-  onChange: (href: string | undefined) => void;
-}) {
-  const [draft, setDraft] = useState(value ?? '');
-  const [error, setError] = useState<string | null>(null);
-
-  /* The selection changed under the control; show that field's own link. */
-  useEffect(() => {
-    setDraft(value ?? '');
-    setError(null);
-  }, [value]);
-
-  function commit() {
-    const trimmed = draft.trim();
-    if (trimmed.length === 0) {
-      setError(null);
-      onChange(undefined);
-      return;
-    }
-    if (!isSafeLinkTarget(trimmed)) {
-      setError('Enter a full address starting with https://');
-      return;
-    }
-    setError(null);
-    onChange(trimmed);
-  }
-
-  return (
-    <div className="rail__link">
-      <input
-        type="url"
-        className="rail__link-input"
-        placeholder="https://github.com/you"
-        aria-label="Link address for this line"
-        aria-invalid={error !== null}
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            commit();
-          }
-        }}
-      />
-      {error && (
-        <p className="rail__link-error" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }
 
