@@ -252,7 +252,10 @@ export function GlobalResume({
             >
               Keep it
             </Button>
+            {/* Danger, not the accent: the accent is what every other primary
+                action in the product uses for "yes, go on". */}
             <Button
+              variant="danger"
               onClick={() => {
                 setConfirmingDelete(false);
                 void p.remove();

@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface DialogProps {
   open: boolean;
@@ -19,7 +20,13 @@ const FOCUSABLE =
   'a[href],button:not([disabled]),textarea,input,select,[tabindex]:not([tabindex="-1"])';
 
 /** Focus-trapped modal over a scrim. ESC and scrim-click close it. */
-export function Dialog({ open, onClose, title, children, footer }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+}: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
@@ -54,7 +61,25 @@ export function Dialog({ open, onClose, title, children, footer }: DialogProps) 
     }
   }
 
-  return (
+  /*
+   * Drawn in the BODY, not where it was declared.
+   *
+   * The scrim is `position: fixed; inset: 0`, which covers the viewport only
+   * while no ancestor has made itself a containing block — and a `transform`
+   * does exactly that. `.ui-card--interactive:hover` lifts a card by two
+   * pixels, so a dialog opened from a control inside one was laid out against
+   * THE CARD: a scrim the size of a library tile, with the panel centred in it.
+   * `filter`, `perspective`, `backdrop-filter` and `contain` all do the same,
+   * and any of them can arrive later on an ancestor nobody was thinking about
+   * when they added it.
+   *
+   * A portal has the problem structurally rather than by convention: nothing
+   * above it in the DOM can position it, clip it, or paint over it. The React
+   * tree is unchanged, so context, state and the focus trap below are exactly
+   * as they were — the same argument the résumé's link popover already makes
+   * for the same reason.
+   */
+  return createPortal(
     <div
       className="ui-dialog__scrim"
       onMouseDown={(e) => {
@@ -70,10 +95,20 @@ export function Dialog({ open, onClose, title, children, footer }: DialogProps) 
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
-        <h2 id={titleId}>{title}</h2>
-        {children}
-        {footer}
+        <h2 id={titleId} className="ui-dialog__title">
+          {title}
+        </h2>
+        {/*
+         * The body is a named region rather than bare children, so the spacing
+         * between its paragraphs is the DIALOG's decision. Unwrapped, every
+         * caller inherited whatever margin the surrounding page happened to
+         * give a `<p>`, which in a card-heavy layout was none — three sentences
+         * ran together as one grey block.
+         */}
+        <div className="ui-dialog__body">{children}</div>
+        {footer ? <div className="ui-dialog__footer">{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

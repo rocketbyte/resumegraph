@@ -66,5 +66,19 @@ export function createFirestoreRunStore(): RunStore {
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .map(toRunSummary);
     },
+
+    async remove(run_id, owner_id) {
+      /*
+       * Read before deleting, so a run belonging to somebody else is a no-op
+       * rather than a deletion. Every other read here is owner-scoped the same
+       * way; a `delete` by id alone would be the one operation in this store
+       * that took the caller's word for whose document it was.
+       */
+      const ref = collection().doc(run_id);
+      const snap = await ref.get();
+      const record = snap.data() as RunRecord | undefined;
+      if (!record || record.owner_id !== owner_id) return;
+      await ref.delete();
+    },
   };
 }

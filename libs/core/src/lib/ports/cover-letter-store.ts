@@ -25,4 +25,15 @@ export interface CoverLetterStore {
   getById(owner_id: string, id: string): Promise<CoverLetterView | null>;
   /** Owner-scoped summaries (no letter body), newest first. */
   listByOwner(owner_id: string): Promise<CoverLetterSummary[]>;
+
+  /**
+   * Hard-delete every letter written from one run.
+   *
+   * A cover letter is grounded in a run's résumé and the answers behind it, so
+   * its text carries the same personal data the run does. Deleting the document
+   * and leaving the letter would keep that content under a job the candidate
+   * can no longer see, and would leave the letters screen offering a letter for
+   * a résumé that is gone.
+   */
+  removeByRun(owner_id: string, run_id: string): Promise<void>;
 }

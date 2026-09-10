@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type {
@@ -33,6 +33,9 @@ function stubClient(overrides: Partial<ResumeClient> = {}): ResumeClient {
     listRuns: async () => summaries,
     getRun: async () => ({ run_id: 'run-2', status: 'done' }) as RunView,
     exportPdf: () => Promise.reject(new Error('not stubbed')),
+    deleteRun: async () => {
+      throw new Error('this fake deletes nothing');
+    },
     putPresentation: async () => {
       throw new Error('this fake is read-only');
     },
@@ -418,5 +421,123 @@ describe('the blank page at the head of the library', () => {
       await screen.findByText(/let.s make your first resume/i),
     ).toBeTruthy();
     expect(screen.queryByText('New document')).toBeNull();
+  });
+});
+
+/**
+ * Getting rid of a document.
+ *
+ * The library could grow and never shrink: a run that failed, or one the
+ * candidate abandoned mid-interview, stayed on the shelf forever. It is also
+ * the delete path for personal data — a run holds résumé text and interview
+ * answers — so "remove it" has to mean the record is gone.
+ */
+describe('deleting a document', () => {
+  const openMenu = async (role: string) => {
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: new RegExp(`more for ${role}`, 'i'),
+      }),
+    );
+  };
+
+  it('asks before it does it', async () => {
+    // It cannot be undone afterwards, so it is confirmed before.
+    renderResumes(stubClient());
+    await openMenu('Staff SRE');
+    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+
+    expect(await screen.findByText(/delete staff sre\?/i)).toBeTruthy();
+    // And says what else goes with it — a letter carries the same content.
+    expect(
+      screen.getByText(/along with any cover letter written from it/i),
+    ).toBeTruthy();
+  });
+
+  it('does not dress the destructive answer as the safe one', async () => {
+    /*
+     * "Delete it" was the accent primary — the colour every other action in the
+     * product uses for "yes, go on" — so the one button here that cannot be
+     * undone was the one that looked recommended.
+     */
+    renderResumes(stubClient());
+    await openMenu('Staff SRE');
+    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+
+    const confirm = await screen.findByRole('button', { name: /delete it/i });
+    expect(confirm.className).toMatch(/ui-btn--danger/);
+    expect(confirm.className).not.toMatch(/ui-btn--primary/);
+    expect(screen.getByRole('button', { name: /keep it/i }).className).toMatch(
+      /ui-btn--secondary/,
+    );
+  });
+
+  it('keeps it when the candidate backs out', async () => {
+    const deleted: string[] = [];
+    renderResumes(
+      stubClient({
+        deleteRun: async (id) => {
+          deleted.push(id);
+        },
+      }),
+    );
+    await openMenu('Staff SRE');
+    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /keep it/i }));
+
+    expect(deleted).toEqual([]);
+    expect(screen.getByText('Staff SRE')).toBeTruthy();
+  });
+
+  it('drops the card once the document is gone', async () => {
+    /*
+     * Dropped from the list rather than re-fetched: the server has already
+     * removed it, so a re-list is the same answer one round trip later, and the
+     * sidebar's count reads from this same state.
+     */
+    const deleted: string[] = [];
+    renderResumes(
+      stubClient({
+        deleteRun: async (id) => {
+          deleted.push(id);
+        },
+      }),
+    );
+    await openMenu('Staff SRE');
+    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /delete it/i }));
+
+    await waitFor(() => expect(screen.queryByText('Staff SRE')).toBeNull());
+    expect(deleted).toEqual(['run-2']);
+    // The others stay.
+    expect(screen.getByText('Platform Engineer')).toBeTruthy();
+  });
+
+  it('offers it for a run that never finished', async () => {
+    // A failed or abandoned run is exactly the kind a candidate wants rid of;
+    // refusing would leave documents with no way out of the library.
+    renderResumes(stubClient());
+    await openMenu('Platform Engineer');
+    expect(screen.getByRole('menuitem', { name: /delete/i })).toBeTruthy();
+  });
+
+  it('says so when it could not be deleted, and keeps the card', async () => {
+    // Closing on a failure would leave the candidate believing it was gone.
+    renderResumes(
+      stubClient({
+        deleteRun: async () => {
+          throw new Error('offline');
+        },
+      }),
+    );
+    await openMenu('Staff SRE');
+    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /delete it/i }));
+
+    expect(await screen.findByRole('alert')).toHaveProperty(
+      'textContent',
+      expect.stringMatching(/couldn.t delete it/i),
+    );
+    expect(screen.getByText('Staff SRE')).toBeTruthy();
   });
 });

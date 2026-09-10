@@ -139,6 +139,39 @@ export function runsRoutes(deps: RunsDeps): Hono {
     return c.json({ run_id: updated.run_id }, 201);
   });
 
+  /*
+   * DELETE /runs/:id — the candidate drops one of their own documents.
+   *
+   * `204` whether or not it existed, and whether or not it was theirs: the
+   * response discloses nothing about which, the reasoning the other run routes
+   * and `DELETE /career-profile` already record. The store answers the
+   * ownership question itself — every read there is owner-scoped, and a delete
+   * by id alone would be the one operation that took the caller's word for
+   * whose document it was.
+   *
+   * A HARD delete. A run holds the candidate's résumé text and their interview
+   * answers, both personal data, so "delete this document" has to mean the
+   * record is gone rather than hidden. Hiding is what a `drop` edit does INSIDE
+   * a document, where the match score and the requirement audit are derived
+   * against what the writer produced; nothing is derived against a run once the
+   * run itself is gone.
+   *
+   * The cover letters written from it go too. A letter is grounded in this
+   * run's résumé and answers, so its text carries the same personal data —
+   * keeping it would leave that content under a job the candidate can no longer
+   * see, and leave the letters screen offering a letter for a résumé that is
+   * not there. Letters FIRST: if that fails the run stays, and the candidate
+   * can press delete again. The other order can strand letters with no document
+   * to reach them from.
+   */
+  r.delete('/runs/:id', async (c) => {
+    const owner = await deps.owner(c);
+    const id = c.req.param('id');
+    await deps.coverLetterStore.removeByRun(owner, id);
+    await deps.runStore.remove(id, owner);
+    return c.body(null, 204);
+  });
+
   // POST /runs — analyze; returns the batched form. Metering gate lives here.
   r.post('/runs', async (c) => {
     const owner = await deps.owner(c);

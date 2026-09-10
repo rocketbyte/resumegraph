@@ -42,6 +42,9 @@ function stubAccount(overrides: Partial<AccountClient> = {}): AccountClient {
 
 /** The Documents list and the nav counts read these; keep tests off the network. */
 const stubResumes: ResumeClient = {
+  deleteRun: async () => {
+    throw new Error('this fake deletes nothing');
+  },
   listRuns: async () => [
     {
       run_id: 'run-1',

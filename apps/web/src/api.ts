@@ -174,6 +174,8 @@ export interface ResumeClient {
    * token.
    */
   exportPdf(runId: string): Promise<Blob>;
+  /** Hard-delete one of the caller's own documents, and its cover letters. */
+  deleteRun(runId: string): Promise<void>;
 }
 
 /**
@@ -198,6 +200,14 @@ export function createResumeClient(): ResumeClient {
   return {
     listRuns: () => getJson<RunSummary[]>('/runs'),
     getRun: (runId) => getJson<RunView>(`/runs/${runId}`),
+    deleteRun: async (runId) => {
+      const res = await fetch(`${BASE}/runs/${runId}`, {
+        method: 'DELETE',
+        headers: await authHeaders(),
+      });
+      if (res.status === 401) throw new UnauthorizedError();
+      if (!res.ok) throw new Error(`delete failed: ${res.status}`);
+    },
     putPresentation: (runId, req) =>
       putJson<ResumePresentation>(`/runs/${runId}/presentation`, req),
     exportPdf: async (runId) => {

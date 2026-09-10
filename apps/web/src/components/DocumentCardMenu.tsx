@@ -1,10 +1,20 @@
 import { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { RunSummary } from '@cvgs/core';
-import { Icon, useDismiss } from '../ui/index.js';
+import { createResumeClient, type ResumeClient } from '../api.js';
+import { Button, Dialog, Icon, useDismiss } from '../ui/index.js';
 
 export interface DocumentCardMenuProps {
   run: RunSummary;
+  /** Injectable for tests; defaults to the real fetch-backed client. */
+  client?: Pick<ResumeClient, 'deleteRun'>;
+  /**
+   * Told when this document is gone, so the list that owns it can drop the
+   * card. The menu deletes; it does not decide what the screen shows
+   * afterwards, and a card that removed itself would leave the library's own
+   * count describing a document that is not there.
+   */
+  onDeleted?: (runId: string) => void;
 }
 
 /**
@@ -22,11 +32,36 @@ export interface DocumentCardMenuProps {
  * button raises itself above that. Nesting it would have been markup browsers
  * resolve by guessing, and the guess is usually "follow the link".
  */
-export function DocumentCardMenu({ run }: DocumentCardMenuProps) {
+export function DocumentCardMenu({
+  run,
+  client,
+  onDeleted,
+}: DocumentCardMenuProps) {
   const [open, setOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, root, close);
+
+  const role = run.target_role ?? 'this resume';
+
+  async function remove() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await (client ?? createResumeClient()).deleteRun(run.run_id);
+      setConfirming(false);
+      onDeleted?.(run.run_id);
+    } catch {
+      /* The dialog stays open and says so. Closing it on a failure would leave
+         the candidate believing the document was gone when it is not. */
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const pending = run.status === 'awaiting_answers';
   /*
@@ -92,8 +127,76 @@ export function DocumentCardMenu({ run }: DocumentCardMenuProps) {
               </em>
             </span>
           )}
+
+          {/*
+           * Last in the menu, separated, and the only item here that cannot be
+           * undone. Offered for EVERY run, not only a finished one: a run that
+           * failed or that the candidate abandoned mid-interview is exactly the
+           * kind they want rid of, and refusing to delete it would leave the
+           * library holding documents with no way out.
+           */}
+          <button
+            type="button"
+            role="menuitem"
+            className="doc-menu__item doc-menu__item--danger"
+            onClick={() => {
+              close();
+              setConfirming(true);
+            }}
+          >
+            <Icon name="delete" size={16} />
+            Delete
+          </button>
         </div>
       )}
+
+      {/*
+       * Confirmed before it happens, because it cannot be undone afterwards —
+       * the same shape the global résumé's delete already uses, so a candidate
+       * meets one dialog for this operation and not two designs of it.
+       */}
+      <Dialog
+        open={confirming}
+        onClose={() => (busy ? undefined : setConfirming(false))}
+        title={`Delete ${role}?`}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setConfirming(false)}
+            >
+              Keep it
+            </Button>
+            {/*
+             * The DANGER variant, which this dialog was not using. In the
+             * accent blue it looked like the recommended way out of the
+             * question — the colour every other primary action in the product
+             * uses for "yes, go on". The one button here that cannot be undone
+             * should not be the one that looks safest.
+             */}
+            <Button
+              variant="danger"
+              disabled={busy}
+              loading={busy}
+              onClick={() => void remove()}
+            >
+              Delete it
+            </Button>
+          </>
+        }
+      >
+        <p>
+          This deletes the résumé, the job it was written for, and your
+          interview answers — along with any cover letter written from it.
+        </p>
+        <p>Your global resume stays. This can’t be undone.</p>
+        {failed && (
+          <p role="alert" className="doc-menu__error">
+            Couldn’t delete it — please try again.
+          </p>
+        )}
+      </Dialog>
     </div>
   );
 }
