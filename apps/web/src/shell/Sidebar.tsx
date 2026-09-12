@@ -147,7 +147,12 @@ export function Sidebar({
     {
       to: GLOBAL_RESUME_PATH,
       label: 'Career profile',
-      icon: 'auto_fix',
+      /*
+       * Not the wand, which means THE MODEL ACTS and belongs to the action
+       * above. Two identical glyphs in a rail whose labels disappear when it
+       * collapses is two unlabelled destinations that look like one.
+       */
+      icon: 'person',
       owns: (p) => p.startsWith(GLOBAL_RESUME_PATH),
     },
   ];

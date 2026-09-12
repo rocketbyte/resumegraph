@@ -1565,6 +1565,28 @@
     padding-right: 0;
   }
 
+  /*
+   * The action, collapsed to a square tile.
+   *
+   * It was being SQUEEZED. The rail is 5rem, the aside takes 12px of padding
+   * each side, and this button added 12px of its own margin on top — leaving a
+   * 32px box for content that needs 44px (a 20px glyph in 12px of padding). The
+   * icon had nowhere to go, so it sat off-centre against the left edge of a
+   * blue rectangle narrower than the rows beneath it.
+   *
+   * Its own margin goes, since the aside's padding is already the gutter, and
+   * the width is stated rather than left to the content — a square reads as a
+   * button, where a stretched row would read as another nav entry that happens
+   * to be blue. `auto` centres it in the track the rows share.
+   */
+  :root[data-sidebar='collapsed'] .shell__nav-cta {
+    justify-content: center;
+    margin-inline: auto;
+    inline-size: 44px;
+    aspect-ratio: 1;
+    padding: 0;
+  }
+
   /* Off the screen, NOT out of the accessibility tree.
      `display: none` is how this pattern gets shipped broken: it takes the label
      out of the tree too and every destination becomes an anonymous glyph. This
