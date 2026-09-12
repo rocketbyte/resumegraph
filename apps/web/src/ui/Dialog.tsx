@@ -22,8 +22,14 @@ export interface DialogProps {
    * looks like a form. `wide` is for a dialog the candidate has to WRITE in,
    * where the narrow panel turns a pasted job posting into a column six words
    * across.
+   *
+   * `reading` is for a dialog whose content is a DOCUMENT — long prose the
+   * candidate reads rather than fills in. It is not `wide` with more pixels:
+   * `wide` is sized around a textarea and grows with its content, and a posting
+   * that grew would push its own close control off the bottom of the screen.
+   * This one is bounded by the viewport and scrolls its body instead.
    */
-  size?: 'default' | 'wide';
+  size?: 'default' | 'wide' | 'reading';
 }
 
 const FOCUSABLE =
@@ -99,7 +105,9 @@ export function Dialog({
     >
       <div
         ref={panelRef}
-        className={size === 'wide' ? 'ui-dialog ui-dialog--wide' : 'ui-dialog'}
+        className={
+          size === 'default' ? 'ui-dialog' : `ui-dialog ui-dialog--${size}`
+        }
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

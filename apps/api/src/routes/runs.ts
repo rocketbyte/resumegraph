@@ -12,6 +12,7 @@ import {
   CreateRunRequestSchema,
   deriveMatchScoreAfter,
   deriveRequirementCoverage,
+  deriveRequirementOutcomes,
   PutPresentationRequestSchema,
   reconcileAttribution,
   RenameRunRequestSchema,
@@ -27,6 +28,7 @@ import {
   type ResumePresentation,
   type RoleOption,
   type RunRecord,
+  type RunJobView,
   type RunView,
   type TailoredResume,
   blankTailoredResume,
@@ -661,6 +663,67 @@ export function runsRoutes(deps: RunsDeps): Hono {
        * costs no model call — so this adds nothing to the price of a run.
        */
       ...openQuestions,
+    };
+    return c.json(view);
+  });
+
+  /*
+   * GET /runs/:id/job — the posting this run was tailored against.
+   *
+   * SEPARATE from `GET /runs/:id` on purpose. The preview, the editor and the
+   * interview all fetch the run; a posting is unbounded free text, and every
+   * one of those fetches would otherwise carry it and throw it away. This is
+   * fetched when somebody actually opens the posting.
+   *
+   * Owner-scoped through the same `runStore.get` as every other run read, and
+   * a run owned by somebody else is indistinguishable from one that does not
+   * exist. A document started from a blank page has no posting, and says so
+   * rather than answering with an empty one.
+   *
+   * Makes NO model call and meters NOTHING: the posting, the job spec and the
+   * audit are already stored, and the outcomes are a pure derivation over them.
+   * It is therefore not a billable endpoint and does not fall under the #8 gate.
+   *
+   * No span is opened here. `RunStore` is already wrapped by the composition
+   * root's decorator, which records the collection and the operation and never
+   * an argument — so there is no path by which posting text, a requirement or a
+   * keyword could reach telemetry.
+   */
+  r.get('/runs/:id/job', async (c) => {
+    const owner = await deps.owner(c);
+    const run = await deps.runStore.get(c.req.param('id'), owner);
+    if (!run) return c.json({ error: 'not_found' }, 404);
+    /*
+     * `job_text` is what makes a run tailored — `origin` is derived from its
+     * absence — so a run without one has no posting to show. 404 rather than an
+     * empty body: there is no posting resource here, and an empty string would
+     * render as a blank dialog that looks like a failure.
+     */
+    if (run.job_text === undefined) return c.json({ error: 'no_posting' }, 404);
+
+    /*
+     * Outcomes are derived from the audit, so a run whose posting was never
+     * analyzed — one still in `analyzing` — has none. The posting itself is
+     * still worth showing, so this reads as "nothing marked yet" rather than as
+     * an error.
+     */
+    const outcomes = deriveRequirementOutcomes(run) ?? [];
+    const view: RunJobView = {
+      run_id: run.run_id,
+      text: run.job_text,
+      title: run.job_spec?.title ?? '',
+      company: run.job_spec?.company ?? '',
+      seniority: run.job_spec?.seniority ?? '',
+      requirements: outcomes.map((o) => ({
+        requirement_id: o.requirement_id,
+        // Empty when the audit scored an id the spec does not carry. The
+        // outcome still counts — it simply has nothing to show or mark.
+        text: o.requirement?.text ?? '',
+        priority: o.requirement?.priority ?? 'nice_to_have',
+        keywords: o.requirement?.keywords ?? [],
+        evidence: o.evidence,
+        covered: o.covered,
+      })),
     };
     return c.json(view);
   });

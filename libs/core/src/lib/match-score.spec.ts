@@ -1,4 +1,8 @@
-import { requirementCoverage, scoreAfterTailoring } from './match-score.js';
+import {
+  requirementCoverage,
+  requirementOutcomes,
+  scoreAfterTailoring,
+} from './match-score.js';
 import type { GapReport } from './gap.js';
 import type { JobSpec } from './job.js';
 
@@ -353,5 +357,117 @@ describe('requirementCoverage', () => {
     });
     expect(total).toBe(0);
     expect(evidenced).toBe(0);
+  });
+});
+
+describe('requirementOutcomes', () => {
+  /*
+   * The rule `requirementCoverage` used to hold privately, now named so the
+   * marks drawn on a posting and the count printed beside the score cannot
+   * come from two different readings of the same run.
+   */
+  const jobSpec = spec([
+    { id: 'strong-one' },
+    { id: 'closed-gap' },
+    { id: 'refused-gap' },
+    { id: 'unanswered' },
+  ]);
+  const gapReport = report(50, [
+    { id: 'strong-one', evidence: 'strong' },
+    { id: 'closed-gap', evidence: 'partial' },
+    { id: 'refused-gap', evidence: 'none' },
+    { id: 'unanswered', evidence: 'none' },
+  ]);
+  const answers = answersFor('closed-gap', 'refused-gap');
+  const stillMissing = ['Requirement refused-gap'];
+
+  const covered = (
+    over: Partial<Parameters<typeof requirementOutcomes>[0]> = {},
+  ) =>
+    requirementOutcomes({
+      jobSpec,
+      gapReport,
+      answers,
+      stillMissing,
+      ...over,
+    })
+      .filter((o) => o.covered)
+      .map((o) => o.requirement_id);
+
+  it('covers strong evidence and answered gaps the writer grounded', () => {
+    expect(covered()).toEqual(['strong-one', 'closed-gap']);
+  });
+
+  it('does not cover a gap the writer still reported missing', () => {
+    expect(covered()).not.toContain('refused-gap');
+  });
+
+  it('does not cover a gap nobody answered', () => {
+    expect(covered()).not.toContain('unanswered');
+  });
+
+  it('credits only the original resume when nothing has been written yet', () => {
+    /*
+     * A run still awaiting answers has no `still_missing`, so the "answered and
+     * not reported missing" clause would credit every answered requirement on
+     * the strength of the question having been answered — the résumé taking
+     * credit for work nothing has done. `tailored: false` is what stops that,
+     * and it is why the dialog is safe to offer during an interview.
+     */
+    expect(covered({ stillMissing: [], tailored: false })).toEqual([
+      'strong-one',
+    ]);
+  });
+
+  it('reports one outcome per audited requirement, in the audit’s order', () => {
+    expect(
+      requirementOutcomes({ jobSpec, gapReport, answers, stillMissing }).map(
+        (o) => o.requirement_id,
+      ),
+    ).toEqual(['strong-one', 'closed-gap', 'refused-gap', 'unanswered']);
+  });
+
+  it('carries the original audit’s evidence beside the tailored conclusion', () => {
+    const outcomes = requirementOutcomes({
+      jobSpec,
+      gapReport,
+      answers,
+      stillMissing,
+    });
+    expect(outcomes.map((o) => o.evidence)).toEqual([
+      'strong',
+      'partial',
+      'none',
+      'none',
+    ]);
+  });
+
+  it('keeps an outcome for an audited id the spec does not carry', () => {
+    /*
+     * The denominator already on screen is the audit's length, so an outcome
+     * list built from the spec would be indexed from the other end. Such a
+     * requirement simply has nothing to mark in the posting.
+     */
+    const outcomes = requirementOutcomes({
+      jobSpec: spec([{ id: 'strong-one' }]),
+      gapReport,
+      answers,
+      stillMissing,
+    });
+    expect(outcomes).toHaveLength(4);
+    expect(outcomes[3].requirement).toBeUndefined();
+  });
+
+  it('agrees with requirementCoverage on the same run', () => {
+    /*
+     * The property the extraction exists for. A candidate can see both the
+     * count and the marks; two rules would make both suspect.
+     */
+    const input = { jobSpec, gapReport, answers, stillMissing };
+    const outcomes = requirementOutcomes(input);
+    expect(requirementCoverage(input)).toEqual({
+      total: outcomes.length,
+      evidenced: outcomes.filter((o) => o.covered).length,
+    });
   });
 });

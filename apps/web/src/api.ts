@@ -19,6 +19,7 @@ import {
   type ResumeIntakeRequest,
   type ResumeIntakeResponse,
   type ResumePresentation,
+  type RunJobView,
   type RunSummary,
   type RunView,
   type SubmitAnswersRequest,
@@ -174,6 +175,18 @@ export interface ResumeClient {
    * token.
    */
   exportPdf(runId: string): Promise<Blob>;
+  /**
+   * The posting one of the caller's own runs was tailored against — the text as
+   * it was submitted, plus each requirement and whether the résumé evidences it.
+   *
+   * A read of its own rather than a field on `getRun`: a posting is unbounded
+   * free text, and the preview, the editor and the interview all fetch the run.
+   * Unmetered and LLM-free — every part of it is already stored.
+   *
+   * Rejects with {@link NoPostingError} for a document started from a blank
+   * page, which has no posting to show.
+   */
+  getRunJob(runId: string): Promise<RunJobView>;
   /** Hard-delete one of the caller's own documents, and its cover letters. */
   deleteRun(runId: string): Promise<void>;
   /**
@@ -185,6 +198,20 @@ export interface ResumeClient {
    * so a caller can render the result without deciding what it sent meant.
    */
   renameRun(runId: string, name: string): Promise<string | null>;
+}
+
+/**
+ * There is no posting to show for this document.
+ *
+ * Its own type rather than a bare 404, because the view that catches it has a
+ * sentence to write about it: a document started from a blank page was never
+ * tailored against anything, which is not a failure to report.
+ */
+export class NoPostingError extends Error {
+  constructor() {
+    super('this document has no job posting');
+    this.name = 'NoPostingError';
+  }
 }
 
 /**
@@ -209,6 +236,21 @@ export function createResumeClient(): ResumeClient {
   return {
     listRuns: () => getJson<RunSummary[]>('/runs'),
     getRun: (runId) => getJson<RunView>(`/runs/${runId}`),
+    getRunJob: async (runId) => {
+      const res = await fetch(`${BASE}/runs/${runId}/job`, {
+        headers: await authHeaders(),
+      });
+      if (res.status === 401) throw new UnauthorizedError();
+      /*
+       * 404 is BOTH "no such run" and "this document has no posting", and the
+       * API keeps them indistinguishable on purpose — telling them apart would
+       * disclose that somebody else's run exists. The caller only ever asks for
+       * a posting it has reason to believe is there, so one error covers both.
+       */
+      if (res.status === 404) throw new NoPostingError();
+      if (!res.ok) throw new Error(`request failed: ${res.status}`);
+      return (await res.json()) as RunJobView;
+    },
     deleteRun: async (runId) => {
       const res = await fetch(`${BASE}/runs/${runId}`, {
         method: 'DELETE',

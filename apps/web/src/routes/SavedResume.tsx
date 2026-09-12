@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   asResumeObject,
   DEFAULT_TEMPLATE_ID,
@@ -27,6 +27,7 @@ import { TemplateDocument } from '@cvgs/resume-templates';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
 import { downloadResumeText } from '../features/template/downloadResume.js';
 import { MatchScoreCard } from '../components/MatchScoreCard.js';
+import { JobPostingDialog } from '../components/JobPostingDialog.js';
 import { relativeTime } from '../relativeTime.js';
 import { STATUS_LABEL } from '../documentStatus.js';
 import './saved-resume.css';
@@ -373,6 +374,28 @@ function PreviewHeader({
   const resumeClient = useMemo(() => client ?? createResumeClient(), [client]);
   const { status: exportStatus, exportPdf } = useExportPdf(resumeClient);
   /*
+   * Whether the posting is open lives in the ADDRESS, not in this component.
+   *
+   * The dialog is the right shape for the interaction — reference, over the
+   * document, closing back onto the place the reader was — and a URL is the one
+   * thing a dialog does not get for free. Putting the flag here buys all of it
+   * back: Back closes the posting, a reload re-opens it, and the view can be
+   * sent to someone who owns the run.
+   *
+   * Valueless (`?job`, not `?job=1`): it has one state worth expressing, and a
+   * value invites a second one that nothing reads. Other params are carried
+   * through both transitions, so opening the posting can never discard state
+   * something else put in the URL.
+   */
+  const [params, setParams] = useSearchParams();
+  const jobOpen = params.has('job');
+  const setJobOpen = (open: boolean) => {
+    const next = new URLSearchParams(params);
+    if (open) next.set('job', '');
+    else next.delete('job');
+    setParams(next);
+  };
+  /*
    * Role, company, and when it last moved — each dropped rather than padded
    * when the run does not carry it, so the line never ends on a dangling
    * separator or an empty field.
@@ -437,37 +460,81 @@ function PreviewHeader({
        * A finished résumé can be exported and can be corrected and re-templated
        * without re-running the tailoring (#29). An unfinished one has neither,
        * so both controls are absent rather than disabled.
+       *
+       * The POSTING is not one of those, which is why the group is no longer
+       * gated on `run.result` as a whole. A run still awaiting answers has a
+       * posting, and the candidate deciding what else to tell us is the one who
+       * most needs to read it — that header offered nothing at all before.
        */}
-      {run.result && (
+      {(run.job || run.result) && (
         <div className="preview__actions">
+          {/*
+           * The posting, as an icon.
+           *
+           * Reference before action, so it leads the group; and icon-only,
+           * because a header that spends a word on "Job posting" spends it
+           * against the controls the screen is actually for. `Edit resume`
+           * below deliberately keeps its label — it is the primary action.
+           *
+           * `run.job` rather than `origin`, because what this opens is the
+           * parsed posting: a run whose posting was never analyzed has nothing
+           * to show, and a document from a blank page has no posting at all.
+           */}
+          {run.job && (
+            <button
+              type="button"
+              className="ui-btn ui-btn--md ui-btn--icon preview__job"
+              aria-label="Job posting"
+              title="Job posting"
+              onClick={() => setJobOpen(true)}
+            >
+              <Icon name="work" size={16} />
+            </button>
+          )}
           {/*
            * The editor's own export menu, not a second one: the format list,
            * the file naming and the entitlement copy all live there, and a
            * second copy on this page is how the two start offering different
            * formats.
            */}
-          <DownloadMenu
-            canExport={canExport}
-            exporting={exportStatus.state === 'running'}
-            label="Export"
-            triggerClassName="ui-btn ui-btn--md preview__export"
-            onExportPdf={() => exportPdf(run)}
-            onExportText={() =>
-              downloadResumeText(
-                run,
-                run.presentation?.edits ?? [],
-                run.presentation?.template_id ?? DEFAULT_TEMPLATE_ID,
-              )
-            }
-          />
-          <Link
-            to={`/resumes/${id}/editor`}
-            className="ui-btn ui-btn--primary ui-btn--md"
-          >
-            <Icon name="auto_fix" size={16} />
-            Edit resume
-          </Link>
+          {run.result && (
+            <>
+              <DownloadMenu
+                canExport={canExport}
+                exporting={exportStatus.state === 'running'}
+                label="Export"
+                triggerClassName="ui-btn ui-btn--md preview__export"
+                onExportPdf={() => exportPdf(run)}
+                onExportText={() =>
+                  downloadResumeText(
+                    run,
+                    run.presentation?.edits ?? [],
+                    run.presentation?.template_id ?? DEFAULT_TEMPLATE_ID,
+                  )
+                }
+              />
+              <Link
+                to={`/resumes/${id}/editor`}
+                className="ui-btn ui-btn--primary ui-btn--md"
+              >
+                <Icon name="auto_fix" size={16} />
+                Edit resume
+              </Link>
+            </>
+          )}
         </div>
+      )}
+
+      {/* Mounted only once there is a posting to open. It fetches nothing until
+          `open` goes true, so a résumé nobody opened the posting on costs the
+          request it always did. */}
+      {run.job && id && (
+        <JobPostingDialog
+          open={jobOpen}
+          onClose={() => setJobOpen(false)}
+          runId={id}
+          client={client}
+        />
       )}
     </header>
   );

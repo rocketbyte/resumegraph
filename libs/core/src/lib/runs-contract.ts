@@ -315,6 +315,64 @@ export const RunViewSchema = z.object({
 export type RunView = z.infer<typeof RunViewSchema>;
 
 /**
+ * One of the posting's requirements, as the owner is allowed to see it.
+ *
+ * A PROJECTION of the stored `JobSpec` requirement plus the run's own audit —
+ * NOT a model output shape, and it MUST NOT be added to any prompt or
+ * structured-output schema. `evidence` is what `gap_analyst` found in the
+ * resume the candidate UPLOADED; `covered` is the conclusion about the TAILORED
+ * one, by the single rule `requirementOutcomes` owns. Both are here because
+ * they answer different questions and a reader deserves to know which is which.
+ *
+ * Carries no personal data: ids, two enums, a boolean, and the analyst's
+ * description of the POSTING.
+ */
+export const RequirementOutcomeViewSchema = z.object({
+  requirement_id: z.string(),
+  /** The requirement as the recruiter screens for it. Empty when the audit
+      scored an id the spec does not carry — the outcome still counts. */
+  text: z.string(),
+  priority: z.enum(['must_have', 'nice_to_have']),
+  /** The exact strings an ATS greps for, which is what gets marked in the text. */
+  keywords: z.array(z.string()),
+  evidence: z.enum(['strong', 'partial', 'none']),
+  covered: z.boolean(),
+});
+export type RequirementOutcomeView = z.infer<
+  typeof RequirementOutcomeViewSchema
+>;
+
+/**
+ * `GET /runs/:id/job` response — the posting a run was tailored against.
+ *
+ * DELIBERATELY SEPARATE from {@link RunViewSchema}. The preview, the editor and
+ * the interview all fetch the run; a posting is unbounded free text, and every
+ * one of those fetches would carry it and discard it. It also keeps the
+ * obligation local: a large free-text field added to `RunView` is inherited by
+ * every future consumer of `RunView`, whereas this is a separate decision each
+ * caller makes.
+ *
+ * `text` is the posting AS SUBMITTED — not summarized, not redacted. It
+ * describes an employer's vacancy rather than the candidate, which is why the
+ * job summary has always been safe to project; it is nonetheless free text the
+ * candidate pasted and routinely names a recruiter, so the read is owner-scoped
+ * and no part of it may reach a span attribute or a log line.
+ *
+ * Carries NO resume text and NO interview answers.
+ */
+export const RunJobViewSchema = z.object({
+  run_id: z.string(),
+  /** The posting exactly as it was submitted. */
+  text: z.string(),
+  title: z.string(),
+  company: z.string(),
+  seniority: z.string(),
+  /** One per entry in the run's audit, in the audit's own order. */
+  requirements: z.array(RequirementOutcomeViewSchema),
+});
+export type RunJobView = z.infer<typeof RunJobViewSchema>;
+
+/**
  * `GET /runs` list item — summary only. Deliberately carries NO resume text or
  * interview answers, so listing a user's runs never widens PII exposure. The
  * added score is one more integer, so that stays true.

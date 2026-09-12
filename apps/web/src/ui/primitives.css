@@ -44,6 +44,28 @@
   font-size: var(--text-base);
 }
 
+/*
+ * A button whose label IS its icon.
+ *
+ * For a REFERENCE action sitting beside the actions a screen is actually for —
+ * the kind that earns a place in a crowded header but not the width of a word.
+ * It overrides the size modifier's horizontal padding rather than replacing it,
+ * so `ui-btn--md ui-btn--icon` keeps the height of the buttons it stands next
+ * to and the row does not go ragged.
+ *
+ * A button with no text has no accessible name, so every use of this MUST carry
+ * an `aria-label`, and should carry a `title` so a sighted reader gets the same
+ * information on hover.
+ *
+ * Deliberately not applied to a screen's PRIMARY action. Saving space by
+ * unlabelling the control people came to press is optimising the wrong thing.
+ */
+.ui-btn--icon {
+  padding-inline: var(--space-3);
+  aspect-ratio: 1;
+  gap: 0;
+}
+
 .ui-btn--primary {
   background: var(--color-accent);
   color: var(--color-on-accent);
@@ -408,6 +430,41 @@
  */
 .ui-dialog--wide {
   max-width: 40rem;
+}
+
+/*
+ * A dialog that holds a DOCUMENT rather than a question.
+ *
+ * Three rules, and all three are needed before "it fits the screen" is true:
+ *
+ * 1. Bounded by the VIEWPORT, not by its content. `wide` grows with what is
+ *    inside it, which for a two-thousand-word job posting means the panel runs
+ *    off the bottom of the screen taking its own close control with it.
+ * 2. The BODY scrolls, not the panel. The title stays put, so a reader who has
+ *    scrolled a long way down still knows what they are reading and can still
+ *    get out.
+ * 3. `overflow-x: hidden` here and `overflow-wrap` on the prose itself. A
+ *    posting is pasted text: one unbroken 80-character URL is all it takes to
+ *    widen a panel and put the whole page on a horizontal scrollbar.
+ *
+ * 46rem is a reading measure at this font size, not a maximum — below it the
+ * panel is simply `width: 100%` inside the scrim's own padding, which is what
+ * gives the phone layout its gutter for free.
+ */
+.ui-dialog--reading {
+  max-width: 46rem;
+  max-height: min(85vh, 56rem);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+.ui-dialog--reading .ui-dialog__body {
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* Room for the scrollbar, so the text does not reflow when one appears. */
+  padding-right: var(--space-2);
+  margin-right: calc(var(--space-2) * -1);
 }
 
 /*

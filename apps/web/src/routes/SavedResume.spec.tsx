@@ -6,8 +6,8 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { RunView } from '@cvgs/core';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import type { RunJobView, RunView } from '@cvgs/core';
 import { cheapestPlanGranting } from '@cvgs/core';
 import type { AccountClient, ResumeClient } from '../api.js';
 import { SavedResume } from './SavedResume';
@@ -513,5 +513,206 @@ describe('closing the gaps', () => {
 
     expect(screen.getByText(/you may simply not have/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /tell us where/i })).toBeNull();
+  });
+});
+
+describe('the job posting this résumé was written for', () => {
+  const JOB: RunView['job'] = {
+    title: 'Senior Backend Engineer',
+    company: 'Acme Health',
+    seniority: 'senior',
+    keywords: [],
+  };
+
+  const POSTING: RunJobView = {
+    run_id: 'r1',
+    text: [
+      'We are hiring an engineer',
+      'to run our platform.',
+      '',
+      'Requirements:',
+      '- Operate Kubernetes in production',
+      '- Manage infrastructure with Terraform',
+    ].join('\n'),
+    title: 'Senior Backend Engineer',
+    company: 'Acme Health',
+    seniority: 'senior',
+    requirements: [
+      {
+        requirement_id: 'k8s',
+        text: 'Operate Kubernetes in production',
+        priority: 'must_have',
+        keywords: ['Kubernetes'],
+        evidence: 'strong',
+        covered: true,
+      },
+      {
+        requirement_id: 'tf',
+        text: 'Manage infrastructure with Terraform',
+        priority: 'must_have',
+        keywords: ['Terraform'],
+        evidence: 'none',
+        covered: false,
+      },
+    ],
+  };
+
+  /** Mounts the preview, recording every posting fetch so "not until opened"
+      is an assertion about requests rather than about pixels. */
+  function mountJob(
+    view: RunView,
+    opts: { entry?: string; job?: () => Promise<RunJobView> } = {},
+  ) {
+    const calls: string[] = [];
+    const client = {
+      getRun: async () => view,
+      getRunJob: async (runId: string) => {
+        calls.push(runId);
+        return opts.job ? await opts.job() : POSTING;
+      },
+    } as unknown as ResumeClient;
+    const account = {
+      getUsage: async () => ({ plan: 'free' }),
+    } as unknown as AccountClient;
+    const ui = render(
+      <MemoryRouter initialEntries={[opts.entry ?? '/resumes/r1']}>
+        <Routes>
+          <Route
+            path="/resumes/:id"
+            element={
+              <>
+                <SavedResume client={client} accountClient={account} />
+                <Address />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    return { ...ui, calls };
+  }
+
+  /*
+   * The address, made assertable. `MemoryRouter` keeps its own history, so
+   * `window.location` says nothing about it — and the whole claim of this
+   * change is that the posting's open state lives in the URL, which is not
+   * worth asserting through the pixels it happens to produce.
+   */
+  function Address() {
+    return <output data-testid="address">{useLocation().search}</output>;
+  }
+  const address = () => screen.getByTestId('address').textContent ?? '';
+
+  const openControl = () => screen.getByRole('button', { name: 'Job posting' });
+
+  it('offers the posting on a tailored résumé', async () => {
+    mountJob(run({ job: JOB }));
+    await ready();
+    expect(openControl()).toBeTruthy();
+  });
+
+  it('offers it while the interview is still waiting', async () => {
+    /*
+     * The header offered nothing at all in this state, and it is the state where
+     * reading the posting matters most — the candidate is deciding what else to
+     * tell us about themselves.
+     */
+    mountJob(run({ job: JOB, result: undefined, status: 'awaiting_answers' }));
+    await ready();
+    expect(openControl()).toBeTruthy();
+  });
+
+  it('offers nothing for a document started from a blank page', async () => {
+    // Absent, not disabled: there is no posting, so there is nothing to open.
+    mountJob(run({ job: undefined, origin: 'scratch' }));
+    // A document from a blank page is titled `Resume`, not `Tailored resume`.
+    await screen.findByRole('heading', { name: 'Resume' });
+    expect(screen.queryByRole('button', { name: 'Job posting' })).toBeNull();
+  });
+
+  it('does not fetch the posting until it is opened', async () => {
+    // The whole reason it is not a field on `getRun`.
+    const { calls } = mountJob(run({ job: JOB }));
+    await ready();
+    expect(calls).toEqual([]);
+    fireEvent.click(openControl());
+    await waitFor(() => expect(calls).toEqual(['r1']));
+  });
+
+  it('shows the posting text and marks the requirements on it', async () => {
+    mountJob(run({ job: JOB }));
+    await ready();
+    fireEvent.click(openControl());
+
+    const dialog = await screen.findByRole('dialog');
+    // The original text, re-flowed: the two hard-wrapped lines are one sentence.
+    expect(
+      within(dialog).getByText(
+        /We are hiring an engineer to run our platform\./,
+      ),
+    ).toBeTruthy();
+
+    // Evidenced and gap are marked differently, so the two are distinguishable
+    // by something a test — and a reader — can tell apart.
+    const kubernetes = within(dialog).getByText('Kubernetes');
+    const terraform = within(dialog).getByText('Terraform');
+    expect(kubernetes.className).toContain('posting__mark--evidenced');
+    expect(terraform.className).toContain('posting__mark--gap');
+  });
+
+  it('explains the marks in words, not in colour alone', async () => {
+    mountJob(run({ job: JOB }));
+    await ready();
+    fireEvent.click(openControl());
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/your resume shows this/i)).toBeTruthy();
+    expect(within(dialog).getByText(/not in your resume yet/i)).toBeTruthy();
+  });
+
+  it('opens straight from the address', async () => {
+    // What the URL buys: a linkable view, and a Back that closes it.
+    mountJob(run({ job: JOB }), { entry: '/resumes/r1?job' });
+    await ready();
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+  });
+
+  it('puts the posting in the address, and takes it back out', async () => {
+    mountJob(run({ job: JOB }));
+    await ready();
+    expect(address()).toBe('');
+
+    fireEvent.click(openControl());
+    await screen.findByRole('dialog');
+    expect(address()).toContain('job');
+
+    // ESC is the dialog's own close, and it must leave the address clean —
+    // otherwise Back would reopen a posting the candidate just dismissed.
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(address()).not.toContain('job');
+  });
+
+  it('leaves anything else in the address alone', async () => {
+    mountJob(run({ job: JOB }), { entry: '/resumes/r1?template=cobalt' });
+    await ready();
+    fireEvent.click(openControl());
+    await screen.findByRole('dialog');
+    expect(address()).toContain('template=cobalt');
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(address()).toContain('template=cobalt');
+  });
+
+  it('reports a failed load rather than showing an empty posting', async () => {
+    mountJob(run({ job: JOB }), {
+      job: () => Promise.reject(new Error('boom')),
+    });
+    await ready();
+    fireEvent.click(openControl());
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText(/couldn’t load the job posting/i),
+    ).toBeTruthy();
   });
 });

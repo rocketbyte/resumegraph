@@ -76,6 +76,122 @@ export const RESUME = {
   certifications: ['Certified Kubernetes Administrator (2022)'],
 };
 
+/**
+ * The posting the seeded run was tailored against.
+ *
+ * Written the way a real one arrives: hard-wrapped prose, labelled sections with
+ * no blank line under them, and mixed bullet markers. That shape is the point —
+ * a one-line placeholder exercises none of the block parsing, and the posting
+ * view would look finished in dev while mangling the first real posting it met.
+ */
+export const JOB_TEXT = `Site Reliability Engineer — Acme Health
+
+We are looking for a Site Reliability Engineer to join a small platform
+team. You will own the reliability of a payments platform serving four
+million patients, and you will do it alongside the engineers who build on it.
+
+What you'll be doing:
+- Operating Kubernetes in production, including upgrades and capacity planning
+- Managing infrastructure as code with Terraform across three environments
+- Owning the on-call rotation and the incident review that follows
+- Driving down p99 latency on the services that matter most
+
+Requirements:
+* Five or more years in an SRE or platform role
+* Deep experience with Kubernetes and a major cloud provider (AWS preferred)
+* Terraform, or a comparable infrastructure-as-code tool
+* Strong Go or Python; you should be comfortable reading either
+* Experience with Prometheus and Grafana
+
+Nice to have:
+- Exposure to healthcare compliance (HIPAA, SOC 2)
+- Experience running a service mesh
+
+To apply, send a CV to careers@example.com. We review every application.`;
+
+/**
+ * What `job_analyst` made of {@link JOB_TEXT}, and what `gap_analyst` found.
+ *
+ * Seeded rather than derived so the demo run carries a requirement audit without
+ * a model call. Deliberately MIXED — some strong, some not, and one gap left
+ * unanswered — so the posting view shows both of its marks and the coverage
+ * figure is not a trivially full one.
+ */
+const JOB_SPEC: RunRecord['job_spec'] = {
+  title: 'Site Reliability Engineer',
+  company: 'Acme Health',
+  seniority: 'senior',
+  requirements: [
+    {
+      id: 'kubernetes',
+      text: 'Operate Kubernetes in production',
+      priority: 'must_have',
+      keywords: ['Kubernetes'],
+    },
+    {
+      id: 'terraform',
+      text: 'Manage infrastructure as code with Terraform',
+      priority: 'must_have',
+      keywords: ['Terraform', 'infrastructure as code'],
+    },
+    {
+      id: 'cloud',
+      text: 'Experience with a major cloud provider',
+      priority: 'must_have',
+      keywords: ['AWS'],
+    },
+    {
+      id: 'observability',
+      text: 'Instrument services with Prometheus and Grafana',
+      priority: 'nice_to_have',
+      keywords: ['Prometheus', 'Grafana'],
+    },
+    {
+      id: 'service-mesh',
+      text: 'Experience running a service mesh',
+      priority: 'nice_to_have',
+      keywords: ['service mesh'],
+    },
+  ],
+};
+
+const GAP_REPORT: RunRecord['gap_report'] = {
+  match_score: 62,
+  verdict: 'A strong operational fit with gaps around observability tooling.',
+  matches: [
+    {
+      requirement_id: 'kubernetes',
+      evidence: 'strong',
+      resume_proof: 'Operated production Kubernetes clusters',
+      question: '',
+    },
+    {
+      requirement_id: 'terraform',
+      evidence: 'strong',
+      resume_proof: 'Managed infrastructure with Terraform',
+      question: '',
+    },
+    {
+      requirement_id: 'cloud',
+      evidence: 'partial',
+      resume_proof: '',
+      question: 'Which cloud providers have you run production workloads on?',
+    },
+    {
+      requirement_id: 'observability',
+      evidence: 'none',
+      resume_proof: '',
+      question: 'Have you instrumented services with Prometheus or Grafana?',
+    },
+    {
+      requirement_id: 'service-mesh',
+      evidence: 'none',
+      resume_proof: '',
+      question: 'Have you run a service mesh in production?',
+    },
+  ],
+};
+
 /** The seeded run, as a value — so both dev paths write the same fixture. */
 export function demoRun(owner: string): RunRecord {
   const now = new Date().toISOString();
@@ -83,13 +199,27 @@ export function demoRun(owner: string): RunRecord {
     run_id: randomUUID(),
     owner_id: owner,
     resume_text: 'Seeded résumé — see apps/api/src/dev/seed-run.ts' as never,
-    job_text: 'Seeded job posting — Site Reliability Engineer',
+    job_text: JOB_TEXT,
+    job_spec: JOB_SPEC,
+    gap_report: GAP_REPORT,
+    /* `cloud` answered and grounded; the other two left open, so the seeded
+       run shows a covered mark, a gap mark, and a coverage count below full. */
+    answers: [
+      {
+        requirement_id: 'cloud',
+        answer: 'Ran production workloads on AWS for six years.' as never,
+        question: 'Which cloud providers have you run production workloads on?',
+      },
+    ],
     status: 'done',
     result: {
       resume_object: RESUME as never,
       changes: ['surfaced Kubernetes and Terraform as exact keyword matches'],
       answer_placements: [],
-      still_missing: [],
+      still_missing: [
+        'Instrument services with Prometheus and Grafana',
+        'Experience running a service mesh',
+      ],
     },
     presentation: {
       template_id: DEFAULT_TEMPLATE_ID,
@@ -120,6 +250,9 @@ export async function seedDemo(
   });
   await runs.update(created.run_id, owner, {
     status: 'done',
+    job_spec: run.job_spec,
+    gap_report: run.gap_report,
+    answers: run.answers,
     result: run.result,
     presentation: run.presentation,
   });

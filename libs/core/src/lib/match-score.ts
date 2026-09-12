@@ -47,6 +47,113 @@ function reportedMissing(
   });
 }
 
+/**
+ * What the run concluded about ONE of the posting's requirements.
+ *
+ * `evidence` is the ORIGINAL audit — what `gap_analyst` found in the resume the
+ * candidate uploaded. `covered` is the conclusion about the TAILORED resume, by
+ * the rule {@link requirementOutcomes} documents. The two are kept apart
+ * because they answer different questions and a reader of either one deserves
+ * to know which they are looking at.
+ *
+ * `requirement` is absent when the gap report scored an id the job spec does not
+ * carry. Its outcome still counts — see {@link requirementOutcomes} — it simply
+ * has no text or keywords to show for it.
+ *
+ * Carries NO personal data: an id, two enums, a boolean, and the analyst's own
+ * description of the posting.
+ */
+export interface RequirementOutcome {
+  requirement_id: string;
+  evidence: 'strong' | 'partial' | 'none';
+  /** Whether the tailored resume evidences this requirement. */
+  covered: boolean;
+  requirement?: Requirement;
+}
+
+/**
+ * Inputs for {@link requirementOutcomes}: the scoring inputs, plus whether
+ * there IS a tailored resume to draw conclusions about.
+ */
+export interface RequirementOutcomeInput extends ScoreAfterTailoringInput {
+  /**
+   * Whether the writer has produced a resume.
+   *
+   * This exists because `stillMissing` cannot distinguish "the writer reported
+   * nothing missing" from "there is no writer output yet", and the difference
+   * decides the answer. Without it, a run that is still AWAITING ANSWERS would
+   * credit every answered requirement as covered on the strength of the
+   * question having been answered — crediting the résumé for work nothing has
+   * done yet, on the screen where the candidate is deciding what else to say.
+   *
+   * Defaults to `true`, so the two existing callers — which only ever run with
+   * a result in hand — are unchanged.
+   */
+  tailored?: boolean;
+}
+
+/**
+ * What the run concluded about each requirement, in the gap report's own order.
+ *
+ * The single rule, and the ONLY place it is written down:
+ *
+ * - evidence `strong` -> covered. The original resume already proved it.
+ * - otherwise covered when the candidate ANSWERED (non-empty) and the writer did
+ *   not report it in `still_missing`.
+ * - otherwise a gap.
+ *
+ * ...except that with no tailored resume (`tailored: false`) only `strong`
+ * counts, because the second clause is a conclusion about writer output that
+ * does not exist yet.
+ *
+ * Built from `gapReport.matches`, joined to the spec by id — NOT from
+ * `jobSpec.requirements`. The denominator already on screen is
+ * `matches.length` (see {@link requirementCoverage}), and two lists a candidate
+ * compares must be indexed from the same end. A match whose requirement is
+ * missing from the spec therefore keeps its outcome and simply carries no
+ * `requirement`.
+ *
+ * `requirementCoverage` is a count over this, so the figure beside the score and
+ * anything drawn per-requirement cannot drift into disagreeing. That was the
+ * point of extracting it.
+ *
+ * Reads no personal data — ids, an evidence enum, whether an answer is
+ * non-empty, and the writer's list.
+ */
+export function requirementOutcomes({
+  jobSpec,
+  gapReport,
+  answers,
+  stillMissing,
+  tailored = true,
+}: RequirementOutcomeInput): RequirementOutcome[] {
+  const requirementById = new Map(
+    jobSpec.requirements.map((r) => [r.id, r] as const),
+  );
+  // Only that an answer EXISTS and is non-empty — never what it says.
+  const answered = new Set(
+    answers
+      .filter((a) => a.answer.trim().length > 0)
+      .map((a) => a.requirement_id),
+  );
+
+  return gapReport.matches.map((match) => {
+    const requirement = requirementById.get(match.requirement_id);
+    const base: RequirementOutcome = {
+      requirement_id: match.requirement_id,
+      evidence: match.evidence,
+      covered: match.evidence === 'strong',
+      ...(requirement ? { requirement } : {}),
+    };
+    if (base.covered || !tailored) return base;
+    if (!answered.has(match.requirement_id)) return base;
+    if (reportedMissing(match.requirement_id, requirement, stillMissing)) {
+      return base;
+    }
+    return { ...base, covered: true };
+  });
+}
+
 export interface RequirementCoverage {
   /** Every requirement `gap_analyst` scored — one per requirement in the spec. */
   total: number;
@@ -75,36 +182,25 @@ export interface RequirementCoverage {
  * Reads no personal data — requirement ids, an evidence enum, whether an answer
  * is non-empty, and the writer's list.
  */
-export function requirementCoverage({
-  jobSpec,
-  gapReport,
-  answers,
-  stillMissing,
-}: ScoreAfterTailoringInput): RequirementCoverage {
-  const requirementById = new Map(
-    jobSpec.requirements.map((r) => [r.id, r] as const),
-  );
-  const answered = new Set(
-    answers
-      .filter((a) => a.answer.trim().length > 0)
-      .map((a) => a.requirement_id),
-  );
-
-  let evidenced = 0;
-  for (const match of gapReport.matches) {
-    if (match.evidence === 'strong') {
-      evidenced += 1;
-      continue;
-    }
-    const requirement = requirementById.get(match.requirement_id);
-    if (!answered.has(match.requirement_id)) continue;
-    if (reportedMissing(match.requirement_id, requirement, stillMissing)) {
-      continue;
-    }
-    evidenced += 1;
-  }
-
-  return { total: gapReport.matches.length, evidenced };
+export function requirementCoverage(
+  input: RequirementOutcomeInput,
+): RequirementCoverage {
+  /*
+   * A COUNT over the per-requirement rule, not a second copy of it.
+   *
+   * This used to walk `gapReport.matches` itself, applying the same three
+   * clauses `requirementOutcomes` now owns. Two copies of a rule is how the
+   * figure beside the score comes to disagree with anything drawn per
+   * requirement — and a candidate who can see both would be right to trust
+   * neither. The iteration order, the loose `reportedMissing` match and the
+   * `matches.length` denominator are unchanged, which is why `match-score.spec`
+   * is the regression test for the extraction.
+   */
+  const outcomes = requirementOutcomes(input);
+  return {
+    total: outcomes.length,
+    evidenced: outcomes.filter((o) => o.covered).length,
+  };
 }
 
 /**

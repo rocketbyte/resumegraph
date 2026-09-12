@@ -20,6 +20,7 @@ import {
   type CoverLetterStore,
   type CreateRunResponse,
   type ResumeObject,
+  type RunJobView,
   type RunStore,
   type RunSummary,
   type RunView,
@@ -1618,5 +1619,174 @@ describe('closing the gaps on a finished resume', () => {
     );
     expect(terraform).toHaveLength(1);
     expect(terraform[0]?.answer).toBe('Second answer.');
+  });
+});
+
+describe('GET /runs/:id/job — the posting a résumé was tailored against', () => {
+  const JOB_TEXT = [
+    'Site Reliability Engineer at Acme.',
+    '',
+    'Requirements:',
+    '- Operate Kubernetes in production',
+    '- Manage infrastructure with Terraform',
+  ].join('\n');
+
+  const body = { resume_text: 'RESUME', job_text: JOB_TEXT };
+
+  /** A finished run, tailored against `JOB_TEXT`. */
+  async function finished(opts: { owner?: string } = {}) {
+    const store = createInMemoryRunStore();
+    const grounded = { ...sampleTailored, still_missing: [] };
+    const { app } = appWith([sampleJobSpec, sampleGapReport, grounded], {
+      runStore: store,
+      ...opts,
+    });
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    await (
+      await app.request(`/runs/${created.run_id}/answers`, {
+        method: 'POST',
+        body: JSON.stringify({
+          answers: [{ requirement_id: 'terraform', answer: 'Yes, 3 years' }],
+        }),
+        headers: { 'content-type': 'application/json' },
+      })
+    ).text();
+    return { app, store, run_id: created.run_id };
+  }
+
+  it('returns the posting exactly as it was submitted', async () => {
+    /*
+     * Verbatim, not summarized. The candidate is checking what they applied
+     * against, and a paraphrase of it answers a different question.
+     */
+    const { app, run_id } = await finished();
+    const view = await jsonOf<RunJobView>(
+      await app.request(`/runs/${run_id}/job`),
+    );
+    expect(view.text).toBe(JOB_TEXT);
+    expect(view.title).toBe(sampleJobSpec.title);
+    expect(view.company).toBe(sampleJobSpec.company);
+  });
+
+  it('reports an outcome for each requirement the audit scored', async () => {
+    const { app, run_id } = await finished();
+    const view = await jsonOf<RunJobView>(
+      await app.request(`/runs/${run_id}/job`),
+    );
+    expect(view.requirements.map((r) => r.requirement_id)).toEqual([
+      'kubernetes',
+      'terraform',
+    ]);
+    // kubernetes was already strong; terraform was a gap the answer closed.
+    expect(view.requirements.map((r) => r.covered)).toEqual([true, true]);
+    expect(view.requirements.map((r) => r.evidence)).toEqual([
+      'strong',
+      'none',
+    ]);
+    expect(view.requirements[0].keywords).toEqual(['Kubernetes']);
+  });
+
+  it('agrees with the coverage count the résumé page prints', async () => {
+    /*
+     * The property the shared rule exists for: a candidate can see the marks on
+     * the posting and the "2 / 2" beside the score at the same time, and two
+     * derivations would make both suspect.
+     */
+    const { app, run_id } = await finished();
+    const [run, job] = await Promise.all([
+      jsonOf<RunView>(await app.request(`/runs/${run_id}`)),
+      jsonOf<RunJobView>(await app.request(`/runs/${run_id}/job`)),
+    ]);
+    expect(job.requirements).toHaveLength(run.requirements_total as number);
+    expect(job.requirements.filter((r) => r.covered)).toHaveLength(
+      run.requirements_evidenced as number,
+    );
+  });
+
+  it('credits only the original résumé while the interview is still waiting', async () => {
+    /*
+     * No writer output yet, so an answered requirement has not been grounded by
+     * anything. Crediting it here would be the product taking credit for work
+     * it has not done, on the screen where the candidate decides what else to
+     * say.
+     */
+    const { app } = appWith([sampleJobSpec, sampleGapReport]);
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    const view = await jsonOf<RunJobView>(
+      await app.request(`/runs/${created.run_id}/job`),
+    );
+    expect(view.text).toBe(JOB_TEXT);
+    expect(view.requirements.map((r) => r.covered)).toEqual([true, false]);
+  });
+
+  it('does not disclose a run owned by somebody else', async () => {
+    const { store, run_id } = await finished();
+    const { app: theirs } = appWith([], { runStore: store, owner: 'user-2' });
+    const res = await theirs.request(`/runs/${run_id}/job`);
+    expect(res.status).toBe(404);
+    expect(await res.text()).not.toContain(JOB_TEXT);
+  });
+
+  it('has no posting for a document started from a blank page', async () => {
+    // No `job_text`, which is what `origin: scratch` is derived from. There is
+    // no posting resource here, and an empty one would render as a blank panel.
+    const { app } = appWith([]);
+    const created = await jsonOf<{ run_id: string }>(
+      await app.request('/runs/blank', { method: 'POST' }),
+    );
+    expect((await app.request(`/runs/${created.run_id}/job`)).status).toBe(404);
+  });
+
+  it('carries no résumé text and no interview answers', async () => {
+    const { app, run_id } = await finished();
+    const raw = await (await app.request(`/runs/${run_id}/job`)).text();
+    expect(raw).not.toContain('RESUME');
+    expect(raw).not.toContain('Yes, 3 years');
+  });
+
+  it('calls no model and meters nothing', async () => {
+    /*
+     * It re-reads what the run already stored. The same property that keeps
+     * template switching free keeps this outside the #8 metering gate.
+     */
+    const store = createInMemoryRunStore();
+    const metering = createTestMetering();
+    const grounded = { ...sampleTailored, still_missing: [] };
+    const { app, llm } = appWith([sampleJobSpec, sampleGapReport, grounded], {
+      runStore: store,
+      meter: metering.meter,
+    });
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    await (
+      await app.request(`/runs/${created.run_id}/answers`, {
+        method: 'POST',
+        body: JSON.stringify({ answers: [] }),
+        headers: { 'content-type': 'application/json' },
+      })
+    ).text();
+
+    const callsBefore = llm.calls.length;
+    const usedBefore = (await metering.counters.read('user-1')).count;
+    expect((await app.request(`/runs/${created.run_id}/job`)).status).toBe(200);
+    expect(llm.calls.length).toBe(callsBefore);
+    expect((await metering.counters.read('user-1')).count).toBe(usedBefore);
   });
 });

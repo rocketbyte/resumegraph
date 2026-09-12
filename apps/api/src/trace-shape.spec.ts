@@ -294,6 +294,50 @@ describe('the trace actually contains the work', () => {
     expect(JSON.stringify(errors)).not.toContain(SECRET);
   });
 
+  it('records a posting read without the posting', async () => {
+    /*
+     * A posting is free text the candidate pasted, and a real one names a
+     * recruiter and carries their email address — third-party personal data the
+     * candidate did not author. The read is owner-scoped; this asserts the other
+     * half, that no part of the posting reaches a span on the way back.
+     */
+    const SECRET = 'zzsecretpostingtextzz';
+    const runStore = traceStore('runs', createInMemoryRunStore());
+    const run = await runStore.create({
+      owner_id: 'user-1',
+      resume_text: 'RESUME',
+      job_text: `We need a ${SECRET} engineer.`,
+    });
+    const metering = createTestMetering();
+    const app = createApp(
+      buildDeps({
+        llm: new FakeLlm([]),
+        runStore,
+        careerProfileStore: createInMemoryCareerProfileStore(),
+        routing,
+        meter: metering.meter,
+        usageView: metering.usageView,
+        owner: () => 'user-1',
+      }),
+    );
+
+    await Sentry.startSpan(
+      { name: 'GET /runs/:id/job', forceTransaction: true },
+      async () => {
+        const res = await app.request(`/runs/${run.run_id}/job`);
+        expect(res.status).toBe(200);
+        // The posting really did come back — this is not passing on a 404.
+        expect(await res.text()).toContain(SECRET);
+      },
+    );
+    await Sentry.flush(2000);
+
+    // The read IS recorded, so the absence below is not an untraced request.
+    expect(captured.some((s) => s.name === 'firestore runs.get')).toBe(true);
+    expect(JSON.stringify(captured)).not.toContain(SECRET);
+    expect(JSON.stringify(errors)).not.toContain(SECRET);
+  });
+
   it('truncates a long string attribute rather than transmitting it', async () => {
     const resume = 'x'.repeat(5000);
 
