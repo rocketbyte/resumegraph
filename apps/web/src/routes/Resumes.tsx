@@ -279,8 +279,8 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
             footnote={
               <>
                 It also starts your{' '}
-                <Link to="/global-resume">global resume</Link> — your career, in
-                one place.
+                <Link to="/global-resume">career profile</Link> — your career,
+                in one place.
               </>
             }
           >

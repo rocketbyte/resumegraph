@@ -53,7 +53,7 @@ describe('IntakePanel', () => {
   it('offers no picker of previously tailored resumes', async () => {
     /*
      * Removed on purpose. It answered "which of my old resumes should this one
-     * be based on?" — a question the global resume answers better, and the only
+     * be based on?" — a question the career profile answers better, and the only
      * reason the panel made a request of its own.
      */
     renderPanel();

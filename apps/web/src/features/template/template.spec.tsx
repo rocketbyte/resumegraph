@@ -898,7 +898,7 @@ describe('pagination', () => {
      * The sheets are absolutely positioned decoration and contribute no height,
      * so `.tpl-pages` used to collapse to the text — a record with only a name
      * rendered as a strip of paper cut off mid-page. It reserves every sheet the
-     * paginator drew, which is the state every new global resume starts in.
+     * paginator drew, which is the state every new career profile starts in.
      */
     const { container } = renderEditor(resume());
     const pages = container.querySelector('.tpl-pages') as HTMLElement;

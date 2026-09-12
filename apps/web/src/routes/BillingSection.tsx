@@ -152,8 +152,8 @@ export function BillingSection({
                   />
                 </div>
                 <p className="muted">
-                  {usage.used} of {usage.limit} tailoring runs used ·{' '}
-                  {usage.period}
+                  {/* The same unit the rail and the credits line use. */}
+                  {usage.used} of {usage.limit} resumes used · {usage.period}
                 </p>
               </div>
 

@@ -110,8 +110,28 @@ describe('what the résumé was tailored for', () => {
     mount(run({ result: undefined, status: 'failed' }));
     await ready();
     expect(screen.queryByRole('link', { name: /edit resume/i })).toBeNull();
-    // The status pill and the explanatory sentence both say it, deliberately.
-    expect(screen.getAllByText('failed').length).toBeGreaterThan(0);
+    /*
+     * Said in words, not in the stored value. This used to assert the literal
+     * string `failed` appearing twice — which was the test confirming that a
+     * node name reached the page, in a sentence reading "This resume is failed".
+     */
+    expect(screen.getByText('Didn’t finish')).toBeTruthy();
+    expect(
+      screen.getByText(/didn’t finish, so there’s no resume/i),
+    ).toBeTruthy();
+    expect(screen.queryByText('failed')).toBeNull();
+  });
+
+  it('does not claim anything about the allowance on a failed run', async () => {
+    /*
+     * A run that fails during ANALYSIS is refunded (`meter.release`); one that
+     * fails while WRITING is not. `status: 'failed'` cannot tell them apart, so
+     * a sentence about charging would be true for one candidate and false for
+     * the other.
+     */
+    mount(run({ result: undefined, status: 'failed' }));
+    await ready();
+    expect(screen.queryByText(/charged|refund|allowance/i)).toBeNull();
   });
 });
 
@@ -325,12 +345,32 @@ describe('a resume started from scratch', () => {
     expect(screen.queryByText('Generated')).toBeNull();
   });
 
-  it('leaves a tailored one exactly as it was', async () => {
+  it('still calls a tailored one tailored', async () => {
     mount(run({ status: 'done' }));
     expect(
       await screen.findByRole('heading', { name: 'Tailored resume' }),
     ).toBeTruthy();
-    expect(screen.getByText('Generated')).toBeTruthy();
+  });
+
+  it('badges no finished document as "Generated"', async () => {
+    /*
+     * A finished résumé reports no state at all now. It is on screen, which is
+     * the only evidence anyone needed — and "Generated" was the product taking
+     * credit on the page a candidate is about to send an employer from.
+     *
+     * An UNFINISHED run still says where it is, because that is a fact the
+     * candidate can act on; it says it in the words the library card uses
+     * rather than printing `run.status` raw.
+     */
+    mount(run({ status: 'done' }));
+    await screen.findByRole('heading', { name: 'Tailored resume' });
+    expect(screen.queryByText('Generated')).toBeNull();
+  });
+
+  it('says what an unfinished run is waiting for, in the candidate’s words', async () => {
+    mount(run({ status: 'awaiting_answers', result: undefined }));
+    expect(await screen.findByText('Needs answers')).toBeTruthy();
+    expect(screen.queryByText('awaiting_answers')).toBeNull();
   });
 
   it('shows no account of tailoring, because there was none', async () => {
@@ -380,5 +420,98 @@ describe('a resume started from scratch', () => {
     expect(
       await screen.findByRole('heading', { name: 'Tailored resume' }),
     ).toBeTruthy();
+  });
+});
+
+/**
+ * The gaps a candidate can still close.
+ *
+ * "Still not evidenced" was a list with no verb: the product told someone their
+ * résumé did not prove three things and offered them nothing to do about it.
+ * The requirements nobody was ASKED about are the ones where more information
+ * would change the document.
+ */
+describe('closing the gaps', () => {
+  const withGaps = (over: Partial<RunView> = {}) =>
+    run({
+      result: {
+        ...RESULT,
+        still_missing: ['Terraform in production'],
+      },
+      ...over,
+    });
+
+  it('offers a way to answer when the run still has questions', async () => {
+    mount(
+      withGaps({
+        questions: [
+          {
+            requirement_id: 'terraform',
+            requirement: 'Terraform',
+            priority: 'must_have',
+            evidence: 'none',
+            question: 'Have you used Terraform?',
+            role_options: [],
+          },
+        ],
+      }),
+    );
+    await ready();
+
+    const offer = await screen.findByRole('link', {
+      name: /tell us where/i,
+    });
+    expect(offer.getAttribute('href')).toBe('/resumes/r1/interview');
+  });
+
+  it('offers nothing when every gap has already been answered', async () => {
+    /*
+     * They told us what they had and the writer judged it insufficient to
+     * ground a claim. Asking again is how a résumé gets talked into a claim
+     * rather than grounded in one — and it is what bounds the loop.
+     */
+    mount(withGaps());
+    await ready();
+
+    expect(screen.getByText('Terraform in production')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /tell us where/i })).toBeNull();
+  });
+
+  it('shows the gaps even when the writer changed nothing', async () => {
+    /*
+     * The defect this locks out: the gap list lived inside a card gated on
+     * `changes.length`, so a run that changed nothing and reported three
+     * unevidenced requirements displayed neither — while the stats above it
+     * counted "3". The candidate whose résumé needed the most explanation was
+     * the one shown none of it.
+     */
+    mount(withGaps());
+    await ready();
+
+    expect(screen.getByText('Terraform in production')).toBeTruthy();
+    expect(screen.getByText('What’s missing')).toBeTruthy();
+  });
+
+  it('does not push the candidate to fill a gap they do not have', async () => {
+    /* Prose with a link, not a primary button: some of these they genuinely do
+       not have, and a loud CTA under them invites invention. */
+    mount(
+      withGaps({
+        questions: [
+          {
+            requirement_id: 'terraform',
+            requirement: 'Terraform',
+            priority: 'must_have',
+            evidence: 'none',
+            question: 'Have you used Terraform?',
+            role_options: [],
+          },
+        ],
+      }),
+    );
+    await ready();
+
+    expect(screen.getByText(/you may simply not have/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /tell us where/i })).toBeNull();
   });
 });

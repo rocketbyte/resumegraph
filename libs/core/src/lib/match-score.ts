@@ -107,6 +107,49 @@ export function requirementCoverage({
   return { total: gapReport.matches.length, evidenced };
 }
 
+/**
+ * The gaps a candidate can still DO something about.
+ *
+ * A requirement qualifies when the writer reported it unevidenced **and** the
+ * candidate was never asked about it, or was asked and did not answer. Those
+ * are the only ones where more information could change the résumé — and they
+ * are what makes the "still not evidenced" list an offer rather than a verdict.
+ *
+ * Computed from the STRUCTURED requirements, never by parsing `still_missing`
+ * itself. That field is the writer's own prose — the schema calls it "a list of
+ * requirements that could not be honestly covered" and the model writes it in
+ * whatever words it likes — which is exactly why `reportedMissing` above
+ * matches loosely against both a requirement's id and its text. Reading ids out
+ * of it directly would work until a model phrased one differently.
+ *
+ * A requirement the candidate ALREADY answered is deliberately excluded even
+ * when it is still reported missing. They told us what they had and the writer
+ * judged it insufficient to ground a claim; asking the same question again
+ * invites them to keep re-answering until the model relents, which is the one
+ * thing a product that refuses to invent experience must not offer. It is also
+ * what bounds the work: every gap can be answered once, so the offer always
+ * runs out.
+ */
+export function unclosedGaps({
+  jobSpec,
+  answers,
+  stillMissing,
+}: {
+  jobSpec: JobSpec;
+  answers: readonly { requirement_id: string; answer: string }[];
+  stillMissing: readonly string[];
+}): string[] {
+  const answered = new Set(
+    answers
+      .filter((a) => a.answer.trim().length > 0)
+      .map((a) => a.requirement_id),
+  );
+  return jobSpec.requirements
+    .filter((r) => !answered.has(r.id))
+    .filter((r) => reportedMissing(r.id, r, stillMissing))
+    .map((r) => r.id);
+}
+
 export interface ScoreAfterTailoringInput {
   jobSpec: JobSpec;
   gapReport: GapReport;

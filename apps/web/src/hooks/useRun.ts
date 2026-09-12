@@ -174,18 +174,31 @@ export function useRun(client: TailorClient): UseRun {
       setSignedOut(false);
       try {
         const view = await client.getRun(id);
-        if (view.status !== 'awaiting_answers' || !view.questions?.length) {
-          // Finished, failed, or still analyzing: there is no interview to
-          // resume, and pretending otherwise would strand the candidate on an
-          // empty step.
-          throw new Error('That resume has no interview waiting.');
+        /*
+         * QUESTIONS decide this, not status.
+         *
+         * It used to require `awaiting_answers`, which was the same test while
+         * questions only ever existed mid-interview. A finished résumé can now
+         * carry follow-ups too — gaps the writer reported and nobody was asked
+         * about — and they are answered through this same step, because it is
+         * the same act: telling the product something it could not find.
+         *
+         * A run with no questions is still refused. Failed, still analyzing, or
+         * finished with nothing left to ask all land here, and pretending
+         * otherwise would strand the candidate on an empty step.
+         */
+        if (!view.questions?.length) {
+          throw new Error('That resume has no questions waiting.');
         }
         runId.current = id;
         setRunIdValue(id);
         setAnswers({});
         setCursor(0);
         setMatchScore(view.match_score ?? null);
-        setMatchScoreAfter(null);
+        /* The score this résumé already reached, kept: a follow-up improves an
+           existing document, so blanking it would report the run as if it had
+           never produced one. */
+        setMatchScoreAfter(view.match_score_after ?? null);
         setJob(view.job ?? null);
         setQuestions(view.questions);
         setPhase('interview');

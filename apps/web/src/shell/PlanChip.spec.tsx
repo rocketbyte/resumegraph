@@ -37,7 +37,7 @@ describe('the rail reports the account, not a guess', () => {
   it('carries the whole sentence in the meter for anyone who cannot see it', () => {
     renderChip(base);
     expect(screen.getByRole('meter').getAttribute('aria-label')).toBe(
-      '2 of 3 tailoring runs left this period',
+      '2 of 3 resumes left this period',
     );
   });
 

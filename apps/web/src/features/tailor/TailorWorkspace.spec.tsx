@@ -413,7 +413,7 @@ describe('TailorWorkspace', () => {
    * the merge review both existed; the review step never offered them, so the
    * record stayed empty for anyone who did not go hunting on another screen.
    */
-  describe('adding the finished resume to the global resume', () => {
+  describe('adding the finished resume to the career profile', () => {
     async function reachReview(profile?: CareerProfileClient) {
       renderWorkspace(mockClient(), profile ?? mockProfileClient());
       await startRun();
@@ -424,7 +424,7 @@ describe('TailorWorkspace', () => {
 
     it('offers it at review', async () => {
       await reachReview();
-      expect(screen.getByText(/add to your global resume/i)).toBeTruthy();
+      expect(screen.getByText(/add to your career profile/i)).toBeTruthy();
       expect(
         screen.getByRole('button', { name: /add this experience/i }),
       ).toBeTruthy();
@@ -488,12 +488,12 @@ describe('TailorWorkspace', () => {
       );
 
       expect(
-        await screen.findByText(/your global resume is ready/i),
+        await screen.findByText(/your career profile is ready/i),
       ).toBeTruthy();
       // And it is honest about what it copied: a resume written for one job.
       expect(screen.getByText(/written for/i)).toBeTruthy();
       expect(
-        screen.getByRole('link', { name: /open your global resume/i }),
+        screen.getByRole('link', { name: /open your career profile/i }),
       ).toBeTruthy();
     });
 
@@ -506,7 +506,7 @@ describe('TailorWorkspace', () => {
       );
 
       expect(
-        await screen.findByText(/allowance for adding to your global resume/i),
+        await screen.findByText(/allowance for adding to your career profile/i),
       ).toBeTruthy();
     });
 
@@ -519,7 +519,7 @@ describe('TailorWorkspace', () => {
       );
 
       expect(
-        await screen.findByText(/nothing on your global resume has changed/i),
+        await screen.findByText(/nothing on your career profile has changed/i),
       ).toBeTruthy();
     });
   });
@@ -597,14 +597,37 @@ describe('picking an unfinished interview back up', () => {
   });
 
   it('says so rather than stranding the candidate on an empty interview', async () => {
-    // Finished, failed, or still analyzing: there is nothing to resume.
+    // Finished with nothing left to ask, failed, or still analyzing: there is
+    // nothing to answer. QUESTIONS decide it, not status.
     const client: TailorClient = {
       ...mockClient(),
       getRun: async () => ({ run_id: 'run-1', status: 'done' }),
     };
     renderWorkspace(client, mockProfileClient(), '/resumes/run-1/interview');
 
-    expect(await screen.findByText(/no interview waiting/i)).toBeTruthy();
+    expect(await screen.findByText(/no questions waiting/i)).toBeTruthy();
+  });
+
+  it('answers a finished resume’s follow-up gaps through the same step', async () => {
+    /*
+     * A gap the writer reported and nobody was asked about is answered here,
+     * because it is the same act as the first interview: telling the product
+     * something it could not find. Requiring `awaiting_answers` was the same
+     * test as "has questions" only while questions existed mid-interview alone.
+     */
+    const client: TailorClient = {
+      ...mockClient(),
+      getRun: async () => ({
+        run_id: 'run-1',
+        status: 'done',
+        match_score: 55,
+        match_score_after: 72,
+        questions: [question('terraform', 'Have you used Terraform?')],
+      }),
+    };
+    renderWorkspace(client, mockProfileClient(), '/resumes/run-1/interview');
+
+    expect(await screen.findByText('Have you used Terraform?')).toBeTruthy();
   });
 });
 

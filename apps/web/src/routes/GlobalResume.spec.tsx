@@ -112,7 +112,7 @@ describe('a candidate with no record', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: /no global resume yet/i,
+        name: /no career profile yet/i,
       }),
     ).toBeTruthy();
     expect(
@@ -131,7 +131,7 @@ describe('a candidate with no record', () => {
   it('is not asked to assemble a record by hand', async () => {
     // No builders on this screen: no source picker, no dropzone, no name form.
     mount(clientWith());
-    await screen.findByRole('heading', { name: /no global resume yet/i });
+    await screen.findByRole('heading', { name: /no career profile yet/i });
     expect(screen.queryByText(/upload a resume/i)).toBeNull();
     expect(screen.queryByLabelText(/your name/i)).toBeNull();
     expect(document.querySelector('input[type="file"]')).toBeNull();
@@ -177,7 +177,7 @@ describe('failures', () => {
       }),
     );
     await screen.findByText(/couldn’t load/i);
-    expect(screen.queryByText(/start your global resume/i)).toBeNull();
+    expect(screen.queryByText(/start your career profile/i)).toBeNull();
   });
 });
 
@@ -187,11 +187,11 @@ describe('deleting the record', () => {
     await screen.findByText('Ada Lovelace');
 
     fireEvent.click(
-      screen.getByRole('button', { name: /delete my global resume/i }),
+      screen.getByRole('button', { name: /delete my career profile/i }),
     );
     expect(
       await screen.findByRole('heading', {
-        name: /delete your global resume/i,
+        name: /delete your career profile/i,
       }),
     ).toBeTruthy();
     expect(
@@ -210,7 +210,7 @@ describe('deleting the record', () => {
     await screen.findByText('Ada Lovelace');
 
     fireEvent.click(
-      screen.getByRole('button', { name: /delete my global resume/i }),
+      screen.getByRole('button', { name: /delete my career profile/i }),
     );
     fireEvent.click(screen.getByRole('button', { name: /keep it/i }));
     expect(remove).not.toHaveBeenCalled();
@@ -227,13 +227,13 @@ describe('deleting the record', () => {
     await screen.findByText('Ada Lovelace');
 
     fireEvent.click(
-      screen.getByRole('button', { name: /delete my global resume/i }),
+      screen.getByRole('button', { name: /delete my career profile/i }),
     );
     fireEvent.click(screen.getByRole('button', { name: /delete it/i }));
 
     await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
     expect(
-      await screen.findByRole('heading', { name: /no global resume yet/i }),
+      await screen.findByRole('heading', { name: /no career profile yet/i }),
     ).toBeTruthy();
   });
 });
@@ -338,7 +338,7 @@ describe('folding a resume into the record', () => {
     await reviewing();
     await screen.findByText(/these two documents disagree/i);
     const apply = screen.getByRole('button', {
-      name: /add to my global resume/i,
+      name: /add to my career profile/i,
     });
     expect((apply as HTMLButtonElement).disabled).toBe(true);
 
@@ -354,7 +354,7 @@ describe('folding a resume into the record', () => {
     await screen.findByText(/these two documents disagree/i);
     fireEvent.click(screen.getAllByRole('radio')[1]); // the incoming value
     fireEvent.click(
-      screen.getByRole('button', { name: /add to my global resume/i }),
+      screen.getByRole('button', { name: /add to my career profile/i }),
     );
 
     await waitFor(() => expect(applyMerge).toHaveBeenCalled());

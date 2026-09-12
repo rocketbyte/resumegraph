@@ -128,18 +128,23 @@ describe('AppShell', () => {
   it('renders the primary navigation', async () => {
     renderShell();
     expect(await screen.findByRole('link', { name: /Documents/ })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Global resume' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Tailor to Job' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Career profile' })).toBeTruthy();
+    /* The action, above the list rather than in it — a verb among nouns was
+       both mis-grouped and under-weighted. */
+    expect(
+      screen.getByRole('link', { name: 'Tailor a resume to a job' }),
+    ).toBeTruthy();
     expect(screen.getByRole('link', { name: /Cover letters/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy();
   });
 
   it('announces Assessments without pretending it works', async () => {
     /*
-     * The rule in Sidebar is that a nav entry leading nowhere is worse than an
-     * absent one. This one does not lead anywhere and does not claim to: it is
-     * not a link, so it cannot be clicked or tabbed into, and it carries its
-     * own reason rather than hiding it in a tooltip.
+     * The one row that names something unbuilt, and it earns its place by
+     * saying so on its face: a "Soon" pill in the row rather than a tooltip,
+     * and not a link — so nothing about it invites a press it cannot answer. A
+     * focusable control that does nothing is a worse answer for a keyboard user
+     * than plain content.
      */
     renderShell();
     await screen.findByRole('link', { name: /Documents/ });
@@ -156,24 +161,25 @@ describe('AppShell', () => {
     expect(row.textContent).toMatch(/soon/i);
   });
 
-  it('places Assessments under Cover letters, above the career record', async () => {
+  it('lists only nouns in the workspace group', async () => {
+    /* Every row is a thing you HAVE; the one verb is the action above them. */
     renderShell();
     await screen.findByRole('link', { name: /Documents/ });
+
     const labels = [...document.querySelectorAll('.shell__nav-label')].map(
       (l) => l.textContent,
     );
-    expect(labels.indexOf('Assessments')).toBe(
-      labels.indexOf('Cover letters') + 1,
-    );
-    expect(labels.indexOf('Assessments')).toBeLessThan(
-      labels.indexOf('Global resume'),
-    );
+    expect(labels).toContain('Documents');
+    expect(labels).toContain('Cover letters');
+    expect(labels).toContain('Career profile');
+    expect(labels).toContain('Assessments');
+    expect(labels).not.toContain('Tailor to Job');
   });
 
   it('sets the career record apart from the single-purpose sections', async () => {
     /*
      * Everything in Workspace is made for ONE job and discarded with it. The
-     * global resume is the whole career, kept — a different kind of thing, so
+     * career profile is the whole career, kept — a different kind of thing, so
      * it sits last, under its own heading, rather than as a fourth peer.
      */
     renderShell();
@@ -181,7 +187,7 @@ describe('AppShell', () => {
     const labels = [...document.querySelectorAll('.shell__nav-label')].map(
       (l) => l.textContent,
     );
-    expect(labels.indexOf('Global resume')).toBeGreaterThan(
+    expect(labels.indexOf('Career profile')).toBeGreaterThan(
       labels.indexOf('Cover letters'),
     );
   });
@@ -192,7 +198,7 @@ describe('AppShell', () => {
     renderShell();
     await screen.findByRole('link', { name: /Documents/ });
 
-    const record = screen.getByRole('link', { name: 'Global resume' });
+    const record = screen.getByRole('link', { name: 'Career profile' });
     const list = record.closest('ul') as HTMLElement;
     const heading = document.getElementById(
       list.getAttribute('aria-labelledby') as string,
@@ -310,8 +316,8 @@ describe('AppShell', () => {
 
   it.each([
     ['/resumes', 'Documents'],
-    ['/global-resume', 'Global resume'],
-    ['/resumes/new', 'Tailor to Job'],
+    ['/global-resume', 'Career profile'],
+    ['/resumes/new', 'Tailor a resume to a job'],
     ['/resumes/run-1', 'Documents'],
     ['/cover-letters', 'Cover letters'],
     ['/preferences', 'Settings'],
@@ -367,7 +373,7 @@ describe('AppShell', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     await waitFor(() =>
       expect(
-        screen.getAllByText(/of 3 (runs left|tailoring runs used)/i).length,
+        screen.getAllByText(/of 3 (left|resumes used)/i).length,
       ).toBeGreaterThan(0),
     );
   });

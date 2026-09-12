@@ -119,7 +119,7 @@ export function MergeReview({
                       </strong>
                       <small>
                         {side === 'existing'
-                          ? 'On your global resume'
+                          ? 'On your career profile'
                           : `From “${proposal.source_label}”`}
                       </small>
                     </span>
@@ -156,7 +156,7 @@ export function MergeReview({
           }
         >
           {busy ? <Spinner /> : <Icon name="check" size={16} />}
-          Add to my global resume
+          Add to my career profile
         </Button>
       </div>
     </GlassPanel>
