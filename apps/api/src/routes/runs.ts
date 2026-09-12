@@ -19,11 +19,14 @@ import {
   scoreAfterTailoring,
   SubmitAnswersRequestSchema,
   summarizeJob,
+  unclosedGaps,
   type AnswerAttribution,
   type InterviewAnswer,
+  type Question,
   type ResumeObject,
   type ResumePresentation,
   type RoleOption,
+  type RunRecord,
   type RunView,
   type TailoredResume,
   blankTailoredResume,
@@ -34,6 +37,48 @@ import {
   type WriterAnswer,
 } from '@cvgs/agents';
 import type { RunsDeps } from '../composition.js';
+
+/**
+ * The questions this run still has for its owner, if any.
+ *
+ * TWO cases, one field, because to a client they are the same thing —
+ * questions whose answers would change the résumé:
+ *
+ * 1. A waiting interview, so it can be picked up again.
+ * 2. A FINISHED résumé carrying gaps nobody was ever asked about. The writer
+ *    reported them unevidenced and refused to invent them, which is the product
+ *    working exactly as intended; leaving the candidate a list they cannot act
+ *    on is not.
+ *
+ * `unclosedGaps` drops anything already answered, so case 2 empties out as it
+ * is used rather than inviting somebody to re-answer the same question until
+ * the model relents — the one loop a product that refuses to invent experience
+ * must not offer.
+ *
+ * Derived from the stored gap report either way. No model call, so none of this
+ * changes what a run costs.
+ */
+async function questionsStillOpen(
+  run: RunRecord,
+  grounding: () => Promise<ResumeObject | undefined>,
+): Promise<{ questions?: Question[] }> {
+  const { job_spec: jobSpec, gap_report: gapReport } = run;
+  if (!jobSpec || !gapReport) return {};
+
+  const questions = deriveQuestions(gapReport, jobSpec, await grounding());
+  if (run.status === 'awaiting_answers') return { questions };
+  if (run.status !== 'done' || !run.result) return {};
+
+  const open = new Set(
+    unclosedGaps({
+      jobSpec,
+      answers: run.answers ?? [],
+      stillMissing: run.result.still_missing,
+    }),
+  );
+  const followUps = questions.filter((q) => open.has(q.requirement_id));
+  return followUps.length > 0 ? { questions: followUps } : {};
+}
 
 /** In dev, include the error message in the response to aid debugging. */
 function devDetail(err: unknown): { detail?: string } {
@@ -410,9 +455,43 @@ export function runsRoutes(deps: RunsDeps): Hono {
       }),
     );
 
+    /*
+     * MERGED onto what the run already holds, keyed by requirement.
+     *
+     * A replace was right while this endpoint only ever ended a fresh
+     * interview: there was nothing stored to lose. It stops being right the
+     * moment a candidate answers a follow-up about a gap, because answers never
+     * round-trip through the client — they are PII and no response carries them
+     * — so the client physically cannot resend the original batch. Replacing
+     * would quietly drop every answer from the first interview and re-run the
+     * writer with less to work from than it had the first time.
+     *
+     * For a fresh interview there are no stored answers, so a merge IS a
+     * replace and nothing about that path changes.
+     */
+    const mergedAnswers = [...(run.answers ?? [])];
+    for (const answer of storedAnswers) {
+      const at = mergedAnswers.findIndex(
+        (a) => a.requirement_id === answer.requirement_id,
+      );
+      if (at === -1) mergedAnswers.push(answer);
+      else mergedAnswers[at] = answer;
+    }
+
+    /* The same set the writer receives, in the shape it takes. Rebuilt from
+       the merged record rather than from this request, so an answer stored by
+       an earlier interview reaches the writer with its attribution intact. */
+    const mergedWriterAnswers: WriterAnswer[] = mergedAnswers.map((a) => ({
+      requirement_id: a.requirement_id,
+      question: a.question,
+      answer: a.answer,
+      ...(a.attribution ? { attribution: a.attribution } : {}),
+      ...(a.attributed_roles ? { roles: [...a.attributed_roles] } : {}),
+    }));
+
     await deps.runStore.update(run.run_id, owner, {
       status: 'writing',
-      answers: storedAnswers,
+      answers: mergedAnswers,
     });
 
     return streamSSE(c, async (stream) => {
@@ -422,7 +501,10 @@ export function runsRoutes(deps: RunsDeps): Hono {
           resume_text: run.resume_text,
           job_spec: jobSpec,
           gap_report: gapReport,
-          answers: writerAnswers,
+          /* Everything the run knows, not only what this request carried:
+             a follow-up about one gap must not cost the résumé the answers
+             that produced it. */
+          answers: mergedWriterAnswers,
           grounding: groundingResume,
         })) {
           if (ev.type === 'delta') {
@@ -501,6 +583,12 @@ export function runsRoutes(deps: RunsDeps): Hono {
     const run = await deps.runStore.get(c.req.param('id'), owner);
     if (!run) return c.json({ error: 'not_found' }, 404);
     const coverage = deriveRequirementCoverage(run);
+    /*
+     * Computed here rather than inside the literal below, because narrowing
+     * `run.job_spec` does not survive into a closure and the alternative was
+     * asserting it away.
+     */
+    const openQuestions = await questionsStillOpen(run, () => grounding(owner));
     const view: RunView = {
       run_id: run.run_id,
       status: run.status,
@@ -556,19 +644,23 @@ export function runsRoutes(deps: RunsDeps): Hono {
           }
         : {}),
       /*
-       * A waiting interview, so it can be picked up again. Derived from what
-       * the run already holds — no model call — and only while it is actually
-       * waiting, so a finished run's response is unchanged.
+       * The questions this run still has for the candidate.
+       *
+       * TWO cases, one field, because to the client they are the same thing —
+       * questions whose answers would change the résumé:
+       *
+       * 1. A waiting interview, picked up again.
+       * 2. A FINISHED résumé with gaps nobody was ever asked about. The writer
+       *    reported them unevidenced and refused to invent them, which is the
+       *    product working; leaving the candidate a list they cannot act on is
+       *    not. `unclosedGaps` excludes anything already answered, so the offer
+       *    empties out instead of inviting somebody to re-answer until the
+       *    model relents.
+       *
+       * Derived either way — `deriveQuestions` reads the stored gap report and
+       * costs no model call — so this adds nothing to the price of a run.
        */
-      ...(run.status === 'awaiting_answers' && run.job_spec && run.gap_report
-        ? {
-            questions: deriveQuestions(
-              run.gap_report,
-              run.job_spec,
-              await grounding(owner),
-            ),
-          }
-        : {}),
+      ...openQuestions,
     };
     return c.json(view);
   });

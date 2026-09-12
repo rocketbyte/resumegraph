@@ -1467,3 +1467,156 @@ describe('GET /runs/:id — what a saved résumé is', () => {
     expect(JSON.stringify(view)).not.toContain('Yes, 3 years');
   });
 });
+
+/**
+ * A finished résumé that still has gaps nobody was asked about.
+ *
+ * The writer reporting a requirement as unevidenced is the product working: it
+ * refused to invent experience. Leaving the candidate a list they cannot act on
+ * is not — so the run keeps offering the questions whose answers would change
+ * the document, and stops offering them once they are answered.
+ */
+describe('closing the gaps on a finished resume', () => {
+  const tailored = (stillMissing: string[]) => ({
+    ...sampleTailored,
+    still_missing: stillMissing,
+  });
+
+  async function finishedRun(
+    store: ReturnType<typeof createInMemoryRunStore>,
+    over: Partial<Parameters<typeof store.update>[2]> = {},
+  ) {
+    const run = await store.create({
+      owner_id: 'user-1',
+      resume_text: 'RESUME',
+      job_text: 'JOB',
+    });
+    await store.update(run.run_id, 'user-1', {
+      status: 'done',
+      job_spec: sampleJobSpec,
+      gap_report: sampleGapReport,
+      result: tailored(['terraform']),
+      ...over,
+    });
+    return run;
+  }
+
+  it('offers the unanswered gap as a question', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await finishedRun(runStore);
+    const { app } = appWith([], { runStore });
+
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${run.run_id}`),
+    );
+    expect(view.questions?.map((q) => q.requirement_id)).toEqual(['terraform']);
+  });
+
+  it('stops offering a gap the candidate already answered', async () => {
+    /*
+     * They told us what they had and the writer judged it insufficient to
+     * ground a claim. Asking again invites re-answering until the model
+     * relents, which is the one loop this product must not offer — and it is
+     * what bounds the work, since every gap can be answered once.
+     */
+    const runStore = createInMemoryRunStore();
+    const run = await finishedRun(runStore, {
+      answers: [
+        {
+          requirement_id: 'terraform',
+          question: 'Have you used Terraform?',
+          answer: 'A little, on a side project.',
+        },
+      ],
+    });
+    const { app } = appWith([], { runStore });
+
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${run.run_id}`),
+    );
+    expect(view.questions).toBeUndefined();
+  });
+
+  it('offers nothing when the resume evidenced everything', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await finishedRun(runStore, { result: tailored([]) });
+    const { app } = appWith([], { runStore });
+
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${run.run_id}`),
+    );
+    expect(view.questions).toBeUndefined();
+  });
+
+  it('keeps the first interview’s answers when a follow-up is submitted', async () => {
+    /*
+     * The defect this exists to prevent, and it is silent: answers never
+     * round-trip through the client — they are PII and no response carries them
+     * — so a follow-up can only send the ONE answer it collected. Replacing
+     * would drop the original interview and re-run the writer with less than it
+     * had the first time, producing a worse résumé from an action the candidate
+     * took to improve it.
+     */
+    const runStore = createInMemoryRunStore();
+    const run = await finishedRun(runStore, {
+      status: 'awaiting_answers',
+      answers: [
+        {
+          requirement_id: 'kubernetes',
+          question: 'Where did you run Kubernetes?',
+          answer: 'Two production clusters at Acme.',
+        },
+      ],
+    });
+    const { app } = appWith([JSON.stringify(sampleTailored)], { runStore });
+
+    const res = await app.request(`/runs/${run.run_id}/answers`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        answers: [
+          { requirement_id: 'terraform', answer: 'I wrote the modules.' },
+        ],
+      }),
+    });
+    await res.text();
+
+    const after = await runStore.get(run.run_id, 'user-1');
+    const byId = Object.fromEntries(
+      (after?.answers ?? []).map((a) => [a.requirement_id, a.answer]),
+    );
+    expect(byId['kubernetes']).toBe('Two production clusters at Acme.');
+    expect(byId['terraform']).toBe('I wrote the modules.');
+  });
+
+  it('replaces an answer to the same requirement rather than duplicating it', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await finishedRun(runStore, {
+      status: 'awaiting_answers',
+      answers: [
+        {
+          requirement_id: 'terraform',
+          question: 'Have you used Terraform?',
+          answer: 'First answer.',
+        },
+      ],
+    });
+    const { app } = appWith([JSON.stringify(sampleTailored)], { runStore });
+
+    const res = await app.request(`/runs/${run.run_id}/answers`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        answers: [{ requirement_id: 'terraform', answer: 'Second answer.' }],
+      }),
+    });
+    await res.text();
+
+    const after = await runStore.get(run.run_id, 'user-1');
+    const terraform = (after?.answers ?? []).filter(
+      (a) => a.requirement_id === 'terraform',
+    );
+    expect(terraform).toHaveLength(1);
+    expect(terraform[0]?.answer).toBe('Second answer.');
+  });
+});

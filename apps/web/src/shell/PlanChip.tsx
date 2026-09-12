@@ -64,7 +64,13 @@ export function PlanChip({ usage }: PlanChipProps) {
         aria-valuemax={usage.limit}
         /* The row above is terse by design, so the meter carries the full
            sentence for anyone who cannot see it beside the bar. */
-        aria-label={`${usage.remaining} of ${usage.limit} tailoring runs left this period`}
+        /*
+         * "Resumes", not "tailoring runs". A run is what the server performs; a
+         * résumé is what the candidate gets, and it is what the credits line
+         * below has always called the same unit. One product cannot price a
+         * thing in two words and expect anyone to know they are the same thing.
+         */
+        aria-label={`${usage.remaining} of ${usage.limit} resumes left this period`}
       >
         <span
           className="shell__plan-bar-fill"
@@ -96,8 +102,8 @@ export function PlanChip({ usage }: PlanChipProps) {
         {out
           ? credits > 0
             ? 'Bought resumes are used next.'
-            : 'Your runs return at the start of next month.'
-          : 'Tailoring runs refresh each month.'}
+            : 'Your resumes return at the start of next month.'
+          : 'Your resumes refresh each month.'}
       </p>
 
       {/* Straight to the plans, not to Settings: "Upgrade" that lands on an

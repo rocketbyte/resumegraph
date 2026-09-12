@@ -6,27 +6,12 @@ import {
   type RunSummary,
 } from '@cvgs/core';
 import { documentDate, titleOf } from '../documentTitle.js';
+import { STATUS_LABEL, STATUS_TONE } from '../documentStatus.js';
 import type { ResumeClient } from '../api.js';
 import { Badge, Card, Icon } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
 import { TailorToJobDialog } from './TailorToJobDialog.js';
-
-const STATUS_TONE = {
-  done: 'success',
-  failed: 'danger',
-  analyzing: 'neutral',
-  awaiting_answers: 'warning',
-  writing: 'accent',
-} as const;
-
-const STATUS_LABEL: Record<RunSummary['status'], string> = {
-  done: 'Ready',
-  failed: 'Failed',
-  analyzing: 'Analyzing',
-  awaiting_answers: 'Interview pending',
-  writing: 'Writing',
-};
 
 export interface DocumentCardProps {
   run: RunSummary;

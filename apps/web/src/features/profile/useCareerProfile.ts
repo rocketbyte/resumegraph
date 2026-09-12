@@ -75,7 +75,7 @@ const MANUAL_SOURCE: ProfileSource = {
 };
 
 /**
- * Everything the Global resume screen holds around the editor.
+ * Everything the Career profile screen holds around the editor.
  *
  * The important difference from `useDesignerState` is what a save means. There,
  * edits are an **overlay** stored beside the writer's output, so the grounding

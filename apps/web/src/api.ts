@@ -251,7 +251,7 @@ export function createResumeClient(): ResumeClient {
  * states of a record that more than one surface writes:
  *
  * - **404 → `null`.** A candidate who has never built a record is the normal
- *   first-run case, and the Global resume screen has to tell it from a record
+ *   first-run case, and the Career profile screen has to tell it from a record
  *   that exists and says nothing.
  * - **409 → a conflict result.** The record moved on between the read and the
  *   write. The caller re-reads and decides; it is not a failure to report.
@@ -266,7 +266,7 @@ export type CareerProfileWriteResult =
  * `created` is the FIRST source: with no record there is nothing to merge
  * against, so the resume becomes the record outright and there is no proposal to
  * review. Distinguished from `proposal` rather than collapsed into it, because
- * the two mean different things on screen — one is "here is your global resume",
+ * the two mean different things on screen — one is "here is your career profile",
  * the other is "here is what would change".
  */
 export type AddSourceResult =

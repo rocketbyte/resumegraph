@@ -183,7 +183,7 @@ describe('Upgrade — the selling is honest', () => {
     );
     for (const el of claims) {
       expect(el.textContent).not.toMatch(
-        /tailored resume|cover letter|global resume|per month|each month|a month/i,
+        /tailored resume|cover letter|career profile|per month|each month|a month/i,
       );
     }
   });

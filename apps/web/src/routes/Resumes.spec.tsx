@@ -100,7 +100,9 @@ describe('Resumes library', () => {
     expect(screen.queryByText(/72%/)).toBeNull();
     // An in-flight run has no tailored resume yet, so it shows the original's.
     expect(screen.getByText('40% original')).toBeTruthy();
-    expect(screen.getByText('Interview pending')).toBeTruthy();
+    /* Named from the candidate's side: "awaiting answers" is the server
+       waiting, "Needs answers" is the one card in the grid asking for them. */
+    expect(screen.getByText('Needs answers')).toBeTruthy();
     // The card's title IS the link, and it stretches over the whole card — so
     // the target is the card, and the href lives on the title.
     const open = screen.getByText('Staff SRE').closest('a');
@@ -269,10 +271,10 @@ describe('Resumes library', () => {
     expect((body.textContent ?? '').split(/\s+/).length).toBeLessThan(45);
   });
 
-  it('tells a newcomer their first resume also starts their global resume', async () => {
+  it('tells a newcomer their first resume also starts their career profile', async () => {
     renderResumes(stubClient({ listRuns: async () => [] }));
     await screen.findByText(/let’s make your first resume/i);
-    const link = screen.getByRole('link', { name: /global resume/i });
+    const link = screen.getByRole('link', { name: /career profile/i });
     expect(link.getAttribute('href')).toBe('/global-resume');
   });
 

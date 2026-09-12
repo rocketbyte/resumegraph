@@ -332,3 +332,20 @@
     position: static;
   }
 }
+
+/*
+ * The offer under the gaps a candidate can still close.
+ *
+ * Set as prose with a link rather than as a button, on purpose: some of these
+ * requirements the candidate genuinely does not have, and a primary action
+ * beneath them would read as "fix this", which is an invitation to invent
+ * something — the one thing this product exists not to do.
+ */
+.preview__gap-offer {
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}

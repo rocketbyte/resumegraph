@@ -167,6 +167,71 @@
 }
 
 /* --- Nav group label --- */
+/*
+ * The rail's primary action: tailor a résumé to a job.
+ *
+ * Deliberately NOT styled as a nav row. The rows below are destinations and
+ * look alike on purpose; this starts the one operation the product is for, and
+ * a create action that looks like its own table of contents is one nobody
+ * presses. Filled, at the top, in the position every rail-shaped app puts
+ * "compose".
+ *
+ * It collapses the way the rows do — the label is withdrawn by the same
+ * `.shell__nav-label` rule, leaving the icon centred — so the rail has one
+ * collapse behaviour rather than two.
+ */
+.shell__nav-cta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  /*
+   * Set off from the wordmark above it. The rail's own column gap alone left
+   * the button sitting under the brand as though it were part of it — and this
+   * is the one control in the rail that should read as its own thing.
+   */
+  margin: var(--space-4) var(--space-3) var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    filter var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+
+.shell__nav-cta:hover {
+  filter: brightness(0.94);
+}
+
+/* In the flow it started: dimmed rather than recoloured, so the rail still has
+   exactly one thing marked current without the action shouting twice. */
+.shell__nav-cta--active {
+  filter: brightness(0.9);
+}
+
+.shell__nav-cta:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/*
+ * The line between what you DO and where you go.
+ *
+ * The action above it is filled and the rows below are plain, which already
+ * separates them — but they were still one uninterrupted stack, and the eye
+ * read the button as the first item of the list it sits above. Inset to the
+ * same gutter as the rows so it measures the list rather than the rail.
+ */
+.shell__nav-rule {
+  height: 1px;
+  margin: 0 var(--space-3);
+  background: var(--color-border);
+}
+
 .shell__nav-group {
   /* On top of the sidebar's own gap, so the group heading reads as a section
      break from the profile card above it rather than another row. */
@@ -209,7 +274,9 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  /* One step up from `--space-1`: at 4px the rows read as a solid block and
+     the tinted current row had no ground around it to sit on. */
+  gap: var(--space-2);
 }
 /*
  * Natural height. Every row is on screen.
@@ -265,7 +332,24 @@
      as current — it has to be legible. */
   color: var(--color-accent-ink);
   font-weight: var(--weight-semibold);
-  box-shadow: inset 0 0 0 1px var(--color-accent-line);
+}
+
+/*
+ * NO ring on the current row.
+ *
+ * It carried `inset 0 0 0 1px` in the accent line colour, which drew a crisp
+ * accent outline around the row — the same shape, colour and weight this app
+ * uses for a FOCUS ring. On the landing section it therefore looked, on every
+ * page load, as though the rail had been tabbed into and left there.
+ *
+ * The state still survives a monochrome render and a colour-vision deficiency
+ * without it: the row is tinted, its label is semibold, and its icon is drawn
+ * at a heavier stroke. Three channels, none of them hue alone — which is what
+ * that requirement actually asks for, and what the ring was only a fourth of.
+ */
+.shell__nav-link:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 .shell__nav-link--active svg {
   stroke-width: 2.25;

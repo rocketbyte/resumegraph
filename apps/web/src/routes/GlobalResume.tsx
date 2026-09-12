@@ -65,14 +65,14 @@ export function GlobalResume({
   const [adding, setAdding] = useState(false);
 
   if (p.load === 'loading') {
-    return <LoadingState label="Loading your global resume" />;
+    return <LoadingState label="Loading your career profile" />;
   }
 
   if (p.load === 'failed') {
     return (
       <div className="section">
         <Alert tone="danger">
-          Couldn’t load your global resume.{' '}
+          Couldn’t load your career profile.{' '}
           <button type="button" className="linklike" onClick={p.reload}>
             Try again
           </button>
@@ -95,7 +95,7 @@ export function GlobalResume({
       <EmptyState
         as="h1"
         icon="description"
-        title="No global resume yet"
+        title="No career profile yet"
         action={
           <Link to="/resumes/new" className="ui-btn ui-btn--primary ui-btn--md">
             Tailor a resume to a job
@@ -199,14 +199,14 @@ export function GlobalResume({
 
       {p.ingestError === 'failed' && (
         <Alert tone="danger">
-          That resume couldn’t be added. Nothing on your global resume has
+          That resume couldn’t be added. Nothing on your career profile has
           changed.
         </Alert>
       )}
 
       {p.save === 'conflict' && (
         <Alert tone="warning">
-          Your global resume changed somewhere else while you were editing.
+          Your career profile changed somewhere else while you were editing.
           Nothing here has been saved and nothing there was overwritten.{' '}
           <button type="button" className="linklike" onClick={p.reload}>
             Reload the latest version
@@ -218,7 +218,7 @@ export function GlobalResume({
 
       {p.save === 'error' && (
         <Alert tone="danger">
-          Couldn’t save your global resume. Your edits are still here — try
+          Couldn’t save your career profile. Your edits are still here — try
           saving again.
         </Alert>
       )}
@@ -236,14 +236,14 @@ export function GlobalResume({
           size="sm"
           onClick={() => setConfirmingDelete(true)}
         >
-          Delete my global resume
+          Delete my career profile
         </Button>
       </div>
 
       <Dialog
         open={confirmingDelete}
         onClose={() => setConfirmingDelete(false)}
-        title="Delete your global resume?"
+        title="Delete your career profile?"
         footer={
           <>
             <Button

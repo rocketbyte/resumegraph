@@ -25,6 +25,8 @@ interface NavItem {
   to: string;
   label: string;
   icon: IconName;
+  /** Announced but not built: rendered inert, with its own reason. */
+  soon?: boolean;
   /**
    * Whether this row owns the given path. Explicit rather than relying on
    * `NavLink`'s prefix matching: `/resumes` is a prefix of `/resumes/new`, so
@@ -41,7 +43,6 @@ interface NavItem {
    * and it says "Soon" in the row. A disabled, labelled placeholder sets an
    * expectation; a dead link breaks a promise.
    */
-  soon?: boolean;
 }
 
 /** Creating a new document belongs to Tailor to Job, not to the library. */
@@ -93,6 +94,22 @@ export function Sidebar({
   /*
    * The single-purpose sections: each one is a thing you make for ONE job.
    */
+  /*
+   * NOUNS only. Every row here is a thing the candidate HAS, and pressing it
+   * goes to where those things are kept.
+   *
+   * "Tailor to Job" used to sit among them, and it was the odd one out twice
+   * over: it is a verb, and it is the single most important action in the
+   * product — which made it both mis-grouped and under-weighted, styled
+   * identically to the list it was the reason for. It is now the rail's primary
+   * action, above the list (see `.shell__nav-cta`), which is where a create
+   * action is looked for.
+   *
+   * "Assessments" stays, announced and inert. It is the one row that names
+   * something unbuilt, and it earns its place by saying so on its face: a
+   * "Soon" pill in the row rather than a tooltip, no hover, no pointer, and
+   * not a link — so nothing about it invites a press it cannot answer.
+   */
   const workspace: NavItem[] = [
     {
       to: '/resumes',
@@ -101,12 +118,6 @@ export function Sidebar({
       // The library and any saved document in it — but not the new-run flow.
       owns: (p) =>
         p === '/resumes' || (p.startsWith('/resumes/') && !isTailoring(p)),
-    },
-    {
-      to: TAILOR_PATH,
-      label: 'Tailor to Job',
-      icon: 'auto_fix',
-      owns: isTailoring,
     },
     {
       to: '/cover-letters',
@@ -135,7 +146,7 @@ export function Sidebar({
   const record: NavItem[] = [
     {
       to: GLOBAL_RESUME_PATH,
-      label: 'Global resume',
+      label: 'Career profile',
       icon: 'auto_fix',
       owns: (p) => p.startsWith(GLOBAL_RESUME_PATH),
     },
@@ -194,6 +205,38 @@ export function Sidebar({
       className={cx('shell__sidebar', open && 'shell__sidebar--open')}
       aria-label="Primary"
     >
+      {/*
+       * The one action the whole product exists for, given the weight of an
+       * action rather than the weight of a nav row.
+       *
+       * Above the list, not in it: this is the "compose" position — the place a
+       * primary create action is looked for in every rail-shaped app — and it
+       * keeps the list below it purely a list of things you already have.
+       *
+       * It still carries `aria-current` while you are in the flow. It looks
+       * like an action, but it IS a link to the page you are on — and that is
+       * exactly what `aria-current="page"` states. Withholding it to keep the
+       * "action" fiction would leave the rail with nothing marked current on
+       * the one route that has no nav row of its own.
+       */}
+      <Link
+        to={TAILOR_PATH}
+        onClick={onNavigate}
+        className={cx(
+          'shell__nav-cta',
+          isTailoring(pathname) && 'shell__nav-cta--active',
+        )}
+        aria-current={isTailoring(pathname) ? 'page' : undefined}
+        aria-label="Tailor a resume to a job"
+      >
+        <Icon name="auto_fix" size={20} />
+        <span className="shell__nav-label">Tailor to a job</span>
+      </Link>
+
+      {/* Separates the ACTION from the destinations under it. Without it the
+          filled button and the first nav row read as one stack of controls. */}
+      <div className="shell__nav-rule" role="presentation" />
+
       <p className="shell__nav-group" id="nav-workspace">
         Workspace
       </p>

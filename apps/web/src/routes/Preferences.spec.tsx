@@ -150,7 +150,7 @@ describe('Account settings — plan and payment', () => {
 
   it('shows quota used against the enforced limit', () => {
     renderPrefs();
-    expect(screen.getByText(/1 of 3 tailoring runs used/)).toBeTruthy();
+    expect(screen.getByText(/1 of 3 resumes used/)).toBeTruthy();
   });
 
   it('advertises no allowance the meter would not honor', () => {

@@ -115,7 +115,7 @@ export function IntakePanel({
                 className="intake__from"
                 data-inactive={overriding || undefined}
               >
-                We’ll use <strong>your global resume</strong> — everything you
+                We’ll use <strong>your career profile</strong> — everything you
                 have told us so far.
               </p>
 

@@ -161,9 +161,9 @@ describe('collapsing the sidebar', () => {
 
     for (const name of [
       'Documents',
-      'Tailor to Job',
+      'Tailor a resume to a job',
       'Cover letters',
-      'Global resume',
+      'Career profile',
       'Settings',
     ]) {
       expect(screen.getByRole('link', { name })).toBeTruthy();

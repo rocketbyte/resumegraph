@@ -249,7 +249,7 @@ export function DocumentCardMenu({
           This deletes the résumé, the job it was written for, and your
           interview answers — along with any cover letter written from it.
         </p>
-        <p>Your global resume stays. This can’t be undone.</p>
+        <p>Your career profile stays. This can’t be undone.</p>
         {failed && (
           <p role="alert" className="doc-menu__error">
             Couldn’t delete it — please try again.

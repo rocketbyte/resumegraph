@@ -28,6 +28,7 @@ import { DownloadMenu } from '../features/template/DownloadMenu.js';
 import { downloadResumeText } from '../features/template/downloadResume.js';
 import { MatchScoreCard } from '../components/MatchScoreCard.js';
 import { relativeTime } from '../relativeTime.js';
+import { STATUS_LABEL } from '../documentStatus.js';
 import './saved-resume.css';
 
 export interface SavedResumeProps {
@@ -118,11 +119,55 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
           canExport={canExport}
           client={client}
         />
+        {/*
+         * What is happening, and what the candidate can do about it.
+         *
+         * This printed the stored status into a sentence — "This resume is
+         * awaiting_answers — no tailored result yet" — which is a node name
+         * shown to the person who paid for the run, and it offered nothing to
+         * press. The one state that is waiting on THEM was the one state that
+         * looked most like a dead end.
+         *
+         * So each state says its own sentence, and the state that needs the
+         * candidate carries the way to satisfy it.
+         */}
         <Card>
-          <p className="muted">
-            This resume is <strong>{run.status}</strong> — no tailored result
-            yet.
-          </p>
+          {run.status === 'awaiting_answers' ? (
+            <>
+              <p>
+                A few questions are waiting. Your answers are what the resume is
+                written from — nothing is added that you haven’t confirmed.
+              </p>
+              <Link
+                to={`/resumes/${id}/interview`}
+                className="ui-btn ui-btn--primary ui-btn--md"
+              >
+                <Icon name="forum" size={16} />
+                Answer them now
+              </Link>
+            </>
+          ) : run.status === 'failed' ? (
+            /*
+             * Deliberately says NOTHING about the allowance.
+             *
+             * A run that fails during analysis is refunded (`meter.release`);
+             * one that fails while WRITING is not — the reservation was already
+             * spent and nothing gives it back. `status: 'failed'` cannot tell
+             * the two apart from here, so any sentence about charging would be
+             * true for one candidate and false for the other. The honest thing
+             * is to report what happened and leave billing to the screen that
+             * actually knows.
+             */
+            <p className="muted">
+              This one didn’t finish, so there’s no resume to show. You can
+              start it again from your documents.
+            </p>
+          ) : (
+            <p className="muted">
+              We’re still working on this one — it’ll appear here when it’s
+              ready.
+            </p>
+          )}
         </Card>
       </div>
     );
@@ -221,13 +266,25 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
             )}
           </SidePanelCard>
 
-          {changes.length > 0 && (
+          {/*
+           * Shown for EITHER half of what the writer reported.
+           *
+           * This card was gated on `changes.length` alone, and the gaps lived
+           * inside it — so a run that changed nothing and reported three
+           * unevidenced requirements displayed neither. The candidate whose
+           * résumé needed the most explanation got none of it, and the count in
+           * the stats above said "3" beside a panel that showed nothing.
+           *
+           * The two are separate findings from the same writer: what it did,
+           * and what it refused to claim. Either one alone is worth a card.
+           */}
+          {(changes.length > 0 || stillMissing.length > 0) && (
             <SidePanelCard
               grow
               header={
                 <h2 className="preview__card-title">
                   <Icon name="auto_fix" size={15} />
-                  Key improvements
+                  {changes.length > 0 ? 'Key improvements' : 'What’s missing'}
                 </h2>
               }
             >
@@ -257,6 +314,33 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
                       <span>{item}</span>
                     </p>
                   ))}
+                  {/*
+                   * The list becomes an OFFER when there is something the
+                   * candidate can still say.
+                   *
+                   * These are the requirements the writer refused to claim —
+                   * the product working exactly as designed. What was missing
+                   * was the other half: a candidate reading "not evidenced" and
+                   * having no way to say "I do have that, here is where". The
+                   * run tells us which of these nobody was ever asked about
+                   * (`questions` on a finished run); the rest have already been
+                   * answered, and asking twice is how a résumé gets talked into
+                   * a claim rather than grounded in one.
+                   *
+                   * Deliberately understated. It sits under the gaps as a
+                   * sentence with a link, not a primary button — some of these
+                   * the candidate genuinely does not have, and a loud CTA would
+                   * push them to invent something to fill it.
+                   */}
+                  {(run.questions?.length ?? 0) > 0 && (
+                    <p className="preview__gap-offer">
+                      Some of these you may simply not have — that is fine.{' '}
+                      <Link to={`/resumes/${id}/interview`}>
+                        If you do have any of them, tell us where
+                      </Link>{' '}
+                      and we’ll rewrite it with them included.
+                    </p>
+                  )}
                 </>
               )}
             </SidePanelCard>
@@ -327,9 +411,22 @@ function PreviewHeader({
           <h1 className="preview__title">
             {scratch ? 'Resume' : 'Tailored resume'}
           </h1>
-          {!scratch && (
+          {/*
+           * The state, only while there IS one worth reporting.
+           *
+           * This printed `run.status` raw — `analyzing`, `awaiting_answers` —
+           * beside the word "Generated" for a finished one. Both were pipeline
+           * vocabulary on the page a candidate is about to send an employer
+           * from, and "Generated" was the product taking credit on a page whose
+           * whole job is to show the document.
+           *
+           * A finished résumé now says nothing: it is on screen, which is the
+           * only evidence anyone needed. The label comes from the same table the
+           * library card reads, so the two cannot describe one run differently.
+           */}
+          {!scratch && run.status !== 'done' && (
             <span className="preview__status" data-status={run.status}>
-              {run.status === 'done' ? 'Generated' : run.status}
+              {STATUS_LABEL[run.status]}
             </span>
           )}
         </div>
