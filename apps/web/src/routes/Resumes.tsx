@@ -11,6 +11,7 @@ import {
 import { titleOf } from '../documentTitle.js';
 import { DocumentCard } from '../components/DocumentCard.js';
 import { NewDocumentCard } from '../components/NewDocumentCard.js';
+import { ImportResumeCard } from '../components/ImportResumeCard.js';
 import {
   Card,
   EmptyState,
@@ -300,6 +301,17 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            */}
           <li>
             <NewDocumentCard client={blankClient} />
+          </li>
+          {/*
+           * The second way to start, beside the first rather than behind it.
+           *
+           * They are two starting points, not one with a question attached: a
+           * tile labelled "blank" cannot then ask whether blank was meant. It
+           * sits second because the blank page costs nothing and this costs an
+           * allowance — the free door is the one in front.
+           */}
+          <li>
+            <ImportResumeCard client={blankClient} />
           </li>
           {visible.map((run) => (
             <li key={run.run_id}>

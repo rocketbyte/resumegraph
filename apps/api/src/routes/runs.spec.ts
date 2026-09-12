@@ -1790,3 +1790,145 @@ describe('GET /runs/:id/job — the posting a résumé was tailored against', ()
     expect((await metering.counters.read('user-1')).count).toBe(usedBefore);
   });
 });
+
+describe('POST /runs/import — a document from a résumé they already have', () => {
+  const RESUME_TEXT =
+    'Ada Lovelace\nSRE at Acme\nOperated Kubernetes in production';
+
+  const importWith = (app: ReturnType<typeof appWith>['app'], body: unknown) =>
+    app.request('/runs/import', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: { 'content-type': 'application/json' },
+    });
+
+  it('creates a populated document from the résumé text', async () => {
+    /*
+     * The whole point: the candidate does not retype what they already have.
+     * `sampleTailored.resume_object` is what the fake structurer returns.
+     */
+    const { app } = appWith([sampleTailored.resume_object]);
+    const res = await importWith(app, { resume_text: RESUME_TEXT });
+    expect(res.status).toBe(201);
+    const { run_id } = await jsonOf<{ run_id: string }>(res);
+
+    const view = await jsonOf<RunView>(await app.request(`/runs/${run_id}`));
+    expect(view.status).toBe('done');
+    expect(view.result?.resume_object.name).toBe('Ada Lovelace');
+    expect(view.result?.resume_object.experience).not.toHaveLength(0);
+  });
+
+  it('is a scratch document, not a tailored one', async () => {
+    /*
+     * No posting was involved, so there is nothing to score against. One
+     * absence rather than four — the same shape the blank page already has.
+     */
+    const { app } = appWith([sampleTailored.resume_object]);
+    const { run_id } = await jsonOf<{ run_id: string }>(
+      await importWith(app, { resume_text: RESUME_TEXT }),
+    );
+    const view = await jsonOf<RunView>(await app.request(`/runs/${run_id}`));
+    expect(view.origin).toBe('scratch');
+    expect(view.job).toBeUndefined();
+    expect(view.match_score).toBeUndefined();
+    expect(view.requirements_total).toBeUndefined();
+  });
+
+  it('claims no changes, because no writer ran', async () => {
+    // `changes` is the writer's account of its own work. Transcription is not
+    // that work, and saying otherwise takes credit for it.
+    const { app } = appWith([sampleTailored.resume_object]);
+    const { run_id } = await jsonOf<{ run_id: string }>(
+      await importWith(app, { resume_text: RESUME_TEXT }),
+    );
+    const view = await jsonOf<RunView>(await app.request(`/runs/${run_id}`));
+    expect(view.result?.changes).toEqual([]);
+    expect(view.result?.still_missing).toEqual([]);
+  });
+
+  it('spends exactly one model call, on the extractor tier', async () => {
+    const { app, llm } = appWith([sampleTailored.resume_object]);
+    await importWith(app, { resume_text: RESUME_TEXT });
+    expect(llm.calls).toHaveLength(1);
+    expect(llm.calls[0].model).toBe(routing.extractorModel);
+  });
+
+  it('refuses empty text without calling a model', async () => {
+    const { app, llm } = appWith([]);
+    expect((await importWith(app, { resume_text: '' })).status).toBe(400);
+    expect(llm.calls).toHaveLength(0);
+  });
+
+  it('consumes one source addition', async () => {
+    const metering = createTestMetering();
+    const { app } = appWith([sampleTailored.resume_object], {
+      meter: metering.meter,
+    });
+    const before =
+      (await metering.counters.read('user-1')).source_additions ?? 0;
+    await importWith(app, { resume_text: RESUME_TEXT });
+    expect((await metering.counters.read('user-1')).source_additions).toBe(
+      before + 1,
+    );
+  });
+
+  it('leaves the tailoring allowance alone', async () => {
+    /*
+     * The allowances are independent on purpose: a plan advertising a number of
+     * tailored résumés has to deliver that number however many documents the
+     * candidate imported.
+     */
+    const metering = createTestMetering();
+    const { app } = appWith([sampleTailored.resume_object], {
+      meter: metering.meter,
+    });
+    await importWith(app, { resume_text: RESUME_TEXT });
+    expect((await metering.counters.read('user-1')).count).toBe(0);
+  });
+
+  it('refuses a spent allowance BEFORE calling a model', async () => {
+    /*
+     * The #8 gate. The cap is enforced in front of the spend, not reported
+     * after it — which is the whole reason a reservation exists.
+     */
+    const meter = {
+      reserve: async () => null,
+      release: async () => undefined,
+    };
+    const { app, llm } = appWith([sampleTailored.resume_object], { meter });
+    const res = await importWith(app, { resume_text: RESUME_TEXT });
+    expect(res.status).toBe(429);
+    expect(llm.calls).toHaveLength(0);
+    expect(await jsonOf<RunSummary[]>(await app.request('/runs'))).toHaveLength(
+      0,
+    );
+  });
+
+  it('releases the reservation when extraction fails', async () => {
+    // A failed import costs the candidate nothing: nothing was produced, so
+    // nothing is owed.
+    const metering = createTestMetering();
+    // No queued response — the fake LLM rejects, which is the failure path.
+    const { app } = appWith([], { meter: metering.meter });
+    const res = await importWith(app, { resume_text: RESUME_TEXT });
+    expect(res.status).toBe(502);
+    expect((await metering.counters.read('user-1')).source_additions ?? 0).toBe(
+      0,
+    );
+    expect(await jsonOf<RunSummary[]>(await app.request('/runs'))).toHaveLength(
+      0,
+    );
+  });
+
+  it('does not return another owner’s import', async () => {
+    const store = createInMemoryRunStore();
+    const { app } = appWith([sampleTailored.resume_object], {
+      runStore: store,
+    });
+    const { run_id } = await jsonOf<{ run_id: string }>(
+      await importWith(app, { resume_text: RESUME_TEXT }),
+    );
+    const { app: theirs } = appWith([], { runStore: store, owner: 'user-2' });
+    expect((await theirs.request(`/runs/${run_id}`)).status).toBe(404);
+  });
+});

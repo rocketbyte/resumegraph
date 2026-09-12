@@ -106,6 +106,28 @@ export const CreateRunResponseSchema = z.object({
 export type CreateRunResponse = z.infer<typeof CreateRunResponseSchema>;
 
 /**
+ * `POST /runs/import` request — a document built from a résumé the candidate
+ * already has.
+ *
+ * TEXT, not a file. Extracting a PDF is `POST /intake/resume`'s job and it
+ * already does it, including recovering the hyperlinks a PDF's text content
+ * does not carry; a second upload path here would be a second place deciding
+ * what a résumé file is and where the original gets stored.
+ *
+ * @pii The text IS the candidate's résumé.
+ */
+export const ImportRunRequestSchema = z.object({
+  resume_text: z.string().min(1),
+});
+export type ImportRunRequest = z.infer<typeof ImportRunRequestSchema>;
+
+/** `POST /runs/import` response — the document it made, and nothing else. */
+export const ImportRunResponseSchema = z.object({
+  run_id: z.string(),
+});
+export type ImportRunResponse = z.infer<typeof ImportRunResponseSchema>;
+
+/**
  * One answer keyed to the requirement it addresses, and where it happened.
  *
  * `attribution` is optional on the wire so a tab open across the deploy finishes

@@ -69,7 +69,11 @@ function Where() {
 }
 
 function stubBlank(overrides: Partial<BlankRunClient> = {}): BlankRunClient {
-  return { createBlankRun: async () => ({ run_id: 'blank-1' }), ...overrides };
+  return {
+    createBlankRun: async () => ({ run_id: 'blank-1' }),
+    importResume: async () => ({ run_id: 'import-1' }),
+    ...overrides,
+  };
 }
 
 function renderResumes(
@@ -473,8 +477,15 @@ describe('the blank page at the head of the library', () => {
     await screen.findByText('Staff SRE');
 
     const cards = [...container.querySelectorAll('.resume-list > li')];
+    /*
+     * BOTH ways to start lead the grid, blank first. They are two starting
+     * points of equal standing, and the free one is the door in front — the
+     * import costs an allowance.
+     */
     expect(cards[0]?.querySelector('.doc-new')).toBeTruthy();
-    expect(cards).toHaveLength(3); // the tile plus two résumés
+    expect(cards[0]?.querySelector('.doc-new--import')).toBeNull();
+    expect(cards[1]?.querySelector('.doc-new--import')).toBeTruthy();
+    expect(cards).toHaveLength(4); // two tiles plus two résumés
   });
 
   it('mints a document and opens the editor on it', async () => {

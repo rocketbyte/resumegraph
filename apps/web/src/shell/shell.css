@@ -1170,6 +1170,62 @@
 }
 
 /*
+ * The import tile is a DROPZONE wearing the blank tile's clothes.
+ *
+ * `.ui-dropzone` brings its own padding, dashed border, tinted ground and
+ * centred text — right for a box in a form, wrong for a tile that has to be the
+ * same page-shaped thing as the one beside it. Neutralised explicitly, and at a
+ * specificity that beats both (`0,2,0`), because the two class sets are
+ * otherwise equal and which one won would depend on stylesheet order — a
+ * coin-flip that would flip again the first time an import moved.
+ */
+.doc-new--import.ui-dropzone {
+  gap: var(--space-3);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  align-items: stretch;
+  /*
+   * TOP-aligned, not centred.
+   *
+   * `.ui-dropzone` centres its contents, which is right for a box in a form and
+   * wrong here: the card stretches to the height of the tallest in its row, and
+   * the blank tile beside it is taller (it carries the "or tailor one" link).
+   * Centred, this tile's page floated 13px below its neighbour's — two
+   * page-shaped things side by side, not lining up.
+   */
+  justify-content: flex-start;
+  text-align: left;
+  color: inherit;
+}
+
+/*
+ * Dragging a file over it lights the PAGE, since the page is the thing that
+ * looks like a target. The dropzone's own over-state was neutralised above
+ * along with the rest of its chrome, so this is the replacement, not an extra.
+ */
+.doc-new--import.ui-dropzone--over .doc-new__page {
+  border-color: var(--color-accent);
+  background: var(--color-accent-weak);
+}
+
+.doc-new--import.ui-dropzone--over .doc-new__mark {
+  background: var(--color-accent-surface, var(--color-surface-2));
+  transform: scale(1.06);
+}
+
+/* A failure is said in the lede's place, so it replaces the offer rather than
+   appearing under it and making the tile taller than its neighbour. */
+.doc-new--import.ui-dropzone--error .doc-new__lede {
+  color: var(--color-danger);
+}
+
+.doc-new--import.ui-dropzone--error .doc-new__page {
+  border-color: var(--color-danger);
+}
+
+/*
  * The page itself: white, because that is what paper is and what every
  * miniature beside it is drawn on. The dash is the only thing that says it is
  * empty — a grey fill would have said "disabled" instead.
