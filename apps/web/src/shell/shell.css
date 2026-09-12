@@ -198,19 +198,30 @@
   font-weight: var(--weight-semibold);
   text-decoration: none;
   white-space: nowrap;
-  transition:
-    filter var(--dur-fast) var(--ease-out),
-    background var(--dur-fast) var(--ease-out);
+  transition: background var(--dur-fast) var(--ease-out);
 }
 
+/*
+ * The BACKGROUND darkens, not the element.
+ *
+ * This was `filter: brightness(0.94)`, and a filter applies to everything the
+ * element paints — so hovering dimmed the white label and the icon along with
+ * the fill. The one moment the control is being pointed at was the moment its
+ * text stopped being white and its contrast dropped, which is backwards.
+ *
+ * `--color-accent-hover` is the token that already exists for this, and it is
+ * darker than the resting fill, so white sits on it more comfortably rather
+ * than less.
+ */
 .shell__nav-cta:hover {
-  filter: brightness(0.94);
+  background: var(--color-accent-hover);
 }
 
-/* In the flow it started: dimmed rather than recoloured, so the rail still has
-   exactly one thing marked current without the action shouting twice. */
+/* In the flow it started: deepened rather than recoloured, so the rail still
+   has exactly one thing marked current without the action shouting twice. Same
+   reasoning as the hover above — a filter would take the label with it. */
 .shell__nav-cta--active {
-  filter: brightness(0.9);
+  background: var(--color-accent-hover);
 }
 
 .shell__nav-cta:focus-visible {

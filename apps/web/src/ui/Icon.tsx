@@ -42,11 +42,21 @@ export type IconName =
   | 'visibility'
   | 'visibility_off'
   | 'edit'
+  | 'label'
   | 'delete';
 
 const PATHS: Record<IconName, string> = {
   description:
     'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',
+  /*
+   * THE MODEL ACTS. A wand means the product is about to do something for you —
+   * tailoring a résumé to a posting, the changes the writer reports making.
+   *
+   * It is NOT an edit icon, and it was being used as one on "Edit resume" and
+   * "Edit design", where nothing is automatic and the candidate does the work
+   * themselves. An icon that promises a model and delivers a text field is a
+   * small lie told at the moment somebody decides whether to press.
+   */
   auto_fix:
     'm5 19 9-9M14.5 5.5 18 9M3 5l.9 2.1L6 8l-2.1.9L3 11l-.9-2.1L0 8l2.1-.9zM18 14l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z',
   mail: 'M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5zM3.5 6.5l8.5 6 8.5-6',
@@ -59,7 +69,24 @@ const PATHS: Record<IconName, string> = {
   fact_check:
     'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM8 9h8M8 13h4M14.5 15.5l1.5 1.5 3-3',
   check: 'm5 13 4 4L19 7',
+  /*
+   * EDIT — the plain pencil, and the one glyph everybody already reads as edit.
+   *
+   * A page-with-a-pencil composite was tried first for "edit this document" and
+   * rejected on measurement: rendered at the 16px these buttons actually use,
+   * the page outline and the pencil collapse into an unreadable smudge. Detail
+   * that only survives at 72px is decoration, not communication.
+   */
   edit: 'M4 20h4.5L19 9.5 14.5 5 4 15.5zM13.5 6l4.5 4.5',
+  /*
+   * RENAME — a luggage tag, which is what a name is.
+   *
+   * It exists so the pencil can mean edit. The two sit in the same menu, and
+   * before this they were a pencil for renaming and a wand for editing: the
+   * wrong way round on both counts.
+   */
+  label:
+    'M13.6 3.5H20a.5.5 0 0 1 .5.5v6.4l-8.8 8.8a1.5 1.5 0 0 1-2.1 0l-4.8-4.8a1.5 1.5 0 0 1 0-2.1zM17 7.5h.01',
   sparkle:
     'm12 3 2.2 5.3L20 10.5l-5.8 2.2L12 18l-2.2-5.3L4 10.5l5.8-2.2zM18.5 16l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z',
   person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M5 20a7 7 0 0 1 14 0',

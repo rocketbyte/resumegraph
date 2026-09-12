@@ -466,29 +466,39 @@ function PreviewHeader({
        * posting, and the candidate deciding what else to tell us is the one who
        * most needs to read it — that header offered nothing at all before.
        */}
-      {(run.job || run.result) && (
+      {(!scratch || run.result) && (
         <div className="preview__actions">
           {/*
-           * The posting, as an icon.
+           * The posting. Reference before action, so it leads the group.
            *
-           * Reference before action, so it leads the group; and icon-only,
-           * because a header that spends a word on "Job posting" spends it
-           * against the controls the screen is actually for. `Edit resume`
-           * below deliberately keeps its label — it is the primary action.
+           * LABELLED, having shipped icon-only first. The briefcase is the
+           * least conventional glyph in this row and was carrying its meaning
+           * alone — a briefcase reads as job, work, portfolio, business or bag
+           * depending on who is looking. The row has the width; it was buying
+           * space it did not need with comprehension it did.
            *
-           * `run.job` rather than `origin`, because what this opens is the
-           * parsed posting: a run whose posting was never analyzed has nothing
-           * to show, and a document from a blank page has no posting at all.
+           * The three labels are parallel verbs and nouns of one weight —
+           * `Job posting`, `Export`, `Edit` — rather than one of them
+           * restating the page's own title.
+           *
+           * Gated on ORIGIN rather than on the parsed job summary. The server
+           * derives `origin` from whether the run holds a posting at all,
+           * which is exactly the condition the posting endpoint answers 404
+           * on — so the two agree by construction, and the library menu's link
+           * to `?job` always finds a dialog to open.
+           *
+           * `run.job` was the first gate here and was subtly wrong: it needs
+           * the posting to have been ANALYZED, so a run still in `analyzing`
+           * hid the one thing it had to show.
            */}
-          {run.job && (
+          {!scratch && (
             <button
               type="button"
-              className="ui-btn ui-btn--md ui-btn--icon preview__job"
-              aria-label="Job posting"
-              title="Job posting"
+              className="ui-btn ui-btn--md preview__job"
               onClick={() => setJobOpen(true)}
             >
               <Icon name="work" size={16} />
+              Job posting
             </button>
           )}
           {/*
@@ -517,8 +527,8 @@ function PreviewHeader({
                 to={`/resumes/${id}/editor`}
                 className="ui-btn ui-btn--primary ui-btn--md"
               >
-                <Icon name="auto_fix" size={16} />
-                Edit resume
+                <Icon name="edit" size={16} />
+                Edit
               </Link>
             </>
           )}
@@ -528,7 +538,7 @@ function PreviewHeader({
       {/* Mounted only once there is a posting to open. It fetches nothing until
           `open` goes true, so a résumé nobody opened the posting on costs the
           request it always did. */}
-      {run.job && id && (
+      {!scratch && id && (
         <JobPostingDialog
           open={jobOpen}
           onClose={() => setJobOpen(false)}
