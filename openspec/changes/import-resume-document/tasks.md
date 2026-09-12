@@ -35,8 +35,11 @@
       distinct message for each failure the spec lists.
 - [x] 3.3 `apps/web`: reject a file whose type is not accepted, and one that extracts to too little
       text to be a résumé, before any document is created.
-- [x] 3.4 `apps/web`: add the second tile beside the blank one — same page framing, its own mark and
-      lede — and keep "Or tailor one to a job" on the blank tile only.
+- [x] 3.4 `apps/web`: ONE tile, which asks which way. Built as a second tile first and changed by
+      request — `ImportResumeCard` and its tile styles are gone, and the logic moved into
+      `StartResumeDialog` behind `NewDocumentCard`. The tile is renamed from "Blank resume" to "New
+      resume": that rename is what makes asking the question honest, since a control promising
+      blank must not then ask whether blank was meant.
 - [x] 3.5 `apps/web`: navigate to `/resumes/:id/editor` on success, as the blank tile already does.
 - [x] 3.6 `apps/web`: tests — the tile is offered; the dialog states cost and formats before a file
       is chosen; a `.docx` is refused by name; a near-empty extraction is reported as unreadable and
@@ -53,7 +56,25 @@
       rest of its chrome, so both are restated against the PAGE — the thing that actually looks like
       a target — rather than left silently missing.
 
-## 5. Close-out
+## 5. The one-tile rework
 
-- [x] 5.1 `pnpm nx sync:check`, `format:check`, then `lint typecheck test build` — all green.
-- [x] 5.2 `openspec validate import-resume-document --strict` — passes.
+- [x] 5.1 `apps/web`: `StartResumeDialog` — both answers on one screen, the import half a dropzone
+      that takes the file in the same act rather than a button opening a second picker.
+- [x] 5.2 `apps/web`: neither answer runs while the other is under way, so a press during an upload
+      cannot mint a second document nobody asked for.
+- [x] 5.3 `apps/web`: the dialog stays open on failure and each failure keeps its own sentence, so a
+      candidate can retry without reopening it.
+- [x] 5.4 `openspec`: the `resume-library` delta rewritten from "two tiles" to "one offer asks which
+      way", with scenarios for asking creating nothing, dismissing creating nothing, and one way at
+      a time.
+
+- [x] 5.5 `apps/web`: restate EVERY layout property `.ui-dropzone` sets on the import choice, not
+      just the ones that looked wrong first. `flex-direction: column` survived the first pass, so
+      that choice stacked its icon above its label while the button beside it kept them inline.
+      Measured after: both report `row`/`flex-start`/`flex-start` and identical mark and label
+      positions.
+
+## 6. Close-out
+
+- [x] 6.1 `pnpm nx sync:check`, `format:check`, then `lint typecheck test build` — all green.
+- [x] 6.2 `openspec validate import-resume-document --strict` — passes.

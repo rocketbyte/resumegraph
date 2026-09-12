@@ -2,32 +2,57 @@
 
 ## ADDED Requirements
 
-### Requirement: The section offers starting from a résumé the candidate already has
+### Requirement: One offer asks which way to start
 
-The Resumes section SHALL offer, beside the blank page and with equal standing, starting a document
-from a résumé the candidate already has.
+The Resumes section SHALL present a **single** way into a new document, and activating it SHALL ask
+which way the candidate wants: a blank page, or a résumé they already have.
 
-The two SHALL be presented as **two choices**, each saying what it gives. Pressing one SHALL NOT
-open a question asking which of the two was meant: the choice is made by the press, and a control
-labelled "blank" must not then ask whether blank was intended.
+The offer SHALL be named for the **question** rather than for either answer, so that activating it
+cannot promise one outcome and then ask whether that outcome was intended.
 
-The offer SHALL state which file formats it accepts, and SHALL state that it consumes an allowance,
-**before** a file is chosen — never after, and never only on the bill.
+Both answers SHALL be presented together, and choosing the import SHALL accept the file in the same
+act — the candidate SHALL NOT have to confirm the choice and then separately begin an upload.
 
-#### Scenario: Both ways to start are offered
+Neither answer SHALL create anything until it is chosen: opening the question SHALL have no effect.
+
+Each answer SHALL state what it costs — that a blank page is free and that an import consumes an
+allowance — and SHALL state the accepted file formats, **before** either is chosen.
+
+#### Scenario: One offer leads the section
 
 - **WHEN** the Resumes section is shown to a user who has documents
-- **THEN** starting from a blank page and starting from an existing résumé are both offered
+- **THEN** exactly one way to start a new document is offered, ahead of the documents
 
-#### Scenario: Choosing is not asked twice
+#### Scenario: The offer is named for the question
 
-- **WHEN** the candidate activates either offer
-- **THEN** the flow for that offer begins, without first asking which of the two was intended
+- **WHEN** the offer is shown
+- **THEN** it is named for starting a résumé rather than for starting a blank one
 
-#### Scenario: The cost and the formats are stated up front
+#### Scenario: Asking creates nothing
 
-- **WHEN** the import offer is shown
-- **THEN** the accepted formats and the allowance it consumes are stated before a file is chosen
+- **WHEN** the candidate activates the offer
+- **THEN** the question is shown and no document has been created
+
+#### Scenario: Both ways are offered together, with their costs
+
+- **WHEN** the question is shown
+- **THEN** both the blank page and the import are offered, each stating what it costs, and the
+  accepted formats are stated
+
+#### Scenario: The import takes the file in the same act
+
+- **WHEN** the candidate supplies a file to the import answer
+- **THEN** the import begins, without a separate step confirming the choice first
+
+#### Scenario: Dismissing the question creates nothing
+
+- **WHEN** the candidate dismisses the question without answering
+- **THEN** no document has been created
+
+#### Scenario: One way at a time
+
+- **WHEN** one way is already under way
+- **THEN** the other cannot be started, so a second document is never created unasked
 
 ### Requirement: An imported résumé opens in the editor, populated
 
@@ -45,7 +70,8 @@ extraction in a separate step before the document exists.
 
 ### Requirement: The import reports what went wrong, in terms the candidate can act on
 
-The import SHALL distinguish, in what it tells the candidate:
+The question SHALL stay open when an answer fails, so the candidate can try again without
+reopening it, and SHALL distinguish, in what it tells them:
 
 - a file whose format is not accepted, naming the formats that are;
 - a file too large to accept;

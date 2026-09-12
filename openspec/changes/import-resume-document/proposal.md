@@ -25,9 +25,11 @@ The machinery to avoid it is **already built and already tested**, for a differe
   paste text), and the new document opens in the editor with the name, contact, links, summary,
   skills, experience, education and certifications already filled in.
 
-- **A second tile beside the blank page**, not a modal asking which. The tile that says "Blank
-  resume — start from scratch" cannot then ask "blank or upload?"; that is a click which carries no
-  information and contradicts the label just pressed. Two starting points are two tiles.
+- **One tile, which asks which way.** The head of the grid stays a single offer however many ways
+  in there turn out to be. Built as a second tile first and changed by request; the objection that
+  made a modal wrong is answered by RENAMING the tile — it said "Blank resume — start from scratch",
+  and a control promising blank that then asks whether blank was meant is a press carrying no
+  information. Named for the question, asking one is honest.
 
 - **`POST /runs/import`** creates the document from extracted text. It reuses `POST /intake/resume`
   unchanged for the file handling, so this change adds no upload path, no storage decision and no
@@ -40,6 +42,10 @@ The machinery to avoid it is **already built and already tested**, for a differe
 - **The document is `scratch`, not `tailored`.** It was written for no posting, so it gets no match
   score, no gap report and no requirement audit — the same single absence the blank page already
   has. The import fills in the fields; it does not invent a job.
+
+- **The two answers sit on one screen**, and the import half takes the file directly. Choosing
+  "from an existing résumé" and choosing the file are one intention, and a dialog whose second step
+  is a file picker is two dialogs wearing one title.
 
 - **The writer's report stays empty.** `changes` and `still_missing` describe work a writer did, and
   no writer ran here. An import that claimed changes would be the product taking credit for
