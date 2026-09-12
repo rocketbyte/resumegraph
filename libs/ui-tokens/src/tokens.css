@@ -557,11 +557,31 @@ h3 {
   letter-spacing: var(--tracking-snug);
 }
 
-a {
+/*
+ * The default link ink — wrapped in `:where()` so it carries NO specificity.
+ *
+ * This is the fix for a whole class of bug rather than one instance of it.
+ * `a:hover` is (0,1,1); a component class like `.ui-btn--primary` or
+ * `.shell__nav-cta` is (0,1,0). So the bare element rule OUTRANKED every
+ * component that styles an anchor as a filled control, and did it only in the
+ * hover state — which is why it looked like a hover effect rather than a
+ * specificity mistake.
+ *
+ * What that produced: any `<Link>` wearing `.ui-btn--primary` had its label
+ * repainted `--color-accent-hover` on hover while its background was also
+ * `--color-accent-hover`, so the text vanished into the button. The sidebar's
+ * "Tailor to a job" did the same. `.doc-menu__item:hover` carries a redundant
+ * `color` to this day, which is the same trap patched locally once already.
+ *
+ * `:where()` makes these DEFAULTS in the proper sense: a plain `<a>` gets them,
+ * and any class that states a colour wins in every state without having to
+ * restate it per pseudo-class. Nothing needs to out-specify a reset.
+ */
+:where(a) {
   color: var(--color-accent);
   text-decoration: none;
 }
-a:hover {
+:where(a:hover) {
   color: var(--color-accent-hover);
 }
 
