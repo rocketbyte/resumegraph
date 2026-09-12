@@ -1,7 +1,9 @@
 import {
   requirementCoverage,
+  requirementOutcomes,
   scoreAfterTailoring,
   type RequirementCoverage,
+  type RequirementOutcome,
 } from './match-score.js';
 import type { RunRecord } from './ports/run-store.js';
 import type { RunSummary } from './runs-contract.js';
@@ -35,6 +37,34 @@ export function deriveMatchScoreAfter(record: RunRecord): number | undefined {
  * Derived on read for the same reason as the score above: no migration, no
  * backfill, and no second copy that can drift from the run it describes.
  */
+/**
+ * What the run concluded about each of the posting's requirements, for a stored
+ * run — `undefined` when the run has no posting or was never audited, since
+ * there are then no requirements to report on.
+ *
+ * Unlike the coverage count above, this is NOT gated on a tailored resume
+ * existing. A run still awaiting answers has a posting and an audit, and the
+ * candidate deciding what else to tell us is the one who most needs to see what
+ * the posting asked for. It passes `tailored` instead, so such a run credits
+ * only what the ORIGINAL resume proved and never banks an answer against a
+ * resume nothing has written yet.
+ *
+ * Derived on read like everything else here: no migration, no backfill, and no
+ * second copy to drift from the run it describes.
+ */
+export function deriveRequirementOutcomes(
+  record: RunRecord,
+): RequirementOutcome[] | undefined {
+  if (!record.gap_report || !record.job_spec) return undefined;
+  return requirementOutcomes({
+    jobSpec: record.job_spec,
+    gapReport: record.gap_report,
+    answers: record.answers ?? [],
+    stillMissing: record.result?.still_missing ?? [],
+    tailored: Boolean(record.result),
+  });
+}
+
 export function deriveRequirementCoverage(
   record: RunRecord,
 ): RequirementCoverage | undefined {

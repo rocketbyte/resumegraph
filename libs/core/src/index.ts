@@ -33,6 +33,10 @@ export * from './lib/user.js';
 // The tailored resume's match, derived from a finished run (no LLM call).
 export * from './lib/match-score.js';
 
+// A pasted job posting, rendered as readable prose and marked with the run's
+// own findings (pure, no LLM call).
+export * from './lib/job-posting.js';
+
 // Resume templates + the presentation overlay (no LLM, no framework).
 export * from './lib/collections.js';
 export * from './lib/template.js';

@@ -1346,6 +1346,36 @@ single owning change so features never overlap:
   typing. The listing carries its **first free-text field**, which is the one real cost: bounded in
   length, deleted with the document, and never a span attribute.
 
+## Phase 23 — The job it was written for
+
+| #   | Change                 | Capabilities                            | Status |
+| --- | ---------------------- | --------------------------------------- | ------ |
+| 71  | `preview-job-posting`  | (modifies `runs-api`, `resume-library`) | ⬜     |
+
+- `preview-job-posting`: the preview names the posting and will not show it. `RunView.job` is a
+  **summary** — title, company, seniority, eight keywords capped for display — so the one screen
+  whose subject is "here is the résumé we optimized for that job" reduces the job to a line of
+  provenance, while the posting itself sits on the run record as `job_text` and has never left the
+  server. A candidate holding eleven tailored résumés cannot check what any of them was written
+  against, and the posting they applied to may already be gone from the job board. The run also
+  knows more than it says: `requirementCoverage` computes which requirements the résumé now
+  evidences to print "24 / 31", then discards the per-requirement detail — the candidate is told
+  how many are covered and never which. A new owner-scoped `GET /runs/:id/job` returns the posting
+  **verbatim** plus its requirements, each carrying its outcome; **its own endpoint**, because a
+  posting is thousands of words and every preview, editor and interview load would otherwise carry
+  it. The preview opens it from an **icon-only** control (present even while a run awaits answers,
+  where the header offers nothing today) into a **modal, not a page** — opening the posting is
+  reference, and a route would unmount the document and return the reader to the top of it — whose
+  open state lives in the **URL**, so Back closes it and the view can be linked. The text is
+  re-flowed into paragraphs and bullets and the analyst's keywords are **marked in place** with
+  each requirement's outcome; matching is boundary-checked by hand (`\b` breaks on `C++`, `.NET`,
+  `CI/CD`) and **nothing counts the marks** — the standing refusal to print a keyword figure
+  because "Go" matches "Google" is respected, not quietly reversed. `requirementCoverage` is
+  re-expressed over the new per-requirement rule, so the count beside the score and the marks on
+  the posting cannot drift apart. **Zero LLM spend**; nothing new is stored and no retention
+  changes — the posting is third-party free text the candidate pasted, so the read is owner-scoped
+  and no part of it ever reaches a span.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
