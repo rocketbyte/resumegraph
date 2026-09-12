@@ -62,6 +62,13 @@ handling belongs to `resume-intake` and is used unchanged.
 
 - `runs-api`: a document can be created from an existing résumé's text, metered and owner-scoped.
 - `resume-library`: the section offers importing a résumé beside starting a blank one.
+- `resume-intake`: PDF extraction preserves the document's line structure. Found by importing a
+  real résumé: `unpdf`'s `extractText` returns a page as one flat string, so a 500-character résumé
+  arrived as ONE line with the name, the headline, the contact line and every section heading run
+  together. The model given that took the candidate's city as their name and attached no bullets to
+  their only role. The positions were always there — the link recovery in the same adapter already
+  reads each item's transform — so the fix is to use them. **This is not confined to importing:**
+  every tailoring run has been reading résumés through the same flattening.
 
 ## Impact
 

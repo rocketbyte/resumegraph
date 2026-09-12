@@ -74,7 +74,25 @@
       Measured after: both report `row`/`flex-start`/`flex-start` and identical mark and label
       positions.
 
-## 6. Close-out
+## 6. The extraction defect the first real résumé exposed
 
-- [x] 6.1 `pnpm nx sync:check`, `format:check`, then `lint typecheck test build` — all green.
-- [x] 6.2 `openspec validate import-resume-document --strict` — passes.
+- [x] 6.1 `apps/api`: rebuild PDF text from the text items' POSITIONS instead of `extractText`,
+      which returns a page as one flat string. Group by baseline, order each line left to right,
+      emit pages top to bottom. The positions were already being read one function away, for link
+      recovery.
+- [x] 6.2 `apps/api`: a wide horizontal gap becomes two spaces, so a right-aligned date beside a
+      company reads as two fields rather than one. A hint; nothing downstream parses it.
+- [x] 6.3 `apps/api`: a gap must clear a quarter of a character to be a space at all — treating any
+      positive gap as one put a space inside `ssss:`, since producers emit adjacent runs a hair
+      apart.
+- [x] 6.4 `apps/api`: six tests over a new multi-run PDF generator — the old one draws a single run
+      and cannot express a line break, which is the whole subject. Lines stay separate, a line reads
+      left to right whatever order it was drawn in, a page reads top to bottom, a column break is
+      wider than a word space, baseline jitter does not split a line, and a split run gains no space.
+- [x] 6.5 `openspec`: a `resume-intake` delta, because this is not confined to importing — every
+      tailoring run has been reading résumés through the same flattening.
+
+## 7. Close-out
+
+- [x] 7.1 `pnpm nx sync:check`, `format:check`, then `lint typecheck test build` — all green.
+- [x] 7.2 `openspec validate import-resume-document --strict` — passes.
