@@ -96,18 +96,36 @@
 }
 
 /*
- * Export sits beside Edit as its quieter half: the same size and radius, a
- * tinted fill instead of the accent one. A bordered secondary button next to a
- * filled primary reads as two different kinds of control rather than as a pair.
+ * The quiet half of the row: the posting and Export, beside Edit.
+ *
+ * Same size and radius as the primary, a tinted fill instead of the accent one.
+ * A bordered secondary button next to a filled primary reads as two different
+ * kinds of control rather than as a pair.
+ *
+ * ONE rule for both, not a copy each. The posting button shipped with a class
+ * that had no declarations at all, so it fell through to bare `.ui-btn` — a
+ * transparent border over no background — and rendered as a dark shape beside
+ * Export's tinted one. Two controls doing the same kind of job in the same row
+ * must not be able to drift apart, and the way to guarantee that is for them to
+ * read the same declarations rather than matching ones.
  */
-.preview__export {
+.preview__export,
+.preview__job {
   gap: 8px;
   background: var(--color-surface-2);
   color: var(--color-text);
   border-color: transparent;
 }
-.preview__export:hover:not(:disabled) {
+.preview__export:hover:not(:disabled),
+.preview__job:hover:not(:disabled) {
   background: color-mix(in oklch, var(--color-surface-2), var(--color-text) 6%);
+}
+/*
+ * The icon is the whole label, so it carries the text colour rather than the
+ * muted one an icon beside a word can afford.
+ */
+.preview__job {
+  color: var(--color-text);
 }
 /* The menu's own caret; the button already says "Export". */
 .preview__export .dl__caret {
