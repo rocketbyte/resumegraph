@@ -110,6 +110,13 @@
       below, `box-decoration-break: clone` so a wrapped mark keeps its corners, and the interface
       family stated rather than inherited.
 
+- [x] 7.6 `apps/web`: the posting button had a class with **no declarations**, so it fell through
+      to bare `.ui-btn` — a transparent border over no background — and rendered as a dark shape
+      beside Export's tinted one. `.preview__export` and `.preview__job` now read ONE rule rather
+      than matching copies. The earlier visual check missed it because the harness styled the
+      buttons with `ui-btn--secondary` instead of importing `saved-resume.css`, which is where the
+      header's buttons actually get their fill.
+
 ## 8. Close-out
 
 - [x] 8.1 `pnpm nx run-many -t lint test build` for `core`, `api`, `web` — green.
