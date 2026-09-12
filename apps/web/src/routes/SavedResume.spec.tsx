@@ -101,7 +101,7 @@ describe('what the résumé was tailored for', () => {
   it('offers the editor for a résumé, and not for a run without one', async () => {
     mount(run());
     await ready();
-    expect(screen.getByRole('link', { name: /edit resume/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Edit' })).toBeTruthy();
   });
 
   it('states the status and offers no editor when nothing was produced', async () => {
@@ -109,7 +109,7 @@ describe('what the résumé was tailored for', () => {
     // to disable.
     mount(run({ result: undefined, status: 'failed' }));
     await ready();
-    expect(screen.queryByRole('link', { name: /edit resume/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
     /*
      * Said in words, not in the stored value. This used to assert the literal
      * string `failed` appearing twice — which was the test confirming that a
@@ -271,7 +271,7 @@ describe('what can be done with it', () => {
     mount(run({ result: undefined, status: 'failed' }), 'starter');
     await ready();
     expect(screen.queryByRole('button', { name: /export/i })).toBeNull();
-    expect(screen.queryByRole('link', { name: /edit resume/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
   });
 
   /*

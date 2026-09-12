@@ -166,8 +166,8 @@ export function DocumentCardMenu({
               className="doc-menu__item"
               onClick={close}
             >
-              <Icon name="auto_fix" size={16} />
-              Edit design
+              <Icon name="edit" size={16} />
+              Edit
             </Link>
           ) : (
             <span
@@ -175,8 +175,8 @@ export function DocumentCardMenu({
               role="menuitem"
               aria-disabled
             >
-              <Icon name="auto_fix" size={16} />
-              Edit design
+              <Icon name="edit" size={16} />
+              Edit
               <em className="doc-menu__hint">
                 {pending ? 'after the interview' : 'no document yet'}
               </em>
@@ -201,7 +201,7 @@ export function DocumentCardMenu({
               setRenaming(true);
             }}
           >
-            <Icon name="edit" size={16} />
+            <Icon name="label" size={16} />
             Rename
           </button>
 

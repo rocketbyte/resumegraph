@@ -120,7 +120,7 @@ describe('DocumentCardMenu', () => {
 
   it('offers the editor, which the list has no other route to', () => {
     const { menu } = openMenu(run({ status: 'done' }));
-    const edit = within(menu).getByRole('menuitem', { name: /edit design/i });
+    const edit = within(menu).getByRole('menuitem', { name: 'Edit' });
     expect(edit.getAttribute('href')).toBe('/resumes/run-1/editor');
   });
 
@@ -178,7 +178,7 @@ describe('DocumentCardMenu', () => {
      * a second instead of hunting for the entry.
      */
     const { menu } = openMenu(run({ status: 'awaiting_answers' }));
-    const edit = within(menu).getByRole('menuitem', { name: /edit design/i });
+    const edit = within(menu).getByRole('menuitem', { name: /^Edit/ });
 
     expect(edit.getAttribute('href')).toBeNull();
     expect(edit.getAttribute('aria-disabled')).toBe('true');

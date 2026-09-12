@@ -469,12 +469,17 @@ function PreviewHeader({
       {(!scratch || run.result) && (
         <div className="preview__actions">
           {/*
-           * The posting, as an icon.
+           * The posting. Reference before action, so it leads the group.
            *
-           * Reference before action, so it leads the group; and icon-only,
-           * because a header that spends a word on "Job posting" spends it
-           * against the controls the screen is actually for. `Edit resume`
-           * below deliberately keeps its label — it is the primary action.
+           * LABELLED, having shipped icon-only first. The briefcase is the
+           * least conventional glyph in this row and was carrying its meaning
+           * alone — a briefcase reads as job, work, portfolio, business or bag
+           * depending on who is looking. The row has the width; it was buying
+           * space it did not need with comprehension it did.
+           *
+           * The three labels are parallel verbs and nouns of one weight —
+           * `Job posting`, `Export`, `Edit` — rather than one of them
+           * restating the page's own title.
            *
            * Gated on ORIGIN rather than on the parsed job summary. The server
            * derives `origin` from whether the run holds a posting at all,
@@ -489,12 +494,11 @@ function PreviewHeader({
           {!scratch && (
             <button
               type="button"
-              className="ui-btn ui-btn--md ui-btn--icon preview__job"
-              aria-label="Job posting"
-              title="Job posting"
+              className="ui-btn ui-btn--md preview__job"
               onClick={() => setJobOpen(true)}
             >
               <Icon name="work" size={16} />
+              Job posting
             </button>
           )}
           {/*
@@ -523,8 +527,8 @@ function PreviewHeader({
                 to={`/resumes/${id}/editor`}
                 className="ui-btn ui-btn--primary ui-btn--md"
               >
-                <Icon name="auto_fix" size={16} />
-                Edit resume
+                <Icon name="edit" size={16} />
+                Edit
               </Link>
             </>
           )}
