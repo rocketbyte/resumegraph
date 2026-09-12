@@ -77,37 +77,42 @@ describe('stylesheets', () => {
   /*
    * A class worn by BOTH a link and a button neutralises the button's chrome.
    *
-   * The defect this locks out shipped and was caught by eye: `.doc-card__cover`
-   * dresses the one action slot on a library card, which is a `<a>` for a cover
-   * letter (a destination) and a `<button>` for "Tailor to job" (it has to ask
-   * for the posting first). The rule set `color` and `cursor` but nothing else,
-   * because an anchor needs nothing else — so the button rendered as the browser
-   * draws one: grey `ButtonFace` behind muted grey text, a border no sibling
-   * had, and Arial, since a button resets the whole `font` shorthand rather than
-   * inheriting it.
+   * This has now shipped twice, caught by eye both times. `.doc-card__cover` is
+   * the one action slot on a library card — an `<a>` for a cover letter, a
+   * `<button>` for "Tailor to job", which must ask for the posting before there
+   * is anywhere to go. `.doc-menu__item` is a row in that card's menu — anchors
+   * for "Open" and "Edit design", buttons for "Rename" and "Delete".
    *
-   * Types cannot see this and jsdom does not apply UA stylesheets, so the only
-   * place it is checkable without a real browser is the declaration itself.
+   * Both times the rule was written for the anchor and set only `color`, so the
+   * button arrived as the browser draws one: grey `ButtonFace` behind muted
+   * text, a border no sibling had, and Arial — a button resets the whole `font`
+   * shorthand rather than inheriting it. The second time the reset DID exist,
+   * on `--danger`, the modifier for the only button that was there at the time;
+   * the next button added wore the base class and got nothing.
+   *
+   * Types cannot see CSS and jsdom applies no UA stylesheet, so the declaration
+   * is the only place this is checkable without a real browser.
    */
-  it('neutralise the UA button chrome on the card action shared by a link and a button', () => {
-    const css = readFileSync(join(root, 'shell/shell.css'), 'utf8');
-    const rule = css.slice(
-      css.indexOf('.doc-card__cover {'),
-      css.indexOf('.doc-card__cover:hover'),
-    );
+  it.each(['.doc-card__cover', '.doc-menu__item'])(
+    '%s neutralises the UA button chrome it shares with a link',
+    (selector) => {
+      const css = readFileSync(join(root, 'shell/shell.css'), 'utf8');
+      const start = css.indexOf(`${selector} {`);
+      const rule = css.slice(start, css.indexOf('}', start));
 
-    for (const decl of [
-      'appearance: none',
-      'background: none',
-      'border: 0',
-      'font-family: inherit',
-    ]) {
-      expect(
-        rule,
-        `.doc-card__cover is worn by a <button>, so it must declare "${decl}"`,
-      ).toContain(decl);
-    }
-  });
+      for (const decl of [
+        'appearance: none',
+        'background: none',
+        'border: 0',
+        'font-family: inherit',
+      ]) {
+        expect(
+          rule,
+          `${selector} is worn by a <button>, so it must declare "${decl}"`,
+        ).toContain(decl);
+      }
+    },
+  );
 });
 
 /**
