@@ -34,7 +34,7 @@ number. The candidate is told how many requirements are covered and never which 
 
 - **The posting is addressable.** Its open state lives in the URL (`?job` on the preview's
   address), so the browser's Back closes it, a reload re-opens it, and the view can be linked. A
-  modal rather than a page: opening the posting is *reference* — read it, close it, keep reading
+  modal rather than a page: opening the posting is _reference_ — read it, close it, keep reading
   the résumé — and a page would unmount the document the candidate came to look at and return them
   to the top of it.
 
@@ -54,7 +54,7 @@ number. The candidate is told how many requirements are covered and never which 
   and this change respects it rather than quietly reversing it.
 
 - **An icon-only button variant** joins the design system, so a reference action can sit in a
-  crowded header without a label. The header's *primary* action keeps its label.
+  crowded header without a label. The header's _primary_ action keeps its label.
 
 ## Capabilities
 
@@ -100,7 +100,7 @@ None. The posting already belongs to `runs-api`, and the preview screen already 
 ## Non-goals
 
 - **A page for the posting.** Rejected above: reference, not navigation. If the posting is later
-  wanted *beside* the résumé while editing, that is a docked panel in the editor and a different
+  wanted _beside_ the résumé while editing, that is a docked panel in the editor and a different
   change — it does not argue for a route now.
 - **Editing or re-analyzing the posting.** The dialog is read-only. Re-tailoring against an amended
   posting is a new run, which is metered, and pretending otherwise inside a reference view would
@@ -108,7 +108,7 @@ None. The posting already belongs to `runs-api`, and the preview screen already 
 - **Re-running the audit to refresh the marks.** The outcomes are derived from what the run stored,
   like the score and the coverage count beside them. A run reports what it did, not what it would
   do today.
-- **Highlighting the requirement *text*.** Only the analyst's ATS keywords are matched, because
+- **Highlighting the requirement _text_.** Only the analyst's ATS keywords are matched, because
   they are the strings the posting actually contains; a requirement's `text` is the analyst's own
   paraphrase and would almost never appear verbatim.
 - **Any count derived from the marks.** See above — the marks are a reading aid, and the honest

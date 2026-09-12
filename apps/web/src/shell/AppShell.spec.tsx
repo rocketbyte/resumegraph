@@ -45,6 +45,9 @@ const stubResumes: ResumeClient = {
   deleteRun: async () => {
     throw new Error('this fake deletes nothing');
   },
+  getRunJob: async () => {
+    throw new Error('this fake fetches no posting');
+  },
   renameRun: async () => {
     throw new Error('this fake renames nothing');
   },

@@ -51,6 +51,7 @@ function stubResumes(runs: RunSummary[] = [doneRun]): ResumeClient {
     listRuns: async () => runs,
     getRun: async () => ({ run_id: 'run-1', status: 'done' }),
     exportPdf: () => Promise.reject(new Error('not stubbed')),
+    getRunJob: () => Promise.reject(new Error('not stubbed')),
     deleteRun: async () => {
       throw new Error('this fake deletes nothing');
     },
