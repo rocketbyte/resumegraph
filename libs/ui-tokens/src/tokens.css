@@ -151,19 +151,43 @@
   --color-text-muted: oklch(0.49 0.02 256);
   --color-text-subtle: oklch(0.68 0.02 256);
   /*
-   * The LINK blue — 5.07:1 on surface, so accent-as-text passes.
+   * The LINK blue — 5.09:1 on surface, so accent-as-text passes.
    *
    * Not `--blue-500` (`#0071e3`) itself: the marketing brand measures 4.62:1
    * here and drops to 4.35:1 on `--color-accent-tint`, which is under AA on a
-   * ground this token routinely sets text against. Held one lightness step
-   * darker at the SAME hue, it clears every ground the app puts it on — 4.83:1
-   * on the tint, 4.65:1 on `--color-surface-2` — and reads as the same blue.
-   * The landing page's exact value fills instead, on `--color-accent-alt`.
+   * ground this token routinely sets text against. Held darker at a near hue,
+   * it clears every ground the app puts it on — 4.65:1 on the tint, 4.61:1 on
+   * `--color-surface-2` — and reads as the same blue. The landing page's exact
+   * value fills instead, on `--color-accent-alt`.
+   *
+   * ## Why it got CLEANER rather than lighter
+   *
+   * This token is asked to be two things: the ink of a link, and the fill of a
+   * primary button carrying a white label. Contrast is symmetric, so those two
+   * jobs impose the SAME floor from opposite directions — and both grounds are
+   * light. Every step of lightness spends the same headroom twice.
+   *
+   * Searched: with AA held on white, `--color-surface-2` and
+   * `--color-accent-tint`, the lightest value available anywhere in this hue
+   * family is L≈0.55. Today's was 0.54. A genuinely lighter primary is not
+   * reachable while the label on it is white — it needs a dark label instead,
+   * which is a different design and not a tuning of this one.
+   *
+   * So the brightening is CHROMA, which costs no contrast: 0.17 → 0.195 at a
+   * near-identical hue lifts it out of the slightly greyed blue it was and
+   * reads fresher, while white-on-accent moves only 5.14 → 5.09. Lowering the
+   * hue toward cyan was tried and is worse: sRGB runs out of gamut there, so
+   * every step toward azure forces chroma DOWN and returns a duller steel blue.
    */
-  --color-accent: oklch(0.54 0.17 256);
+  --color-accent: oklch(0.545 0.195 258);
   /* Its FILL blue — `--blue-500`'s brightness. Only ever a background. */
-  --color-accent-alt: oklch(0.6 0.17 256);
-  --color-accent-hover: oklch(0.46 0.16 256);
+  --color-accent-alt: oklch(0.6 0.195 258);
+  /*
+   * The pressed/hovered fill. Re-derived rather than carried over: the previous
+   * value sat OUTSIDE sRGB at this hue, so it was silently clipped by the
+   * browser and was not the colour it claimed to be. 7.01:1 under white.
+   */
+  --color-accent-hover: oklch(0.47 0.175 258);
   --color-accent-weak: oklch(0.965 0.016 256);
   --color-accent-fixed: oklch(0.94 0.03 256);
   --color-on-accent-fixed: var(--blue-800);
@@ -176,7 +200,7 @@
    * change to the gradient's design and not to its hue.
    */
   --color-on-accent: #ffffff;
-  --color-focus-ring: oklch(0.6 0.17 256);
+  --color-focus-ring: oklch(0.6 0.195 258);
   --color-success: var(--green-500);
   --color-warning: var(--amber-500);
   /*
@@ -219,8 +243,8 @@
    */
   --gradient-accent: linear-gradient(
     160deg,
-    oklch(0.66 0.15 256),
-    oklch(0.56 0.17 256)
+    oklch(0.66 0.17 258),
+    oklch(0.56 0.195 258)
   );
   --gradient-ai: var(--gradient-accent);
 
@@ -382,7 +406,7 @@
   --shadow-sm: 0 1px 2px oklch(0.4 0.03 60 / 0.04);
   --shadow-md: 0 12px 30px -18px oklch(0.4 0.03 60 / 0.18);
   --shadow-lg: 0 22px 50px -22px oklch(0.4 0.03 60 / 0.45);
-  --shadow-accent: 0 8px 18px -10px oklch(0.56 0.17 256 / 0.9);
+  --shadow-accent: 0 8px 18px -10px oklch(0.56 0.195 258 / 0.9);
   /* The panel ring, drawn inside the radius — see the canvas's `inset 0 0 0 1px`. */
   --ring-inset: inset 0 0 0 1px oklch(0.95 0.008 70);
 
