@@ -71,5 +71,49 @@ export function toRunSummary(record: RunRecord): RunSummary {
     /* No posting behind it means the candidate started from a blank page — the
        one fact the card needs to stop calling it a tailored résumé. */
     origin: record.job_text === undefined ? 'scratch' : 'tailored',
+    /*
+     * The name its owner gave it, and the first CANDIDATE-AUTHORED field a
+     * summary has ever carried.
+     *
+     * Everything else here is an id, an enum, a date or a number, and the
+     * summary-only guarantee has until now been kept by the shape of the data
+     * rather than by anyone's care. This field is free text, so it is kept by
+     * care: bounded by `DocumentNameSchema`, deleted with the record it titles,
+     * and excluded from telemetry at the composition root.
+     *
+     * A listing cannot show a title it is not given, which is the whole reason
+     * this crosses. It does NOT widen what the guarantee protects: no resume
+     * text, no interview answers, no edits.
+     */
+    name: record.name,
   };
+}
+
+/**
+ * What to call a document — the ONE decision, made once.
+ *
+ * A name if the candidate gave one. Otherwise the title its origin implies:
+ * the posting's role for a tailored document, and a dated title for one started
+ * from a blank page, because "Untitled resume" repeated down a grid is three
+ * documents a candidate cannot tell apart.
+ *
+ * The date is FORMATTED BY THE CALLER. `libs/core` is framework-free and knows
+ * nothing about the viewer's locale or timezone, and a title formatted where it
+ * is stored would freeze one server's idea of both into the candidate's data —
+ * which the Spanish locale could then never translate. The caller passes the
+ * formatter it already has.
+ *
+ * The tailored fallback keeps its old wording for a run whose posting parsed
+ * without a title: such a run really was tailored, and the only honest thing to
+ * say about it is that, not a date it shares with nothing.
+ */
+export function documentTitle(
+  summary: Pick<RunSummary, 'name' | 'target_role' | 'origin' | 'created_at'>,
+  formatDate: (iso: string) => string,
+): string {
+  if (summary.name) return summary.name;
+  if (summary.target_role) return summary.target_role;
+  return summary.origin === 'scratch'
+    ? `Resume — ${formatDate(summary.created_at)}`
+    : 'Tailored resume';
 }

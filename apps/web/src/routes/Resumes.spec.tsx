@@ -36,6 +36,9 @@ function stubClient(overrides: Partial<ResumeClient> = {}): ResumeClient {
     deleteRun: async () => {
       throw new Error('this fake deletes nothing');
     },
+    renameRun: async () => {
+      throw new Error('this fake renames nothing');
+    },
     putPresentation: async () => {
       throw new Error('this fake is read-only');
     },
@@ -115,17 +118,120 @@ describe('Resumes library', () => {
     expect(start.getAttribute('href')).toBe('/resumes/new');
   });
 
-  it('filters the loaded list without refetching', async () => {
-    renderResumes(stubClient());
-    await screen.findByText('Staff SRE');
+  /*
+   * The library holds two kinds of document and used to draw them as one kind
+   * of card. These are the browsing half of telling them apart; the card's own
+   * half is in `DocumentCard.spec.tsx`.
+   */
+  describe('telling the two kinds of document apart', () => {
+    const mixed: RunSummary[] = [
+      ...summaries,
+      {
+        run_id: 'run-3',
+        created_at: '2026-07-19T10:00:00.000Z',
+        origin: 'scratch',
+        status: 'done',
+      },
+      {
+        run_id: 'run-4',
+        created_at: '2026-07-17T10:00:00.000Z',
+        origin: 'scratch',
+        name: 'My own words',
+        status: 'done',
+      },
+    ];
+    const mixedClient = () => stubClient({ listRuns: async () => mixed });
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Ready' }));
-    expect(screen.getByText('Staff SRE')).toBeTruthy();
-    expect(screen.queryByText('Platform Engineer')).toBeNull();
+    it('filters to the documents started from a blank page', async () => {
+      renderResumes(mixedClient());
+      await screen.findByText('Staff SRE');
 
-    fireEvent.click(screen.getByRole('radio', { name: 'In progress' }));
-    expect(screen.queryByText('Staff SRE')).toBeNull();
-    expect(screen.getByText('Platform Engineer')).toBeTruthy();
+      fireEvent.click(screen.getByRole('radio', { name: 'Blank' }));
+
+      expect(screen.getByText('My own words')).toBeTruthy();
+      expect(screen.queryByText('Staff SRE')).toBeNull();
+      expect(screen.queryByText('Platform Engineer')).toBeNull();
+    });
+
+    it('keeps the search term when the filter is pressed', async () => {
+      /* The filter and the search both live in the address now. Writing one
+         must not drop the other — which is exactly what a filter held in
+         `useState` beside a URL search term used to do on a reload. */
+      render(
+        <MemoryRouter initialEntries={['/resumes?q=resume']}>
+          <Resumes client={mixedClient()} />
+        </MemoryRouter>,
+      );
+      await screen.findByText(/^Resume — /);
+
+      fireEvent.click(screen.getByRole('radio', { name: 'Tailored' }));
+
+      /* Still searching, now within the tailored documents — and none of them
+         match "resume", so the list is empty rather than unfiltered. */
+      expect(screen.queryByText(/^Resume — /)).toBeNull();
+      expect(screen.queryByText('Staff SRE')).toBeNull();
+    });
+
+    it('restores the filters from the address', async () => {
+      /* A filtered library that could not survive a reload was a filter held in
+         `useState` beside a search term held in the URL. */
+      render(
+        <MemoryRouter initialEntries={['/resumes?origin=scratch']}>
+          <Resumes client={mixedClient()} />
+        </MemoryRouter>,
+      );
+
+      expect(await screen.findByText('My own words')).toBeTruthy();
+      expect(screen.queryByText('Staff SRE')).toBeNull();
+    });
+
+    it('lists everything for a filter value it does not recognise', async () => {
+      /* An address can be typed and shared. Showing nothing would read as an
+         empty library, which is the one answer that would frighten anybody. */
+      render(
+        <MemoryRouter initialEntries={['/resumes?origin=nonsense']}>
+          <Resumes client={mixedClient()} />
+        </MemoryRouter>,
+      );
+
+      expect(await screen.findByText('Staff SRE')).toBeTruthy();
+      expect(screen.getByText('My own words')).toBeTruthy();
+    });
+
+    it('finds a document started from a blank page by its title', async () => {
+      /* Search matched `target_role`, the one field such a document does not
+         have, so no term could reach one. */
+      render(
+        <MemoryRouter initialEntries={['/resumes?q=my own words']}>
+          <Resumes client={mixedClient()} />
+        </MemoryRouter>,
+      );
+
+      expect(await screen.findByText('My own words')).toBeTruthy();
+      expect(screen.queryByText('Staff SRE')).toBeNull();
+    });
+
+    it('retitles a renamed document in place', async () => {
+      renderResumes(
+        stubClient({
+          listRuns: async () => mixed,
+          renameRun: async (_id, name) => name,
+        }),
+      );
+      await screen.findByText('My own words');
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'More for My own words' }),
+      );
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+      fireEvent.change(screen.getByLabelText('Name'), {
+        target: { value: 'Renamed on the card' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(await screen.findByText('Renamed on the card')).toBeTruthy();
+      expect(screen.queryByText('My own words')).toBeNull();
+    });
   });
 
   it('narrows the list to the searched role', async () => {

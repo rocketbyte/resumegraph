@@ -3,8 +3,12 @@ import * as Sentry from '@sentry/hono/node';
 import { createPipeline } from '@cvgs/agents';
 import { UnauthorizedError } from '@cvgs/core';
 import { createApp } from './app.js';
-import type { RunsDeps } from './composition.js';
+import { buildDeps, type RunsDeps } from './composition.js';
 import { sentryTracer, traceStore } from './telemetry.js';
+import { createInMemoryRunStore } from './testing/in-memory-run-store.js';
+import { createTestMetering } from './testing/in-memory-meter.js';
+import { createInMemoryCareerProfileStore } from './dev/memory.js';
+import { FakeLlm } from './testing/fake-llm.js';
 
 /**
  * The claim this change makes is that a trace CONTAINS the pipeline steps and
@@ -234,6 +238,60 @@ describe('the trace actually contains the work', () => {
     await Sentry.flush(2000);
     expect(broken.status).toBe(500);
     expect(errors).toContain('firestore unavailable');
+  });
+
+  /*
+   * A document's name is the first candidate-authored free text a listing
+   * carries, and the rule it lives under is that it never reaches telemetry.
+   * That rule is kept by the SHAPE of the instrumentation — the store decorator
+   * records the collection and the operation, never an argument — which is
+   * exactly the kind of claim that holds until someone adds a span "for
+   * debugging". So: rename a document through the real app and read back every
+   * attribute that was actually emitted.
+   */
+  it('records a rename without the name the candidate typed', async () => {
+    const SECRET = 'zzsecretdocumentnamezz';
+    const runStore = traceStore('runs', createInMemoryRunStore());
+    const run = await runStore.create({
+      owner_id: 'user-1',
+      resume_text: 'RESUME',
+      job_text: 'JOB',
+    });
+    const metering = createTestMetering();
+    const app = createApp(
+      buildDeps({
+        llm: new FakeLlm([]),
+        runStore,
+        careerProfileStore: createInMemoryCareerProfileStore(),
+        routing,
+        meter: metering.meter,
+        usageView: metering.usageView,
+        owner: () => 'user-1',
+      }),
+    );
+
+    const rename = (name: string) =>
+      app.request(`/runs/${run.run_id}/name`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+
+    await Sentry.startSpan(
+      { name: 'PUT /runs/:id/name', forceTransaction: true },
+      async () => {
+        expect((await rename(SECRET)).status).toBe(200);
+        /* And the refused path, where a name could escape by way of a
+           validation error carrying the text that failed. */
+        expect((await rename(`${SECRET} ${'x'.repeat(80)}`)).status).toBe(400);
+      },
+    );
+    await Sentry.flush(2000);
+
+    // The write IS recorded — this is not passing because nothing was traced.
+    expect(captured.some((s) => s.name === 'firestore runs.update')).toBe(true);
+    expect(JSON.stringify(captured)).not.toContain(SECRET);
+    expect(JSON.stringify(errors)).not.toContain(SECRET);
   });
 
   it('truncates a long string attribute rather than transmitting it', async () => {

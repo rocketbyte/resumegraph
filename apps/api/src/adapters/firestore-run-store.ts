@@ -5,9 +5,36 @@ import {
   type RunRecord,
   type RunStore,
 } from '@cvgs/core';
+import { FieldValue } from 'firebase-admin/firestore';
 import { getDb } from '../firebase.js';
 
 const COLLECTION = 'runs';
+
+/**
+ * A patch, with every key the caller set to `undefined` turned into a field
+ * DELETE.
+ *
+ * `merge: true` is the right default — a patch names what it changes and leaves
+ * the rest alone — but it leaves no way to say "this field should stop
+ * existing", and Firestore refuses `undefined` as a value outright rather than
+ * reading it as absence (the same rule `create` above spreads around).
+ *
+ * A key that is PRESENT and undefined is the caller asking for removal;
+ * a key that is absent is the caller not mentioning the field. `Partial<T>`
+ * cannot tell those apart in the type system, but `in` tells them apart at
+ * runtime, which is where the distinction is needed. Clearing a document's name
+ * is the first caller to want it: storing `''` instead would leave a name that
+ * is present and blank, and every surface would then have to decide for itself
+ * whether that counted as named.
+ */
+function withDeletes(patch: object): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(patch).map(([k, v]) => [
+      k,
+      v === undefined ? FieldValue.delete() : v,
+    ]),
+  );
+}
 
 /**
  * `RunStore` backed by Firestore (`runs/{run_id}`). Owner-scoped: `get`/`update`
@@ -51,7 +78,7 @@ export function createFirestoreRunStore(): RunStore {
         throw new Error(`run ${run_id} not found for owner`);
       }
       await ref.set(
-        { ...patch, updated_at: new Date().toISOString() },
+        { ...withDeletes(patch), updated_at: new Date().toISOString() },
         { merge: true },
       );
       const after = await ref.get();

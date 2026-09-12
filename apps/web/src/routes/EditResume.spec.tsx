@@ -108,6 +108,8 @@ interface Opts {
 
 function clients(run: Partial<RunView>, opts: Opts = {}) {
   const saved: PutPresentationRequest[] = [];
+  /** What the editor asked the server to call this document. */
+  const renames: { runId: string; name: string }[] = [];
   const inFlight: (() => void)[] = [];
   const client: ResumeClient = {
     listRuns: async () => [],
@@ -115,6 +117,10 @@ function clients(run: Partial<RunView>, opts: Opts = {}) {
     exportPdf: () => Promise.reject(new Error('not stubbed')),
     deleteRun: async () => {
       throw new Error('this fake deletes nothing');
+    },
+    renameRun: async (runId, name) => {
+      renames.push({ runId, name });
+      return name === '' ? null : name;
     },
     putPresentation: async (_runId, req) => {
       saved.push(req);
@@ -140,11 +146,11 @@ function clients(run: Partial<RunView>, opts: Opts = {}) {
       await Promise.resolve();
     });
   };
-  return { client, account, saved, release };
+  return { client, account, saved, release, renames };
 }
 
 function renderRoute(run: Partial<RunView>, opts: Opts = {}) {
-  const { client, account, saved, release } = clients(run, opts);
+  const { client, account, saved, release, renames } = clients(run, opts);
   const templates: TemplateClient = {
     listTemplates: opts.templates ?? (async () => resolveTemplates()),
   };
@@ -164,7 +170,7 @@ function renderRoute(run: Partial<RunView>, opts: Opts = {}) {
       </Routes>
     </MemoryRouter>,
   );
-  return { ...view, saved, release };
+  return { ...view, saved, release, renames };
 }
 
 /**
@@ -1257,6 +1263,9 @@ describe('the editor route', () => {
       deleteRun: async () => {
         throw new Error('this fake deletes nothing');
       },
+      renameRun: async () => {
+        throw new Error('this fake renames nothing');
+      },
       putPresentation: async () => {
         throw new Error('unreachable');
       },
@@ -1553,5 +1562,72 @@ describe('the way back off the editor', () => {
     const body = rule.slice(0, rule.indexOf('}'));
     expect(body).toMatch(/position:\s*fixed/);
     expect(body).toMatch(/--sidebar-w/);
+  });
+});
+
+/**
+ * Naming the document from the editor.
+ *
+ * The library card can rename it too, and the two must not be two designs of
+ * one idea — nor two answers to "what is this document called". They share
+ * `RenameDialog` and `documentTitle` precisely so they cannot drift.
+ */
+describe('naming the document from the editor', () => {
+  it('renames through the same dialog the library card opens', async () => {
+    const { renames } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Rename this document' }),
+    );
+    fireEvent.change(await screen.findByLabelText('Name'), {
+      target: { value: 'Acme, second attempt' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(renames).toEqual([{ runId: 'r1', name: 'Acme, second attempt' }]),
+    );
+  });
+
+  it('offers the derived title as the placeholder, the way the card does', async () => {
+    /*
+     * The same question — what is this document called — answered by the same
+     * helper. An editor that derived its own answer is how a résumé started
+     * from a blank page came to be announced as "Tailored resume" on one screen
+     * and something else on another.
+     */
+    renderRoute({
+      result: RESUME,
+      origin: 'scratch',
+      created_at: '2026-09-11T10:00:00.000Z',
+    });
+    await screen.findByText('Harvard');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Rename this document' }),
+    );
+
+    const field = (await screen.findByLabelText('Name')) as HTMLInputElement;
+    expect(field.value).toBe('');
+    expect(field.placeholder).toMatch(/^Resume — /);
+  });
+
+  it('clears the name back to the derived title', async () => {
+    const { renames } = renderRoute({ result: RESUME, name: 'Temporary' });
+    await screen.findByText('Harvard');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Rename this document' }),
+    );
+    const field = (await screen.findByLabelText('Name')) as HTMLInputElement;
+    /* Seeded with the STORED name, so a rename starts from what it is called
+       rather than from an empty box. */
+    expect(field.value).toBe('Temporary');
+
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(renames).toEqual([{ runId: 'r1', name: '' }]));
   });
 });

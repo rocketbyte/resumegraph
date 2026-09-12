@@ -1,13 +1,16 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   DEFAULT_TEMPLATE_ID,
   type CoverLetterSummary,
   type RunSummary,
 } from '@cvgs/core';
+import { documentDate, titleOf } from '../documentTitle.js';
 import type { ResumeClient } from '../api.js';
 import { Badge, Card, Icon } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
+import { TailorToJobDialog } from './TailorToJobDialog.js';
 
 const STATUS_TONE = {
   done: 'success',
@@ -29,8 +32,10 @@ export interface DocumentCardProps {
   run: RunSummary;
   /** Told when this document was deleted, so the library can drop the card. */
   onDeleted?: (runId: string) => void;
+  /** Told when it was renamed, so the library can retitle it without re-listing. */
+  onRenamed?: (runId: string, name: string | null) => void;
   /** Injectable for tests; the menu falls back to the real client without it. */
-  client?: Pick<ResumeClient, 'deleteRun'>;
+  client?: Pick<ResumeClient, 'deleteRun' | 'renameRun'>;
   /**
    * The cover letter already written for this job, if there is one.
    *
@@ -43,7 +48,8 @@ export interface DocumentCardProps {
 }
 
 /**
- * One saved tailored resume, in the reference's card frame.
+ * One saved document — tailored to a posting or started from a blank page — in
+ * the reference's card frame.
  *
  * The card shows the MINIATURE OF ITS TEMPLATE — the same drawing the template
  * chooser shows, so a card and the chooser cannot disagree about what a
@@ -66,6 +72,7 @@ export function DocumentCard({
   run,
   coverLetter,
   onDeleted,
+  onRenamed,
   client,
 }: DocumentCardProps) {
   /*
@@ -96,19 +103,36 @@ export function DocumentCard({
     ? `/resumes/${run.run_id}/interview`
     : `/resumes/${run.run_id}`;
   /*
-   * A document started FROM SCRATCH has no posting, so no target role to be
-   * named after — and "Tailored resume" is the one name for it that is false.
+   * What this document is CALLED, and how it is DATED on its face.
    *
-   * Read from `origin` rather than from the missing role. The two agree today,
-   * but a tailored run whose posting had no title would take the same branch
-   * and be renamed on the strength of a gap in the parse.
+   * Both from the app's one helper rather than worked out here: the library's
+   * search, the cover-letter picker and the editor's header ask the same
+   * question, and a card that answered it alone is how a résumé started from a
+   * blank page came to be announced as "Tailored resume".
    */
-  const role =
-    run.target_role ??
-    (run.origin === 'scratch' ? 'Untitled resume' : 'Tailored resume');
-  /* A cover letter is grounded in a finished résumé and the answers behind it,
-     so a run still in the pipeline has nothing to write one from. */
-  const writable = run.status === 'done';
+  const date = documentDate(run.created_at);
+  const title = titleOf(run);
+  /*
+   * Which ONE action this document gets, decided by whether it has a posting.
+   *
+   * A cover letter is grounded in the job a résumé was written against and in
+   * the interview answers behind it. A document started from a blank page has
+   * neither, so "Write letter" on such a card was an offer that could not be
+   * met: pressing it carried the candidate to the letters screen to choose a
+   * job that does not exist.
+   *
+   * What that document wants is the opposite action — a posting to be tailored
+   * TO. So the card offers whichever of the two its origin can actually
+   * support, and never both: one slot, answered by what the document is.
+   *
+   * Both need a finished document. A run still analyzing or waiting on its
+   * interview has nothing to write a letter from and nothing to tailor.
+   */
+  const finished = run.status === 'done';
+  const fromScratch = run.origin === 'scratch';
+  const writable = finished && !fromScratch;
+  const tailorable = finished && fromScratch;
+  const [tailoring, setTailoring] = useState(false);
 
   return (
     <Card interactive className="doc-card">
@@ -152,19 +176,13 @@ export function DocumentCard({
             to={to}
             className="doc-card__open"
             aria-label={
-              pending ? `Continue the interview for ${role}` : `Open ${role}`
+              pending ? `Continue the interview for ${title}` : `Open ${title}`
             }
           >
-            {role}
+            {title}
           </Link>
         </p>
-        <p className="doc-card__meta">
-          {new Date(run.created_at).toLocaleDateString(undefined, {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-          })}
-        </p>
+        <p className="doc-card__meta">{date}</p>
       </div>
 
       {/* Status on the left, the card's actions on the right. */}
@@ -217,8 +235,8 @@ export function DocumentCard({
             className="doc-card__cover"
             aria-label={
               coverLetter
-                ? `View the cover letter for ${role}`
-                : `Write a cover letter for ${role}`
+                ? `View the cover letter for ${title}`
+                : `Write a cover letter for ${title}`
             }
             title={coverLetter ? 'View cover letter' : 'Write cover letter'}
           >
@@ -227,8 +245,50 @@ export function DocumentCard({
           </Link>
         )}
 
-        <DocumentCardMenu run={run} onDeleted={onDeleted} client={client} />
+        {/*
+         * The blank page's counterpart to "Write letter", in the same slot.
+         *
+         * A button rather than a link: the posting has to be asked for before
+         * there is anywhere to go, and it is asked for HERE so the candidate
+         * does not have to leave the library, open the tailoring flow, and
+         * re-supply a document that is already in front of them.
+         *
+         * Raised above the card's stretched link the way the menu is — a
+         * control inside another link's hit area is a control the browser
+         * decides between.
+         */}
+        {tailorable && (
+          <button
+            type="button"
+            className="doc-card__cover"
+            aria-label={`Tailor ${title} to a job`}
+            title="Tailor to a job"
+            onClick={() => setTailoring(true)}
+          >
+            <Icon name="target" size={16} />
+            Tailor to job
+          </button>
+        )}
+
+        <DocumentCardMenu
+          run={run}
+          title={title}
+          onDeleted={onDeleted}
+          onRenamed={onRenamed}
+          client={client}
+        />
       </div>
+
+      {/* Mounted only while open, so the posting box starts empty each time
+          rather than holding a draft from a dialog that was dismissed. */}
+      {tailoring && (
+        <TailorToJobDialog
+          open
+          runId={run.run_id}
+          title={title}
+          onClose={() => setTailoring(false)}
+        />
+      )}
     </Card>
   );
 }

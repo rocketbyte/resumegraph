@@ -176,6 +176,15 @@ export interface ResumeClient {
   exportPdf(runId: string): Promise<Blob>;
   /** Hard-delete one of the caller's own documents, and its cover letters. */
   deleteRun(runId: string): Promise<void>;
+  /**
+   * Title one of the caller's own documents. Unmetered and LLM-free — naming is
+   * typing.
+   *
+   * An empty name CLEARS it, returning the document to the title its origin
+   * implies. Resolves with the name now stored, or `null` when there is none,
+   * so a caller can render the result without deciding what it sent meant.
+   */
+  renameRun(runId: string, name: string): Promise<string | null>;
 }
 
 /**
@@ -210,6 +219,9 @@ export function createResumeClient(): ResumeClient {
     },
     putPresentation: (runId, req) =>
       putJson<ResumePresentation>(`/runs/${runId}/presentation`, req),
+    renameRun: async (runId, name) =>
+      (await putJson<{ name: string | null }>(`/runs/${runId}/name`, { name }))
+        .name,
     exportPdf: async (runId) => {
       const res = await fetch(`${BASE}/runs/${runId}/export`, {
         method: 'POST',

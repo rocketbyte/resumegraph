@@ -168,6 +168,158 @@ describe('DELETE /runs/:id', () => {
   });
 });
 
+describe('PUT /runs/:id/name', () => {
+  async function aRun(
+    store: ReturnType<typeof createInMemoryRunStore>,
+    owner = 'user-1',
+  ) {
+    return store.create({
+      owner_id: owner,
+      resume_text: 'RESUME',
+      job_text: 'JOB',
+    });
+  }
+
+  const rename = (
+    app: ReturnType<typeof appWith>['app'],
+    id: string,
+    name: unknown,
+  ) =>
+    app.request(`/runs/${id}/name`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+
+  it('stores the name and leaves the rest of the run alone', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await aRun(runStore);
+    const { app } = appWith([], { runStore });
+
+    const res = await rename(app, run.run_id, '  Acme, second attempt  ');
+    expect(res.status).toBe(200);
+
+    const after = await runStore.get(run.run_id, 'user-1');
+    /* Trimmed by the schema, so a name cannot be stored as something that
+       renders as a title which looks blank. */
+    expect(after?.name).toBe('Acme, second attempt');
+    /* The posting is untouched: a renamed document has not lost which job it
+       was written against. */
+    expect(after?.job_text).toBe('JOB');
+    expect(after?.status).toBe(run.status);
+  });
+
+  it('refuses a run belonging to somebody else without disclosing it exists', async () => {
+    const runStore = createInMemoryRunStore();
+    const theirs = await aRun(runStore, 'user-2');
+    const { app } = appWith([], { runStore, owner: 'user-1' });
+
+    const res = await rename(app, theirs.run_id, 'Mine now');
+    expect(res.status).toBe(404);
+    /* The same answer a missing run gets, so the status cannot be read as
+       "this exists but is not yours". */
+    const missing = await rename(app, 'no-such-run', 'Mine now');
+    expect(missing.status).toBe(404);
+    expect(await jsonOf(res)).toEqual(await jsonOf(missing));
+
+    expect((await runStore.get(theirs.run_id, 'user-2'))?.name).toBeUndefined();
+  });
+
+  it('refuses an over-long name without partially writing the run', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await aRun(runStore);
+    const { app } = appWith([], { runStore });
+    await rename(app, run.run_id, 'Keeper');
+
+    const res = await rename(app, run.run_id, 'x'.repeat(81));
+    expect(res.status).toBe(400);
+    /* The name it already had, not a half-applied one. */
+    expect((await runStore.get(run.run_id, 'user-1'))?.name).toBe('Keeper');
+  });
+
+  it('refuses a name carrying a newline', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await aRun(runStore);
+    const { app } = appWith([], { runStore });
+
+    expect((await rename(app, run.run_id, 'Two\nlines')).status).toBe(400);
+  });
+
+  it('does not echo the submitted name back in the refusal', async () => {
+    /*
+     * A rejection body is the one place a refused name could escape into a log
+     * that the route itself is careful to keep it out of. The issues describe
+     * the constraint that failed, never the text.
+     */
+    const runStore = createInMemoryRunStore();
+    const run = await aRun(runStore);
+    const { app } = appWith([], { runStore });
+
+    const res = await rename(app, run.run_id, `${'x'.repeat(70)} SECRET-NAME`);
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(await res.json())).not.toContain('SECRET-NAME');
+  });
+
+  it('clears the name, so the document goes back to its derived title', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await aRun(runStore);
+    const { app } = appWith([], { runStore });
+    await rename(app, run.run_id, 'Temporary');
+
+    const res = await rename(app, run.run_id, '');
+    expect(res.status).toBe(200);
+    /*
+     * ABSENT, not an empty string. A name that is present and blank would make
+     * every surface decide for itself whether that counts as named — and in
+     * Firestore the key is removed outright, which the in-memory store mirrors.
+     */
+    const after = await runStore.get(run.run_id, 'user-1');
+    expect(after?.name).toBeUndefined();
+    expect('name' in (after as object)).toBe(false);
+  });
+
+  it('treats a field cleared down to a stray space as a clear', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await aRun(runStore);
+    const { app } = appWith([], { runStore });
+    await rename(app, run.run_id, 'Temporary');
+
+    expect((await rename(app, run.run_id, '   ')).status).toBe(200);
+    expect((await runStore.get(run.run_id, 'user-1'))?.name).toBeUndefined();
+  });
+
+  it('costs no allowance and calls no model', async () => {
+    /*
+     * Naming is typing. If this ever metered, pressing Rename would spend a
+     * résumé — and the #8 gate is about billable endpoints, which this is not.
+     */
+    const runStore = createInMemoryRunStore();
+    const run = await aRun(runStore);
+    const metering = createTestMetering();
+    const { app, llm } = appWith([], { runStore, meter: metering.meter });
+
+    await rename(app, run.run_id, 'Free to name');
+
+    expect((await metering.counters.read('user-1')).count).toBe(0);
+    expect(llm.calls.length).toBe(0);
+  });
+
+  it('carries the name into the listing and the single-run view', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await aRun(runStore);
+    const { app } = appWith([], { runStore });
+    await rename(app, run.run_id, 'Acme, second attempt');
+
+    const list = await jsonOf<RunSummary[]>(await app.request('/runs'));
+    expect(list[0]?.name).toBe('Acme, second attempt');
+
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${run.run_id}`),
+    );
+    expect(view.name).toBe('Acme, second attempt');
+  });
+});
+
 describe('POST /runs/blank', () => {
   /*
    * A document the candidate starts FROM SCRATCH: no posting, so no analyze, no

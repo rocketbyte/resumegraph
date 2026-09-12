@@ -1,5 +1,5 @@
 import { FloatingBack } from '../components/FloatingBack.js';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { createResumeClient } from '../api.js';
 import { useExportPdf } from '../features/template/useExportPdf.js';
 import { Link, useParams } from 'react-router-dom';
@@ -10,6 +10,8 @@ import { Alert, Card, Icon, LoadingState, Spinner } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { useSidebarClaim } from '../shell/SidebarCollapse.js';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
+import { RenameDialog } from '../components/RenameDialog.js';
+import { titleOfView } from '../documentTitle.js';
 import { downloadResumeText } from '../features/template/downloadResume.js';
 import {
   useDesignerState,
@@ -97,6 +99,24 @@ export function EditResume({
    * callback each render.
    */
   const resumeClient = useMemo(() => client ?? createResumeClient(), [client]);
+
+  /*
+   * Renaming, from the editor as well as from the library card.
+   *
+   * The control is in the ACTIONS row rather than in a title block, because
+   * this screen deliberately has no header band — one was removed for being
+   * chrome above the thing the page exists to show — and adding a heading back
+   * to hang a rename off would undo that for a control that fits beside the
+   * save state.
+   *
+   * `renamed` is the name as it stands after a rename here: `undefined` while
+   * the loaded run's own name is still current, and `null` once it has been
+   * cleared. Three states rather than two, because "cleared" and "not touched"
+   * title the document differently and a single `string | null` could not tell
+   * them apart.
+   */
+  const [renaming, setRenaming] = useState(false);
+  const [renamed, setRenamed] = useState<string | null | undefined>(undefined);
   const { status: exportStatus, exportPdf } = useExportPdf(resumeClient);
 
   /*
@@ -166,6 +186,17 @@ export function EditResume({
     );
   }
 
+  /*
+   * The run as this screen now understands it: the loaded document, with a name
+   * renamed HERE taking precedence over the one it was loaded with. `renamed`
+   * being `null` is a cleared name, which is why the spread removes the key
+   * rather than setting it to an empty string.
+   */
+  const current =
+    renamed === undefined
+      ? run
+      : { ...run, ...(renamed ? { name: renamed } : { name: undefined }) };
+
   return (
     <div className="section">
       {/*
@@ -178,6 +209,18 @@ export function EditResume({
        * went anywhere.
        */}
       <FloatingBack to={`/resumes/${id}`} label="resume" />
+
+      {renaming && id && (
+        <RenameDialog
+          open
+          runId={id}
+          title={titleOfView(current)}
+          {...(current.name ? { name: current.name } : {})}
+          client={resumeClient}
+          onClose={() => setRenaming(false)}
+          onRenamed={(_runId, name) => setRenamed(name)}
+        />
+      )}
 
       {/*
        * Saving reaches the document through CONTEXT, not through the workbench
@@ -196,6 +239,31 @@ export function EditResume({
         <DocumentWorkbench
           actions={
             <>
+              {/*
+               * Renaming, at the HEAD of this row rather than inside it.
+               *
+               * The save state and the download sit together and nothing goes
+               * between them — a pairing rewritten three times and guarded by a
+               * test, because the row must not change shape as the document
+               * saves. This is a third control in the same row, so it goes
+               * before the pair rather than through it.
+               *
+               * It is here at all because this screen deliberately has no
+               * header band: one was removed for being chrome above the thing
+               * the page exists to show, and a document title added back to
+               * hang a rename off would undo that for a control that fits in a
+               * row which already exists.
+               */}
+              <button
+                type="button"
+                className="fmt__action"
+                aria-label="Rename this document"
+                title="Rename"
+                onClick={() => setRenaming(true)}
+              >
+                <Icon name="edit" size={16} />
+              </button>
+
               {/*
                * The state, for assistive tech. Still a live region and still the
                * same words, because relocating or demoting a control is exactly

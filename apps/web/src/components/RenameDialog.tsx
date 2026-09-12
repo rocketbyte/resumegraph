@@ -1,0 +1,119 @@
+import { useState } from 'react';
+import { DOCUMENT_NAME_MAX } from '@cvgs/core';
+import { createResumeClient, type ResumeClient } from '../api.js';
+import { Button, Dialog, Field, Input } from '../ui/index.js';
+
+export interface RenameDialogProps {
+  open: boolean;
+  runId: string;
+  /**
+   * What the document is called right now, derived title included. Shown as the
+   * field's PLACEHOLDER, so an empty field reads as "unchanged" — which it is.
+   */
+  title: string;
+  /** The stored name, if there is one. Absent means the title above is derived. */
+  name?: string;
+  /** Injectable for tests; defaults to the real fetch-backed client. */
+  client?: Pick<ResumeClient, 'renameRun'>;
+  onClose(): void;
+  /** `null` when the name was cleared and the document is back to its derived title. */
+  onRenamed?(runId: string, name: string | null): void;
+}
+
+/**
+ * One field and a Save.
+ *
+ * Shared by the library card's menu and the editor, because a candidate who
+ * renames a document in one place and then the other should meet the same
+ * dialog rather than two designs of one idea — and because the rule that an
+ * empty field CLEARS the name is the kind of thing two copies would eventually
+ * disagree about.
+ *
+ * Nothing to confirm and nothing to warn about: renaming is the one operation
+ * on a document that is completely reversible, which is also why the field is
+ * allowed to be emptied.
+ */
+export function RenameDialog({
+  open,
+  runId,
+  title,
+  name,
+  client,
+  onClose,
+  onRenamed,
+}: RenameDialogProps) {
+  /*
+   * Seeded with the STORED name, not the derived title. Opening this on an
+   * unnamed document should offer an empty field with the derived title behind
+   * it, rather than asking the candidate to delete a date before they can type.
+   */
+  const [draft, setDraft] = useState(name ?? '');
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function submit() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const saved = await (client ?? createResumeClient()).renameRun(
+        runId,
+        draft,
+      );
+      onRenamed?.(runId, saved);
+      onClose();
+    } catch {
+      /* The dialog stays open holding what they typed. Closing it would report
+         a rename that did not happen, and lose the text with it. */
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={() => (busy ? undefined : onClose())}
+      title="Rename document"
+      footer={
+        <>
+          <Button variant="secondary" disabled={busy} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            disabled={busy}
+            loading={busy}
+            onClick={() => void submit()}
+          >
+            Save
+          </Button>
+        </>
+      }
+    >
+      <Field
+        label="Name"
+        hint="Leave it empty to go back to the name we picked."
+      >
+        {({ id }) => (
+          <Input
+            id={id}
+            value={draft}
+            placeholder={title}
+            maxLength={DOCUMENT_NAME_MAX}
+            autoFocus
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !busy) void submit();
+            }}
+          />
+        )}
+      </Field>
+      {failed && (
+        <p role="alert" className="doc-menu__error">
+          Couldn’t rename it — please try again.
+        </p>
+      )}
+    </Dialog>
+  );
+}

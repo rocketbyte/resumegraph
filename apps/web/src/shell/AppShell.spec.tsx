@@ -45,6 +45,9 @@ const stubResumes: ResumeClient = {
   deleteRun: async () => {
     throw new Error('this fake deletes nothing');
   },
+  renameRun: async () => {
+    throw new Error('this fake renames nothing');
+  },
   listRuns: async () => [
     {
       run_id: 'run-1',

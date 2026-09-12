@@ -18,6 +18,7 @@ import {
   Spinner,
 } from '../ui/index.js';
 import { LetterView } from '../features/cover/LetterView.js';
+import { documentDate, titleOf } from '../documentTitle.js';
 import '../features/cover/cover.css';
 
 export interface CoverLettersProps {
@@ -159,8 +160,11 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
               <option value="">Choose a resume…</option>
               {runs.map((r) => (
                 <option key={r.run_id} value={r.run_id}>
-                  {r.target_role ?? 'Tailored resume'} —{' '}
-                  {new Date(r.created_at).toLocaleDateString()}
+                  {/* The app's one answer to what a document is called. This
+                      used to derive its own, which named a résumé started from
+                      a blank page "Tailored resume" in a picker whose whole job
+                      is telling documents apart. */}
+                  {titleOf(r)} — {documentDate(r.created_at)}
                 </option>
               ))}
             </select>

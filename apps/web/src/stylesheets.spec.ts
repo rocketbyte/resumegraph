@@ -73,6 +73,41 @@ describe('stylesheets', () => {
       `these stylesheets are never imported, so none of their rules apply:\n  ${orphaned.join('\n  ')}`,
     ).toEqual([]);
   });
+
+  /*
+   * A class worn by BOTH a link and a button neutralises the button's chrome.
+   *
+   * The defect this locks out shipped and was caught by eye: `.doc-card__cover`
+   * dresses the one action slot on a library card, which is a `<a>` for a cover
+   * letter (a destination) and a `<button>` for "Tailor to job" (it has to ask
+   * for the posting first). The rule set `color` and `cursor` but nothing else,
+   * because an anchor needs nothing else — so the button rendered as the browser
+   * draws one: grey `ButtonFace` behind muted grey text, a border no sibling
+   * had, and Arial, since a button resets the whole `font` shorthand rather than
+   * inheriting it.
+   *
+   * Types cannot see this and jsdom does not apply UA stylesheets, so the only
+   * place it is checkable without a real browser is the declaration itself.
+   */
+  it('neutralise the UA button chrome on the card action shared by a link and a button', () => {
+    const css = readFileSync(join(root, 'shell/shell.css'), 'utf8');
+    const rule = css.slice(
+      css.indexOf('.doc-card__cover {'),
+      css.indexOf('.doc-card__cover:hover'),
+    );
+
+    for (const decl of [
+      'appearance: none',
+      'background: none',
+      'border: 0',
+      'font-family: inherit',
+    ]) {
+      expect(
+        rule,
+        `.doc-card__cover is worn by a <button>, so it must declare "${decl}"`,
+      ).toContain(decl);
+    }
+  });
 });
 
 /**

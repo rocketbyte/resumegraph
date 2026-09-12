@@ -14,6 +14,16 @@ export interface DialogProps {
   children: ReactNode;
   /** Optional footer (e.g. action buttons). */
   footer?: ReactNode;
+  /**
+   * How much room the panel needs.
+   *
+   * `default` is a question — a confirmation, a single field — and stays narrow
+   * because a short line is easier to read and a confirmation that sprawls
+   * looks like a form. `wide` is for a dialog the candidate has to WRITE in,
+   * where the narrow panel turns a pasted job posting into a column six words
+   * across.
+   */
+  size?: 'default' | 'wide';
 }
 
 const FOCUSABLE =
@@ -26,6 +36,7 @@ export function Dialog({
   title,
   children,
   footer,
+  size = 'default',
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -88,7 +99,7 @@ export function Dialog({
     >
       <div
         ref={panelRef}
-        className="ui-dialog"
+        className={size === 'wide' ? 'ui-dialog ui-dialog--wide' : 'ui-dialog'}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
