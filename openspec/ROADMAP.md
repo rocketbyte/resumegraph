@@ -1348,9 +1348,9 @@ single owning change so features never overlap:
 
 ## Phase 23 — The job it was written for
 
-| #   | Change                 | Capabilities                            | Status |
-| --- | ---------------------- | --------------------------------------- | ------ |
-| 71  | `preview-job-posting`  | (modifies `runs-api`, `resume-library`) | ⬜     |
+| #   | Change                | Capabilities                            | Status |
+| --- | --------------------- | --------------------------------------- | ------ |
+| 71  | `preview-job-posting` | (modifies `runs-api`, `resume-library`) | ⬜     |
 
 - `preview-job-posting`: the preview names the posting and will not show it. `RunView.job` is a
   **summary** — title, company, seniority, eight keywords capped for display — so the one screen

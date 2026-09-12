@@ -115,6 +115,7 @@ function clients(run: Partial<RunView>, opts: Opts = {}) {
     listRuns: async () => [],
     getRun: async () => ({ run_id: 'r1', status: 'done', ...run }) as RunView,
     exportPdf: () => Promise.reject(new Error('not stubbed')),
+    getRunJob: () => Promise.reject(new Error('not stubbed')),
     deleteRun: async () => {
       throw new Error('this fake deletes nothing');
     },
@@ -1260,6 +1261,7 @@ describe('the editor route', () => {
         throw new Error('nope');
       },
       exportPdf: () => Promise.reject(new Error('not stubbed')),
+      getRunJob: () => Promise.reject(new Error('not stubbed')),
       deleteRun: async () => {
         throw new Error('this fake deletes nothing');
       },
