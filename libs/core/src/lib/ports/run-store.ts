@@ -13,8 +13,8 @@ export type RunStatus =
  * `run_id`. Holds the full resume (PII) so it never round-trips through the
  * client.
  *
- * @pii `resume_text`, `answers`, `result`, and `presentation.edits` carry
- * personal data. The presentation lives here rather than in a collection of its
+ * @pii `resume_text`, `answers`, `result`, `presentation.edits`, and the
+ * candidate-authored `name` carry personal data. The presentation lives here rather than in a collection of its
  * own so it shares this record's owner scope, retention, and deletion.
  */
 export interface RunRecord {
@@ -30,6 +30,15 @@ export interface RunRecord {
    * absence is one fact and not four.
    */
   job_text?: string;
+  /**
+   * The name the candidate gave this document.
+   *
+   * Absent until they name one, and absent is not "untitled": the title is
+   * derived from the run's origin then — see `documentTitle`. Free text they
+   * authored, so it is personal data and is deleted with this record by the
+   * same `delete` below that removes everything else here.
+   */
+  name?: string;
   status: RunStatus;
   job_spec?: JobSpec;
   gap_report?: GapReport;

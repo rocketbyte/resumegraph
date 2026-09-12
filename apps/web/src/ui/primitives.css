@@ -395,6 +395,22 @@
 }
 
 /*
+ * Room to write in.
+ *
+ * 27rem is right for a question — it keeps a confirmation short and a single
+ * field from looking like a form. It is wrong for a dialog whose whole content
+ * is a box the candidate PASTES a job posting into: at that width the posting
+ * arrives as a column a few words across, which is unreadable to check and
+ * makes a long posting look like a wall.
+ *
+ * Opt-in rather than a wider default, so every confirmation in the app is not
+ * widened to suit the one dialog that is really a form.
+ */
+.ui-dialog--wide {
+  max-width: 40rem;
+}
+
+/*
  * Motion is the enhancement; the dialog is the mechanism. With it switched off
  * the panel still appears, it simply does not travel — a preference about
  * motion is not a preference about being asked before something is deleted.

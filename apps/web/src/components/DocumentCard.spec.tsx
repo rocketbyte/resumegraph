@@ -163,3 +163,158 @@ describe('DocumentCardMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 });
+
+/**
+ * What a card SAYS a document is.
+ *
+ * Two kinds of document were drawn as one kind of card, distinguishable only by
+ * what was missing from one of them — no role in the title, no score in the
+ * corner — so telling them apart meant noticing an absence. The TITLE is what
+ * tells them apart now: a badge saying "From scratch" was tried beside the
+ * status and removed, having wrapped to two lines in the card's footer to
+ * repeat what the title already said.
+ */
+describe('DocumentCard — what the document is', () => {
+  const renderCard = (summary: RunSummary) =>
+    render(
+      <MemoryRouter>
+        <DocumentCard run={summary} />
+      </MemoryRouter>,
+    );
+
+  it('titles a named document with its name', () => {
+    renderCard(run({ name: 'Acme, second attempt' }));
+    expect(screen.getByText('Acme, second attempt')).toBeTruthy();
+    /* The name OVERRIDES the derived title; it does not replace the posting the
+       document still reports. */
+    expect(screen.queryByText('Senior Backend Engineer')).toBeNull();
+  });
+
+  it('titles an unnamed from-scratch document by its date, not "Untitled"', () => {
+    /*
+     * The defect this change exists for: every such document was called
+     * "Untitled resume" permanently, so three of them were three identical
+     * cards a candidate could not tell apart.
+     */
+    renderCard(run({ origin: 'scratch', target_role: undefined }));
+    expect(screen.queryByText('Untitled resume')).toBeNull();
+    expect(screen.getByText(/^Resume — /)).toBeTruthy();
+  });
+
+  it('never calls a from-scratch document tailored', () => {
+    renderCard(run({ origin: 'scratch', target_role: undefined }));
+    expect(screen.queryByText(/tailored/i)).toBeNull();
+  });
+
+  it('shows no match score for a document started from a blank page', () => {
+    /*
+     * A match score measures a résumé AGAINST a posting, and there is no
+     * posting here. The absence is deliberate rather than incidental: nothing
+     * scores a document the candidate wrote themselves, so the corner is empty
+     * rather than holding a number that would mean nothing.
+     */
+    renderCard(
+      run({
+        origin: 'scratch',
+        target_role: undefined,
+        match_score: undefined,
+        match_score_after: undefined,
+      }),
+    );
+    expect(screen.queryByText(/%/)).toBeNull();
+  });
+
+  it('still titles a tailored document by its role', () => {
+    renderCard(run());
+    expect(screen.getByText('Senior Backend Engineer')).toBeTruthy();
+  });
+});
+
+/**
+ * Which ONE action a card offers, and why it depends on the document.
+ *
+ * "Write letter" used to be offered on every finished document, including ones
+ * started from a blank page — which cannot have a letter written from them,
+ * because a letter is grounded in the posting a résumé was written against and
+ * in the interview answers behind it. Pressing it carried the candidate to the
+ * letters screen to choose a job that does not exist.
+ */
+describe('DocumentCard — the action that suits the document', () => {
+  const renderCard = (summary: RunSummary) =>
+    render(
+      <MemoryRouter>
+        <DocumentCard run={summary} />
+      </MemoryRouter>,
+    );
+
+  const blank = (over: Partial<RunSummary> = {}) =>
+    run({ origin: 'scratch', target_role: undefined, ...over });
+
+  it('offers no cover letter for a document with no posting', () => {
+    renderCard(blank());
+    expect(screen.queryByText('Write letter')).toBeNull();
+  });
+
+  it('offers tailoring instead', () => {
+    renderCard(blank());
+    expect(screen.getByText('Tailor to job')).toBeTruthy();
+  });
+
+  it('still offers a cover letter for a document tailored to a posting', () => {
+    renderCard(run({ origin: 'tailored' }));
+    expect(screen.getByText('Write letter')).toBeTruthy();
+    expect(screen.queryByText('Tailor to job')).toBeNull();
+  });
+
+  it('offers neither on a document that is not finished', () => {
+    /* Nothing to write a letter from, and nothing to tailor. */
+    renderCard(blank({ status: 'awaiting_answers' }));
+    expect(screen.queryByText('Tailor to job')).toBeNull();
+    expect(screen.queryByText('Write letter')).toBeNull();
+  });
+
+  it('asks for the posting before it goes anywhere', () => {
+    renderCard(blank());
+
+    fireEvent.click(screen.getByRole('button', { name: /Tailor .* to a job/ }));
+
+    expect(screen.getByLabelText('Job posting')).toBeTruthy();
+    /* Billable, unlike every other control on this card, and said before it is
+       spent rather than discovered on the bill. */
+    expect(screen.getByText(/Uses 1 resume from your allowance/)).toBeTruthy();
+  });
+
+  it('wears the same action styling as the cover-letter link', () => {
+    /* One slot, one look. The two actions are different elements — a link to a
+       destination, a button that must ask for the posting first — and the card
+       must not show that difference. */
+    const { container: blankCard } = render(
+      <MemoryRouter>
+        <DocumentCard run={blank()} />
+      </MemoryRouter>,
+    );
+    const { container: tailoredCard } = render(
+      <MemoryRouter>
+        <DocumentCard run={run({ origin: 'tailored' })} />
+      </MemoryRouter>,
+    );
+
+    expect(blankCard.querySelector('button.doc-card__cover')).toBeTruthy();
+    expect(tailoredCard.querySelector('a.doc-card__cover')).toBeTruthy();
+  });
+
+  it('will not start without a posting', () => {
+    renderCard(blank());
+    fireEvent.click(screen.getByRole('button', { name: /Tailor .* to a job/ }));
+
+    const start = screen.getByRole('button', {
+      name: 'Start tailoring',
+    }) as HTMLButtonElement;
+    expect(start.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText('Job posting'), {
+      target: { value: 'Senior Backend Engineer at Globex.' },
+    });
+    expect(start.disabled).toBe(false);
+  });
+});

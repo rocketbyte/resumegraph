@@ -14,6 +14,7 @@ import {
   deriveRequirementCoverage,
   PutPresentationRequestSchema,
   reconcileAttribution,
+  RenameRunRequestSchema,
   resumeObjectToText,
   scoreAfterTailoring,
   SubmitAnswersRequestSchema,
@@ -516,6 +517,10 @@ export function runsRoutes(deps: RunsDeps): Hono {
       // When this run last moved. The candidate holding ten of these is asking
       // which one is current, and only the record could answer that.
       updated_at: run.updated_at,
+      /* And when it was made, which is what an unnamed document started from a
+         blank page is titled by. Without it this screen would have to title
+         such a document from `updated_at` and rename it on every edit. */
+      created_at: run.created_at,
       /*
        * What the resume was built against, for ANY run whose posting was
        * parsed.
@@ -532,6 +537,13 @@ export function runsRoutes(deps: RunsDeps): Hono {
        * one of them says it on purpose.
        */
       origin: run.job_text === undefined ? 'scratch' : 'tailored',
+      /*
+       * The name its owner gave it. Spread rather than assigned, so a document
+       * that has not been named sends no key at all — absent is what every
+       * surface reads as "derive the title from the origin", and a present
+       * `undefined` would be a second way of saying it.
+       */
+      ...(run.name ? { name: run.name } : {}),
       /*
        * Requirement coverage, derived on read from the audit the run already
        * stored — no model call, and every finished run carries it without a
@@ -611,6 +623,67 @@ export function runsRoutes(deps: RunsDeps): Hono {
     };
     await deps.runStore.update(run.run_id, owner, { presentation });
     return c.json(presentation);
+  });
+
+  /*
+   * PUT /runs/:id/name — the candidate titles one of their own documents.
+   *
+   * A NAMED SUB-RESOURCE, mirroring `/presentation` above, rather than a
+   * `PATCH /runs/:id`. The run record is otherwise written by the pipeline, and
+   * a general partial update would invite a client to write `status`, `result`
+   * or `gap_report`; it would then need a field allowlist to be the thing this
+   * route already is by construction. One field is reachable because one field
+   * is addressed.
+   *
+   * Offered for a run in ANY status, unlike the presentation route, which needs
+   * a finished résumé to present. A document waiting on an interview is still a
+   * document in the library, and it is the one a candidate is most likely to
+   * want to tell apart from its neighbours.
+   *
+   * Neither metered nor model-calling — naming is typing — so it does not fall
+   * under the #8 gate.
+   *
+   * No span is opened here, which is what keeps the name out of telemetry: the
+   * composition root's decorator wraps `RunStore` and records the collection and
+   * the operation, never an argument. There is no path by which the text the
+   * candidate typed reaches a trace or an error report.
+   */
+  r.put('/runs/:id/name', async (c) => {
+    const owner = await deps.owner(c);
+    const run = await deps.runStore.get(c.req.param('id'), owner);
+    /* Same answer for a run that is missing and a run that is somebody else's,
+       so the endpoint discloses nothing about which it was. */
+    if (!run) return c.json({ error: 'not_found' }, 404);
+
+    const parsed = RenameRunRequestSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    /*
+     * Nothing is written on a rejection. The parse happens after the ownership
+     * check and before the update, so an over-long name leaves the document
+     * exactly as it was rather than half-renamed.
+     *
+     * The issues go back the way every other route here returns them. They
+     * describe the CONSTRAINT that failed — a length, a character class — and
+     * never echo the submitted text, so a refusal cannot carry the name into a
+     * log by way of an error body.
+     */
+    if (!parsed.success) {
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
+    }
+
+    /*
+     * An empty name CLEARS. `undefined` removes the stored field, which is what
+     * returns the document to its derived title — storing `''` would leave a
+     * name that is present and blank, and every surface would then have to
+     * decide for itself whether that counts as named.
+     */
+    const name = parsed.data.name === '' ? undefined : parsed.data.name;
+    const updated = await deps.runStore.update(run.run_id, owner, { name });
+    return c.json({ name: updated.name ?? null });
   });
 
   return r;

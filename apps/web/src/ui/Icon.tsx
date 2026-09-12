@@ -40,6 +40,7 @@ export type IconName =
   | 'lock'
   | 'visibility'
   | 'visibility_off'
+  | 'edit'
   | 'delete';
 
 const PATHS: Record<IconName, string> = {
@@ -57,6 +58,7 @@ const PATHS: Record<IconName, string> = {
   fact_check:
     'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM8 9h8M8 13h4M14.5 15.5l1.5 1.5 3-3',
   check: 'm5 13 4 4L19 7',
+  edit: 'M4 20h4.5L19 9.5 14.5 5 4 15.5zM13.5 6l4.5 4.5',
   sparkle:
     'm12 3 2.2 5.3L20 10.5l-5.8 2.2L12 18l-2.2-5.3L4 10.5l5.8-2.2zM18.5 16l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z',
   person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M5 20a7 7 0 0 1 14 0',

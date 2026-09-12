@@ -54,6 +54,9 @@ function stubResumes(runs: RunSummary[] = [doneRun]): ResumeClient {
     deleteRun: async () => {
       throw new Error('this fake deletes nothing');
     },
+    renameRun: async () => {
+      throw new Error('this fake renames nothing');
+    },
     putPresentation: async () => {
       throw new Error('not used');
     },

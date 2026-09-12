@@ -1,6 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { resumeToText, type CareerProfile } from '@cvgs/core';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import {
+  DEFAULT_TEMPLATE_ID,
+  resumeToText,
+  type CareerProfile,
+} from '@cvgs/core';
 import {
   createCareerProfileClient,
   createTailorClient,
@@ -23,6 +27,7 @@ import {
 } from '../../ui/index.js';
 import { MatchScoreCard } from '../../components/MatchScoreCard.js';
 import { AddToRecordCard } from './AddToRecordCard.js';
+import { presentedResumeText } from './resumeText.js';
 import './tailor.css';
 
 /*
@@ -81,6 +86,64 @@ export function TailorWorkspace({
   useEffect(() => {
     if (resumeRunId) void resume(resumeRunId);
   }, [resumeRunId, resume]);
+
+  /*
+   * Started from a document in the library: the card asked for the posting, and
+   * this screen does the rest.
+   *
+   * The handoff arrives as router STATE rather than a query string — a posting
+   * is the candidate's own paste, often hundreds of words, and has no business
+   * in an address bar, a history entry or a referrer.
+   *
+   * It goes through the SAME `start` the intake panel calls. The only thing the
+   * library could not supply is which job; everything after that — analysis,
+   * the interview, a posting that yields no questions at all — is already owned
+   * here, and a second copy of it in a dialog would be the copy nobody
+   * exercises.
+   *
+   * Guarded by a ref, not by state: this must run once per navigation, and
+   * `start` moves the phase, which re-renders this component.
+   */
+  const { state } = useLocation();
+  const handoff = state as { sourceRunId?: string; jobText?: string } | null;
+  const started = useRef(false);
+  const { start } = run;
+  useEffect(() => {
+    const sourceRunId = handoff?.sourceRunId;
+    const jobText = handoff?.jobText;
+    if (!sourceRunId || !jobText || started.current) return;
+    started.current = true;
+    void (async () => {
+      /*
+       * The document as its owner last saw it: the writer's output with their
+       * own edits applied, which is what `presentedResumeText` exists to
+       * produce and what the download already writes to a file.
+       *
+       * Fetched here rather than carried through the router. Router state is
+       * kept in the browser's history entry, and a résumé does not belong in
+       * one — the id does, and the text is one owner-scoped read away.
+       */
+      const view = await tailorClient.getRun(sourceRunId);
+      const text = presentedResumeText(
+        view,
+        view.presentation?.edits ?? [],
+        view.presentation?.template_id ?? DEFAULT_TEMPLATE_ID,
+      );
+      /*
+       * No text means the run has no document in it. The card only offers this
+       * on a FINISHED document, so this is close to unreachable — but passing
+       * `null` here would not be a harmless fallback: `null` means "tailor from
+       * my career record", so the candidate would get a run built from a
+       * different source than the card they pressed, and nothing would say so.
+       *
+       * Falling through to the Prepare step instead. They are on the screen
+       * that asks for a source, which is the honest thing to show someone whose
+       * chosen source turned out to be empty.
+       */
+      if (!text) return;
+      await start({ resume_text: text }, jobText);
+    })();
+  }, [handoff, tailorClient, start]);
 
   /*
    * The record, so the intake can default to it. Read once here rather than

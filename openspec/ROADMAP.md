@@ -1325,6 +1325,27 @@ single owning change so features never overlap:
   refuses to be dragged", which is configuration, to "there is no capability to move anything",
   which is structure. **Zero LLM spend**; **no PII**; no stored shape, API or export change.
 
+## Phase 22 — A document you can tell apart
+
+| #   | Change                      | Capabilities                            | Status |
+| --- | --------------------------- | --------------------------------------- | ------ |
+| 70  | `library-document-identity` | (modifies `resume-library`, `runs-api`) | ✅     |
+
+- `library-document-identity`: the blank page shipped without a change, and the library still
+  describes a section that "lists the user's saved **tailored** resumes". Two kinds of document are
+  drawn as one kind of card, and one of them has no name: `RunSummary` carries none and the menu
+  offers no rename, so every from-scratch résumé is titled `Untitled resume` **permanently** — make
+  three and the grid shows three identical cards between twenty named after the jobs they were
+  written for. They are also unfindable, because `?q=` matches `target_role`, the one field they do
+  not have. `origin` has recorded which kind a document is since `896c4a2` and no card reads it
+  aloud. A `name` joins the record — optional, candidate-authored, **overriding** a derived
+  title rather than replacing one, so no run is backfilled and no older client changes what it
+  shows. A card states its origin instead of implying it by a missing score. Origin and status
+  become **two** filters rather than one, because "in progress" and "from scratch" are separately
+  true, and both live in the URL beside the `q` that already did. **Zero LLM spend** — naming is
+  typing. The listing carries its **first free-text field**, which is the one real cost: bounded in
+  length, deleted with the document, and never a span attribute.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

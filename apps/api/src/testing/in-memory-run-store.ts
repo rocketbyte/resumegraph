@@ -43,6 +43,15 @@ export function createInMemoryRunStore(): RunStore {
         ...patch,
         updated_at: new Date().toISOString(),
       };
+      /*
+       * A key set to `undefined` is a field DELETE, matching what the Firestore
+       * adapter does with `FieldValue.delete()`. Spreading alone would leave the
+       * key present and undefined here while it vanished in production — the
+       * kind of difference that makes a test pass and a deployment not.
+       */
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === undefined) delete (updated as Record<string, unknown>)[k];
+      }
       store.set(run_id, updated);
       return { ...updated };
     },

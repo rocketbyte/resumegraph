@@ -607,3 +607,101 @@ describe('picking an unfinished interview back up', () => {
     expect(await screen.findByText(/no interview waiting/i)).toBeTruthy();
   });
 });
+
+/**
+ * Tailoring started from a document in the library.
+ *
+ * The library card can only supply one thing the flow does not already have —
+ * which job — so it asks for that and hands the rest here. What is worth
+ * guarding is that the run is actually built from the document whose card was
+ * pressed, rather than from the career record or from nothing.
+ */
+describe('tailoring a document from the library', () => {
+  const SAVED = {
+    run_id: 'blank-1',
+    status: 'done' as const,
+    result: {
+      ...tailored,
+      resume_object: {
+        ...tailored.resume_object,
+        summary: 'Wrote this one myself.',
+      },
+    },
+  };
+
+  function handoffClient(seen: { resumeText?: string; jobText?: string }) {
+    const client = mockClient();
+    return {
+      ...client,
+      getRun: async () => SAVED,
+      intakeResume: async (input: { resume_text?: string }) => {
+        seen.resumeText = input.resume_text;
+        return { resume_ref: 'ref', resume_text: input.resume_text ?? '' };
+      },
+      intakeJob: async (i: { job_text: string }) => {
+        seen.jobText = i.job_text;
+        return { job_text: i.job_text };
+      },
+    } as TailorClient;
+  }
+
+  const renderHandoff = (client: TailorClient) =>
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/resumes/new',
+            state: { sourceRunId: 'blank-1', jobText: 'SRE at Globex.' },
+          },
+        ]}
+      >
+        <Routes>
+          <Route
+            path="/resumes/new"
+            element={
+              <TailorWorkspace
+                client={client}
+                profileClient={mockProfileClient()}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  it('tailors from the document that was handed over, not the record', async () => {
+    const seen: { resumeText?: string; jobText?: string } = {};
+    renderHandoff(handoffClient(seen));
+
+    /* Straight past Prepare: the two things that step asks for both arrived
+       with the navigation. */
+    expect(await screen.findByText('Have you used Terraform?')).toBeTruthy();
+
+    expect(seen.jobText).toBe('SRE at Globex.');
+    /* The candidate's OWN words, serialized from the saved document — not
+       `undefined`, which the server reads as "tailor from my career record". */
+    expect(seen.resumeText).toContain('Wrote this one myself.');
+  });
+
+  it('starts the run once, not once per render', async () => {
+    /* `start` moves the phase, which re-renders this component — so the guard
+       has to be a ref rather than the effect's dependencies. */
+    const seen: { resumeText?: string; jobText?: string } = {};
+    const client = handoffClient(seen);
+    const createRun = vi.fn(client.createRun);
+    renderHandoff({ ...client, createRun } as TailorClient);
+
+    await screen.findByText('Have you used Terraform?');
+    expect(createRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the intake step alone when there is no handoff', async () => {
+    /* The ordinary entry to this screen still asks for both, rather than
+       starting something on the strength of empty router state. */
+    renderWorkspace();
+    expect(
+      await screen.findByRole('region', { name: 'Resume and job intake' }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Job description')).toBeTruthy();
+  });
+});

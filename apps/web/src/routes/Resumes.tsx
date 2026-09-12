@@ -8,6 +8,7 @@ import {
   type CoverLetterClient,
   type ResumeClient,
 } from '../api.js';
+import { titleOf } from '../documentTitle.js';
 import { DocumentCard } from '../components/DocumentCard.js';
 import { NewDocumentCard } from '../components/NewDocumentCard.js';
 import {
@@ -28,15 +29,51 @@ export interface ResumesProps {
   blankClient?: BlankRunClient;
 }
 
-type Filter = 'all' | 'ready' | 'in-progress';
+/**
+ * The one question this screen can be asked: how was this document made?
+ *
+ * Origin is PERMANENT and is what a candidate browses by — a document was
+ * tailored to a posting or it was not, and that never changes. A status filter
+ * stood beside this for a while and was removed: status is transient, every
+ * card already states its own, and a second control in this row pushed the row
+ * off a narrow screen to answer a question nobody was asking of the library.
+ */
+type Origin = 'all' | 'tailored' | 'scratch';
 
-const FILTERS: readonly SegmentOption<Filter>[] = [
+/*
+ * The VALUE stays `scratch` and only the label changes: `scratch` is the
+ * domain's word for it (`DocumentOriginSchema`), it is what `?origin=` carries,
+ * and a link someone already saved should keep working.
+ *
+ * "Blank" rather than "From scratch", because the tile that makes one of these
+ * says `Blank resume` and a filter should be named after the thing it collects.
+ * Not "Original": on this very grid a score badge reads "38% original", where
+ * original means the résumé the candidate UPLOADED before anything was tailored
+ * — the opposite end of the product from a blank page.
+ */
+const ORIGINS: readonly SegmentOption<Origin>[] = [
   { value: 'all', label: 'All' },
-  { value: 'ready', label: 'Ready' },
-  { value: 'in-progress', label: 'In progress' },
+  { value: 'tailored', label: 'Tailored' },
+  { value: 'scratch', label: 'Blank' },
 ];
 
-/** The Resumes library: the user's saved tailored resumes + a new-run entry. */
+/**
+ * A filter value off the URL, or `all`.
+ *
+ * An address can be typed, edited and shared, so a value that is not one of
+ * ours has to mean something. It means "everything": a library that showed
+ * nothing for a mistyped query string would read as an empty library, which is
+ * the one answer that would make a candidate think their documents were gone.
+ */
+function filterFrom<T extends string>(
+  raw: string | null,
+  allowed: readonly { value: T }[],
+): T {
+  const match = allowed.find((o) => o.value === raw);
+  return match ? match.value : (allowed[0] as { value: T }).value;
+}
+
+/** The Resumes library: every document the user has saved + a new-run entry. */
 export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   /* Resolved once and held, because the CARDS need it too — the menu's delete
      goes through the same client this screen lists with, so a test that stubs
@@ -45,9 +82,35 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [letters, setLetters] = useState<CoverLetterSummary[]>([]);
   const [error, setError] = useState(false);
-  const [filter, setFilter] = useState<Filter>('all');
-  const [params] = useSearchParams();
+  /*
+   * The filters live in the URL, beside the `q` that already did.
+   *
+   * Holding them in `useState` while the search term sat in the address meant a
+   * reload restored half the view, and a filtered library could not be linked
+   * or come back from a refresh. Two short enums cost nothing to put there, and
+   * one mechanism for one screen's state is the whole of the reason.
+   */
+  const [params, setParams] = useSearchParams();
+  const origin = filterFrom<Origin>(params.get('origin'), ORIGINS);
   const query = params.get('q')?.trim().toLowerCase() ?? '';
+
+  /* Replace, never push: filtering is not somewhere a candidate navigated TO,
+     and a Back button that walks them out through six filter states is a Back
+     button that no longer leaves the screen. */
+  const setFilter = useCallback(
+    (value: Origin) => {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (value === 'all') next.delete('origin');
+          else next.set('origin', value);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
+  );
 
   useEffect(() => {
     const c = resumes;
@@ -101,12 +164,25 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   const visible = useMemo(() => {
     if (!runs) return null;
     return runs.filter((run) => {
-      if (filter === 'ready' && run.status !== 'done') return false;
-      if (filter === 'in-progress' && run.status === 'done') return false;
+      /* Absent `origin` predates the field, and every document was tailored
+         then — the same reading the schema documents. */
+      if (origin !== 'all' && (run.origin ?? 'tailored') !== origin) {
+        return false;
+      }
       if (!query) return true;
-      return (run.target_role ?? '').toLowerCase().includes(query);
+      /*
+       * Matched against the title the candidate can SEE, not the raw role.
+       *
+       * Matching `target_role` alone left a document started from a blank page
+       * unfindable by the search box, because that is the one field it does not
+       * have. The role stays in the match as well: a renamed tailored résumé is
+       * still reachable by the job it was written for.
+       */
+      return `${titleOf(run)} ${run.target_role ?? ''}`
+        .toLowerCase()
+        .includes(query);
     });
-  }, [runs, filter, query]);
+  }, [runs, origin, query]);
 
   /*
    * Drop a deleted document from the list without re-fetching it.
@@ -117,6 +193,25 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
    * card for a run that is gone must not keep offering to open a letter written
    * from it.
    */
+  /*
+   * Retitle a renamed document in place, without re-listing.
+   *
+   * The server has already stored it, so a re-list would return the same answer
+   * one round trip later — the same reasoning `forget` below records for a
+   * deletion. `null` is a cleared name: the field goes away and the card falls
+   * back to the title its origin implies.
+   */
+  const retitle = useCallback((runId: string, name: string | null) => {
+    setRuns(
+      (current) =>
+        current?.map((r) =>
+          r.run_id === runId
+            ? { ...r, ...(name ? { name } : { name: undefined }) }
+            : r,
+        ) ?? null,
+    );
+  }, []);
+
   const forget = useCallback((runId: string) => {
     setRuns((current) => current?.filter((r) => r.run_id !== runId) ?? null);
     setLetters((current) => current.filter((l) => l.run_id !== runId));
@@ -127,20 +222,26 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
       <header className="section__head resumes-head">
         <div>
           <h1>My documents</h1>
+          {/*
+           * This used to say "Each one is written for a single job, from what
+           * you have actually done", which stopped being true the day the blank
+           * page shipped — the screen was telling a candidate looking at a
+           * document they wrote themselves that the product had tailored it.
+           */}
           <p className="muted">
             {query
-              ? `Resumes matching “${params.get('q')}”.`
-              : 'Each one is written for a single job, from what you have actually done.'}
+              ? `Documents matching “${params.get('q')}”.`
+              : 'Tailored to a job, or written from scratch — all in one place.'}
           </p>
         </div>
         {/* Tailoring is reached from the sidebar's own row, so this screen
             does not repeat it as a second control for one destination. */}
         <div className="resumes-head__tools">
-          <SegmentedControl<Filter>
-            options={FILTERS}
-            value={filter}
+          <SegmentedControl<Origin>
+            options={ORIGINS}
+            value={origin}
             onChange={setFilter}
-            aria-label="Filter resumes"
+            aria-label="Filter by how the document was made"
           />
         </div>
       </header>
@@ -206,6 +307,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
                 run={run}
                 coverLetter={lettersByRun.get(run.run_id)}
                 onDeleted={forget}
+                onRenamed={retitle}
                 client={resumes}
               />
             </li>

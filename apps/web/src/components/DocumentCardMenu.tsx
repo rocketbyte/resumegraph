@@ -3,11 +3,27 @@ import { Link } from 'react-router-dom';
 import type { RunSummary } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
 import { Button, Dialog, Icon, useDismiss } from '../ui/index.js';
+import { RenameDialog } from './RenameDialog.js';
 
 export interface DocumentCardMenuProps {
   run: RunSummary;
+  /**
+   * What this document is called, as the card worked it out.
+   *
+   * Passed in rather than derived again here: `documentTitle` needs a date
+   * formatter, and a menu that built its own would be a second place deciding
+   * what a document is called — which is the defect this change exists to fix,
+   * reintroduced one component down.
+   */
+  title: string;
   /** Injectable for tests; defaults to the real fetch-backed client. */
-  client?: Pick<ResumeClient, 'deleteRun'>;
+  client?: Pick<ResumeClient, 'deleteRun' | 'renameRun'>;
+  /**
+   * Told when this document was renamed, so the library can retitle the card
+   * without re-listing. `null` means the name was cleared and the document is
+   * back to its derived title.
+   */
+  onRenamed?: (runId: string, name: string | null) => void;
   /**
    * Told when this document is gone, so the list that owns it can drop the
    * card. The menu deletes; it does not decide what the screen shows
@@ -34,18 +50,22 @@ export interface DocumentCardMenuProps {
  */
 export function DocumentCardMenu({
   run,
+  title,
   client,
   onDeleted,
+  onRenamed,
 }: DocumentCardMenuProps) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  /* The rename dialog's own flag, kept apart from the delete's `busy`: the two
+     operations can each be open at their own moment, and one `busy` would have
+     a failed delete greying out the rename's Save. */
+  const [renaming, setRenaming] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, root, close);
-
-  const role = run.target_role ?? 'this resume';
 
   async function remove() {
     setBusy(true);
@@ -81,7 +101,7 @@ export function DocumentCardMenu({
         aria-expanded={open}
         /* The résumé is named, because a list of these is a page full of
            identical buttons otherwise. */
-        aria-label={`More for ${run.target_role ?? 'this resume'}`}
+        aria-label={`More for ${title}`}
         title="More"
         onClick={() => setOpen((v) => !v)}
       >
@@ -129,6 +149,28 @@ export function DocumentCardMenu({
           )}
 
           {/*
+           * Renaming, offered for EVERY document rather than only one started
+           * from a blank page.
+           *
+           * A résumé tailored to a posting is named after that posting, which
+           * is a good default and a poor permanent name the moment there are
+           * two applications to the same role. The candidate who needs to tell
+           * two documents apart is the one this menu is for.
+           */}
+          <button
+            type="button"
+            role="menuitem"
+            className="doc-menu__item"
+            onClick={() => {
+              close();
+              setRenaming(true);
+            }}
+          >
+            <Icon name="edit" size={16} />
+            Rename
+          </button>
+
+          {/*
            * Last in the menu, separated, and the only item here that cannot be
            * undone. Offered for EVERY run, not only a finished one: a run that
            * failed or that the candidate abandoned mid-interview is exactly the
@@ -151,6 +193,23 @@ export function DocumentCardMenu({
       )}
 
       {/*
+       * The same dialog the editor opens, mounted only while it is open so the
+       * field is seeded from the name as it stands each time rather than held
+       * from the first time this card was rendered.
+       */}
+      {renaming && (
+        <RenameDialog
+          open
+          runId={run.run_id}
+          title={title}
+          name={run.name}
+          client={client}
+          onClose={() => setRenaming(false)}
+          onRenamed={onRenamed}
+        />
+      )}
+
+      {/*
        * Confirmed before it happens, because it cannot be undone afterwards —
        * the same shape the global résumé's delete already uses, so a candidate
        * meets one dialog for this operation and not two designs of it.
@@ -158,7 +217,7 @@ export function DocumentCardMenu({
       <Dialog
         open={confirming}
         onClose={() => (busy ? undefined : setConfirming(false))}
-        title={`Delete ${role}?`}
+        title={`Delete ${title}?`}
         footer={
           <>
             <Button

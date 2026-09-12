@@ -138,6 +138,62 @@ export type SubmitAnswersRequest = z.infer<typeof SubmitAnswersRequestSchema>;
 export const DocumentOriginSchema = z.enum(['tailored', 'scratch']);
 export type DocumentOrigin = z.infer<typeof DocumentOriginSchema>;
 
+/** The longest name a document may carry. */
+export const DOCUMENT_NAME_MAX = 80;
+
+/**
+ * The name a candidate gave one of their documents.
+ *
+ * TRIMMED on the way in, so a name that is only spaces cannot be stored and
+ * then render as a title that looks blank — the trim is part of the schema
+ * rather than a caller's courtesy, because every caller would have to remember
+ * it and one of them would not.
+ *
+ * BOUNDED at {@link DOCUMENT_NAME_MAX}. The title renders in a fixed card, in
+ * an editor header, and in a screen reader's announcement of what pressing the
+ * card does; none of the three has room for an essay, and a listing that
+ * carries free text should carry a bounded amount of it.
+ *
+ * NO CONTROL OR BIDI CHARACTERS. A name is one line of text, and what is
+ * excluded is what would make it more than that: a newline or tab that breaks a
+ * card's layout, and the bidi overrides that would let a title reorder the text
+ * printed around it. Zero-width joiners are NOT excluded — they are how a great
+ * many ordinary emoji are spelled, and a candidate naming a document with one
+ * is not attacking anything.
+ *
+ * Clearing a name is the empty string, which this schema REFUSES: emptiness is
+ * the absence of a name, not a name, and the route that accepts it says so by
+ * removing the stored field rather than storing `''`. See
+ * `RenameRunRequestSchema`.
+ */
+export const DocumentNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(DOCUMENT_NAME_MAX)
+  .refine((v) => !/[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/u.test(v), {
+    message: 'A name is a single line of plain text.',
+  });
+export type DocumentName = z.infer<typeof DocumentNameSchema>;
+
+/**
+ * `PUT /runs/:id/name` request.
+ *
+ * An empty name is the CLEAR, and it is expressed here rather than as a second
+ * endpoint: renaming to nothing is the same intention as renaming, and a
+ * `DELETE` beside a `PUT` would be two verbs for one control that is a text
+ * field with a Save on it.
+ *
+ * The empty branch is tried FIRST and trims before it measures, so a field the
+ * candidate cleared down to a stray space is a clear rather than a validation
+ * error. Reaching `DocumentNameSchema` with `'   '` would fail its `min(1)` and
+ * report an invalid name for what is plainly an erasure.
+ */
+export const RenameRunRequestSchema = z.object({
+  name: z.union([z.string().trim().length(0), DocumentNameSchema]),
+});
+export type RenameRunRequest = z.infer<typeof RenameRunRequestSchema>;
+
 export const RunStatusSchema = z.enum([
   'analyzing',
   'awaiting_answers',
@@ -209,6 +265,36 @@ export const RunViewSchema = z.object({
    */
   origin: DocumentOriginSchema.optional(),
   /**
+   * The name the candidate gave this document, if they gave it one.
+   *
+   * OPTIONAL, and optional in the strong sense: absent does not mean "untitled
+   * data", it means the document is titled by what its origin already implies —
+   * the posting's role for a tailored run, its creation date for one started
+   * from a blank page. `documentTitle` in `run-summary.ts` is the one place that
+   * decides which, so a card, an editor header and a search box cannot disagree
+   * about what a document is called.
+   *
+   * It OVERRIDES that derived title rather than replacing what it derives from.
+   * `target_role` and `job` keep describing the posting after a rename, so a
+   * candidate who calls a document "Acme, second attempt" has not lost which
+   * job it was written against.
+   *
+   * Candidate-authored free text, and the only such field in a summary — see
+   * the note on {@link DocumentNameSchema} for what bounds it, and
+   * `resume-library` for why a listing may carry it at all.
+   */
+  name: DocumentNameSchema.optional(),
+  /**
+   * When this document was created.
+   *
+   * Optional like the rest of this projection, and here for one reason: an
+   * unnamed document started from a blank page is TITLED by its creation date,
+   * and a screen that had only `updated_at` to work with would retitle it every
+   * time the candidate edited it — the library card and the editor would then
+   * disagree about what the same document is called.
+   */
+  created_at: z.string().optional(),
+  /**
    * When the run last changed — created, tailored, or re-designed.
    *
    * Optional because the field is a projection of the stored record and an
@@ -239,6 +325,8 @@ export const RunSummarySchema = z.object({
   target_role: z.string().optional(),
   /** Where this document came from — see {@link DocumentOriginSchema}. */
   origin: DocumentOriginSchema.optional(),
+  /** The name its owner gave it — see {@link DocumentNameSchema}. */
+  name: DocumentNameSchema.optional(),
   match_score: z.number().optional(),
   match_score_after: z.number().optional(),
   /**

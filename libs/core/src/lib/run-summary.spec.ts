@@ -1,6 +1,7 @@
 import { DEFAULT_TEMPLATE_ID } from './template.js';
 import type { RunRecord } from './ports/run-store.js';
-import { toRunSummary } from './run-summary.js';
+import { documentTitle, toRunSummary } from './run-summary.js';
+import { DocumentNameSchema } from './runs-contract.js';
 
 /**
  * The listing's projection, and the promise it makes.
@@ -89,15 +90,140 @@ describe('toRunSummary', () => {
      * candidate, and every owner who started the same way shares the value, so
      * nothing about either is learnable from it.
      */
+    /*
+     * `name` does NOT pass that test, and is listed anyway.
+     *
+     * It is candidate-authored free text — the first field here that is not an
+     * id, an enum, a date or a number — so unlike every field above it, nothing
+     * about its SHAPE keeps the summary-only guarantee. What keeps it is that
+     * the guarantee is about resume text and interview answers, and a title the
+     * candidate typed is neither; a list cannot show a name it is not given,
+     * and the alternative was three cards reading "Untitled resume".
+     *
+     * What it costs is stated where it is paid: bounded by
+     * `DocumentNameSchema`, deleted with the run, and never a span attribute
+     * (`trace-shape.spec.ts`). This assertion failing when the field arrived is
+     * the guard working — the decision is recorded here, not waved through.
+     */
     expect(Object.keys(summary).sort()).toEqual([
       'created_at',
       'match_score',
       'match_score_after',
+      'name',
       'origin',
       'run_id',
       'status',
       'target_role',
       'template_id',
     ]);
+  });
+});
+
+/**
+ * What a document is CALLED, decided in one place.
+ *
+ * The library card, the editor header and the search box all ask this question,
+ * and before there was one answer to it the card derived its own — which is how
+ * a résumé started from a blank page came to be called "Tailored resume".
+ */
+describe('documentTitle', () => {
+  /* Deliberately not `toLocaleDateString`: the point of the parameter is that
+     core does no formatting, so the test supplies a formatter that is obvious
+     on sight and cannot drift with the machine's locale. */
+  const fmt = (iso: string) => iso.slice(0, 10);
+
+  it('uses the name its owner gave it', () => {
+    expect(
+      documentTitle(
+        {
+          name: 'Acme, second attempt',
+          target_role: 'Staff SRE',
+          origin: 'tailored',
+          created_at: '2026-09-11T10:00:00.000Z',
+        },
+        fmt,
+      ),
+    ).toBe('Acme, second attempt');
+  });
+
+  it('falls back to the role a tailored document was written for', () => {
+    expect(
+      documentTitle(
+        {
+          target_role: 'Staff SRE',
+          origin: 'tailored',
+          created_at: '2026-09-11T10:00:00.000Z',
+        },
+        fmt,
+      ),
+    ).toBe('Staff SRE');
+  });
+
+  /*
+   * The case this change exists for. "Untitled resume" was the title of every
+   * such document forever, so three of them were three identical cards.
+   */
+  it('dates an unnamed document started from a blank page', () => {
+    expect(
+      documentTitle(
+        { origin: 'scratch', created_at: '2026-09-11T10:00:00.000Z' },
+        fmt,
+      ),
+    ).toBe('Resume — 2026-09-11');
+  });
+
+  /*
+   * A posting that parsed without a title. It really was tailored, so it keeps
+   * saying so — dating it would file it with the blank pages it is not one of.
+   */
+  it('keeps calling a tailored document tailored when its role did not parse', () => {
+    expect(
+      documentTitle(
+        { origin: 'tailored', created_at: '2026-09-11T10:00:00.000Z' },
+        fmt,
+      ),
+    ).toBe('Tailored resume');
+  });
+
+  /* Absent `origin` predates the field, and every document was tailored then. */
+  it('treats a document with no stated origin as tailored', () => {
+    expect(documentTitle({ created_at: '2026-09-11T10:00:00.000Z' }, fmt)).toBe(
+      'Tailored resume',
+    );
+  });
+});
+
+/**
+ * The bound on the one free-text field a listing carries.
+ */
+describe('DocumentNameSchema', () => {
+  it('trims what it stores', () => {
+    expect(DocumentNameSchema.parse('  My resume  ')).toBe('My resume');
+  });
+
+  it('refuses a name that is only whitespace', () => {
+    expect(DocumentNameSchema.safeParse('   ').success).toBe(false);
+  });
+
+  it('refuses a name past the cap', () => {
+    expect(DocumentNameSchema.safeParse('x'.repeat(81)).success).toBe(false);
+    expect(DocumentNameSchema.safeParse('x'.repeat(80)).success).toBe(true);
+  });
+
+  /* A title is one line. A newline would break the card it renders in. */
+  it('refuses control characters', () => {
+    expect(DocumentNameSchema.safeParse('Two\nlines').success).toBe(false);
+  });
+
+  /* A bidi override could reorder the text printed AROUND the title. */
+  it('refuses bidi overrides', () => {
+    expect(DocumentNameSchema.safeParse('resume\u202Efdp.exe').success).toBe(
+      false,
+    );
+  });
+
+  /* Not an attack — it is how a great many ordinary emoji are spelled. */
+  it('accepts a zero-width joiner', () => {
+    expect(DocumentNameSchema.safeParse('Family resume 👨‍👩‍👧').success).toBe(true);
   });
 });

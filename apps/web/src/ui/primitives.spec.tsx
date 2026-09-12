@@ -259,6 +259,36 @@ describe('a dialog escapes whatever opened it', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
+  /*
+   * A dialog the candidate WRITES in can ask for room; a question cannot take
+   * it by default. The narrow panel is right for a confirmation and wrong for a
+   * box someone pastes a job posting into — at 27rem the posting arrives as a
+   * column a few words across.
+   */
+  it('stays narrow unless a caller asks for room', () => {
+    const { unmount } = render(
+      <Dialog open onClose={() => undefined} title="Delete it?">
+        <p>Gone for good.</p>
+      </Dialog>,
+    );
+    expect(document.body.querySelector('.ui-dialog')?.className).not.toContain(
+      'ui-dialog--wide',
+    );
+    unmount();
+
+    render(
+      <Dialog
+        open
+        onClose={() => undefined}
+        title="Tailor to a job"
+        size="wide"
+      >
+        <p>Paste the posting.</p>
+      </Dialog>,
+    );
+    expect(document.body.querySelector('.ui-dialog--wide')).toBeTruthy();
+  });
+
   it('renders nothing at all while it is shut', () => {
     render(
       <Dialog open={false} onClose={() => undefined} title="Delete it?">
