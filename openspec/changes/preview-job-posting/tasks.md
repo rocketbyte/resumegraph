@@ -117,7 +117,22 @@
       buttons with `ui-btn--secondary` instead of importing `saved-resume.css`, which is where the
       header's buttons actually get their fill.
 
-## 8. Close-out
+## 8. The library card's menu
 
-- [x] 8.1 `pnpm nx run-many -t lint test build` for `core`, `api`, `web` — green.
-- [x] 8.2 `openspec validate preview-job-posting --strict` — passes.
+- [x] 8.1 `apps/web`: add a `Job posting` item to `DocumentCardMenu`, as a LINK to
+      `/resumes/:id?job` rather than a second dialog on the library — the view exists, its open
+      state is already addressable, and a copy would be a second place fetching and rendering a
+      posting. Absent for `origin: 'scratch'`, offered for every other document.
+- [x] 8.2 `apps/web`: align the preview's own gate from `run.job` to `origin`. `run.job` needs the
+      posting to have been ANALYZED, so a run in `analyzing` hid the one thing it had to show — and
+      with the card linking to `?job` for any tailored run, the two surfaces would have disagreed
+      about whether a posting existed. `origin` is derived server-side from the same field the
+      posting endpoint 404s on, so they now agree by construction.
+- [x] 8.3 `apps/web`: extend `DocumentCard.spec.tsx` and `SavedResume.spec.tsx` — the item's
+      address, the awaiting-answers case, the scratch case, an absent origin reading as tailored,
+      and the preview offering the posting before it is analyzed.
+
+## 9. Close-out
+
+- [x] 9.1 `pnpm nx run-many -t lint test build` for `core`, `api`, `web` — green.
+- [x] 9.2 `openspec validate preview-job-posting --strict` — passes.

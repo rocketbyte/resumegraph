@@ -85,6 +85,19 @@ export function DocumentCardMenu({
 
   const pending = run.status === 'awaiting_answers';
   /*
+   * A document started from a blank page was never written for a posting, so
+   * there is nothing to open. ABSENT rather than disabled — unlike the editor
+   * below, this is not a gap that closes later, and an item captioned "never"
+   * is worse than no item.
+   *
+   * `origin` rather than the presence of a role: the server derives `origin`
+   * from whether the run holds a posting at all, which is the same condition
+   * the posting endpoint answers 404 on. A tailored run still being analyzed
+   * has no parsed role yet and its posting is readable — that candidate is
+   * waiting, and the posting is the one thing there is to read.
+   */
+  const tailored = run.origin !== 'scratch';
+  /*
    * A résumé that never finished has no document to edit, and one that failed
    * or is still being written has none yet. Listed and disabled rather than
    * hidden, with the reason — the rule `DownloadMenu` already follows for
@@ -123,6 +136,28 @@ export function DocumentCardMenu({
             <Icon name={pending ? 'forum' : 'description'} size={16} />
             {pending ? 'Continue interview' : 'Open'}
           </Link>
+
+          {/*
+           * The posting the résumé was written for.
+           *
+           * A LINK to the preview with the posting open, not a second dialog
+           * mounted on the library. The view already exists, its open state is
+           * already addressable, and a copy here would be a second place
+           * fetching and rendering a posting — which is how the two come to
+           * disagree. It also lands the candidate on the résumé, which is what
+           * they are comparing the posting against.
+           */}
+          {tailored && (
+            <Link
+              to={`/resumes/${run.run_id}?job`}
+              role="menuitem"
+              className="doc-menu__item"
+              onClick={close}
+            >
+              <Icon name="work" size={16} />
+              Job posting
+            </Link>
+          )}
 
           {editable ? (
             <Link

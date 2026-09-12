@@ -622,6 +622,19 @@ describe('the job posting this résumé was written for', () => {
     expect(openControl()).toBeTruthy();
   });
 
+  it('offers the posting before it has been analyzed', async () => {
+    /*
+     * The gate is ORIGIN, not the parsed job summary. `run.job` was the first
+     * one here and was subtly wrong: it needs the posting to have been
+     * analyzed, so a run still in `analyzing` hid the one thing it had to show
+     * — and the library menu links to `?job` for any tailored run, so the two
+     * surfaces would have disagreed about whether there was a posting at all.
+     */
+    mountJob(run({ job: undefined, result: undefined, status: 'analyzing' }));
+    await screen.findByRole('heading', { name: 'Tailored resume' });
+    expect(openControl()).toBeTruthy();
+  });
+
   it('offers nothing for a document started from a blank page', async () => {
     // Absent, not disabled: there is no posting, so there is nothing to open.
     mountJob(run({ job: undefined, origin: 'scratch' }));

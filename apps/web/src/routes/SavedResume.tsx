@@ -466,7 +466,7 @@ function PreviewHeader({
        * posting, and the candidate deciding what else to tell us is the one who
        * most needs to read it — that header offered nothing at all before.
        */}
-      {(run.job || run.result) && (
+      {(!scratch || run.result) && (
         <div className="preview__actions">
           {/*
            * The posting, as an icon.
@@ -476,11 +476,17 @@ function PreviewHeader({
            * against the controls the screen is actually for. `Edit resume`
            * below deliberately keeps its label — it is the primary action.
            *
-           * `run.job` rather than `origin`, because what this opens is the
-           * parsed posting: a run whose posting was never analyzed has nothing
-           * to show, and a document from a blank page has no posting at all.
+           * Gated on ORIGIN rather than on the parsed job summary. The server
+           * derives `origin` from whether the run holds a posting at all,
+           * which is exactly the condition the posting endpoint answers 404
+           * on — so the two agree by construction, and the library menu's link
+           * to `?job` always finds a dialog to open.
+           *
+           * `run.job` was the first gate here and was subtly wrong: it needs
+           * the posting to have been ANALYZED, so a run still in `analyzing`
+           * hid the one thing it had to show.
            */}
-          {run.job && (
+          {!scratch && (
             <button
               type="button"
               className="ui-btn ui-btn--md ui-btn--icon preview__job"
@@ -528,7 +534,7 @@ function PreviewHeader({
       {/* Mounted only once there is a posting to open. It fetches nothing until
           `open` goes true, so a résumé nobody opened the posting on costs the
           request it always did. */}
-      {run.job && id && (
+      {!scratch && id && (
         <JobPostingDialog
           open={jobOpen}
           onClose={() => setJobOpen(false)}

@@ -132,6 +132,45 @@ describe('DocumentCardMenu', () => {
     expect(cont.getAttribute('href')).toBe('/resumes/run-1/interview');
   });
 
+  it('offers the posting the résumé was written for', () => {
+    /*
+     * A link to the preview with the posting open, not a second dialog on the
+     * library. The view already exists and its open state is already in the
+     * URL, so the menu asks for it by address.
+     */
+    const { menu } = openMenu(run({ status: 'done' }));
+    const job = within(menu).getByRole('menuitem', { name: /job posting/i });
+    expect(job.getAttribute('href')).toBe('/resumes/run-1?job');
+  });
+
+  it('offers the posting while the interview is still waiting', () => {
+    // The state where reading the posting matters most: the candidate is
+    // deciding what else to tell us about themselves.
+    const { menu } = openMenu(run({ status: 'awaiting_answers' }));
+    expect(
+      within(menu).getByRole('menuitem', { name: /job posting/i }),
+    ).toBeTruthy();
+  });
+
+  it('offers no posting for a document started from a blank page', () => {
+    /*
+     * ABSENT, not disabled. The editor below is listed-and-disabled because
+     * that gap closes when the run finishes; this one never does, and an item
+     * captioned "never" is worse than no item.
+     */
+    const { menu } = openMenu(run({ origin: 'scratch' }));
+    expect(
+      within(menu).queryByRole('menuitem', { name: /job posting/i }),
+    ).toBeNull();
+  });
+
+  it('reads an absent origin as tailored, like every other surface', () => {
+    const { menu } = openMenu(run({ origin: undefined }));
+    expect(
+      within(menu).getByRole('menuitem', { name: /job posting/i }),
+    ).toBeTruthy();
+  });
+
   it('lists the editor as unavailable rather than hiding it', () => {
     /*
      * `DownloadMenu`'s rule for `.docx`, applied here: naming a gap is cheaper

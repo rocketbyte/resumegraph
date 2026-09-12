@@ -45,6 +45,47 @@ again.
 - **WHEN** the posting is opened and then closed
 - **THEN** the résumé is still displayed and was not fetched again
 
+### Requirement: A library card offers the posting its résumé was written for
+
+The overflow menu on a library card SHALL offer the job posting the résumé was written for,
+carrying the reader to the posting view rather than presenting a second copy of it, so that the
+two surfaces cannot come to show a posting differently.
+
+The item SHALL be offered for any document that has a posting, **including one whose posting has
+not been analyzed yet** — a candidate waiting on a run has the posting as the one thing there is to
+read. It SHALL be **absent**, not listed-as-unavailable, for a document started from a blank page:
+that document will never have a posting, and an entry captioned with a permanent refusal is worse
+than no entry.
+
+Whether a document has a posting SHALL be decided by the same fact on both the card and the
+résumé's own page, so a card cannot offer what the page then declines to show.
+
+#### Scenario: A tailored document offers its posting from the card
+
+- **WHEN** the overflow menu of a card for a tailored document is opened
+- **THEN** it offers the job posting, addressed to the posting view for that document
+
+#### Scenario: The offer stands while the interview is waiting
+
+- **WHEN** the menu of a card whose run is awaiting answers is opened
+- **THEN** the posting is offered
+
+#### Scenario: An unanalyzed posting is still offered
+
+- **WHEN** the menu of a card whose posting has not yet been analyzed is opened
+- **THEN** the posting is offered, and the posting view shows it
+
+#### Scenario: A document from a blank page offers nothing
+
+- **WHEN** the menu of a card for a document started from a blank page is opened
+- **THEN** no posting entry is shown, disabled or otherwise
+
+#### Scenario: The card and the page agree
+
+- **WHEN** a card offers the posting for a document
+- **THEN** opening that document's posting view shows the posting rather than reporting that there
+  is none
+
 ### Requirement: The posting view is addressable
 
 The open posting SHALL be reflected in the page's address, so that the browser's back action closes
