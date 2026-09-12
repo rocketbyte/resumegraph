@@ -65,6 +65,74 @@ describe('the posting as blocks', () => {
     ]);
   });
 
+  it('recognizes a section label that carries no colon', () => {
+    /*
+     * A real posting read `... leveraging Google Cloud services` /
+     * `Core Requirements` / `Design, develop, and maintain ...` with no blank
+     * lines and no colons. The colon-only rule re-flowed all of it into one
+     * paragraph ending "...Google Cloud services Core Requirements".
+     */
+    const blocks = postingLines(
+      'You will build cloud-native solutions\nCore Requirements\nWe expect five years of it.',
+    );
+    expect(blocks).toEqual([
+      { kind: 'paragraph', text: 'You will build cloud-native solutions' },
+      { kind: 'heading', text: 'Core Requirements' },
+      { kind: 'paragraph', text: 'We expect five years of it.' },
+    ]);
+  });
+
+  it('reads a title-cased line with lowercase stopwords as a heading', () => {
+    const blocks = postingLines(
+      'Apply for the Senior Backend Engineer\nWe are looking for someone great.',
+    );
+    expect(blocks.map((b) => b.kind)).toEqual(['heading', 'paragraph']);
+  });
+
+  it('does not promote a hard-wrapped prose line', () => {
+    /*
+     * `are` and `looking` are lowercase and are not stopwords, so this is a
+     * sentence that happens to break after a capitalized word.
+     */
+    const blocks = postingLines(
+      'We are looking for a Senior Backend Engineer\nto help build the platform.',
+    );
+    expect(blocks).toEqual([
+      {
+        kind: 'paragraph',
+        text: 'We are looking for a Senior Backend Engineer to help build the platform.',
+      },
+    ]);
+  });
+
+  it('does not promote a tech-stack line, which is title case by accident', () => {
+    // The comma is what tells the two apart — a heading rarely carries one.
+    const blocks = postingLines(
+      'TypeScript, Node.js, and Express\nare required.',
+    );
+    expect(blocks.map((b) => b.kind)).toEqual(['paragraph']);
+  });
+
+  it('does not promote a long line, however capitalized', () => {
+    const blocks = postingLines(
+      'Design And Build And Maintain And Operate And Scale Our Entire Platform\nis the job.',
+    );
+    expect(blocks.map((b) => b.kind)).toEqual(['paragraph']);
+  });
+
+  it('reads an all-caps label as a heading', () => {
+    expect(postingLines('REQUIREMENTS\nFive years.')[0]).toEqual({
+      kind: 'heading',
+      text: 'REQUIREMENTS',
+    });
+  });
+
+  it('judges a parenthesized word on the word, not the bracket', () => {
+    expect(
+      postingLines('Key Responsibilities (Remote)\nYou will ship.')[0].kind,
+    ).toBe('heading');
+  });
+
   it('reads every bullet marker a pasted posting actually uses', () => {
     const blocks = postingLines(
       '- Dash item\n* Star item\n• Bullet item\n– En dash item\n1. Numbered item\n2) Paren item',

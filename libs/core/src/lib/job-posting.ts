@@ -67,9 +67,94 @@ const BULLET = /^\s*(?:[-*•·–—]|\d{1,2}[.)])\s+/;
  */
 const MAX_HEADING = 90;
 
+/**
+ * The longest a line with NO colon may be and still be read as a heading.
+ *
+ * Tighter than the colon rule, because the colon is near-proof on its own and
+ * this is a judgement. A section label is two or three words; by sixty
+ * characters a line is a sentence.
+ */
+const MAX_BARE_HEADING = 60;
+const MAX_BARE_HEADING_WORDS = 8;
+
+/**
+ * Words a title does not capitalize, so `Apply for the Senior Backend Engineer`
+ * is still recognizably title case.
+ */
+const STOPWORDS = new Set([
+  'a',
+  'an',
+  'and',
+  'as',
+  'at',
+  'but',
+  'by',
+  'for',
+  'from',
+  'in',
+  'into',
+  'nor',
+  'of',
+  'on',
+  'or',
+  'per',
+  'the',
+  'to',
+  'via',
+  'vs',
+  'with',
+  'over',
+  'under',
+]);
+
+/**
+ * A line the posting's author meant as a section label.
+ *
+ * TWO rules, because one was not enough against real postings.
+ *
+ * The colon is the safe one: prose lines do not end in colons, so
+ * `Requirements:` can be promoted with no risk of mangling a sentence.
+ *
+ * The second rule exists because most postings do not use colons at all. A real
+ * one read `... leveraging Google Cloud services` / `Core Requirements` /
+ * `Design, develop, and maintain ...` with no blank lines and no colons, and
+ * the colon-only rule re-flowed all of it into one paragraph ending
+ * "...Google Cloud services Core Requirements". Three section labels vanished
+ * into the prose around them, on the one view whose whole job is to show the
+ * posting as it reads.
+ *
+ * So a line with no colon is a heading when it is SHORT, ends in no sentence
+ * punctuation, holds no comma, and is title case ignoring {@link STOPWORDS}.
+ * Each clause is carrying a specific false positive:
+ *
+ * - **No comma** rejects `TypeScript, Node.js, and Express` — a tech-stack line
+ *   is title case by accident and is not a heading.
+ * - **No terminal punctuation** rejects a hard-wrapped prose line that happens
+ *   to break after a capitalized word.
+ * - **Title case** rejects `We are looking for a Senior Backend Engineer` —
+ *   `are` and `looking` are lowercase and are not stopwords.
+ * - **Short** rejects the rest.
+ *
+ * It can still be wrong, and when it is the cost is one line set in bold. The
+ * colon-less heading merged into a paragraph was costing a section break.
+ */
 function isHeading(line: string): boolean {
   const t = line.trim();
-  return t.endsWith(':') && t.length <= MAX_HEADING;
+  if (!t) return false;
+  if (t.endsWith(':')) return t.length <= MAX_HEADING;
+  if (t.length > MAX_BARE_HEADING) return false;
+  if (t.includes(',')) return false;
+  if (/[.;!?]$/.test(t)) return false;
+
+  const words = t.split(/\s+/);
+  if (words.length > MAX_BARE_HEADING_WORDS) return false;
+  return words.every((word, i) => {
+    // Leading punctuation is stripped so `(Remote)` is judged on `Remote`.
+    const bare = word.replace(/^[^\p{L}\p{N}]+/u, '');
+    if (!bare) return true;
+    if (i > 0 && STOPWORDS.has(bare.toLowerCase())) return true;
+    return /^[\p{Lu}\p{N}]/u.test(bare);
+  });
 }
 
 /**
@@ -85,13 +170,9 @@ function isHeading(line: string): boolean {
  *
  * - a line starting with a bullet marker is its own item, so a list written
  *   without a blank line above it does not get folded into the sentence before;
- * - a short line ending in `:` is its own heading, which is what keeps
- *   `Requirements:` off the front of the paragraph beneath it.
- *
- * A heading written WITHOUT a colon and with no blank line after it merges into
- * the paragraph below. That is accepted deliberately: the alternative is
- * guessing at title case or line length, and every such guess mangles ordinary
- * prose. A prose line does not end in a colon, so this rule cannot.
+ * - a line {@link isHeading} recognizes as a section label is its own heading,
+ *   which is what keeps `Requirements:` and `Key Responsibilities` off the
+ *   front of the paragraph beneath them.
  */
 export function postingLines(
   text: string,

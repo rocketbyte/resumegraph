@@ -91,7 +91,26 @@
       labelled sections with no blank line under them, mixed bullet markers — with an audit that is
       deliberately mixed, so both marks and a below-full coverage count are visible locally.
 
-## 7. Close-out
+## 7. Found on the first real posting
 
-- [x] 7.1 `pnpm nx run-many -t lint test build` for `core`, `api`, `web` — green.
-- [x] 7.2 `openspec validate preview-job-posting --strict` — passes.
+- [x] 7.1 `apps/web`: `target` is wrong as an icon at 16px — three concentric circles whose
+      innermost one closes into a dot, so the glyph reads as a dark blob. It also already means
+      "the role this run targets" where it labels text. A `work` briefcase glyph joins the set.
+- [x] 7.2 `libs/core`: the colon-only heading rule failed on a real posting, which used no colons
+      at all: `Key Responsibilities` and `Core Requirements` were re-flowed into the prose around
+      them, one paragraph ending "...Google Cloud services Core Requirements". A second rule reads
+      a SHORT, comma-free, terminally-unpunctuated, title-cased line as a heading — each clause
+      carrying a named false positive (a tech-stack line, a hard-wrapped sentence, a long one).
+- [x] 7.3 `apps/web`: the legend is PINNED. A key that scrolls away is available exactly while the
+      reader does not yet need it.
+- [x] 7.4 `apps/web`: legend copy set in the mark it describes rather than labelling a swatch —
+      "Your resume shows this" / "Not in your resume yet". The first version named the treatment
+      twice and used "evidences", which is the audit's word rather than the candidate's.
+- [x] 7.5 `apps/web`: reading rhythm — 1.7 line-height, a heading carrying more space above than
+      below, `box-decoration-break: clone` so a wrapped mark keeps its corners, and the interface
+      family stated rather than inherited.
+
+## 8. Close-out
+
+- [x] 8.1 `pnpm nx run-many -t lint test build` for `core`, `api`, `web` — green.
+- [x] 8.2 `openspec validate preview-job-posting --strict` — passes.

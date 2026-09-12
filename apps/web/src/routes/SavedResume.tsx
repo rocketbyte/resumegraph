@@ -488,7 +488,7 @@ function PreviewHeader({
               title="Job posting"
               onClick={() => setJobOpen(true)}
             >
-              <Icon name="target" size={16} />
+              <Icon name="work" size={16} />
             </button>
           )}
           {/*

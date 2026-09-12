@@ -118,12 +118,12 @@ export function JobPostingDialog({
     >
       {error === 'missing' ? (
         <p className="muted">
-          This document wasn’t written for a posting — you started it from a
+          This one wasn’t written for a job posting — you started it from a
           blank page.
         </p>
       ) : error === 'failed' ? (
         <Alert tone="danger">
-          Couldn’t load the job posting. Close this and try again.
+          We couldn’t load the job posting just now. Close this and try again.
         </Alert>
       ) : !job ? (
         <p className="posting__loading">
@@ -144,23 +144,23 @@ export function JobPostingDialog({
  * What the two marks mean, in words.
  *
  * Required, not decorative: the marks differ by colour, and colour alone may not
- * be the only thing carrying a meaning. Each swatch is also shaped the way its
- * mark is — the same underline, the same tint — so the legend is the mark rather
- * than a description of one.
+ * be the only thing carrying a meaning.
+ *
+ * Each phrase is SET IN THE MARK IT DESCRIBES, so the legend is an example
+ * rather than a description of one. The first attempt labelled a swatch —
+ * "Highlighted · your resume evidences this" — which named the treatment twice
+ * and said nothing the example does not already show, and "evidences" is a word
+ * from the audit rather than from the candidate.
  */
 function PostingLegend() {
   return (
     <p className="posting__legend">
-      <span className="posting__key">
-        <mark className="posting__mark posting__mark--evidenced">
-          Highlighted
-        </mark>{' '}
-        your resume evidences this
-      </span>
-      <span className="posting__key">
-        <mark className="posting__mark posting__mark--gap">Underlined</mark>{' '}
-        still a gap
-      </span>
+      <mark className="posting__mark posting__mark--evidenced">
+        Your resume shows this
+      </mark>
+      <mark className="posting__mark posting__mark--gap">
+        Not in your resume yet
+      </mark>
     </p>
   );
 }

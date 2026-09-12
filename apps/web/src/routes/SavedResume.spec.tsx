@@ -665,10 +665,8 @@ describe('the job posting this résumé was written for', () => {
     await ready();
     fireEvent.click(openControl());
     const dialog = await screen.findByRole('dialog');
-    expect(
-      within(dialog).getByText(/your resume evidences this/i),
-    ).toBeTruthy();
-    expect(within(dialog).getByText(/still a gap/i)).toBeTruthy();
+    expect(within(dialog).getByText(/your resume shows this/i)).toBeTruthy();
+    expect(within(dialog).getByText(/not in your resume yet/i)).toBeTruthy();
   });
 
   it('opens straight from the address', async () => {

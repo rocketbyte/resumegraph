@@ -33,6 +33,7 @@ export type IconName =
   | 'left_panel'
   | 'lightbulb'
   | 'target'
+  | 'work'
   | 'copy'
   | 'save'
   | 'download'
@@ -77,6 +78,20 @@ const PATHS: Record<IconName, string> = {
     'M9 18h6M10 21h4M12 3a6 6 0 0 1 3.5 10.9c-.5.4-.8 1-.8 1.6V16h-5.4v-.5c0-.6-.3-1.2-.8-1.6A6 6 0 0 1 12 3',
   target:
     'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2',
+  /*
+   * A job — the posting a résumé was written for.
+   *
+   * `target` was tried here first and is wrong at 16px: it is three concentric
+   * circles, and the innermost one is small enough that the stroke closes it
+   * into a dot, so the whole glyph reads as a dark blob rather than as
+   * anything. It also already means "the role this run targets" in the
+   * interview aside and on the library card, where it labels TEXT and has room
+   * to be read.
+   *
+   * A briefcase carries "job" with no label at all, and at this size it is
+   * three strokes with air between them.
+   */
+  work: 'M4.5 7.5h15A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3 12.5h18',
   copy: 'M9 9V5.5A1.5 1.5 0 0 1 10.5 4h8A1.5 1.5 0 0 1 20 5.5v8a1.5 1.5 0 0 1-1.5 1.5H15M5.5 9h8A1.5 1.5 0 0 1 15 10.5v8a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 18.5v-8A1.5 1.5 0 0 1 5.5 9',
   more: 'M12 6.5h.01M12 12h.01M12 17.5h.01',
   /* A bin: lid, body, and the two lines that make it read as a bin rather than
