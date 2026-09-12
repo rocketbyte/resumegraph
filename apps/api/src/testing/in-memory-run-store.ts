@@ -49,8 +49,14 @@ export function createInMemoryRunStore(): RunStore {
        * key present and undefined here while it vanished in production — the
        * kind of difference that makes a test pass and a deployment not.
        */
-      for (const [k, v] of Object.entries(patch)) {
-        if (v === undefined) delete (updated as Record<string, unknown>)[k];
+      for (const key of Object.keys(patch) as (keyof typeof patch)[]) {
+        /* `Partial<RunRecord>`, not `Record<string, unknown>`: a record with
+           required fields does not overlap an index signature, so that cast is
+           the one TypeScript refuses. Widening to partial is both accepted and
+           true — every key becomes optional, which is exactly what makes it
+           deletable. */
+        if (patch[key] === undefined)
+          delete (updated as Partial<RunRecord>)[key];
       }
       store.set(run_id, updated);
       return { ...updated };
