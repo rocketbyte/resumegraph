@@ -1541,9 +1541,19 @@ describe('the template rail', () => {
  * anywhere.
  */
 describe('the way back off the editor', () => {
-  it('returns to the resume it is editing', async () => {
+  it('returns to the preview of the resume it is editing', async () => {
+    /*
+     * Named for the DESTINATION rather than "Back": a page of these announces
+     * itself identically otherwise, and the browser's own back button already
+     * means "wherever I was".
+     *
+     * "Preview", not "Resume". The résumé is what the whole editor is about, so
+     * a control labelled with the subject of the page it sits on says nothing
+     * about where pressing it lands. `/resumes/:id` is the preview — its stage
+     * is already labelled "Resume preview".
+     */
     renderRoute({ result: RESUME });
-    const back = await screen.findByRole('link', { name: /back to resume/i });
+    const back = await screen.findByRole('link', { name: /back to preview/i });
     expect(back.getAttribute('href')).toBe('/resumes/r1');
   });
 
