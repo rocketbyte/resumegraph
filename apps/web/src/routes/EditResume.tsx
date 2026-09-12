@@ -200,7 +200,12 @@ export function EditResume({
   return (
     <div className="section">
       {/*
-       * The way back to the résumé, pinned rather than in the flow.
+       * The way back to the PREVIEW, pinned rather than in the flow.
+       *
+       * Named for where it lands, not for what it leaves. "Resume" was the
+       * subject of the whole editor, so a control wearing that word said
+       * nothing about where pressing it went; `/resumes/:id` is the preview,
+       * and its stage is already labelled "Resume preview".
        *
        * This screen deliberately has no header band — a second "back" link was
        * removed from it for being chrome above the thing the page exists to
@@ -208,7 +213,7 @@ export function EditResume({
        * 5rem. Two pages down a long résumé there was nothing on screen that
        * went anywhere.
        */}
-      <FloatingBack to={`/resumes/${id}`} label="resume" />
+      <FloatingBack to={`/resumes/${id}`} label="Preview" />
 
       {renaming && id && (
         <RenameDialog

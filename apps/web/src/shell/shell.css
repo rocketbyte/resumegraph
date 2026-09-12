@@ -1329,6 +1329,23 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
 }
+/*
+ * A row in the card's menu — and the reset that lets one class dress BOTH the
+ * links and the buttons in it.
+ *
+ * "Open" and "Edit design" are destinations, so they are anchors; "Rename" and
+ * "Delete" act on the document without leaving, so they are buttons. The reset
+ * used to live on `--danger` alone, back when Delete was the only button here,
+ * and the next button added — Rename — arrived as the browser draws one: a grey
+ * `ButtonFace` row with a border, in Arial, in a menu of plain text rows.
+ *
+ * So it belongs on the BASE. A modifier that happens to carry a reset only
+ * works until something else needs it, and what is shared by every row is not
+ * the danger colouring but the fact that a row may be either element.
+ *
+ * `font-family: inherit` rather than the `font` shorthand: the shorthand would
+ * take `font-size` with it and undo the line below.
+ */
 .doc-menu__item {
   display: flex;
   align-items: center;
@@ -1336,7 +1353,13 @@
   width: 100%;
   padding: var(--space-2);
   border-radius: var(--radius-sm);
+  appearance: none;
+  background: none;
+  border: 0;
+  font-family: inherit;
   font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
   color: var(--color-text);
   text-decoration: none;
   white-space: nowrap;
@@ -1358,22 +1381,16 @@
 /*
  * Delete: last in the menu, and the only item that cannot be undone.
  *
- * Coloured only on approach. It sits under two ordinary items and a résumé is
- * something a candidate spent an allowance on, so a permanently red row in the
- * list would be the loudest thing in a menu whose other entries are "Open" and
- * "Edit design".
+ * Coloured only on approach. It sits under the ordinary items and a résumé is
+ * something a candidate spent an allowance on, so a permanently red row would
+ * be the loudest thing in a menu whose other entries are "Open" and "Rename".
  *
- * A `<button>` among links, so its own reset is needed: the items around it are
- * anchors, which bring none of a button's chrome.
+ * Only what is DELETE's is left here. The button reset it used to carry moved
+ * to `.doc-menu__item` above, where it serves every row that is a button rather
+ * than only the one that happened to be first.
  */
 .doc-menu__item--danger {
-  width: 100%;
-  font: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
   border-top: 1px solid var(--color-border);
-  cursor: pointer;
 }
 
 .doc-menu__item--danger:hover,
