@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { useSyncExternalStore } from 'react';
 import {
+  DateIssuesProvider,
   FieldRegistryProvider,
   useFieldRegistry,
 } from '@cvgs/resume-templates';
@@ -280,7 +281,14 @@ function DocumentTree({
 
   return (
     <FieldRegistryProvider enabled>
-      <Document resume={initial} />
+      {/*
+       * Inside the registry, because it reads the live field values — and only
+       * here, which is what keeps the marking out of the read-only preview and
+       * out of the exported PDF.
+       */}
+      <DateIssuesProvider>
+        <Document resume={initial} />
+      </DateIssuesProvider>
       <RepaginateOnContentChange />
       <EditsReporter
         base={base}

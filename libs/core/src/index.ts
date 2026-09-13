@@ -37,6 +37,9 @@ export * from './lib/match-score.js';
 // own findings (pure, no LLM call).
 export * from './lib/job-posting.js';
 
+// Whether a résumé's dates read in the order a recruiter expects (pure).
+export * from './lib/resume-dates.js';
+
 // Resume templates + the presentation overlay (no LLM, no framework).
 export * from './lib/collections.js';
 export * from './lib/template.js';

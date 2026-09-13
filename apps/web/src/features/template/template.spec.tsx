@@ -288,6 +288,122 @@ describe('the Harvard document', () => {
     expect(reported.at(-1) ?? []).toEqual([]);
   });
 
+  it('marks a date that ends before it starts, and says why', () => {
+    /*
+     * `GUIDE` tells the WRITER to date a résumé correctly and nothing told the
+     * candidate. The editor lets them add a role, drag it anywhere and type any
+     * date into it, so a résumé could be exported with a role that ends before
+     * it starts and the first reader to notice was the recruiter.
+     */
+    const { container } = renderEditor(
+      resume({
+        experience: [
+          {
+            company: 'Acme',
+            title: 'SRE',
+            start: '2024-06',
+            end: '2024-01',
+            bullets: ['Did it.'],
+            tech: [],
+          },
+        ],
+      }),
+    );
+
+    const start = container.querySelector('[data-path="experience.0.start"]');
+    expect(start?.getAttribute('data-issue')).toBe('ends-before-start');
+    // Said in words, not only drawn — and as an attribute, never a text node.
+    expect(start?.getAttribute('title')).toMatch(/ends before it starts/i);
+  });
+
+  it('marks an entry that is out of reverse-chronological order', () => {
+    const { container } = renderEditor(
+      resume({
+        experience: [
+          {
+            company: 'Old',
+            title: 'A',
+            start: '2019-01',
+            end: '2020-01',
+            bullets: ['x'],
+            tech: [],
+          },
+          {
+            company: 'New',
+            title: 'B',
+            start: '2024-02',
+            end: 'Present',
+            bullets: ['y'],
+            tech: [],
+          },
+        ],
+      }),
+    );
+
+    // The LATER entry is the one in the wrong place.
+    expect(
+      container
+        .querySelector('[data-path="experience.1.start"]')
+        ?.getAttribute('data-issue'),
+    ).toBe('out-of-order');
+    expect(
+      container
+        .querySelector('[data-path="experience.0.start"]')
+        ?.getAttribute('data-issue'),
+    ).toBeNull();
+  });
+
+  it('says nothing about a résumé that reads correctly', () => {
+    const { container } = renderEditor(
+      resume({
+        experience: [
+          {
+            company: 'New',
+            title: 'B',
+            start: '2024-02',
+            end: 'Present',
+            bullets: ['y'],
+            tech: [],
+          },
+          {
+            company: 'Old',
+            title: 'A',
+            start: '2019-01',
+            end: '2020-01',
+            bullets: ['x'],
+            tech: [],
+          },
+        ],
+      }),
+    );
+    expect(container.querySelectorAll('[data-issue]')).toHaveLength(0);
+  });
+
+  it('never marks the read-only document', () => {
+    /*
+     * The marking is editor chrome. The preview and the export renderer mount
+     * no provider, so a résumé that would be marked in the editor prints
+     * exactly as it printed before — no attribute a reader of the exported file
+     * could mistake for content.
+     */
+    const { container } = renderDocument(
+      resume({
+        experience: [
+          {
+            company: 'Acme',
+            title: 'SRE',
+            start: '2024-06',
+            end: '2024-01',
+            bullets: ['Did it.'],
+            tech: [],
+          },
+        ],
+      }),
+    );
+    expect(container.querySelectorAll('[data-issue]')).toHaveLength(0);
+    expect(container.innerHTML).not.toMatch(/ends before it starts/i);
+  });
+
   it('gives a job its place, beside the employer', () => {
     /*
      * The experience entry drew an empty slot beside the employer — sized by
