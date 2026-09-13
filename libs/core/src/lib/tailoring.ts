@@ -113,6 +113,24 @@ export type TailoredResume = z.infer<typeof TailoredResumeSchema>;
  * built this way, so there is no match score to show and no requirement audit
  * to run. Those are derived against a posting, and this one has none.
  */
+/**
+ * A document TRANSCRIBED from a résumé the candidate already had.
+ *
+ * The three report fields are empty and that is the point. `changes` is the
+ * writer's account of what it rewrote and `still_missing` is what it refused to
+ * claim; an import runs no writer, so a populated one here would be the product
+ * taking credit for transcription. `answer_placements` needs an interview,
+ * which there also was not.
+ *
+ * Stated once, beside the blank shape, so a route cannot assemble a slightly
+ * different one.
+ */
+export function importedTailoredResume(
+  resume: TailoredResume['resume_object'],
+): TailoredResume {
+  return TailoredResumeSchema.parse({ resume_object: resume });
+}
+
 export function blankTailoredResume(name: string): TailoredResume {
   return TailoredResumeSchema.parse({
     resume_object: {

@@ -58,7 +58,16 @@ const PATHS: Record<IconName, string> = {
    * small lie told at the moment somebody decides whether to press.
    */
   auto_fix:
-    'm5 19 9-9M14.5 5.5 18 9M3 5l.9 2.1L6 8l-2.1.9L3 11l-.9-2.1L0 8l2.1-.9zM18 14l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z',
+    /*
+     * REDRAWN to sit inside the viewBox.
+     *
+     * The old path put the left sparkle's point at x=0 exactly. A 1.75 stroke
+     * is centred on the path, so ~0.9 units of it fell outside the box and the
+     * renderer sliced it flat — the glyph read as lopsided, and worst in the
+     * collapsed rail where it is the only thing in a filled tile. Every point
+     * now sits at 2 or more from each edge, which is what the stroke needs.
+     */
+    'm4.5 19.5 8.5-8.5M13.5 6 18 10.5M6.5 4.2l.85 2 2 .85-2 .85-.85 2-.85-2-2-.85 2-.85zM18.2 14.2l.75 1.75 1.75.75-1.75.75-.75 1.75-.75-1.75L15.7 16.7l1.75-.75z',
   mail: 'M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5zM3.5 6.5l8.5 6 8.5-6',
   settings:
     'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M19.4 13a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-3-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4 13H4a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 5.3 6l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11 4V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 3 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 3H22a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1',

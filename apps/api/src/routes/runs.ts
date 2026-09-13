@@ -13,6 +13,8 @@ import {
   deriveMatchScoreAfter,
   deriveRequirementCoverage,
   deriveRequirementOutcomes,
+  ImportRunRequestSchema,
+  importedTailoredResume,
   PutPresentationRequestSchema,
   reconcileAttribution,
   RenameRunRequestSchema,
@@ -182,6 +184,104 @@ export function runsRoutes(deps: RunsDeps): Hono {
     const updated = await deps.runStore.update(run.run_id, owner, {
       status: 'done',
       result: blankTailoredResume(name),
+    });
+
+    return c.json({ run_id: updated.run_id }, 201);
+  });
+
+  /*
+   * POST /runs/import — a document built from a résumé the candidate already has.
+   *
+   * Registered before `/runs/:id` for the reason `/runs/blank` records: a
+   * literal segment and a parameter are the same shape to the router, and the
+   * first registered wins.
+   *
+   * This COMPOSES what exists rather than adding anything. The file was handled
+   * by `POST /intake/resume`, which stored the original owner-scoped and pulled
+   * the text out of the PDF; `profile_structurer` turns that text into a
+   * `ResumeObject` on the extractor tier under a prompt that forbids rewriting.
+   * The only new thing here is the order they run in.
+   *
+   * METERED as a `source_addition` — the same "hand us a document and we
+   * extract it" work the career record already charges for, at the same one
+   * call. Reserved BEFORE the model call and released if it fails, so a failed
+   * import costs the candidate nothing. Independent of the tailoring allowance
+   * by construction: the meter keeps the two counters apart, so exhausting
+   * imports cannot eat the résumés a plan advertises.
+   */
+  r.post('/runs/import', async (c) => {
+    const owner = await deps.owner(c);
+    const parsed = ImportRunRequestSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
+    }
+
+    /*
+     * Reserved before the call, refused before anything is spent. The #8 gate:
+     * this endpoint is billable, so the cap is enforced in front of the model
+     * rather than reported after it.
+     */
+    const reservation = await deps.meter.reserve(owner, 'source_addition');
+    if (!reservation) {
+      return c.json(
+        { error: 'quota_exceeded', allowance: 'source_additions' },
+        429,
+      );
+    }
+
+    let structured;
+    try {
+      structured = await deps.profileStructurer(parsed.data.resume_text);
+    } catch {
+      /* Nothing was produced, so nothing is owed. */
+      await deps.meter.release(reservation);
+      return c.json({ error: 'extraction_failed' }, 502);
+    }
+
+    /*
+     * A name, or the request is refused.
+     *
+     * `ResumeObjectSchema` requires one, and the structurer usually finds it —
+     * but a résumé whose name is an image, or a file that was mostly unreadable,
+     * can come back with it blank. The fallbacks are the ones `/runs/blank`
+     * already uses, and for the same reason: a résumé telling a screening
+     * system the candidate is called "Your name" is worse than no résumé.
+     */
+    let resume = structured.resume;
+    if (!resume.name.trim()) {
+      const record = await grounding(owner);
+      const profile = await deps.profileStore.get(owner).catch(() => null);
+      const fallback =
+        record?.name?.trim() ||
+        [profile?.first_name, profile?.last_name]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+      if (!fallback) {
+        await deps.meter.release(reservation);
+        return c.json({ error: 'no_name_on_file' }, 400);
+      }
+      resume = { ...resume, name: fallback };
+    }
+
+    /*
+     * `resume_text` is the source document, stored exactly as it is for a
+     * tailored run — and NO `job_text`, which is what makes the document's
+     * origin `scratch`. It was written for no posting, so it has no job spec,
+     * no gap report and no match score: one absence, not four.
+     */
+    const run = await deps.runStore.create({
+      owner_id: owner,
+      resume_text: parsed.data.resume_text,
+    });
+    const updated = await deps.runStore.update(run.run_id, owner, {
+      status: 'done',
+      result: importedTailoredResume(resume),
     });
 
     return c.json({ run_id: updated.run_id }, 201);

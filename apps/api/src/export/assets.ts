@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { ExportAssets } from './document.js';
 
@@ -14,8 +14,44 @@ import type { ExportAssets } from './document.js';
  * Read once and held. The files are ~1.4MB together and every export needs both,
  * so re-reading per request would be filesystem work repeated for no reason;
  * holding them costs an instance a fixed 1.4MB and saves it on every render.
+ *
+ * In DEVELOPMENT the hold is keyed to the file's mtime — see {@link stampOf}.
  */
 let cached: ExportAssets | undefined;
+/** The mtimes the cached copy was read from, in development only. */
+let cachedStamp: string | undefined;
+
+/**
+ * Whether a long-lived process may hold the bundle forever.
+ *
+ * In production it may, and should: a deployed function's bundle cannot change
+ * under it, because a new bundle means a new deploy means a new process.
+ *
+ * A DEV SERVER is the opposite — it outlives many bundle builds — and holding
+ * the first one it read is a trap with a long fuse. `rendererVersion` is the
+ * hash of `js + css` precisely so a template edit invalidates the export cache;
+ * hashing a copy read hours ago means the edit lands on disk, the hash does not
+ * move, the cache hits, and the export comes back BYTE-IDENTICAL. It looks like
+ * the change did nothing. It cost two rounds of "still the same" to find, on a
+ * one-character colour change that was correct the whole time.
+ */
+function holdForever(): boolean {
+  return process.env['NODE_ENV'] === 'production';
+}
+
+/** The bundle's identity on disk: its size and mtime, cheap to re-check. */
+function stampOf(root: string): string | undefined {
+  try {
+    return ['bundle.js', 'bundle.css']
+      .map((f) => {
+        const s = statSync(join(root, f));
+        return `${s.size}:${s.mtimeMs}`;
+      })
+      .join('|');
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Where the bundle actually is, found rather than assumed.
@@ -59,7 +95,7 @@ function assetRoot(): string | undefined {
  * function discovery, which takes down the whole deploy.
  */
 export function loadExportAssets(): ExportAssets | undefined {
-  if (cached) return cached;
+  if (cached && holdForever()) return cached;
   const root = assetRoot();
   if (!root) {
     console.error(
@@ -69,11 +105,17 @@ export function loadExportAssets(): ExportAssets | undefined {
     );
     return undefined;
   }
+  /* Outside production, a `stat` per call decides whether the held copy is
+     still the one on disk. Two `stat`s are nothing beside a render. */
+  const stamp = stampOf(root);
+  if (cached && stamp !== undefined && stamp === cachedStamp) return cached;
+
   try {
     cached = {
       js: readFileSync(join(root, 'bundle.js'), 'utf8'),
       css: readFileSync(join(root, 'bundle.css'), 'utf8'),
     };
+    cachedStamp = stamp;
     return cached;
   } catch (error) {
     console.error(

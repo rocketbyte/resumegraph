@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createBlankRunClient, type BlankRunClient } from '../api.js';
-import { Card, Icon, Spinner } from '../ui/index.js';
+import { Card, Icon } from '../ui/index.js';
+import { StartResumeDialog } from './StartResumeDialog.js';
 
 export interface NewDocumentCardProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -9,7 +10,7 @@ export interface NewDocumentCardProps {
 }
 
 /**
- * The blank page at the head of the library: start a document from scratch.
+ * The one way into a new document, at the head of the library.
  *
  * A tile rather than a button in the header, because the shape of the thing you
  * get is the clearest description of it — a page, empty, standing in the grid
@@ -24,20 +25,34 @@ export interface NewDocumentCardProps {
  * an `EmptyState` whose whole job is this, with room to say what a document is
  * and what starting one costs.
  *
- * ## From scratch, and what that had to cost
+ * ## One tile, two ways in
  *
- * Pressing it mints a real document and opens the editor on it — an empty
+ * Pressing it asks WHICH — a blank page, or a résumé the candidate already has.
+ * The alternative was a second tile beside this one, and it was built that way
+ * first; one entry point for "start a document" is the shape that was wanted,
+ * and it keeps the head of the grid to a single offer however many ways in
+ * there turn out to be.
+ *
+ * The tile is therefore named for the QUESTION, not for one of the answers. It
+ * said "Blank resume — start from scratch and write it yourself", and a control
+ * promising blank which then asks whether blank was meant is a press that
+ * carries no information and contradicts its own label. Naming it for the
+ * choice is what makes asking one honest.
+ *
+ * ## What each way costs
+ *
+ * A blank page mints a real document and opens the editor on it — an empty
  * résumé carrying the candidate's own name, taken from their career record or
  * their account, because `ResumeObjectSchema` requires one and starting from
- * scratch should not begin by asking for something already on file.
+ * scratch should not begin by asking for something already on file. It costs no
+ * allowance: nothing on that path calls a model, so the metering gate would be
+ * charging a candidate for pressing New.
  *
- * Every other document here is a run against a posting, and this one is not, so
- * it has no job spec, no gap report and no match score. That is one absence
- * rather than four: all three are derived against a job.
+ * An import DOES call one, and says so in the dialog before a file is chosen.
  *
- * It costs no allowance. Nothing on this path calls a model — there is nothing
- * to analyze and nothing to write — so the metering gate, which stands in front
- * of billable work, would be charging a candidate for pressing New.
+ * Neither is a run against a posting, so neither has a job spec, a gap report or
+ * a match score. That is one absence rather than four: all three are derived
+ * against a job.
  *
  * ## Tailoring, underneath
  *
@@ -49,34 +64,16 @@ export interface NewDocumentCardProps {
  */
 export function NewDocumentCard({ client }: NewDocumentCardProps) {
   const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  async function start() {
-    if (busy) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      const { run_id } = await (
-        client ?? createBlankRunClient()
-      ).createBlankRun();
-      /* Straight into the editor: an empty document has nothing to review, and
-         the review screen would be a page of headings with nothing under them. */
-      navigate(`/resumes/${run_id}/editor`);
-    } catch {
-      setFailed(true);
-      setBusy(false);
-    }
-  }
+  const [asking, setAsking] = useState(false);
+  const runClient = useMemo(() => client ?? createBlankRunClient(), [client]);
 
   return (
     <Card interactive className="doc-card doc-card--new">
       <button
         type="button"
         className="doc-new"
-        onClick={() => void start()}
-        disabled={busy}
-        aria-label="Start a resume from scratch"
+        onClick={() => setAsking(true)}
+        aria-label="Start a new resume"
       >
         {/*
          * The same frame the miniatures sit in, so the tile is a PAGE in a row
@@ -86,16 +83,12 @@ export function NewDocumentCard({ client }: NewDocumentCardProps) {
          */}
         <span className="doc-card__preview doc-new__page">
           <span className="doc-new__mark" aria-hidden="true">
-            {busy ? <Spinner /> : <Icon name="add" size={26} />}
+            <Icon name="add" size={26} />
           </span>
         </span>
-        <span className="doc-new__label">
-          {busy ? 'Creating…' : 'Blank resume'}
-        </span>
+        <span className="doc-new__label">New resume</span>
         <span className="doc-new__lede">
-          {failed
-            ? 'Couldn’t start it — try again.'
-            : 'Start from scratch and write it yourself.'}
+          Start from scratch, or from one you already have.
         </span>
       </button>
 
@@ -109,6 +102,20 @@ export function NewDocumentCard({ client }: NewDocumentCardProps) {
         Or tailor one to a job
         <Icon name="arrow_forward" size={14} />
       </Link>
+
+      {/* Mounted only while open, so each visit starts with no file chosen and
+          no error left over from the last attempt. */}
+      {asking && (
+        <StartResumeDialog
+          open
+          client={runClient}
+          onClose={() => setAsking(false)}
+          /* Straight into the editor either way: a new document has nothing to
+             review, and the review screen would be headings with nothing under
+             them. An imported one lands there too — the editor IS its review. */
+          onCreated={(runId) => navigate(`/resumes/${runId}/editor`)}
+        />
+      )}
     </Card>
   );
 }

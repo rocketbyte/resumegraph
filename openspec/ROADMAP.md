@@ -1376,6 +1376,33 @@ single owning change so features never overlap:
   changes — the posting is third-party free text the candidate pasted, so the read is owner-scoped
   and no part of it ever reaches a span.
 
+## Phase 24 — Bring the résumé you already have
+
+| #   | Change                   | Capabilities                            | Status |
+| --- | ------------------------ | --------------------------------------- | ------ |
+| 72  | `import-resume-document` | (modifies `runs-api`, `resume-library`) | ⬜     |
+
+- `import-resume-document`: the blank page is the only way into the editor, and it starts by asking
+  the candidate to type a résumé they already have — the single largest piece of work the product
+  asks of a new user, demanded before they have seen it do anything. The machinery to avoid it is
+  **already built and already tested for another screen**: `POST /intake/resume` takes a PDF, stores
+  it owner-scoped and extracts its text (including the hyperlinks a PDF's text content does not
+  carry), and `profile_structurer` turns that text into a `ResumeObject` on the cheap extractor
+  tier under a prompt that forbids rewriting. `/global-resume` uses both; the documents screen uses
+  neither. A **second tile** beside the blank page — two starting points are two tiles, not a modal
+  asking which, because a control labelled "blank" must not then ask whether blank was meant — and
+  `POST /runs/import` composes what exists rather than adding an upload path or a second extractor.
+  Metered as a **`source_addition`**: the same work at the same price as folding a document into the
+  record, reserved before the model call and released if it fails, and independent of the tailoring
+  allowance so imports cannot eat the résumés a plan advertises. The document is **`scratch`**, not
+  tailored — written for no posting, so no score, no gap report, no audit — and carries an empty
+  `changes` list, because that field describes work a writer did and no writer ran. **One
+  extractor-tier call**; **no new kind of PII** — the file is stored where intake already stores it
+  and the text sits on the run record exactly as it does for every tailored run, under the same
+  delete path. Named non-goals: **DOCX** (needs a parser dependency; refused by name rather than
+  silently, the rule `.docx` export already follows) and **populating the career record**, which is
+  the real cost — a candidate can hand over their résumé and still have an empty record.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

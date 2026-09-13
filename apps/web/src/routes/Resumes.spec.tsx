@@ -69,7 +69,11 @@ function Where() {
 }
 
 function stubBlank(overrides: Partial<BlankRunClient> = {}): BlankRunClient {
-  return { createBlankRun: async () => ({ run_id: 'blank-1' }), ...overrides };
+  return {
+    createBlankRun: async () => ({ run_id: 'blank-1' }),
+    importResume: async () => ({ run_id: 'import-1' }),
+    ...overrides,
+  };
 }
 
 function renderResumes(
@@ -462,7 +466,7 @@ describe('the cover letter for a job', () => {
  * it would join — the shape of what you get being the clearest description of
  * it.
  */
-describe('the blank page at the head of the library', () => {
+describe('the way into a new document, at the head of the library', () => {
   it('is the first tile, before the documents', async () => {
     /*
      * First, not last. Last moves as the library grows — in the corner with
@@ -473,11 +477,16 @@ describe('the blank page at the head of the library', () => {
     await screen.findByText('Staff SRE');
 
     const cards = [...container.querySelectorAll('.resume-list > li')];
+    /*
+     * ONE tile, not two. Both ways to start a document are behind it — the
+     * grid's head stays a single offer however many ways in there turn out
+     * to be.
+     */
     expect(cards[0]?.querySelector('.doc-new')).toBeTruthy();
     expect(cards).toHaveLength(3); // the tile plus two résumés
   });
 
-  it('mints a document and opens the editor on it', async () => {
+  it('asks which way, then mints the document', async () => {
     /*
      * From scratch means a real document, not a form: an empty résumé carrying
      * the candidate's own name, straight into the editor. The review screen
@@ -485,9 +494,10 @@ describe('the blank page at the head of the library', () => {
      */
     renderResumes(stubClient());
     fireEvent.click(
-      await screen.findByRole('button', {
-        name: /start a resume from scratch/i,
-      }),
+      await screen.findByRole('button', { name: /start a new resume/i }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: /blank resume/i }),
     );
     expect(await screen.findByTestId('where')).toHaveProperty(
       'textContent',
@@ -512,9 +522,10 @@ describe('the blank page at the head of the library', () => {
       },
     });
     fireEvent.click(
-      await screen.findByRole('button', {
-        name: /start a resume from scratch/i,
-      }),
+      await screen.findByRole('button', { name: /start a new resume/i }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: /blank resume/i }),
     );
     expect(await screen.findByText(/couldn.t start it/i)).toBeTruthy();
   });

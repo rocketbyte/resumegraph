@@ -8,7 +8,7 @@ import { sentryTracer, traceStore } from './telemetry.js';
 import { createInMemoryRunStore } from './testing/in-memory-run-store.js';
 import { createTestMetering } from './testing/in-memory-meter.js';
 import { createInMemoryCareerProfileStore } from './dev/memory.js';
-import { FakeLlm } from './testing/fake-llm.js';
+import { FakeLlm, sampleTailored } from './testing/fake-llm.js';
 
 /**
  * The claim this change makes is that a trace CONTAINS the pipeline steps and
@@ -336,6 +336,57 @@ describe('the trace actually contains the work', () => {
     expect(captured.some((s) => s.name === 'firestore runs.get')).toBe(true);
     expect(JSON.stringify(captured)).not.toContain(SECRET);
     expect(JSON.stringify(errors)).not.toContain(SECRET);
+  });
+
+  it('records an import without the résumé', async () => {
+    /*
+     * A résumé is the densest personal data the product holds, and an import
+     * puts a whole one through a model call. The span may say what happened and
+     * how much of it; it may not say who the candidate worked for.
+     */
+    const NAME = 'Zzsecretcandidatezz';
+    const EMPLOYER = 'Zzsecretemployerzz';
+    const runStore = traceStore('runs', createInMemoryRunStore());
+    const metering = createTestMetering();
+    const resume = {
+      ...sampleTailored.resume_object,
+      name: NAME,
+      experience: [
+        { ...sampleTailored.resume_object.experience[0], company: EMPLOYER },
+      ],
+    };
+    const app = createApp(
+      buildDeps({
+        llm: new FakeLlm([resume]),
+        runStore,
+        careerProfileStore: createInMemoryCareerProfileStore(),
+        routing,
+        meter: metering.meter,
+        usageView: metering.usageView,
+        owner: () => 'user-1',
+      }),
+    );
+
+    await Sentry.startSpan(
+      { name: 'POST /runs/import', forceTransaction: true },
+      async () => {
+        const res = await app.request('/runs/import', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            resume_text: `${NAME} worked at ${EMPLOYER}`,
+          }),
+        });
+        expect(res.status).toBe(201);
+      },
+    );
+    await Sentry.flush(2000);
+
+    // The work IS traced — this is not passing because nothing was recorded.
+    expect(captured.some((s) => s.name === 'profile_structurer')).toBe(true);
+    expect(JSON.stringify(captured)).not.toContain(NAME);
+    expect(JSON.stringify(captured)).not.toContain(EMPLOYER);
+    expect(JSON.stringify(errors)).not.toContain(NAME);
   });
 
   it('truncates a long string attribute rather than transmitting it', async () => {
