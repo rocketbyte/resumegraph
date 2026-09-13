@@ -288,6 +288,91 @@ describe('the Harvard document', () => {
     expect(reported.at(-1) ?? []).toEqual([]);
   });
 
+  it('gives a job its place, beside the employer', () => {
+    /*
+     * The experience entry drew an empty slot beside the employer — sized by
+     * the grid, permanently blank — because `Experience` had no `location` to
+     * put in it. Every résumé printed a blank quarter beside every job and no
+     * candidate could type there.
+     *
+     * Place on the employer's line, dates on the role's, which is how a real
+     * résumé sets it: `Doral Health & Wellness  New York, NY` over
+     * `Senior Software Engineer  Feb 2024 – Present`.
+     */
+    const { container } = renderDocument(
+      resume({
+        experience: [
+          {
+            company: 'Doral Health & Wellness',
+            title: 'Senior Software Engineer',
+            location: 'New York, NY',
+            start: '2024-02',
+            end: 'Present',
+            bullets: ['Shipped it.'],
+            tech: [],
+          },
+        ],
+      }),
+    );
+
+    // Scoped by PATH, because the education entry uses the same classes.
+    const head = container
+      .querySelector('[data-path="experience.0.company"]')
+      ?.closest('.tpl-harvard__entry-head');
+    expect(head?.querySelector('.tpl-harvard__where')?.textContent).toBe(
+      'New York, NY',
+    );
+    expect(head?.querySelector('.tpl-harvard__dates')?.textContent).toBe(
+      '2024-02 – Present',
+    );
+    // A field, not a printed string: it addresses its own path.
+    const paths = [...(head?.querySelectorAll('[data-path]') ?? [])].map((el) =>
+      el.getAttribute('data-path'),
+    );
+    expect(paths).toContain('experience.0.location');
+  });
+
+  it('sets a job and a qualification the same way round', () => {
+    /*
+     * The two entries used to be deliberately opposite — dates beside the
+     * employer, place beside the school — on the argument that a role is
+     * identified by its dates. The reference résumé sets both the same way, so
+     * both are set the same way here. Asserted, because "the same" is the
+     * whole claim and each entry is built by its own component.
+     */
+    const { container } = renderDocument(
+      resume({
+        experience: [
+          {
+            company: 'Acme',
+            title: 'SRE',
+            location: 'Miami, FL',
+            start: '2020-01',
+            end: 'Present',
+            bullets: ['Did it.'],
+            tech: [],
+          },
+        ],
+        education: [
+          { school: 'UTESA', degree: 'BSc', location: 'Santo Domingo' },
+        ],
+      }),
+    );
+
+    const slotOrder = (path: string) => {
+      const head = container
+        .querySelector(`[data-path="${path}"]`)
+        ?.closest('.tpl-harvard__entry-head');
+      return [...(head?.children ?? [])]
+        .map((el) => el.className)
+        .filter((c) => c.startsWith('tpl-harvard__'));
+    };
+
+    expect(slotOrder('experience.0.company')).toEqual(
+      slotOrder('education.0.school'),
+    );
+  });
+
   it('gives a qualification its place and its dates, both editable', () => {
     /*
      * The education entry drew an empty slot beside the school and printed its
