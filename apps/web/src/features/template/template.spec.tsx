@@ -24,6 +24,7 @@ import {
   ZOOM_SETTLE_MS,
   preloadEditingLayer,
 } from '@cvgs/resume-templates';
+import { presentedResume } from '@cvgs/resume-templates';
 import { TemplateEditor } from './TemplateEditor.js';
 import { editsFromFields, valuesFromRegistry } from './serialize.js';
 
@@ -377,6 +378,69 @@ describe('the Harvard document', () => {
       }),
     );
     expect(container.querySelectorAll('[data-issue]')).toHaveLength(0);
+  });
+
+  it('judges a REORDERED document by what is drawn, not by its paths', () => {
+    /*
+     * The case the first implementation got wrong, and the one the feature
+     * exists for — a candidate drags their history into the wrong order and is
+     * told nothing.
+     *
+     * A path follows the JOB, not the position: a reordered résumé renders
+     * `experience.2` in first place and its fields keep saying `experience.2.*`
+     * so a stored edit follows the role. So the index says where an entry
+     * STARTED, and reverse-chronological is a claim about where it is NOW.
+     * Walking the paths by number compared entries in an order nobody was
+     * looking at, and reported nothing on exactly the document that needed it.
+     */
+    const role = (company: string, start: string, end: string) => ({
+      company,
+      title: 'Engineer',
+      start,
+      end,
+      bullets: ['x'],
+      tech: [],
+    });
+    const base = resume({
+      experience: [
+        role('Doral', '2024-01', 'Present'),
+        role('Bestda', '2023-03', '2024-03'),
+        role('Digital', '2022-02', '2023-03'),
+      ],
+    });
+    /* Dragged into OLDEST-first, which is what a recruiter does not want. */
+    const reordered = [
+      {
+        kind: 'reorder',
+        section: 'experience',
+        order: [{ base: 2 }, { base: 1 }, { base: 0 }],
+      },
+    ] as unknown as ResumeEdits;
+
+    const { container } = render(
+      <TemplateEditor
+        templateId={DEFAULT_TEMPLATE_ID}
+        base={base}
+        presented={presentedResume(base, reordered)}
+        onEditsChange={() => undefined}
+        onSelectionChange={() => undefined}
+        structural={reordered}
+        onStructuralChange={() => undefined}
+      />,
+    );
+
+    /* Scoped to experience: the fixture carries education dates too. */
+    const rows = [
+      ...container.querySelectorAll(
+        '[data-path^="experience."][data-path$=".start"]',
+      ),
+    ].map((el) => `${el.textContent}:${el.getAttribute('data-issue') ?? 'ok'}`);
+    /* The paths run 2, 1, 0 — the marking follows the page, not the numbers. */
+    expect(rows).toEqual([
+      '2022-02:ok',
+      '2023-03:out-of-order',
+      '2024-01:out-of-order',
+    ]);
   });
 
   it('never marks the read-only document', () => {

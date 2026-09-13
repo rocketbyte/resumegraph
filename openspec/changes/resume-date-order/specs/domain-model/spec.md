@@ -11,6 +11,11 @@ I/O, and return the same answer for the same résumé.
 It SHALL report a range whose end precedes its start, and entries that are out of
 reverse-chronological order within their own section.
 
+Order SHALL be judged by the sequence the entries are DRAWN in, never by the order their paths are
+numbered in. A résumé the candidate has reordered keeps each entry's original path so that a stored
+edit follows the role rather than the position — so the path index records where an entry began,
+while this requirement is about where it sits now.
+
 Each report SHALL identify the field by the same PATH the document addresses it by, so a caller can
 find the field without knowing the résumé's shape.
 
@@ -23,6 +28,12 @@ find the field without knowing the résumé's shape.
 
 - **WHEN** an entry starts more recently than the entry above it
 - **THEN** the later entry is reported as out of order
+
+#### Scenario: A reordered résumé is judged as it is drawn
+
+- **WHEN** entries have been reordered so that their drawn order differs from their path order
+- **THEN** they are judged by the drawn order, and an entry whose path index is out of sequence but
+  whose position is correct is not reported
 
 #### Scenario: A correctly ordered résumé reports nothing
 

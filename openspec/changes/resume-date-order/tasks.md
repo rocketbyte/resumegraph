@@ -50,6 +50,17 @@
       margin, so a marked date cannot nudge the line it sits on. "Friendly rather than alarming" is
       not "invisible".
 
+- [x] 4.4 `libs/core` + `libs/resume-templates`: judge the order the document is DRAWN in, not the
+      order its paths are numbered in. A path follows the JOB — a reordered résumé renders
+      `experience.2` in first place and its fields keep saying `experience.2.*` — so the index says
+      where an entry STARTED and the check is a claim about where it is NOW. The index walk
+      therefore said nothing about a document the candidate had just dragged into the wrong order,
+      which is precisely the case the feature exists for. The provider now derives the order from
+      the same `collectionOrder` the document lays itself out with.
+- [x] 4.5 tests: five in `libs/core` over drawn order (including a correct document whose indices
+      are out of order, which the old walk would have reported as wrong), and one in `apps/web`
+      rendering a genuinely reordered editor end to end.
+
 ## 5. Close-out
 
 - [x] 5.1 `pnpm nx format:check`, then `lint typecheck test build` — all green.
