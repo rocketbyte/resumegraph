@@ -24,6 +24,7 @@ import {
   ZOOM_SETTLE_MS,
   preloadEditingLayer,
 } from '@cvgs/resume-templates';
+import { presentedResume } from '@cvgs/resume-templates';
 import { TemplateEditor } from './TemplateEditor.js';
 import { editsFromFields, valuesFromRegistry } from './serialize.js';
 
@@ -286,6 +287,185 @@ describe('the Harvard document', () => {
       resume({ contact: { email: 'me@example.com' }, links: [] }),
     );
     expect(reported.at(-1) ?? []).toEqual([]);
+  });
+
+  it('marks a date that ends before it starts, and says why', () => {
+    /*
+     * `GUIDE` tells the WRITER to date a résumé correctly and nothing told the
+     * candidate. The editor lets them add a role, drag it anywhere and type any
+     * date into it, so a résumé could be exported with a role that ends before
+     * it starts and the first reader to notice was the recruiter.
+     */
+    const { container } = renderEditor(
+      resume({
+        experience: [
+          {
+            company: 'Acme',
+            title: 'SRE',
+            start: '2024-06',
+            end: '2024-01',
+            bullets: ['Did it.'],
+            tech: [],
+          },
+        ],
+      }),
+    );
+
+    const start = container.querySelector('[data-path="experience.0.start"]');
+    expect(start?.getAttribute('data-issue')).toBe('ends-before-start');
+    // Said in words, not only drawn — and as an attribute, never a text node.
+    expect(start?.getAttribute('title')).toMatch(/ends before it starts/i);
+  });
+
+  it('marks an entry that is out of reverse-chronological order', () => {
+    const { container } = renderEditor(
+      resume({
+        experience: [
+          {
+            company: 'Old',
+            title: 'A',
+            start: '2019-01',
+            end: '2020-01',
+            bullets: ['x'],
+            tech: [],
+          },
+          {
+            company: 'New',
+            title: 'B',
+            start: '2024-02',
+            end: 'Present',
+            bullets: ['y'],
+            tech: [],
+          },
+        ],
+      }),
+    );
+
+    // The LATER entry is the one in the wrong place.
+    expect(
+      container
+        .querySelector('[data-path="experience.1.start"]')
+        ?.getAttribute('data-issue'),
+    ).toBe('out-of-order');
+    expect(
+      container
+        .querySelector('[data-path="experience.0.start"]')
+        ?.getAttribute('data-issue'),
+    ).toBeNull();
+  });
+
+  it('says nothing about a résumé that reads correctly', () => {
+    const { container } = renderEditor(
+      resume({
+        experience: [
+          {
+            company: 'New',
+            title: 'B',
+            start: '2024-02',
+            end: 'Present',
+            bullets: ['y'],
+            tech: [],
+          },
+          {
+            company: 'Old',
+            title: 'A',
+            start: '2019-01',
+            end: '2020-01',
+            bullets: ['x'],
+            tech: [],
+          },
+        ],
+      }),
+    );
+    expect(container.querySelectorAll('[data-issue]')).toHaveLength(0);
+  });
+
+  it('judges a REORDERED document by what is drawn, not by its paths', () => {
+    /*
+     * The case the first implementation got wrong, and the one the feature
+     * exists for — a candidate drags their history into the wrong order and is
+     * told nothing.
+     *
+     * A path follows the JOB, not the position: a reordered résumé renders
+     * `experience.2` in first place and its fields keep saying `experience.2.*`
+     * so a stored edit follows the role. So the index says where an entry
+     * STARTED, and reverse-chronological is a claim about where it is NOW.
+     * Walking the paths by number compared entries in an order nobody was
+     * looking at, and reported nothing on exactly the document that needed it.
+     */
+    const role = (company: string, start: string, end: string) => ({
+      company,
+      title: 'Engineer',
+      start,
+      end,
+      bullets: ['x'],
+      tech: [],
+    });
+    const base = resume({
+      experience: [
+        role('Doral', '2024-01', 'Present'),
+        role('Bestda', '2023-03', '2024-03'),
+        role('Digital', '2022-02', '2023-03'),
+      ],
+    });
+    /* Dragged into OLDEST-first, which is what a recruiter does not want. */
+    const reordered = [
+      {
+        kind: 'reorder',
+        section: 'experience',
+        order: [{ base: 2 }, { base: 1 }, { base: 0 }],
+      },
+    ] as unknown as ResumeEdits;
+
+    const { container } = render(
+      <TemplateEditor
+        templateId={DEFAULT_TEMPLATE_ID}
+        base={base}
+        presented={presentedResume(base, reordered)}
+        onEditsChange={() => undefined}
+        onSelectionChange={() => undefined}
+        structural={reordered}
+        onStructuralChange={() => undefined}
+      />,
+    );
+
+    /* Scoped to experience: the fixture carries education dates too. */
+    const rows = [
+      ...container.querySelectorAll(
+        '[data-path^="experience."][data-path$=".start"]',
+      ),
+    ].map((el) => `${el.textContent}:${el.getAttribute('data-issue') ?? 'ok'}`);
+    /* The paths run 2, 1, 0 — the marking follows the page, not the numbers. */
+    expect(rows).toEqual([
+      '2022-02:ok',
+      '2023-03:out-of-order',
+      '2024-01:out-of-order',
+    ]);
+  });
+
+  it('never marks the read-only document', () => {
+    /*
+     * The marking is editor chrome. The preview and the export renderer mount
+     * no provider, so a résumé that would be marked in the editor prints
+     * exactly as it printed before — no attribute a reader of the exported file
+     * could mistake for content.
+     */
+    const { container } = renderDocument(
+      resume({
+        experience: [
+          {
+            company: 'Acme',
+            title: 'SRE',
+            start: '2024-06',
+            end: '2024-01',
+            bullets: ['Did it.'],
+            tech: [],
+          },
+        ],
+      }),
+    );
+    expect(container.querySelectorAll('[data-issue]')).toHaveLength(0);
+    expect(container.innerHTML).not.toMatch(/ends before it starts/i);
   });
 
   it('gives a job its place, beside the employer', () => {

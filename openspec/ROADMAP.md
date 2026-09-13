@@ -1403,6 +1403,28 @@ single owning change so features never overlap:
   silently, the rule `.docx` export already follows) and **populating the career record**, which is
   the real cost — a candidate can hand over their résumé and still have an empty record.
 
+## Phase 25 — Dates that read the way a recruiter reads them
+
+| #   | Change              | Capabilities                                  | Status |
+| --- | ------------------- | --------------------------------------------- | ------ |
+| 73  | `resume-date-order` | (modifies `domain-model`, `template-editing`) | ⬜     |
+
+- `resume-date-order`: the product tells the writer to date a résumé correctly and never checked
+  that the candidate did. `GUIDE` carries **`reverse-chronological`** ("most recent first within a
+  six-second scan") and **`date-format`** ("YYYY-MM, and 'Present'"), and both bind the MODEL only
+  — the editor lets a candidate add a role, drag it anywhere and type any date into it, so a
+  résumé could be exported with 2019 above 2024, or a role that ends before it starts, and the first
+  reader to notice was the recruiter doing that scan. A pure check in `libs/core` against the rules
+  **already documented** rather than a new opinion, reaching the fields through the PATH they
+  already know themselves by — so every template gets it unedited and one added later gets it free.
+  **Friendly and non-blocking**: nothing is refused, nothing is auto-corrected, nothing is
+  reordered. A genuine overlap, a career break or a deliberate ordering stays exactly as typed,
+  because silently rewriting somebody's history is inventing one. Unreadable dates are left alone
+  — `Feb 2024` is how the reference résumé is written and a half-typed `20` is a candidate
+  mid-keystroke. **Zero LLM spend**; **no new PII** — computed in the browser, returning paths and
+  an enum, never stored, never sent, never a span attribute. Editor chrome only: the preview and
+  the exported PDF are byte-identical.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
