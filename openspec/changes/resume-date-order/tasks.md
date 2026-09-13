@@ -43,6 +43,13 @@
       candidate is typing is chrome covering the words they are looking at. The MARK stays; only
       the explanation waits, and `aria-description` reaches it without a pointer either way.
 
+- [x] 4.3 `libs/resume-templates`: the marker was INVISIBLE and therefore absent. A wavy underline
+      at `from-font` thickness on the ~12.8px a date is set in is a hairline you can only find by
+      zooming — reported twice as "still not showing", and correctly. A tint carries it at a glance
+      and the rule is 1.5px; the tint is drawn wider than the word with a compensating negative
+      margin, so a marked date cannot nudge the line it sits on. "Friendly rather than alarming" is
+      not "invisible".
+
 ## 5. Close-out
 
 - [x] 5.1 `pnpm nx format:check`, then `lint typecheck test build` — all green.
