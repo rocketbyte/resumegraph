@@ -43,7 +43,8 @@ export const PROFILE_STRUCTURER_SYSTEM =
   'Never guess a date; if a document gives only a year, use that year.\n\n' +
   'Output the structured resume object (name, contact, links, headline, ' +
   'summary, skills grouped by category, experience entries with ' +
-  'company/title/start/end/bullets/tech, education, certifications).';
+  'company/title/location/start/end/bullets/tech, education entries with ' +
+  'school/degree/field/location/start/end, certifications).';
 
 export function profileStructurerMessages(resumeText: string): LlmMessage[] {
   return [

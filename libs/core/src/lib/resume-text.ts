@@ -76,7 +76,16 @@ export function renderText(r: ResumeObject): TextExport {
     for (const exp of experience) {
       lines.push(
         '',
-        `${exp.title} — ${exp.company} (${exp.start} – ${exp.end})`,
+        /*
+         * Place included, because this text is not only a download: tailoring
+         * FROM THE CAREER RECORD serialises it here and feeds the result to the
+         * pipeline (`POST /runs`). A field missing from this line is a field
+         * `gap_analyst` and the writer never learn, so a role's location would
+         * have been invisible to the one reader that acts on it.
+         */
+        `${[`${exp.title} — ${exp.company}`, exp.location]
+          .filter(Boolean)
+          .join(', ')} (${exp.start} – ${exp.end})`,
       );
       for (const b of exp.bullets.filter(Boolean)) lines.push(`- ${b}`);
     }
@@ -86,7 +95,9 @@ export function renderText(r: ResumeObject): TextExport {
   if (education.length > 0) {
     lines.push('', 'EDUCATION');
     for (const e of education) {
-      lines.push([e.degree, e.school].filter(Boolean).join(', '));
+      /* Its place too, for the same reason — the same omission, one entry
+         over. */
+      lines.push([e.degree, e.school, e.location].filter(Boolean).join(', '));
     }
   }
 

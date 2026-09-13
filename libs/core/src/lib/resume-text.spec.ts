@@ -85,3 +85,48 @@ describe('resumeObjectToText', () => {
     expect(text).toBe('Grace Hopper');
   });
 });
+
+describe('a role carries where it was', () => {
+  /*
+   * Not only a download. Tailoring FROM THE CAREER RECORD serialises it through
+   * here and feeds the result to the pipeline (`POST /runs`), so a field
+   * missing from this line is a field `gap_analyst` and the writer never learn.
+   */
+  const withRole = (over: Record<string, unknown>) =>
+    resumeObjectToText({
+      name: 'Ada Lovelace',
+      contact: { email: 'ada@example.com' },
+      links: [],
+      summary: 'Engineer.',
+      skills: [],
+      experience: [
+        {
+          company: 'Acme',
+          title: 'SRE',
+          start: '2020-01',
+          end: 'Present',
+          bullets: ['Did it.'],
+          tech: [],
+          ...over,
+        },
+      ],
+      education: [],
+      certifications: [],
+    } as never);
+
+  it('states the location beside the employer', () => {
+    expect(withRole({ location: 'New York, NY' })).toContain(
+      'SRE — Acme, New York, NY (2020-01 – Present)',
+    );
+  });
+
+  it('punctuates nothing when there is no location', () => {
+    /*
+     * The trap in joining three parts: a plain join left `SRE — Acme, (2020-01
+     * – Present)` for every role without one, which is most of them and a comma
+     * in front of a bracket.
+     */
+    expect(withRole({})).toContain('SRE — Acme (2020-01 – Present)');
+    expect(withRole({})).not.toContain(', (');
+  });
+});
