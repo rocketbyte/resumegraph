@@ -1425,6 +1425,32 @@ single owning change so features never overlap:
   an enum, never stored, never sent, never a span attribute. Editor chrome only: the preview and
   the exported PDF are byte-identical.
 
+## Phase 26 — The app speaks the candidate's language
+
+| #   | Change         | Capabilities                                                                                               | Status |
+| --- | -------------- | ---------------------------------------------------------------------------------------------------------- | ------ |
+| 74  | `web-app-i18n` | `app-localization` (modifies `user-profile`, `user-preferences`, `template-editing`, `template-rendering`) | ✅     |
+
+- `web-app-i18n`: the marketing site speaks Spanish (#61), and the app it sends people to does not.
+  **Every** string a candidate reads is covered: the app, the editing controls inside the templates,
+  the checkout summary, core-owned text shown in the UI (template descriptions, knowledge-base rules,
+  date warnings, plan lines, by stable id), and the printed page. **Paraglide JS 2** compiles JSON
+  catalogs into typed, tree-shakable message functions — no runtime dictionary, no provider, no Babel
+  on the Oxc-only Vite 8 toolchain, and a missing message is a type error. The catalogs live in a new
+  shared library, **`libs/i18n`** (`scope:i18n`), because the templates and the billing component
+  cannot import an app. **Two language values, one rule:** the app language governs everything shown
+  only on screen; each document's own language (`DocumentStyle.language`, inherited from the app
+  language, changeable in the editor) governs everything that prints — section headings in the ATS
+  wording of that language, and the display of `Present` — identically in preview and PDF. Ships
+  **English + Spanish**; designed for **Mandarin (Simplified), Hindi, French, Portuguese (Brazil),
+  German**, each a later change. The build emits **one asset tree per app locale** and an inline boot
+  script loads only the user's (an experimental Paraglide option, so **a spike gates the change**,
+  with **Lingui 6** as the fallback). The printed words for every language ship everywhere (a few KB).
+  CI enforces catalog parity, **pseudo-locale coverage** of every main surface, and a **per-locale
+  bundle budget** (+8 KB gzip entry, +20 KB total). `UserProfile` gains an optional `locale`. No
+  right-to-left language is planned. **Not** the language of model-written text — recommended as the
+  next change. **Zero LLM spend**; **no PII**.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
