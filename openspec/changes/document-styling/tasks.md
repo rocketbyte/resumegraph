@@ -4,12 +4,10 @@
       `roomy`), the way `SCALE_*` multiplies the type scale. Named, not continuous: the useful
       positions are three, and three named values are three test cases.
 - [x] 1.2 `SECTION_SPACES` — named extra space above a section. **Widened** from four presets
-      (`none` / `sm` / `md` / `lg`) to a scale of FIFTHS of the template's own spacing unit, up to
-      twenty (`none`, `s0_2` … `s20`), because the control became a drag: four stops read as a
+      (`none` / `sm` / `md` / `lg`) to a scale of FIFTHS of the template's own spacing unit, up to 200 (`none`, `s0_2` … `s200`; first twenty, raised so a gap can reach well past 500px), because the control became a drag: four stops read as a
       switch, and whole steps still jumped where a candidate wanted to nudge. Still tokens, still
       finite, still enumerable — the number counts the template's unit and no measurement leaves
-      `libs/core`. Each template's unit is a fifth of its own section gap, so twenty steps is four
-      gaps: as much air as a page can spare. Nothing migrates: no control had ever written a
+      `libs/core`. Each template's unit is a fifth of its own section gap, so 200 steps is forty gaps, roughly 530px to 880px depending on the template. Nothing migrates: no control had ever written a
       spacing, so no stored document can name the old ids.
 - [x] 1.3 `RESUME_SECTIONS` — the fixed section ids spacing can be keyed by. No composition model
       and no identity scheme, so this stays independent of #37.
