@@ -18,6 +18,7 @@ import {
   type ResumeFormats,
   type ResumeObject,
   type TemplateId,
+  withUnshownReplacements,
 } from '@cvgs/core';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -48,7 +49,8 @@ export interface CareerProfileState {
   selectedFormat: FieldFormat | null;
 
   reload: () => void;
-  setEdits: (edits: ResumeEdits) => void;
+  /** See `DesignerState.setEdits`: `shown` keeps what the template hides. */
+  setEdits: (edits: ResumeEdits, shown?: ReadonlySet<string>) => void;
   setStyle: (style: DocumentStyle) => void;
   setSelection: (path: string | null) => void;
   formatSelection: (patch: Partial<Omit<FieldFormat, 'path'>>) => void;
@@ -176,7 +178,10 @@ export function useCareerProfile(
   );
 
   const setEdits = useCallback(
-    (next: ResumeEdits) => {
+    (reported: ResumeEdits, shown?: ReadonlySet<string>) => {
+      const next = shown
+        ? withUnshownReplacements(latestEdits.current, reported, shown)
+        : reported;
       setEditsState((current) => (sameEdits(current, next) ? current : next));
       settle({ edits: next });
     },
