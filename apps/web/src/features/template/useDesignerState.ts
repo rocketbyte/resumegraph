@@ -19,6 +19,7 @@ import {
   type RunView,
   type TemplateId,
   type UsageView,
+  withUnshownReplacements,
 } from '@cvgs/core';
 import {
   createAccountClient,
@@ -115,7 +116,11 @@ export interface DesignerState {
   structural: ResumeEdits;
   /** Replace them, keeping the replacements. Stable, so it may be a dependency. */
   setStructural: (next: ResumeEdits) => void;
-  setEdits: (edits: ResumeEdits) => void;
+  /**
+   * `shown`, when given, is the fields the editor draws. Replacements for any
+   * other field are kept, so switching template never loses data.
+   */
+  setEdits: (edits: ResumeEdits, shown?: ReadonlySet<string>) => void;
   setStyle: (style: DocumentStyle) => void;
   setSelection: (path: string | null) => void;
   formatSelection: (patch: Partial<Omit<FieldFormat, 'path'>>) => void;
@@ -386,7 +391,10 @@ export function useDesignerState(
   );
 
   const setEdits = useCallback(
-    (next: ResumeEdits) => {
+    (reported: ResumeEdits, shown?: ReadonlySet<string>) => {
+      const next = shown
+        ? withUnshownReplacements(compared.current.edits, reported, shown)
+        : reported;
       setEditsState((current) => (sameEdits(current, next) ? current : next));
       settle({ edits: next });
     },

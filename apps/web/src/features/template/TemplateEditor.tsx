@@ -82,8 +82,14 @@ export interface TemplateEditorProps {
    * `DocumentTree` — which is what re-projects a new resume.
    */
   presented: ResumeObject;
-  /** Fires whenever the document's overlay changes, including back to empty. */
-  onEditsChange: (edits: ResumeEdits) => void;
+  /**
+   * Fires whenever the document's overlay changes, including back to empty.
+   *
+   * `shown` is every field path this template draws. The overlay is built from
+   * those fields alone, so the owner must keep any replacement whose field is
+   * not among them — see `withUnshownReplacements`.
+   */
+  onEditsChange: (edits: ResumeEdits, shown: ReadonlySet<string>) => void;
   /** Applied to the template root; absent means the template's own typography. */
   style?: DocumentStyle;
   /** Per-field formatting, addressed by the paths the edits use. */
@@ -206,7 +212,11 @@ function EditsReporter({
   useEffect(() => {
     if (!registry) return;
     void revision;
-    onEditsChange(editsFromFields(registry.values.current, base, structural));
+    const values = registry.values.current;
+    onEditsChange(
+      editsFromFields(values, base, structural),
+      new Set(values.keys()),
+    );
   }, [registry, revision, base, onEditsChange, structural]);
 
   return null;
