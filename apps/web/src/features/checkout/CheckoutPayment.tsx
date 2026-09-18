@@ -4,7 +4,11 @@ import {
   PayPalCardFieldsProvider,
   PayPalScriptProvider,
 } from '@paypal/react-paypal-js';
-import type { Checkout, CheckoutItem } from '@cvgs/core';
+import {
+  PaymentDeclinedError,
+  type Checkout,
+  type CheckoutItem,
+} from '@cvgs/core';
 import { CardFields } from './CardFields.js';
 import { PROCESSOR_NOTE } from './checkoutCopy.js';
 
@@ -19,6 +23,7 @@ export interface CheckoutPaymentProps {
    * on it would compile until the day an adapter legitimately omits it.
    */
   onStartCheckout: (item: CheckoutItem) => Promise<Checkout>;
+  /** Rejects with `PaymentDeclinedError` when the funding source was refused. */
   onConfirm: (reference: string) => Promise<boolean>;
 }
 
@@ -97,7 +102,19 @@ export function CheckoutPayment({
           return;
         }
         setError('That payment did not complete. You can try another card.');
-      } catch {
+      } catch (error) {
+        if (error instanceof PaymentDeclinedError) {
+          /*
+           * Said HERE, on our page, rather than by reopening the provider's
+           * form: its overlay covers the page, so the buyer would face the same
+           * form again with this explanation hidden behind it. Their next click
+           * starts a fresh order.
+           */
+          setError(
+            'Your card was declined and you haven’t been charged. Try another card or payment method.',
+          );
+          return;
+        }
         setError(
           'We could not confirm the payment. If you were charged, it will appear shortly.',
         );

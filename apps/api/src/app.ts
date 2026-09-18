@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { sentry } from '@sentry/hono/node';
 import {
   DomainError,
+  PaymentDeclinedError,
   PaymentUnavailableError,
   UnauthorizedError,
 } from '@cvgs/core';
@@ -226,6 +227,11 @@ export function createApp(deps: RunsDeps): Hono {
       // Not configured is a state, not a fault: every other route still works,
       // and 503 says "this capability is off" rather than "something broke".
       return c.json({ error: 'payment_unavailable' }, 503);
+    }
+    if (err instanceof PaymentDeclinedError) {
+      // The buyer's card or balance was refused. Nothing was charged, so the
+      // page asks for another payment method.
+      return c.json({ error: 'payment_declined' }, 402);
     }
     /*
      * NOT captured here — the Sentry middleware above already reports anything

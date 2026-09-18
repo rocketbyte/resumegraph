@@ -1451,6 +1451,25 @@ single owning change so features never overlap:
   right-to-left language is planned. **Not** the language of model-written text — recommended as the
   next change. **Zero LLM spend**; **no PII**.
 
+## Phase 27 — The subscription after checkout
+
+| #   | Change                   | Capabilities                                                                       | Status |
+| --- | ------------------------ | ---------------------------------------------------------------------------------- | ------ |
+| 75  | `subscription-lifecycle` | `subscription-lifecycle` (modifies `payments`, `usage-metering`, `plan-selection`) | 🚧     |
+
+- `subscription-lifecycle`: payments activated a plan and modelled nothing after it. Renewals were
+  ignored, so the period end never advanced, and reconciliation then called the provider on every
+  `GET /usage`. Failed payments were ignored, suspension was terminal, order refunds never matched
+  their purchase, and a term switch claimed the new term a whole period early. A pure **state
+  machine** in `libs/core` (`active → past_due → suspended`, `cancelled`, `ended`) is now the only
+  thing that changes a subscription, and it ignores out-of-order and stale-subscription events.
+  Entitlement is state **plus time**. Purchases come from **payments**, keyed by the provider's
+  payment id, so the return and the notification converge. A term switch is a **scheduled
+  revision**: pending until the renewal at the new amount applies it, and undoable before then. The
+  meter and the UI share one **availability** rule. The web app holds billing in a query cache,
+  refetches on focus, polls while a provider change settles, and surfaces failures and transitions.
+  **Zero LLM spend**; **no PII**; no stored-shape migration.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

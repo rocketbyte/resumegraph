@@ -16,6 +16,7 @@
     "@cvgs/ui-tokens": "workspace:*",
     "@paypal/react-paypal-js": "^10.3.0",
     "@sentry/react": "^10.68.0",
+    "@tanstack/react-query": "^5.103.1",
     "firebase": "^12.16.0"
   }
 }

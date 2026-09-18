@@ -82,6 +82,20 @@ export class PaymentUnavailableError extends DomainError {
   }
 }
 
+/**
+ * The provider refused the buyer's funding source — a declined card, or a
+ * PayPal balance that cannot cover the payment. Nothing was charged.
+ *
+ * Distinct from "nothing applied" (a checkout the buyer abandoned) because the
+ * buyer's next step differs: another card or balance can complete the purchase,
+ * so the page asks for one instead of reporting a dead end.
+ */
+export class PaymentDeclinedError extends DomainError {
+  constructor(message = 'the payment method was declined') {
+    super(message, 'payment_declined');
+  }
+}
+
 /** An upload's content type is not supported for extraction. */
 export class UnsupportedMediaTypeError extends DomainError {
   constructor(contentType: string) {

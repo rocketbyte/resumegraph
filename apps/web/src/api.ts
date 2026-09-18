@@ -1,4 +1,6 @@
 import {
+  PaymentDeclinedError,
+  type BillingTerm,
   SUPPORTED_RESUME_TYPES,
   UnauthorizedError,
   type CareerProfile,
@@ -130,8 +132,21 @@ export function createAccountClient(): AccountClient {
  */
 export interface BillingClient {
   checkout(item: CheckoutItem): Promise<Checkout>;
-  /** Applies an approved checkout on return; resolves with the fresh usage. */
-  confirm(reference: string): Promise<{ applied: boolean; usage: UsageView }>;
+  /**
+   * Applies an approved checkout on return; resolves with the fresh usage.
+   * `change: 'term'` confirms a billing-term switch rather than a purchase.
+   */
+  confirm(
+    reference: string,
+    change?: 'term',
+  ): Promise<{ applied: boolean; usage: UsageView }>;
+  /**
+   * Moves the held subscription onto another term. Answers with the provider's
+   * approval page, or — when no approval is needed — the already-updated usage.
+   */
+  switchTerm(
+    term: BillingTerm,
+  ): Promise<{ approval_url?: string; usage?: UsageView }>;
   cancel(): Promise<{ usage: UsageView }>;
   listPurchases(): Promise<PurchaseView[]>;
 }
@@ -139,10 +154,26 @@ export interface BillingClient {
 export function createBillingClient(): BillingClient {
   return {
     checkout: (item) => jsonRequest<Checkout>('/billing/checkout', { item }),
-    confirm: (reference) =>
-      jsonRequest<{ applied: boolean; usage: UsageView }>('/billing/confirm', {
-        reference,
-      }),
+    confirm: async (reference, change) => {
+      const res = await fetch(`${BASE}/billing/confirm`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(await authHeaders()),
+        },
+        body: JSON.stringify(change ? { reference, change } : { reference }),
+      });
+      if (res.status === 401) throw new UnauthorizedError();
+      // The funding source was refused; the caller offers another one.
+      if (res.status === 402) throw new PaymentDeclinedError();
+      if (!res.ok) throw new Error(`request failed: ${res.status}`);
+      return (await res.json()) as { applied: boolean; usage: UsageView };
+    },
+    switchTerm: (term) =>
+      jsonRequest<{ approval_url?: string; usage?: UsageView }>(
+        '/billing/switch',
+        { term },
+      ),
     cancel: () => jsonRequest<{ usage: UsageView }>('/billing/cancel', {}),
     listPurchases: async () =>
       (await getJson<{ purchases: PurchaseView[] }>('/billing/purchases'))

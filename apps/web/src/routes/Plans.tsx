@@ -24,6 +24,8 @@ export interface PlansProps {
   onRetryUsage?: () => void;
   /** Injected for tests; the navigation to the checkout page. */
   navigate?: (path: string) => void;
+  /** Moves the held subscription onto another term; see `PlanCard`. */
+  onSwitchTerm?: (term: BillingTerm) => Promise<void>;
 }
 
 /**
@@ -50,6 +52,7 @@ export function Plans({
   navigate = (path) => {
     window.location.href = path;
   },
+  onSwitchTerm,
 }: PlansProps) {
   const [params] = useSearchParams();
   const intent = useMemo(
@@ -120,6 +123,8 @@ export function Plans({
             id={id}
             details={details}
             isCurrent={currentPlan === id}
+            subscription={usage?.subscription}
+            onSwitchTerm={onSwitchTerm}
             term={term}
             onTerm={setTerm}
             onStart={start}

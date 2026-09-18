@@ -1,20 +1,22 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { z } from 'zod';
 import {
   BillingTermSchema,
   CREDITS,
-  isPurchasablePlan,
-  isValidCreditQuantity,
   PaymentUnavailableError,
-  planTerms,
   PlanIdSchema,
-  PriceMismatchError,
 } from '@cvgs/core';
 import type { RunsDeps } from '../composition.js';
+import {
+  createBillingService,
+  type BillingFailure,
+} from '../billing/service.js';
 
 /**
- * The buyer-facing half of payments. Every route here is authenticated and
- * owner-scoped; the provider's own callback lives in `payments.ts`, outside auth.
+ * The buyer-facing half of payments, as HTTP. Every route here is authenticated
+ * and owner-scoped; the provider's own callback lives in `payments-webhook.ts`,
+ * outside auth. What each action means is `billing/service.ts`.
  */
 
 const CheckoutRequestSchema = z
@@ -40,172 +42,118 @@ const CheckoutRequestSchema = z
   .strict();
 
 const ConfirmRequestSchema = z
-  .object({ reference: z.string().min(1) })
+  .object({
+    reference: z.string().min(1),
+    /*
+     * What the buyer approved. Absent is a purchase; `term` is a revision of a
+     * subscription they already hold, which the provider reports differently.
+     */
+    change: z.literal('term').optional(),
+  })
   .strict();
+
+const SwitchRequestSchema = z.object({ term: BillingTermSchema }).strict();
+
+const STATUS: Record<BillingFailure['error'], ContentfulStatusCode> = {
+  invalid_quantity: 400,
+  not_purchasable: 400,
+  unknown_term: 400,
+  not_found: 404,
+  no_active_subscription: 404,
+  already_subscribed: 409,
+  already_on_term: 409,
+  already_scheduled: 409,
+  cancellation_pending: 409,
+  complimentary: 409,
+  subscription_past_due: 409,
+  /*
+   * A misconfiguration, not a user error — the buyer did nothing wrong and
+   * retrying will not help. Never a checkout they could complete at the wrong
+   * price.
+   */
+  price_mismatch: 503,
+};
+
+const MESSAGE: Partial<Record<BillingFailure['error'], string>> = {
+  invalid_quantity: `between ${CREDITS.min_quantity} and ${CREDITS.max_quantity} credits`,
+  not_purchasable: 'this plan cannot be bought',
+  unknown_term: 'this plan does not offer that term',
+};
+
+function refuse(c: Context, result: { ok: false } & BillingFailure) {
+  const body: Record<string, unknown> = { ...result };
+  delete body['ok'];
+  const message = MESSAGE[result.error];
+  if (message) body['message'] = message;
+  return c.json(body, STATUS[result.error]);
+}
+
+async function parse<T>(c: Context, schema: z.ZodType<T>) {
+  return schema.safeParse(await c.req.json().catch(() => null));
+}
+
+const invalid = (c: Context, error: z.ZodError) =>
+  c.json({ error: 'invalid_request', issues: error.issues }, 400);
 
 export function billingRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
 
-  /** The payment stack, or a 503 that names the reason. */
-  function requirePayments() {
+  /** The billing use-cases, or a 503 that names the reason. */
+  function billing() {
     if (!deps.payments) throw new PaymentUnavailableError();
-    return deps.payments;
+    return createBillingService({
+      port: deps.payments.port,
+      apply: deps.payments.apply,
+      subscriptions: deps.subscriptionStore,
+      usageView: deps.usageView,
+      returnUrl: deps.payments.returnUrl,
+      cancelUrl: deps.payments.cancelUrl,
+    });
   }
 
   r.post('/billing/checkout', async (c) => {
-    const payments = requirePayments();
+    const service = billing();
     const uid = await deps.owner(c);
+    const parsed = await parse(c, CheckoutRequestSchema);
+    if (!parsed.success) return invalid(c, parsed.error);
 
-    const parsed = CheckoutRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
-    const { item } = parsed.data;
-
-    if (item.kind === 'credits') {
-      /*
-       * Bounds live in the catalog, so this is the same number the page and the
-       * intent parser enforce. Refused, never clamped: charging for a quantity
-       * the buyer did not name is the one thing this route must not do.
-       */
-      if (!isValidCreditQuantity(item.quantity)) {
-        return c.json(
-          {
-            error: 'invalid_quantity',
-            message: `between ${CREDITS.min_quantity} and ${CREDITS.max_quantity} credits`,
-          },
-          400,
-        );
-      }
-    }
-
-    if (item.kind === 'subscription') {
-      /*
-       * Free is the absence of a subscription, not a $0 one — downgrading is
-       * cancellation, and the provider should never be asked to model it. A
-       * RETIRED plan is refused here too: people hold it, nobody new buys it.
-       */
-      if (!isPurchasablePlan(item.plan)) {
-        return c.json(
-          { error: 'not_purchasable', message: 'this plan cannot be bought' },
-          400,
-        );
-      }
-      if (!planTerms(item.plan)?.[item.term]) {
-        return c.json(
-          {
-            error: 'unknown_term',
-            message: 'this plan does not offer that term',
-          },
-          400,
-        );
-      }
-      const current = await deps.usageView(uid);
-      if (
-        current.plan === item.plan &&
-        current.subscription?.status === 'active'
-      ) {
-        return c.json({ error: 'already_subscribed' }, 409);
-      }
-    }
-
-    try {
-      const checkout = await payments.port.createCheckout({
-        owner_id: uid,
-        item,
-        return_url: payments.returnUrl,
-        cancel_url: payments.cancelUrl,
-      });
-      return c.json(checkout);
-    } catch (error) {
-      /*
-       * A price mismatch is a misconfiguration, not a user error — the buyer did
-       * nothing wrong and retrying will not help. Answered as 503 with both
-       * figures so the operator sees which side drifted, and deliberately NOT as
-       * a checkout the buyer could complete at the wrong price.
-       */
-      if (error instanceof PriceMismatchError) {
-        return c.json(
-          {
-            error: 'price_mismatch',
-            catalog_cents: error.catalog_cents,
-            provider_cents: error.provider_cents,
-            currency: error.currency,
-          },
-          503,
-        );
-      }
-      throw error;
-    }
+    const result = await service.checkout(uid, parsed.data.item);
+    return result.ok ? c.json(result.checkout) : refuse(c, result);
   });
 
-  /**
-   * Called when the buyer returns from approval. Reads the outcome from the
-   * provider and applies it immediately, so an entitlement lands without waiting
-   * for the notification — which may be seconds or minutes behind, and never
-   * arrives at all if the buyer's tab is what we relied on.
-   */
-  r.post('/billing/confirm', async (c) => {
-    const payments = requirePayments();
+  r.post('/billing/switch', async (c) => {
+    const service = billing();
     const uid = await deps.owner(c);
+    const parsed = await parse(c, SwitchRequestSchema);
+    if (!parsed.success) return invalid(c, parsed.error);
 
-    const parsed = ConfirmRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
+    const result = await service.switchTerm(uid, parsed.data.term);
+    if (!result.ok) return refuse(c, result);
+    return c.json(
+      'approval_url' in result
+        ? { approval_url: result.approval_url }
+        : { usage: result.usage },
     );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+  });
 
-    const event = await payments.port.confirm(parsed.data.reference);
-    /*
-     * The reference is supplied by the browser, so the account it resolves to
-     * must be checked against the caller. Without this, knowing someone else's
-     * reference would apply their purchase to your account.
-     */
-    if (event && event.owner_id !== uid) {
-      return c.json({ error: 'not_found' }, 404);
-    }
-    if (event) await payments.apply(event);
+  r.post('/billing/confirm', async (c) => {
+    const service = billing();
+    const uid = await deps.owner(c);
+    const parsed = await parse(c, ConfirmRequestSchema);
+    if (!parsed.success) return invalid(c, parsed.error);
 
-    return c.json({
-      applied: Boolean(event),
-      usage: await deps.usageView(uid),
-    });
+    const { reference, change } = parsed.data;
+    const result = await service.confirmReturn(uid, reference, change);
+    if (!result.ok) return refuse(c, result);
+    return c.json({ applied: result.applied, usage: result.usage });
   });
 
   r.post('/billing/cancel', async (c) => {
-    const payments = requirePayments();
+    const service = billing();
     const uid = await deps.owner(c);
 
-    const subscription = await deps.subscriptionStore.get(uid);
-    if (!subscription || subscription.status === 'ended') {
-      return c.json({ error: 'no_active_subscription' }, 404);
-    }
-
-    await payments.port.cancelSubscription(
-      subscription.provider_subscription_id,
-    );
-    /*
-     * Marked pending locally rather than waiting for the notification, so the
-     * screen tells the truth the moment the user acts. The plan stays in force —
-     * cancelling on day 2 does not forfeit day 30 — until `subscription_ended`.
-     */
-    await deps.subscriptionStore.upsert({
-      ...subscription,
-      status: 'cancelled',
-      cancel_at_period_end: true,
-      updated_at: new Date().toISOString(),
-    });
-
-    return c.json({ usage: await deps.usageView(uid) });
+    const result = await service.cancel(uid);
+    return result.ok ? c.json({ usage: result.usage }) : refuse(c, result);
   });
 
   r.get('/billing/purchases', async (c) => {

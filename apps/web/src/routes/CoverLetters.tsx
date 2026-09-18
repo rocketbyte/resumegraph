@@ -17,6 +17,11 @@ import {
   LoadingState,
   Spinner,
 } from '../ui/index.js';
+import {
+  useAvailability,
+  useRefreshUsage,
+} from '../features/billing/BillingProvider.js';
+import { UsageGate } from '../features/billing/UsageGate.js';
 import { LetterView } from '../features/cover/LetterView.js';
 import { documentDate, titleOf } from '../documentTitle.js';
 import '../features/cover/cover.css';
@@ -72,8 +77,11 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
     };
   }, [cover, resumes]);
 
+  const available = useAvailability('run');
+  const refreshUsage = useRefreshUsage();
+
   async function generate() {
-    if (!selectedRun || busy) return;
+    if (!selectedRun || busy || available?.allowed === false) return;
     setBusy(true);
     setError(null);
     setProgress('');
@@ -96,6 +104,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
       setError(e instanceof Error ? e.message : 'Generation failed.');
     } finally {
       setBusy(false);
+      refreshUsage();
     }
   }
 
@@ -170,7 +179,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
             </select>
             <Button
               onClick={() => void generate()}
-              disabled={!selectedRun || busy}
+              disabled={!selectedRun || busy || available?.allowed === false}
               loading={busy}
             >
               Generate cover letter
@@ -178,6 +187,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
             </Button>
           </div>
         )}
+        <UsageGate operation="run" availability={available} />
         {busy && (
           <div className="stack" aria-live="polite">
             <p className="muted">

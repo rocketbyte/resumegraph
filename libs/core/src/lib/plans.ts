@@ -556,13 +556,37 @@ export type Usage = z.infer<typeof UsageSchema>;
 export const ReservationSourceSchema = z.enum(['allowance', 'credit']);
 export type ReservationSource = z.infer<typeof ReservationSourceSchema>;
 
+/**
+ * `past_due`: a charge failed and the provider is retrying — the plan holds.
+ * `cancelled`: cancellation pending — the plan holds until the period end.
+ * `suspended`: the provider stopped charging — free until recovered.
+ * `ended`: terminal.
+ */
 export const SubscriptionStatusSchema = z.enum([
   'active',
   'past_due',
   'cancelled',
+  'suspended',
   'ended',
 ]);
 export type SubscriptionStatus = z.infer<typeof SubscriptionStatusSchema>;
+
+/**
+ * The `provider` of a plan granted by an operator rather than bought.
+ *
+ * Nobody is billed for it and no provider holds it, so there is nothing to
+ * switch, cancel or renew there — its `provider_subscription_id` names no
+ * provider object, and passing it to one fails.
+ */
+export const MANUAL_PROVIDER = 'manual';
+
+/** A switch approved for the next cycle. */
+export const PendingTermSchema = z.object({
+  term: BillingTermSchema,
+  /** ISO-8601 — the renewal it takes effect at, when known. */
+  effective_at: z.string().optional(),
+});
+export type PendingTerm = z.infer<typeof PendingTermSchema>;
 
 /** The owner-facing subscription summary. Carries no provider reference. */
 export const SubscriptionViewSchema = z.object({
@@ -575,6 +599,17 @@ export const SubscriptionViewSchema = z.object({
   term: BillingTermSchema.optional(),
   current_period_end: z.string().optional(),
   cancel_at_period_end: z.boolean(),
+  /**
+   * Granted by hand and billed by nobody. Such a plan has no billed amount,
+   * no renewal, and nothing to switch or cancel at a provider, so the screens
+   * say it is complimentary instead of offering those.
+   */
+  complimentary: z.boolean().optional(),
+  pending_term: PendingTermSchema.optional(),
+  /** When the provider retries a failed charge, while `past_due`. */
+  payment_retry_at: z.string().optional(),
+  /** Increments on every change, so a client can tell a new state from a refetch. */
+  revision: z.int().min(0).optional(),
 });
 export type SubscriptionView = z.infer<typeof SubscriptionViewSchema>;
 

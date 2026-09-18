@@ -22,6 +22,8 @@ import '../features/plans/upgrade.css';
 export interface UpgradeProps {
   usage: UsageView | null;
   onStart: (item: CheckoutItem) => void;
+  /** Moves the held subscription onto another term; see `PlanCard`. */
+  onSwitchTerm?: (term: BillingTerm) => Promise<void>;
   /** Injected for tests; how leaving the page happens. */
   onBack?: () => void;
 }
@@ -42,7 +44,12 @@ export interface UpgradeProps {
  * absent on purpose — no invented customer counts, no testimonials we cannot
  * source, no countdown. See `upgradeCopy.ts`.
  */
-export function Upgrade({ usage, onStart, onBack }: UpgradeProps) {
+export function Upgrade({
+  usage,
+  onStart,
+  onSwitchTerm,
+  onBack,
+}: UpgradeProps) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
 
@@ -116,6 +123,8 @@ export function Upgrade({ usage, onStart, onBack }: UpgradeProps) {
             id={id}
             details={details}
             isCurrent={currentPlan === id}
+            subscription={usage?.subscription}
+            onSwitchTerm={onSwitchTerm}
             term={term}
             onTerm={setTerm}
             onStart={onStart}

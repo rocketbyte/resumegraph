@@ -80,3 +80,7 @@ export * from './lib/intake.js';
 // Ports (interfaces implemented by adapters).
 export * from './lib/ports/index.js';
 export * from './lib/export-contract.js';
+
+// The subscription lifecycle and the one availability rule (meter + UI).
+export * from './lib/billing/lifecycle.js';
+export * from './lib/billing/availability.js';

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import {
@@ -86,6 +86,132 @@ describe('Plans — the cards come from the catalog', () => {
     expect(
       screen.queryByRole('button', { name: `Choose ${paid.details.name}` }),
     ).toBeNull();
+  });
+});
+
+describe('Plans — a subscriber can change how the plan is paid for', () => {
+  /* A quarterly subscriber: the default tab is the term they hold. */
+  const subscriber = (
+    over: Partial<NonNullable<UsageView['subscription']>> = {},
+  ) => ({
+    usage: {
+      ...usage,
+      plan: paid.id,
+      subscription: {
+        status: 'active' as const,
+        term: 'quarterly' as const,
+        current_period_end: '2026-12-01T00:00:00Z',
+        cancel_at_period_end: false,
+        ...over,
+      },
+    },
+  });
+
+  it('calls only the held term current, and links to managing it', () => {
+    renderPlans(
+      { ...subscriber(), onSwitchTerm: vi.fn() },
+      '/plans?plan=pro&term=quarterly',
+    );
+    expect(screen.getByText('Current plan')).toBeTruthy();
+    expect(screen.getByText(/billed quarterly/i)).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: /manage or cancel subscription/i }),
+    ).toBeTruthy();
+  });
+
+  it('offers another term as a switch, not as the current plan', () => {
+    renderPlans({ ...subscriber(), onSwitchTerm: vi.fn() });
+    fireEvent.click(screen.getByRole('tab', { name: /monthly/i }));
+
+    expect(screen.queryByText('Current plan')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: /switch to monthly billing/i }),
+    ).toBeTruthy();
+    expect(screen.getByText(/nothing is charged today/i)).toBeTruthy();
+  });
+
+  it('switches to the term selected', async () => {
+    const onSwitchTerm = vi.fn(async () => undefined);
+    renderPlans({ ...subscriber(), onSwitchTerm });
+    fireEvent.click(screen.getByRole('tab', { name: /annual/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /switch to annual billing/i }),
+    );
+    await waitFor(() => expect(onSwitchTerm).toHaveBeenCalledWith('annual'));
+  });
+
+  it('says so when the switch could not start, and changes nothing', async () => {
+    renderPlans({
+      ...subscriber(),
+      onSwitchTerm: vi.fn(async () => {
+        throw new Error('offline');
+      }),
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /monthly/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /switch to monthly billing/i }),
+    );
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /billing is unchanged/i,
+    );
+  });
+
+  it('offers no switch on a complimentary plan, on any term', () => {
+    renderPlans({
+      ...subscriber({ complimentary: true }),
+      onSwitchTerm: vi.fn(),
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /monthly/i }));
+    expect(screen.queryByRole('button', { name: /switch to/i })).toBeNull();
+    expect(screen.getByText('Current plan')).toBeTruthy();
+    expect(screen.getByText(/plan is complimentary until/i)).toBeTruthy();
+  });
+
+  it('offers no switch on a cancelled subscription, and says when it ends', () => {
+    renderPlans({
+      ...subscriber({ status: 'cancelled', cancel_at_period_end: true }),
+      onSwitchTerm: vi.fn(),
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /monthly/i }));
+    expect(screen.queryByRole('button', { name: /switch to/i })).toBeNull();
+    expect(
+      screen.getByText(/cancelled — your .* plan runs until/i),
+    ).toBeTruthy();
+  });
+  it('shows a scheduled switch on its term, and nothing to buy there', () => {
+    renderPlans({
+      ...subscriber({ pending_term: { term: 'monthly' } }),
+      onSwitchTerm: vi.fn(),
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /monthly/i }));
+    expect(screen.getByText(/^starts /i)).toBeTruthy();
+    expect(screen.getByText(/switching to monthly billing on/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /switch to/i })).toBeNull();
+  });
+
+  it('undoes a scheduled switch by keeping the held term', async () => {
+    const onSwitchTerm = vi.fn(async () => undefined);
+    renderPlans({
+      ...subscriber({ pending_term: { term: 'monthly' } }),
+      onSwitchTerm,
+    });
+    expect(
+      screen.getByText(/billed quarterly until .*, then monthly/i),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('button', { name: /keep quarterly billing/i }),
+    );
+    await waitFor(() => expect(onSwitchTerm).toHaveBeenCalledWith('quarterly'));
+  });
+
+  it('offers no switch while a payment is past due', () => {
+    renderPlans({
+      ...subscriber({ status: 'past_due' }),
+      onSwitchTerm: vi.fn(),
+    });
+    fireEvent.click(screen.getByRole('tab', { name: /monthly/i }));
+    expect(screen.queryByRole('button', { name: /switch to/i })).toBeNull();
+    expect(screen.getByText(/last payment didn’t go through/i)).toBeTruthy();
   });
 });
 
