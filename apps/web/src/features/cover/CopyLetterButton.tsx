@@ -1,31 +1,7 @@
 import { useState } from 'react';
 import type { CoverLetterView } from '@cvgs/core';
-import { Badge, Button, Icon } from '../../ui/index.js';
+import { Button, Icon } from '../../ui/index.js';
 import { coverLetterToText } from './coverLetterText.js';
-import { LetterSheet } from './LetterSheet.js';
-
-/** A written letter: its page, and what it could not claim. */
-export function LetterResult({ letter }: { letter: CoverLetterView }) {
-  return (
-    <div className="letter-result">
-      <LetterSheet letter={letter.letter} date={letter.created_at} />
-      {letter.letter.still_missing.length > 0 && (
-        <div className="letter-result__missing">
-          <p className="letter-result__missing-title">
-            Left out — nothing on record shows:
-          </p>
-          <div className="letter-result__missing-tags">
-            {letter.letter.still_missing.map((m, i) => (
-              <Badge key={i} tone="warning">
-                {m}
-              </Badge>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 /** Copies the letter as plain text, and says so for a moment. */
 export function CopyLetterButton({ letter }: { letter: CoverLetterView }) {

@@ -340,24 +340,6 @@
   }
 }
 
-.letter-result {
-  display: grid;
-  gap: var(--space-4);
-}
-.letter-result__missing {
-  display: grid;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}
-.letter-result__missing-title {
-  color: var(--color-text-muted);
-}
-.letter-result__missing-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 @media (max-width: 40rem) {
   .composer-list__row {
     grid-template-columns: 2rem minmax(0, 1fr) auto 1rem;
