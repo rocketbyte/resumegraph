@@ -104,8 +104,12 @@ describe('toRunSummary', () => {
      * `DocumentNameSchema`, deleted with the run, and never a span attribute
      * (`trace-shape.spec.ts`). This assertion failing when the field arrived is
      * the guard working — the decision is recorded here, not waved through.
+     *
+     * `archived_at` passes on shape: a date saying when the owner put the
+     * document away, which is how the library filters without a second request.
      */
     expect(Object.keys(summary).sort()).toEqual([
+      'archived_at',
       'created_at',
       'match_score',
       'match_score_after',

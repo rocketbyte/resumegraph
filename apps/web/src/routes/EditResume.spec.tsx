@@ -119,6 +119,9 @@ function clients(run: Partial<RunView>, opts: Opts = {}) {
     deleteRun: async () => {
       throw new Error('this fake deletes nothing');
     },
+    archiveRun: async () => {
+      throw new Error('this fake archives nothing');
+    },
     renameRun: async (runId, name) => {
       renames.push({ runId, name });
       return name === '' ? null : name;
@@ -1309,6 +1312,9 @@ describe('the editor route', () => {
       getRunJob: () => Promise.reject(new Error('not stubbed')),
       deleteRun: async () => {
         throw new Error('this fake deletes nothing');
+      },
+      archiveRun: async () => {
+        throw new Error('this fake archives nothing');
       },
       renameRun: async () => {
         throw new Error('this fake renames nothing');

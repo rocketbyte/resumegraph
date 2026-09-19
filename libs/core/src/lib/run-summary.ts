@@ -116,6 +116,7 @@ export function toRunSummary(record: RunRecord): RunSummary {
      * text, no interview answers, no edits.
      */
     name: record.name,
+    archived_at: record.archived_at,
   };
 }
 

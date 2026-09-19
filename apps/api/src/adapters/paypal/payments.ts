@@ -495,7 +495,15 @@ export function createPayPalPayments(
             'POST',
             `/v2/checkout/orders/${reference}/capture`,
             {},
-            { 'PayPal-Request-Id': `cap-${reference}-${randomUUID()}` },
+            {
+              'PayPal-Request-Id': `cap-${reference}-${randomUUID()}`,
+              /*
+               * The default answer is minimal and omits `custom_id` — the
+               * account and quantity the credits are owed to. Without it a
+               * capture that took the money would confirm as nothing.
+               */
+              Prefer: 'return=representation',
+            },
           );
         } catch (error) {
           if (hasIssue(error, 'INSTRUMENT_DECLINED')) {
@@ -512,7 +520,14 @@ export function createPayPalPayments(
       }
       if (order.status !== 'COMPLETED') return [];
 
-      const unit = order.purchase_units?.[0];
+      let unit = order.purchase_units?.[0];
+      if (!unit?.custom_id) {
+        order = await client.request<PayPalOrder>(
+          'GET',
+          `/v2/checkout/orders/${reference}`,
+        );
+        unit = order.purchase_units?.[0];
+      }
       const capture = unit?.payments?.captures?.[0];
       const event = capture && captureEvent(capture, unit?.custom_id);
       return event ? [event] : [];

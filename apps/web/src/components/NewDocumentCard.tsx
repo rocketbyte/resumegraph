@@ -7,6 +7,8 @@ import { StartResumeDialog } from './StartResumeDialog.js';
 export interface NewDocumentCardProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
   client?: BlankRunClient;
+  /** `row` is the list view's line, beside the documents' own rows. */
+  variant?: 'card' | 'row';
 }
 
 /**
@@ -62,10 +64,56 @@ export interface NewDocumentCardProps {
  * applying for should be able to say so from the same place, without the two
  * offers competing to be pressed.
  */
-export function NewDocumentCard({ client }: NewDocumentCardProps) {
+export function NewDocumentCard({
+  client,
+  variant = 'card',
+}: NewDocumentCardProps) {
   const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
   const runClient = useMemo(() => client ?? createBlankRunClient(), [client]);
+
+  /*
+   * Mounted only while open, so each visit starts with no file chosen and no
+   * error left over from the last attempt. Straight into the editor either
+   * way: a new document has nothing to review, and an imported one's editor IS
+   * its review.
+   */
+  const dialog = asking && (
+    <StartResumeDialog
+      open
+      client={runClient}
+      onClose={() => setAsking(false)}
+      onCreated={(runId) => navigate(`/resumes/${runId}/editor`)}
+    />
+  );
+
+  if (variant === 'row') {
+    return (
+      <div className="doc-row doc-row--new">
+        <button
+          type="button"
+          className="doc-row__new"
+          onClick={() => setAsking(true)}
+          aria-label="Start a new resume"
+        >
+          <span className="doc-row__new-mark" aria-hidden="true">
+            <Icon name="add" size={18} />
+          </span>
+          <span className="doc-row__main">
+            <span className="doc-row__title">New resume</span>
+            <span className="doc-row__sub">
+              Start from scratch, or from one you already have.
+            </span>
+          </span>
+        </button>
+        <Link to="/resumes/new" className="doc-new__alt doc-row__alt">
+          Or tailor one to a job
+          <Icon name="arrow_forward" size={14} />
+        </Link>
+        {dialog}
+      </div>
+    );
+  }
 
   return (
     <Card interactive className="doc-card doc-card--new">
@@ -103,19 +151,7 @@ export function NewDocumentCard({ client }: NewDocumentCardProps) {
         <Icon name="arrow_forward" size={14} />
       </Link>
 
-      {/* Mounted only while open, so each visit starts with no file chosen and
-          no error left over from the last attempt. */}
-      {asking && (
-        <StartResumeDialog
-          open
-          client={runClient}
-          onClose={() => setAsking(false)}
-          /* Straight into the editor either way: a new document has nothing to
-             review, and the review screen would be headings with nothing under
-             them. An imported one lands there too — the editor IS its review. */
-          onCreated={(runId) => navigate(`/resumes/${runId}/editor`)}
-        />
-      )}
+      {dialog}
     </Card>
   );
 }

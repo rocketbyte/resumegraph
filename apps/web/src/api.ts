@@ -230,6 +230,11 @@ export interface ResumeClient {
    * so a caller can render the result without deciding what it sent meant.
    */
   renameRun(runId: string, name: string): Promise<string | null>;
+  /**
+   * Archive one of the caller's documents, or restore it. Resolves with when
+   * it was archived, or `null` once restored.
+   */
+  archiveRun(runId: string, archived: boolean): Promise<string | null>;
 }
 
 /**
@@ -296,6 +301,13 @@ export function createResumeClient(): ResumeClient {
     renameRun: async (runId, name) =>
       (await putJson<{ name: string | null }>(`/runs/${runId}/name`, { name }))
         .name,
+    archiveRun: async (runId, archived) =>
+      (
+        await putJson<{ archived_at: string | null }>(
+          `/runs/${runId}/archive`,
+          { archived },
+        )
+      ).archived_at,
     exportPdf: async (runId) => {
       const res = await fetch(`${BASE}/runs/${runId}/export`, {
         method: 'POST',

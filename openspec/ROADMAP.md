@@ -1470,6 +1470,29 @@ single owning change so features never overlap:
   refetches on focus, polls while a provider change settles, and surfaces failures and transitions.
   **Zero LLM spend**; **no PII**; no stored-shape migration.
 
+## Phase 28 — Putting a finished application away
+
+| #   | Change             | Capabilities                | Status |
+| --- | ------------------ | --------------------------- | ------ |
+| 76  | `document-archive` | (modifies `resume-library`) | 🚧     |
+
+- `document-archive`: the library only grew. A finished application could stay in the grid or be
+  deleted for good, answers and letters included. A document can now be **archived** from its card
+  menu, which hides it and deletes nothing, and **restored** the same way. The filter row gains a
+  **more** control with an **Archived** view, held in the address. `PUT /runs/:id/archive` sets or
+  clears `archived_at`. **Zero LLM spend**; **no PII**.
+
+## Phase 29 — A library you can scan
+
+| #   | Change            | Capabilities                | Status |
+| --- | ----------------- | --------------------------- | ------ |
+| 77  | `library-density` | (modifies `resume-library`) | 🚧     |
+
+- `library-density`: the library fit about five documents on a screen, as tall cards that looked
+  alike, with the title at the bottom. It gains a **list view** (remembered per device, and the
+  default above eight documents), **compact cards** with the miniature cropped to its content and
+  no idle "Ready" badge, and **date groups** in both views. Web only. **Zero LLM spend**; **no PII**.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

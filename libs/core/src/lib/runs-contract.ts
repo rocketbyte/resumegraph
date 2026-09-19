@@ -216,6 +216,12 @@ export const RenameRunRequestSchema = z.object({
 });
 export type RenameRunRequest = z.infer<typeof RenameRunRequestSchema>;
 
+/** Put a document away, or bring it back. */
+export const ArchiveRunRequestSchema = z
+  .object({ archived: z.boolean() })
+  .strict();
+export type ArchiveRunRequest = z.infer<typeof ArchiveRunRequestSchema>;
+
 export const RunStatusSchema = z.enum([
   'analyzing',
   'awaiting_answers',
@@ -407,6 +413,8 @@ export const RunSummarySchema = z.object({
   origin: DocumentOriginSchema.optional(),
   /** The name its owner gave it — see {@link DocumentNameSchema}. */
   name: DocumentNameSchema.optional(),
+  /** When its owner archived it (ISO-8601); absent while it is in the library. */
+  archived_at: z.string().optional(),
   match_score: z.number().optional(),
   match_score_after: z.number().optional(),
   /**

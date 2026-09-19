@@ -169,6 +169,65 @@ describe('DELETE /runs/:id', () => {
   });
 });
 
+describe('PUT /runs/:id/archive', () => {
+  const archive = (
+    app: ReturnType<typeof appWith>['app'],
+    id: string,
+    archived: unknown,
+  ) =>
+    app.request(`/runs/${id}/archive`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ archived }),
+    });
+
+  it('archives and restores, leaving the document itself alone', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await runStore.create({
+      owner_id: 'user-1',
+      resume_text: 'RESUME',
+      job_text: 'JOB',
+    });
+    const { app } = appWith([], { runStore });
+
+    const res = await archive(app, run.run_id, true);
+    expect(res.status).toBe(200);
+    const { archived_at } = (await res.json()) as { archived_at: string };
+    expect(archived_at).toBeTruthy();
+
+    const [listed] = await runStore.listByOwner('user-1');
+    expect(listed.archived_at).toBe(archived_at);
+    expect((await runStore.get(run.run_id, 'user-1'))?.job_text).toBe('JOB');
+
+    const restored = await archive(app, run.run_id, false);
+    expect(await restored.json()).toEqual({ archived_at: null });
+    const after = await runStore.get(run.run_id, 'user-1');
+    expect(after && 'archived_at' in after).toBe(false);
+  });
+
+  it('refuses a run belonging to somebody else, and changes nothing', async () => {
+    const runStore = createInMemoryRunStore();
+    const theirs = await runStore.create({
+      owner_id: 'user-2',
+      resume_text: 'RESUME',
+      job_text: 'JOB',
+    });
+    const { app } = appWith([], { runStore, owner: 'user-1' });
+
+    expect((await archive(app, theirs.run_id, true)).status).toBe(404);
+    expect(
+      (await runStore.get(theirs.run_id, 'user-2'))?.archived_at,
+    ).toBeUndefined();
+  });
+
+  it('refuses a body that is not a flag', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await runStore.create({ owner_id: 'user-1', resume_text: 'R' });
+    const { app } = appWith([], { runStore });
+    expect((await archive(app, run.run_id, 'yes')).status).toBe(400);
+  });
+});
+
 describe('PUT /runs/:id/name', () => {
   async function aRun(
     store: ReturnType<typeof createInMemoryRunStore>,
