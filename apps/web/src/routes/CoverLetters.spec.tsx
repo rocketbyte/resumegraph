@@ -110,12 +110,12 @@ describe('CoverLetters — the composer', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /write my letter/i }));
 
-    // On its page, with what it could not claim listed beneath.
+    // On its page — and only the letter: what it could not claim stays off it.
     expect(await screen.findByText('Dear Hiring Team,')).toBeTruthy();
     expect(
       screen.getByText('I bring real Kubernetes experience.'),
     ).toBeTruthy();
-    expect(screen.getByText('terraform')).toBeTruthy();
+    expect(screen.queryByText('terraform')).toBeNull();
     expect(cover.generateCoverLetter).toHaveBeenCalledWith(
       'run-1',
       expect.any(Function),

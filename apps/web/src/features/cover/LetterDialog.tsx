@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import type { CoverLetterView } from '@cvgs/core';
 import type { CoverLetterClient } from '../../api.js';
 import { Button, Dialog } from '../../ui/index.js';
-import { CopyLetterButton, LetterResult } from './LetterResult.js';
+import { CopyLetterButton } from './CopyLetterButton.js';
+import { LetterSheet } from './LetterSheet.js';
 
 export interface LetterDialogProps {
   /** The letter to show, or null when closed. */
@@ -51,7 +52,7 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
           Couldn’t load that cover letter.
         </p>
       ) : letter ? (
-        <LetterResult letter={letter} />
+        <LetterSheet letter={letter.letter} date={letter.created_at} />
       ) : (
         <p className="composer-writing__status" role="status">
           Opening your letter…

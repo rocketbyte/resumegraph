@@ -21,7 +21,8 @@ import {
 } from '../../ui/index.js';
 import { TEMPLATE_THUMBS } from '../template/thumbnails.js';
 import { UsageGate } from '../billing/UsageGate.js';
-import { CopyLetterButton, LetterResult } from './LetterResult.js';
+import { CopyLetterButton } from './CopyLetterButton.js';
+import { LetterSheet } from './LetterSheet.js';
 
 type Step = 'source' | 'details' | 'writing' | 'letter';
 type Tab = 'resume' | 'posting';
@@ -432,7 +433,9 @@ export function CoverLetterComposer({
           </div>
         )}
 
-        {step === 'letter' && result && <LetterResult letter={result} />}
+        {step === 'letter' && result && (
+          <LetterSheet letter={result.letter} date={result.created_at} />
+        )}
       </div>
     </Dialog>
   );

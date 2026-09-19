@@ -38,7 +38,8 @@ report.
 
 US Letter (8.5in), which the templates and export already use, scaled to fit with `useFitZoom`, with
 one-inch margins and block format. The date is the letter's creation date. The sender is the
-signature. Copy as text stays, and "Still not evidenced" sits under the sheet, not on it.
+signature. Copy as text stays. What the writer could not ground stays on the letter's record (`still_missing`)
+and is not shown, so the page shows only the letter.
 
 ### 5. Entry points keep working
 
