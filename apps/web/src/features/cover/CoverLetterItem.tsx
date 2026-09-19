@@ -1,0 +1,105 @@
+import type { CoverLetterSummary } from '@cvgs/core';
+import { documentDate } from '../../documentTitle.js';
+import { Card } from '../../ui/index.js';
+import {
+  CoverLetterMenu,
+  type CoverLetterMenuProps,
+} from './CoverLetterMenu.js';
+
+export type CoverLetterItemProps = Omit<CoverLetterMenuProps, 'title'> & {
+  /** The résumé it was written from, when that résumé is known. */
+  resumeTitle?: string;
+};
+
+/** What a letter is called: the role it was written for. */
+export const letterTitle = (letter: CoverLetterSummary): string =>
+  letter.target_role ?? 'Cover letter';
+
+/** A page with a salutation, three paragraphs and a sign-off. */
+function LetterThumb() {
+  return (
+    <span className="letter-thumb" aria-hidden="true">
+      <span className="letter-thumb__to" />
+      {[88, 96, 72, 94, 90, 60, 92, 80].map((width, i) => (
+        <span
+          key={i}
+          className={
+            i === 2 || i === 5
+              ? 'letter-thumb__line letter-thumb__line--end'
+              : 'letter-thumb__line'
+          }
+          style={{ width: `${width}%` }}
+        />
+      ))}
+      <span className="letter-thumb__sign" />
+    </span>
+  );
+}
+
+/** A letter as a card of the grid — the button opens it, the menu does the rest. */
+export function CoverLetterCard(props: CoverLetterItemProps) {
+  const { letter, resumeTitle, onOpen } = props;
+  const title = letterTitle(letter);
+  return (
+    <Card interactive className="doc-card">
+      <div className="doc-card__preview">
+        <LetterThumb />
+      </div>
+      <div>
+        <p className="doc-card__title">
+          <button
+            type="button"
+            className="doc-card__open letter-open"
+            aria-label={`Open ${title}`}
+            onClick={() => onOpen(letter.id)}
+          >
+            {title}
+          </button>
+        </p>
+        <p className="doc-card__meta">{documentDate(letter.created_at)}</p>
+      </div>
+      <div className="doc-card__foot">
+        {resumeTitle && (
+          <span className="letter-from" title={`From ${resumeTitle}`}>
+            From {resumeTitle}
+          </span>
+        )}
+        <CoverLetterMenu {...props} title={title} />
+      </div>
+    </Card>
+  );
+}
+
+/** A letter as one line of the list view, aligned with the documents' rows. */
+export function CoverLetterRow(props: CoverLetterItemProps) {
+  const { letter, resumeTitle, onOpen } = props;
+  const title = letterTitle(letter);
+  return (
+    <div className="library-row">
+      <span className="library-row__thumb" aria-hidden="true">
+        <LetterThumb />
+      </span>
+      <div className="library-row__main">
+        <button
+          type="button"
+          className="library-row__open letter-open"
+          aria-label={`Open ${title}`}
+          onClick={() => onOpen(letter.id)}
+        >
+          {title}
+        </button>
+        <span className="library-row__sub">
+          {resumeTitle ? `From ${resumeTitle}` : 'Cover letter'}
+        </span>
+      </div>
+      <span className="library-row__score" />
+      <span className="library-row__status" />
+      <span className="library-row__date">
+        {documentDate(letter.created_at)}
+      </span>
+      <div className="library-row__actions">
+        <CoverLetterMenu {...props} title={title} />
+      </div>
+    </div>
+  );
+}

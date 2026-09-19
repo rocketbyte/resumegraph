@@ -592,6 +592,10 @@ export interface CoverLetterClient {
   ): Promise<CoverLetterView>;
   listCoverLetters(): Promise<CoverLetterSummary[]>;
   getCoverLetter(id: string): Promise<CoverLetterView>;
+  /** Archive or restore; resolves with when it was archived, or `null`. */
+  archiveCoverLetter(id: string, archived: boolean): Promise<string | null>;
+  /** Delete one letter; its résumé is untouched. */
+  deleteCoverLetter(id: string): Promise<void>;
 }
 
 /** The real cover-letter client backed by `fetch`. */
@@ -616,6 +620,21 @@ export function createCoverLetterClient(): CoverLetterClient {
     },
     listCoverLetters: () => getJson<CoverLetterSummary[]>('/cover-letters'),
     getCoverLetter: (id) => getJson<CoverLetterView>(`/cover-letters/${id}`),
+    archiveCoverLetter: async (id, archived) =>
+      (
+        await putJson<{ archived_at: string | null }>(
+          `/cover-letters/${id}/archive`,
+          { archived },
+        )
+      ).archived_at,
+    deleteCoverLetter: async (id) => {
+      const res = await fetch(`${BASE}/cover-letters/${id}`, {
+        method: 'DELETE',
+        headers: await authHeaders(),
+      });
+      if (res.status === 401) throw new UnauthorizedError();
+      if (!res.ok) throw new Error(`delete failed: ${res.status}`);
+    },
   };
 }
 

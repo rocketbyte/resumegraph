@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   CoverLetterSummary,
   CoverLetterView,
@@ -41,6 +41,9 @@ function stubCover(
       return view;
     }),
     listCoverLetters: async () => [] as CoverLetterSummary[],
+    archiveCoverLetter: async (_id, archived) =>
+      archived ? '2026-09-19T00:00:00.000Z' : null,
+    deleteCoverLetter: async () => undefined,
     getCoverLetter: async () => view,
     ...overrides,
   };
@@ -172,5 +175,69 @@ describe('arriving from a document card', () => {
     renderCover(cover, stubResumes(), '?letter=cl-1');
     await screen.findByText('I bring real Kubernetes experience.');
     expect(cover.getCoverLetter).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CoverLetters — filed like documents', () => {
+  const saved: CoverLetterSummary = {
+    id: 'cl-1',
+    run_id: 'run-1',
+    created_at: new Date().toISOString(),
+    target_role: 'Staff SRE',
+  };
+
+  beforeEach(() => localStorage.clear());
+
+  it('archives a letter into the Archived view', async () => {
+    const cover = stubCover({ listCoverLetters: async () => [saved] });
+    renderCover(cover, stubResumes());
+    await screen.findByRole('heading', { name: /today/i });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /more for staff sre/i }),
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: /^archive$/i }));
+    expect(await screen.findByText(/no cover letters yet/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /more views/i }));
+    fireEvent.click(
+      screen.getByRole('menuitemcheckbox', { name: /archived/i }),
+    );
+    expect(
+      await screen.findByRole('button', { name: /open staff sre/i }),
+    ).toBeTruthy();
+  });
+
+  it('deletes a letter only after confirmation', async () => {
+    const deleteCoverLetter = vi.fn(async () => undefined);
+    const cover = stubCover({
+      listCoverLetters: async () => [saved],
+      deleteCoverLetter,
+    });
+    renderCover(cover, stubResumes());
+    await screen.findByRole('heading', { name: /today/i });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /more for staff sre/i }),
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
+    expect(deleteCoverLetter).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /delete it/i }));
+    await waitFor(() => expect(deleteCoverLetter).toHaveBeenCalledWith('cl-1'));
+    expect(await screen.findByText(/no cover letters yet/i)).toBeTruthy();
+  });
+
+  it('remembers the list view for letters on its own', async () => {
+    const cover = stubCover({ listCoverLetters: async () => [saved] });
+    const { unmount } = renderCover(cover, stubResumes());
+    await screen.findByRole('heading', { name: /today/i });
+    fireEvent.click(screen.getByRole('button', { name: 'List view' }));
+    unmount();
+
+    const { container } = renderCover(cover, stubResumes());
+    await screen.findByRole('heading', { name: /today/i });
+    expect(container.querySelector('.library-row')).toBeTruthy();
+    expect(localStorage.getItem('cvgs.library.layout')).toBeNull();
   });
 });
