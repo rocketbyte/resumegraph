@@ -86,6 +86,15 @@ index is `openspec/ROADMAP.md`. Read both before working on this repo.
 - **Metering gate.** No billable LLM endpoint is publicly reachable before
   `usage-metering-billing` is applied.
 
+## Resume templates
+
+- **Building or changing a resume template goes through the `template-author` agent**
+  (`.claude/agents/template-author.md`). The contract it follows is
+  `docs/template-contract.md`.
+- Editing capabilities are shared components in `libs/resume-templates/src/kit/`, `collections/`
+  and `rail/`. A template places and styles them, and never re-implements them.
+  `templates/conformance.spec.tsx` runs over every registered template.
+
 ## Marketing template previews
 
 - **Adding a résumé template to the landing page gallery — or fixing a panel — starts by

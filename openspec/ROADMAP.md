@@ -1530,6 +1530,18 @@ single owning change so features never overlap:
   hovered, focused or selected. Bullets and inline items keep their compact toolbar. Web only.
   **Zero LLM spend.**
 
+## Phase 33 — Every template, every control
+
+| #   | Change                    | Capabilities                  | Status |
+| --- | ------------------------- | ----------------------------- | ------ |
+| 81  | `template-editing-parity` | (modifies `template-editing`) | 🚧     |
+
+- `template-editing-parity`: only Harvard had section rails, entry gaps that actually draw,
+  editable skills groups and empty contact fields while editing. A shared **template kit** now
+  provides all of them to every template, and the templates only place them. A **conformance spec**
+  runs over the registry, and a `template-author` agent builds new templates on the kit. At-rest
+  layout is unchanged. Web only. **Zero LLM spend.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
