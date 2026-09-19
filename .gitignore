@@ -75,3 +75,6 @@ vitest.config.*.timestamp*
 vite.config.*.timestamp*
 # Deploy-time non-secret config (copied into the function artifact by nx run api:package)
 apps/api/.env.deploy
+
+# Local credentials — never commit.
+creds
