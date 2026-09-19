@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import type { CoverLetterStore, CoverLetterView } from '@cvgs/core';
+import { FieldValue } from 'firebase-admin/firestore';
+import type {
+  CoverLetterStore,
+  CoverLetterSummary,
+  CoverLetterView,
+} from '@cvgs/core';
 import { getDb } from '../firebase.js';
 
 const COLLECTION = 'cover_letters';
@@ -7,7 +12,16 @@ const COLLECTION = 'cover_letters';
 /** Stored shape: the owner-scoped view plus the `owner_id` for scoping. */
 interface StoredCoverLetter extends CoverLetterView {
   owner_id: string;
+  archived_at?: string;
 }
+
+const toSummary = (d: StoredCoverLetter): CoverLetterSummary => ({
+  id: d.id,
+  run_id: d.run_id,
+  created_at: d.created_at,
+  target_role: d.target_role,
+  ...(d.archived_at && { archived_at: d.archived_at }),
+});
 
 /**
  * `CoverLetterStore` backed by Firestore (`cover_letters/{id}`). Owner-scoped:
@@ -50,12 +64,34 @@ export function createFirestoreCoverLetterStore(): CoverLetterStore {
       return snap.docs
         .map((d) => d.data() as StoredCoverLetter)
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .map((d) => ({
-          id: d.id,
-          run_id: d.run_id,
-          created_at: d.created_at,
-          target_role: d.target_role,
-        }));
+        .map(toSummary);
+    },
+
+    /* In a transaction, so two archives racing keep one first date. */
+    async setArchived(owner_id, id, archived, at) {
+      const ref = collection().doc(id);
+      return getDb().runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists) return null;
+        const data = snap.data() as StoredCoverLetter;
+        if (data.owner_id !== owner_id) return null;
+        const archived_at = archived ? (data.archived_at ?? at) : undefined;
+        tx.update(ref, { archived_at: archived_at ?? FieldValue.delete() });
+        return toSummary({ ...data, archived_at });
+      });
+    },
+
+    async remove(owner_id, id) {
+      const ref = collection().doc(id);
+      const snap = await ref.get();
+      if (
+        !snap.exists ||
+        (snap.data() as StoredCoverLetter).owner_id !== owner_id
+      ) {
+        return false;
+      }
+      await ref.delete();
+      return true;
     },
 
     async removeByRun(owner_id, run_id) {

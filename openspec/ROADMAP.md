@@ -1493,6 +1493,17 @@ single owning change so features never overlap:
   default above eight documents), **compact cards** with the miniature cropped to its content and
   no idle "Ready" badge, and **date groups** in both views. Web only. **Zero LLM spend**; **no PII**.
 
+## Phase 30 — Cover letters, filed like documents
+
+| #   | Change                 | Capabilities              | Status |
+| --- | ---------------------- | ------------------------- | ------ |
+| 78  | `cover-letter-library` | (modifies `cover-letter`) | 🚧     |
+
+- `cover-letter-library`: cover letters were a plain list with no way to archive or delete one. They
+  take the documents library's shape (grid or list, date groups, an Archived view) and gain a
+  menu to open the résumé, archive, restore or delete. The layout pieces are shared by both pages.
+  **Zero LLM spend**; deleting reduces PII held.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

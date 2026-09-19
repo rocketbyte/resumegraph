@@ -36,4 +36,16 @@ export interface CoverLetterStore {
    * a résumé that is gone.
    */
   removeByRun(owner_id: string, run_id: string): Promise<void>;
+  /**
+   * Archive (keeping the first date if already archived) or restore one of the
+   * owner's letters. Null when it is missing or not theirs.
+   */
+  setArchived(
+    owner_id: string,
+    id: string,
+    archived: boolean,
+    at: string,
+  ): Promise<CoverLetterSummary | null>;
+  /** Delete one of the owner's letters. False when it is missing or not theirs. */
+  remove(owner_id: string, id: string): Promise<boolean>;
 }
