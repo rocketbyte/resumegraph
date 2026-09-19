@@ -7,9 +7,20 @@
  */
 
 .upgrade {
+  --upgrade-column: 64rem;
   min-height: 100vh;
-  /* Its own ground: there is no shell card underneath this page. */
-  background: var(--color-bg);
+  /*
+   * Its own ground: there is no shell card underneath this page. A faint wash
+   * of the accent behind the options draws the eye to them without tinting
+   * the cards themselves.
+   */
+  background:
+    radial-gradient(
+      60rem 26rem at 50% -6rem,
+      color-mix(in srgb, var(--color-accent) 10%, transparent),
+      transparent 70%
+    ),
+    var(--color-bg);
   color: var(--color-text);
   overflow-y: auto;
   padding: var(--space-5) var(--space-5) var(--space-8);
@@ -21,7 +32,7 @@
  * margin for pages that use it alone, so the bar cancels it.
  */
 .upgrade__bar {
-  max-width: 75rem;
+  max-width: var(--upgrade-column);
   margin: 0 auto var(--space-6);
   display: flex;
   align-items: center;
@@ -36,25 +47,26 @@
 /* --- The pitch --- */
 
 /*
- * Left-aligned, not centred. A centred headline over a left-aligned grid of
- * cards gave the page two different starting edges; every screen in this app
- * begins at the same left rule and this one now does too.
+ * Centred over a centred grid: the options no longer span the page, so the
+ * pitch and the cards share one axis rather than two left edges.
  */
 .upgrade__head {
-  max-width: 75rem;
+  max-width: 40rem;
   margin: 0 auto var(--space-6);
-  padding-right: var(--space-5);
+  text-align: center;
 }
 .upgrade__title {
-  font-size: var(--text-3xl, var(--text-2xl));
+  font-size: clamp(var(--text-xl), 1.2rem + 1.6vw, var(--text-3xl));
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-tight);
   line-height: var(--leading-tight);
   margin-bottom: var(--space-3);
+  text-wrap: balance;
 }
 .upgrade__lede {
-  max-width: 58ch;
-  font-size: var(--text-lg);
+  margin-inline: auto;
+  max-width: 52ch;
+  font-size: var(--text-base);
   color: var(--color-text-muted);
   line-height: 1.55;
   text-wrap: pretty;
@@ -102,7 +114,7 @@
 
 /* The page's closing line. */
 .upgrade__footnote {
-  max-width: 75rem;
+  max-width: var(--upgrade-column);
   margin: var(--space-6) auto 0;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
@@ -112,18 +124,102 @@
 /* --- The options --- */
 
 /*
- * Wider than the in-app grid: this page has no rail taking the room.
+ * Compact cards with room between them, centred as a group.
  *
- * The cards STRETCH here, unlike the in-app grid which centres them. That was
- * rejected once, for a good reason — a stretched card distributed its spare
- * height into the gaps between inclusions, so the shortest list got the
- * loosest leading and read as broken. `.plan__spacer` is what makes stretching
- * work now: the slack collects in one place above the button instead of being
- * shared out among the rows, and every card's action lands on the same line.
+ * Each column is capped rather than stretched across the page: three prices a
+ * shopper can compare without moving their head, and a gap wide enough that
+ * each card reads as its own option. `auto-fit` still takes the count from the
+ * catalog.
+ *
+ * The cards STRETCH to one height so every action lands on the same line;
+ * `.plan__spacer` collects the slack above the button rather than letting it
+ * spread between a short list's rows.
  */
 .upgrade__plans {
-  max-width: 75rem;
+  max-width: var(--upgrade-column);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 19.5rem));
+  justify-content: center;
+  gap: var(--space-5);
   align-items: stretch;
+  margin-top: var(--space-6);
+}
+
+.upgrade .plan {
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+.upgrade .plan:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+.upgrade .plan--featured {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-accent) 6%, var(--color-surface)),
+    var(--color-surface) 14rem
+  );
+  box-shadow: var(--shadow-lg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .upgrade .plan {
+    transition: none;
+  }
+  .upgrade .plan:hover {
+    transform: none;
+  }
+}
+
+.upgrade .plan__name {
+  font-size: var(--text-lg);
+}
+.upgrade .plan__tagline {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+.upgrade .plan__amount {
+  font-size: var(--text-2xl);
+}
+.upgrade .plan__includes {
+  gap: var(--space-2);
+  font-size: calc((var(--text-xs) + var(--text-sm)) / 2);
+}
+.upgrade .plan__includes li {
+  grid-template-columns: 1.1rem 1fr;
+  gap: var(--space-2);
+  line-height: 1.55;
+}
+.upgrade .plan__includes svg {
+  width: 0.65rem;
+  height: 0.65rem;
+  padding: 0.225rem;
+}
+.upgrade .plan__term {
+  font-size: var(--text-xs);
+  padding-block: 0.4rem;
+}
+.upgrade .plan__qty-panel {
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+}
+.upgrade .plan__total {
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+}
+.upgrade .plan__total-amount {
+  font-size: var(--text-lg);
+}
+.upgrade .plan__total-for {
+  font-size: var(--text-xs);
+}
+.upgrade .plan__note--boxed {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
 }
 
 /*
@@ -145,8 +241,15 @@
   text-align: center;
 }
 
+/*
+ * `--space-7` is not on the scale. Naming it made the whole shorthand invalid,
+ * and the page ran edge to edge on every phone.
+ */
 @media (max-width: 700px) {
   .upgrade {
-    padding: var(--space-4) var(--space-4) var(--space-7);
+    padding: var(--space-4) var(--space-4) var(--space-8);
+  }
+  .upgrade__head {
+    margin-bottom: var(--space-5);
   }
 }
