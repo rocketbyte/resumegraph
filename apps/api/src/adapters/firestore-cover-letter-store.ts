@@ -40,12 +40,13 @@ export function createFirestoreCoverLetterStore(): CoverLetterStore {
 
   return {
     async save(input) {
+      /* Firestore refuses `undefined`; an absent run or role is left out. */
       const record: StoredCoverLetter = {
         id: randomUUID(),
         owner_id: input.owner_id,
-        run_id: input.run_id,
+        ...(input.run_id && { run_id: input.run_id }),
         created_at: new Date().toISOString(),
-        target_role: input.target_role,
+        ...(input.target_role && { target_role: input.target_role }),
         letter: input.letter,
       };
       await collection().doc(record.id).set(record);
