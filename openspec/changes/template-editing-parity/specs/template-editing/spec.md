@@ -8,8 +8,11 @@ editor, every template SHALL:
 
 - draw each named section (summary, skills, experience, education, certifications) with its own
   rail and adjustable space above it;
-- render experience, education and skills groups as collection items, which can be added, moved and
+- render experience and education entries as collection items, which can be added, moved and
   removed, with their own rails;
+- let every skill be edited, and offer an add when the section is empty — as containers with their
+  own rails where the template prints the group's category, and as a flat list where it does not,
+  since a box around something the page does not show matches nothing;
 - offer every contact field (email, phone, location) while the document is being authored, filled
   or not;
 - add the recorded space to the margins of its sections and entries, so that a gap which is set is
