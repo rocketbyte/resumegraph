@@ -6,16 +6,9 @@ import {
   type UserProfile,
 } from '@cvgs/core';
 import { BillingSection } from './BillingSection.js';
-import {
-  Button,
-  Card,
-  Dialog,
-  Field,
-  GlassPanel,
-  Icon,
-  Input,
-  ThemeToggle,
-} from '../ui/index.js';
+import { SettingsRow, SettingsSection } from './SettingsSection.js';
+import { Button, Dialog, Field, Input, ThemeToggle } from '../ui/index.js';
+import './settings.css';
 import { signOut as realSignOut } from '../auth.js';
 
 export interface PreferencesProps {
@@ -77,136 +70,147 @@ export function Preferences({
   }
 
   return (
-    <div className="section account">
+    <div className="section settings">
       <header className="section__head">
-        <h1>Account Settings</h1>
+        <h1>Settings</h1>
         <p className="muted">
-          Manage your personal information, subscription details, and account
-          preferences in one place.
+          Your profile, plan and billing, and how the app looks.
         </p>
       </header>
 
-      <GlassPanel className="account__card">
-        <div className="account__card-head">
-          <div>
-            <h2 className="account__card-title">Profile Information</h2>
-            <p className="muted">Update your personal details.</p>
+      <SettingsSection
+        title="Profile"
+        description="The name on your account. Your email is how you sign in."
+      >
+        <div className="settings__card">
+          <div className="settings__fields">
+            <Field label="First name">
+              {({ id }) => (
+                <Input
+                  id={id}
+                  value={first}
+                  autoComplete="given-name"
+                  onChange={(e) => {
+                    setFirst(e.target.value);
+                    setSave('idle');
+                  }}
+                />
+              )}
+            </Field>
+            <Field label="Last name">
+              {({ id }) => (
+                <Input
+                  id={id}
+                  value={last}
+                  autoComplete="family-name"
+                  onChange={(e) => {
+                    setLast(e.target.value);
+                    setSave('idle');
+                  }}
+                />
+              )}
+            </Field>
+            {/* Shown, not editable: the address is the sign-in identity, and
+                changing it is an authentication operation, not a profile write. */}
+            <div className="settings__field-wide">
+              <Field
+                label="Email address"
+                hint="Your email is your sign-in identity and can’t be changed here."
+              >
+                {({ id, describedBy }) => (
+                  <Input
+                    id={id}
+                    aria-describedby={describedBy}
+                    value={profile?.email ?? ''}
+                    readOnly
+                    disabled
+                  />
+                )}
+              </Field>
+            </div>
           </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={!dirty || save === 'saving' || !onSaveProfile}
-            onClick={() => void submit()}
-          >
-            {save === 'saving' ? 'Saving…' : 'Save Changes'}
-          </Button>
-        </div>
 
-        <div className="account__names">
-          <Field label="First name">
-            {({ id }) => (
-              <Input
-                id={id}
-                value={first}
-                autoComplete="given-name"
-                onChange={(e) => {
-                  setFirst(e.target.value);
-                  setSave('idle');
-                }}
-              />
+          <div className="settings__footer">
+            {save === 'saved' && (
+              <p className="settings__note" role="status">
+                Profile saved.
+              </p>
             )}
-          </Field>
-          <Field label="Last name">
-            {({ id }) => (
-              <Input
-                id={id}
-                value={last}
-                autoComplete="family-name"
-                onChange={(e) => {
-                  setLast(e.target.value);
-                  setSave('idle');
-                }}
-              />
+            {save === 'error' && (
+              <p className="settings__note settings__note--error" role="alert">
+                Couldn’t save your profile. Your changes are still here — try
+                again.
+              </p>
             )}
-          </Field>
+            <Button
+              size="sm"
+              disabled={!dirty || save === 'saving' || !onSaveProfile}
+              onClick={() => void submit()}
+            >
+              {save === 'saving' ? 'Saving…' : 'Save Changes'}
+            </Button>
+          </div>
         </div>
+      </SettingsSection>
 
-        {/* Shown, not editable: the address is the sign-in identity, and changing
-            it is an authentication operation, not a profile field write. */}
-        <Field
-          label="Email address"
-          hint="Your email is your sign-in identity and can’t be changed here."
-        >
-          {({ id, describedBy }) => (
-            <Input
-              id={id}
-              aria-describedby={describedBy}
-              value={profile?.email ?? ''}
-              readOnly
-              disabled
-            />
-          )}
-        </Field>
+      <SettingsSection
+        title="Plan & billing"
+        description="What you’re on, what you’ve used this month, and what you’ve paid. Payments go through PayPal — we never see your card."
+      >
+        <BillingSection
+          usage={usage}
+          usageError={usageError}
+          onRetryUsage={onRetryUsage}
+          purchases={purchases}
+          onCancel={onCancelSubscription}
+        />
+      </SettingsSection>
 
-        {save === 'saved' && (
-          <p className="account__save-note" role="status">
-            Profile saved.
-          </p>
-        )}
-        {save === 'error' && (
-          <p
-            className="account__save-note account__save-note--error"
-            role="alert"
+      <SettingsSection title="Appearance">
+        <div className="settings__card">
+          <SettingsRow label="Theme" detail="Choose how Resume Graph looks.">
+            <ThemeToggle />
+          </SettingsRow>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection title="Session">
+        <div className="settings__card">
+          <SettingsRow
+            label={profile?.email ?? 'Signed in'}
+            detail={
+              profile?.created_at
+                ? `Member since ${new Date(profile.created_at).toLocaleDateString()}`
+                : undefined
+            }
           >
-            Couldn’t save your profile. Your changes are still here — try again.
-          </p>
-        )}
-      </GlassPanel>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void signOut()}
+            >
+              Sign out
+            </Button>
+          </SettingsRow>
+        </div>
+      </SettingsSection>
 
-      <BillingSection
-        usage={usage}
-        usageError={usageError}
-        onRetryUsage={onRetryUsage}
-        purchases={purchases}
-        onCancel={onCancelSubscription}
-      />
-
-      <div className="prefs-grid">
-        <GlassPanel className="aside-card">
-          <h2 className="aside-card__title">
-            <Icon name="sparkle" size={16} />
-            Appearance
-          </h2>
-          <p className="muted">Choose how Resume Graph looks.</p>
-          <ThemeToggle />
-        </GlassPanel>
-
-        <GlassPanel className="aside-card">
-          <h2 className="aside-card__title">
-            <Icon name="person" size={16} />
-            Session
-          </h2>
-          {profile?.created_at && (
-            <p className="muted">
-              Member since {new Date(profile.created_at).toLocaleDateString()}
-            </p>
-          )}
-          <Button variant="secondary" onClick={() => void signOut()}>
-            Sign out
-          </Button>
-        </GlassPanel>
-      </div>
-
-      <Card className="danger-zone">
-        <h2>Delete account</h2>
-        <p className="muted">
-          Permanently delete your account and all your data. This cannot be
-          undone.
-        </p>
-        <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-          Delete account
-        </Button>
-      </Card>
+      <SettingsSection title="Danger zone" tone="danger">
+        <div className="settings__card settings__card--danger">
+          <SettingsRow
+            label="Delete account"
+            detail="Permanently delete your account and all your data. This cannot be undone."
+          >
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => setConfirmDelete(true)}
+            >
+              Delete account
+            </Button>
+          </SettingsRow>
+        </div>
+      </SettingsSection>
 
       <Dialog
         open={confirmDelete}

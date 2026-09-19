@@ -1009,9 +1009,6 @@
     grid-template-columns: 1fr;
   }
 }
-.danger-zone {
-  border-color: var(--color-danger);
-}
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
@@ -1727,184 +1724,12 @@
   }
 }
 
-/* --- Settings grid (web-stitch-redesign, #19) --- */
-.prefs-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: var(--space-4);
-  align-items: start;
-}
-.prefs-grid .aside-card {
-  align-items: flex-start;
-}
-
-/* --- Account settings (web-account-settings, #21) --- */
-.account {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
+/* The return page's panel (BillingReturn). */
 .account__card {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   align-items: stretch;
-}
-.account__card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-.account__card-title {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-}
-/* Two names side by side, stacking before either becomes unusably narrow. */
-.account__names {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: var(--space-4);
-}
-.account__save-note {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-.account__save-note--error {
-  color: var(--color-danger, var(--color-warning));
-}
-
-/* The plan sits beside payment on wide screens, above it on narrow. */
-.account__billing {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-}
-@media (max-width: 60rem) {
-  .account__billing {
-    grid-template-columns: 1fr;
-  }
-}
-.account__plan-tag {
-  align-self: flex-start;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-}
-.account__plan-name {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-}
-.account__plan-price {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-}
-.account__includes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: var(--space-2) var(--space-4);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: var(--text-sm);
-}
-.account__includes li {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-}
-.account__includes svg {
-  flex: 0 0 auto;
-  margin-top: 0.15em;
-  color: var(--color-accent);
-}
-.account__quota {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}
-.account__quota-bar {
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-3);
-  overflow: hidden;
-}
-.account__quota-fill {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
-  transition: width var(--dur-base) var(--ease-out);
-}
-.account__plan-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
-  font-size: var(--text-sm);
-}
-
-/* ------------------------------------------------------- payments (#25) -- */
-
-.account__credits {
-  font-size: var(--text-sm);
-}
-/* Renewal is neutral; a wind-down is the one the user needs to notice. */
-.account__renewal {
-  font-size: var(--text-sm);
-  color: var(--color-warning, var(--color-text-muted));
-}
-.account__card-subtitle {
-  margin-top: var(--space-4);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-text-subtle);
-}
-.account__plan-options {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.account__plan-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-}
-@media (max-width: 40rem) {
-  .account__plan-option {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-.account__purchases {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: var(--text-sm);
-}
-.account__purchase {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: var(--space-3);
-  align-items: baseline;
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
 }
 
 /* Announced but not built. Inert content, not a disabled control: dimmed, with
