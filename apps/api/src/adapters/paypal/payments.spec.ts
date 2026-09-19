@@ -682,6 +682,45 @@ describe('confirm', () => {
   });
 });
 
+describe('a capture answered minimally', () => {
+  it('still credits the account the order names', async () => {
+    const units = (custom_id?: string) => [
+      {
+        ...(custom_id && { custom_id }),
+        payments: {
+          captures: [
+            { id: 'CAP-1', amount: { value: '2.00', currency_code: 'USD' } },
+          ],
+        },
+      },
+    ];
+    const client = fakeClient({
+      'GET /v2/checkout/orders/ORDER-1': new Responses([
+        { id: 'ORDER-1', status: 'APPROVED' },
+        {
+          id: 'ORDER-1',
+          status: 'COMPLETED',
+          purchase_units: units('uid-1:5'),
+        },
+      ]),
+      // What PayPal returns when the full representation is not honoured.
+      'POST /v2/checkout/orders/ORDER-1/capture': {
+        id: 'ORDER-1',
+        status: 'COMPLETED',
+        purchase_units: units(),
+      },
+    });
+
+    const [event] = await createPayPalPayments(client, PLAN_IDS).confirm(
+      'ORDER-1',
+    );
+
+    expect(event).toMatchObject({ owner_id: 'uid-1', credits: 5 });
+    const capture = client.calls.find((c) => c.path.endsWith('/capture'));
+    expect(capture?.headers?.['Prefer']).toBe('return=representation');
+  });
+});
+
 describe('changing the billing term', () => {
   const request = {
     provider_subscription_id: 'I-ABC',
