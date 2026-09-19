@@ -80,7 +80,7 @@ describe('DocumentCard', () => {
  * `<a>` may not contain interactive content. The card used to be a link wrapped
  * around everything, so a button inside it was markup browsers resolve by
  * guessing — and the guess is usually "follow the link", which would have made
- * the dots open the résumé. The link is the title now, stretched over the card
+ * the dots open the resume. The link is the title now, stretched over the card
  * by a pseudo-element, and the button is its sibling.
  */
 describe('DocumentCardMenu', () => {
@@ -132,7 +132,7 @@ describe('DocumentCardMenu', () => {
     expect(cont.getAttribute('href')).toBe('/resumes/run-1/interview');
   });
 
-  it('offers the posting the résumé was written for', () => {
+  it('offers the posting the resume was written for', () => {
     /*
      * A link to the preview with the posting open, not a second dialog on the
      * library. The view already exists and its open state is already in the
@@ -247,7 +247,7 @@ describe('DocumentCard — what the document is', () => {
 
   it('shows no match score for a document started from a blank page', () => {
     /*
-     * A match score measures a résumé AGAINST a posting, and there is no
+     * A match score measures a resume AGAINST a posting, and there is no
      * posting here. The absence is deliberate rather than incidental: nothing
      * scores a document the candidate wrote themselves, so the corner is empty
      * rather than holding a number that would mean nothing.
@@ -274,7 +274,7 @@ describe('DocumentCard — what the document is', () => {
  *
  * "Write letter" used to be offered on every finished document, including ones
  * started from a blank page — which cannot have a letter written from them,
- * because a letter is grounded in the posting a résumé was written against and
+ * because a letter is grounded in the posting a resume was written against and
  * in the interview answers behind it. Pressing it carried the candidate to the
  * letters screen to choose a job that does not exist.
  */

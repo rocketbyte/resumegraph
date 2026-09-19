@@ -168,7 +168,7 @@
 
 /* --- Nav group label --- */
 /*
- * The rail's primary action: tailor a résumé to a job.
+ * The rail's primary action: tailor a resume to a job.
  *
  * Deliberately NOT styled as a nav row. The rows below are destinations and
  * look alike on purpose; this starts the one operation the product is for, and
@@ -497,7 +497,7 @@
    * the window itself has nothing to scroll. That makes the content card the
    * scrollport, and it has to say so: as plain `overflow: hidden` it clipped
    * every screen taller than the viewport instead, and the second page of a
-   * résumé was simply unreachable.
+   * resume was simply unreachable.
    *
    * Vertical only. Horizontal stays clipped so a wide child can never push the
    * card sideways out of its own rounded frame.
@@ -516,7 +516,7 @@
  *
  * It used to sticky a full-width band on every authenticated screen carrying
  * four controls, and the workspace paid its height on all of them — including
- * the editor, where a row of chrome is a row the résumé is pushed down by.
+ * the editor, where a row of chrome is a row the resume is pushed down by.
  * Nothing it carried needed a band: search and the primary action sit beside
  * the navigation, the account menu sits on the identity it opens, and the two
  * toggles are placed against what they act on.
@@ -687,7 +687,7 @@
  *
  * The panel is `position: fixed` and therefore out of flow, so anything that
  * does not account for it passes underneath — which is what put the global
- * résumé's retention bar behind the translucent panel, its Delete button
+ * resume's retention bar behind the translucent panel, its Delete button
  * showing through the blur. Reserving on the screen rather than on the editor's
  * own grid covers every sibling, which is what that bar is.
  */
@@ -746,7 +746,7 @@
  * A wait centres on the ROUTED REGION, not on what is left over below its
  * siblings.
  *
- * Several pages render a header above the wait — the résumé list keeps its
+ * Several pages render a header above the wait — the resume list keeps its
  * title and filter visible while loading — so an in-flow indicator centres in
  * the gap beneath them, which is not the middle of the screen. Taking it out of
  * flow makes its box the region itself, whatever else is on the page.
@@ -1018,7 +1018,7 @@
 
 /* --- Document cards (dashboard + resume library) --- */
 /*
- * The whole card opens the résumé, but the LINK is the title.
+ * The whole card opens the resume, but the LINK is the title.
  *
  * The link used to wrap the card. That was simpler and became wrong when the
  * card grew a menu button: `<a>` may not contain interactive content, and a
@@ -1100,7 +1100,7 @@
  * A mark AND a word. Icon-only was tried and does not survive this action: an
  * envelope reads as email, a sparkle as "the model did something", and the
  * honest picture — a document — is what this card's menu already uses for the
- * RÉSUMÉ. The word is what makes it unambiguous; the mark carries which of the
+ * RESUME. The word is what makes it unambiguous; the mark carries which of the
  * two states it is in.
  *
  * It was also a full-width button on a line of its own, which gave a card with
@@ -1189,7 +1189,7 @@
 /*
  * The tile reads as PAPER, not as a panel.
  *
- * Its surface is the same off-white the résumé sheet is drawn on rather than
+ * Its surface is the same off-white the resume sheet is drawn on rather than
  * the card grey, and the grid's own background shows through around it — so it
  * sits in a row of documents as the one that has not been written yet, instead
  * of as a control that wandered into the list.
@@ -1437,7 +1437,7 @@
 
 /*
  * Raised out of the stretched link's reach, so pressing the dots opens the menu
- * instead of the résumé. `position` is what makes `z-index` mean anything here.
+ * instead of the resume. `position` is what makes `z-index` mean anything here.
  */
 .doc-menu {
   position: relative;
@@ -1535,7 +1535,7 @@
 /*
  * Delete: last in the menu, and the only item that cannot be undone.
  *
- * Coloured only on approach. It sits under the ordinary items and a résumé is
+ * Coloured only on approach. It sits under the ordinary items and a resume is
  * something a candidate spent an allowance on, so a permanently red row would
  * be the loudest thing in a menu whose other entries are "Open" and "Rename".
  *

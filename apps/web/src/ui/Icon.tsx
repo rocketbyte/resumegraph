@@ -54,7 +54,7 @@ const PATHS: Record<IconName, string> = {
     'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',
   /*
    * THE MODEL ACTS. A wand means the product is about to do something for you —
-   * tailoring a résumé to a posting, the changes the writer reports making.
+   * tailoring a resume to a posting, the changes the writer reports making.
    *
    * It is NOT an edit icon, and it was being used as one on "Edit resume" and
    * "Edit design", where nothing is automatic and the candidate does the work
@@ -119,7 +119,7 @@ const PATHS: Record<IconName, string> = {
   target:
     'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2',
   /*
-   * A job — the posting a résumé was written for.
+   * A job — the posting a resume was written for.
    *
    * `target` was tried here first and is wrong at 16px: it is three concentric
    * circles, and the innermost one is small enough that the stroke closes it

@@ -79,7 +79,7 @@
 .posting__text {
   max-width: 62ch;
   /* Stated rather than inherited. The posting is the app's own prose, in the
-     app's own family — not document typography like the résumé beneath it. */
+     app's own family — not document typography like the resume beneath it. */
   font-family: var(--font-sans);
   color: var(--color-text);
   font-size: var(--text-sm);
@@ -167,7 +167,7 @@
   box-decoration-break: clone;
 }
 
-/* "Your résumé evidences this" — the same green the score's movement and the
+/* "Your resume evidences this" — the same green the score's movement and the
    tick beside a change already use, so one meaning has one colour. */
 .posting__mark--evidenced {
   background: var(--color-success-weak);

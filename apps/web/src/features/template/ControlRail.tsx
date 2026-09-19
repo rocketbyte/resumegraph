@@ -68,7 +68,7 @@ export interface ControlRailProps {
   /**
    * Experience entries that are no longer in reverse-chronological order.
    *
-   * Derived by the caller from the presented résumé, through the one pure check
+   * Derived by the caller from the presented resume, through the one pure check
    * in `libs/core`, so the editor and any later reviewer read one definition of
    * what "out of order" means.
    */
@@ -87,7 +87,7 @@ export interface ControlRailProps {
 
   /**
    * The screen's own framing of its document — what this document IS, which
-   * differs between a tailored résumé and the career record.
+   * differs between a tailored resume and the career record.
    *
    * Deliberately NOT the instruction for formatting a line: that one is the
    * same on every screen because it describes this rail, so the rail owns it
@@ -103,7 +103,7 @@ export interface ControlRailProps {
    * panel, above the controls that govern how the same document looks.
    *
    * A **slot**, not a set of props: the screen owns what the actions ARE (a
-   * tailored résumé saves an overlay, the career record saves itself) and the
+   * tailored resume saves an overlay, the career record saves itself) and the
    * panel owns where they SIT. They were portalled into the shell's bar while
    * there was one; there is not, and every other control acting on this
    * document is already here.
@@ -185,7 +185,7 @@ export function ControlRail({
       /*
        * A focus target, so the skip link at the head of the editor can land
        * here. The panel follows the document in the markup — reading order and
-       * visual order agree — which puts every editable field in the résumé
+       * visual order agree — which puts every editable field in the resume
        * between a keyboard and these controls without it.
        */
       id="document-controls"
@@ -251,7 +251,7 @@ export function ControlRail({
          * so a read-only preview shows no authoring affordance at all.
          */}
         {onStructuralChange && (
-          <section className="rail__group" aria-label="Add to the résumé">
+          <section className="rail__group" aria-label="Add to the resume">
             <AuthoringGroup
               structural={structural ?? []}
               onStructuralChange={onStructuralChange}
@@ -555,7 +555,7 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
            * It used to lead this section, on the argument that a link is
            * CONTENT where the rest is decoration. That argument was right and
            * is the reason it moved: a link IS content, so it belongs to the
-           * résumé's `links[]` and is edited on the link itself, in the popover
+           * resume's `links[]` and is edited on the link itself, in the popover
            * `LinkField` opens. Offering a second way to attach an address —
            * to arbitrary selected text, stored as a per-field FORMAT — was two
            * answers to one question, and the two could disagree about the same
@@ -633,7 +633,7 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
  *
  * Removal is offered only for what these actions added. The score, the
  * requirement audit and `still_missing[]` are all derived against the writer's
- * résumé, so a control that deleted a grounded role would leave a document
+ * resume, so a control that deleted a grounded role would leave a document
  * those figures no longer describe. Correcting such a role is ordinary editing;
  * removing it is the operation that is refused.
  */
@@ -647,7 +647,7 @@ function AuthoringGroup({
   /** Experience entries that are not in reverse-chronological order. */
   outOfOrder?: readonly number[];
 }) {
-  /* Minted here, so an addition survives the writer producing a new résumé. */
+  /* Minted here, so an addition survives the writer producing a new resume. */
   const mint = () =>
     `add-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -693,7 +693,7 @@ function AuthoringGroup({
     <>
       <div className="rail__row">
         <span className="rail__row-label">Add</span>
-        <div className="rail__add" role="group" aria-label="Add to the résumé">
+        <div className="rail__add" role="group" aria-label="Add to the resume">
           <button type="button" className="rail__add-btn" onClick={addSection}>
             Section
           </button>
@@ -733,14 +733,14 @@ function AuthoringGroup({
         <p className="rail__hint" data-tone="warn" role="status">
           Your experience is no longer in reverse-chronological order.
           Recruiters and applicant tracking systems expect the most recent role
-          first; this résumé will be read against that expectation.
+          first; this resume will be read against that expectation.
         </p>
       )}
 
       <p className="rail__hint">
         Roles, qualifications and skills are added, reordered and removed on the
         document itself — hover any entry. Anything you add is recorded as
-        written by you, not by the résumé writer. A role the writer produced can
+        written by you, not by the resume writer. A role the writer produced can
         be hidden but never deleted, because the match score is measured against
         it.
       </p>

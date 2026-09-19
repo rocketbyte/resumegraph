@@ -132,7 +132,7 @@ export function TailorWorkspace({
        * produce and what the download already writes to a file.
        *
        * Fetched here rather than carried through the router. Router state is
-       * kept in the browser's history entry, and a résumé does not belong in
+       * kept in the browser's history entry, and a resume does not belong in
        * one — the id does, and the text is one owner-scoped read away.
        */
       const view = await tailorClient.getRun(sourceRunId);

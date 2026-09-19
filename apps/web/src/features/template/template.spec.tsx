@@ -222,7 +222,7 @@ describe('the Harvard document', () => {
 
   it('offers every contact detail to fill, but prints only the filled ones', () => {
     /*
-     * A résumé whose writer produced no phone number rendered no phone number,
+     * A resume whose writer produced no phone number rendered no phone number,
      * and there was nothing on the page saying one belonged there — so the
      * candidate could not add it. In the editor all three are offered; on
      * paper, only what was written survives.
@@ -279,7 +279,7 @@ describe('the Harvard document', () => {
     /*
      * The cost of offering an empty field, and the reason `sameValue` treats an
      * absent value and a blank one as the same thing. Without that, opening the
-     * editor on a résumé with no phone number wrote `{set contact.phone ''}`
+     * editor on a resume with no phone number wrote `{set contact.phone ''}`
      * into the overlay — a document nobody had touched was dirty, and autosave
      * stored it.
      */
@@ -291,9 +291,9 @@ describe('the Harvard document', () => {
 
   it('marks a date that ends before it starts, and says why', () => {
     /*
-     * `GUIDE` tells the WRITER to date a résumé correctly and nothing told the
+     * `GUIDE` tells the WRITER to date a resume correctly and nothing told the
      * candidate. The editor lets them add a role, drag it anywhere and type any
-     * date into it, so a résumé could be exported with a role that ends before
+     * date into it, so a resume could be exported with a role that ends before
      * it starts and the first reader to notice was the recruiter.
      */
     const { container } = renderEditor(
@@ -354,7 +354,7 @@ describe('the Harvard document', () => {
     ).toBeNull();
   });
 
-  it('says nothing about a résumé that reads correctly', () => {
+  it('says nothing about a resume that reads correctly', () => {
     const { container } = renderEditor(
       resume({
         experience: [
@@ -386,7 +386,7 @@ describe('the Harvard document', () => {
      * exists for — a candidate drags their history into the wrong order and is
      * told nothing.
      *
-     * A path follows the JOB, not the position: a reordered résumé renders
+     * A path follows the JOB, not the position: a reordered resume renders
      * `experience.2` in first place and its fields keep saying `experience.2.*`
      * so a stored edit follows the role. So the index says where an entry
      * STARTED, and reverse-chronological is a claim about where it is NOW.
@@ -446,7 +446,7 @@ describe('the Harvard document', () => {
   it('never marks the read-only document', () => {
     /*
      * The marking is editor chrome. The preview and the export renderer mount
-     * no provider, so a résumé that would be marked in the editor prints
+     * no provider, so a resume that would be marked in the editor prints
      * exactly as it printed before — no attribute a reader of the exported file
      * could mistake for content.
      */
@@ -472,11 +472,11 @@ describe('the Harvard document', () => {
     /*
      * The experience entry drew an empty slot beside the employer — sized by
      * the grid, permanently blank — because `Experience` had no `location` to
-     * put in it. Every résumé printed a blank quarter beside every job and no
+     * put in it. Every resume printed a blank quarter beside every job and no
      * candidate could type there.
      *
      * Place on the employer's line, dates on the role's, which is how a real
-     * résumé sets it: `Doral Health & Wellness  New York, NY` over
+     * resume sets it: `Doral Health & Wellness  New York, NY` over
      * `Senior Software Engineer  Feb 2024 – Present`.
      */
     const { container } = renderDocument(
@@ -516,7 +516,7 @@ describe('the Harvard document', () => {
     /*
      * The two entries used to be deliberately opposite — dates beside the
      * employer, place beside the school — on the argument that a role is
-     * identified by its dates. The reference résumé sets both the same way, so
+     * identified by its dates. The reference resume sets both the same way, so
      * both are set the same way here. Asserted, because "the same" is the
      * whole claim and each entry is built by its own component.
      */
@@ -672,7 +672,7 @@ function renderEditor(data: ResumeObject) {
  * Craft.js keeps a node's `selected` and `hovered` flags in the same map as its
  * props, so the node map gets a new identity when the pointer crosses a field.
  * Both of the editor's subscribers used to read that map as their change
- * signal, so moving the mouse across a résumé — and clicking into any line of
+ * signal, so moving the mouse across a resume — and clicking into any line of
  * it — re-diffed every node into an overlay and re-measured every page. A
  * candidate reported it as the editor stuttering when they clicked a field.
  *
@@ -833,7 +833,7 @@ describe('the view zoom', () => {
   });
 
   it('does not touch the document', () => {
-    // A view zoom is how somebody is LOOKING at the résumé. Nothing it does may
+    // A view zoom is how somebody is LOOKING at the resume. Nothing it does may
     // reach the overlay, or it would become part of what an employer receives.
     const { reported } = renderEditor(resume());
     const before = reported.length;
@@ -1027,7 +1027,7 @@ describe('reading the fields the save stores', () => {
      *
      * The editing mechanism changed underneath this; the stored document must
      * not have. The overlay is what reaches Firestore, what a template switch
-     * re-projects, and what every résumé saved before this change is written
+     * re-projects, and what every resume saved before this change is written
      * in — so a difference here is not a refactor, it is a migration nobody
      * planned.
      *
@@ -1037,7 +1037,7 @@ describe('reading the fields the save stores', () => {
      */
     const base = resume();
     const values = new Map<string, string | string[]>([
-      /* Unchanged from the writer's résumé: must NOT appear in the overlay. */
+      /* Unchanged from the writer's resume: must NOT appear in the overlay. */
       ['name', base.name],
       /* Changed: must appear, trimmed. */
       ['summary', '  A shorter summary.  '],

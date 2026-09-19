@@ -7,7 +7,7 @@ import { useSidebarCollapse } from './SidebarCollapse.js';
  *
  * The bar was a full-width band on every authenticated screen carrying four
  * controls, and the workspace paid its height on all of them — including the
- * editor, where the row of chrome is a row the résumé is pushed down by. Its
+ * editor, where the row of chrome is a row the resume is pushed down by. Its
  * contents did not need a band: search and the create action belong beside the
  * navigation (they are in the sidebar now), the account menu belongs on the
  * identity it opens, and the two remaining controls are these.

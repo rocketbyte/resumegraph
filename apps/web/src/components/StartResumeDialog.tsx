@@ -23,7 +23,7 @@ const FAILURE: Record<ImportError['reason'], string> = {
   too_large: 'That file is too large. The limit is 5 MB.',
   /*
    * The scanned-document case, and why it has a sentence of its own. A
-   * photographed or scanned résumé carries no text to extract, so it would
+   * photographed or scanned resume carries no text to extract, so it would
    * otherwise produce an empty document that looks like the feature is broken —
    * and the candidate would have no idea it was the file rather than the app.
    */
@@ -53,8 +53,8 @@ const FAILURE: Record<ImportError['reason'], string> = {
  * Blank is free and importing is a model call. Each option says which, here,
  * before either is chosen — not afterwards, and never only on the bill.
  *
- * @pii The file is the candidate's résumé. It goes straight to the intake
- * endpoint that already stores résumés owner-scoped; this component keeps no
+ * @pii The file is the candidate's resume. It goes straight to the intake
+ * endpoint that already stores resumes owner-scoped; this component keeps no
  * copy and the extracted text never passes through it.
  */
 export function StartResumeDialog({

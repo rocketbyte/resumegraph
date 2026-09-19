@@ -26,7 +26,7 @@ function cleanList(items: readonly unknown[]): string[] {
 /**
  * The same read, from the field registry (`retire-craftjs`, #69).
  *
- * The registry is keyed by résumé path, so there is no tree to walk and no node
+ * The registry is keyed by resume path, so there is no tree to walk and no node
  * to look inside: `collect` existed to find the nodes that carried a `path` and
  * pull `value` or `items` off them, and the map already IS that answer.
  *

@@ -19,11 +19,11 @@ export interface DocumentLoaderProps {
 }
 
 /**
- * A résumé on its way, drawn rather than spun.
+ * A resume on its way, drawn rather than spun.
  *
  * A spinner says "something is happening". This says **what** is happening: the
  * page draws itself, then nudges, which is the document the candidate asked for
- * arriving. It is used where the thing being waited on IS a résumé — opening one
+ * arriving. It is used where the thing being waited on IS a resume — opening one
  * in the editor, or in the saved view — and nowhere else. A loading indicator
  * that illustrates the wrong noun is worse than a neutral one.
  *

@@ -111,7 +111,7 @@ export interface DesignerState {
    * Load-bearing rather than tidy. This is a prop on the memoized editor and
    * the authoring context every collection in the document reads, so a fresh
    * array per keystroke — which is what filtering the overlay inline produced —
-   * re-rendered the whole résumé to hand it a list identical to the one it had.
+   * re-rendered the whole resume to hand it a list identical to the one it had.
    */
   structural: ResumeEdits;
   /** Replace them, keeping the replacements. Stable, so it may be a dependency. */
@@ -241,7 +241,7 @@ export function useDesignerState(
          * export, and one press brings back an identical one. What it does do is
          * PERSIST, so a control that appeared not to work left one behind per
          * press: the links add wrote entries every reader silently skipped, and
-         * a résumé accumulated a hundred blank links that showed up the moment
+         * a resume accumulated a hundred blank links that showed up the moment
          * that was fixed.
          *
          * Pruned HERE, at the one point a stored overlay is adopted, rather than
@@ -305,7 +305,7 @@ export function useDesignerState(
    * `setEdits` is built from it and IS the editor's `onEditsChange` — so a
    * `settle` rebuilt on every keystroke gave the document a new prop per
    * character, defeated `TemplateEditor`'s `memo`, and re-rendered the entire
-   * résumé to report a letter Craft.js had already drawn. The values are the
+   * resume to report a letter Craft.js had already drawn. The values are the
    * same ones the closure held (both are the last render's); only the identity
    * differs, and only the identity was costing anything.
    */
@@ -408,7 +408,7 @@ export function useDesignerState(
    * state, so nothing in this object depends on a render. That matters more
    * than it looks: this is a context value read by every editable field on the
    * page, and a value with a new identity each render would re-render the whole
-   * résumé on every keystroke, which is precisely the cost the feature exists
+   * resume on every keystroke, which is precisely the cost the feature exists
    * to avoid.
    */
   const autosave = useMemo<AutosaveContextValue>(
@@ -691,7 +691,7 @@ export function useDesignerState(
    * its remount key, and `onStructuralChange` reaches an effect's dependency
    * list. Filtering inline in the route produced a new array on every render,
    * which defeated the editor's `memo` and re-ran the reporter that feeds this
-   * hook — a keystroke re-rendered the entire résumé and then told itself it
+   * hook — a keystroke re-rendered the entire resume and then told itself it
    * had.
    */
   const structureKey = useMemo(
@@ -704,7 +704,7 @@ export function useDesignerState(
    * makes a new `edits` array whose structural half is character-for-character
    * the one before it, and a new array here would have been a new prop on the
    * memoized editor and a new authoring context for every collection in the
-   * document — a whole résumé re-rendered per keystroke to hand it a list that
+   * document — a whole resume re-rendered per keystroke to hand it a list that
    * had not changed.
    */
   const structural = useMemo(
@@ -825,7 +825,7 @@ export function usePresentedResume(
     /*
      * Widened: the writer's schema omits `custom_sections` so the model cannot
      * emit a section it did not ground; everything that renders takes the full
-     * résumé, and the overlay is where a candidate's sections come from.
+     * resume, and the overlay is where a candidate's sections come from.
      */
     const base = written ? asResumeObject(written) : undefined;
     return base ? presentedResume(base, latest.current) : null;

@@ -72,7 +72,7 @@ function mount(view: RunView, plan: 'free' | 'starter' = 'free') {
 
 const ready = () => waitFor(() => screen.getByText('Tailored resume'));
 
-describe('what the résumé was tailored for', () => {
+describe('what the resume was tailored for', () => {
   it('names the role and the company', async () => {
     mount(
       run({
@@ -98,7 +98,7 @@ describe('what the résumé was tailored for', () => {
     expect(screen.queryByText(/·/)).toBeNull();
   });
 
-  it('offers the editor for a résumé, and not for a run without one', async () => {
+  it('offers the editor for a resume, and not for a run without one', async () => {
     mount(run());
     await ready();
     expect(screen.getByRole('link', { name: 'Edit' })).toBeTruthy();
@@ -188,7 +188,7 @@ describe('the account of how it was made', () => {
    * tile, and the page shows REQUIREMENTS instead. `job.keywords` is capped at
    * eight for display, so a keyword denominator would mean "how many we show
    * you" while reading as "how many the posting has" — and matching the
-   * keywords against the résumé to derive one gives "Go" matching "Google" on
+   * keywords against the resume to derive one gives "Go" matching "Google" on
    * the page whose whole subject is not overstating things. This assertion is
    * what stops the next person holding that design from adding it back.
    */
@@ -267,7 +267,7 @@ describe('what can be done with it', () => {
     expect(screen.getByRole('menuitem', { name: /plain text/i })).toBeTruthy();
   });
 
-  it('offers neither for a run that produced no résumé', async () => {
+  it('offers neither for a run that produced no resume', async () => {
     mount(run({ result: undefined, status: 'failed' }), 'starter');
     await ready();
     expect(screen.queryByRole('button', { name: /export/i })).toBeNull();
@@ -321,7 +321,7 @@ describe('when it last moved', () => {
 
   /*
    * A run stored before the field existed. Saying nothing about when it changed
-   * beats printing "updated Invalid Date" next to a résumé.
+   * beats printing "updated Invalid Date" next to a resume.
    */
   it('says nothing rather than something wrong when the run has no timestamp', async () => {
     mount(run({ updated_at: undefined }));
@@ -354,7 +354,7 @@ describe('a resume started from scratch', () => {
 
   it('badges no finished document as "Generated"', async () => {
     /*
-     * A finished résumé reports no state at all now. It is on screen, which is
+     * A finished resume reports no state at all now. It is on screen, which is
      * the only evidence anyone needed — and "Generated" was the product taking
      * credit on the page a candidate is about to send an employer from.
      *
@@ -427,7 +427,7 @@ describe('a resume started from scratch', () => {
  * The gaps a candidate can still close.
  *
  * "Still not evidenced" was a list with no verb: the product told someone their
- * résumé did not prove three things and offered them nothing to do about it.
+ * resume did not prove three things and offered them nothing to do about it.
  * The requirements nobody was ASKED about are the ones where more information
  * would change the document.
  */
@@ -467,7 +467,7 @@ describe('closing the gaps', () => {
   it('offers nothing when every gap has already been answered', async () => {
     /*
      * They told us what they had and the writer judged it insufficient to
-     * ground a claim. Asking again is how a résumé gets talked into a claim
+     * ground a claim. Asking again is how a resume gets talked into a claim
      * rather than grounded in one — and it is what bounds the loop.
      */
     mount(withGaps());
@@ -482,7 +482,7 @@ describe('closing the gaps', () => {
      * The defect this locks out: the gap list lived inside a card gated on
      * `changes.length`, so a run that changed nothing and reported three
      * unevidenced requirements displayed neither — while the stats above it
-     * counted "3". The candidate whose résumé needed the most explanation was
+     * counted "3". The candidate whose resume needed the most explanation was
      * the one shown none of it.
      */
     mount(withGaps());
@@ -516,7 +516,7 @@ describe('closing the gaps', () => {
   });
 });
 
-describe('the job posting this résumé was written for', () => {
+describe('the job posting this resume was written for', () => {
   const JOB: RunView['job'] = {
     title: 'Senior Backend Engineer',
     company: 'Acme Health',
@@ -605,7 +605,7 @@ describe('the job posting this résumé was written for', () => {
 
   const openControl = () => screen.getByRole('button', { name: 'Job posting' });
 
-  it('offers the posting on a tailored résumé', async () => {
+  it('offers the posting on a tailored resume', async () => {
     mountJob(run({ job: JOB }));
     await ready();
     expect(openControl()).toBeTruthy();

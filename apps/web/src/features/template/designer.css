@@ -10,7 +10,7 @@
  * Two panes that scroll independently, inside a page that does not scroll.
  *
  * The editor is the one screen where the content is taller than the viewport by
- * design — a résumé is pages — and letting the whole app scroll to reach the
+ * design — a resume is pages — and letting the whole app scroll to reach the
  * bottom of it drags the rail, the top bar and the sidebar along with it. So the
  * screen is pinned to the viewport and each pane owns its own scrollbar: the
  * canvas scrolls the document, the rail scrolls its own controls, and neither
@@ -43,7 +43,7 @@
   /*
    * Document FIRST. The left edge is where the eye returns at the start of
    * every line, and a control column there competes for the one position the
-   * reader keeps coming back to — the résumé becomes the second thing on a
+   * reader keeps coming back to — the resume becomes the second thing on a
    * screen that exists to show it.
    *
    * The panel's track is reserved, not overlaid: floating is a presentation,
@@ -59,7 +59,7 @@
    * page scrolled — it let the column be shorter than the row. Now both panes
    * own their own scrollbar, and a pane that shrink-wraps its content is a pane
    * with nothing to scroll: the canvas grew past the viewport and the overflow
-   * was simply clipped by the shell, putting the foot of the résumé out of
+   * was simply clipped by the shell, putting the foot of the resume out of
    * reach entirely.
    */
   align-items: stretch;
@@ -117,7 +117,7 @@
  * The rail IS a `SidePanel` now — fixed, vertically centred, blurred, rounded,
  * with chrome that stays and a middle that scrolls. Every one of those
  * properties moved to `ui/side-panel.css`, because the shape is not specific to
- * a résumé and a second screen wanting one should not rebuild it.
+ * a resume and a second screen wanting one should not rebuild it.
  *
  * What stays here is only what is specific to THIS panel's contents.
  */
@@ -125,7 +125,7 @@
 /*
  * The way to the controls that does not cross the document.
  *
- * The panel follows the résumé in the markup so that reading order, tab order
+ * The panel follows the resume in the markup so that reading order, tab order
  * and visual order agree — which puts hundreds of editable fields between a
  * keyboard and these controls. Off-screen until focused, then a real target.
  */
@@ -790,7 +790,7 @@
 /*
  * The editor is the one screen whose content IS the point: everything else here
  * is a control for it. So the shell's generous top padding is pulled in, and the
- * résumé becomes the first substantial thing a candidate sees.
+ * resume becomes the first substantial thing a candidate sees.
  *
  * `:has()` rather than a prop threaded down through `AppShell`: the padding
  * belongs to the shell and the exception belongs to this screen, so the

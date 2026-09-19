@@ -170,7 +170,7 @@ export function DownloadMenu({
               {unlock ? (
                 <>
                   <p>
-                    Exporting your résumé is included from {unlock.details.name}
+                    Exporting your resume is included from {unlock.details.name}
                     .
                   </p>
                   <Link
@@ -182,7 +182,7 @@ export function DownloadMenu({
                 </>
               ) : (
                 /* Nothing sellable grants it — a state, not a sale. */
-                <p>Exporting your résumé isn’t available right now.</p>
+                <p>Exporting your resume isn’t available right now.</p>
               )}
             </div>
           )}

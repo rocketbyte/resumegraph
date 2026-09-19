@@ -99,7 +99,7 @@ describe('CoverLetters — the composer', () => {
     return screen.findByRole('dialog');
   }
 
-  it('writes from a tailored résumé chosen in the list, with the notes given', async () => {
+  it('writes from a tailored resume chosen in the list, with the notes given', async () => {
     const cover = stubCover();
     renderCover(cover, stubResumes());
     await openComposer();
@@ -168,10 +168,10 @@ describe('CoverLetters — the composer', () => {
     ).toBeTruthy();
   });
 
-  it('offers the posting when there are no tailored résumés', async () => {
+  it('offers the posting when there are no tailored resumes', async () => {
     renderCover(stubCover(), stubResumes([]));
     await openComposer();
-    expect(screen.getByText(/no tailored résumés yet/i)).toBeTruthy();
+    expect(screen.getByText(/no tailored resumes yet/i)).toBeTruthy();
   });
 
   it('lists previously generated cover letters', async () => {
@@ -196,10 +196,10 @@ describe('CoverLetters — the composer', () => {
  *
  * A library card offers the letter for the posting it is for, which is the only
  * moment a candidate has that job in mind. Landing here and re-finding it in a
- * select of every résumé they own was the same act performed twice.
+ * select of every resume they own was the same act performed twice.
  */
 describe('arriving from a document card', () => {
-  it('opens the composer on that résumé, ready for details', async () => {
+  it('opens the composer on that resume, ready for details', async () => {
     renderCover(stubCover(), stubResumes(), '?run=run-1');
     expect(await screen.findByText(/from staff sre/i)).toBeTruthy();
     expect(screen.getByLabelText('Addressed to')).toBeTruthy();

@@ -7,7 +7,7 @@ import {
 } from './CoverLetterMenu.js';
 
 export type CoverLetterItemProps = Omit<CoverLetterMenuProps, 'title'> & {
-  /** The résumé it was written from, when that résumé is known. */
+  /** The resume it was written from, when that resume is known. */
   resumeTitle?: string;
 };
 

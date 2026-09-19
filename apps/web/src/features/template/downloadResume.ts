@@ -2,7 +2,7 @@ import type { ResumeEdits, RunView } from '@cvgs/core';
 import { presentedResumeText, resumeFileName } from '../tailor/resumeText.js';
 
 /**
- * Hands the presented résumé to the browser as a .txt download.
+ * Hands the presented resume to the browser as a .txt download.
  *
  * Shared rather than owned by the editor: the preview offers the same export,
  * and two copies of "flatten it, name the file, click a link" would be two
@@ -39,7 +39,7 @@ export function savePdfBlob(blob: Blob, result: RunView['result']): void {
   /*
    * The file name must never be able to fail the download.
    *
-   * `resumeFileName` reads through to `resume_object.name`, so a résumé missing
+   * `resumeFileName` reads through to `resume_object.name`, so a resume missing
    * one throws — and the caller treats a throw as "the export failed" and falls
    * back to the print dialog. That would discard a PDF the server already
    * rendered successfully, over the label on it.

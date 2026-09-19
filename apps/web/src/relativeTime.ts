@@ -1,7 +1,7 @@
 /**
  * "4 minutes ago" — a timestamp said the way someone reads it.
  *
- * A candidate holding eleven résumés is asking which one is current, and an
+ * A candidate holding eleven resumes is asking which one is current, and an
  * absolute date makes them do the subtraction. `Intl.RelativeTimeFormat` does
  * the wording, including the locale's own irregular cases ("yesterday"), so
  * nothing here hand-rolls a table of English plurals.
@@ -25,7 +25,7 @@ const JUST_NOW_MS = 45 * 1000;
  * unparseable — the caller omits the phrase rather than printing "Invalid Date".
  *
  * A timestamp in the FUTURE is reported as "just now" rather than "in 3
- * seconds". The only way a résumé is edited in the future is a clock disagreeing
+ * seconds". The only way a resume is edited in the future is a clock disagreeing
  * with the server's by a few seconds, and "in 3 seconds" reads as a bug in a
  * place where the fact itself does not matter.
  */

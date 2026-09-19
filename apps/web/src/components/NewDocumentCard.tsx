@@ -29,7 +29,7 @@ export interface NewDocumentCardProps {
  *
  * ## One tile, two ways in
  *
- * Pressing it asks WHICH — a blank page, or a résumé the candidate already has.
+ * Pressing it asks WHICH — a blank page, or a resume the candidate already has.
  * The alternative was a second tile beside this one, and it was built that way
  * first; one entry point for "start a document" is the shape that was wanted,
  * and it keeps the head of the grid to a single offer however many ways in
@@ -44,7 +44,7 @@ export interface NewDocumentCardProps {
  * ## What each way costs
  *
  * A blank page mints a real document and opens the editor on it — an empty
- * résumé carrying the candidate's own name, taken from their career record or
+ * resume carrying the candidate's own name, taken from their career record or
  * their account, because `ResumeObjectSchema` requires one and starting from
  * scratch should not begin by asking for something already on file. It costs no
  * allowance: nothing on that path calls a model, so the metering gate would be

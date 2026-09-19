@@ -96,7 +96,7 @@ export function Dialog({
    * A portal has the problem structurally rather than by convention: nothing
    * above it in the DOM can position it, clip it, or paint over it. The React
    * tree is unchanged, so context, state and the focus trap below are exactly
-   * as they were — the same argument the résumé's link popover already makes
+   * as they were — the same argument the resume's link popover already makes
    * for the same reason.
    */
   return createPortal(

@@ -44,7 +44,7 @@ const SAVE_LABEL = {
 } as const;
 
 /**
- * `/resumes/:id/editor` — where a candidate edits their résumé.
+ * `/resumes/:id/editor` — where a candidate edits their resume.
  *
  * The screen leads with the DOCUMENT. Its own title block, a second "back" link
  * beside the shell's, a lone save bar and a hint line used to occupy the first
@@ -52,7 +52,7 @@ const SAVE_LABEL = {
  * chrome. Save and export now sit at the end of the one action bar, where a
  * document editor puts them.
  *
- * Nothing on this route calls a model: the résumé was written once, and
+ * Nothing on this route calls a model: the resume was written once, and
  * presenting it is arithmetic over data the run already paid for.
  *
  * And nothing on it is saved by hand. The document reports its own changes —
@@ -121,11 +121,11 @@ export function EditResume({
 
   /*
    * Widened: the writer's schema omits `custom_sections`, and the editor works
-   * against the full résumé the templates render.
+   * against the full resume the templates render.
    *
    * Memoized on the writer's output, which changes once — when the run loads.
    * `asResumeObject` re-parses through Zod and hands back a NEW object, so
-   * without this the base was a different résumé, by identity, on every render:
+   * without this the base was a different resume, by identity, on every render:
    * a new prop on the memoized editor, a new authoring context for every
    * collection, and the whole document re-rendered for each character typed.
    */
@@ -210,7 +210,7 @@ export function EditResume({
        * This screen deliberately has no header band — a second "back" link was
        * removed from it for being chrome above the thing the page exists to
        * show — which left the rail as the only exit, and the rail collapses to
-       * 5rem. Two pages down a long résumé there was nothing on screen that
+       * 5rem. Two pages down a long resume there was nothing on screen that
        * went anywhere.
        */}
       <FloatingBack to={`/resumes/${id}`} label="Preview" />
@@ -357,7 +357,7 @@ export function EditResume({
            * two owners and one of them would go stale. Both halves come from the
            * hook already memoized: they are a memo key and an effect dependency
            * down the tree, and deriving them inline here was re-rendering the
-           * whole résumé once per keystroke.
+           * whole resume once per keystroke.
            */
           structural={structural}
           onStructuralChange={setStructural}

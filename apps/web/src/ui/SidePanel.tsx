@@ -29,7 +29,7 @@ export interface SidePanelColumnProps {
  * A full-height column of stacked panels docked to the side of the screen.
  *
  * The sibling of `SidePanel`, not a rival to it: one screen needs a single
- * centred panel (the editor), another needs two in sequence (the résumé
+ * centred panel (the editor), another needs two in sequence (the resume
  * preview — the score, then the account of what produced it). Both are "chrome
  * floating at an edge", and building the second separately is how two of them
  * end up disagreeing about a radius inside one release.
@@ -83,8 +83,8 @@ export function SidePanelCard({
 /**
  * A floating panel docked to the side of the screen, vertically centred.
  *
- * **Generic on purpose.** The résumé editor is the first screen to need one,
- * but nothing here knows about résumés, templates or styles — it is a shape:
+ * **Generic on purpose.** The resume editor is the first screen to need one,
+ * but nothing here knows about resumes, templates or styles — it is a shape:
  * chrome that stays, a middle that scrolls, and a position that does not move.
  * A second screen wanting a side panel should use this rather than building its
  * own, which is how two panels end up disagreeing about a radius.
@@ -92,7 +92,7 @@ export function SidePanelCard({
  * Three properties it exists to guarantee:
  *
  * - **It never moves.** `fixed` to the viewport, so scrolling the content
- *   behind it — a résumé that is several pages long — cannot shift it. A
+ *   behind it — a resume that is several pages long — cannot shift it. A
  *   control column that scrolls away from the thing it controls is a column
  *   you have to chase.
  * - **It is vertically centred**, so it reads as an object resting on the page

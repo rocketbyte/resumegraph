@@ -212,8 +212,8 @@ function ShellLayout({
    * The scrollport is the content card, not the window (see `.shell__body`),
    * and a scroll position on a persistent element survives a route change: the
    * browser resets nothing, because as far as it is concerned nothing was
-   * navigated. Opening a résumé from halfway down the library would land you
-   * halfway down the résumé.
+   * navigated. Opening a resume from halfway down the library would land you
+   * halfway down the resume.
    *
    * Only when the PATH changes. A query-string change is the same screen
    * filtering or paginating itself, and yanking someone to the top for that is

@@ -48,7 +48,7 @@ import { readAppliedCollapsed } from '../../shell/sidebarState.js';
  * as everything else moving, which makes the one deliberate movement on the
  * screen invisible among the rest.
  *
- * Waiting makes the sequence legible: the résumé paints at its own size, the
+ * Waiting makes the sequence legible: the resume paints at its own size, the
  * menu finishes retracting, and then the page grows into the room — measured
  * against a layout that has stopped, and animated by `paged.css`'s zoom
  * transition, which has a previous value to ease from only because of this.
@@ -111,7 +111,7 @@ export interface TemplateEditorProps {
    *
    * Its presence is what makes the document AUTHORABLE: with no handler there
    * is no authoring context, so every collection reports that nothing can be
-   * added and renders no control. A surface that only displays a résumé
+   * added and renders no control. A surface that only displays a resume
    * therefore gets a read-only document without asking for one.
    */
   onStructuralChange?: (next: ResumeEdits) => void;
@@ -121,7 +121,7 @@ export interface TemplateEditorProps {
    * How a gap in the document records its own size.
    *
    * Its presence is what puts a handle in every gap, on the same terms as
-   * `onStructuralChange`: a surface that only displays a résumé passes nothing
+   * `onStructuralChange`: a surface that only displays a resume passes nothing
    * and gets a document whose gaps render the recorded space and offer no
    * control.
    */
@@ -390,7 +390,7 @@ function TemplateEditorImpl({
    * because an addition carries its own words inside its own `append` edit —
    * and neither is read on that occasion. The projection is read once, at
    * mount; the overlay is read when a collection writes the next one. Passing
-   * them down as values re-rendered the whole résumé four times a word to
+   * them down as values re-rendered the whole resume four times a word to
    * deliver something nothing looked at.
    */
   const live = useRef<ResumeEdits>(structural ?? []);
@@ -466,7 +466,7 @@ function TemplateEditorImpl({
                * and only ever as much as fits without a horizontal scrollbar — with
                * a control to take it further either way.
                *
-               * Nowhere else asks for it. The saved-résumé view and the export
+               * Nowhere else asks for it. The saved-resume view and the export
                * renderer take the default of 1, because a rendered page is the page.
                */
               maxZoom={1.15}

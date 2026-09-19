@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
  *
  * A screen's primary actions belong somewhere the shell places consistently,
  * not in a band of the screen's own: the editor used to stack a save/export
- * strip above the document, and one row of chrome is one row the résumé is
+ * strip above the document, and one row of chrome is one row the resume is
  * pushed down by. That reasoning is why these were portalled into the top bar,
  * and it is the same reasoning that survives the bar's removal — the dock
  * **floats over** the content instead of reserving a row of it, so the actions

@@ -41,17 +41,17 @@ export interface SavedResumeProps {
 /**
  * One saved run: the document it produced, and the account of how it was made.
  *
- * Both halves matter. The score says the résumé improved; the changes say how,
+ * Both halves matter. The score says the resume improved; the changes say how,
  * in the writer's own words, and `still_missing` says what it refused to
  * fabricate. Those live in a column that does NOT scroll with the document —
- * they used to, so on the second page of a résumé the account of what was done
+ * they used to, so on the second page of a resume the account of what was done
  * to it was simply gone.
  *
  * The coverage figure is REQUIREMENTS, not keywords. The reference design shows
  * "KEYWORDS 28 / 34" and this page cannot honestly show it: `job.keywords` is
  * capped at eight for display, so the denominator would mean "how many we show"
  * rather than "how many the posting has", and matching keyword text against the
- * résumé puts a precise number on a crude test ("Go" matching "Google") on the
+ * resume puts a precise number on a crude test ("Go" matching "Google") on the
  * one page whose whole subject is not overstating things. Requirements are what
  * the audit actually scored, and the count shares its rule with the score beside
  * it. See `resume-preview-redesign`.
@@ -177,7 +177,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
   const { changes, still_missing: stillMissing } = run.result;
 
   /*
-   * How much of the POSTING this résumé now evidences — the audit's own
+   * How much of the POSTING this resume now evidences — the audit's own
    * requirements, evidenced over total (`requirementCoverage`).
    *
    * NOT the keyword figure the reference design shows. `job.keywords` is capped
@@ -203,7 +203,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
       <PreviewHeader run={run} id={id} canExport={canExport} client={client} />
 
       {/* A page on its own ground, the way the editor presents the same
-          document — one résumé should not look like two objects. */}
+          document — one resume should not look like two objects. */}
       <section className="preview__stage" aria-label="Resume preview">
         <div className="preview__page">
           <TemplateDocument
@@ -273,7 +273,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
            * This card was gated on `changes.length` alone, and the gaps lived
            * inside it — so a run that changed nothing and reported three
            * unevidenced requirements displayed neither. The candidate whose
-           * résumé needed the most explanation got none of it, and the count in
+           * resume needed the most explanation got none of it, and the count in
            * the stats above said "3" beside a panel that showed nothing.
            *
            * The two are separate findings from the same writer: what it did,
@@ -292,7 +292,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
               {/*
                * The writer's own account of its work — evidence, not an audit.
                * Titled for what it is: these are the changes it made, not a
-               * guarantee that each one improved the résumé.
+               * guarantee that each one improved the resume.
                */}
               {changes.map((change, i) => (
                 <p className="preview__change" key={i}>
@@ -325,7 +325,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
                    * having no way to say "I do have that, here is where". The
                    * run tells us which of these nobody was ever asked about
                    * (`questions` on a finished run); the rest have already been
-                   * answered, and asking twice is how a résumé gets talked into
+                   * answered, and asking twice is how a resume gets talked into
                    * a claim rather than grounded in one.
                    *
                    * Deliberately understated. It sits under the gaps as a
@@ -353,10 +353,10 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
 }
 
 /**
- * What the résumé is, what it was tailored for, and what can be done with it.
+ * What the resume is, what it was tailored for, and what can be done with it.
  *
  * The role and company are on the run and were going unused — for a candidate
- * holding eleven résumés, which posting this one was built against is the most
+ * holding eleven resumes, which posting this one was built against is the most
  * useful fact about it. Omitted entirely when the run carries neither, rather
  * than rendered as an empty field.
  */
@@ -443,7 +443,7 @@ function PreviewHeader({
            * from, and "Generated" was the product taking credit on a page whose
            * whole job is to show the document.
            *
-           * A finished résumé now says nothing: it is on screen, which is the
+           * A finished resume now says nothing: it is on screen, which is the
            * only evidence anyone needed. The label comes from the same table the
            * library card reads, so the two cannot describe one run differently.
            */}
@@ -457,7 +457,7 @@ function PreviewHeader({
       </div>
 
       {/*
-       * A finished résumé can be exported and can be corrected and re-templated
+       * A finished resume can be exported and can be corrected and re-templated
        * without re-running the tailoring (#29). An unfinished one has neither,
        * so both controls are absent rather than disabled.
        *
@@ -536,7 +536,7 @@ function PreviewHeader({
       )}
 
       {/* Mounted only once there is a posting to open. It fetches nothing until
-          `open` goes true, so a résumé nobody opened the posting on costs the
+          `open` goes true, so a resume nobody opened the posting on costs the
           request it always did. */}
       {!scratch && id && (
         <JobPostingDialog

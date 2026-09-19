@@ -22,7 +22,7 @@ export interface LoadingStateProps {
  * stranded in the top-left of an otherwise blank screen reads as a fragment of a
  * page that failed rather than as a page on its way.
  *
- * It draws a résumé rather than spinning a circle, because every surface that
+ * It draws a resume rather than spinning a circle, because every surface that
  * uses it is waiting for a document. A `Spinner` is still the right thing
  * INSIDE a button or mid-sentence, where a picture of a page would be absurd —
  * that is the line between the two, not "old" and "new".

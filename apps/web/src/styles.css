@@ -3,11 +3,11 @@
  * for the tailoring screen. All values come from tokens (no literals). */
 @import '@cvgs/ui-tokens/tokens.css';
 /*
- * The résumé's own typefaces, DECLARED EAGERLY — the rest of the document's
+ * The resume's own typefaces, DECLARED EAGERLY — the rest of the document's
  * styles still ship with the document.
  *
  * `document.css` imports these too, and that was the only place they were
- * reached from. Both surfaces that draw a résumé are code-split, so the
+ * reached from. Both surfaces that draw a resume are code-split, so the
  * `@font-face` blocks resolved into the lazily-loaded editing chunk: on first
  * paint of the preview the browser had no declaration for `TeX Gyre Heros` at
  * all and drew the fallback, which is not metrically equal to it. The paginator

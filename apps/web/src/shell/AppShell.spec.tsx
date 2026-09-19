@@ -272,7 +272,7 @@ describe('AppShell', () => {
    * There is no top bar. It used to carry search, the create action, the
    * account menu and two toggles in a band on every authenticated screen, and
    * the workspace paid its height on all of them — including the editor, where
-   * a row of chrome is a row the résumé is pushed down by.
+   * a row of chrome is a row the resume is pushed down by.
    */
   it('draws no band of chrome above the content', async () => {
     renderShell({ path: '/resumes' });

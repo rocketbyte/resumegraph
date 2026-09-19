@@ -116,11 +116,11 @@ describe('stylesheets', () => {
 });
 
 /**
- * The résumé's typefaces are declared before anything draws a résumé.
+ * The resume's typefaces are declared before anything draws a resume.
  *
  * The defect this locks out: `@font-face` for the document faces was reached
  * only through `document.css`, which only the two code-split surfaces that draw
- * a résumé import. So the declarations resolved into the lazily-loaded editing
+ * a resume import. So the declarations resolved into the lazily-loaded editing
  * chunk, and on first paint of the preview the browser had no rule for
  * `TeX Gyre Heros` at all — it drew the fallback, whose metrics differ, and the
  * paginator measured a document whose line breaking was about to change. The
