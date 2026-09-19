@@ -101,7 +101,7 @@
 
 /* --- List --- */
 
-.doc-rows {
+.library-rows {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -109,11 +109,11 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
 }
-.doc-rows > li + li {
+.library-rows > li + li {
   border-top: 1px solid var(--color-border);
 }
 
-.doc-row {
+.library-row {
   position: relative;
   display: grid;
   /* Fixed tracks, so every row's columns line up under the one above. */
@@ -124,37 +124,37 @@
   padding: var(--space-2) var(--space-4);
   transition: background var(--dur-fast) var(--ease-out);
 }
-.doc-row:hover {
+.library-row:hover {
   background: var(--color-surface-2);
 }
-.doc-rows > li:first-child .doc-row {
+.library-rows > li:first-child .library-row {
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
-.doc-rows > li:last-child .doc-row {
+.library-rows > li:last-child .library-row {
   border-radius: 0 0 var(--radius-xl) var(--radius-xl);
 }
-.doc-rows > li:only-child .doc-row {
+.library-rows > li:only-child .library-row {
   border-radius: var(--radius-xl);
 }
 
-.doc-row__thumb {
+.library-row__thumb {
   width: 2rem;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: 4px;
 }
-.doc-row__thumb .thumb__pad {
+.library-row__thumb .thumb__pad {
   padding: 3px;
   gap: 2px;
 }
 
-.doc-row__main {
+.library-row__main {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
-.doc-row__open,
-.doc-row__title {
+.library-row__open,
+.library-row__title {
   overflow: hidden;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -164,33 +164,33 @@
   white-space: nowrap;
 }
 /* The whole row is the title's link; the actions are raised above it. */
-.doc-row__open::after {
+.library-row__open::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
 }
-.doc-row__open:focus-visible {
+.library-row__open:focus-visible {
   outline: none;
 }
-.doc-row:has(.doc-row__open:focus-visible) {
+.library-row:has(.library-row__open:focus-visible) {
   outline: 2px solid var(--color-focus-ring, var(--color-accent));
   outline-offset: -2px;
 }
-.doc-row__sub {
+.library-row__sub {
   overflow: hidden;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.doc-row__date {
+.library-row__date {
   font-size: var(--text-sm);
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.doc-row__actions {
+.library-row__actions {
   position: relative;
   z-index: 1;
   display: flex;
@@ -198,15 +198,15 @@
   justify-content: flex-end;
   gap: var(--space-2);
 }
-.doc-row__actions .doc-menu {
+.library-row__actions .doc-menu {
   margin-left: 0;
 }
 
 /* The list's own "New resume" line. */
-.doc-row--new {
+.library-row--new {
   grid-template-columns: minmax(0, 1fr) auto;
 }
-.doc-row__new {
+.library-row__new {
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -218,13 +218,13 @@
   text-align: left;
   cursor: pointer;
 }
-.doc-row__new::after {
+.library-row__new::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
 }
-.doc-row__new-mark {
+.library-row__new-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -235,7 +235,7 @@
   border-radius: var(--radius-sm);
   color: var(--color-accent);
 }
-.doc-row .doc-row__alt {
+.library-row .library-row__alt {
   position: relative;
   z-index: 1;
   justify-self: end;
@@ -245,26 +245,26 @@
 }
 
 @media (max-width: 48rem) {
-  .doc-row {
+  .library-row {
     grid-template-columns: 2rem minmax(0, 1fr) auto auto;
     min-height: 3.25rem;
     gap: var(--space-3);
   }
-  .doc-row__score,
-  .doc-row__date {
+  .library-row__score,
+  .library-row__date {
     display: none;
   }
-  .doc-row__status:empty {
+  .library-row__status:empty {
     display: none;
   }
-  .doc-row__actions .doc-card__cover {
+  .library-row__actions .doc-card__cover {
     font-size: 0;
     gap: 0;
   }
-  .doc-row.doc-row--new {
+  .library-row.library-row--new {
     grid-template-columns: minmax(0, 1fr);
   }
-  .doc-row--new .doc-row__alt {
+  .library-row--new .library-row__alt {
     display: none;
   }
 }

@@ -89,24 +89,24 @@ export function NewDocumentCard({
 
   if (variant === 'row') {
     return (
-      <div className="doc-row doc-row--new">
+      <div className="library-row library-row--new">
         <button
           type="button"
-          className="doc-row__new"
+          className="library-row__new"
           onClick={() => setAsking(true)}
           aria-label="Start a new resume"
         >
-          <span className="doc-row__new-mark" aria-hidden="true">
+          <span className="library-row__new-mark" aria-hidden="true">
             <Icon name="add" size={18} />
           </span>
-          <span className="doc-row__main">
-            <span className="doc-row__title">New resume</span>
-            <span className="doc-row__sub">
+          <span className="library-row__main">
+            <span className="library-row__title">New resume</span>
+            <span className="library-row__sub">
               Start from scratch, or from one you already have.
             </span>
           </span>
         </button>
-        <Link to="/resumes/new" className="doc-new__alt doc-row__alt">
+        <Link to="/resumes/new" className="doc-new__alt library-row__alt">
           Or tailor one to a job
           <Icon name="arrow_forward" size={14} />
         </Link>

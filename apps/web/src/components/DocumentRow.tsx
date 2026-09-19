@@ -49,27 +49,27 @@ export function DocumentRow({
     run.target_role && run.target_role !== title ? run.target_role : null;
 
   return (
-    <div className="doc-row">
-      <span className="doc-row__thumb" aria-hidden="true">
+    <div className="library-row">
+      <span className="library-row__thumb" aria-hidden="true">
         <Thumb />
       </span>
 
-      <div className="doc-row__main">
+      <div className="library-row__main">
         <Link
           to={to}
-          className="doc-row__open"
+          className="library-row__open"
           aria-label={
             pending ? `Continue the interview for ${title}` : `Open ${title}`
           }
         >
           {title}
         </Link>
-        <span className="doc-row__sub">
+        <span className="library-row__sub">
           {role ?? (run.origin === 'scratch' ? 'Blank resume' : 'Tailored')}
         </span>
       </div>
 
-      <span className="doc-row__score">
+      <span className="library-row__score">
         {score != null && (
           <Badge tone="accent">
             {score}% {run.match_score_after != null ? 'tailored' : 'original'}
@@ -77,7 +77,7 @@ export function DocumentRow({
         )}
       </span>
 
-      <span className="doc-row__status">
+      <span className="library-row__status">
         {run.status !== 'done' && (
           <Badge tone={STATUS_TONE[run.status]}>
             {STATUS_LABEL[run.status]}
@@ -85,9 +85,9 @@ export function DocumentRow({
         )}
       </span>
 
-      <span className="doc-row__date">{date}</span>
+      <span className="library-row__date">{date}</span>
 
-      <div className="doc-row__actions">
+      <div className="library-row__actions">
         <DocumentQuickAction
           run={run}
           title={title}
