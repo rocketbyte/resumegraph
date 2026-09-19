@@ -472,10 +472,61 @@
  * the panel still appears, it simply does not travel — a preference about
  * motion is not a preference about being asked before something is deleted.
  */
+/*
+ * A whole page: the composer's letter step. Bounded by the viewport like
+ * `reading`, wide enough for a US Letter sheet at a comfortable scale.
+ */
+.ui-dialog--sheet {
+  max-width: 58rem;
+  max-height: min(92vh, 72rem);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+.ui-dialog--sheet .ui-dialog__body {
+  /* A flex item's `min-width: auto` would stretch to the page it holds, and a
+     page wider than the panel could then never be scaled to fit it. */
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* A dialog that changes size between steps grows rather than jumps. */
+.ui-dialog {
+  transition: max-width 240ms var(--ease-out);
+}
+
+.ui-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.ui-dialog__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  margin: calc(var(--space-1) * -1) calc(var(--space-2) * -1) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.ui-dialog__close:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ui-dialog__scrim,
   .ui-dialog {
     animation: none;
+    transition: none;
   }
 }
 

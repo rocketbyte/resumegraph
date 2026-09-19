@@ -29,7 +29,9 @@ export interface DialogProps {
    * that grew would push its own close control off the bottom of the screen.
    * This one is bounded by the viewport and scrolls its body instead.
    */
-  size?: 'default' | 'wide' | 'reading';
+  size?: 'default' | 'wide' | 'reading' | 'sheet';
+  /** A visible close control beside the title, for dialogs that hold a flow. */
+  closable?: boolean;
 }
 
 const FOCUSABLE =
@@ -43,6 +45,7 @@ export function Dialog({
   children,
   footer,
   size = 'default',
+  closable = false,
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -114,9 +117,36 @@ export function Dialog({
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
-        <h2 id={titleId} className="ui-dialog__title">
-          {title}
-        </h2>
+        {closable ? (
+          <div className="ui-dialog__head">
+            <h2 id={titleId} className="ui-dialog__title">
+              {title}
+            </h2>
+            <button
+              type="button"
+              className="ui-dialog__close"
+              aria-label="Close"
+              onClick={onClose}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+        ) : (
+          <h2 id={titleId} className="ui-dialog__title">
+            {title}
+          </h2>
+        )}
         {/*
          * The body is a named region rather than bare children, so the spacing
          * between its paragraphs is the DIALOG's decision. Unwrapped, every
