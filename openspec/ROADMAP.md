@@ -1517,6 +1517,19 @@ single owning change so features never overlap:
   **career profile** (job analyst plus writer, metered as one letter). The posting and the notes are
   not stored.
 
+## Phase 32 — One control per container
+
+| #   | Change                 | Capabilities                  | Status |
+| --- | ---------------------- | ----------------------------- | ------ |
+| 80  | `builder-element-rail` | (modifies `template-editing`) | 🚧     |
+
+- `builder-element-rail`: the builder drew a knob beside every gap and a toolbar above the selected
+  entry. Each section and entry now has **one floating vertical rail** beside the sheet, centred on
+  it. The rail is faint on hover and solid when selected, and holds the **space** control (drag up
+  or down) plus the entry's move, add and remove actions. Rails exist only for the container that is
+  hovered, focused or selected. Bullets and inline items keep their compact toolbar. Web only.
+  **Zero LLM spend.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

@@ -153,6 +153,23 @@ function clients(run: Partial<RunView>, opts: Opts = {}) {
   return { client, account, saved, release, renames };
 }
 
+/**
+ * The space control for `label`, found the way a candidate finds it: by
+ * pointing at each container until its rail offers it. At rest there is none.
+ */
+async function revealSpace(label: string): Promise<HTMLElement> {
+  return waitFor(() => {
+    const shown = screen.queryByLabelText(label);
+    if (shown) return shown;
+    for (const host of document.querySelectorAll('[data-rail-key]')) {
+      fireEvent.pointerOver(host);
+      const found = screen.queryByLabelText(label);
+      if (found) return found;
+    }
+    throw new Error(`no rail offers "${label}"`);
+  });
+}
+
 function renderRoute(run: Partial<RunView>, opts: Opts = {}) {
   const { client, account, saved, release, renames } = clients(run, opts);
   const templates: TemplateClient = {
@@ -570,9 +587,7 @@ describe('the editor route', () => {
     const { container, saved } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
-    const handle = await screen.findByLabelText(
-      'Space above Professional Summary',
-    );
+    const handle = await revealSpace('Space above Professional Summary');
     expect(handle.getAttribute('aria-valuenow')).toBe('0');
 
     /*
@@ -625,7 +640,7 @@ describe('the editor route', () => {
      */
     const { saved } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
-    const handle = await screen.findByLabelText('Space above Experience');
+    const handle = await revealSpace('Space above Experience');
 
     /*
      * `buttons: 1` is not ceremony. A move that reports no button held is a
@@ -701,7 +716,7 @@ describe('the editor route', () => {
      */
     const { container } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
-    const handle = await screen.findByLabelText('Space above Experience');
+    const handle = await revealSpace('Space above Experience');
 
     act(() => {
       fireEvent.pointerDown(handle, { button: 0, pointerId: 7, clientY: 100 });
@@ -721,7 +736,9 @@ describe('the editor route', () => {
       fireEvent.pointerUp(window, { pointerId: 7, clientY: 140 });
     });
     // The strip is no longer marked as being dragged...
-    expect(container.querySelector('.tpl-space[data-dragging]')).toBeNull();
+    expect(
+      container.querySelector('.tpl-rail__space[data-dragging]'),
+    ).toBeNull();
 
     // ...and moving on does nothing at all.
     act(() => {
@@ -743,7 +760,7 @@ describe('the editor route', () => {
      */
     const { saved } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
-    const handle = await screen.findByLabelText('Space above Experience');
+    const handle = await revealSpace('Space above Experience');
 
     act(() => {
       handle.focus();
@@ -773,7 +790,7 @@ describe('the editor route', () => {
     const { container, saved } = renderRoute({ result: TWO_ROLES });
     await screen.findByText('Acme');
 
-    const handle = await screen.findByLabelText('Space above role 2');
+    const handle = await revealSpace('Space above role 2');
     act(() => {
       handle.focus();
       fireEvent.keyDown(handle, { key: 'PageDown' });
@@ -812,30 +829,27 @@ describe('the editor route', () => {
     expect(saved.at(-1)?.formats).toHaveLength(1);
   });
 
-  it('draws the gaps beside the paper rather than on it', async () => {
+  it('draws no control at rest, and one rail for the container pointed at', async () => {
     /*
-     * Spacing is structural, so the capability has to be visible — but a resume
-     * with furniture drawn between its parts reads as a form. The knobs stand
-     * off the page instead, in one column down the left, and nothing is drawn
-     * on the document until the pointer arrives.
+     * Spacing is structural, and a resume with furniture drawn beside every
+     * one of its parts reads as a form. At rest the document carries no control
+     * at all; pointing at a container brings its rail, beside the paper.
      */
     const { container } = renderRoute({ result: TWO_ROLES });
     await screen.findByText('Acme');
-    await screen.findByLabelText('Space above Experience');
+    expect(container.querySelector('.tpl-rail')).toBeNull();
+    expect(screen.queryAllByRole('slider')).toHaveLength(0);
 
-    const gaps = [...container.querySelectorAll('.tpl-space')];
-    expect(gaps.length).toBeGreaterThan(2);
-    for (const gap of gaps) {
-      // The knob, which is the part that stands outside the paper at rest.
-      expect(gap.querySelector('.tpl-space__knob')).toBeTruthy();
-      /*
-       * And every one hangs off a resume element itself, not off a wrapper
-       * rendered to hold it: a wrapper is an element the editor has and the
-       * preview does not, and the same document then measures differently in
-       * the two.
-       */
-      expect(gap.parentElement?.hasAttribute('data-gap')).toBe(true);
-    }
+    await revealSpace('Space above Experience');
+    const rails = container.querySelectorAll('.tpl-rail');
+    expect(rails).toHaveLength(1);
+    /*
+     * And it hangs off the resume element itself, not off a wrapper rendered to
+     * hold it: a wrapper is an element the editor has and the preview does
+     * not, and the same document then measures differently in the two.
+     */
+    expect(rails[0]?.parentElement?.hasAttribute('data-gap')).toBe(true);
+    expect(rails[0]?.closest('[data-chrome]')).toBeTruthy();
   });
 
   it('addresses a reordered entry the same way the preview does', async () => {
@@ -924,7 +938,7 @@ describe('the editor route', () => {
      */
     const { container } = renderRoute({ result: TWO_ROLES });
     await screen.findByText('Acme');
-    await screen.findByLabelText('Space above Experience');
+    await revealSpace('Space above Experience');
 
     const entries = [...container.querySelectorAll('.tpl-harvard__entry')];
     expect(entries.length).toBeGreaterThan(1);
@@ -958,7 +972,7 @@ describe('the editor route', () => {
      */
     const { container } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
-    await screen.findByLabelText('Space above Experience');
+    await revealSpace('Space above Experience');
 
     const doc = container.querySelector('.tpl-harvard') as HTMLElement;
     expect(doc.textContent).not.toContain('Space');
