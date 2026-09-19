@@ -17,6 +17,7 @@ import {
   importedTailoredResume,
   PutPresentationRequestSchema,
   reconcileAttribution,
+  ArchiveRunRequestSchema,
   RenameRunRequestSchema,
   resumeObjectToText,
   scoreAfterTailoring,
@@ -939,6 +940,36 @@ export function runsRoutes(deps: RunsDeps): Hono {
     const name = parsed.data.name === '' ? undefined : parsed.data.name;
     const updated = await deps.runStore.update(run.run_id, owner, { name });
     return c.json({ name: updated.name ?? null });
+  });
+
+  /**
+   * Archive a document, or restore it. Hides it from the library's default
+   * view and touches nothing else — the résumé, its posting, its answers and
+   * its letters stay exactly as they were. Idempotent: archiving twice keeps
+   * the first date.
+   */
+  r.put('/runs/:id/archive', async (c) => {
+    const owner = await deps.owner(c);
+    const run = await deps.runStore.get(c.req.param('id'), owner);
+    if (!run) return c.json({ error: 'not_found' }, 404);
+
+    const parsed = ArchiveRunRequestSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
+    }
+
+    const archived_at = parsed.data.archived
+      ? (run.archived_at ?? new Date().toISOString())
+      : undefined;
+    const updated = await deps.runStore.update(run.run_id, owner, {
+      archived_at,
+    });
+    return c.json({ archived_at: updated.archived_at ?? null });
   });
 
   return r;

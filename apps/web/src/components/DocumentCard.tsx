@@ -20,7 +20,9 @@ export interface DocumentCardProps {
   /** Told when it was renamed, so the library can retitle it without re-listing. */
   onRenamed?: (runId: string, name: string | null) => void;
   /** Injectable for tests; the menu falls back to the real client without it. */
-  client?: Pick<ResumeClient, 'deleteRun' | 'renameRun'>;
+  client?: Pick<ResumeClient, 'deleteRun' | 'renameRun' | 'archiveRun'>;
+  /** Told when it was archived or restored, so the library can move the card. */
+  onArchived?: (runId: string, archivedAt: string | null) => void;
   /**
    * The cover letter already written for this job, if there is one.
    *
@@ -58,6 +60,7 @@ export function DocumentCard({
   coverLetter,
   onDeleted,
   onRenamed,
+  onArchived,
   client,
 }: DocumentCardProps) {
   /*
@@ -260,6 +263,7 @@ export function DocumentCard({
           title={title}
           onDeleted={onDeleted}
           onRenamed={onRenamed}
+          onArchived={onArchived}
           client={client}
         />
       </div>

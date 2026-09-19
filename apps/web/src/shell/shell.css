@@ -941,6 +941,68 @@
   gap: var(--space-3);
   flex-wrap: wrap;
 }
+.resumes-head__back {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--color-accent);
+  cursor: pointer;
+}
+.resumes-head__back:hover {
+  text-decoration: underline;
+}
+
+/*
+ * The library's more-views control: one square in the segmented control's own
+ * ground, so the filter row reads as one strip rather than a control and a
+ * stray icon. Filled with the accent while a view other than the default is
+ * showing, which is the only sign the grid is not everything.
+ */
+.library-views {
+  display: flex;
+  align-self: stretch;
+  margin-left: 0;
+}
+.library-views__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.library-views__trigger:hover,
+.library-views__trigger[aria-expanded='true'] {
+  color: var(--color-text);
+  background: var(--color-surface-3, var(--color-border));
+}
+.library-views__trigger--on,
+.library-views__trigger--on:hover {
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+}
+/*
+ * Drops DOWN from the header, unlike a card's menu which opens up. Scoped
+ * under `.library-views` so it outranks `.doc-menu__list`, which is declared
+ * later in this file.
+ */
+.library-views .library-views__list {
+  top: calc(100% + var(--space-1));
+  bottom: auto;
+}
+.library-views__check {
+  margin-left: auto;
+  color: var(--color-accent);
+}
 
 @media (max-width: 900px) {
   .dash-hero {

@@ -39,6 +39,11 @@ export interface RunRecord {
    * same `delete` below that removes everything else here.
    */
   name?: string;
+  /**
+   * When its owner put it away. Hides it from the library's default view and
+   * changes nothing else; absent means it is not archived.
+   */
+  archived_at?: string;
   status: RunStatus;
   job_spec?: JobSpec;
   gap_report?: GapReport;

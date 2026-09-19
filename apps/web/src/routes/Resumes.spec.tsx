@@ -40,6 +40,8 @@ function stubClient(overrides: Partial<ResumeClient> = {}): ResumeClient {
     renameRun: async () => {
       throw new Error('this fake renames nothing');
     },
+    archiveRun: async (_runId, archived) =>
+      archived ? '2026-09-18T00:00:00.000Z' : null,
     putPresentation: async () => {
       throw new Error('this fake is read-only');
     },
@@ -659,5 +661,51 @@ describe('deleting a document', () => {
       expect.stringMatching(/couldn.t delete it/i),
     );
     expect(screen.getByText('Staff SRE')).toBeTruthy();
+  });
+});
+
+describe('Resumes library — archiving', () => {
+  it('moves an archived document out of the default view and into Archived', async () => {
+    renderResumes(stubClient());
+    await screen.findByText('Staff SRE');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /more for staff sre/i }),
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: /^archive$/i }));
+    await waitFor(() => expect(screen.queryByText('Staff SRE')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: /more views/i }));
+    fireEvent.click(
+      screen.getByRole('menuitemcheckbox', { name: /archived/i }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: /archived documents/i }),
+    ).toBeTruthy();
+    expect(screen.getByText('Staff SRE')).toBeTruthy();
+    expect(screen.queryByText('Platform Engineer')).toBeNull();
+  });
+
+  it('restores from the archived view, which the address holds', async () => {
+    renderResumes(
+      stubClient({
+        listRuns: async () =>
+          summaries.map((r, i) =>
+            i === 0 ? { ...r, archived_at: '2026-09-01T00:00:00.000Z' } : r,
+          ),
+      }),
+      '?view=archived',
+    );
+    const title = summaries[0].target_role as string;
+    await screen.findByText(title);
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: new RegExp(`more for ${title}`, 'i'),
+      }),
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: /restore/i }));
+    await waitFor(() => expect(screen.queryByText(title)).toBeNull());
+    expect(screen.getByText(/nothing archived/i)).toBeTruthy();
   });
 });

@@ -12,6 +12,10 @@ import { titleOf } from '../documentTitle.js';
 import { DocumentCard } from '../components/DocumentCard.js';
 import { NewDocumentCard } from '../components/NewDocumentCard.js';
 import {
+  LibraryViewsMenu,
+  type LibraryView,
+} from '../components/LibraryViewsMenu.js';
+import {
   Card,
   EmptyState,
   Icon,
@@ -93,6 +97,10 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   const [params, setParams] = useSearchParams();
   const origin = filterFrom<Origin>(params.get('origin'), ORIGINS);
   const query = params.get('q')?.trim().toLowerCase() ?? '';
+  /* Anything but a known view is the default one, for the reason `filterFrom`
+     records: a mistyped address must never look like an empty library. */
+  const view: LibraryView =
+    params.get('view') === 'archived' ? 'archived' : 'active';
 
   /* Replace, never push: filtering is not somewhere a candidate navigated TO,
      and a Back button that walks them out through six filter states is a Back
@@ -104,6 +112,21 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
           const next = new URLSearchParams(current);
           if (value === 'all') next.delete('origin');
           else next.set('origin', value);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
+  );
+
+  const setView = useCallback(
+    (value: LibraryView) => {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (value === 'active') next.delete('view');
+          else next.set('view', value);
           return next;
         },
         { replace: true },
@@ -164,6 +187,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   const visible = useMemo(() => {
     if (!runs) return null;
     return runs.filter((run) => {
+      if (Boolean(run.archived_at) !== (view === 'archived')) return false;
       /* Absent `origin` predates the field, and every document was tailored
          then — the same reading the schema documents. */
       if (origin !== 'all' && (run.origin ?? 'tailored') !== origin) {
@@ -182,7 +206,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
         .toLowerCase()
         .includes(query);
     });
-  }, [runs, origin, query]);
+  }, [runs, origin, query, view]);
 
   /*
    * Drop a deleted document from the list without re-fetching it.
@@ -212,6 +236,18 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
     );
   }, []);
 
+  /* Archiving moves a card between views; it stays in the list, flagged. */
+  const refile = useCallback((runId: string, archivedAt: string | null) => {
+    setRuns(
+      (current) =>
+        current?.map((r) =>
+          r.run_id === runId
+            ? { ...r, archived_at: archivedAt ?? undefined }
+            : r,
+        ) ?? null,
+    );
+  }, []);
+
   const forget = useCallback((runId: string) => {
     setRuns((current) => current?.filter((r) => r.run_id !== runId) ?? null);
     setLetters((current) => current.filter((l) => l.run_id !== runId));
@@ -221,7 +257,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
     <div className="section">
       <header className="section__head resumes-head">
         <div>
-          <h1>My documents</h1>
+          <h1>{view === 'archived' ? 'Archived documents' : 'My documents'}</h1>
           {/*
            * This used to say "Each one is written for a single job, from what
            * you have actually done", which stopped being true the day the blank
@@ -229,9 +265,22 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            * document they wrote themselves that the product had tailored it.
            */}
           <p className="muted">
-            {query
-              ? `Documents matching “${params.get('q')}”.`
-              : 'Tailored to a job, or written from scratch — all in one place.'}
+            {query ? (
+              `Documents matching “${params.get('q')}”.`
+            ) : view === 'archived' ? (
+              <>
+                Put away, not deleted — restore any of them from its menu.{' '}
+                <button
+                  type="button"
+                  className="resumes-head__back"
+                  onClick={() => setView('active')}
+                >
+                  Back to my documents
+                </button>
+              </>
+            ) : (
+              'Tailored to a job, or written from scratch — all in one place.'
+            )}
           </p>
         </div>
         {/* Tailoring is reached from the sidebar's own row, so this screen
@@ -243,6 +292,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
             onChange={setFilter}
             aria-label="Filter by how the document was made"
           />
+          <LibraryViewsMenu view={view} onView={setView} />
         </div>
       </header>
 
@@ -253,7 +303,11 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
       ) : visible === null ? (
         <LoadingState label="Loading your resumes" />
       ) : visible.length === 0 ? (
-        runs?.length ? (
+        view === 'archived' && !query && origin === 'all' ? (
+          <EmptyState icon="archive" title="Nothing archived">
+            Archive a document from its menu to put it away without deleting it.
+          </EmptyState>
+        ) : runs?.length ? (
           <EmptyState icon="search" title="Nothing matches">
             Try a different filter or search term.
           </EmptyState>
@@ -298,9 +352,11 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            * first. Last would move as the library grows; first is the same
            * place forever.
            */}
-          <li>
-            <NewDocumentCard client={blankClient} />
-          </li>
+          {view === 'active' && (
+            <li>
+              <NewDocumentCard client={blankClient} />
+            </li>
+          )}
           {visible.map((run) => (
             <li key={run.run_id}>
               <DocumentCard
@@ -308,6 +364,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
                 coverLetter={lettersByRun.get(run.run_id)}
                 onDeleted={forget}
                 onRenamed={retitle}
+                onArchived={refile}
                 client={resumes}
               />
             </li>

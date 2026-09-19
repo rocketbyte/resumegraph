@@ -17,7 +17,7 @@ export interface DocumentCardMenuProps {
    */
   title: string;
   /** Injectable for tests; defaults to the real fetch-backed client. */
-  client?: Pick<ResumeClient, 'deleteRun' | 'renameRun'>;
+  client?: Pick<ResumeClient, 'deleteRun' | 'renameRun' | 'archiveRun'>;
   /**
    * Told when this document was renamed, so the library can retitle the card
    * without re-listing. `null` means the name was cleared and the document is
@@ -31,6 +31,8 @@ export interface DocumentCardMenuProps {
    * count describing a document that is not there.
    */
   onDeleted?: (runId: string) => void;
+  /** Told when it was archived or restored — `null` once restored. */
+  onArchived?: (runId: string, archivedAt: string | null) => void;
 }
 
 /**
@@ -54,6 +56,7 @@ export function DocumentCardMenu({
   client,
   onDeleted,
   onRenamed,
+  onArchived,
 }: DocumentCardMenuProps) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -66,6 +69,29 @@ export function DocumentCardMenu({
   const root = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, root, close);
+
+  const archived = Boolean(run.archived_at);
+  const [archiving, setArchiving] = useState(false);
+  const [archiveFailed, setArchiveFailed] = useState(false);
+
+  async function toggleArchive() {
+    setArchiving(true);
+    setArchiveFailed(false);
+    try {
+      const at = await (client ?? createResumeClient()).archiveRun(
+        run.run_id,
+        !archived,
+      );
+      close();
+      onArchived?.(run.run_id, at);
+    } catch {
+      // The menu stays open and says so, rather than closing on a document
+      // that did not move.
+      setArchiveFailed(true);
+    } finally {
+      setArchiving(false);
+    }
+  }
 
   async function remove() {
     setBusy(true);
@@ -204,6 +230,28 @@ export function DocumentCardMenu({
             <Icon name="label" size={16} />
             Rename
           </button>
+
+          {/*
+           * Putting a finished application away without losing it — the
+           * middle ground between keeping it in the grid and deleting it.
+           */}
+          <button
+            type="button"
+            role="menuitem"
+            className="doc-menu__item"
+            disabled={archiving}
+            onClick={() => void toggleArchive()}
+          >
+            <Icon name={archived ? 'unarchive' : 'archive'} size={16} />
+            {archived ? 'Restore' : 'Archive'}
+          </button>
+          {archiveFailed && (
+            <p role="alert" className="doc-menu__error">
+              {archived
+                ? 'Couldn’t restore it — please try again.'
+                : 'Couldn’t archive it — please try again.'}
+            </p>
+          )}
 
           {/*
            * Last in the menu, separated, and the only item here that cannot be
