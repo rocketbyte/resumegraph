@@ -48,6 +48,7 @@ function stubCover(
     archiveCoverLetter: async (_id, archived) =>
       archived ? '2026-09-19T00:00:00.000Z' : null,
     deleteCoverLetter: async () => undefined,
+    exportCoverLetterPdf: async () => new Blob(['%PDF-']),
     generateFromPosting: async () => {
       throw new Error('this fake writes nothing');
     },

@@ -1,0 +1,78 @@
+import { useState } from 'react';
+import type { CoverLetterView } from '@cvgs/core';
+import { ExportError, type CoverLetterClient } from '../../api.js';
+import { Button, Icon } from '../../ui/index.js';
+
+/** A file name from the letter's own words, never from an id. */
+function fileName(letter: CoverLetterView): string {
+  const parts = [letter.letter.signature, letter.target_role, 'cover letter']
+    .filter(Boolean)
+    .join(' ');
+  return `${parts
+    .replace(/[^\w\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')}.pdf`;
+}
+
+/**
+ * Downloads the letter as the product's own PDF — the same page it is shown
+ * on, printed by the same renderer the resume export uses.
+ *
+ * A failure says so rather than falling back to the browser's print, which
+ * would print the application around the letter instead of the letter.
+ */
+export function DownloadLetterButton({
+  letter,
+  client,
+}: {
+  letter: CoverLetterView;
+  client: Pick<CoverLetterClient, 'exportCoverLetterPdf'>;
+}) {
+  const [state, setState] = useState<'idle' | 'running' | 'failed' | 'gated'>(
+    'idle',
+  );
+
+  async function download() {
+    setState('running');
+    try {
+      const url = URL.createObjectURL(
+        await client.exportCoverLetterPdf(letter.id),
+      );
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName(letter);
+      link.click();
+      /* Revoked on the next task: Safari starts the download asynchronously
+         after `click()`, and revoking in the same one cancels it. */
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+      setState('idle');
+    } catch (error) {
+      const gated =
+        error instanceof ExportError && error.reason === 'not_entitled';
+      setState(gated ? 'gated' : 'failed');
+    }
+  }
+
+  return (
+    <>
+      {state === 'gated' && (
+        <p className="composer-error" role="alert">
+          Downloading is not included in your plan.
+        </p>
+      )}
+      {state === 'failed' && (
+        <p className="composer-error" role="alert">
+          Couldn’t build the PDF just now. Try again.
+        </p>
+      )}
+      <Button
+        variant="secondary"
+        disabled={state === 'running'}
+        onClick={() => void download()}
+      >
+        <Icon name="download" size={16} />
+        {state === 'running' ? 'Preparing…' : 'Download PDF'}
+      </Button>
+    </>
+  );
+}

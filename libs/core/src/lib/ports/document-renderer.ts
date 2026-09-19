@@ -1,5 +1,4 @@
-import type { ResumeObject } from '../resume.js';
-import type { ResumePresentation } from '../template.js';
+import type { ExportPayload } from '../export-contract.js';
 
 /**
  * What a render is a function of.
@@ -9,14 +8,10 @@ import type { ResumePresentation } from '../template.js';
  * file depend on where it was produced, which is the one property the export
  * exists to guarantee against.
  *
- * @pii Carries résumé text. An implementation must not log it, attach it to a
- * span, or persist it beyond the response.
+ * @pii Carries resume or cover letter text. An implementation must not log
+ * it, attach it to a span, or persist it beyond the response.
  */
-export interface RenderDocumentRequest {
-  resume: ResumeObject;
-  /** Absent means the default template with no overlay. */
-  presentation?: ResumePresentation;
-}
+export type RenderDocumentRequest = ExportPayload;
 
 export interface RenderedDocument {
   /** The PDF, with a real text layer. */

@@ -42,6 +42,22 @@ export const CoverLetterViewSchema = z.object({
 export type CoverLetterView = z.infer<typeof CoverLetterViewSchema>;
 
 /**
+ * A letter's date line, as printed: "September 19, 2026".
+ *
+ * One rule for the page on screen and the exported file. English, because the
+ * letter is written in English, and in UTC, because a render must not depend
+ * on where it runs.
+ */
+export function letterDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/**
  * List item — summary only. Carries NO letter body (or resume/answers), so
  * listing a user's cover letters never widens PII exposure.
  */

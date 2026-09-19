@@ -22,6 +22,7 @@ import {
 import { TEMPLATE_THUMBS } from '../template/thumbnails.js';
 import { UsageGate } from '../billing/UsageGate.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
+import { DownloadLetterButton } from './DownloadLetterButton.js';
 import { LetterSheet } from './LetterSheet.js';
 
 type Step = 'source' | 'details' | 'writing' | 'letter';
@@ -41,7 +42,7 @@ export interface CoverLetterComposerProps {
   onClose: () => void;
   client: Pick<
     CoverLetterClient,
-    'generateCoverLetter' | 'generateFromPosting'
+    'generateCoverLetter' | 'generateFromPosting' | 'exportCoverLetterPdf'
   >;
   /** The candidate's finished tailored resumes — what a letter can be written from. */
   runs: RunSummary[];
@@ -186,6 +187,7 @@ export function CoverLetterComposer({
     ) : step === 'letter' && result ? (
       <>
         <CopyLetterButton letter={result} />
+        <DownloadLetterButton letter={result} client={client} />
         <Button onClick={onClose}>Done</Button>
       </>
     ) : undefined;
@@ -413,7 +415,7 @@ export function CoverLetterComposer({
           <div className="composer-writing">
             <div className="letter-sheet-frame">
               <div
-                className="letter-sheet letter-sheet--draft"
+                className="letter-sheet-page letter-sheet--draft"
                 aria-hidden="true"
               >
                 {[30, 22, 0, 94, 100, 88, 97, 64, 0, 91, 99, 72].map(

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ResumeObject, ResumePresentation } from '@cvgs/core';
+import type { CoverLetter, ResumeObject, ResumePresentation } from '@cvgs/core';
 
 /**
  * How long a rendered artifact survives.
@@ -55,6 +55,27 @@ export function exportCacheKey(input: {
         style: p?.style,
         formats: p?.formats,
         section_spacing: p?.section_spacing,
+        renderer: input.rendererVersion,
+      }),
+    )
+    .digest('hex');
+}
+
+/**
+ * The same, for a cover letter: the letter as stored, the date line it is
+ * printed with, and the renderer that drew it.
+ */
+export function letterExportCacheKey(input: {
+  letter: CoverLetter;
+  date: string;
+  rendererVersion: string;
+}): string {
+  return createHash('sha256')
+    .update(
+      stable({
+        kind: 'letter',
+        letter: input.letter,
+        date: input.date,
         renderer: input.rendererVersion,
       }),
     )

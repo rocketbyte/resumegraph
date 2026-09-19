@@ -6,6 +6,12 @@ paginator that draw it on screen, printed by a real browser engine on the server
 There is one definition of every template. The PDF is not a second rendering of
 the document — it is the document.
 
+**Cover letters go the same way.** `POST /cover-letters/:id/export` renders
+`LetterDocument` — the component the letter view on screen draws — through the
+same bundle, renderer, gates and artifact cache. The only difference is that a
+letter has no paginator to wait for: it is one flowing column, the browser
+breaks it, and an `@page` rule carries the margins onto every sheet.
+
 ---
 
 ## How it works
@@ -132,6 +138,15 @@ pnpm nx serve web       # terminal 3
 ```
 
 Open a finished résumé → **Download → PDF**. The file downloads.
+
+A cover letter → **Download PDF**, in the letter's own dialog. Same check:
+
+```bash
+curl -X POST http://localhost:5001/<project>/us-central1/api/cover-letters/<ID>/export \
+  -H 'x-owner-id: dev-user' -o /tmp/letter.pdf -D -
+pdftotext /tmp/letter.pdf - | head   # the candidate's name and the date line
+pdffonts /tmp/letter.pdf             # Gelasio, embedded — not a host font
+```
 
 ### 5. Verify by hand
 

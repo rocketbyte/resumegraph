@@ -3,12 +3,13 @@ import type { CoverLetterView } from '@cvgs/core';
 import type { CoverLetterClient } from '../../api.js';
 import { Button, Dialog } from '../../ui/index.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
+import { DownloadLetterButton } from './DownloadLetterButton.js';
 import { LetterSheet } from './LetterSheet.js';
 
 export interface LetterDialogProps {
   /** The letter to show, or null when closed. */
   letterId: string | null;
-  client: Pick<CoverLetterClient, 'getCoverLetter'>;
+  client: Pick<CoverLetterClient, 'getCoverLetter' | 'exportCoverLetterPdf'>;
   onClose: () => void;
 }
 
@@ -42,6 +43,7 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
         letter ? (
           <>
             <CopyLetterButton letter={letter} />
+            <DownloadLetterButton letter={letter} client={client} />
             <Button onClick={onClose}>Done</Button>
           </>
         ) : undefined

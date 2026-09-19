@@ -272,54 +272,56 @@
 
 /* --- The page a letter is written on: US Letter, block format --- */
 
+/*
+ * The paper reads as paper: a tinted canvas behind it, and the sheet raised
+ * off it. White on white is a letter with no page around it.
+ */
 .letter-sheet-frame {
   display: flex;
   justify-content: center;
   width: 100%;
   min-width: 0;
+  padding: var(--space-6);
+  /*
+   * A soft, warm desk. Mixed from the border tone rather than from the text's,
+   * which is a cold near-black: a grey made from it reads as a dimmed screen
+   * behind the page instead of as a surface the page is resting on.
+   */
+  background: color-mix(
+    in oklab,
+    var(--color-border) 60%,
+    var(--color-surface)
+  );
+  border-radius: var(--radius-md);
 }
-.letter-sheet {
+
+.letter-sheet-page {
+  /* The sheet's own edge, then the lift off the desk. `zoom` scales the page
+     inside this, never the shadow. */
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 6%),
+    0 2px 4px rgb(0 0 0 / 10%),
+    0 16px 32px -8px rgb(0 0 0 / 22%);
+}
+
+/* A shadow cast on a dark desk is invisible: the sheet's own edge lifts it. */
+[data-theme='dark'] .letter-sheet-page {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 12%),
+    0 18px 36px -10px rgb(0 0 0 / 70%);
+}
+/* While it is being written: the same page, its lines still to come. */
+.letter-sheet--draft {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 11pt;
+  gap: 14pt;
   width: 8.5in;
   min-height: 11in;
   padding: 1in;
-  background: #ffffff;
-  color: #1f1f1f;
-  font-family: var(--font-serif);
-  font-size: 11pt;
-  line-height: 1.45;
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-md);
-}
-.letter-sheet p {
-  margin: 0;
-}
-.letter-sheet__sender {
-  font-size: 14pt;
-  font-weight: 600;
-}
-.letter-sheet__date {
-  margin-bottom: 11pt;
-}
-.letter-sheet__recipient {
-  margin-bottom: 11pt;
-  /* An address block keeps its lines. */
-  white-space: pre-line;
-}
-.letter-sheet__closing {
-  margin-top: 11pt;
-}
-.letter-sheet__signature {
-  margin-top: 22pt;
-}
-
-/* While it is being written: the same page, its lines still to come. */
-.letter-sheet--draft {
+  background: #fff;
   zoom: 0.55;
-  gap: 14pt;
 }
 .letter-sheet__bar {
   display: block;
