@@ -180,7 +180,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
                 </button>
               </>
             ) : (
-              'Grounded in your own experience — never invented.'
+              'Your cover letters, one for each job.'
             )}
           </p>
         </div>
