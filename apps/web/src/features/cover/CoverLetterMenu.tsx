@@ -58,15 +58,18 @@ export function CoverLetterMenu({
             <Icon name="mail" size={16} />
             Open
           </button>
-          <Link
-            to={`/resumes/${letter.run_id}`}
-            role="menuitem"
-            className="doc-menu__item"
-            onClick={close}
-          >
-            <Icon name="description" size={16} />
-            Open résumé
-          </Link>
+          {/* A letter from a posting was written from no résumé. */}
+          {letter.run_id && (
+            <Link
+              to={`/resumes/${letter.run_id}`}
+              role="menuitem"
+              className="doc-menu__item"
+              onClick={close}
+            >
+              <Icon name="description" size={16} />
+              Open résumé
+            </Link>
+          )}
         </>
       )}
     </ItemMenu>

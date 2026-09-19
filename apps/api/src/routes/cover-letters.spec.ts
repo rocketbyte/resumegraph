@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   UnauthorizedError,
+  type LlmMessage,
+  type LlmResult,
   type CoverLetterSummary,
   type CoverLetterView,
   type RunStore,
@@ -9,6 +11,7 @@ import {
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import {
+  createInMemoryCareerProfileStore,
   createInMemoryCoverLetterStore,
   createInMemoryRunStore,
 } from '../dev/memory.js';
@@ -50,6 +53,8 @@ async function seedReadyRun(store: RunStore, owner = 'user-1') {
 
 interface Opts {
   responses?: unknown[];
+  llm?: FakeLlm;
+  careerProfileStore?: ReturnType<typeof createInMemoryCareerProfileStore>;
   runStore?: RunStore;
   coverLetterStore?: ReturnType<typeof createInMemoryCoverLetterStore>;
   meter?: UsageMeter;
@@ -60,12 +65,15 @@ function makeApp(opts: Opts = {}) {
   const runStore = opts.runStore ?? createInMemoryRunStore();
   const coverLetterStore =
     opts.coverLetterStore ?? createInMemoryCoverLetterStore();
-  const llm = new FakeLlm(opts.responses ?? [sampleCoverLetter]);
+  const llm = opts.llm ?? new FakeLlm(opts.responses ?? [sampleCoverLetter]);
   const app = createApp(
     buildDeps({
       llm,
       runStore,
       coverLetterStore,
+      ...(opts.careerProfileStore && {
+        careerProfileStore: opts.careerProfileStore,
+      }),
       routing,
       meter: opts.meter ?? createTestMetering().meter,
       usageView: async () => ({
@@ -275,5 +283,139 @@ describe('archiving and deleting a cover letter', () => {
     ).toBe(404);
     const [theirs] = await coverLetterStore.listByOwner('user-2');
     expect(theirs.archived_at).toBeUndefined();
+  });
+});
+
+/** A FakeLlm that keeps what it was asked, so a test can read the prompt. */
+class RecordingLlm extends FakeLlm {
+  readonly prompts: string[] = [];
+  override async structured<T>(
+    schema: Parameters<FakeLlm['structured']>[0],
+    messages: LlmMessage[],
+    opts: Parameters<FakeLlm['structured']>[2],
+  ) {
+    this.prompts.push(messages.map((m) => m.content).join('\n'));
+    return super.structured(schema, messages, opts) as Promise<LlmResult<T>>;
+  }
+}
+
+const post = (
+  app: ReturnType<typeof makeApp>['app'],
+  path: string,
+  body?: unknown,
+) =>
+  app.request(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  });
+
+describe('notes on a letter from a résumé', () => {
+  it('reach the writer as direction', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await seedReadyRun(runStore);
+    const llm = new RecordingLlm([sampleCoverLetter]);
+    const { app } = makeApp({ runStore, llm });
+
+    await (
+      await post(app, `/runs/${run.run_id}/cover-letter`, {
+        notes: { recipient: 'Dana Ruiz', emphasis: 'on-call leadership' },
+      })
+    ).text();
+
+    expect(llm.prompts[0]).toContain('Address it to: Dana Ruiz');
+    expect(llm.prompts[0]).toContain('Lead with: on-call leadership');
+  });
+
+  it('refuses notes that are not notes, before anything is metered', async () => {
+    const runStore = createInMemoryRunStore();
+    const run = await seedReadyRun(runStore);
+    const { app, llm } = makeApp({ runStore });
+    const res = await post(app, `/runs/${run.run_id}/cover-letter`, {
+      notes: { tone: 'bold' },
+    });
+    expect(res.status).toBe(400);
+    expect(llm.calls).toHaveLength(0);
+  });
+});
+
+describe('POST /cover-letters — from a posting', () => {
+  async function withProfile() {
+    const careerProfileStore = createInMemoryCareerProfileStore();
+    await careerProfileStore.put(
+      {
+        owner_id: 'user-1',
+        resume: {
+          name: 'Ada Lovelace',
+          contact: {},
+          links: [],
+          summary: 'Platform engineer running production Kubernetes.',
+          skills: [],
+          experience: [],
+          education: [],
+          certifications: [],
+          custom_sections: [],
+        },
+        sources: [],
+        provenance: [],
+        evidence: [],
+      },
+      0,
+    );
+    return careerProfileStore;
+  }
+
+  it('reads the posting, grounds in the career profile, and saves a letter with no run', async () => {
+    const coverLetterStore = createInMemoryCoverLetterStore();
+    const llm = new RecordingLlm([sampleJobSpec, sampleCoverLetter]);
+    const { app } = makeApp({
+      llm,
+      coverLetterStore,
+      careerProfileStore: await withProfile(),
+    });
+
+    const res = await post(app, '/cover-letters', {
+      job_text: 'Senior Platform Engineer at Globex. Kubernetes, Terraform.',
+    });
+    const body = await res.text();
+
+    // The job analyst, then the writer: two calls, no gap analysis.
+    expect(llm.calls).toHaveLength(2);
+    expect(llm.prompts[1]).toContain('running production Kubernetes');
+    expect(body).toContain('event: result');
+
+    const [saved] = await coverLetterStore.listByOwner('user-1');
+    expect(saved.run_id).toBeUndefined();
+    expect(saved.target_role).toBe(sampleJobSpec.title);
+  });
+
+  it('refuses without a career profile, before reserving or calling a model', async () => {
+    const reserved: string[] = [];
+    const { app, llm } = makeApp({
+      careerProfileStore: createInMemoryCareerProfileStore(),
+      meter: {
+        async reserve(owner) {
+          reserved.push(owner);
+          return null;
+        },
+        async release() {
+          /* nothing reserved */
+        },
+      },
+    });
+    const res = await post(app, '/cover-letters', { job_text: 'A posting.' });
+    expect(res.status).toBe(409);
+    expect(await jsonOf<{ error: string }>(res)).toEqual({
+      error: 'no_career_profile',
+    });
+    expect(reserved).toHaveLength(0);
+    expect(llm.calls).toHaveLength(0);
+  });
+
+  it('refuses an empty posting', async () => {
+    const { app } = makeApp({ careerProfileStore: await withProfile() });
+    expect((await post(app, '/cover-letters', { job_text: '  ' })).status).toBe(
+      400,
+    );
   });
 });

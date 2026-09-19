@@ -1,31 +1,28 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { CoverLetter, CoverLetterSummary, RunSummary } from '@cvgs/core';
+import type {
+  CoverLetterSummary,
+  CoverLetterView,
+  RunSummary,
+} from '@cvgs/core';
 import {
   createCoverLetterClient,
   createResumeClient,
   type CoverLetterClient,
   type ResumeClient,
 } from '../api.js';
-import {
-  Alert,
-  Button,
-  EmptyState,
-  GlassPanel,
-  Icon,
-  LoadingState,
-  Spinner,
-} from '../ui/index.js';
+import { Button, EmptyState, Icon, LoadingState } from '../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
 } from '../features/billing/BillingProvider.js';
-import { UsageGate } from '../features/billing/UsageGate.js';
-import { LetterView } from '../features/cover/LetterView.js';
 import {
   CoverLetterCard,
   CoverLetterRow,
 } from '../features/cover/CoverLetterItem.js';
+import { CoverLetterComposer } from '../features/cover/CoverLetterComposer.js';
+import { LetterDialog } from '../features/cover/LetterDialog.js';
+import { NewLetterEntry } from '../features/cover/NewLetterEntry.js';
 import {
   LibraryViewsMenu,
   type LibraryView,
@@ -35,7 +32,7 @@ import {
   useLibraryLayout,
 } from '../features/library/LayoutToggle.js';
 import { LibraryGroups } from '../features/library/LibraryGroups.js';
-import { documentDate, titleOf } from '../documentTitle.js';
+import { titleOf } from '../documentTitle.js';
 import '../features/cover/cover.css';
 
 export interface CoverLettersProps {
@@ -44,57 +41,54 @@ export interface CoverLettersProps {
   resumeClient?: ResumeClient;
 }
 
-/** Cover letters: generate one from a tailored resume, list saved ones, view. */
+/** Cover letters: the library of letters, and the composer that writes one. */
 export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
   const [cover] = useState(() => coverClient ?? createCoverLetterClient());
   const [resumes] = useState(() => resumeClient ?? createResumeClient());
 
   /*
-   * The screen can be ARRIVED AT about one résumé.
+   * The screen can be ARRIVED AT about one résumé or one letter.
    *
-   * A library card asks for a letter for the job it is for, which is the only
-   * moment a candidate has that job in mind. The alternative was landing here
-   * and re-finding it in a select of every résumé they own — the same act they
-   * had just performed by choosing a card.
-   *
-   * `?run=` preselects; `?letter=` opens one already written. Neither
-   * GENERATES: writing a letter is a billable call, and a link that spends an
-   * allowance on arrival is one a candidate can follow by accident, from a
-   * back button or a shared URL.
+   * `?run=` opens the composer with that résumé chosen — a library card asks
+   * for a letter for the job it is for, which is the only moment a candidate
+   * has that job in mind. `?letter=` opens a letter already written. Neither
+   * GENERATES: writing is a billable call, and a link that spends an allowance
+   * on arrival is one a candidate can follow by accident.
    */
   const [params, setParams] = useSearchParams();
-  const wantedRun = params.get('run') ?? '';
+  const wantedRun = params.get('run');
   const wantedLetter = params.get('letter');
   const view: LibraryView =
     params.get('view') === 'archived' ? 'archived' : 'active';
-  const setView = useCallback(
-    (value: LibraryView) =>
+
+  const setParam = useCallback(
+    (key: string, value: string | null) =>
       setParams(
         (current) => {
           const next = new URLSearchParams(current);
-          if (value === 'active') next.delete('view');
-          else next.set('view', value);
+          if (value === null) next.delete(key);
+          else next.set(key, value);
           return next;
         },
         { replace: true },
       ),
     [setParams],
   );
+  const setView = useCallback(
+    (value: LibraryView) => setParam('view', value === 'active' ? null : value),
+    [setParam],
+  );
 
-  const [runs, setRuns] = useState<RunSummary[]>([]);
+  const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [letters, setLetters] = useState<CoverLetterSummary[] | null>(null);
-  const [selectedRun, setSelectedRun] = useState(wantedRun);
-  const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState('');
-  const [current, setCurrent] = useState<CoverLetter | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [composing, setComposing] = useState(Boolean(wantedRun));
 
   useEffect(() => {
     let alive = true;
     void resumes
       .listRuns()
-      .then((r) => alive && setRuns(r.filter((x) => x.status === 'done')))
-      .catch(() => undefined);
+      .then((r) => alive && setRuns(r))
+      .catch(() => alive && setRuns([]));
     void cover
       .listCoverLetters()
       .then((l) => alive && setLetters(l))
@@ -104,63 +98,35 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
     };
   }, [cover, resumes]);
 
+  /* What a letter can be written from: a finished résumé tailored to a job. */
+  const tailored = useMemo(
+    () =>
+      (runs ?? []).filter(
+        (r) => r.status === 'done' && r.origin !== 'scratch' && !r.archived_at,
+      ),
+    [runs],
+  );
+  const resumeTitles = useMemo(
+    () => new Map((runs ?? []).map((r) => [r.run_id, titleOf(r)])),
+    [runs],
+  );
+
   const available = useAvailability('run');
   const refreshUsage = useRefreshUsage();
 
-  async function generate() {
-    if (!selectedRun || busy || available?.allowed === false) return;
-    setBusy(true);
-    setError(null);
-    setProgress('');
-    setCurrent(null);
-    try {
-      const view = await cover.generateCoverLetter(selectedRun, (d) =>
-        setProgress((p) => p + d),
-      );
-      setCurrent(view.letter);
-      setLetters((l) => [
-        {
-          id: view.id,
-          run_id: view.run_id,
-          created_at: view.created_at,
-          target_role: view.target_role,
-        },
-        ...(l ?? []),
-      ]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Generation failed.');
-    } finally {
-      setBusy(false);
+  const written = useCallback(
+    (letter: CoverLetterView) => {
+      const { letter: _body, ...summary } = letter;
+      setLetters((current) => [summary, ...(current ?? [])]);
       refreshUsage();
-    }
-  }
+    },
+    [refreshUsage],
+  );
 
-  /*
-   * Opening the letter the URL named, once.
-   *
-   * A ref rather than a dependency on `current`: fetching sets `current`, and an
-   * effect that watched it would re-run and re-fetch. It is also what makes
-   * closing a letter stick — without it, arriving with `?letter=` would reopen
-   * whatever the candidate had just dismissed.
-   */
-  const opened = useRef(false);
-  useEffect(() => {
-    if (!wantedLetter || opened.current) return;
-    opened.current = true;
-    void open(wantedLetter);
-    // `open` is declared below and is stable for the life of this screen.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wantedLetter]);
-
-  async function open(id: string) {
-    setError(null);
-    try {
-      const letter = await cover.getCoverLetter(id);
-      setCurrent(letter.letter);
-    } catch {
-      setError('Couldn’t load that cover letter.');
-    }
-  }
+  const closeComposer = useCallback(() => {
+    setComposing(false);
+    if (wantedRun) setParam('run', null);
+  }, [wantedRun, setParam]);
 
   const [layout, chooseLayout] = useLibraryLayout(
     'cvgs.letters.layout',
@@ -172,10 +138,6 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
         (l) => Boolean(l.archived_at) === (view === 'archived'),
       ) ?? null,
     [letters, view],
-  );
-  const resumeTitles = useMemo(
-    () => new Map(runs.map((r) => [r.run_id, titleOf(r)])),
-    [runs],
   );
   const refile = useCallback((id: string, archivedAt: string | null) => {
     setLetters(
@@ -189,17 +151,11 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
     setLetters((current) => current?.filter((l) => l.id !== id) ?? null);
   }, []);
 
-  /* An opened letter shows above the list, so the reader is taken to it. */
-  const reading = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (current) reading.current?.scrollIntoView?.({ block: 'start' });
-  }, [current]);
-
   const itemProps = (letter: CoverLetterSummary) => ({
     letter,
-    resumeTitle: resumeTitles.get(letter.run_id),
+    resumeTitle: letter.run_id ? resumeTitles.get(letter.run_id) : undefined,
     client: cover,
-    onOpen: (id: string) => void open(id),
+    onOpen: (id: string) => setParam('letter', id),
     onArchived: refile,
     onDeleted: forget,
   });
@@ -224,7 +180,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
                 </button>
               </>
             ) : (
-              'Grounded in one of your tailored resumes and the answers you confirmed — never invented.'
+              'Grounded in your own experience — never invented.'
             )}
           </p>
         </div>
@@ -234,72 +190,6 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
         </div>
       </header>
 
-      <GlassPanel className="cover-panel">
-        <h2 className="aside-card__title">
-          <Icon name="mail" size={16} />
-          Generate from a resume
-        </h2>
-        {runs.length === 0 ? (
-          <p className="muted">
-            Tailor a resume first — cover letters are grounded in one of your
-            tailored resumes.
-          </p>
-        ) : (
-          <div className="cover-generate">
-            <label className="ui-field__label" htmlFor="cover-run">
-              Tailored resume
-            </label>
-            <select
-              id="cover-run"
-              className="ui-input"
-              value={selectedRun}
-              onChange={(e) => setSelectedRun(e.target.value)}
-            >
-              <option value="">Choose a resume…</option>
-              {runs.map((r) => (
-                <option key={r.run_id} value={r.run_id}>
-                  {/* The app's one answer to what a document is called. This
-                      used to derive its own, which named a résumé started from
-                      a blank page "Tailored resume" in a picker whose whole job
-                      is telling documents apart. */}
-                  {titleOf(r)} — {documentDate(r.created_at)}
-                </option>
-              ))}
-            </select>
-            <Button
-              onClick={() => void generate()}
-              disabled={!selectedRun || busy || available?.allowed === false}
-              loading={busy}
-            >
-              Generate cover letter
-              <Icon name="arrow_forward" size={18} />
-            </Button>
-          </div>
-        )}
-        <UsageGate operation="run" availability={available} />
-        {busy && (
-          <div className="stack" aria-live="polite">
-            <p className="muted">
-              <Spinner /> Writing your cover letter…
-            </p>
-            {progress && <pre className="progress">{progress}</pre>}
-          </div>
-        )}
-        {error && <Alert tone="danger">{error}</Alert>}
-      </GlassPanel>
-
-      {current && (
-        <div ref={reading}>
-          <LetterView letter={current} />
-        </div>
-      )}
-
-      {/*
-        The wait replaces the card rather than sitting inside it, so it centres
-        where every other page's does. Nested in the card it centred on the
-        card instead — correct in its own terms, and inconsistent with the rest
-        of the app for no reason a candidate could see.
-      */}
       {shown === null ? (
         <LoadingState label="Loading your cover letters" />
       ) : shown.length === 0 ? (
@@ -309,8 +199,17 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
             it.
           </EmptyState>
         ) : (
-          <EmptyState icon="mail" title="No cover letters yet">
-            Open one of your resumes and write a letter for the same job — it
+          <EmptyState
+            icon="mail"
+            title="No cover letters yet"
+            action={
+              <Button onClick={() => setComposing(true)}>
+                Write a cover letter
+                <Icon name="arrow_forward" size={18} />
+              </Button>
+            }
+          >
+            Write one from a résumé you tailored, or from a job posting — it
             uses what you already told us, so there is nothing to fill in again.
           </EmptyState>
         )
@@ -319,10 +218,34 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
           items={shown}
           layout={layout}
           keyOf={(letter) => letter.id}
+          lead={
+            view === 'active' ? (
+              <NewLetterEntry
+                variant={layout === 'grid' ? 'card' : 'row'}
+                onStart={() => setComposing(true)}
+              />
+            ) : undefined
+          }
           renderCard={(letter) => <CoverLetterCard {...itemProps(letter)} />}
           renderRow={(letter) => <CoverLetterRow {...itemProps(letter)} />}
         />
       )}
+
+      {/* Waits for the résumés when sent about one, so it opens on it. */}
+      <CoverLetterComposer
+        open={composing && (!wantedRun || runs !== null)}
+        onClose={closeComposer}
+        client={cover}
+        runs={tailored}
+        initialRunId={wantedRun ?? undefined}
+        availability={available}
+        onWritten={written}
+      />
+      <LetterDialog
+        letterId={wantedLetter}
+        client={cover}
+        onClose={() => setParam('letter', null)}
+      />
     </div>
   );
 }

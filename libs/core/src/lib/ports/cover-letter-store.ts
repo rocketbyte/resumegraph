@@ -7,7 +7,8 @@ import type {
 /** Input to persist a generated cover letter (the store assigns id + created_at). */
 export interface SaveCoverLetterInput {
   owner_id: string;
-  run_id: string;
+  /** Absent for a letter written from a posting. */
+  run_id?: string;
   target_role?: string;
   letter: CoverLetter;
 }

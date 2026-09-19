@@ -7,7 +7,11 @@ import type {
   RunSummary,
 } from '@cvgs/core';
 import { CoverLetters } from './CoverLetters';
-import type { CoverLetterClient, ResumeClient } from '../api';
+import {
+  NoCareerProfileError,
+  type CoverLetterClient,
+  type ResumeClient,
+} from '../api';
 
 const doneRun: RunSummary = {
   run_id: 'run-1',
@@ -44,6 +48,9 @@ function stubCover(
     archiveCoverLetter: async (_id, archived) =>
       archived ? '2026-09-19T00:00:00.000Z' : null,
     deleteCoverLetter: async () => undefined,
+    generateFromPosting: async () => {
+      throw new Error('this fake writes nothing');
+    },
     getCoverLetter: async () => view,
     ...overrides,
   };
@@ -83,34 +90,88 @@ function renderCover(
   );
 }
 
-describe('CoverLetters', () => {
-  it('generates a letter from a selected resume and renders it', async () => {
+describe('CoverLetters — the composer', () => {
+  /* Opens the composer from the empty library's call to action. */
+  async function openComposer() {
+    fireEvent.click(
+      await screen.findByRole('button', { name: /write a cover letter/i }),
+    );
+    return screen.findByRole('dialog');
+  }
+
+  it('writes from a tailored résumé chosen in the list, with the notes given', async () => {
     const cover = stubCover();
     renderCover(cover, stubResumes());
+    await openComposer();
 
-    // Choose the tailored resume and generate.
-    fireEvent.change(await screen.findByLabelText('Tailored resume'), {
-      target: { value: 'run-1' },
+    fireEvent.click(await screen.findByRole('button', { name: /staff sre/i }));
+    fireEvent.change(screen.getByLabelText('Addressed to'), {
+      target: { value: 'Dana Ruiz' },
     });
-    fireEvent.click(
-      screen.getByRole('button', { name: /generate cover letter/i }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /write my letter/i }));
 
-    // The streamed letter renders with its grounding audit.
+    // On its page, with what it could not claim listed beneath.
     expect(await screen.findByText('Dear Hiring Team,')).toBeTruthy();
     expect(
       screen.getByText('I bring real Kubernetes experience.'),
     ).toBeTruthy();
-    expect(screen.getByText('terraform')).toBeTruthy(); // still_missing
+    expect(screen.getByText('terraform')).toBeTruthy();
     expect(cover.generateCoverLetter).toHaveBeenCalledWith(
       'run-1',
       expect.any(Function),
+      { recipient: 'Dana Ruiz' },
     );
   });
 
-  it('guides the user to tailor a resume first when none exist', async () => {
+  it('writes from a pasted posting', async () => {
+    const generateFromPosting = vi.fn(async () => view);
+    const cover = stubCover({ generateFromPosting });
+    renderCover(cover, stubResumes());
+    await openComposer();
+
+    fireEvent.click(screen.getByRole('tab', { name: /a job posting/i }));
+    fireEvent.change(screen.getByLabelText('Job posting'), {
+      target: { value: 'Senior SRE at Globex.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /write my letter/i }));
+
+    expect(await screen.findByText('Dear Hiring Team,')).toBeTruthy();
+    expect(generateFromPosting).toHaveBeenCalledWith(
+      'Senior SRE at Globex.',
+      expect.any(Function),
+      undefined,
+    );
+  });
+
+  it('says why a posting letter needs a career profile, and stays on Details', async () => {
+    const cover = stubCover({
+      generateFromPosting: vi.fn(async () => {
+        throw new NoCareerProfileError();
+      }),
+    });
+    renderCover(cover, stubResumes());
+    await openComposer();
+
+    fireEvent.click(screen.getByRole('tab', { name: /a job posting/i }));
+    fireEvent.change(screen.getByLabelText('Job posting'), {
+      target: { value: 'A posting.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /write my letter/i }));
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /career profile/i,
+    );
+    expect(
+      screen.getByRole('button', { name: /write my letter/i }),
+    ).toBeTruthy();
+  });
+
+  it('offers the posting when there are no tailored résumés', async () => {
     renderCover(stubCover(), stubResumes([]));
-    expect(await screen.findByText(/tailor a resume first/i)).toBeTruthy();
+    await openComposer();
+    expect(screen.getByText(/no tailored résumés yet/i)).toBeTruthy();
   });
 
   it('lists previously generated cover letters', async () => {
@@ -138,12 +199,10 @@ describe('CoverLetters', () => {
  * select of every résumé they own was the same act performed twice.
  */
 describe('arriving from a document card', () => {
-  it('preselects the resume the card named', async () => {
+  it('opens the composer on that résumé, ready for details', async () => {
     renderCover(stubCover(), stubResumes(), '?run=run-1');
-    const select = (await screen.findByLabelText(
-      'Tailored resume',
-    )) as HTMLSelectElement;
-    await waitFor(() => expect(select.value).toBe('run-1'));
+    expect(await screen.findByText(/from staff sre/i)).toBeTruthy();
+    expect(screen.getByLabelText('Addressed to')).toBeTruthy();
   });
 
   it('does not write anything on arrival', async () => {
@@ -154,7 +213,7 @@ describe('arriving from a document card', () => {
      */
     const cover = stubCover();
     renderCover(cover, stubResumes(), '?run=run-1');
-    await screen.findByLabelText('Tailored resume');
+    await screen.findByText(/from staff sre/i);
     expect(cover.generateCoverLetter).not.toHaveBeenCalled();
   });
 

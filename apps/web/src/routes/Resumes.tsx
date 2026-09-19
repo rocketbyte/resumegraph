@@ -183,7 +183,10 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   const lettersByRun = useMemo(() => {
     const map = new Map<string, CoverLetterSummary>();
     for (const letter of letters) {
-      if (!map.has(letter.run_id)) map.set(letter.run_id, letter);
+      /* A letter written from a posting belongs to no résumé. */
+      if (letter.run_id && !map.has(letter.run_id)) {
+        map.set(letter.run_id, letter);
+      }
     }
     return map;
   }, [letters]);

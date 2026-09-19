@@ -8,6 +8,7 @@ import {
   type CheckoutItem,
   type CoverLetterSummary,
   type CoverLetterView,
+  type LetterNotes,
   type CreateRunRequest,
   type CreateRunResponse,
   type JobIntakeRequest,
@@ -586,9 +587,20 @@ export function createBlankRunClient(): BlankRunClient {
 }
 
 export interface CoverLetterClient {
+  /** From a tailored résumé; `notes` steer it without grounding it. */
   generateCoverLetter(
     runId: string,
     onDelta: (text: string) => void,
+    notes?: LetterNotes,
+  ): Promise<CoverLetterView>;
+  /**
+   * From a pasted posting, grounded in the career profile. Rejects with
+   * {@link NoCareerProfileError} when there is no profile to ground it in.
+   */
+  generateFromPosting(
+    jobText: string,
+    onDelta: (text: string) => void,
+    notes?: LetterNotes,
   ): Promise<CoverLetterView>;
   listCoverLetters(): Promise<CoverLetterSummary[]>;
   getCoverLetter(id: string): Promise<CoverLetterView>;
@@ -598,26 +610,56 @@ export interface CoverLetterClient {
   deleteCoverLetter(id: string): Promise<void>;
 }
 
+/** There is no career profile to ground a letter from a posting in. */
+export class NoCareerProfileError extends Error {
+  constructor() {
+    super('no career profile');
+    this.name = 'NoCareerProfileError';
+  }
+}
+
+/** Posts, then reads the letter stream: deltas as they come, then the letter. */
+async function streamLetter(
+  path: string,
+  body: unknown,
+  onDelta: (text: string) => void,
+): Promise<CoverLetterView> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(await authHeaders()) },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401) throw new UnauthorizedError();
+  if (res.status === 409) throw new NoCareerProfileError();
+  if (!res.ok || !res.body) throw new Error(`stream failed: ${res.status}`);
+  let result: CoverLetterView | undefined;
+  for await (const frame of parseSse(res.body)) {
+    if (frame.event === 'delta') onDelta(frame.data);
+    else if (frame.event === 'result') {
+      result = JSON.parse(frame.data) as CoverLetterView;
+    } else if (frame.event === 'error') {
+      throw new Error('the letter could not be written');
+    }
+  }
+  if (!result) throw new Error('stream ended without a result');
+  return result;
+}
+
 /** The real cover-letter client backed by `fetch`. */
 export function createCoverLetterClient(): CoverLetterClient {
   return {
-    generateCoverLetter: async (runId, onDelta) => {
-      const res = await fetch(`${BASE}/runs/${runId}/cover-letter`, {
-        method: 'POST',
-        headers: await authHeaders(),
-      });
-      if (res.status === 401) throw new UnauthorizedError();
-      if (!res.ok || !res.body) throw new Error(`stream failed: ${res.status}`);
-      let result: CoverLetterView | undefined;
-      for await (const frame of parseSse(res.body)) {
-        if (frame.event === 'delta') onDelta(frame.data);
-        else if (frame.event === 'result') {
-          result = JSON.parse(frame.data) as CoverLetterView;
-        }
-      }
-      if (!result) throw new Error('stream ended without a result');
-      return result;
-    },
+    generateCoverLetter: (runId, onDelta, notes) =>
+      streamLetter(
+        `/runs/${runId}/cover-letter`,
+        notes ? { notes } : {},
+        onDelta,
+      ),
+    generateFromPosting: (jobText, onDelta, notes) =>
+      streamLetter(
+        '/cover-letters',
+        { job_text: jobText, ...(notes && { notes }) },
+        onDelta,
+      ),
     listCoverLetters: () => getJson<CoverLetterSummary[]>('/cover-letters'),
     getCoverLetter: (id) => getJson<CoverLetterView>(`/cover-letters/${id}`),
     archiveCoverLetter: async (id, archived) =>

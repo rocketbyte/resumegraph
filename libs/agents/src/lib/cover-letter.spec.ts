@@ -110,3 +110,25 @@ describe('makeCoverLetterWriter', () => {
     expect(llm.calls[0].stream).toBe(true);
   });
 });
+
+describe('the candidate notes', () => {
+  const text = (notes?: Parameters<typeof coverLetterMessages>[3]) =>
+    coverLetterMessages(sampleJobSpec, [], 'RESUME TEXT', notes)
+      .map((m) => m.content)
+      .join('\n');
+
+  it('reach the writer as direction, not evidence', () => {
+    const out = text({
+      recipient: 'Dana Ruiz',
+      emphasis: 'on-call leadership',
+    });
+    expect(out).toContain('CANDIDATE NOTES (direction only, not evidence)');
+    expect(out).toContain('Address it to: Dana Ruiz');
+    expect(out).toContain('Lead with: on-call leadership');
+  });
+
+  it('add nothing when there are none', () => {
+    expect(text()).not.toContain('CANDIDATE NOTES');
+    expect(text({})).not.toContain('CANDIDATE NOTES');
+  });
+});
