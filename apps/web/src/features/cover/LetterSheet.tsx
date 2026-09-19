@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { CoverLetter } from '@cvgs/core';
+import { letterDate, type CoverLetter } from '@cvgs/core';
+import { LetterDocument } from '@cvgs/resume-templates';
 
 /** US Letter at 96 CSS px per inch — the page the resume templates use. */
 const PAGE_WIDTH = 8.5 * 96;
@@ -11,8 +12,16 @@ function useFitDown(): [React.RefObject<HTMLDivElement | null>, number] {
   useLayoutEffect(() => {
     const node = frame.current;
     if (!node) return;
-    const measure = () =>
-      setScale(Math.min(1, Math.max(0.3, node.clientWidth / PAGE_WIDTH)));
+    /* The CONTENT box: `clientWidth` counts the frame's own padding, and a page
+       scaled to include it fills the canvas the sheet is meant to sit on. */
+    const measure = () => {
+      const style = getComputedStyle(node);
+      const room =
+        node.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
+      setScale(Math.min(1, Math.max(0.3, room / PAGE_WIDTH)));
+    };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
@@ -29,37 +38,18 @@ export interface LetterSheetProps {
 }
 
 /**
- * A cover letter as the page it will be sent as: US Letter, one-inch margins,
- * business block format — sender, date, recipient, salutation, body, sign-off,
- * all flush left.
+ * A cover letter as the page it will be sent as, fitted to its frame.
+ *
+ * The page itself is `LetterDocument`, the same component the exported PDF is
+ * drawn from, so what is downloaded is what was shown.
  */
 export function LetterSheet({ letter, date }: LetterSheetProps) {
   const [frame, scale] = useFitDown();
-  const dated = new Date(date).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-
   return (
     <div className="letter-sheet-frame" ref={frame}>
-      <article
-        className="letter-sheet"
-        style={{ zoom: scale }}
-        aria-label="Cover letter"
-      >
-        <p className="letter-sheet__sender">{letter.signature}</p>
-        <p className="letter-sheet__date">{dated}</p>
-        {letter.recipient && (
-          <p className="letter-sheet__recipient">{letter.recipient}</p>
-        )}
-        <p>{letter.greeting}</p>
-        {letter.paragraphs.map((paragraph, i) => (
-          <p key={i}>{paragraph}</p>
-        ))}
-        <p className="letter-sheet__closing">{letter.closing}</p>
-        <p className="letter-sheet__signature">{letter.signature}</p>
-      </article>
+      <div className="letter-sheet-page" style={{ zoom: scale }}>
+        <LetterDocument letter={letter} date={letterDate(date)} />
+      </div>
     </div>
   );
 }

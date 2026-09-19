@@ -1,5 +1,6 @@
 import type {
   CoverLetter,
+  CoverLetterEdit,
   CoverLetterSummary,
   CoverLetterView,
 } from '../cover-letter.js';
@@ -26,6 +27,15 @@ export interface CoverLetterStore {
   getById(owner_id: string, id: string): Promise<CoverLetterView | null>;
   /** Owner-scoped summaries (no letter body), newest first. */
   listByOwner(owner_id: string): Promise<CoverLetterSummary[]>;
+  /**
+   * Replace one of the owner's letters with the candidate's own wording, and
+   * the date it is printed with. Null when it is missing or not theirs.
+   */
+  update(
+    owner_id: string,
+    id: string,
+    edit: CoverLetterEdit,
+  ): Promise<CoverLetterView | null>;
 
   /**
    * Hard-delete every letter written from one run.

@@ -2,8 +2,12 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import {
   asResumeObject,
-  planHasGrant,
   cheapestPlanGranting,
+  letterDate,
+  letterPrintedDate,
+  planHasGrant,
+  type DocumentRenderer,
+  type RenderDocumentRequest,
   type ResumeObject,
 } from '@cvgs/core';
 import type { RunsDeps } from '../composition.js';
@@ -11,6 +15,7 @@ import {
   EXPORT_TTL_SECONDS,
   exportCacheKey,
   exportObjectKey,
+  letterExportCacheKey,
 } from '../export/cache.js';
 
 /**
@@ -47,77 +52,129 @@ export function exportRoutes(deps: RunsDeps): Hono {
     // Missing, another owner's, and unfinished are one response on purpose.
     if (!run?.result) return c.json({ error: 'not_found' }, 404);
 
-    const usage = await deps.usageView(owner);
-    if (!planHasGrant(usage.plan, 'template_export')) {
-      /*
-       * Told what grants it, rather than a bare refusal: the candidate is being
-       * asked to buy something, so the answer has to name it. The cheapest plan
-       * that sells the entitlement is derived from the catalog, so a pricing
-       * change moves this without an edit.
-       */
-      return c.json(
-        {
-          error: 'not_entitled',
-          entitlement: 'template_export',
-          upgrade_to: cheapestPlanGranting('template_export')?.id ?? null,
-        },
-        403,
-      );
-    }
+    const refused = await refuseUnentitled(c, deps, owner);
+    if (refused) return refused;
 
     const resume: ResumeObject = asResumeObject(run.result.resume_object);
     const presentation = run.presentation;
-
     const key = exportCacheKey({
       resume,
       presentation,
       rendererVersion: deps.rendererVersion ?? 'unknown',
     });
-    const object = exportObjectKey(owner, key);
 
-    /*
-     * The cache is the export's reliability story as much as its cost story: a
-     * document that has been rendered once downloads again with the renderer
-     * completely unavailable.
-     */
-    const cachedPdf = await deps.fileStore.get(object);
-    if (cachedPdf) return pdfResponse(c, cachedPdf, run.run_id, true);
+    return deliver(c, deps, renderer, owner, {
+      request: { resume, presentation },
+      key,
+      fileName: `resume-${run.run_id}.pdf`,
+    });
+  });
 
-    let rendered;
-    try {
-      rendered = await renderer.render({ resume, presentation });
-    } catch {
-      /*
-       * One retry, on a fresh request, and then it fails.
-       *
-       * A cold instance and a transient restart are the common failures and both
-       * clear immediately; a document that hangs the layout engine is not, and
-       * retrying it forever would hold an instance out of service for as long as
-       * the candidate kept clicking. Two attempts distinguishes the two without
-       * needing to know which it was.
-       */
-      try {
-        rendered = await renderer.render({ resume, presentation });
-      } catch {
-        // No detail: the renderer's own message can quote the document.
-        return c.json({ error: 'render_failed' }, 502);
-      }
-    }
+  /*
+   * `POST /cover-letters/:id/export` — the letter as a file. The same gates, in
+   * the same order, and the same renderer: a letter is a document like a
+   * resume, drawn by the one bundle that draws it on screen.
+   */
+  r.post('/cover-letters/:id/export', async (c) => {
+    const renderer = deps.documentRenderer;
+    if (!renderer) return c.json({ error: 'export_unavailable' }, 503);
 
-    /*
-     * Stored AFTER a successful render, never before — a failed export must
-     * leave nothing behind, so there is no partial object for a later request to
-     * find and mistake for a finished one.
-     */
-    await deps.fileStore.put(object, rendered.pdf, {
-      contentType: 'application/pdf',
-      ttlSeconds: EXPORT_TTL_SECONDS,
+    const owner = await deps.owner(c);
+    const view = await deps.coverLetterStore.getById(owner, c.req.param('id'));
+    if (!view) return c.json({ error: 'not_found' }, 404);
+
+    const refused = await refuseUnentitled(c, deps, owner);
+    if (refused) return refused;
+
+    const request = {
+      letter: view.letter,
+      date: letterDate(letterPrintedDate(view)),
+    };
+    const key = letterExportCacheKey({
+      ...request,
+      rendererVersion: deps.rendererVersion ?? 'unknown',
     });
 
-    return pdfResponse(c, rendered.pdf, run.run_id, false);
+    return deliver(c, deps, renderer, owner, {
+      request,
+      key,
+      fileName: `cover-letter-${view.id}.pdf`,
+    });
   });
 
   return r;
+}
+
+/**
+ * `template_export` is checked HERE, on the server, for every file. Told what
+ * grants it rather than a bare refusal: the candidate is being asked to buy
+ * something, so the answer has to name it. The cheapest plan that sells the
+ * entitlement is derived from the catalog, so a pricing change moves this
+ * without an edit.
+ */
+async function refuseUnentitled(c: Context, deps: RunsDeps, owner: string) {
+  const usage = await deps.usageView(owner);
+  if (planHasGrant(usage.plan, 'template_export')) return null;
+  return c.json(
+    {
+      error: 'not_entitled',
+      entitlement: 'template_export',
+      upgrade_to: cheapestPlanGranting('template_export')?.id ?? null,
+    },
+    403,
+  );
+}
+
+/** The cached file, or a fresh render stored for next time. */
+async function deliver(
+  c: Context,
+  deps: RunsDeps,
+  renderer: DocumentRenderer,
+  owner: string,
+  job: { request: RenderDocumentRequest; key: string; fileName: string },
+) {
+  const object = exportObjectKey(owner, job.key);
+
+  /*
+   * The cache is the export's reliability story as much as its cost story: a
+   * document that has been rendered once downloads again with the renderer
+   * completely unavailable.
+   */
+  const cachedPdf = await deps.fileStore.get(object);
+  if (cachedPdf) return pdfResponse(c, cachedPdf, job.fileName, true);
+
+  let rendered;
+  try {
+    rendered = await renderer.render(job.request);
+  } catch {
+    /*
+     * One retry, on a fresh request, and then it fails.
+     *
+     * A cold instance and a transient restart are the common failures and both
+     * clear immediately; a document that hangs the layout engine is not, and
+     * retrying it forever would hold an instance out of service for as long as
+     * the candidate kept clicking. Two attempts distinguishes the two without
+     * needing to know which it was.
+     */
+    try {
+      rendered = await renderer.render(job.request);
+    } catch {
+      // No detail: the renderer's own message can quote the document.
+      return c.json({ error: 'render_failed' }, 502);
+    }
+  }
+
+  /*
+   * Stored AFTER a successful render, never before — a failed export must
+   * leave nothing behind, so there is no partial object for a later request to
+   * find and mistake for a finished one.
+   */
+  await deps.fileStore.put(object, rendered.pdf, {
+    contentType: 'application/pdf',
+    ttlSeconds: EXPORT_TTL_SECONDS,
+  });
+
+  return pdfResponse(c, rendered.pdf, job.fileName, false);
 }
 
 /**
@@ -133,12 +190,12 @@ export function exportRoutes(deps: RunsDeps): Hono {
 function pdfResponse(
   c: Context,
   pdf: Uint8Array,
-  runId: string,
+  fileName: string,
   cached: boolean,
 ) {
   return c.body(pdf as unknown as ArrayBuffer, 200, {
     'content-type': 'application/pdf',
-    'content-disposition': `attachment; filename="resume-${runId}.pdf"`,
+    'content-disposition': `attachment; filename="${fileName}"`,
     /*
      * The artifact is personal data and the response is per-account. No shared
      * cache may hold it, and a browser cache would outlive the entitlement that

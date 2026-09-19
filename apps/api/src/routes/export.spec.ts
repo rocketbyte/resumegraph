@@ -3,10 +3,15 @@ import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
 import { createTestMetering } from '../testing/in-memory-meter.js';
-import { createInMemoryFileStore } from '../dev/memory.js';
+import {
+  createInMemoryCoverLetterStore,
+  createInMemoryFileStore,
+} from '../dev/memory.js';
 import { FakeLlm, sampleTailored } from '../testing/fake-llm.js';
 import {
   DEFAULT_TEMPLATE_ID,
+  letterDate,
+  type CoverLetterStore,
   type DocumentRenderer,
   type ResumeFileStore,
   type RunStore,
@@ -39,6 +44,7 @@ function appWith(
   opts: {
     runStore?: RunStore;
     fileStore?: ResumeFileStore;
+    coverLetterStore?: CoverLetterStore;
     renderer?: DocumentRenderer;
     plan?: UsageView['plan'];
     owner?: string;
@@ -54,6 +60,7 @@ function appWith(
       llm: new FakeLlm([]),
       runStore: opts.runStore ?? createInMemoryRunStore(),
       fileStore: opts.fileStore ?? createInMemoryFileStore(),
+      coverLetterStore: opts.coverLetterStore,
       routing,
       meter: metering.meter,
       usageView,
@@ -272,5 +279,61 @@ describe('POST /runs/:id/export', () => {
 
     const after = await metering.usageView('user-1');
     expect(after.remaining).toBe(before.remaining);
+  });
+});
+
+describe('POST /cover-letters/:id/export', () => {
+  const letter = {
+    greeting: 'Dear Hiring Team,',
+    paragraphs: ['I build platforms.'],
+    closing: 'Sincerely,',
+    signature: 'Ada Lovelace',
+    still_missing: [],
+  };
+
+  async function savedLetter(store: CoverLetterStore, owner = 'user-1') {
+    const view = await store.save({ owner_id: owner, letter });
+    return view;
+  }
+
+  const postLetter = (app: ReturnType<typeof createApp>, id: string) =>
+    app.request(`/cover-letters/${id}/export`, { method: 'POST' });
+
+  it('renders the letter with its printed date line, once', async () => {
+    const letters = createInMemoryCoverLetterStore();
+    const renderer = fakeRenderer();
+    const app = appWith({ coverLetterStore: letters, renderer, plan: 'pro' });
+    const view = await savedLetter(letters);
+
+    const first = await postLetter(app, view.id);
+    expect(first.status).toBe(200);
+    expect(first.headers.get('content-type')).toBe('application/pdf');
+    expect(renderer.render).toHaveBeenCalledWith({
+      letter,
+      date: letterDate(view.created_at),
+    });
+
+    const again = await postLetter(app, view.id);
+    expect(again.headers.get('x-cvgs-render')).toBe('cached');
+    expect(renderer.render).toHaveBeenCalledOnce();
+  });
+
+  it('holds a letter to the same gates as a resume', async () => {
+    const letters = createInMemoryCoverLetterStore();
+    const renderer = fakeRenderer();
+    const foreign = await savedLetter(letters, 'someone-else');
+    const own = await savedLetter(letters);
+
+    const entitled = appWith({
+      coverLetterStore: letters,
+      renderer,
+      plan: 'pro',
+    });
+    expect((await postLetter(entitled, foreign.id)).status).toBe(404);
+
+    const free = appWith({ coverLetterStore: letters, renderer, plan: 'free' });
+    expect((await postLetter(free, own.id)).status).toBe(403);
+
+    expect(renderer.render).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,7 @@ import {
   EXPORT_PAGES_GLOBAL,
   EXPORT_PAYLOAD_GLOBAL,
   EXPORT_STATE_GLOBAL,
+  isLetterPayload,
   type ExportPayload,
 } from '@cvgs/core';
 
@@ -70,7 +71,7 @@ export function buildExportDocument(
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Resume</title>
+<title>${isLetterPayload(payload) ? 'Cover letter' : 'Resume'}</title>
 <style>
 /*
  * Letter, with no printer margin of its own.

@@ -166,10 +166,7 @@ export function createGotenbergRenderer(
   return {
     version,
     async render(request: RenderDocumentRequest): Promise<RenderedDocument> {
-      const html = buildExportDocument(
-        { resume: request.resume, presentation: request.presentation },
-        assets,
-      );
+      const html = buildExportDocument(request, assets);
 
       const form = new FormData();
       /*

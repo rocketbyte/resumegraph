@@ -98,6 +98,17 @@ export function createInMemoryCoverLetterStore(): CoverLetterStore {
       const e = store.get(id);
       return e && e.owner_id === owner_id ? { ...e.view } : null;
     },
+    async update(owner_id, id, edit) {
+      const e = store.get(id);
+      if (!e || e.owner_id !== owner_id) return null;
+      const { date: _was, ...rest } = e.view;
+      e.view = {
+        ...rest,
+        letter: edit.letter,
+        ...(edit.date && { date: edit.date }),
+      };
+      return { ...e.view };
+    },
     async listByOwner(owner_id) {
       return [...store.values()]
         .filter((e) => e.owner_id === owner_id)

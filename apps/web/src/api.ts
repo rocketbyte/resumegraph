@@ -7,6 +7,7 @@ import {
   type Checkout,
   type CheckoutItem,
   type CoverLetterSummary,
+  type CoverLetterEdit,
   type CoverLetterView,
   type LetterNotes,
   type CreateRunRequest,
@@ -269,6 +270,32 @@ export class ExportError extends Error {
   }
 }
 
+/**
+ * A document as a file, from the route that renders it.
+ *
+ * One function for every export, because the failures are the same failures:
+ * the plan may not include it, the renderer may be unreachable, and anything
+ * else is a failure the caller must not present as a file.
+ */
+async function exportedPdf(path: string): Promise<Blob> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: await authHeaders(),
+  });
+  if (res.status === 401) throw new UnauthorizedError();
+  if (res.status === 403) {
+    throw new ExportError(
+      'export is not included in this plan',
+      'not_entitled',
+    );
+  }
+  if (res.status === 503) {
+    throw new ExportError('the renderer is not available', 'unavailable');
+  }
+  if (!res.ok) throw new ExportError(`export failed (${res.status})`, 'failed');
+  return await res.blob();
+}
+
 /** The real resume client backed by `fetch`. */
 export function createResumeClient(): ResumeClient {
   return {
@@ -309,25 +336,7 @@ export function createResumeClient(): ResumeClient {
           { archived },
         )
       ).archived_at,
-    exportPdf: async (runId) => {
-      const res = await fetch(`${BASE}/runs/${runId}/export`, {
-        method: 'POST',
-        headers: await authHeaders(),
-      });
-      if (res.status === 401) throw new UnauthorizedError();
-      if (res.status === 403) {
-        throw new ExportError(
-          'export is not included in this plan',
-          'not_entitled',
-        );
-      }
-      if (res.status === 503) {
-        throw new ExportError('the renderer is not available', 'unavailable');
-      }
-      if (!res.ok)
-        throw new ExportError(`export failed (${res.status})`, 'failed');
-      return await res.blob();
-    },
+    exportPdf: (runId) => exportedPdf(`/runs/${runId}/export`),
   };
 }
 
@@ -606,8 +615,22 @@ export interface CoverLetterClient {
   getCoverLetter(id: string): Promise<CoverLetterView>;
   /** Archive or restore; resolves with when it was archived, or `null`. */
   archiveCoverLetter(id: string, archived: boolean): Promise<string | null>;
+  /**
+   * The candidate's own wording, and the date the letter is printed with.
+   * Typing rather than writing: unmetered, and repeatable as often as they
+   * like.
+   */
+  updateCoverLetter(
+    id: string,
+    edit: CoverLetterEdit,
+  ): Promise<CoverLetterView>;
   /** Delete one letter; its resume is untouched. */
   deleteCoverLetter(id: string): Promise<void>;
+  /**
+   * The letter as a PDF, rendered by the service that renders resumes.
+   * Rejects with {@link ExportError} when the plan does not include exporting.
+   */
+  exportCoverLetterPdf(id: string): Promise<Blob>;
 }
 
 /** There is no career profile to ground a letter from a posting in. */
@@ -662,6 +685,9 @@ export function createCoverLetterClient(): CoverLetterClient {
       ),
     listCoverLetters: () => getJson<CoverLetterSummary[]>('/cover-letters'),
     getCoverLetter: (id) => getJson<CoverLetterView>(`/cover-letters/${id}`),
+    exportCoverLetterPdf: (id) => exportedPdf(`/cover-letters/${id}/export`),
+    updateCoverLetter: (id, edit) =>
+      patchJson<CoverLetterView>(`/cover-letters/${id}`, edit),
     archiveCoverLetter: async (id, archived) =>
       (
         await putJson<{ archived_at: string | null }>(

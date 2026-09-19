@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import {
+  CoverLetterEditSchema,
   ArchiveRequestSchema,
   careerProfileHasContent,
   GenerateLetterRequestSchema,
@@ -202,6 +203,31 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
       owner,
       c.req.param('id'),
     );
+    if (!view) return c.json({ error: 'not_found' }, 404);
+    return c.json(view);
+  });
+
+  /*
+   * PATCH /cover-letters/:id — the candidate's own wording.
+   *
+   * Typing, not writing: no model call, so no reservation and no allowance
+   * spent. A letter may be revised as often as its owner likes.
+   */
+  r.patch('/cover-letters/:id', async (c) => {
+    const owner = await deps.owner(c);
+    const parsed = CoverLetterEditSchema.safeParse(await bodyOf(c));
+    if (!parsed.success) {
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
+    }
+    const view = await deps.coverLetterStore.update(
+      owner,
+      c.req.param('id'),
+      parsed.data,
+    );
+    /* Same answer for missing and foreign, so nothing is disclosed. */
     if (!view) return c.json({ error: 'not_found' }, 404);
     return c.json(view);
   });
