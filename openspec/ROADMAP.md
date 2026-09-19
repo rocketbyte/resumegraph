@@ -1553,6 +1553,17 @@ single owning change so features never overlap:
   component the letter view draws — through the same gates: owner-scoped, `template_export` on the
   server, unmetered. **Zero LLM spend.**
 
+## Phase 35 — The letter, in the candidate's own words
+
+| #   | Change                 | Capabilities              | Status |
+| --- | ---------------------- | ------------------------- | ------ |
+| 83  | `cover-letter-editing` | (modifies `cover-letter`) | 🚧     |
+
+- `cover-letter-editing`: a written letter was final — fixing a word meant writing a new one, at
+  the cost of a model call. The letter's dialog now **edits in place**: the name, the date, and the
+  letter as prose, stored by an unmetered `PATCH`. Revising is typing, so it is free and repeatable,
+  and the download renders what was revised. **Zero LLM spend.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

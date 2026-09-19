@@ -4,6 +4,7 @@ import {
   asResumeObject,
   cheapestPlanGranting,
   letterDate,
+  letterPrintedDate,
   planHasGrant,
   type DocumentRenderer,
   type RenderDocumentRequest,
@@ -85,7 +86,10 @@ export function exportRoutes(deps: RunsDeps): Hono {
     const refused = await refuseUnentitled(c, deps, owner);
     if (refused) return refused;
 
-    const request = { letter: view.letter, date: letterDate(view.created_at) };
+    const request = {
+      letter: view.letter,
+      date: letterDate(letterPrintedDate(view)),
+    };
     const key = letterExportCacheKey({
       ...request,
       rendererVersion: deps.rendererVersion ?? 'unknown',

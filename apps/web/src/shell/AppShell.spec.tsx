@@ -88,6 +88,9 @@ const stubCover: CoverLetterClient = {
     archived ? '2026-09-19T00:00:00.000Z' : null,
   deleteCoverLetter: async () => undefined,
   exportCoverLetterPdf: async () => new Blob(['%PDF-']),
+  updateCoverLetter: async () => {
+    throw new Error('not used');
+  },
   generateFromPosting: async () => {
     throw new Error('this fake writes nothing');
   },

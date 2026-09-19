@@ -419,3 +419,72 @@ describe('POST /cover-letters — from a posting', () => {
     );
   });
 });
+
+/**
+ * Editing is TYPING. It reaches the store and never the model, so it spends
+ * no allowance and may be repeated as often as the candidate likes.
+ */
+describe('PATCH /cover-letters/:id', () => {
+  const edited = {
+    ...sampleCoverLetter,
+    greeting: 'Dear Acme,',
+    paragraphs: ['I run Kubernetes in production.'],
+  };
+
+  const patch = (
+    app: ReturnType<typeof makeApp>['app'],
+    id: string,
+    body: unknown,
+  ) =>
+    app.request(`/cover-letters/${id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  async function seeded(owner = 'user-1') {
+    const coverLetterStore = createInMemoryCoverLetterStore();
+    const saved = await coverLetterStore.save({
+      owner_id: owner,
+      letter: sampleCoverLetter,
+    });
+    return { coverLetterStore, id: saved.id };
+  }
+
+  it('stores the candidate’s own wording and the date they set', async () => {
+    const { coverLetterStore, id } = await seeded();
+    const { app, llm } = makeApp({ coverLetterStore });
+
+    const res = await patch(app, id, { letter: edited, date: '2026-03-04' });
+
+    expect(res.status).toBe(200);
+    const view = await jsonOf<{ letter: typeof edited; date: string }>(res);
+    expect(view.letter.greeting).toBe('Dear Acme,');
+    expect(view.date).toBe('2026-03-04');
+    expect(await coverLetterStore.getById('user-1', id)).toMatchObject({
+      letter: edited,
+      date: '2026-03-04',
+    });
+    // Typing, not writing.
+    expect(llm.calls).toHaveLength(0);
+  });
+
+  it('does not edit another account’s letter, and says only "not found"', async () => {
+    const { coverLetterStore, id } = await seeded('someone-else');
+    const { app } = makeApp({ coverLetterStore });
+
+    expect((await patch(app, id, { letter: edited })).status).toBe(404);
+    expect(
+      (await coverLetterStore.getById('someone-else', id))?.letter,
+    ).toEqual(sampleCoverLetter);
+  });
+
+  it('refuses a letter that is not one', async () => {
+    const { coverLetterStore, id } = await seeded();
+    const { app } = makeApp({ coverLetterStore });
+
+    const res = await patch(app, id, { letter: { greeting: 'Hi' } });
+
+    expect(res.status).toBe(400);
+  });
+});

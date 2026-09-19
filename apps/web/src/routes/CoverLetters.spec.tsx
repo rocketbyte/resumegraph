@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
+  CoverLetterEdit,
   CoverLetterSummary,
   CoverLetterView,
   RunSummary,
@@ -49,6 +50,10 @@ function stubCover(
       archived ? '2026-09-19T00:00:00.000Z' : null,
     deleteCoverLetter: async () => undefined,
     exportCoverLetterPdf: async () => new Blob(['%PDF-']),
+    updateCoverLetter: async (_id: string, edit: CoverLetterEdit) => ({
+      ...view,
+      ...edit,
+    }),
     generateFromPosting: async () => {
       throw new Error('this fake writes nothing');
     },
@@ -226,6 +231,52 @@ describe('arriving from a document card', () => {
       await screen.findByText('I bring real Kubernetes experience.'),
     ).toBeTruthy();
     expect(cover.getCoverLetter).toHaveBeenCalledWith('cl-1');
+  });
+
+  /*
+   * Revising a letter is typing, not writing: it reaches the store and never
+   * the model, so a candidate may do it as often as they like.
+   */
+  it('saves an edited letter and shows it, without writing anything', async () => {
+    const updateCoverLetter = vi.fn(
+      async (_id: string, edit: CoverLetterEdit) => ({
+        ...view,
+        ...edit,
+      }),
+    );
+    const cover = stubCover({
+      getCoverLetter: vi.fn(async () => view),
+      updateCoverLetter,
+    });
+    renderCover(cover, stubResumes(), '?letter=cl-1');
+    await screen.findByText('I bring real Kubernetes experience.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText(/letter/i), {
+      target: {
+        value: 'Dear Acme,\n\nI run Kubernetes in production.\n\nBest regards,',
+      },
+    });
+    fireEvent.change(screen.getByLabelText(/your name/i), {
+      target: { value: 'Ada L.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(updateCoverLetter).toHaveBeenCalled());
+    const [, edit] = updateCoverLetter.mock.calls[0] as [
+      string,
+      CoverLetterEdit,
+    ];
+    expect(edit.letter.greeting).toBe('Dear Acme,');
+    expect(edit.letter.paragraphs).toEqual(['I run Kubernetes in production.']);
+    expect(edit.letter.closing).toBe('Best regards,');
+    expect(edit.letter.signature).toBe('Ada L.');
+
+    // Back to the page, showing what was saved.
+    expect(
+      await screen.findByText('I run Kubernetes in production.'),
+    ).toBeTruthy();
+    expect(cover.generateCoverLetter).not.toHaveBeenCalled();
   });
 
   it('opens it once, so dismissing it sticks', async () => {

@@ -33,6 +33,11 @@ export type CoverLetter = z.infer<typeof CoverLetterSchema>;
 /** Full view of a stored cover letter (owner-scoped read). */
 export const CoverLetterViewSchema = z.object({
   id: z.string(),
+  /**
+   * The date the letter is printed with, when the candidate has set one.
+   * Absent means the day it was written — see {@link letterPrintedDate}.
+   */
+  date: z.string().optional(),
   /** The tailored résumé it was written from; absent for one written from a posting. */
   run_id: z.string().optional(),
   created_at: z.string(),
@@ -40,6 +45,67 @@ export const CoverLetterViewSchema = z.object({
   letter: CoverLetterSchema,
 });
 export type CoverLetterView = z.infer<typeof CoverLetterViewSchema>;
+
+/**
+ * An edit to a stored letter: its text, and the date it is printed with.
+ *
+ * Editing is typing, so it is unmetered and costs nothing — the candidate may
+ * revise a letter as often as they like before sending it.
+ */
+export const CoverLetterEditSchema = z.object({
+  letter: CoverLetterSchema,
+  date: z.string().optional(),
+});
+export type CoverLetterEdit = z.infer<typeof CoverLetterEditSchema>;
+
+/** The date a letter is printed with: the one set, else the day it was written. */
+export function letterPrintedDate(view: {
+  date?: string;
+  created_at: string;
+}): string {
+  return view.date ?? view.created_at;
+}
+
+/**
+ * The letter's body as ONE editable block: greeting, paragraphs and sign-off,
+ * separated by blank lines.
+ *
+ * One text area rather than a field per paragraph, because a letter is written
+ * as prose — and a candidate rewriting theirs merges two paragraphs and splits
+ * another, which a fixed set of fields cannot express.
+ */
+export function letterBodyText(letter: CoverLetter): string {
+  return [letter.greeting, ...letter.paragraphs, letter.closing].join('\n\n');
+}
+
+/**
+ * The edited block back into a letter: the first block is the greeting and the
+ * last is the sign-off, which is how the letter reads on the page.
+ *
+ * `base` supplies what the block cannot say — the recipient, and whichever of
+ * the greeting, body or sign-off the candidate has emptied. A letter with no
+ * paragraphs is not a letter, so an empty body keeps the one it had rather
+ * than being stored as nothing.
+ */
+export function letterFromBodyText(
+  text: string,
+  base: CoverLetter,
+): CoverLetter {
+  const blocks = text
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+  if (blocks.length === 0) return base;
+
+  const [greeting, ...rest] = blocks;
+  const closing = rest.length > 1 ? (rest.pop() as string) : base.closing;
+  return {
+    ...base,
+    greeting: greeting as string,
+    paragraphs: rest.length > 0 ? rest : base.paragraphs,
+    closing,
+  };
+}
 
 /**
  * A letter's date line, as printed: "September 19, 2026".

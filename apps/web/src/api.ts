@@ -7,6 +7,7 @@ import {
   type Checkout,
   type CheckoutItem,
   type CoverLetterSummary,
+  type CoverLetterEdit,
   type CoverLetterView,
   type LetterNotes,
   type CreateRunRequest,
@@ -614,6 +615,15 @@ export interface CoverLetterClient {
   getCoverLetter(id: string): Promise<CoverLetterView>;
   /** Archive or restore; resolves with when it was archived, or `null`. */
   archiveCoverLetter(id: string, archived: boolean): Promise<string | null>;
+  /**
+   * The candidate's own wording, and the date the letter is printed with.
+   * Typing rather than writing: unmetered, and repeatable as often as they
+   * like.
+   */
+  updateCoverLetter(
+    id: string,
+    edit: CoverLetterEdit,
+  ): Promise<CoverLetterView>;
   /** Delete one letter; its resume is untouched. */
   deleteCoverLetter(id: string): Promise<void>;
   /**
@@ -676,6 +686,8 @@ export function createCoverLetterClient(): CoverLetterClient {
     listCoverLetters: () => getJson<CoverLetterSummary[]>('/cover-letters'),
     getCoverLetter: (id) => getJson<CoverLetterView>(`/cover-letters/${id}`),
     exportCoverLetterPdf: (id) => exportedPdf(`/cover-letters/${id}/export`),
+    updateCoverLetter: (id, edit) =>
+      patchJson<CoverLetterView>(`/cover-letters/${id}`, edit),
     archiveCoverLetter: async (id, archived) =>
       (
         await putJson<{ archived_at: string | null }>(

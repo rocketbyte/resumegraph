@@ -34,6 +34,7 @@ export function createFirestoreCoverLetterStore(): CoverLetterStore {
     id: d.id,
     run_id: d.run_id,
     created_at: d.created_at,
+    ...(d.date && { date: d.date }),
     target_role: d.target_role,
     letter: d.letter,
   });
@@ -58,6 +59,29 @@ export function createFirestoreCoverLetterStore(): CoverLetterStore {
       if (!snap.exists) return null;
       const data = snap.data() as StoredCoverLetter;
       return data.owner_id === owner_id ? toView(data) : null;
+    },
+
+    /* The candidate's own wording, in a transaction so a read that decided
+       what to send cannot be overwritten by a concurrent one. */
+    async update(owner_id, id, edit) {
+      const ref = collection().doc(id);
+      return getDb().runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists) return null;
+        const data = snap.data() as StoredCoverLetter;
+        if (data.owner_id !== owner_id) return null;
+        /* Firestore refuses `undefined`: clearing the date removes the field,
+           which is what "the day it was written" is stored as. */
+        tx.update(ref, {
+          letter: edit.letter,
+          date: edit.date ?? FieldValue.delete(),
+        });
+        return toView({
+          ...data,
+          letter: edit.letter,
+          ...(edit.date && { date: edit.date }),
+        });
+      });
     },
 
     async listByOwner(owner_id) {

@@ -283,13 +283,14 @@
   min-width: 0;
   padding: var(--space-6);
   /*
-   * A soft, warm desk. Mixed from the border tone rather than from the text's,
-   * which is a cold near-black: a grey made from it reads as a dimmed screen
-   * behind the page instead of as a surface the page is resting on.
+   * A light, warm desk — enough to show where the paper ends, and no more.
+   * Mixed from the border tone rather than from the text's, which is a cold
+   * near-black: a grey made from it reads as a dimmed screen rather than as a
+   * surface the page rests on.
    */
   background: color-mix(
     in oklab,
-    var(--color-border) 60%,
+    var(--color-border) 32%,
     var(--color-surface)
   );
   border-radius: var(--radius-md);
@@ -348,5 +349,73 @@
   }
   .composer-list__date {
     display: none;
+  }
+}
+
+/* --- Editing a letter: the letter, as a form --- */
+
+/*
+ * No desk here. The desk exists to show the edges of a PAGE, and this view has
+ * no page in it — a form drawn on one would be furniture around furniture.
+ */
+.letter-edit {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-2) var(--space-2);
+}
+
+.letter-edit__row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+/* Quieter labels than a settings form's: the letter is the loud thing here. */
+.letter-edit .ui-field__label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.letter-edit .ui-input,
+.letter-edit .ui-textarea {
+  padding: var(--space-3) var(--space-4);
+  border-color: var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+.letter-edit .ui-input:hover:not(:focus),
+.letter-edit .ui-textarea:hover:not(:focus) {
+  border-color: var(--color-border-strong);
+}
+
+.letter-edit__body {
+  /* Tall enough to hold a letter, and set like one: revising prose in a
+     cramped slot is a different act from writing it. */
+  min-height: 26rem;
+  padding: var(--space-4) var(--space-5);
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.letter-edit .ui-field__hint {
+  padding-left: var(--space-1);
+}
+
+@media (max-width: 40rem) {
+  .letter-edit {
+    padding: var(--space-4) 0 0;
+  }
+  .letter-edit__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .letter-edit__body {
+    padding: var(--space-3);
   }
 }
