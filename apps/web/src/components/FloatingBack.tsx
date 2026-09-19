@@ -17,9 +17,9 @@ export interface FloatingBackProps {
  * to show.
  *
  * What that left is a page whose only exit is the rail, and the rail collapses
- * to 5rem. On a résumé long enough to scroll — which is every résumé — a
+ * to 5rem. On a resume long enough to scroll — which is every resume — a
  * candidate two pages down has the document, the panel, and no visible way back
- * to the résumé they were editing.
+ * to the resume they were editing.
  *
  * One caller, and kept as a component rather than inlined: it is a fixed
  * element positioned against a shell token, which is a thing to get right once

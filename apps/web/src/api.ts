@@ -200,7 +200,7 @@ export interface ResumeClient {
     req: PutPresentationRequest,
   ): Promise<ResumePresentation>;
   /**
-   * The résumé as a PDF, rendered by the product rather than by the reader's
+   * The resume as a PDF, rendered by the product rather than by the reader's
    * printer driver. Unmetered — it makes no model call.
    *
    * Returns the bytes, not a URL. A signed link would be a bearer credential in
@@ -210,7 +210,7 @@ export interface ResumeClient {
   exportPdf(runId: string): Promise<Blob>;
   /**
    * The posting one of the caller's own runs was tailored against — the text as
-   * it was submitted, plus each requirement and whether the résumé evidences it.
+   * it was submitted, plus each requirement and whether the resume evidences it.
    *
    * A read of its own rather than a field on `getRun`: a posting is unbounded
    * free text, and the preview, the editor and the interview all fetch the run.
@@ -507,9 +507,9 @@ export class ImportError extends Error {
  * The fewest characters a file must yield before it is worth a model call.
  *
  * A scanned or image-only PDF extracts to almost nothing, and sending that to
- * the structurer spends the candidate's allowance to produce an empty résumé
+ * the structurer spends the candidate's allowance to produce an empty resume
  * that looks like the feature is broken. Checked in the CLIENT, before the
- * billable call — the server cannot tell "a very short résumé" from "a scan"
+ * billable call — the server cannot tell "a very short resume" from "a scan"
  * any better, and this way the refusal is free.
  */
 export const MIN_IMPORT_CHARS = 120;
@@ -517,7 +517,7 @@ export const MIN_IMPORT_CHARS = 120;
 export interface BlankRunClient {
   createBlankRun(): Promise<{ run_id: string }>;
   /**
-   * Build a document from a résumé the candidate already has: extract the file,
+   * Build a document from a resume the candidate already has: extract the file,
    * then structure it. Two calls because the first one already exists and does
    * the file handling and the storage — see `POST /intake/resume`.
    *
@@ -563,7 +563,7 @@ export function createBlankRunClient(): BlankRunClient {
       const { resume_text } = (await intake.json()) as ResumeIntakeResponse;
 
       /* Refused here rather than sent on: a scan yields a handful of characters
-         and would spend an allowance to produce an empty résumé. */
+         and would spend an allowance to produce an empty resume. */
       if (resume_text.trim().length < MIN_IMPORT_CHARS) {
         throw new ImportError('too little text to read', 'unreadable');
       }
@@ -587,7 +587,7 @@ export function createBlankRunClient(): BlankRunClient {
 }
 
 export interface CoverLetterClient {
-  /** From a tailored résumé; `notes` steer it without grounding it. */
+  /** From a tailored resume; `notes` steer it without grounding it. */
   generateCoverLetter(
     runId: string,
     onDelta: (text: string) => void,
@@ -606,7 +606,7 @@ export interface CoverLetterClient {
   getCoverLetter(id: string): Promise<CoverLetterView>;
   /** Archive or restore; resolves with when it was archived, or `null`. */
   archiveCoverLetter(id: string, archived: boolean): Promise<string | null>;
-  /** Delete one letter; its résumé is untouched. */
+  /** Delete one letter; its resume is untouched. */
   deleteCoverLetter(id: string): Promise<void>;
 }
 

@@ -27,7 +27,7 @@ export interface DocumentCardProps {
    *
    * Supplied by the screen rather than fetched here: one listing answers it for
    * every card, where a card asking on its own behalf would be one request per
-   * résumé for a fact the list already has. `undefined` means none — and also
+   * resume for a fact the list already has. `undefined` means none — and also
    * means a listing that failed, which is the same offer either way: write one.
    */
   coverLetter?: CoverLetterSummary;
@@ -94,7 +94,7 @@ export function DocumentCard({
    *
    * Both from the app's one helper rather than worked out here: the library's
    * search, the cover-letter picker and the editor's header ask the same
-   * question, and a card that answered it alone is how a résumé started from a
+   * question, and a card that answered it alone is how a resume started from a
    * blank page came to be announced as "Tailored resume".
    */
   const date = documentDate(run.created_at);
@@ -124,7 +124,7 @@ export function DocumentCard({
           {/*
            * The link is the TITLE, and it stretches over the whole card with a
            * pseudo-element (`.doc-card__open::after`) so pressing anywhere opens
-           * the résumé.
+           * the resume.
            *
            * It used to be an `<a>` wrapped around the card, which was simpler
            * and became wrong the moment the card grew a menu button: `<a>` may

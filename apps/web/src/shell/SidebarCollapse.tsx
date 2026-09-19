@@ -40,7 +40,7 @@ export interface SidebarClaimValue {
  * the same shape of change — and it is not. `drawerOpen` only moves on a narrow
  * viewport, where the routed content is a list. This flag moves on a WIDE one,
  * where the routed content can be the editor: a Craft.js document tree, a
- * paginator, and a résumé rendered at real size. `TemplateEditor` is memoised,
+ * paginator, and a resume rendered at real size. `TemplateEditor` is memoised,
  * but that memo only holds if every prop it is given is referentially stable —
  * and a state change in `AppShell` re-renders the route that builds them.
  *
@@ -104,7 +104,7 @@ const SHORTCUT_KEY = 'b';
  * feature-detected, backstopped for `prefers-reduced-motion`, and reasoned
  * about twice.
  *
- * Read: the menu hides, the screen is left alone, and then the résumé grows
+ * Read: the menu hides, the screen is left alone, and then the resume grows
  * into the room. The beat is the point — a document that re-fitted the instant
  * the sidebar stopped read as one long animation rather than as two movements.
  *
@@ -122,7 +122,7 @@ const REFIT_DELAY_MS = 2000;
 /**
  * Whether the keystroke belongs to something the candidate is typing into.
  *
- * The editor is full of inputs and `contenteditable` blocks — a résumé is
+ * The editor is full of inputs and `contenteditable` blocks — a resume is
  * literally edited in them — so a shortcut that fired regardless would corrupt
  * a document instead of moving a sidebar.
  */
@@ -203,7 +203,7 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
    * shell's 200ms width transition and the sheet's 200ms zoom would run over
    * each other. `REFIT_DELAY_MS` outlasts the first many times over, so the
    * page re-fits into a canvas that stopped moving long ago: the menu hides,
-   * the screen rests, and then the résumé grows.
+   * the screen rests, and then the resume grows.
    *
    * A `resize` event, rather than a prop threaded from here down through the
    * workbench and the editor to the paged sheet. It is the vocabulary both

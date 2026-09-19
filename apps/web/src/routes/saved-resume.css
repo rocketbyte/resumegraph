@@ -1,5 +1,5 @@
 /*
- * The saved-résumé preview (resume-preview-redesign).
+ * The saved-resume preview (resume-preview-redesign).
  *
  * Token-only. Three parts: a header card that says what the document is, the
  * document as a page on its own ground, and a pinned column beside it carrying
@@ -15,7 +15,7 @@
 /*
  * A document with no column beside it reserves nothing.
  *
- * A résumé written from scratch has no posting behind it, so there is no match
+ * A resume written from scratch has no posting behind it, so there is no match
  * score and no account of what the writer changed — the column is not empty,
  * it is absent. Keeping the reservation would leave a panel's worth of blank
  * gutter down the right of the page and push the document off centre, which is
@@ -135,7 +135,7 @@
 /*
  * The header holds still; the document is what scrolls.
  *
- * What it says — which résumé this is, and whether it is finished — and what
+ * What it says — which resume this is, and whether it is finished — and what
  * you can do with it are true at the top of the page and at the bottom of a
  * three-page document. Scrolling them away means scrolling back up to export,
  * on the one screen whose entire purpose is "read this, then do something
@@ -149,7 +149,7 @@
  * pixel of scroll.
  *
  * The `z-index` is what makes it occlude rather than be occluded: sticky alone
- * paints in DOM order, and the stage comes after, so the résumé would slide
+ * paints in DOM order, and the stage comes after, so the resume would slide
  * over the top of the header. 3 clears the page beneath it and stays well under
  * the docked column (25) and the shell's own fixed chrome (44+), neither of
  * which this may cover.
@@ -172,7 +172,7 @@
 /*
  * The stage carries its ground and nothing else. It used to draw a hairline
  * ring (`--ring-inset`) and hold itself 14px off the card above it, which put
- * two edges between the reader and the résumé — the ring, then the page's own
+ * two edges between the reader and the resume — the ring, then the page's own
  * shadow. The paper is the thing with a boundary; the stage it rests on does
  * not need one of its own.
  */
@@ -184,10 +184,10 @@
   background: var(--color-canvas-sunken);
 }
 /*
- * The page. White in BOTH themes, deliberately: it is paper, and the résumé
+ * The page. White in BOTH themes, deliberately: it is paper, and the resume
  * inside it takes no tokens at all — that is a template, and the boundary is an
- * architectural rule this file does not cross. A dark-mode résumé would also be
- * a résumé nobody could print.
+ * architectural rule this file does not cross. A dark-mode resume would also be
+ * a resume nobody could print.
  */
 .preview__page {
   width: 100%;

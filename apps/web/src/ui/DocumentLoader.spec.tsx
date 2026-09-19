@@ -3,7 +3,7 @@ import { DocumentLoader } from './DocumentLoader.js';
 import { LoadingState } from './LoadingState.js';
 
 /**
- * The résumé loader.
+ * The resume loader.
  *
  * What matters here is not how it looks — a browser decides that — but that it
  * says the same thing to a screen reader that the spinner does, and that the
@@ -50,7 +50,7 @@ describe('DocumentLoader', () => {
 });
 
 describe('LoadingState', () => {
-  it('draws a résumé, and never a spinner', () => {
+  it('draws a resume, and never a spinner', () => {
     const { container } = render(<LoadingState label="Loading your resumes" />);
     expect(container.querySelector('.ui-docload')).toBeTruthy();
     expect(container.querySelector('.ui-spinner')).toBeNull();

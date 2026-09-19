@@ -136,7 +136,7 @@ describe('one tile, asked once', () => {
   it('reports a scanned document as unreadable, not as empty', async () => {
     /*
      * The failure that would otherwise look like a broken feature: a photo or a
-     * scan carries no text, so it would produce an empty résumé and leave the
+     * scan carries no text, so it would produce an empty resume and leave the
      * candidate with no idea it was the file rather than the app.
      */
     mount({

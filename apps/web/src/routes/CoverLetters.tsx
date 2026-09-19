@@ -47,9 +47,9 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
   const [resumes] = useState(() => resumeClient ?? createResumeClient());
 
   /*
-   * The screen can be ARRIVED AT about one résumé or one letter.
+   * The screen can be ARRIVED AT about one resume or one letter.
    *
-   * `?run=` opens the composer with that résumé chosen — a library card asks
+   * `?run=` opens the composer with that resume chosen — a library card asks
    * for a letter for the job it is for, which is the only moment a candidate
    * has that job in mind. `?letter=` opens a letter already written. Neither
    * GENERATES: writing is a billable call, and a link that spends an allowance
@@ -98,7 +98,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
     };
   }, [cover, resumes]);
 
-  /* What a letter can be written from: a finished résumé tailored to a job. */
+  /* What a letter can be written from: a finished resume tailored to a job. */
   const tailored = useMemo(
     () =>
       (runs ?? []).filter(
@@ -209,7 +209,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
               </Button>
             }
           >
-            Write one from a résumé you tailored, or from a job posting — it
+            Write one from a resume you tailored, or from a job posting — it
             uses what you already told us, so there is nothing to fill in again.
           </EmptyState>
         )
@@ -231,7 +231,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
         />
       )}
 
-      {/* Waits for the résumés when sent about one, so it opens on it. */}
+      {/* Waits for the resumes when sent about one, so it opens on it. */}
       <CoverLetterComposer
         open={composing && (!wantedRun || runs !== null)}
         onClose={closeComposer}

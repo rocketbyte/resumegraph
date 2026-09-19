@@ -13,7 +13,7 @@ export interface CoverLetterMenuProps {
   onDeleted: (id: string) => void;
 }
 
-/** A cover letter's menu: open it or its résumé, then the shared entries. */
+/** A cover letter's menu: open it or its resume, then the shared entries. */
 export function CoverLetterMenu({
   letter,
   title,
@@ -39,7 +39,7 @@ export function CoverLetterMenu({
       }}
       deleteNotice={
         <p>
-          This deletes the cover letter. The résumé it was written from stays.
+          This deletes the cover letter. The resume it was written from stays.
           This can’t be undone.
         </p>
       }
@@ -58,7 +58,7 @@ export function CoverLetterMenu({
             <Icon name="mail" size={16} />
             Open
           </button>
-          {/* A letter from a posting was written from no résumé. */}
+          {/* A letter from a posting was written from no resume. */}
           {letter.run_id && (
             <Link
               to={`/resumes/${letter.run_id}`}
@@ -67,7 +67,7 @@ export function CoverLetterMenu({
               onClick={close}
             >
               <Icon name="description" size={16} />
-              Open résumé
+              Open resume
             </Link>
           )}
         </>

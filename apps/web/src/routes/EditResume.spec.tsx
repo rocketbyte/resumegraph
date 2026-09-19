@@ -61,7 +61,7 @@ const RESUME: RunView['result'] = {
   still_missing: [],
 };
 
-/** The same résumé with a second role, so an entry can be added between them. */
+/** The same resume with a second role, so an entry can be added between them. */
 const TWO_ROLES: RunView['result'] = {
   ...RESUME,
   resume_object: {
@@ -259,7 +259,7 @@ describe('the editor route', () => {
   });
 
   it('opens saved, and writes nothing until the document changes', async () => {
-    // Loading a résumé is not editing one. Autosave that fired on mount would
+    // Loading a resume is not editing one. Autosave that fired on mount would
     // put a write on the wire for every candidate who merely looked.
     const { saved } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
@@ -814,7 +814,7 @@ describe('the editor route', () => {
 
   it('draws the gaps beside the paper rather than on it', async () => {
     /*
-     * Spacing is structural, so the capability has to be visible — but a résumé
+     * Spacing is structural, so the capability has to be visible — but a resume
      * with furniture drawn between its parts reads as a form. The knobs stand
      * off the page instead, in one column down the left, and nothing is drawn
      * on the document until the pointer arrives.
@@ -829,7 +829,7 @@ describe('the editor route', () => {
       // The knob, which is the part that stands outside the paper at rest.
       expect(gap.querySelector('.tpl-space__knob')).toBeTruthy();
       /*
-       * And every one hangs off a résumé element itself, not off a wrapper
+       * And every one hangs off a resume element itself, not off a wrapper
        * rendered to hold it: a wrapper is an element the editor has and the
        * preview does not, and the same document then measures differently in
        * the two.
@@ -844,8 +844,8 @@ describe('the editor route', () => {
      * roles were moved.
      *
      * Where an entry SITS was read from the authoring capability, which only the
-     * editor mounts — so the saved-résumé view and the export renderer fell back
-     * to numbering entries by where they were DRAWN. A reordered résumé then
+     * editor mounts — so the saved-resume view and the export renderer fell back
+     * to numbering entries by where they were DRAWN. A reordered resume then
      * disagreed with itself: the editor called a role `experience.1` while the
      * preview gave that name to whatever was drawn second. Everything addressed
      * per path moved with it — the space, and the bolding and the link beside
@@ -912,7 +912,7 @@ describe('the editor route', () => {
      *
      * The gap used to be held by a wrapper. A wrapper is a real element: the
      * editor had one around every entry and the preview had none, so the two
-     * measured the same résumé differently — and worse, it made each entry an
+     * measured the same resume differently — and worse, it made each entry an
      * only child, which silently turned Harvard's `:first-of-type` rule on for
      * every role. 4pt above each one on screen; 7pt in the preview and in the
      * PDF the candidate actually sends.
@@ -950,7 +950,7 @@ describe('the editor route', () => {
 
   it('keeps the handle out of the document it sits in', async () => {
     /*
-     * A handle in every gap is a handle inside the résumé's own text. The
+     * A handle in every gap is a handle inside the resume's own text. The
      * readout is therefore an attribute the stylesheet draws, never a text
      * node: a word here would ride along with a candidate's copy-and-paste and
      * be read back by anything parsing the page — the same reasoning that keeps
@@ -981,7 +981,7 @@ describe('the editor route', () => {
      * element is the scroll container, it holds the candidate's chosen zoom and
      * the page count, and destroying it dropped the canvas back to the top of
      * page one with the zoom reset — none of which is a consequence of the
-     * résumé's structure changing, and all of which is what somebody sees.
+     * resume's structure changing, and all of which is what somebody sees.
      *
      * Asserted by identity, because identity is the only thing a remount cannot
      * fake: the paper is the same element afterwards, and the entry is gone
@@ -1152,7 +1152,7 @@ describe('the editor route', () => {
      * records none, draws no item in the preview or the export, and one press
      * brings back an identical one. What it does do is persist — so a control
      * that appeared not to work left one behind per press. The links add wrote
-     * entries every reader silently skipped, and a résumé accumulated a hundred
+     * entries every reader silently skipped, and a resume accumulated a hundred
      * blank links that appeared the moment that was fixed.
      */
     const blanks: ResumeEdits = Array.from({ length: 5 }, (_, i) => ({
@@ -1485,7 +1485,7 @@ describe('the editor names itself consistently', () => {
 
   it('reaches the controls without tabbing through the document', async () => {
     /*
-     * The panel follows the résumé in the markup so that reading order, tab
+     * The panel follows the resume in the markup so that reading order, tab
      * order and visual order agree — which puts every editable field between a
      * keyboard and the controls. This is the way back.
      */
@@ -1589,7 +1589,7 @@ describe('the template rail', () => {
  *
  * This screen has no header band by design — a second "back" link was removed
  * from it for being chrome above the document — which left the rail as the only
- * exit, and the rail collapses to 5rem. On a résumé long enough to scroll, a
+ * exit, and the rail collapses to 5rem. On a resume long enough to scroll, a
  * candidate two pages down had the document, the panel, and nothing that went
  * anywhere.
  */
@@ -1600,7 +1600,7 @@ describe('the way back off the editor', () => {
      * itself identically otherwise, and the browser's own back button already
      * means "wherever I was".
      *
-     * "Preview", not "Resume". The résumé is what the whole editor is about, so
+     * "Preview", not "Resume". The resume is what the whole editor is about, so
      * a control labelled with the subject of the page it sits on says nothing
      * about where pressing it lands. `/resumes/:id` is the preview — its stage
      * is already labelled "Resume preview".
@@ -1656,7 +1656,7 @@ describe('naming the document from the editor', () => {
   it('offers the derived title as the placeholder, the way the card does', async () => {
     /*
      * The same question — what is this document called — answered by the same
-     * helper. An editor that derived its own answer is how a résumé started
+     * helper. An editor that derived its own answer is how a resume started
      * from a blank page came to be announced as "Tailored resume" on one screen
      * and something else on another.
      */

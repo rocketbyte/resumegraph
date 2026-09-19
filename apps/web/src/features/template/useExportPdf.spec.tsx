@@ -17,7 +17,7 @@ import { useExportPdf } from './useExportPdf.js';
 /*
  * Deliberately missing `resume_object.name`: the file NAME must never be able to
  * fail the download. `resumeFileName` reads through to it, so an incomplete
- * résumé used to throw inside the success path and be caught as "the export
+ * resume used to throw inside the success path and be caught as "the export
  * failed" — discarding a PDF the server had already rendered, over its label.
  */
 const run = {
@@ -66,7 +66,7 @@ describe('useExportPdf', () => {
     expect(window.print).not.toHaveBeenCalled();
   });
 
-  it('still downloads when the résumé carries no name to build one from', async () => {
+  it('still downloads when the resume carries no name to build one from', async () => {
     /*
      * The anchor is captured from the click itself rather than by mocking
      * `document.createElement`, which React also uses to render.

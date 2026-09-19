@@ -70,7 +70,7 @@ export function buildExportDocument(
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Résumé</title>
+<title>Resume</title>
 <style>
 /*
  * Letter, with no printer margin of its own.

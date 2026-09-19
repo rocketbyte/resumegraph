@@ -12,7 +12,7 @@ import { TEMPLATE_THUMBS } from './thumbnails.js';
  * cheapest test that would have caught it was expensive to write.
  *
  * Nothing here needs a fixture beyond the catalog, because the rail renders the
- * product rather than anybody's résumé.
+ * product rather than anybody's resume.
  */
 
 const OFFERED = resolveTemplates();

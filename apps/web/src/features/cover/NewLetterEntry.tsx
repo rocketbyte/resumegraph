@@ -26,7 +26,7 @@ export function NewLetterEntry({
           <span className="library-row__main">
             <span className="library-row__title">New cover letter</span>
             <span className="library-row__sub">
-              From a tailored résumé, or from a job posting.
+              From a tailored resume, or from a job posting.
             </span>
           </span>
         </button>
@@ -48,7 +48,7 @@ export function NewLetterEntry({
         </span>
         <span className="doc-new__label">New cover letter</span>
         <span className="doc-new__lede">
-          From a tailored résumé, or from a job posting.
+          From a tailored resume, or from a job posting.
         </span>
       </button>
     </Card>

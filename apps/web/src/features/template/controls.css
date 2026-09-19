@@ -310,7 +310,7 @@
  * Wider than a plain action: it carries a caret as well as its glyph.
  *
  * Scoped to the ICON-ONLY trigger. A host that gives the menu a visible label
- * ("Export" on the résumé preview) passes its own button classes instead, and a
+ * ("Export" on the resume preview) passes its own button classes instead, and a
  * 2.375rem box would crop the word to about two letters.
  */
 .fmt__action.dl__trigger {
@@ -392,7 +392,7 @@
  * Structural authoring (editor-structural-authoring).
  *
  * The rail's link control was here and is gone: a link is content, so it lives
- * in the résumé's `links[]` and is edited on the link itself. See the note in
+ * in the resume's `links[]` and is edited on the link itself. See the note in
  * `ControlRail`'s line section.
  * ------------------------------------------------------------------------ */
 

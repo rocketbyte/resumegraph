@@ -58,7 +58,7 @@ type Origin = 'all' | 'tailored' | 'scratch';
  * "Blank" rather than "From scratch", because the tile that makes one of these
  * says `Blank resume` and a filter should be named after the thing it collects.
  * Not "Original": on this very grid a score badge reads "38% original", where
- * original means the résumé the candidate UPLOADED before anything was tailored
+ * original means the resume the candidate UPLOADED before anything was tailored
  * — the opposite end of the product from a blank page.
  */
 const ORIGINS: readonly SegmentOption<Origin>[] = [
@@ -156,11 +156,11 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
    * Which jobs already have a cover letter, in ONE request for the whole list.
    *
    * A card offering "write" or "view" needs to know, and asking per card would
-   * be one request per résumé for a fact a single listing answers. Its own
+   * be one request per resume for a fact a single listing answers. Its own
    * effect rather than a chained `then`, so a slow or failing letters listing
    * cannot hold up or break the documents this screen is actually for.
    *
-   * A failure is not surfaced: with no letters known, every finished résumé is
+   * A failure is not surfaced: with no letters known, every finished resume is
    * offered "write", which is what a candidate with no letters would see anyway
    * and one press away from the truth either way.
    */
@@ -183,7 +183,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   const lettersByRun = useMemo(() => {
     const map = new Map<string, CoverLetterSummary>();
     for (const letter of letters) {
-      /* A letter written from a posting belongs to no résumé. */
+      /* A letter written from a posting belongs to no resume. */
       if (letter.run_id && !map.has(letter.run_id)) {
         map.set(letter.run_id, letter);
       }
@@ -208,7 +208,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
        *
        * Matching `target_role` alone left a document started from a blank page
        * unfindable by the search box, because that is the one field it does not
-       * have. The role stays in the match as well: a renamed tailored résumé is
+       * have. The role stays in the match as well: a renamed tailored resume is
        * still reachable by the job it was written for.
        */
       return `${titleOf(run)} ${run.target_role ?? ''}`

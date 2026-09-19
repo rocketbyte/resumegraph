@@ -10,7 +10,7 @@ export type ExportStatus =
   | { state: 'failed'; message: string };
 
 /**
- * Downloading the résumé as the product's own PDF, with the browser's print as
+ * Downloading the resume as the product's own PDF, with the browser's print as
  * the fallback when it cannot be produced.
  *
  * ## Why there is a fallback at all
@@ -22,7 +22,7 @@ export type ExportStatus =
  * button did before the renderer existed, and says that it did.
  *
  * Stacked with the server's artifact cache, that leaves the export with no
- * hard-fail state. A résumé that has been exported before downloads even with
+ * hard-fail state. A resume that has been exported before downloads even with
  * the renderer completely down, because the file already exists; one that has
  * not degrades to the path that worked before. The candidate always leaves with
  * a document.

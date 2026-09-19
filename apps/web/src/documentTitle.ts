@@ -21,7 +21,7 @@ export function documentDate(iso: string): string {
  *
  * The library card, the library's search, the cover-letter picker and the
  * editor's header all need the answer, and before there was one place to get it
- * each derived its own — which is how a résumé started from a blank page came
+ * each derived its own — which is how a resume started from a blank page came
  * to be announced as "Tailored resume". `documentTitle` in `libs/core` makes the
  * decision; this supplies the date formatter it refuses to own.
  */

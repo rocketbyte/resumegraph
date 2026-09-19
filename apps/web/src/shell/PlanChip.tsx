@@ -66,7 +66,7 @@ export function PlanChip({ usage }: PlanChipProps) {
            sentence for anyone who cannot see it beside the bar. */
         /*
          * "Resumes", not "tailoring runs". A run is what the server performs; a
-         * résumé is what the candidate gets, and it is what the credits line
+         * resume is what the candidate gets, and it is what the credits line
          * below has always called the same unit. One product cannot price a
          * thing in two words and expect anyone to know they are the same thing.
          */

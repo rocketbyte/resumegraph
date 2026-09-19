@@ -14,7 +14,7 @@ export interface DocumentQuickActionProps {
  * The one action a finished document offers beside its menu, shared by the
  * library's card and its row so the two views cannot disagree about it.
  *
- * A résumé tailored to a job offers its cover letter — to write, or to view
+ * A resume tailored to a job offers its cover letter — to write, or to view
  * once written. One started from a blank page was never written for a job, so
  * it offers tailoring instead. Anything unfinished offers neither.
  */

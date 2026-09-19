@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CoverLetter } from '@cvgs/core';
 
-/** US Letter at 96 CSS px per inch — the page the résumé templates use. */
+/** US Letter at 96 CSS px per inch — the page the resume templates use. */
 const PAGE_WIDTH = 8.5 * 96;
 
 /** The page's scale to fit its frame: never above 1, so it is never blurred. */

@@ -12,7 +12,7 @@
    *
    * Published so a host screen can reserve the width the panel takes out of
    * flow. A fixed panel that nothing accounts for covers the content behind
-   * it — the résumé's right-hand column disappears underneath it.
+   * it — the resume's right-hand column disappears underneath it.
    */
   --side-panel-w: 272px;
   --side-panel-gutter: 20px;
@@ -37,7 +37,7 @@
      growing the panel past the screen and off the end of it. */
   /*
    * `--side-panel-reserve` is what a screen stacking another floating card in
-   * this column claims back. Zero by default; the global résumé's retention
+   * this column claims back. Zero by default; the global resume's retention
    * card sets it, because a centred panel at full height would otherwise sit on
    * top of the thing beneath it.
    */

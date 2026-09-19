@@ -39,10 +39,10 @@ export interface DocumentCardMenuProps {
 /**
  * The overflow menu on a library card.
  *
- * The card itself is one big link to the résumé's review, which is the right
+ * The card itself is one big link to the resume's review, which is the right
  * primary action and the only one it can express. This is where the others go —
  * starting with the editor, which the list otherwise has no route to at all: a
- * candidate wanting to change a design had to open the résumé and then press
+ * candidate wanting to change a design had to open the resume and then press
  * Edit on the screen inside it.
  *
  * The shared parts — trigger, Archive, Delete — are `ItemMenu`'s.
@@ -72,7 +72,7 @@ export function DocumentCardMenu({
    */
   const tailored = run.origin !== 'scratch';
   /*
-   * A résumé that never finished has no document to edit. Listed and disabled
+   * A resume that never finished has no document to edit. Listed and disabled
    * rather than hidden, with the reason — naming a gap is cheaper than having
    * it discovered.
    */
@@ -102,7 +102,7 @@ export function DocumentCardMenu({
         deleteNotice={
           <>
             <p>
-              This deletes the résumé, the job it was written for, and your
+              This deletes the resume, the job it was written for, and your
               interview answers — along with any cover letter written from it.
             </p>
             <p>Your career profile stays. This can’t be undone.</p>

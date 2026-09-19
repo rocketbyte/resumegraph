@@ -341,8 +341,8 @@ describe('an unfinished interview in the library', () => {
 /**
  * The other document a candidate makes for a posting.
  *
- * It was reachable only from a screen that asked them to find the résumé again
- * in a select of every résumé they own — the same act they had just performed
+ * It was reachable only from a screen that asked them to find the resume again
+ * in a select of every resume they own — the same act they had just performed
  * by choosing a card. One control per card, with two states, because a job has
  * at most one letter.
  */
@@ -397,8 +397,8 @@ describe('the cover letter for a job', () => {
      * A WORD, not a glyph alone. Icon-only was tried and does not survive this
      * action: an envelope reads as email, a sparkle as "the model did
      * something", and the honest picture — a document — is what this card's
-     * menu already uses for the RÉSUMÉ. Nothing at 18px draws "cover letter"
-     * beside a résumé.
+     * menu already uses for the RESUME. Nothing at 18px draws "cover letter"
+     * beside a resume.
      */
     expect(write.textContent).toBe('Write letter');
     expect(write.getAttribute('title')).toBe('Write cover letter');
@@ -435,7 +435,7 @@ describe('the cover letter for a job', () => {
 
   it('offers nothing for a resume that is not finished', async () => {
     /*
-     * A letter is grounded in a finished résumé and the answers behind it, so a
+     * A letter is grounded in a finished resume and the answers behind it, so a
      * run still in the pipeline has nothing to write one from — which is the
      * same rule the cover-letters screen applies to its own select.
      */
@@ -449,7 +449,7 @@ describe('the cover letter for a job', () => {
   });
 
   it('still lists the documents when the letters cannot be loaded', async () => {
-    // The screen is for résumés. A failing letters listing degrades to "none
+    // The screen is for resumes. A failing letters listing degrades to "none
     // written", which is one press away from the truth either way.
     renderResumes(stubClient(), '', {
       ...stubCover(),
@@ -491,12 +491,12 @@ describe('the way into a new document, at the head of the library', () => {
      * to be.
      */
     expect(cards[0]?.querySelector('.doc-new')).toBeTruthy();
-    expect(cards).toHaveLength(3); // the tile plus two résumés
+    expect(cards).toHaveLength(3); // the tile plus two resumes
   });
 
   it('asks which way, then mints the document', async () => {
     /*
-     * From scratch means a real document, not a form: an empty résumé carrying
+     * From scratch means a real document, not a form: an empty resume carrying
      * the candidate's own name, straight into the editor. The review screen
      * would be a page of headings with nothing under them.
      */
@@ -557,7 +557,7 @@ describe('the way into a new document, at the head of the library', () => {
  *
  * The library could grow and never shrink: a run that failed, or one the
  * candidate abandoned mid-interview, stayed on the shelf forever. It is also
- * the delete path for personal data — a run holds résumé text and interview
+ * the delete path for personal data — a run holds resume text and interview
  * answers — so "remove it" has to mean the record is gone.
  */
 describe('deleting a document', () => {

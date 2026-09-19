@@ -34,7 +34,7 @@ export interface TailorToJobDialogProps {
  * ## Why it warns about the cost
  *
  * Every other control on a library card is free: open, rename, delete, download.
- * This one spends a résumé from the candidate's allowance, reserved at
+ * This one spends a resume from the candidate's allowance, reserved at
  * `POST /runs` before any model is called. A billable action that looks like its
  * free neighbours is a bill somebody did not agree to.
  */
@@ -72,7 +72,7 @@ export function TailorToJobDialog({
       /*
        * The title is the ACTION, not the action plus the document's name.
        * Naming the document here put a quoted date in a heading and wrapped it
-       * onto two lines the moment a résumé had a real name. The document is
+       * onto two lines the moment a resume had a real name. The document is
        * named in the first line of the body instead, where a long name is a
        * sentence rather than a heading that breaks.
        */

@@ -20,7 +20,7 @@ export interface ItemMenuProps {
 /**
  * The overflow menu every library item shares: its own entries, then Archive
  * or Restore, then Delete behind a confirmation. One place for the parts that
- * must behave the same for a résumé and a cover letter.
+ * must behave the same for a resume and a cover letter.
  *
  * A real `<button>`, and a SIBLING of the item's stretched link rather than a
  * child of it: `<a>` may not contain interactive content, so the item stretches

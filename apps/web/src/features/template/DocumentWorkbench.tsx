@@ -42,7 +42,7 @@ export interface DocumentWorkbenchProps {
 
   /**
    * The screen's framing of its own document — what it IS, which differs
-   * between a tailored résumé and the career record.
+   * between a tailored resume and the career record.
    *
    * It sits in the RAIL, with the controls it accompanies, rather than as a
    * line above the document: #47 removed that line, and the instruction for
@@ -111,7 +111,7 @@ export function DocumentWorkbench({
   return (
     <div className="designer">
       {/*
-       * The document comes first, so the controls are past the whole résumé in
+       * The document comes first, so the controls are past the whole resume in
        * the tab order. This is the way back to them without traversing it —
        * visible on focus, and the reason the panel carries a focus target.
        */}
@@ -122,7 +122,7 @@ export function DocumentWorkbench({
       <div className="designer__main">
         <div className="designer__canvas">
           {/*
-           * Keyed on the DOCUMENT alone — which résumé this is, and nothing
+           * Keyed on the DOCUMENT alone — which resume this is, and nothing
            * about how it currently reads.
            *
            * The template and the structure used to be in this key too, and each

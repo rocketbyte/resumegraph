@@ -3,7 +3,7 @@ import '../../thumbnails.css';
 /**
  * Harvard, at chooser scale.
  *
- * A drawing of the template's SHAPE, not a rendering of anybody's résumé: a
+ * A drawing of the template's SHAPE, not a rendering of anybody's resume: a
  * centred name block over a centred contact line, then section headings each
  * underlined by a full-width rule, in one column. The single column is the
  * template's whole claim, so it is the thing the picture has to make obvious.

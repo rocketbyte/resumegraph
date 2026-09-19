@@ -21,18 +21,18 @@ export interface JobPostingDialogProps {
 }
 
 /**
- * The posting a résumé was tailored against, read back as the candidate wrote
+ * The posting a resume was tailored against, read back as the candidate wrote
  * it, with the run's own findings marked on it.
  *
  * A MODAL rather than a page. Opening the posting is reference — check what this
- * was written for, then carry on reading the résumé — and a route would unmount
+ * was written for, then carry on reading the resume — and a route would unmount
  * the document, refetch the run on the way back, and return the reader to the
- * top of a résumé they were halfway down. Its open state still lives in the URL
+ * top of a resume they were halfway down. Its open state still lives in the URL
  * (`SavedResume` owns that), so Back closes it and the view can be linked;
  * a page bought nothing else.
  *
  * Fetched on OPEN, never with the run. A posting is unbounded free text and the
- * overwhelming majority of résumé views never ask for it.
+ * overwhelming majority of resume views never ask for it.
  *
  * @pii The posting is not the candidate's personal data — it describes an
  * employer's vacancy — but it is free text they pasted, and a real posting names

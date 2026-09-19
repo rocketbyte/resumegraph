@@ -43,9 +43,9 @@ export interface CoverLetterComposerProps {
     CoverLetterClient,
     'generateCoverLetter' | 'generateFromPosting'
   >;
-  /** The candidate's finished tailored résumés — what a letter can be written from. */
+  /** The candidate's finished tailored resumes — what a letter can be written from. */
   runs: RunSummary[];
-  /** Opens on Details with this résumé already chosen. */
+  /** Opens on Details with this resume already chosen. */
   initialRunId?: string;
   availability: Availability | null;
   /** Told once a letter is written and saved. */
@@ -82,7 +82,7 @@ export function CoverLetterComposer({
   const [error, setError] = useState<'profile' | 'failed' | null>(null);
   const stage = useRef<HTMLDivElement>(null);
 
-  /* Every opening starts fresh — or on Details, when sent from a résumé. */
+  /* Every opening starts fresh — or on Details, when sent from a resume. */
   useEffect(() => {
     if (!open) return;
     const chosen = runs.find((r) => r.run_id === initialRunId);
@@ -237,7 +237,7 @@ export function CoverLetterComposer({
             >
               {(
                 [
-                  ['resume', 'A tailored résumé'],
+                  ['resume', 'A tailored resume'],
                   ['posting', 'A job posting'],
                 ] as const
               ).map(([value, label]) => (
@@ -260,7 +260,7 @@ export function CoverLetterComposer({
             {tab === 'resume' ? (
               runs.length === 0 ? (
                 <p className="composer-empty">
-                  No tailored résumés yet. Paste a job posting instead — or{' '}
+                  No tailored resumes yet. Paste a job posting instead — or{' '}
                   <Link to="/resumes/new" onClick={onClose}>
                     tailor one first
                   </Link>
@@ -270,8 +270,8 @@ export function CoverLetterComposer({
                 <>
                   {runs.length > FILTER_ABOVE && (
                     <Input
-                      aria-label="Find a résumé"
-                      placeholder="Find a résumé"
+                      aria-label="Find a resume"
+                      placeholder="Find a resume"
                       value={filter}
                       onChange={(e) => setFilter(e.target.value)}
                     />
@@ -396,7 +396,7 @@ export function CoverLetterComposer({
                 <Link to="/global-resume" onClick={onClose}>
                   Add to your career profile
                 </Link>{' '}
-                or choose a tailored résumé.
+                or choose a tailored resume.
               </p>
             )}
             {error === 'failed' && (

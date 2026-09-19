@@ -936,7 +936,7 @@
 /* ---------- Document loader ---------- */
 
 /*
- * A résumé drawing itself, used where the thing being waited on is a résumé.
+ * A resume drawing itself, used where the thing being waited on is a resume.
  *
  * Unlike `.ui-spinner`, this LOOPS the whole sequence: a spinner is honest
  * about being indeterminate by never ending, and a drawing that completes and
@@ -1117,7 +1117,7 @@
 }
 
 /*
- * Reduced motion: the drawing still says "a résumé", it simply stops moving.
+ * Reduced motion: the drawing still says "a resume", it simply stops moving.
  * A vestibular trigger is not fixed by being brief, and a loading indicator
  * that a candidate cannot look at is worse than one that does not move.
  */

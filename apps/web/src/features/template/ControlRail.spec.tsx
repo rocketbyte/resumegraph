@@ -385,7 +385,7 @@ describe('the whole-document controls', () => {
      * A theme is a starting point, not a mode: it writes values and stores no
      * theme id, so a saved document's appearance never depends on a definition
      * that could change afterwards. The size scale survives because it is how a
-     * candidate fits their résumé on one page — a decision about THEIR document
+     * candidate fits their resume on one page — a decision about THEIR document
      * that a theme has no opinion about.
      */
     const { styles } = rail({ style: { scale: 1.15 } });
@@ -527,7 +527,7 @@ describe('a line is formatted here, and linked on the link', () => {
     /*
      * It used to lead this section, on the argument that a link is CONTENT
      * where emphasis and colour are decoration. That argument is the reason it
-     * is gone: a link IS content, so it belongs to the résumé's `links[]` and is
+     * is gone: a link IS content, so it belongs to the resume's `links[]` and is
      * edited on the link itself. A second way to attach an address — to
      * arbitrary selected text, stored as a per-field format — was two answers
      * to one question, and the two could disagree about the same field.

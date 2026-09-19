@@ -178,7 +178,7 @@ export function useRun(client: TailorClient): UseRun {
          * QUESTIONS decide this, not status.
          *
          * It used to require `awaiting_answers`, which was the same test while
-         * questions only ever existed mid-interview. A finished résumé can now
+         * questions only ever existed mid-interview. A finished resume can now
          * carry follow-ups too — gaps the writer reported and nobody was asked
          * about — and they are answered through this same step, because it is
          * the same act: telling the product something it could not find.
@@ -195,7 +195,7 @@ export function useRun(client: TailorClient): UseRun {
         setAnswers({});
         setCursor(0);
         setMatchScore(view.match_score ?? null);
-        /* The score this résumé already reached, kept: a follow-up improves an
+        /* The score this resume already reached, kept: a follow-up improves an
            existing document, so blanking it would report the run as if it had
            never produced one. */
         setMatchScoreAfter(view.match_score_after ?? null);
