@@ -6,7 +6,12 @@ import type {
   ResumeObject,
   TailoredResume,
 } from '@cvgs/core';
-import { AnalyzeState, type NodeUsage, type PipelineDeps } from './state.js';
+import {
+  AnalyzeState,
+  type AnalyzeStateType,
+  type NodeUsage,
+  type PipelineDeps,
+} from './state.js';
 import { makeJobAnalyst } from './nodes/job-analyst.js';
 import { makeGapAnalyst } from './nodes/gap-analyst.js';
 import { makeWriter, type WriterInput } from './nodes/writer.js';
@@ -59,6 +64,19 @@ export function createPipeline(deps: PipelineDeps) {
 
   const writer = makeWriter(deps);
   const coverLetterWriter = makeCoverLetterWriter(deps);
+  const jobAnalyst = makeJobAnalyst(deps);
+
+  /**
+   * The posting alone, read into a job spec — the `job_analyst` node without
+   * the gap analysis, for a letter written from a posting. One LLM call.
+   */
+  async function readPosting(
+    jobText: string,
+  ): Promise<{ job_spec: JobSpec; usage: NodeUsage[] }> {
+    const out = await jobAnalyst({ job_text: jobText } as AnalyzeStateType);
+    if (!out.job_spec) throw new Error('readPosting produced no job_spec');
+    return { job_spec: out.job_spec, usage: out.usage ?? [] };
+  }
 
   /** Segment 1: `job_analyst` then `gap_analyst`. No writing, no streaming. */
   async function analyze(
@@ -132,7 +150,7 @@ export function createPipeline(deps: PipelineDeps) {
     return { analysis, tailored };
   }
 
-  return { analyze, write, run, coverLetter };
+  return { analyze, write, run, coverLetter, readPosting };
 }
 
 export type Pipeline = ReturnType<typeof createPipeline>;

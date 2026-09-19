@@ -1504,6 +1504,19 @@ single owning change so features never overlap:
   menu to open the résumé, archive, restore or delete. The layout pieces are shared by both pages.
   **Zero LLM spend**; deleting reduces PII held.
 
+## Phase 31 — Writing a letter, not filling a form
+
+| #   | Change                  | Capabilities              | Status |
+| --- | ----------------------- | ------------------------- | ------ |
+| 79  | `cover-letter-composer` | (modifies `cover-letter`) | 🚧     |
+
+- `cover-letter-composer`: the Cover letters page opened with a dropdown form and showed letters as
+  cards of paragraphs. It becomes a library led by **New cover letter**, which opens a three-step
+  composer: a résumé from a minimal list, or a pasted posting; optional notes; then the letter on a
+  **US Letter sheet**. **Notes steer and never ground.** A letter from a posting is grounded in the
+  **career profile** (job analyst plus writer, metered as one letter). The posting and the notes are
+  not stored.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

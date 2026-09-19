@@ -197,7 +197,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
 
   const itemProps = (letter: CoverLetterSummary) => ({
     letter,
-    resumeTitle: resumeTitles.get(letter.run_id),
+    resumeTitle: letter.run_id ? resumeTitles.get(letter.run_id) : undefined,
     client: cover,
     onOpen: (id: string) => void open(id),
     onArchived: refile,

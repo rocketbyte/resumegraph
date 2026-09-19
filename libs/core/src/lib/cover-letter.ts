@@ -33,7 +33,8 @@ export type CoverLetter = z.infer<typeof CoverLetterSchema>;
 /** Full view of a stored cover letter (owner-scoped read). */
 export const CoverLetterViewSchema = z.object({
   id: z.string(),
-  run_id: z.string(),
+  /** The tailored résumé it was written from; absent for one written from a posting. */
+  run_id: z.string().optional(),
   created_at: z.string(),
   target_role: z.string().optional(),
   letter: CoverLetterSchema,
@@ -46,10 +47,42 @@ export type CoverLetterView = z.infer<typeof CoverLetterViewSchema>;
  */
 export const CoverLetterSummarySchema = z.object({
   id: z.string(),
-  run_id: z.string(),
+  run_id: z.string().optional(),
   created_at: z.string(),
   target_role: z.string().optional(),
   /** When its owner archived it (ISO-8601); absent while it is listed. */
   archived_at: z.string().optional(),
 });
 export type CoverLetterSummary = z.infer<typeof CoverLetterSummarySchema>;
+
+/**
+ * The candidate's direction for a letter: who it is for, and what to lead
+ * with. DIRECTION, never evidence — the writer may choose the addressee and the
+ * emphasis from these, and may not take a claim from them.
+ */
+export const LetterNotesSchema = z
+  .object({
+    recipient: z.string().trim().max(120).optional(),
+    emphasis: z.string().trim().max(600).optional(),
+  })
+  .strict();
+export type LetterNotes = z.infer<typeof LetterNotesSchema>;
+
+/** `POST /runs/:id/cover-letter` — optional, so an empty body still writes one. */
+export const GenerateLetterRequestSchema = z
+  .object({ notes: LetterNotesSchema.optional() })
+  .strict();
+
+/** A very long posting is ~8k characters; this bounds what reaches the model. */
+export const MAX_POSTING_CHARS = 20_000;
+
+/** `POST /cover-letters` — a letter for a pasted posting. */
+export const LetterFromPostingRequestSchema = z
+  .object({
+    job_text: z.string().trim().min(1).max(MAX_POSTING_CHARS),
+    notes: LetterNotesSchema.optional(),
+  })
+  .strict();
+export type LetterFromPostingRequest = z.infer<
+  typeof LetterFromPostingRequestSchema
+>;
