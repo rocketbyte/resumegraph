@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   DEFAULT_TEMPLATE_ID,
@@ -8,10 +7,10 @@ import {
 import { documentDate, titleOf } from '../documentTitle.js';
 import { STATUS_LABEL, STATUS_TONE } from '../documentStatus.js';
 import type { ResumeClient } from '../api.js';
-import { Badge, Card, Icon } from '../ui/index.js';
+import { Badge, Card } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
-import { TailorToJobDialog } from './TailorToJobDialog.js';
+import { DocumentQuickAction } from './DocumentQuickAction.js';
 
 export interface DocumentCardProps {
   run: RunSummary;
@@ -100,28 +99,6 @@ export function DocumentCard({
    */
   const date = documentDate(run.created_at);
   const title = titleOf(run);
-  /*
-   * Which ONE action this document gets, decided by whether it has a posting.
-   *
-   * A cover letter is grounded in the job a résumé was written against and in
-   * the interview answers behind it. A document started from a blank page has
-   * neither, so "Write letter" on such a card was an offer that could not be
-   * met: pressing it carried the candidate to the letters screen to choose a
-   * job that does not exist.
-   *
-   * What that document wants is the opposite action — a posting to be tailored
-   * TO. So the card offers whichever of the two its origin can actually
-   * support, and never both: one slot, answered by what the document is.
-   *
-   * Both need a finished document. A run still analyzing or waiting on its
-   * interview has nothing to write a letter from and nothing to tailor.
-   */
-  const finished = run.status === 'done';
-  const fromScratch = run.origin === 'scratch';
-  const writable = finished && !fromScratch;
-  const tailorable = finished && fromScratch;
-  const [tailoring, setTailoring] = useState(false);
-
   return (
     <Card interactive className="doc-card">
       <div className="doc-card__preview">
@@ -170,93 +147,25 @@ export function DocumentCard({
             {title}
           </Link>
         </p>
-        <p className="doc-card__meta">{date}</p>
+        {/* A document named after its date needs it said once. */}
+        {!title.includes(date) && <p className="doc-card__meta">{date}</p>}
       </div>
 
       {/* Status on the left, the card's actions on the right. */}
       <div className="doc-card__foot">
-        <Badge tone={STATUS_TONE[run.status]}>{STATUS_LABEL[run.status]}</Badge>
-
-        {/*
-         * The cover letter for THIS job — the one other document a candidate
-         * makes for a posting, and until now reachable only from a screen that
-         * asked them to find the résumé again in a select.
-         *
-         * One control with two states rather than two controls: a job has at
-         * most one letter, so writing and viewing are the same slot answering
-         * whether it exists.
-         *
-         * A WORD, not a glyph alone. Icon-only was tried and does not survive
-         * this particular action: an envelope reads as email, a sparkle as "the
-         * model did something", and the honest picture — a document — is what
-         * this card's menu already uses to mean the RÉSUMÉ. At 18px, beside a
-         * résumé, nothing draws "cover letter". The icon still carries the
-         * STATE, since only the two labels differ; `sparkle` is this product's
-         * mark for something the model writes, used on the interview and intake
-         * panels already, and `mail` is the letter itself — "it is there"
-         * rather than "make one".
-         *
-         * In the footer row beside the menu, not a full-width button under it.
-         * A row of its own gave the two cards that had one a different height
-         * from the card that did not, so a grid of documents stopped lining up
-         * on the strength of whether a letter existed. The `title` stays for the
-         * pointer and `aria-label` for the full sentence a screen reader needs —
-         * "Write letter" does not say which job, and a page of these would
-         * otherwise announce the same three words over and over.
-         *
-         * Never GENERATES from here: that is a billable call, and a card in a
-         * grid has nowhere to put progress or a failure. This carries the job to
-         * the screen that has both.
-         *
-         * Offered only for a finished résumé, because a letter is grounded in
-         * one and there is nothing yet to ground it in. Raised above the card's
-         * stretched link, the way the menu is: a link inside another link's hit
-         * area is a link a browser decides between.
-         */}
-        {writable && (
-          <Link
-            to={
-              coverLetter
-                ? `/cover-letters?letter=${coverLetter.id}`
-                : `/cover-letters?run=${run.run_id}`
-            }
-            className="doc-card__cover"
-            aria-label={
-              coverLetter
-                ? `View the cover letter for ${title}`
-                : `Write a cover letter for ${title}`
-            }
-            title={coverLetter ? 'View cover letter' : 'Write cover letter'}
-          >
-            <Icon name={coverLetter ? 'mail' : 'sparkle'} size={16} />
-            {coverLetter ? 'Cover letter' : 'Write letter'}
-          </Link>
+        {/* "Ready" is every finished card's state; only a state that asks
+            for something earns the space. */}
+        {run.status !== 'done' && (
+          <Badge tone={STATUS_TONE[run.status]}>
+            {STATUS_LABEL[run.status]}
+          </Badge>
         )}
 
-        {/*
-         * The blank page's counterpart to "Write letter", in the same slot.
-         *
-         * A button rather than a link: the posting has to be asked for before
-         * there is anywhere to go, and it is asked for HERE so the candidate
-         * does not have to leave the library, open the tailoring flow, and
-         * re-supply a document that is already in front of them.
-         *
-         * Raised above the card's stretched link the way the menu is — a
-         * control inside another link's hit area is a control the browser
-         * decides between.
-         */}
-        {tailorable && (
-          <button
-            type="button"
-            className="doc-card__cover"
-            aria-label={`Tailor ${title} to a job`}
-            title="Tailor to a job"
-            onClick={() => setTailoring(true)}
-          >
-            <Icon name="target" size={16} />
-            Tailor to job
-          </button>
-        )}
+        <DocumentQuickAction
+          run={run}
+          title={title}
+          coverLetter={coverLetter}
+        />
 
         <DocumentCardMenu
           run={run}
@@ -267,17 +176,6 @@ export function DocumentCard({
           client={client}
         />
       </div>
-
-      {/* Mounted only while open, so the posting box starts empty each time
-          rather than holding a draft from a dialog that was dismissed. */}
-      {tailoring && (
-        <TailorToJobDialog
-          open
-          runId={run.run_id}
-          title={title}
-          onClose={() => setTailoring(false)}
-        />
-      )}
     </Card>
   );
 }

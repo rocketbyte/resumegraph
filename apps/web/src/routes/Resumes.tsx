@@ -10,6 +10,9 @@ import {
 } from '../api.js';
 import { titleOf } from '../documentTitle.js';
 import { DocumentCard } from '../components/DocumentCard.js';
+import { DocumentRow } from '../components/DocumentRow.js';
+import { groupByRecency } from '../features/library/groups.js';
+import '../features/library/library.css';
 import { NewDocumentCard } from '../components/NewDocumentCard.js';
 import {
   LibraryViewsMenu,
@@ -17,6 +20,7 @@ import {
 } from '../components/LibraryViewsMenu.js';
 import {
   Card,
+  cx,
   EmptyState,
   Icon,
   LoadingState,
@@ -77,6 +81,31 @@ function filterFrom<T extends string>(
   return match ? match.value : (allowed[0] as { value: T }).value;
 }
 
+type Layout = 'grid' | 'list';
+
+const LAYOUT_KEY = 'cvgs.library.layout';
+/* Above this, a grid is a wall: the list is the better first view. */
+const LIST_ABOVE = 8;
+
+/* How this reader likes the library laid out, on this device. Storage can be
+   blocked or cleared, so an unreadable choice is simply no choice. */
+function storedLayout(): Layout | null {
+  try {
+    const value = localStorage.getItem(LAYOUT_KEY);
+    return value === 'grid' || value === 'list' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeLayout(layout: Layout): void {
+  try {
+    localStorage.setItem(LAYOUT_KEY, layout);
+  } catch {
+    /* Remembered for this visit only. */
+  }
+}
+
 /** The Resumes library: every document the user has saved + a new-run entry. */
 export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   /* Resolved once and held, because the CARDS need it too — the menu's delete
@@ -119,6 +148,12 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
     },
     [setParams],
   );
+
+  const [chosenLayout, setChosenLayout] = useState<Layout | null>(storedLayout);
+  const chooseLayout = useCallback((layout: Layout) => {
+    setChosenLayout(layout);
+    storeLayout(layout);
+  }, []);
 
   const setView = useCallback(
     (value: LibraryView) => {
@@ -236,6 +271,13 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
     );
   }, []);
 
+  const layout: Layout =
+    chosenLayout ?? ((runs?.length ?? 0) > LIST_ABOVE ? 'list' : 'grid');
+  const groups = useMemo(
+    () => (visible ? groupByRecency(visible) : []),
+    [visible],
+  );
+
   /* Archiving moves a card between views; it stays in the list, flagged. */
   const refile = useCallback((runId: string, archivedAt: string | null) => {
     setRuns(
@@ -292,6 +334,27 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
             onChange={setFilter}
             aria-label="Filter by how the document was made"
           />
+          <div className="layout-toggle" role="group" aria-label="Layout">
+            {(['grid', 'list'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={cx(
+                  'layout-toggle__opt',
+                  layout === option && 'layout-toggle__opt--on',
+                )}
+                aria-pressed={layout === option}
+                aria-label={option === 'grid' ? 'Grid view' : 'List view'}
+                title={option === 'grid' ? 'Grid view' : 'List view'}
+                onClick={() => chooseLayout(option)}
+              >
+                <Icon
+                  name={option === 'grid' ? 'view_grid' : 'view_list'}
+                  size={18}
+                />
+              </button>
+            ))}
+          </div>
           <LibraryViewsMenu view={view} onView={setView} />
         </div>
       </header>
@@ -344,32 +407,61 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
           </EmptyState>
         )
       ) : (
-        <ul className="resume-list">
-          {/*
-           * First in the grid, and only once there is a library to be first in
-           * — the empty state already invites this at length, and two
-           * invitations on one empty screen is the second apologising for the
-           * first. Last would move as the library grows; first is the same
-           * place forever.
-           */}
-          {view === 'active' && (
-            <li>
-              <NewDocumentCard client={blankClient} />
-            </li>
-          )}
-          {visible.map((run) => (
-            <li key={run.run_id}>
-              <DocumentCard
-                run={run}
-                coverLetter={lettersByRun.get(run.run_id)}
-                onDeleted={forget}
-                onRenamed={retitle}
-                onArchived={refile}
-                client={resumes}
-              />
-            </li>
+        <div className={cx('library', `library--${layout}`)}>
+          {groups.map((group, index) => (
+            <section
+              key={group.key}
+              className="library-group"
+              aria-label={group.label}
+            >
+              <h2 className="library-group__title">
+                {group.label}
+                <span className="library-group__count">
+                  {group.items.length}
+                </span>
+              </h2>
+              <ul className={layout === 'grid' ? 'resume-list' : 'doc-rows'}>
+                {/*
+                 * First in the library, and only once there is a library to be
+                 * first in — the empty state already invites this at length.
+                 * Last would move as the library grows; first is the same place
+                 * forever.
+                 */}
+                {index === 0 && view === 'active' && (
+                  <li>
+                    <NewDocumentCard
+                      client={blankClient}
+                      variant={layout === 'grid' ? 'card' : 'row'}
+                    />
+                  </li>
+                )}
+                {group.items.map((run) => (
+                  <li key={run.run_id}>
+                    {layout === 'grid' ? (
+                      <DocumentCard
+                        run={run}
+                        coverLetter={lettersByRun.get(run.run_id)}
+                        onDeleted={forget}
+                        onRenamed={retitle}
+                        onArchived={refile}
+                        client={resumes}
+                      />
+                    ) : (
+                      <DocumentRow
+                        run={run}
+                        coverLetter={lettersByRun.get(run.run_id)}
+                        onDeleted={forget}
+                        onRenamed={retitle}
+                        onArchived={refile}
+                        client={resumes}
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

@@ -1,0 +1,107 @@
+import { Link } from 'react-router-dom';
+import {
+  DEFAULT_TEMPLATE_ID,
+  type CoverLetterSummary,
+  type RunSummary,
+} from '@cvgs/core';
+import { documentDate, titleOf } from '../documentTitle.js';
+import { STATUS_LABEL, STATUS_TONE } from '../documentStatus.js';
+import type { ResumeClient } from '../api.js';
+import { Badge } from '../ui/index.js';
+import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
+import { DocumentCardMenu } from './DocumentCardMenu.js';
+import { DocumentQuickAction } from './DocumentQuickAction.js';
+
+export interface DocumentRowProps {
+  run: RunSummary;
+  coverLetter?: CoverLetterSummary;
+  onDeleted?: (runId: string) => void;
+  onRenamed?: (runId: string, name: string | null) => void;
+  onArchived?: (runId: string, archivedAt: string | null) => void;
+  client?: Pick<ResumeClient, 'deleteRun' | 'renameRun' | 'archiveRun'>;
+}
+
+/**
+ * A document as one line of the library's list view — the same facts and
+ * actions as its card, at a height that lets a long library be scanned.
+ *
+ * Like the card, the title's link stretches over the whole row and the actions
+ * are raised above it, so the row is one target and the buttons stay buttons.
+ */
+export function DocumentRow({
+  run,
+  coverLetter,
+  onDeleted,
+  onRenamed,
+  onArchived,
+  client,
+}: DocumentRowProps) {
+  const Thumb = TEMPLATE_THUMBS[run.template_id ?? DEFAULT_TEMPLATE_ID];
+  const pending = run.status === 'awaiting_answers';
+  const to = pending
+    ? `/resumes/${run.run_id}/interview`
+    : `/resumes/${run.run_id}`;
+  const title = titleOf(run);
+  const date = documentDate(run.created_at);
+  const score = run.match_score_after ?? run.match_score;
+  /* The job it was written for, when the title does not already say so. */
+  const role =
+    run.target_role && run.target_role !== title ? run.target_role : null;
+
+  return (
+    <div className="doc-row">
+      <span className="doc-row__thumb" aria-hidden="true">
+        <Thumb />
+      </span>
+
+      <div className="doc-row__main">
+        <Link
+          to={to}
+          className="doc-row__open"
+          aria-label={
+            pending ? `Continue the interview for ${title}` : `Open ${title}`
+          }
+        >
+          {title}
+        </Link>
+        <span className="doc-row__sub">
+          {role ?? (run.origin === 'scratch' ? 'Blank resume' : 'Tailored')}
+        </span>
+      </div>
+
+      <span className="doc-row__score">
+        {score != null && (
+          <Badge tone="accent">
+            {score}% {run.match_score_after != null ? 'tailored' : 'original'}
+          </Badge>
+        )}
+      </span>
+
+      <span className="doc-row__status">
+        {run.status !== 'done' && (
+          <Badge tone={STATUS_TONE[run.status]}>
+            {STATUS_LABEL[run.status]}
+          </Badge>
+        )}
+      </span>
+
+      <span className="doc-row__date">{date}</span>
+
+      <div className="doc-row__actions">
+        <DocumentQuickAction
+          run={run}
+          title={title}
+          coverLetter={coverLetter}
+        />
+        <DocumentCardMenu
+          run={run}
+          title={title}
+          onDeleted={onDeleted}
+          onRenamed={onRenamed}
+          onArchived={onArchived}
+          client={client}
+        />
+      </div>
+    </div>
+  );
+}

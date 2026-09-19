@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type {
   CoverLetterSummary,
   CoverLetterView,
@@ -707,5 +707,64 @@ describe('Resumes library — archiving', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /restore/i }));
     await waitFor(() => expect(screen.queryByText(title)).toBeNull());
     expect(screen.getByText(/nothing archived/i)).toBeTruthy();
+  });
+});
+
+describe('Resumes library — reading a long library', () => {
+  const at = (daysAgo: number) =>
+    new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString();
+  const many = (count: number): RunSummary[] =>
+    Array.from({ length: count }, (_, i) => ({
+      run_id: `run-${i}`,
+      created_at: at(i === 0 ? 0 : 90),
+      target_role: `Role ${i}`,
+      status: 'done' as const,
+    }));
+
+  beforeEach(() => localStorage.clear());
+
+  it('switches to the list view and remembers it', async () => {
+    const { container, unmount } = renderResumes(stubClient());
+    await screen.findByText('Staff SRE');
+
+    fireEvent.click(screen.getByRole('button', { name: 'List view' }));
+    const open = screen.getByText('Staff SRE').closest('a');
+    expect(open?.closest('.doc-row')).toBeTruthy();
+    expect(open?.getAttribute('href')).toBe('/resumes/run-2');
+    expect(container.querySelector('.doc-card')).toBeNull();
+    unmount();
+
+    renderResumes(stubClient());
+    await screen.findByText('Staff SRE');
+    expect(
+      screen
+        .getByRole('button', { name: 'List view' })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
+  it('opens a large library as a list', async () => {
+    const { container } = renderResumes(
+      stubClient({ listRuns: async () => many(9) }),
+    );
+    await screen.findByText('Role 0');
+    expect(
+      container.querySelectorAll('.doc-row:not(.doc-row--new)'),
+    ).toHaveLength(9);
+  });
+
+  it('groups documents under their date, and shows no empty heading', async () => {
+    renderResumes(stubClient({ listRuns: async () => many(2) }));
+    await screen.findByText('Role 0');
+    expect(screen.getByRole('heading', { name: /today/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /earlier/i })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /this week/i })).toBeNull();
+  });
+
+  it('shows a status only when it asks for something', async () => {
+    renderResumes(stubClient());
+    await screen.findByText('Staff SRE');
+    expect(screen.queryByText('Ready')).toBeNull();
+    expect(screen.getByText('Needs answers')).toBeTruthy();
   });
 });

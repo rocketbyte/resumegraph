@@ -45,7 +45,9 @@ export type IconName =
   | 'label'
   | 'delete'
   | 'archive'
-  | 'unarchive';
+  | 'unarchive'
+  | 'view_grid'
+  | 'view_list';
 
 const PATHS: Record<IconName, string> = {
   description:
@@ -132,6 +134,9 @@ const PATHS: Record<IconName, string> = {
   work: 'M4.5 7.5h15A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3 12.5h18',
   copy: 'M9 9V5.5A1.5 1.5 0 0 1 10.5 4h8A1.5 1.5 0 0 1 20 5.5v8a1.5 1.5 0 0 1-1.5 1.5H15M5.5 9h8A1.5 1.5 0 0 1 15 10.5v8a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 18.5v-8A1.5 1.5 0 0 1 5.5 9',
   more: 'M12 6.5h.01M12 12h.01M12 17.5h.01',
+  view_grid:
+    'M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z',
+  view_list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
   /* A box with its lid: put away, not thrown out — the bin above is delete. */
   archive:
     'M4 5.5h16v4H4zM5.5 9.5v9A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5v-9M10 13.5h4',
