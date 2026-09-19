@@ -1,0 +1,73 @@
+import { useCallback, useState } from 'react';
+import { Icon, cx } from '../../ui/index.js';
+
+export type Layout = 'grid' | 'list';
+
+/* Above this, a grid is a wall: the list is the better first view. */
+const LIST_ABOVE = 8;
+
+function stored(key: string): Layout | null {
+  try {
+    const value = localStorage.getItem(key);
+    return value === 'grid' || value === 'list' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * How this reader likes a library laid out, on this device. Storage can be
+ * blocked or cleared, so an unreadable choice is simply no choice, and no
+ * choice means a list once the library is long enough to need one.
+ */
+export function useLibraryLayout(
+  key: string,
+  count: number,
+): [Layout, (layout: Layout) => void] {
+  const [chosen, setChosen] = useState<Layout | null>(() => stored(key));
+  const choose = useCallback(
+    (layout: Layout) => {
+      setChosen(layout);
+      try {
+        localStorage.setItem(key, layout);
+      } catch {
+        /* Remembered for this visit only. */
+      }
+    },
+    [key],
+  );
+  return [chosen ?? (count > LIST_ABOVE ? 'list' : 'grid'), choose];
+}
+
+/** Grid or list, drawn like the segmented filter beside it. */
+export function LayoutToggle({
+  layout,
+  onChange,
+}: {
+  layout: Layout;
+  onChange: (layout: Layout) => void;
+}) {
+  return (
+    <div className="layout-toggle" role="group" aria-label="Layout">
+      {(['grid', 'list'] as const).map((option) => (
+        <button
+          key={option}
+          type="button"
+          className={cx(
+            'layout-toggle__opt',
+            layout === option && 'layout-toggle__opt--on',
+          )}
+          aria-pressed={layout === option}
+          aria-label={option === 'grid' ? 'Grid view' : 'List view'}
+          title={option === 'grid' ? 'Grid view' : 'List view'}
+          onClick={() => onChange(option)}
+        >
+          <Icon
+            name={option === 'grid' ? 'view_grid' : 'view_list'}
+            size={18}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}

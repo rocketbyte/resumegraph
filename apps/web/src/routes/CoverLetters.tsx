@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { CoverLetter, CoverLetterSummary, RunSummary } from '@cvgs/core';
 import {
@@ -10,7 +10,6 @@ import {
 import {
   Alert,
   Button,
-  Card,
   EmptyState,
   GlassPanel,
   Icon,
@@ -23,6 +22,19 @@ import {
 } from '../features/billing/BillingProvider.js';
 import { UsageGate } from '../features/billing/UsageGate.js';
 import { LetterView } from '../features/cover/LetterView.js';
+import {
+  CoverLetterCard,
+  CoverLetterRow,
+} from '../features/cover/CoverLetterItem.js';
+import {
+  LibraryViewsMenu,
+  type LibraryView,
+} from '../components/LibraryViewsMenu.js';
+import {
+  LayoutToggle,
+  useLibraryLayout,
+} from '../features/library/LayoutToggle.js';
+import { LibraryGroups } from '../features/library/LibraryGroups.js';
 import { documentDate, titleOf } from '../documentTitle.js';
 import '../features/cover/cover.css';
 
@@ -50,9 +62,24 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
    * allowance on arrival is one a candidate can follow by accident, from a
    * back button or a shared URL.
    */
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const wantedRun = params.get('run') ?? '';
   const wantedLetter = params.get('letter');
+  const view: LibraryView =
+    params.get('view') === 'archived' ? 'archived' : 'active';
+  const setView = useCallback(
+    (value: LibraryView) =>
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (value === 'active') next.delete('view');
+          else next.set('view', value);
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
 
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [letters, setLetters] = useState<CoverLetterSummary[] | null>(null);
@@ -128,21 +155,83 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
   async function open(id: string) {
     setError(null);
     try {
-      const view = await cover.getCoverLetter(id);
-      setCurrent(view.letter);
+      const letter = await cover.getCoverLetter(id);
+      setCurrent(letter.letter);
     } catch {
       setError('Couldn’t load that cover letter.');
     }
   }
 
+  const [layout, chooseLayout] = useLibraryLayout(
+    'cvgs.letters.layout',
+    letters?.length ?? 0,
+  );
+  const shown = useMemo(
+    () =>
+      letters?.filter(
+        (l) => Boolean(l.archived_at) === (view === 'archived'),
+      ) ?? null,
+    [letters, view],
+  );
+  const resumeTitles = useMemo(
+    () => new Map(runs.map((r) => [r.run_id, titleOf(r)])),
+    [runs],
+  );
+  const refile = useCallback((id: string, archivedAt: string | null) => {
+    setLetters(
+      (current) =>
+        current?.map((l) =>
+          l.id === id ? { ...l, archived_at: archivedAt ?? undefined } : l,
+        ) ?? null,
+    );
+  }, []);
+  const forget = useCallback((id: string) => {
+    setLetters((current) => current?.filter((l) => l.id !== id) ?? null);
+  }, []);
+
+  /* An opened letter shows above the list, so the reader is taken to it. */
+  const reading = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (current) reading.current?.scrollIntoView?.({ block: 'start' });
+  }, [current]);
+
+  const itemProps = (letter: CoverLetterSummary) => ({
+    letter,
+    resumeTitle: resumeTitles.get(letter.run_id),
+    client: cover,
+    onOpen: (id: string) => void open(id),
+    onArchived: refile,
+    onDeleted: forget,
+  });
+
   return (
     <div className="section">
-      <header className="section__head">
-        <h1>Cover letters</h1>
-        <p className="muted">
-          Grounded in one of your tailored resumes and the answers you confirmed
-          — never invented.
-        </p>
+      <header className="section__head resumes-head">
+        <div>
+          <h1>
+            {view === 'archived' ? 'Archived cover letters' : 'Cover letters'}
+          </h1>
+          <p className="muted">
+            {view === 'archived' ? (
+              <>
+                Put away, not deleted — restore any of them from its menu.{' '}
+                <button
+                  type="button"
+                  className="resumes-head__back"
+                  onClick={() => setView('active')}
+                >
+                  Back to my cover letters
+                </button>
+              </>
+            ) : (
+              'Grounded in one of your tailored resumes and the answers you confirmed — never invented.'
+            )}
+          </p>
+        </div>
+        <div className="resumes-head__tools">
+          <LayoutToggle layout={layout} onChange={chooseLayout} />
+          <LibraryViewsMenu view={view} onView={setView} />
+        </div>
       </header>
 
       <GlassPanel className="cover-panel">
@@ -199,7 +288,11 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
         {error && <Alert tone="danger">{error}</Alert>}
       </GlassPanel>
 
-      {current && <LetterView letter={current} />}
+      {current && (
+        <div ref={reading}>
+          <LetterView letter={current} />
+        </div>
+      )}
 
       {/*
         The wait replaces the card rather than sitting inside it, so it centres
@@ -207,36 +300,28 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
         card instead — correct in its own terms, and inconsistent with the rest
         of the app for no reason a candidate could see.
       */}
-      {letters === null ? (
+      {shown === null ? (
         <LoadingState label="Loading your cover letters" />
+      ) : shown.length === 0 ? (
+        view === 'archived' ? (
+          <EmptyState icon="archive" title="Nothing archived">
+            Archive a cover letter from its menu to put it away without deleting
+            it.
+          </EmptyState>
+        ) : (
+          <EmptyState icon="mail" title="No cover letters yet">
+            Open one of your resumes and write a letter for the same job — it
+            uses what you already told us, so there is nothing to fill in again.
+          </EmptyState>
+        )
       ) : (
-        <Card>
-          <h2>Your cover letters</h2>
-          {letters.length === 0 ? (
-            <EmptyState icon="mail" title="No cover letters yet">
-              Open one of your resumes and write a letter for the same job — it
-              uses what you already told us, so there is nothing to fill in
-              again.
-            </EmptyState>
-          ) : (
-            <ul className="cover-list">
-              {letters.map((l) => (
-                <li key={l.id}>
-                  <button
-                    type="button"
-                    className="cover-list__item"
-                    onClick={() => void open(l.id)}
-                  >
-                    <strong>{l.target_role ?? 'Cover letter'}</strong>
-                    <span className="muted">
-                      {new Date(l.created_at).toLocaleDateString()}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        <LibraryGroups
+          items={shown}
+          layout={layout}
+          keyOf={(letter) => letter.id}
+          renderCard={(letter) => <CoverLetterCard {...itemProps(letter)} />}
+          renderRow={(letter) => <CoverLetterRow {...itemProps(letter)} />}
+        />
       )}
     </div>
   );

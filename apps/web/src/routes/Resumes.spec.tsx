@@ -57,6 +57,9 @@ function stubClient(overrides: Partial<ResumeClient> = {}): ResumeClient {
 function stubCover(letters: CoverLetterSummary[] = []): CoverLetterClient {
   return {
     listCoverLetters: async () => letters,
+    archiveCoverLetter: async (_id, archived) =>
+      archived ? '2026-09-19T00:00:00.000Z' : null,
+    deleteCoverLetter: async () => undefined,
     getCoverLetter: async () => ({}) as CoverLetterView,
     generateCoverLetter: async () => {
       throw new Error('this fake writes nothing');
@@ -729,7 +732,7 @@ describe('Resumes library — reading a long library', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'List view' }));
     const open = screen.getByText('Staff SRE').closest('a');
-    expect(open?.closest('.doc-row')).toBeTruthy();
+    expect(open?.closest('.library-row')).toBeTruthy();
     expect(open?.getAttribute('href')).toBe('/resumes/run-2');
     expect(container.querySelector('.doc-card')).toBeNull();
     unmount();
@@ -749,7 +752,7 @@ describe('Resumes library — reading a long library', () => {
     );
     await screen.findByText('Role 0');
     expect(
-      container.querySelectorAll('.doc-row:not(.doc-row--new)'),
+      container.querySelectorAll('.library-row:not(.library-row--new)'),
     ).toHaveLength(9);
   });
 

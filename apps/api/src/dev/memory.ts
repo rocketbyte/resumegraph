@@ -81,6 +81,7 @@ export function createInMemoryRunStore(): RunStore {
 
 export function createInMemoryCoverLetterStore(): CoverLetterStore {
   const store = new Map<string, { owner_id: string; view: CoverLetterView }>();
+  const archivedAt = new Map<string, string>();
   return {
     async save(input) {
       const view: CoverLetterView = {
@@ -107,12 +108,31 @@ export function createInMemoryCoverLetterStore(): CoverLetterStore {
           run_id: v.run_id,
           created_at: v.created_at,
           target_role: v.target_role,
+          ...(archivedAt.has(v.id) && { archived_at: archivedAt.get(v.id) }),
         }));
+    },
+    async setArchived(owner_id, id, archived, at) {
+      const e = store.get(id);
+      if (!e || e.owner_id !== owner_id) return null;
+      if (archived) archivedAt.set(id, archivedAt.get(id) ?? at);
+      else archivedAt.delete(id);
+      const { letter: _letter, ...summary } = e.view;
+      return archivedAt.has(id)
+        ? { ...summary, archived_at: archivedAt.get(id) }
+        : summary;
+    },
+    async remove(owner_id, id) {
+      const e = store.get(id);
+      if (!e || e.owner_id !== owner_id) return false;
+      store.delete(id);
+      archivedAt.delete(id);
+      return true;
     },
     async removeByRun(owner_id, run_id) {
       for (const [id, e] of store) {
         if (e.owner_id === owner_id && e.view.run_id === run_id) {
           store.delete(id);
+          archivedAt.delete(id);
         }
       }
     },

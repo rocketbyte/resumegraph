@@ -84,6 +84,9 @@ const stubCover: CoverLetterClient = {
       target_role: 'Staff SRE',
     },
   ],
+  archiveCoverLetter: async (_id, archived) =>
+    archived ? '2026-09-19T00:00:00.000Z' : null,
+  deleteCoverLetter: async () => undefined,
   getCoverLetter: async () => {
     throw new Error('not used');
   },

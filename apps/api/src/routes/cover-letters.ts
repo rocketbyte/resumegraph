@@ -1,6 +1,10 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import type { CoverLetterSummary, CoverLetterView } from '@cvgs/core';
+import {
+  ArchiveRequestSchema,
+  type CoverLetterSummary,
+  type CoverLetterView,
+} from '@cvgs/core';
 import type { WriterAnswer } from '@cvgs/agents';
 import type { RunsDeps } from '../composition.js';
 
@@ -114,6 +118,40 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
     );
     if (!view) return c.json({ error: 'not_found' }, 404);
     return c.json(view);
+  });
+
+  // PUT /cover-letters/:id/archive — archive or restore; nothing else changes.
+  r.put('/cover-letters/:id/archive', async (c) => {
+    const owner = await deps.owner(c);
+    const parsed = ArchiveRequestSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
+    }
+    const summary = await deps.coverLetterStore.setArchived(
+      owner,
+      c.req.param('id'),
+      parsed.data.archived,
+      new Date().toISOString(),
+    );
+    /* Same answer for missing and foreign, so nothing is disclosed. */
+    if (!summary) return c.json({ error: 'not_found' }, 404);
+    return c.json({ archived_at: summary.archived_at ?? null });
+  });
+
+  // DELETE /cover-letters/:id — the letter only; its résumé is untouched.
+  r.delete('/cover-letters/:id', async (c) => {
+    const owner = await deps.owner(c);
+    const removed = await deps.coverLetterStore.remove(
+      owner,
+      c.req.param('id'),
+    );
+    if (!removed) return c.json({ error: 'not_found' }, 404);
+    return c.body(null, 204);
   });
 
   return r;

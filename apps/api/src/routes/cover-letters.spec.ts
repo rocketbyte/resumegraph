@@ -210,3 +210,70 @@ describe('GET /cover-letters', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('archiving and deleting a cover letter', () => {
+  async function seeded(owner = 'user-1') {
+    const coverLetterStore = createInMemoryCoverLetterStore();
+    const saved = await coverLetterStore.save({
+      owner_id: owner,
+      run_id: 'run-1',
+      target_role: 'Staff SRE',
+      letter: sampleCoverLetter,
+    });
+    return { coverLetterStore, id: saved.id };
+  }
+
+  const archive = (
+    app: ReturnType<typeof makeApp>['app'],
+    id: string,
+    archived: unknown,
+  ) =>
+    app.request(`/cover-letters/${id}/archive`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ archived }),
+    });
+
+  it('archives and restores, and the listing carries the date', async () => {
+    const { coverLetterStore, id } = await seeded();
+    const { app } = makeApp({ coverLetterStore });
+
+    const res = await archive(app, id, true);
+    const { archived_at } = await jsonOf<{ archived_at: string }>(res);
+    expect(archived_at).toBeTruthy();
+    const [listed] = await jsonOf<CoverLetterSummary[]>(
+      await app.request('/cover-letters'),
+    );
+    expect(listed.archived_at).toBe(archived_at);
+
+    // Archiving again keeps the first date.
+    expect(
+      await jsonOf<{ archived_at: string }>(await archive(app, id, true)),
+    ).toEqual({ archived_at });
+
+    expect(await jsonOf(await archive(app, id, false))).toEqual({
+      archived_at: null,
+    });
+  });
+
+  it('deletes the letter only', async () => {
+    const { coverLetterStore, id } = await seeded();
+    const { app } = makeApp({ coverLetterStore });
+
+    const res = await app.request(`/cover-letters/${id}`, { method: 'DELETE' });
+    expect(res.status).toBe(204);
+    expect(await coverLetterStore.listByOwner('user-1')).toHaveLength(0);
+  });
+
+  it('refuses another account’s letter for both, changing nothing', async () => {
+    const { coverLetterStore, id } = await seeded('user-2');
+    const { app } = makeApp({ coverLetterStore, owner: () => 'user-1' });
+
+    expect((await archive(app, id, true)).status).toBe(404);
+    expect(
+      (await app.request(`/cover-letters/${id}`, { method: 'DELETE' })).status,
+    ).toBe(404);
+    const [theirs] = await coverLetterStore.listByOwner('user-2');
+    expect(theirs.archived_at).toBeUndefined();
+  });
+});

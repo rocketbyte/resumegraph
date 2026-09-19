@@ -216,11 +216,11 @@ export const RenameRunRequestSchema = z.object({
 });
 export type RenameRunRequest = z.infer<typeof RenameRunRequestSchema>;
 
-/** Put a document away, or bring it back. */
-export const ArchiveRunRequestSchema = z
+/** Put a document or a letter away, or bring it back. */
+export const ArchiveRequestSchema = z
   .object({ archived: z.boolean() })
   .strict();
-export type ArchiveRunRequest = z.infer<typeof ArchiveRunRequestSchema>;
+export type ArchiveRunRequest = z.infer<typeof ArchiveRequestSchema>;
 
 export const RunStatusSchema = z.enum([
   'analyzing',

@@ -91,3 +91,70 @@
 .cover-list__item:hover {
   background: var(--color-surface-2);
 }
+
+/* --- The letters library (cover-letter-library) --- */
+
+/* A letter page: salutation, three short paragraphs, a sign-off. */
+.letter-thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  aspect-ratio: 8.5 / 11;
+  padding: 10% 9%;
+  background: #ffffff;
+}
+.letter-thumb__to {
+  width: 34%;
+  height: 3px;
+  margin-bottom: 4px;
+  border-radius: 1px;
+  background: #2c2c2c;
+}
+.letter-thumb__line {
+  height: 2px;
+  border-radius: 1px;
+  background: #c8c8c8;
+}
+.letter-thumb__line--end {
+  margin-bottom: 4px;
+}
+.letter-thumb__sign {
+  width: 26%;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 1px;
+  background: #2c2c2c;
+}
+.library-row__thumb .letter-thumb {
+  gap: 1px;
+  padding: 3px;
+}
+.library-row__thumb .letter-thumb__line,
+.library-row__thumb .letter-thumb__to,
+.library-row__thumb .letter-thumb__sign {
+  height: 1px;
+  margin: 0;
+}
+
+/* The title is a button that opens the letter, drawn as the title text. */
+.letter-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.doc-card__title .letter-open {
+  font: inherit;
+}
+
+.letter-from {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

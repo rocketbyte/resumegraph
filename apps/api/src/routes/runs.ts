@@ -17,7 +17,7 @@ import {
   importedTailoredResume,
   PutPresentationRequestSchema,
   reconcileAttribution,
-  ArchiveRunRequestSchema,
+  ArchiveRequestSchema,
   RenameRunRequestSchema,
   resumeObjectToText,
   scoreAfterTailoring,
@@ -953,7 +953,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
     const run = await deps.runStore.get(c.req.param('id'), owner);
     if (!run) return c.json({ error: 'not_found' }, 404);
 
-    const parsed = ArchiveRunRequestSchema.safeParse(
+    const parsed = ArchiveRequestSchema.safeParse(
       await c.req.json().catch(() => null),
     );
     if (!parsed.success) {
