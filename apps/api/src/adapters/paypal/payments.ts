@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import {
   BRAND_NAME,
   CREDITS,
   creditsAmountCents,
   planDetails,
   planTerms,
+  PaymentDeclinedError,
   PriceMismatchError,
   WebhookVerificationError,
   type BillingTerm,
@@ -12,6 +14,9 @@ import {
   type PaymentEvent,
   type PaymentPort,
   type PlanId,
+  type SubscriptionStatus,
+  type TermChange,
+  type TermChangeRequest,
 } from '@cvgs/core';
 import { PayPalError, type PayPalClient } from './client.js';
 
@@ -42,12 +47,60 @@ function authenticationOf(order: PayPalOrder): string | undefined {
     ?.authentication_status;
 }
 
+/**
+ * Whether a failed request is a 422 naming `issue`.
+ *
+ * PayPal reports business outcomes of a capture this way, and two of them are
+ * not faults: `INSTRUMENT_DECLINED` (the buyer's card or balance was refused,
+ * and another one can still pay) and `ORDER_ALREADY_CAPTURED` (a concurrent
+ * confirm got there first).
+ */
+function hasIssue(error: unknown, issue: string): boolean {
+  if (!(error instanceof PayPalError) || error.status !== 422) return false;
+  try {
+    const body = JSON.parse(error.body) as { details?: { issue?: string }[] };
+    return body.details?.some((d) => d.issue === issue) ?? false;
+  } catch {
+    return false;
+  }
+}
+
 function approvalUrl(links: Link[] = []): string {
   const link = links.find(
     (l) => l.rel === 'approve' || l.rel === 'payer-action',
   );
   if (!link) throw new Error('paypal returned no approval link');
   return link.href;
+}
+
+const centsOf = (value: string | undefined): number =>
+  Math.round(Number(value ?? 'NaN') * 100);
+
+/** The capture a refund reverses, named by the refund's `up` link. */
+function capturedIdOf(refund: PayPalRefund): string | undefined {
+  const up = refund.links?.find((l) => l.rel === 'up')?.href;
+  return up?.match(/\/captures\/([^/?]+)/)?.[1];
+}
+
+/**
+ * The provider's subscription statuses, in the lifecycle's own words. Null for
+ * the pre-approval states, which no record describes.
+ */
+function lifecycleStatus(sub: PayPalSubscription): SubscriptionStatus | null {
+  switch (sub.status) {
+    case 'ACTIVE':
+      return (sub.billing_info?.failed_payments_count ?? 0) > 0
+        ? 'past_due'
+        : 'active';
+    case 'SUSPENDED':
+      return 'suspended';
+    case 'CANCELLED':
+      return 'cancelled';
+    case 'EXPIRED':
+      return 'ended';
+    default:
+      return null;
+  }
 }
 
 /**
@@ -163,6 +216,133 @@ export function createPayPalPayments(
     };
   }
 
+  /**
+   * The term a subscription was revised onto, as the provider reports it.
+   *
+   * Keyed by provider plan AND the subscription's `update_time`: a subscriber
+   * who goes monthly → quarterly → monthly must record the last move, which a
+   * key of the plan alone would dismiss as a replay of the first.
+   */
+  function termScheduledEvent(sub: PayPalSubscription): PaymentEvent | null {
+    const matched = catalogPlan(sub.plan_id);
+    if (sub.status !== 'ACTIVE' || !matched || !sub.custom_id) return null;
+    return {
+      kind: 'subscription_term_change_scheduled',
+      event_id: eventId(
+        'sub',
+        sub.id,
+        `plan:${sub.plan_id}:${sub.update_time ?? 'unknown'}`,
+      ),
+      owner_id: sub.custom_id,
+      term: matched.term,
+      provider_subscription_id: sub.id,
+    };
+  }
+
+  /**
+   * A charge on a subscription. Keyed by the provider's payment id, which the
+   * return (through the transaction list) and the notification both see.
+   */
+  function paymentEvent(
+    sub: PayPalSubscription,
+    payment: { id: string; value?: string; currency_code?: string },
+  ): PaymentEvent | null {
+    const matched = catalogPlan(sub.plan_id);
+    if (!matched || !sub.custom_id) return null;
+    return {
+      kind: 'subscription_payment_received',
+      event_id: eventId('sale', payment.id, 'completed'),
+      owner_id: sub.custom_id,
+      provider_subscription_id: sub.id,
+      plan: matched.plan,
+      term: matched.term,
+      amount_cents: centsOf(payment.value),
+      currency: payment.currency_code ?? 'unknown',
+      provider_reference: payment.id,
+      current_period_end: sub.billing_info?.next_billing_time,
+    };
+  }
+
+  function syncEvent(sub: PayPalSubscription): PaymentEvent | null {
+    const status = lifecycleStatus(sub);
+    if (!status || !sub.custom_id) return null;
+    const next = sub.billing_info?.next_billing_time;
+    return {
+      kind: 'subscription_synced',
+      event_id: eventId('sub', sub.id, `sync:${status}:${next ?? 'none'}`),
+      owner_id: sub.custom_id,
+      provider_subscription_id: sub.id,
+      status,
+      current_period_end: next,
+    };
+  }
+
+  function cancelledEvent(sub: PayPalSubscription): PaymentEvent | null {
+    if (!sub.custom_id) return null;
+    return {
+      kind: 'subscription_cancelled',
+      event_id: eventId('sub', sub.id, 'cancelled'),
+      owner_id: sub.custom_id,
+      provider_subscription_id: sub.id,
+      effective_at: sub.billing_info?.next_billing_time,
+    };
+  }
+
+  const getSubscription = (id: string) =>
+    client.request<PayPalSubscription>(
+      'GET',
+      `/v1/billing/subscriptions/${id}`,
+    );
+
+  /**
+   * Payments already taken on a subscription, so the buyer's return records
+   * the first charge under the same id its notification will carry.
+   *
+   * Best-effort: the list can lag the activation by seconds, and a failure here
+   * must not cost the buyer the activation. The notification backstops both.
+   */
+  async function completedPayments(
+    sub: PayPalSubscription,
+  ): Promise<PaymentEvent[]> {
+    const since = new Date(
+      Date.parse(sub.start_time ?? sub.create_time ?? '') || Date.now(),
+    );
+    since.setUTCDate(since.getUTCDate() - 1);
+    const query = new URLSearchParams({
+      start_time: since.toISOString(),
+      end_time: new Date().toISOString(),
+    });
+    try {
+      const { transactions = [] } = await client.request<{
+        transactions?: PayPalTransaction[];
+      }>('GET', `/v1/billing/subscriptions/${sub.id}/transactions?${query}`);
+      return transactions
+        .filter((t) => t.status === 'COMPLETED')
+        .map((t) =>
+          paymentEvent(sub, {
+            id: t.id,
+            ...t.amount_with_breakdown?.gross_amount,
+          }),
+        )
+        .filter((e): e is PaymentEvent => e !== null);
+    } catch {
+      return [];
+    }
+  }
+
+  /** The account a subscription sale belongs to, read from its subscription. */
+  async function saleSubscription(
+    saleId: string,
+  ): Promise<PayPalSubscription | null> {
+    const sale = await client.request<PayPalSale>(
+      'GET',
+      `/v1/payments/sale/${saleId}`,
+    );
+    return sale.billing_agreement_id
+      ? getSubscription(sale.billing_agreement_id)
+      : null;
+  }
+
   function captureEvent(
     capture: PayPalCapture,
     custom_id: string | undefined,
@@ -261,13 +441,12 @@ export function createPayPalPayments(
      * Read the current state of an approved checkout. PayPal subscription ids
      * start with `I-`; anything else is an order.
      */
-    async confirm(reference: string): Promise<PaymentEvent | null> {
+    async confirm(reference: string): Promise<PaymentEvent[]> {
       if (reference.startsWith('I-')) {
-        const sub = await client.request<PayPalSubscription>(
-          'GET',
-          `/v1/billing/subscriptions/${reference}`,
-        );
-        return sub.status === 'ACTIVE' ? activationEvent(sub) : null;
+        const sub = await getSubscription(reference);
+        const activation = sub.status === 'ACTIVE' && activationEvent(sub);
+        if (!activation) return [];
+        return [activation, ...(await completedPayments(sub))];
       }
 
       let order = await client.request<PayPalOrder>(
@@ -278,8 +457,7 @@ export function createPayPalPayments(
       /*
        * The buyer approved and nobody has captured yet — capture now, so a
        * returning buyer is entitled immediately rather than whenever the
-       * notification lands. The request id makes a concurrent webhook-driven
-       * capture idempotent at PayPal's end.
+       * notification lands.
        */
       if (order.status === 'APPROVED') {
         /*
@@ -303,28 +481,101 @@ export function createPayPalPayments(
          * exactly the value an attacker controls.
          */
         const auth = authenticationOf(order);
-        if (auth === 'N' || auth === 'R') return null;
+        if (auth === 'N' || auth === 'R') return [];
 
-        order = await client.request<PayPalOrder>(
-          'POST',
-          `/v2/checkout/orders/${reference}/capture`,
-          {},
-          { 'PayPal-Request-Id': `cap-${reference}` },
-        );
+        /*
+         * A request id per ATTEMPT, not per order. A declined order can be
+         * approved again with another funding source, and a fixed id could have
+         * PayPal replay the declined response to that retry. Two confirms
+         * racing on one approval are instead settled by PayPal refusing the
+         * second capture, below.
+         */
+        try {
+          order = await client.request<PayPalOrder>(
+            'POST',
+            `/v2/checkout/orders/${reference}/capture`,
+            {},
+            { 'PayPal-Request-Id': `cap-${reference}-${randomUUID()}` },
+          );
+        } catch (error) {
+          if (hasIssue(error, 'INSTRUMENT_DECLINED')) {
+            throw new PaymentDeclinedError();
+          }
+          if (!hasIssue(error, 'ORDER_ALREADY_CAPTURED')) throw error;
+          // The other confirm won. Its capture is the outcome to report, and
+          // it yields the same event id, so applying it twice changes nothing.
+          order = await client.request<PayPalOrder>(
+            'GET',
+            `/v2/checkout/orders/${reference}`,
+          );
+        }
       }
-      if (order.status !== 'COMPLETED') return null;
+      if (order.status !== 'COMPLETED') return [];
 
       const unit = order.purchase_units?.[0];
       const capture = unit?.payments?.captures?.[0];
-      return capture ? captureEvent(capture, unit?.custom_id) : null;
+      const event = capture && captureEvent(capture, unit?.custom_id);
+      return event ? [event] : [];
     },
 
-    async cancelSubscription(providerSubscriptionId: string): Promise<void> {
+    async changeTerm(request: TermChangeRequest): Promise<TermChange> {
+      const { plan, term } = request;
+      await assertPriceMatches(plan, term);
+
+      /*
+       * `revise`, not a new subscription: one subscription, one reference, and
+       * PayPal bills the new plan from the next cycle. It must be a plan of
+       * the same PayPal product, which every term of ours is.
+       */
+      const revised = await client.request<{ links?: Link[] }>(
+        'POST',
+        `/v1/billing/subscriptions/${request.provider_subscription_id}/revise`,
+        {
+          plan_id: providerPlanId(plan, term),
+          application_context: {
+            brand_name: BRAND_NAME,
+            return_url: request.return_url,
+            cancel_url: request.cancel_url,
+            shipping_preference: 'NO_SHIPPING',
+          },
+        },
+      );
+      /*
+       * A buyer paying with a PayPal account must re-consent; a subscription
+       * paid directly by card needs no consent and returns no link, and is
+       * already revised.
+       */
+      const approve = revised.links?.find((l) => l.rel === 'approve');
+      return approve ? { approval_url: approve.href } : {};
+    },
+
+    async confirmTermChange(
+      providerSubscriptionId: string,
+    ): Promise<PaymentEvent | null> {
+      return termScheduledEvent(await getSubscription(providerSubscriptionId));
+    },
+
+    async syncSubscription(
+      providerSubscriptionId: string,
+    ): Promise<PaymentEvent | null> {
+      try {
+        return syncEvent(await getSubscription(providerSubscriptionId));
+      } catch (error) {
+        // Unknown to the provider: nothing to reconcile against.
+        if (error instanceof PayPalError && error.status === 404) return null;
+        throw error;
+      }
+    },
+
+    async cancelSubscription(
+      providerSubscriptionId: string,
+    ): Promise<PaymentEvent | null> {
       await client.request(
         'POST',
         `/v1/billing/subscriptions/${providerSubscriptionId}/cancel`,
         { reason: 'cancelled by the account owner' },
       );
+      return cancelledEvent(await getSubscription(providerSubscriptionId));
     },
 
     async readWebhook(
@@ -423,21 +674,40 @@ export function createPayPalPayments(
           return activationEvent(notification.resource as PayPalSubscription);
         }
 
+        /*
+         * Raised for any update, a revision among them. Re-read rather than
+         * trust the payload: a retried notification can describe a state the
+         * subscription has since left. An unrelated update reports the plan
+         * already held, which schedules nothing.
+         */
+        case 'BILLING.SUBSCRIPTION.UPDATED': {
+          const sub = notification.resource as PayPalSubscription;
+          return termScheduledEvent(await getSubscription(sub.id));
+        }
+
         case 'BILLING.SUBSCRIPTION.CANCELLED': {
+          return cancelledEvent(notification.resource as PayPalSubscription);
+        }
+
+        /*
+         * Suspended is NOT ended: the provider stopped charging after
+         * repeated failures, and the subscription can still be recovered.
+         */
+        case 'BILLING.SUBSCRIPTION.SUSPENDED': {
           const sub = notification.resource as PayPalSubscription;
           if (!sub.custom_id) return null;
           return {
-            kind: 'subscription_cancelled',
-            event_id: eventId('sub', sub.id, 'cancelled'),
+            kind: 'subscription_suspended',
+            event_id: eventId(
+              'sub',
+              sub.id,
+              `suspended:${sub.status_update_time ?? sub.update_time ?? 'unknown'}`,
+            ),
             owner_id: sub.custom_id,
             provider_subscription_id: sub.id,
-            effective_at: sub.billing_info?.next_billing_time,
           };
         }
 
-        // Suspended (PayPal gave up on renewals) and expired both mean the
-        // account stops being entitled. There is no third state worth modelling.
-        case 'BILLING.SUBSCRIPTION.SUSPENDED':
         case 'BILLING.SUBSCRIPTION.EXPIRED': {
           const sub = notification.resource as PayPalSubscription;
           if (!sub.custom_id) return null;
@@ -449,20 +719,82 @@ export function createPayPalPayments(
           };
         }
 
+        case 'BILLING.SUBSCRIPTION.PAYMENT.FAILED': {
+          const sub = notification.resource as PayPalSubscription;
+          if (!sub.custom_id) return null;
+          const failed = sub.billing_info?.last_failed_payment;
+          return {
+            kind: 'subscription_payment_failed',
+            event_id: eventId(
+              'sub',
+              sub.id,
+              `failed:${failed?.time ?? sub.update_time ?? 'unknown'}`,
+            ),
+            owner_id: sub.custom_id,
+            provider_subscription_id: sub.id,
+            retry_at: failed?.next_payment_retry_time,
+          };
+        }
+
+        /*
+         * A charge on a subscription — the first one or a renewal. The sale
+         * names its subscription in `billing_agreement_id`; the account, the
+         * plan and the next period are read from the subscription itself,
+         * since the sale's own `custom` echo is undocumented.
+         */
+        case 'PAYMENT.SALE.COMPLETED': {
+          const sale = notification.resource as PayPalSale;
+          if (!sale.billing_agreement_id) return null;
+          const sub = await getSubscription(sale.billing_agreement_id);
+          return paymentEvent(sub, {
+            id: sale.id,
+            value: sale.amount?.total,
+            currency_code: sale.amount?.currency,
+          });
+        }
+
+        case 'PAYMENT.SALE.REFUNDED':
+        case 'PAYMENT.SALE.REVERSED': {
+          const resource = notification.resource as PayPalSale & {
+            sale_id?: string;
+          };
+          // A refund names its sale; a reversal IS the sale.
+          const saleId = resource.sale_id ?? resource.id;
+          const sub = await saleSubscription(saleId);
+          if (!sub?.custom_id) return null;
+          return {
+            kind: 'payment_refunded',
+            event_id: eventId('ref', resource.id, 'refunded'),
+            owner_id: sub.custom_id,
+            provider_reference: saleId,
+          };
+        }
+
         case 'PAYMENT.CAPTURE.COMPLETED': {
           const capture = notification.resource as PayPalCapture;
           return captureEvent(capture, capture.custom_id);
         }
 
-        case 'PAYMENT.CAPTURE.REFUNDED': {
-          const refund = notification.resource as PayPalCapture;
-          const ref = decodeOrderRef(refund.custom_id);
+        /*
+         * The purchase was recorded under the CAPTURE's id, so a refund must
+         * resolve to that — not to its own id, which matches nothing. The
+         * account is read from the capture, where the provider echoes it.
+         */
+        case 'PAYMENT.CAPTURE.REFUNDED':
+        case 'PAYMENT.CAPTURE.REVERSED': {
+          const resource = notification.resource as PayPalRefund;
+          const captureId = capturedIdOf(resource) ?? resource.id;
+          const capture = await client.request<PayPalCapture>(
+            'GET',
+            `/v2/payments/captures/${captureId}`,
+          );
+          const ref = decodeOrderRef(capture.custom_id);
           if (!ref) return null;
           return {
             kind: 'payment_refunded',
-            event_id: eventId('ref', refund.id, 'refunded'),
+            event_id: eventId('ref', resource.id, 'refunded'),
             owner_id: ref.uid,
-            provider_reference: refund.id,
+            provider_reference: captureId,
           };
         }
 
@@ -489,7 +821,37 @@ interface PayPalSubscription {
   status?: string;
   plan_id: string;
   custom_id?: string;
-  billing_info?: { next_billing_time?: string };
+  start_time?: string;
+  create_time?: string;
+  /** When the subscription last changed — a revision moves it. */
+  update_time?: string;
+  status_update_time?: string;
+  billing_info?: {
+    next_billing_time?: string;
+    failed_payments_count?: number;
+    last_failed_payment?: { time?: string; next_payment_retry_time?: string };
+  };
+}
+
+interface PayPalTransaction {
+  id: string;
+  status?: string;
+  time?: string;
+  amount_with_breakdown?: {
+    gross_amount?: { value?: string; currency_code?: string };
+  };
+}
+
+/** A Payments v1 sale — how a subscription charge is reported. */
+interface PayPalSale {
+  id: string;
+  billing_agreement_id?: string;
+  amount?: { total?: string; currency?: string };
+}
+
+interface PayPalRefund {
+  id: string;
+  links?: Link[];
 }
 
 interface PayPalCapture {

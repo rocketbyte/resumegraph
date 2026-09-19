@@ -18,7 +18,6 @@ import type {
   ResumeExtractor,
   ResumeFileStore,
   RunStore,
-  Subscription,
   SubscriptionStore,
   UsageMeter,
   UsageView,
@@ -52,6 +51,7 @@ import {
 } from './adapters/paypal/client.js';
 import { createPayPalPayments, PAYPAL } from './adapters/paypal/payments.js';
 import { createFirestorePaymentState } from './payments/state.js';
+import { createReconciler } from './billing/reconcile.js';
 import {
   makeApplyPaymentEvent,
   type ApplyPaymentEvent,
@@ -266,39 +266,6 @@ function buildPayments(
 }
 
 /**
- * How a missed provider notification stops being permanent: when the stored
- * subscription is past its period end, ask the provider. Undefined without a
- * payment stack, so the usage view simply reports what is stored.
- */
-function reconcileWith(
-  payments: PaymentStack | undefined,
-  subscriptions: SubscriptionStore,
-) {
-  if (!payments) return undefined;
-  return async (subscription: Subscription): Promise<Subscription | null> => {
-    const event = await payments.port.confirm(
-      subscription.provider_subscription_id,
-    );
-    if (!event) {
-      // The provider no longer considers it active. Record that rather than keep
-      // showing a plan whose period ended and never renewed.
-      const ended: Subscription = {
-        ...subscription,
-        status: 'ended',
-        cancel_at_period_end: false,
-        updated_at: new Date().toISOString(),
-      };
-      await subscriptions.upsert(ended);
-      return ended;
-    }
-    // Applying is idempotent and writes the store; re-read so the answer
-    // reflects what was just written rather than what `confirm` happened to say.
-    await payments.apply(event);
-    return subscriptions.get(subscription.uid);
-  };
-}
-
-/**
  * Composition root. Production wiring uses the Anthropic adapter + Firestore
  * store + allow-all meter (real metering lands in #8) + dev owner (real auth in
  * #7). Tests pass overrides (fake LLM + in-memory store) so the whole flow runs
@@ -434,7 +401,8 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
       makeUsageView(
         counters,
         subscriptionStore,
-        reconcileWith(payments, subscriptionStore),
+        payments &&
+          createReconciler(payments.port, payments.apply, subscriptionStore),
       ),
     subscriptionStore: traceStore('subscriptions', subscriptionStore),
     purchaseStore: traceStore('purchases', purchaseStore),

@@ -1,0 +1,68 @@
+import {
+  planAllowance,
+  type MeteredOperation,
+  type PlanId,
+  type ReservationSource,
+  type Usage,
+  type UsageView,
+} from '../plans.js';
+
+/**
+ * Whether one unit of `operation` can be reserved, and from which bucket.
+ *
+ * The ONE statement of the rule. The meter runs it inside its transaction, and
+ * the web app runs it against the owner-facing view to decide whether an AI
+ * action can start — so the button and the server cannot disagree about it.
+ *
+ * The month's allowance first. Then purchased credits, but only for a
+ * tailoring run: a credit is sold as "one tailored resume", and spending one on
+ * an upload would make that description false.
+ */
+export function decideReservation(
+  plan: PlanId,
+  usage: Pick<Usage, 'count' | 'source_additions' | 'credit_balance'>,
+  operation: MeteredOperation,
+): { source: ReservationSource } | null {
+  const used =
+    operation === 'run' ? usage.count : (usage.source_additions ?? 0);
+  if (used < planAllowance(plan, operation)) return { source: 'allowance' };
+  if (operation === 'run' && usage.credit_balance > 0) {
+    return { source: 'credit' };
+  }
+  return null;
+}
+
+export type Availability =
+  | { allowed: true; source: ReservationSource }
+  | {
+      allowed: false;
+      /**
+       * `plan_suspended`: the paid plan is on hold for a failed payment, so the
+       * way forward is fixing the payment, not buying another plan.
+       */
+      reason: 'allowance_spent' | 'plan_suspended';
+    };
+
+/** `decideReservation`, answered from what the owner can see. */
+export function availability(
+  view: UsageView,
+  operation: MeteredOperation,
+): Availability {
+  const decision = decideReservation(
+    view.plan,
+    {
+      count: view.used,
+      source_additions: view.source_additions_used ?? 0,
+      credit_balance: view.credits,
+    },
+    operation,
+  );
+  if (decision) return { allowed: true, source: decision.source };
+  return {
+    allowed: false,
+    reason:
+      view.subscription?.status === 'suspended'
+        ? 'plan_suspended'
+        : 'allowance_spent',
+  };
+}

@@ -96,6 +96,7 @@ function stubBilling(overrides: Partial<BillingClient> = {}): BillingClient {
       approval_url: 'https://paypal.test/approve',
     }),
     confirm: async () => ({ applied: true, usage }),
+    switchTerm: async () => ({ usage }),
     cancel: async () => ({ usage }),
     listPurchases: async () => [],
     ...overrides,

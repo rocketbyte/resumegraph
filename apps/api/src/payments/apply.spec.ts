@@ -29,8 +29,27 @@ const activation: PaymentEvent = {
   owner_id: 'uid-1',
   plan: 'pro',
   provider_subscription_id: 'I-1',
-  current_period_end: '2026-08-28T00:00:00Z',
+  current_period_end: '2099-08-28T00:00:00Z',
 };
+
+const payment = (
+  id: string,
+  amount_cents: number,
+  over: Partial<PaymentEvent> = {},
+): PaymentEvent =>
+  ({
+    kind: 'subscription_payment_received',
+    event_id: `sale:${id}:completed`,
+    owner_id: 'uid-1',
+    provider_subscription_id: 'I-1',
+    plan: 'pro',
+    term: 'monthly',
+    amount_cents,
+    currency: 'USD',
+    provider_reference: id,
+    current_period_end: '2099-09-28T00:00:00Z',
+    ...over,
+  }) as PaymentEvent;
 
 const purchase: PaymentEvent = {
   kind: 'credits_purchased',
@@ -58,8 +77,9 @@ describe('applying a subscription activation', () => {
        * still reads only `plan`, which is why the cap above is unaffected.
        */
       term: 'monthly',
-      current_period_end: '2026-08-28T00:00:00Z',
+      current_period_end: '2099-08-28T00:00:00Z',
       cancel_at_period_end: false,
+      revision: 1,
     });
   });
 
@@ -73,9 +93,16 @@ describe('applying a subscription activation', () => {
     expect(view.limit).toBe(PLAN_LIMITS.pro);
   });
 
-  it('records a purchase without any payer detail', async () => {
+  it('records no purchase until money moves', async () => {
     const s = stack();
     await s.apply(activation);
+    expect(await s.purchases.listByOwner('uid-1')).toHaveLength(0);
+  });
+
+  it('records a payment as a purchase without any payer detail', async () => {
+    const s = stack();
+    await s.apply(activation);
+    await s.apply(payment('S-1', 2995));
 
     const [row] = await s.purchases.listByOwner('uid-1');
     // The term is recorded, and the amount is what the term actually bills —
@@ -87,7 +114,7 @@ describe('applying a subscription activation', () => {
     });
     expect(row.amount_cents).toBe(2995);
     // The owner-facing row carries no provider reference and no payer identity.
-    expect(JSON.stringify(row)).not.toContain('I-1');
+    expect(JSON.stringify(row)).not.toContain('S-1');
     expect(JSON.stringify(row)).not.toMatch(/payer|email|card/i);
   });
 
@@ -104,11 +131,87 @@ describe('applying a subscription activation', () => {
       true,
     );
 
-    await s.apply({ ...activation, event_id: 'sub:I-2:active' });
+    await s.apply({
+      ...activation,
+      event_id: 'sub:I-2:active',
+      provider_subscription_id: 'I-2',
+    });
     // Re-subscribing must not leave the account still winding down.
     expect((await s.view('uid-1')).subscription?.cancel_at_period_end).toBe(
       false,
     );
+  });
+});
+
+describe('a scheduled term switch', () => {
+  const scheduled = (
+    term: 'monthly' | 'quarterly',
+    at: string,
+  ): PaymentEvent => ({
+    kind: 'subscription_term_change_scheduled',
+    event_id: `sub:I-1:plan:P-${term}:${at}`,
+    owner_id: 'uid-1',
+    term,
+    provider_subscription_id: 'I-1',
+  });
+
+  it('is pending until the renewal at its amount applies it', async () => {
+    const s = stack();
+    await s.apply(activation);
+
+    expect(await s.apply(scheduled('quarterly', 't1'))).toBe(true);
+    let view = await s.view('uid-1');
+    expect(view.subscription).toMatchObject({
+      term: 'monthly',
+      pending_term: {
+        term: 'quarterly',
+        effective_at: activation.current_period_end,
+      },
+    });
+    expect(view.limit).toBe(PLAN_LIMITS.pro);
+    expect(await s.purchases.listByOwner('uid-1')).toHaveLength(0);
+
+    await s.apply(payment('S-2', 6885, { term: 'quarterly' }));
+    view = await s.view('uid-1');
+    expect(view.subscription?.term).toBe('quarterly');
+    expect(view.subscription?.pending_term).toBeUndefined();
+    const [row] = await s.purchases.listByOwner('uid-1');
+    expect(row).toMatchObject({
+      amount_cents: 6885,
+      item: { kind: 'subscription', plan: 'pro', term: 'quarterly' },
+    });
+  });
+
+  it('is undone by switching back before the renewal', async () => {
+    const s = stack();
+    await s.apply(activation);
+    await s.apply(scheduled('quarterly', 't1'));
+    await s.apply(scheduled('monthly', 't2'));
+    const view = await s.view('uid-1');
+    expect(view.subscription?.term).toBe('monthly');
+    expect(view.subscription?.pending_term).toBeUndefined();
+  });
+});
+
+describe('a renewal', () => {
+  it('advances the period and records one purchase from either path', async () => {
+    const s = stack();
+    await s.apply(activation);
+    expect(await s.apply(payment('S-1', 2995))).toBe(true);
+    expect(await s.apply(payment('S-1', 2995))).toBe(false);
+
+    expect((await s.view('uid-1')).subscription?.current_period_end).toBe(
+      '2099-09-28T00:00:00Z',
+    );
+    expect(await s.purchases.listByOwner('uid-1')).toHaveLength(1);
+  });
+
+  it('records a first payment notified before its activation', async () => {
+    const s = stack();
+    await s.apply(payment('S-1', 2995));
+    await s.apply(activation);
+    expect(await s.purchases.listByOwner('uid-1')).toHaveLength(1);
+    expect((await s.view('uid-1')).plan).toBe('pro');
   });
 });
 
@@ -121,7 +224,7 @@ describe('applying a cancellation', () => {
       event_id: 'sub:I-1:cancelled',
       owner_id: 'uid-1',
       provider_subscription_id: 'I-1',
-      effective_at: '2026-08-28T00:00:00Z',
+      effective_at: '2099-08-28T00:00:00Z',
     });
 
     const view = await s.view('uid-1');
@@ -130,6 +233,19 @@ describe('applying a cancellation', () => {
     expect(view.limit).toBe(PLAN_LIMITS.pro);
     expect(view.subscription?.status).toBe('cancelled');
     expect(view.subscription?.cancel_at_period_end).toBe(true);
+  });
+
+  it('stops at the period end even when no ended notification arrives', async () => {
+    const s = stack();
+    await s.apply(activation);
+    await s.apply({
+      kind: 'subscription_cancelled',
+      event_id: 'sub:I-1:cancelled',
+      owner_id: 'uid-1',
+      provider_subscription_id: 'I-1',
+      effective_at: '2020-01-01T00:00:00Z',
+    });
+    expect((await s.view('uid-1')).plan).toBe('free');
   });
 
   it('drops the account to free only when the subscription ends', async () => {
@@ -202,8 +318,7 @@ describe('idempotency', () => {
     const s = stack();
     expect(await s.apply(activation)).toBe(true);
     expect(await s.apply(activation)).toBe(false);
-    // One purchase row, not two — the provider retries a non-2xx 25 times.
-    expect(await s.purchases.listByOwner('uid-1')).toHaveLength(1);
+    expect((await s.view('uid-1')).subscription?.revision).toBe(1);
   });
 
   it('does not double-credit a redelivered purchase', async () => {
@@ -224,7 +339,7 @@ describe('idempotency', () => {
 
     expect(await s.apply(fromReturn)).toBe(true);
     expect(await s.apply(fromWebhook)).toBe(false);
-    expect(await s.purchases.listByOwner('uid-1')).toHaveLength(1);
+    expect((await s.view('uid-1')).subscription?.revision).toBe(1);
   });
 
   it('records the event even when there is nothing to change', async () => {

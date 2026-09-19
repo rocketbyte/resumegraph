@@ -55,7 +55,13 @@ export function BillingSection({
   const plan = usage ? planDetails(usage.plan) : null;
   const subscription = usage?.subscription ?? null;
   const pendingCancel = subscription?.cancel_at_period_end === true;
+  /* Granted by hand: nothing is billed, renewed, or cancellable here. */
+  const complimentary = subscription?.complimentary === true;
   const endsOn = formatDate(subscription?.current_period_end);
+  const pending = subscription?.pending_term;
+  const pendingBilling =
+    usage && pending ? planTerms(usage.plan)?.[pending.term] : undefined;
+  const retryOn = formatDate(subscription?.payment_retry_at);
 
   /*
    * What is actually billed, not a per-month rate nobody is charged.
@@ -114,7 +120,7 @@ export function BillingSection({
 
               {/* The figure that appears on a statement, and how often. Beside
                   the per-month rate, never instead of it. */}
-              {billing && (
+              {billing && !complimentary && (
                 <p className="muted account__plan-billed">
                   {formatPrice(billing.billed_cents, plan.currency)} billed
                   every{' '}
@@ -170,10 +176,41 @@ export function BillingSection({
                 </p>
               )}
 
-              {/* Renewal or wind-down, never both. */}
-              {pendingCancel && endsOn ? (
+              {/* One line for where the subscription stands, never two. */}
+              {complimentary ? (
+                <p className="muted" role="status">
+                  {endsOn
+                    ? `Complimentary — no charge, until ${endsOn}.`
+                    : 'Complimentary — no charge.'}
+                </p>
+              ) : subscription?.status === 'suspended' ? (
+                <p className="account__renewal" role="status">
+                  On hold after failed payments — you’re on the Free allowance
+                  until it’s resolved in PayPal.
+                </p>
+              ) : subscription?.status === 'past_due' ? (
+                <p className="account__renewal" role="status">
+                  Your last payment didn’t go through.{' '}
+                  {retryOn
+                    ? `PayPal will try again on ${retryOn}.`
+                    : 'PayPal will try again shortly.'}
+                </p>
+              ) : pendingCancel && endsOn ? (
                 <p className="account__renewal" role="status">
                   Cancelled — your {plan.name} allowance runs until {endsOn}.
+                </p>
+              ) : pending && pendingBilling ? (
+                <p className="muted" role="status">
+                  {endsOn
+                    ? `Renews on ${endsOn}`
+                    : 'Renews at the next renewal'}{' '}
+                  on {pending.term} billing —{' '}
+                  {formatPrice(pendingBilling.billed_cents, plan.currency)}{' '}
+                  every{' '}
+                  {pendingBilling.months === 1
+                    ? 'month'
+                    : `${pendingBilling.months} months`}
+                  .
                 </p>
               ) : (
                 subscription?.status === 'active' &&
@@ -195,7 +232,8 @@ export function BillingSection({
 
           {subscription &&
             subscription.status !== 'ended' &&
-            !pendingCancel && (
+            !pendingCancel &&
+            !complimentary && (
               <div className="account__plan-actions">
                 <Button
                   variant="secondary"

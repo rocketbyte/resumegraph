@@ -27,6 +27,11 @@ import {
 } from '../../ui/index.js';
 import { MatchScoreCard } from '../../components/MatchScoreCard.js';
 import { AddToRecordCard } from './AddToRecordCard.js';
+import {
+  useAvailability,
+  useRefreshUsage,
+} from '../billing/BillingProvider.js';
+import { UsageGate } from '../billing/UsageGate.js';
 import { presentedResumeText } from './resumeText.js';
 import './tailor.css';
 
@@ -74,6 +79,13 @@ export function TailorWorkspace({
     [profileClient],
   );
   const run = useRun(tailorClient);
+  const runAvailable = useAvailability('run');
+  const refreshUsage = useRefreshUsage();
+  /* A run that reached a result or failed has settled its reservation. */
+  const settled = run.phase === 'review' || run.phase === 'error';
+  useEffect(() => {
+    if (settled) refreshUsage();
+  }, [settled, refreshUsage]);
   const current = stepIndexForPhase(run.phase);
 
   /*
@@ -191,10 +203,16 @@ export function TailorWorkspace({
               <p>Analyzing the posting against your resume…</p>
             </GlassPanel>
           ) : (
-            <IntakePanel
-              record={record}
-              onContinue={(resume, jobText) => void run.start(resume, jobText)}
-            />
+            <>
+              <UsageGate operation="run" availability={runAvailable} />
+              <IntakePanel
+                record={record}
+                onContinue={(resume, jobText) => {
+                  if (runAvailable?.allowed === false) return;
+                  void run.start(resume, jobText);
+                }}
+              />
+            </>
           )}
         </>
       )}

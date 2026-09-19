@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import {
-  DEFAULT_PLAN,
-  planAllowance,
+  decideReservation,
+  entitledPlan,
+  MANUAL_PROVIDER,
   planLimit,
   planSourceAdditions,
   type MeteredOperation,
-  type PlanId,
   type Reservation,
   type Subscription,
   type SubscriptionStore,
@@ -29,21 +29,10 @@ import type { UsageCounters } from './counters.js';
  * nothing to report. A reservation is spent unless it is released.
  */
 
-/**
- * The plan an account is entitled to, from its subscription record.
- *
- * A cancelled subscription keeps its plan until the period actually ends —
- * somebody who cancels on day 2 paid for day 30. Only `ended` (and a missing
- * record) falls back to free.
- */
-export function entitledPlan(subscription: Subscription | null): PlanId {
-  if (!subscription) return DEFAULT_PLAN;
-  return subscription.status === 'ended' ? DEFAULT_PLAN : subscription.plan;
-}
-
 export function createMeter(
   counters: UsageCounters,
   subscriptions: SubscriptionStore,
+  now: () => Date = () => new Date(),
 ): UsageMeter {
   return {
     async reserve(
@@ -57,47 +46,32 @@ export function createMeter(
        * abstraction would buy nothing against that — the provider's webhook is
        * already seconds behind the user's click.
        */
-      const plan = entitledPlan(await subscriptions.get(uid));
+      const plan = entitledPlan(await subscriptions.get(uid), now());
 
       return counters.withUsage<Reservation | null>(uid, (current) => {
         // Stamp the entitled plan onto the counter, so the stored record and the
         // enforced limit cannot disagree.
         const usage = { ...current, plan };
 
-        const used =
-          operation === 'run' ? usage.count : (usage.source_additions ?? 0);
-        if (used < planAllowance(plan, operation)) {
-          return {
-            next:
-              operation === 'run'
-                ? { ...usage, count: used + 1 }
-                : { ...usage, source_additions: used + 1 },
-            value: {
-              id: randomUUID(),
-              owner_id: uid,
-              operation,
-              source: 'allowance',
-            },
-          };
-        }
-        /*
-         * Allowance spent — fall back to purchased credits, but only for a
-         * tailoring run. A credit is sold as "one tailored resume"; spending one
-         * on an upload would make that description false, in the same way
-         * charging the run allowance for an upload would.
-         */
-        if (operation === 'run' && usage.credit_balance > 0) {
-          return {
-            next: { ...usage, credit_balance: usage.credit_balance - 1 },
-            value: {
-              id: randomUUID(),
-              owner_id: uid,
-              operation,
-              source: 'credit',
-            },
-          };
-        }
-        return { next: usage, value: null };
+        const decision = decideReservation(plan, usage, operation);
+        if (!decision) return { next: usage, value: null };
+        return {
+          next:
+            decision.source === 'credit'
+              ? { ...usage, credit_balance: usage.credit_balance - 1 }
+              : operation === 'run'
+                ? { ...usage, count: usage.count + 1 }
+                : {
+                    ...usage,
+                    source_additions: (usage.source_additions ?? 0) + 1,
+                  },
+          value: {
+            id: randomUUID(),
+            owner_id: uid,
+            operation,
+            source: decision.source,
+          },
+        };
       });
     },
 
@@ -130,12 +104,17 @@ function toView(subscription: Subscription | null): SubscriptionView | null {
     term: subscription.term,
     current_period_end: subscription.current_period_end,
     cancel_at_period_end: subscription.cancel_at_period_end,
+    pending_term: subscription.pending_term,
+    payment_retry_at: subscription.payment_retry_at,
+    revision: subscription.revision ?? 0,
+    ...(subscription.provider === MANUAL_PROVIDER && { complimentary: true }),
   };
 }
 
 function isStale(subscription: Subscription | null, now: Date): boolean {
   if (!subscription?.current_period_end) return false;
   if (subscription.status === 'ended') return false;
+  if (subscription.provider === MANUAL_PROVIDER) return false;
   const end = Date.parse(subscription.current_period_end);
   return Number.isFinite(end) && end < now.getTime();
 }
@@ -164,7 +143,7 @@ export function makeUsageView(
       subscription = await reconcile(subscription).catch(() => subscription);
     }
 
-    const plan = entitledPlan(subscription);
+    const plan = entitledPlan(subscription, now());
     const limit = planLimit(plan);
     const sourceLimit = planSourceAdditions(plan);
     const sourcesUsed = usage.source_additions ?? 0;

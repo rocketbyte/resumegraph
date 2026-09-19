@@ -108,6 +108,19 @@ describe('the enforced plan comes from the subscription', () => {
     }
   });
 
+  it('shows a hand-granted plan as complimentary, and a bought one not', async () => {
+    const granted = createTestMetering({
+      subscription: subscriptionOn('pro', { provider: 'manual' }),
+    });
+    expect((await granted.usageView('u1')).subscription?.complimentary).toBe(
+      true,
+    );
+    const bought = createTestMetering({ subscription: subscriptionOn('pro') });
+    expect(
+      (await bought.usageView('u1')).subscription?.complimentary,
+    ).toBeUndefined();
+  });
+
   it('survives a period roll', async () => {
     let month = 6;
     const metering = createTestMetering({

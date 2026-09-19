@@ -284,6 +284,21 @@ describe('Account settings — cancelling', () => {
     ).toBeNull();
   });
 
+  it('calls a hand-granted plan complimentary, with nothing to cancel', () => {
+    renderPrefs({
+      usage: {
+        ...active,
+        subscription: { ...active.subscription, complimentary: true },
+      },
+    });
+    expect(screen.getByText(/complimentary — no charge/i)).toBeTruthy();
+    expect(screen.queryByText(/billed every/i)).toBeNull();
+    expect(screen.queryByText(/renews on/i)).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /cancel subscription/i }),
+    ).toBeNull();
+  });
+
   it('offers no cancel control without a subscription', () => {
     renderPrefs();
     expect(

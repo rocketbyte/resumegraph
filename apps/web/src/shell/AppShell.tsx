@@ -17,10 +17,7 @@ import {
 } from 'react-router-dom';
 import {
   UnauthorizedError,
-  type CheckoutItem,
-  type PurchaseView,
   type UpdateProfileRequest,
-  type UsageView,
   type UserProfile,
 } from '@cvgs/core';
 import {
@@ -46,6 +43,11 @@ import { Plans } from '../routes/Plans.js';
 import { Checkout } from '../routes/Checkout.js';
 import { Upgrade } from '../routes/Upgrade.js';
 import { checkoutPath } from '../features/plans/checkoutPath.js';
+import {
+  BillingProvider,
+  useBillingState,
+} from '../features/billing/BillingProvider.js';
+import { BillingNotices } from '../features/billing/BillingNotices.js';
 import './shell.css';
 
 /*
@@ -109,26 +111,49 @@ function RouteFallback() {
   return <LoadingState />;
 }
 
-/** Authenticated layout: top bar + sidebar + routed section outlet. */
-export function AppShell({
-  accountClient,
+/**
+ * Authenticated layout: sidebar + routed section outlet, inside the billing
+ * state every screen reads (#75).
+ */
+export function AppShell(props: AppShellProps) {
+  const client = useMemo(
+    () => props.accountClient ?? createAccountClient(),
+    [props.accountClient],
+  );
+  const billing = useMemo(
+    () => props.billingClient ?? createBillingClient(),
+    [props.billingClient],
+  );
+  return (
+    <BillingProvider
+      accountClient={client}
+      billingClient={billing}
+      onUnauthorized={props.onUnauthorized}
+    >
+      <ShellLayout {...props} client={client} />
+    </BillingProvider>
+  );
+}
+
+function ShellLayout({
+  client,
   resumeClient,
   coverClient,
-  billingClient,
   onUnauthorized,
   signOut,
   sessionEmail = currentUserEmail,
   initialDestination,
-}: AppShellProps) {
-  const client = useMemo(
-    () => accountClient ?? createAccountClient(),
-    [accountClient],
-  );
+}: AppShellProps & { client: AccountClient }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [usage, setUsage] = useState<UsageView | null>(null);
-  const [usageError, setUsageError] = useState(false);
+  /*
+   * Billing (#25, #75) is held by `BillingProvider`, not here: the plan card,
+   * the rail's plan chip, the quota bar and every AI action read the same
+   * cached view, so a purchase lands everywhere at once.
+   */
+  const billing = useBillingState();
+  const { usage, usageError } = billing;
   const [drawerOpen, setDrawerOpen] = useState(false);
   /*
    * The node a screen's own actions are portalled into. State rather than a
@@ -145,15 +170,6 @@ export function AppShell({
     [onUnauthorized],
   );
 
-  const loadUsage = useCallback(async () => {
-    setUsageError(false);
-    try {
-      setUsage(await client.getUsage());
-    } catch (err) {
-      if (!on401(err)) setUsageError(true);
-    }
-  }, [client, on401]);
-
   useEffect(() => {
     let alive = true;
     client
@@ -168,11 +184,10 @@ export function AppShell({
           alive && setProfile(p.email ? p : { ...p, email: sessionEmail() }),
       )
       .catch(on401);
-    void loadUsage();
     return () => {
       alive = false;
     };
-  }, [client, loadUsage, on401, sessionEmail]);
+  }, [client, on401, sessionEmail]);
 
   /*
    * The shell owns the profile, so a save has to land here — otherwise the
@@ -186,57 +201,6 @@ export function AppShell({
     },
     [client],
   );
-
-  /*
-   * Payments (#25). The shell owns `usage`, so every billing action has to land
-   * here — the plan card, the sidebar's plan chip, and the quota bar all read it,
-   * and a purchase that only updated the settings screen would leave the rest of
-   * the app showing what the account used to be.
-   */
-  const billing = useMemo(
-    () => billingClient ?? createBillingClient(),
-    [billingClient],
-  );
-  const [purchases, setPurchases] = useState<PurchaseView[]>([]);
-
-  const loadPurchases = useCallback(() => {
-    billing
-      .listPurchases()
-      .then(setPurchases)
-      // History is supporting detail: failing to load it must not take down the
-      // account screen, where the plan card is the thing that matters.
-      .catch(() => undefined);
-  }, [billing]);
-
-  useEffect(() => loadPurchases(), [loadPurchases]);
-
-  /*
-   * Both completion routes, handed to the checkout page: the reference is what
-   * the in-page payment completes against, and `approval_url` is the
-   * provider-site fallback the page keeps available.
-   *
-   * No surface starts a checkout to merely follow a redirect any more — /plans
-   * navigates here instead, so the amount is on screen before anything is
-   * charged.
-   */
-  const beginCheckout = useCallback(
-    (item: CheckoutItem) => billing.checkout(item),
-    [billing],
-  );
-
-  const confirmCheckout = useCallback(
-    async (reference: string) => {
-      const { applied, usage: fresh } = await billing.confirm(reference);
-      setUsage(fresh);
-      loadPurchases();
-      return applied;
-    },
-    [billing, loadPurchases],
-  );
-
-  const cancelSubscription = useCallback(async () => {
-    setUsage((await billing.cancel()).usage);
-  }, [billing]);
 
   /*
    * Deliver the user to where they were going before they had to sign in.
@@ -320,6 +284,7 @@ export function AppShell({
       <Upgrade
         usage={usage}
         onStart={(item) => navigate(checkoutPath(item))}
+        onSwitchTerm={billing.switchTerm}
         onBack={() => navigate(-1)}
       />
     );
@@ -328,8 +293,8 @@ export function AppShell({
   if (location.pathname === '/checkout') {
     return (
       <Checkout
-        onStartCheckout={beginCheckout}
-        onConfirm={confirmCheckout}
+        onStartCheckout={(item) => billing.checkout(item)}
+        onConfirm={(reference) => billing.confirm(reference)}
         onBack={() => navigate(-1)}
       />
     );
@@ -376,6 +341,7 @@ export function AppShell({
             */}
             <div className="shell__screen-actions" ref={setActionSlot} />
             <main className="shell__main">
+              <BillingNotices />
               <Suspense fallback={<RouteFallback />}>
                 <Routes>
                   {/* Documents is the landing section — there is no separate
@@ -431,9 +397,9 @@ export function AppShell({
                         onSaveProfile={saveProfile}
                         usage={usage}
                         usageError={usageError}
-                        onRetryUsage={loadUsage}
-                        purchases={purchases}
-                        onCancelSubscription={cancelSubscription}
+                        onRetryUsage={() => void billing.refresh()}
+                        purchases={billing.purchases}
+                        onCancelSubscription={billing.cancel}
                         signOut={signOut}
                       />
                     }
@@ -442,7 +408,7 @@ export function AppShell({
                     path="/billing/return"
                     element={
                       <BillingReturn
-                        onConfirm={confirmCheckout}
+                        onConfirm={billing.confirm}
                         onDone={() => navigate('/preferences')}
                       />
                     }
@@ -455,8 +421,9 @@ export function AppShell({
                       <Plans
                         usage={usage}
                         usageError={usageError}
-                        onRetryUsage={loadUsage}
+                        onRetryUsage={() => void billing.refresh()}
                         navigate={navigate}
+                        onSwitchTerm={billing.switchTerm}
                       />
                     }
                   />

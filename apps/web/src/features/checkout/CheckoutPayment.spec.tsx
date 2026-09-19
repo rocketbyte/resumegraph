@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { PaymentDeclinedError } from '@cvgs/core';
 import { CheckoutPayment } from './CheckoutPayment.js';
 
 /* Eligibility is per merchant account, so the stub makes it switchable. */
@@ -15,15 +16,20 @@ const cardFieldsFormStub = {
   },
 };
 
+/* The provider's `actions.restart()`, which a decline must NOT call. */
+const restart = vi.fn();
+
 vi.mock('@paypal/react-paypal-js', () => ({
   PayPalScriptProvider: ({ children }: { children?: unknown }) => (
     <div data-testid="paypal">{children as never}</div>
   ),
   /* Clicking it approves, so the confirm path is reachable from a test. */
-  PayPalButtons: (props: { onApprove?: (d: unknown) => void }) => (
+  PayPalButtons: (props: {
+    onApprove?: (d: unknown, actions: unknown) => void;
+  }) => (
     <button
       data-testid="paypal-buttons"
-      onClick={() => props.onApprove?.({ orderID: 'ORDER-1' })}
+      onClick={() => props.onApprove?.({ orderID: 'ORDER-1' }, { restart })}
     />
   ),
   /*
@@ -32,9 +38,22 @@ vi.mock('@paypal/react-paypal-js', () => ({
    * children unconditionally, which is precisely why a "Pay by card" heading
    * over an empty box passed its tests.
    */
-  PayPalCardFieldsProvider: ({ children }: { children?: unknown }) =>
+  PayPalCardFieldsProvider: ({
+    children,
+    onApprove,
+  }: {
+    children?: unknown;
+    onApprove?: (d: { orderID: string }) => void;
+  }) =>
     eligible ? (
-      <div data-testid="card-fields">{children as never}</div>
+      <div data-testid="card-fields">
+        {children as never}
+        {/* The provider approving a card submit; it has no restart action. */}
+        <button
+          data-testid="card-approve"
+          onClick={() => onApprove?.({ orderID: 'ORDER-2' })}
+        />
+      </div>
     ) : (
       <div />
     ),
@@ -72,6 +91,7 @@ beforeEach(() => {
   vi.stubEnv('VITE_PAYPAL_CLIENT_ID', 'test-client-id');
   eligible = true;
   submitRejects = false;
+  restart.mockClear();
 });
 
 function renderPayment(
@@ -240,6 +260,53 @@ describe('a payment the server did not apply is not a payment', () => {
     await waitFor(() =>
       expect(screen.getByRole('status').textContent).toMatch(
         /payment received/i,
+      ),
+    );
+  });
+});
+
+describe('a declined payment method is not a dead end', () => {
+  function renderDeclining() {
+    render(
+      <CheckoutPayment
+        item={{ kind: 'credits', quantity: 25 }}
+        onStartCheckout={vi.fn(async () => ({
+          reference: 'REF-1',
+          approval_url: 'https://paypal.test/approve',
+        }))}
+        onConfirm={vi.fn(async () => {
+          throw new PaymentDeclinedError();
+        })}
+      />,
+    );
+  }
+
+  it('explains on the page instead of reopening the provider form', async () => {
+    /*
+     * The provider's overlay covers the page, so reopening it would show the
+     * same form again with the explanation hidden behind it.
+     */
+    renderDeclining();
+    fireEvent.click(screen.getByTestId('paypal-buttons'));
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toMatch(
+        /card was declined.*haven’t been charged/i,
+      ),
+    );
+    expect(restart).not.toHaveBeenCalled();
+    expect(screen.queryByText(/payment received/i)).toBeNull();
+    // The controls stay, so the next click starts a fresh order.
+    expect(screen.getByTestId('paypal-buttons')).toBeTruthy();
+  });
+
+  it('says the same when the card form was declined', async () => {
+    renderDeclining();
+    fireEvent.click(screen.getByTestId('card-approve'));
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toMatch(
+        /card was declined.*try another card/i,
       ),
     );
   });

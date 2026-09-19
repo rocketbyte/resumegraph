@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  PaymentDeclinedError,
   PriceMismatchError,
   WebhookVerificationError,
   type Checkout,
   type CheckoutRequest,
   type PaymentEvent,
   type PaymentPort,
+  type TermChangeRequest,
   type UsageView,
 } from '@cvgs/core';
 import { createApp } from '../app.js';
@@ -30,6 +32,26 @@ const activation: PaymentEvent = {
   owner_id: 'user-1',
   plan: 'pro',
   provider_subscription_id: 'I-1',
+  current_period_end: '2099-01-01T00:00:00Z',
+};
+
+const firstPayment: PaymentEvent = {
+  kind: 'subscription_payment_received',
+  event_id: 'sale:S-1:completed',
+  owner_id: 'user-1',
+  provider_subscription_id: 'I-1',
+  plan: 'pro',
+  term: 'monthly',
+  amount_cents: 2995,
+  currency: 'USD',
+  provider_reference: 'S-1',
+};
+
+const cancelledEvent: PaymentEvent = {
+  kind: 'subscription_cancelled',
+  event_id: 'sub:I-1:cancelled',
+  owner_id: 'user-1',
+  provider_subscription_id: 'I-1',
 };
 
 function build(
@@ -50,10 +72,19 @@ function build(
       throw new Error('not stubbed');
     },
     async confirm() {
+      return [];
+    },
+    async changeTerm() {
+      throw new Error('not stubbed');
+    },
+    async confirmTermChange() {
+      return null;
+    },
+    async syncSubscription() {
       return null;
     },
     async cancelSubscription() {
-      /* no-op */
+      return null;
     },
     async readWebhook() {
       return null;
@@ -248,7 +279,7 @@ describe('POST /billing/confirm', () => {
   it('applies the outcome and returns the fresh usage view', async () => {
     const { app } = build({
       async confirm() {
-        return activation;
+        return [activation];
       },
     });
 
@@ -265,22 +296,276 @@ describe('POST /billing/confirm', () => {
     // else's reference would apply their purchase to your account.
     const { app } = build({
       async confirm() {
-        return { ...activation, owner_id: 'someone-else' };
+        return [{ ...activation, owner_id: 'someone-else' }];
       },
     });
     const res = await post(app, '/billing/confirm', { reference: 'I-1' });
     expect(res.status).toBe(404);
   });
 
-  it('reports nothing applied for an abandoned checkout', async () => {
-    const { app } = build({
+  it('applies none of it when any part belongs to another account', async () => {
+    const { app, subscriptionStore } = build({
       async confirm() {
-        return null;
+        return [activation, { ...firstPayment, owner_id: 'someone-else' }];
       },
     });
+    const res = await post(app, '/billing/confirm', { reference: 'I-1' });
+    expect(res.status).toBe(404);
+    expect(await subscriptionStore.get('user-1')).toBeNull();
+  });
+
+  it('reports nothing applied for an abandoned checkout', async () => {
+    const { app } = build();
     const res = await post(app, '/billing/confirm', { reference: 'ORDER-X' });
     expect(res.status).toBe(200);
     expect((await jsonOf<{ applied: boolean }>(res)).applied).toBe(false);
+  });
+});
+
+describe('POST /billing/switch', () => {
+  /* A quarterly Pro subscriber, recorded the way an activation records one. */
+  async function subscribed(
+    port: Partial<PaymentPort>,
+    over: Partial<
+      Parameters<ReturnType<typeof build>['subscriptionStore']['upsert']>[0]
+    > = {},
+  ) {
+    const built = build(port);
+    await built.subscriptionStore.upsert({
+      uid: 'user-1',
+      plan: 'pro',
+      term: 'quarterly',
+      provider: 'paypal',
+      provider_subscription_id: 'I-1',
+      status: 'active',
+      current_period_end: '2099-12-01T00:00:00Z',
+      cancel_at_period_end: false,
+      updated_at: '2026-09-01T00:00:00Z',
+      ...over,
+    });
+    return built;
+  }
+
+  const monthly: PaymentEvent = {
+    kind: 'subscription_term_change_scheduled',
+    event_id: 'sub:I-1:plan:P-M:t1',
+    owner_id: 'user-1',
+    term: 'monthly',
+    provider_subscription_id: 'I-1',
+  };
+
+  it('revises the held subscription and returns the approval page', async () => {
+    const requests: TermChangeRequest[] = [];
+    const { app } = await subscribed({
+      async changeTerm(request) {
+        requests.push(request);
+        return { approval_url: 'https://paypal.test/revise' };
+      },
+    });
+
+    const res = await post(app, '/billing/switch', { term: 'monthly' });
+
+    expect(res.status).toBe(200);
+    expect(await jsonOf<{ approval_url: string }>(res)).toEqual({
+      approval_url: 'https://paypal.test/revise',
+    });
+    expect(requests[0]).toMatchObject({
+      provider_subscription_id: 'I-1',
+      plan: 'pro',
+      term: 'monthly',
+    });
+    // The return is told it was a term change, not a purchase.
+    expect(requests[0].return_url).toContain('change=term');
+  });
+
+  it('schedules the switch at once when no approval was needed', async () => {
+    const { app, purchaseStore } = await subscribed({
+      async changeTerm() {
+        return {};
+      },
+      async confirmTermChange() {
+        return monthly;
+      },
+    });
+
+    const res = await post(app, '/billing/switch', { term: 'monthly' });
+
+    const body = await jsonOf<{ usage: UsageView }>(res);
+    // Still billed quarterly until the renewal; monthly is what comes next.
+    expect(body.usage.subscription).toMatchObject({
+      term: 'quarterly',
+      pending_term: { term: 'monthly', effective_at: '2099-12-01T00:00:00Z' },
+    });
+    expect(await purchaseStore.listByOwner('user-1')).toHaveLength(0);
+  });
+
+  it('undoes a pending switch by asking for the held term', async () => {
+    const requests: TermChangeRequest[] = [];
+    const { app } = await subscribed(
+      {
+        async changeTerm(request) {
+          requests.push(request);
+          return {};
+        },
+        async confirmTermChange() {
+          return {
+            ...monthly,
+            event_id: 'sub:I-1:plan:P-Q:t2',
+            term: 'quarterly',
+          };
+        },
+      },
+      { pending_term: { term: 'monthly' } },
+    );
+
+    const res = await post(app, '/billing/switch', { term: 'quarterly' });
+
+    expect(requests[0].term).toBe('quarterly');
+    const body = await jsonOf<{ usage: UsageView }>(res);
+    expect(body.usage.subscription?.pending_term).toBeUndefined();
+  });
+
+  it('refuses the switch already scheduled', async () => {
+    const { app } = await subscribed({}, { pending_term: { term: 'monthly' } });
+    const res = await post(app, '/billing/switch', { term: 'monthly' });
+    expect(res.status).toBe(409);
+    expect((await jsonOf<{ error: string }>(res)).error).toBe(
+      'already_scheduled',
+    );
+  });
+
+  it('refuses while a payment is past due', async () => {
+    const { app } = await subscribed({}, { status: 'past_due' });
+    const res = await post(app, '/billing/switch', { term: 'monthly' });
+    expect(res.status).toBe(409);
+    expect((await jsonOf<{ error: string }>(res)).error).toBe(
+      'subscription_past_due',
+    );
+  });
+
+  it('refuses the term already held without asking the provider', async () => {
+    let asked = false;
+    const { app } = await subscribed({
+      async changeTerm() {
+        asked = true;
+        return {};
+      },
+    });
+    const res = await post(app, '/billing/switch', { term: 'quarterly' });
+    expect(res.status).toBe(409);
+    expect(asked).toBe(false);
+  });
+
+  it('refuses a subscription pending cancellation', async () => {
+    const { app } = await subscribed(
+      {},
+      { status: 'cancelled', cancel_at_period_end: true },
+    );
+    const res = await post(app, '/billing/switch', { term: 'monthly' });
+    expect(res.status).toBe(409);
+  });
+
+  it('refuses a hand-granted plan without asking the provider', async () => {
+    let asked = false;
+    const { app } = await subscribed(
+      {
+        async changeTerm() {
+          asked = true;
+          return {};
+        },
+      },
+      { provider: 'manual', provider_subscription_id: 'manual-user-1' },
+    );
+    const res = await post(app, '/billing/switch', { term: 'monthly' });
+    expect(res.status).toBe(409);
+    expect(await jsonOf<{ error: string }>(res)).toEqual({
+      error: 'complimentary',
+    });
+    expect(asked).toBe(false);
+  });
+
+  it('will not cancel a hand-granted plan at the provider', async () => {
+    let asked = false;
+    const { app } = await subscribed(
+      {
+        async cancelSubscription() {
+          asked = true;
+          return null;
+        },
+      },
+      { provider: 'manual', provider_subscription_id: 'manual-user-1' },
+    );
+    const res = await post(app, '/billing/cancel', {});
+    expect(res.status).toBe(409);
+    expect(asked).toBe(false);
+  });
+
+  it('refuses with no subscription', async () => {
+    const { app } = build();
+    const res = await post(app, '/billing/switch', { term: 'monthly' });
+    expect(res.status).toBe(404);
+  });
+
+  it('refuses a drifted provider price with both figures', async () => {
+    const { app } = await subscribed({
+      async changeTerm() {
+        throw new PriceMismatchError(2995, 3100, 'USD');
+      },
+    });
+    const res = await post(app, '/billing/switch', { term: 'monthly' });
+    expect(res.status).toBe(503);
+    expect(await jsonOf<{ error: string }>(res)).toMatchObject({
+      error: 'price_mismatch',
+      catalog_cents: 2995,
+      provider_cents: 3100,
+    });
+  });
+
+  it('confirms a switch on return without recording a purchase', async () => {
+    const { app, purchaseStore } = await subscribed({
+      async confirmTermChange() {
+        return monthly;
+      },
+    });
+
+    const res = await post(app, '/billing/confirm', {
+      reference: 'I-1',
+      change: 'term',
+    });
+
+    const body = await jsonOf<{ applied: boolean; usage: UsageView }>(res);
+    expect(body.applied).toBe(true);
+    expect(body.usage.subscription?.pending_term?.term).toBe('monthly');
+    expect(await purchaseStore.listByOwner('user-1')).toHaveLength(0);
+  });
+
+  it('refuses to confirm a switch on another account’s subscription', async () => {
+    const { app } = await subscribed({
+      async confirmTermChange() {
+        return { ...monthly, owner_id: 'someone-else' };
+      },
+    });
+    const res = await post(app, '/billing/confirm', {
+      reference: 'I-1',
+      change: 'term',
+    });
+    expect(res.status).toBe(404);
+  });
+});
+
+describe('a declined payment method', () => {
+  it('answers 402 so the page can offer another, and moves nothing', async () => {
+    const { app, purchaseStore } = build({
+      async confirm() {
+        throw new PaymentDeclinedError();
+      },
+    });
+    const res = await post(app, '/billing/confirm', { reference: 'ORDER-1' });
+    expect(res.status).toBe(402);
+    expect(await jsonOf<{ error: string }>(res)).toEqual({
+      error: 'payment_declined',
+    });
+    expect(await purchaseStore.listByOwner('user-1')).toHaveLength(0);
   });
 });
 
@@ -293,12 +578,8 @@ describe('POST /billing/confirm', () => {
  */
 describe('a completion no provider event backs grants nothing', () => {
   it('changes no plan, balance, subscription or purchase', async () => {
-    const { app, subscriptionStore, purchaseStore } = build({
-      // The provider does not recognize this as an approved checkout.
-      async confirm() {
-        return null;
-      },
-    });
+    // The provider does not recognize this as an approved checkout.
+    const { app, subscriptionStore, purchaseStore } = build();
 
     const res = await post(app, '/billing/confirm', {
       reference: 'REF-THE-BROWSER-MADE-UP',
@@ -317,14 +598,18 @@ describe('a completion no provider event backs grants nothing', () => {
 });
 
 describe('POST /billing/cancel', () => {
-  it('cancels at the provider and marks the record pending', async () => {
+  it('cancels at the provider, and its notification then changes nothing', async () => {
     let cancelled: string | null = null;
     const { app, subscriptionStore } = build({
       async confirm() {
-        return activation;
+        return [activation];
       },
       async cancelSubscription(id) {
         cancelled = id;
+        return cancelledEvent;
+      },
+      async readWebhook() {
+        return cancelledEvent;
       },
     });
     await post(app, '/billing/confirm', { reference: 'I-1' });
@@ -337,6 +622,11 @@ describe('POST /billing/cancel', () => {
     expect(record?.cancel_at_period_end).toBe(true);
     // The plan holds until the period ends.
     expect((await jsonOf<{ usage: UsageView }>(res)).usage.plan).toBe('pro');
+
+    await app.request('/payments/webhook', { method: 'POST', body: '{}' });
+    expect((await subscriptionStore.get('user-1'))?.revision).toBe(
+      record?.revision,
+    );
   });
 
   it('404s with no active subscription', async () => {
@@ -414,7 +704,7 @@ describe('POST /payments/webhook', () => {
   it('applies a redelivered notification once', async () => {
     const { app, purchaseStore } = build({
       async readWebhook() {
-        return activation;
+        return firstPayment;
       },
     });
     for (let i = 0; i < 3; i++) {
@@ -432,7 +722,7 @@ describe('GET /billing/purchases', () => {
   it('lists the caller purchases without provider references', async () => {
     const { app } = build({
       async confirm() {
-        return activation;
+        return [activation, firstPayment];
       },
     });
     await post(app, '/billing/confirm', { reference: 'I-1' });
@@ -440,6 +730,6 @@ describe('GET /billing/purchases', () => {
     const res = await app.request('/billing/purchases');
     const body = await jsonOf<{ purchases: unknown[] }>(res);
     expect(body.purchases).toHaveLength(1);
-    expect(JSON.stringify(body)).not.toContain('I-1');
+    expect(JSON.stringify(body)).not.toContain('S-1');
   });
 });

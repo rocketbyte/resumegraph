@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CareerProfileClient } from '../../api.js';
 import { Alert, Button, GlassPanel, Icon, Spinner } from '../../ui/index.js';
+import {
+  useAvailability,
+  useRefreshUsage,
+} from '../billing/BillingProvider.js';
 
 export interface AddToRecordCardProps {
   runId: string;
@@ -37,6 +41,9 @@ type State =
  */
 export function AddToRecordCard({ runId, client }: AddToRecordCardProps) {
   const [state, setState] = useState<State>({ kind: 'offered' });
+  const available = useAvailability('source_addition');
+  const refreshUsage = useRefreshUsage();
+  const spent = available?.allowed === false || state.kind === 'quota';
 
   async function add() {
     setState({ kind: 'adding' });
@@ -54,6 +61,8 @@ export function AddToRecordCard({ runId, client }: AddToRecordCardProps) {
       });
     } catch {
       setState({ kind: 'failed' });
+    } finally {
+      refreshUsage();
     }
   }
 
@@ -111,7 +120,7 @@ export function AddToRecordCard({ runId, client }: AddToRecordCardProps) {
         have to find again.
       </p>
 
-      {state.kind === 'quota' && (
+      {spent && (
         <Alert tone="warning">
           You have used this month’s allowance for adding to your career
           profile. Your tailored resumes are unaffected.
@@ -125,7 +134,7 @@ export function AddToRecordCard({ runId, client }: AddToRecordCardProps) {
 
       <Button
         onClick={() => void add()}
-        disabled={state.kind === 'adding'}
+        disabled={state.kind === 'adding' || spent}
         variant="secondary"
       >
         {state.kind === 'adding' ? (

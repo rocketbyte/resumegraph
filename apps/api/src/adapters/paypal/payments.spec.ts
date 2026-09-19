@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  PaymentDeclinedError,
   PriceMismatchError,
   WebhookVerificationError,
   type PaymentPort,
@@ -29,6 +30,7 @@ interface Call {
   method: string;
   path: string;
   body?: unknown;
+  headers?: Record<string, string>;
 }
 
 /**
@@ -43,16 +45,40 @@ function fakeClient(routes: Record<string, unknown>): PayPalClient & {
   return {
     calls,
     config,
-    async request<T>(method: string, path: string, body?: unknown): Promise<T> {
-      calls.push({ method, path, body });
-      const key = `${method} ${path}`;
+    async request<T>(
+      method: string,
+      path: string,
+      body?: unknown,
+      headers?: Record<string, string>,
+    ): Promise<T> {
+      calls.push({ method, path, body, headers });
+      const key = `${method} ${path.split('?')[0]}`;
       if (!(key in routes)) throw new Error(`unstubbed: ${key}`);
-      const value = routes[key];
+      /* A `Responses` stub answers each call with its next value, in order. */
+      const stub = routes[key];
+      const value = stub instanceof Responses ? stub.next() : stub;
       if (value instanceof Error) throw value;
       return value as T;
     },
   };
 }
+
+/** Successive answers to one route, for a call that must see state change. */
+class Responses {
+  constructor(private readonly values: unknown[]) {}
+  next(): unknown {
+    if (this.values.length > 1) return this.values.shift();
+    return this.values[0];
+  }
+}
+
+/** A 422 the way PayPal words a business refusal. */
+const refusal = (path: string, issue: string) =>
+  new PayPalError(
+    422,
+    JSON.stringify({ name: 'UNPROCESSABLE_ENTITY', details: [{ issue }] }),
+    path,
+  );
 
 /** A plan priced to match the catalog's Starter ($20 USD). */
 /** Pro quarterly bills $68.85 for the quarter — the TERM's amount, not a rate. */
@@ -389,12 +415,11 @@ describe('webhook translation', () => {
       (await p.readWebhook(build('BILLING.SUBSCRIPTION.CANCELLED'), headers))
         ?.kind,
     ).toBe('subscription_cancelled');
-    // Suspended means PayPal gave up collecting; there is no third state worth
-    // modelling, so it ends the entitlement like expiry does.
+    // Suspended is recoverable, so it is NOT the terminal "ended".
     expect(
       (await p.readWebhook(build('BILLING.SUBSCRIPTION.SUSPENDED'), headers))
         ?.kind,
-    ).toBe('subscription_ended');
+    ).toBe('subscription_suspended');
     expect(
       (await p.readWebhook(build('BILLING.SUBSCRIPTION.EXPIRED'), headers))
         ?.kind,
@@ -423,6 +448,111 @@ describe('webhook translation', () => {
       // unit price — that would rewrite history the day the price moves.
       credits: 50,
       amount_cents: 1950,
+      provider_reference: 'CAP-1',
+    });
+  });
+
+  it('schedules the term a subscription update now points at, re-read from the provider', async () => {
+    const current = {
+      id: 'I-ABC',
+      status: 'ACTIVE',
+      plan_id: 'P-PRO-A',
+      custom_id: 'uid-1',
+      update_time: '2026-09-18T10:00:00Z',
+    };
+    const raw = JSON.stringify({
+      event_type: 'BILLING.SUBSCRIPTION.UPDATED',
+      // A retried notification can describe a state since left behind.
+      resource: { ...current, plan_id: 'P-PRO-M' },
+    });
+    const event = await port({
+      'POST /v1/notifications/verify-webhook-signature': verified,
+      'GET /v1/billing/subscriptions/I-ABC': current,
+    }).readWebhook(raw, headers);
+    expect(event).toMatchObject({
+      kind: 'subscription_term_change_scheduled',
+      term: 'annual',
+    });
+  });
+
+  it('maps a renewal to a payment, reading the account from the subscription', async () => {
+    const raw = JSON.stringify({
+      event_type: 'PAYMENT.SALE.COMPLETED',
+      resource: {
+        id: 'SALE-1',
+        billing_agreement_id: 'I-ABC',
+        amount: { total: '68.85', currency: 'USD' },
+      },
+    });
+    const event = await port({
+      'POST /v1/notifications/verify-webhook-signature': verified,
+      'GET /v1/billing/subscriptions/I-ABC': {
+        id: 'I-ABC',
+        status: 'ACTIVE',
+        plan_id: 'P-PRO-Q',
+        custom_id: 'uid-1',
+        billing_info: { next_billing_time: '2026-12-18T10:00:00Z' },
+      },
+    }).readWebhook(raw, headers);
+    expect(event).toEqual({
+      kind: 'subscription_payment_received',
+      event_id: 'sale:SALE-1:completed',
+      owner_id: 'uid-1',
+      provider_subscription_id: 'I-ABC',
+      plan: 'pro',
+      term: 'quarterly',
+      amount_cents: 6885,
+      currency: 'USD',
+      provider_reference: 'SALE-1',
+      current_period_end: '2026-12-18T10:00:00Z',
+    });
+  });
+
+  it('maps a failed renewal to past due with the retry date', async () => {
+    const raw = JSON.stringify({
+      event_type: 'BILLING.SUBSCRIPTION.PAYMENT.FAILED',
+      resource: {
+        id: 'I-ABC',
+        plan_id: 'P-PRO-M',
+        custom_id: 'uid-1',
+        billing_info: {
+          last_failed_payment: {
+            time: '2026-10-01T00:00:00Z',
+            next_payment_retry_time: '2026-10-06T00:00:00Z',
+          },
+        },
+      },
+    });
+    const event = await port({
+      'POST /v1/notifications/verify-webhook-signature': verified,
+    }).readWebhook(raw, headers);
+    expect(event).toMatchObject({
+      kind: 'subscription_payment_failed',
+      retry_at: '2026-10-06T00:00:00Z',
+    });
+  });
+
+  it('resolves an order refund to the capture the purchase was recorded under', async () => {
+    const raw = JSON.stringify({
+      event_type: 'PAYMENT.CAPTURE.REFUNDED',
+      resource: {
+        id: 'REF-1',
+        links: [
+          {
+            rel: 'up',
+            href: 'https://api-m.paypal.com/v2/payments/captures/CAP-1',
+          },
+        ],
+      },
+    });
+    const event = await port({
+      'POST /v1/notifications/verify-webhook-signature': verified,
+      'GET /v2/payments/captures/CAP-1': { id: 'CAP-1', custom_id: 'uid-1:5' },
+    }).readWebhook(raw, headers);
+    expect(event).toEqual({
+      kind: 'payment_refunded',
+      event_id: 'ref:REF-1:refunded',
+      owner_id: 'uid-1',
       provider_reference: 'CAP-1',
     });
   });
@@ -480,7 +610,7 @@ describe('confirm', () => {
       },
     });
 
-    const event = await createPayPalPayments(client, PLAN_IDS).confirm(
+    const [event] = await createPayPalPayments(client, PLAN_IDS).confirm(
       'ORDER-1',
     );
 
@@ -501,10 +631,41 @@ describe('confirm', () => {
     });
     await expect(
       createPayPalPayments(client, PLAN_IDS).confirm('I-ABC'),
-    ).resolves.toBeNull();
+    ).resolves.toEqual([]);
   });
 
-  it('yields the activation id an approved subscription would also webhook', async () => {
+  it('yields the activation and the first payment under the ids their webhooks carry', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/subscriptions/I-ABC': {
+        id: 'I-ABC',
+        status: 'ACTIVE',
+        plan_id: 'P-PRO-Q',
+        custom_id: 'uid-1',
+        start_time: '2026-09-18T10:00:00Z',
+      },
+      'GET /v1/billing/subscriptions/I-ABC/transactions': {
+        transactions: [
+          {
+            id: 'SALE-1',
+            status: 'COMPLETED',
+            amount_with_breakdown: {
+              gross_amount: { value: '68.85', currency_code: 'USD' },
+            },
+          },
+          { id: 'SALE-0', status: 'DECLINED' },
+        ],
+      },
+    });
+    const events = await createPayPalPayments(client, PLAN_IDS).confirm(
+      'I-ABC',
+    );
+    expect(events.map((e) => e.event_id)).toEqual([
+      'sub:I-ABC:active',
+      'sale:SALE-1:completed',
+    ]);
+  });
+
+  it('still confirms the activation when the payment list fails', async () => {
     const client = fakeClient({
       'GET /v1/billing/subscriptions/I-ABC': {
         id: 'I-ABC',
@@ -512,9 +673,195 @@ describe('confirm', () => {
         plan_id: 'P-PRO-Q',
         custom_id: 'uid-1',
       },
+      'GET /v1/billing/subscriptions/I-ABC/transactions': new Error('boom'),
     });
-    const event = await createPayPalPayments(client, PLAN_IDS).confirm('I-ABC');
-    expect(event?.event_id).toBe('sub:I-ABC:active');
+    const events = await createPayPalPayments(client, PLAN_IDS).confirm(
+      'I-ABC',
+    );
+    expect(events.map((e) => e.kind)).toEqual(['subscription_activated']);
+  });
+});
+
+describe('changing the billing term', () => {
+  const request = {
+    provider_subscription_id: 'I-ABC',
+    plan: 'pro' as const,
+    term: 'quarterly' as const,
+    return_url: 'https://app.test/billing/return?change=term',
+    cancel_url: 'https://app.test/plans',
+  };
+
+  it('revises the existing subscription and hands back the approval page', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/plans/P-PRO-Q': matchingProQuarterly,
+      'POST /v1/billing/subscriptions/I-ABC/revise': {
+        plan_id: 'P-PRO-Q',
+        links: [{ rel: 'approve', href: 'https://paypal.test/revise' }],
+      },
+    });
+
+    const change = await createPayPalPayments(client, PLAN_IDS).changeTerm(
+      request,
+    );
+
+    expect(change.approval_url).toBe('https://paypal.test/revise');
+    const revise = client.calls.find((c) => c.path.endsWith('/revise'));
+    expect(revise?.body).toMatchObject({
+      plan_id: 'P-PRO-Q',
+      application_context: { return_url: request.return_url },
+    });
+    // Never a second subscription.
+    expect(
+      client.calls.some(
+        (c) => c.method === 'POST' && c.path === '/v1/billing/subscriptions',
+      ),
+    ).toBe(false);
+  });
+
+  it('reports no approval page when the provider needed no consent', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/plans/P-PRO-Q': matchingProQuarterly,
+      'POST /v1/billing/subscriptions/I-ABC/revise': { plan_id: 'P-PRO-Q' },
+    });
+    expect(
+      await createPayPalPayments(client, PLAN_IDS).changeTerm(request),
+    ).toEqual({});
+  });
+
+  it('refuses before revising when the provider price drifted', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/plans/P-PRO-Q': {
+        billing_cycles: [
+          {
+            tenure_type: 'REGULAR',
+            pricing_scheme: {
+              fixed_price: { value: '99.00', currency_code: 'USD' },
+            },
+          },
+        ],
+      },
+    });
+    await expect(
+      createPayPalPayments(client, PLAN_IDS).changeTerm(request),
+    ).rejects.toBeInstanceOf(PriceMismatchError);
+    expect(client.calls.some((c) => c.path.endsWith('/revise'))).toBe(false);
+  });
+
+  it('reads the term the provider now bills', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/subscriptions/I-ABC': {
+        id: 'I-ABC',
+        status: 'ACTIVE',
+        plan_id: 'P-PRO-M',
+        custom_id: 'uid-1',
+        update_time: '2026-09-18T10:00:00Z',
+      },
+    });
+    const event = await createPayPalPayments(
+      client,
+      PLAN_IDS,
+    ).confirmTermChange('I-ABC');
+    expect(event).toMatchObject({
+      kind: 'subscription_term_change_scheduled',
+      owner_id: 'uid-1',
+      term: 'monthly',
+      provider_subscription_id: 'I-ABC',
+    });
+    // Keyed by plan and update, so switching back is a new event.
+    expect(event?.event_id).toBe('sub:I-ABC:plan:P-PRO-M:2026-09-18T10:00:00Z');
+  });
+
+  it('yields nothing for a subscription that is not active', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/subscriptions/I-ABC': {
+        id: 'I-ABC',
+        status: 'CANCELLED',
+        plan_id: 'P-PRO-M',
+        custom_id: 'uid-1',
+      },
+    });
+    await expect(
+      createPayPalPayments(client, PLAN_IDS).confirmTermChange('I-ABC'),
+    ).resolves.toBeNull();
+  });
+});
+
+describe('a declined funding source can be replaced', () => {
+  const capture = 'POST /v2/checkout/orders/ORDER-1/capture';
+  const approved = { id: 'ORDER-1', status: 'APPROVED' };
+  const completed = {
+    id: 'ORDER-1',
+    status: 'COMPLETED',
+    purchase_units: [
+      {
+        custom_id: 'uid-1:50',
+        payments: {
+          captures: [
+            { id: 'CAP-1', amount: { value: '2.00', currency_code: 'USD' } },
+          ],
+        },
+      },
+    ],
+  };
+
+  it('reports a declined capture as a decline, not a fault', async () => {
+    const client = fakeClient({
+      'GET /v2/checkout/orders/ORDER-1': approved,
+      [capture]: refusal('/capture', 'INSTRUMENT_DECLINED'),
+    });
+    await expect(
+      createPayPalPayments(client, PLAN_IDS).confirm('ORDER-1'),
+    ).rejects.toBeInstanceOf(PaymentDeclinedError);
+  });
+
+  it('sends each capture attempt its own request id', async () => {
+    /*
+     * The buyer re-approves the SAME order after a decline. A request id fixed
+     * per order could have PayPal replay the declined answer to that retry.
+     */
+    const client = fakeClient({
+      'GET /v2/checkout/orders/ORDER-1': approved,
+      [capture]: new Responses([
+        refusal('/capture', 'INSTRUMENT_DECLINED'),
+        completed,
+      ]),
+    });
+    const payments = createPayPalPayments(client, PLAN_IDS);
+
+    await expect(payments.confirm('ORDER-1')).rejects.toBeInstanceOf(
+      PaymentDeclinedError,
+    );
+    expect((await payments.confirm('ORDER-1'))[0]?.event_id).toBe(
+      'cap:CAP-1:completed',
+    );
+
+    const ids = client.calls
+      .filter((c) => `${c.method} ${c.path}` === capture)
+      .map((c) => c.headers?.['PayPal-Request-Id']);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
+  it('reports the winning capture when a concurrent confirm got there first', async () => {
+    const client = fakeClient({
+      'GET /v2/checkout/orders/ORDER-1': new Responses([approved, completed]),
+      [capture]: refusal('/capture', 'ORDER_ALREADY_CAPTURED'),
+    });
+    const [event] = await createPayPalPayments(client, PLAN_IDS).confirm(
+      'ORDER-1',
+    );
+    // The same id the winner produced, so applying it again changes nothing.
+    expect(event?.event_id).toBe('cap:CAP-1:completed');
+  });
+
+  it('lets any other refusal surface as a fault', async () => {
+    const client = fakeClient({
+      'GET /v2/checkout/orders/ORDER-1': approved,
+      [capture]: refusal('/capture', 'PAYER_CANNOT_PAY'),
+    });
+    await expect(
+      createPayPalPayments(client, PLAN_IDS).confirm('ORDER-1'),
+    ).rejects.toBeInstanceOf(PayPalError);
   });
 });
 
@@ -556,7 +903,7 @@ describe('a payment the issuer disowned is not captured', () => {
       {},
     );
 
-    expect(await payments.confirm('ORDER-1')).toBeNull();
+    expect(await payments.confirm('ORDER-1')).toEqual([]);
     expect(calls.some((c) => c.includes('/capture'))).toBe(false);
   });
 
@@ -605,7 +952,7 @@ describe('a payment the issuer disowned is not captured', () => {
       {},
     );
 
-    const event = await payments.confirm('ORDER-1');
+    const [event] = await payments.confirm('ORDER-1');
     expect(event?.kind).toBe('credits_purchased');
     expect(calls.some((c) => c.includes('/capture'))).toBe(true);
   });
@@ -638,7 +985,9 @@ describe('a payment the issuer disowned is not captured', () => {
       {},
     );
 
-    expect((await payments.confirm('ORDER-1'))?.kind).toBe('credits_purchased');
+    expect((await payments.confirm('ORDER-1'))[0]?.kind).toBe(
+      'credits_purchased',
+    );
     expect(calls.some((c) => c.includes('/capture'))).toBe(true);
   });
 });

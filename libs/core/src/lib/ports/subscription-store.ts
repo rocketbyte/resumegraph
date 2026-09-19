@@ -1,4 +1,9 @@
-import type { BillingTerm, PlanId, SubscriptionStatus } from '../plans.js';
+import type {
+  BillingTerm,
+  PendingTerm,
+  PlanId,
+  SubscriptionStatus,
+} from '../plans.js';
 
 /**
  * An account's subscription. The **source of truth for the plan the meter
@@ -26,13 +31,25 @@ export interface Subscription {
    * actually appear on a statement, and when.
    */
   term?: BillingTerm;
-  /** Which provider holds it, so a later migration can tell records apart. */
+  /**
+   * Which provider holds it, so a later migration can tell records apart.
+   * `MANUAL_PROVIDER` marks a plan granted by hand, which no provider bills.
+   */
   provider: string;
   provider_subscription_id: string;
   status: SubscriptionStatus;
   /** ISO-8601. Absent when the provider did not state one. */
   current_period_end?: string;
   cancel_at_period_end: boolean;
+  /**
+   * A switch the buyer approved, billed from the next cycle. The renewal at its
+   * amount applies it; a cancellation discards it.
+   */
+  pending_term?: PendingTerm;
+  /** ISO-8601 — the provider's next attempt while `past_due`. */
+  payment_retry_at?: string;
+  /** Increments on every applied change. Absent on records predating it. */
+  revision?: number;
   updated_at: string;
 }
 

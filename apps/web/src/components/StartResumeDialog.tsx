@@ -2,6 +2,11 @@ import { useRef, useState } from 'react';
 import { SUPPORTED_RESUME_TYPES } from '@cvgs/core';
 import { ImportError, type BlankRunClient } from '../api.js';
 import { Dialog, Dropzone, Icon, Spinner } from '../ui/index.js';
+import {
+  useAvailability,
+  useRefreshUsage,
+} from '../features/billing/BillingProvider.js';
+import { UsageGate } from '../features/billing/UsageGate.js';
 import './start-resume.css';
 
 export interface StartResumeDialogProps {
@@ -62,6 +67,8 @@ export function StartResumeDialog({
   const [error, setError] = useState<string | null>(null);
   /* So a second attempt after a failure cannot be overtaken by the first. */
   const latest = useRef(0);
+  const importAvailable = useAvailability('source_addition');
+  const refreshUsage = useRefreshUsage();
 
   async function startBlank() {
     if (busy) return;
@@ -79,12 +86,13 @@ export function StartResumeDialog({
   }
 
   async function startFromFile(file: File) {
-    if (busy) return;
+    if (busy || importAvailable?.allowed === false) return;
     const attempt = ++latest.current;
     setBusy('import');
     setError(null);
     try {
       const { run_id } = await client.importResume(file);
+      refreshUsage();
       if (attempt === latest.current) onCreated(run_id);
     } catch (e) {
       if (attempt !== latest.current) return;
@@ -144,6 +152,8 @@ export function StartResumeDialog({
           </span>
         </Dropzone>
       </div>
+
+      <UsageGate operation="source_addition" availability={importAvailable} />
 
       {error && (
         <p role="alert" className="start-choices__error">
