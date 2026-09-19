@@ -293,7 +293,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
                 </button>
               </>
             ) : (
-              'Tailored to a job, or written from scratch — all in one place.'
+              'Your resumes, tailored to a job or written from scratch.'
             )}
           </p>
         </div>
