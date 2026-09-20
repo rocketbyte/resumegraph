@@ -411,3 +411,38 @@
   gap: 2px;
   min-width: 0;
 }
+
+/* ── Modern: a disc where the portrait sits, ruled headings both sides ──── */
+
+.thumb__head-row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 7px 6px 4px;
+}
+
+.thumb__identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.thumb__name--navy {
+  width: 70%;
+  background: #1b2a52;
+}
+
+.thumb__sub--orange {
+  width: 84%;
+  background: #f2682a;
+}
+
+.thumb__disc {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1px solid var(--t-faint);
+  border-radius: 50%;
+}

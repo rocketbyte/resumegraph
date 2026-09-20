@@ -5,7 +5,7 @@
 - [x] 1.2 Classic
 - [x] 1.3 Compact
 - [x] 1.4 Timeline
-- [ ] 1.5 Modern
+- [x] 1.5 Modern
 - [ ] 1.6 Stylish
 - [ ] 1.7 Creative
 - [ ] 1.8 Contemporary
