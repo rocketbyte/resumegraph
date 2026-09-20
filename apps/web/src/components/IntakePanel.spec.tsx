@@ -200,6 +200,11 @@ describe('IntakePanel — tailoring from the record', () => {
       contact: {},
       links: [],
       custom_sections: [],
+      section_headings: {},
+      achievements: [],
+      courses: [],
+      passions: [],
+      languages: [],
       summary: '',
       skills: [],
       experience: [

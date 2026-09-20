@@ -1572,9 +1572,23 @@ single owning change so features never overlap:
 
 - `template-catalog-expansion`: four templates becomes seventeen — Ivy League, Classic, Compact,
   Timeline, Modern, Stylish, Creative, Contemporary, Double Column (and with logos), Elegant (and
-  with logos) and Polished. Each is built from the shared kit, holds every section including the
-  candidate's own, and draws **initials** where its reference shows a photo or a logo, since the
-  resume stores neither. The landing gallery becomes a curated shop window. **Zero LLM spend.**
+  with logos) and Polished. Each is built from the shared kit, holds every section the résumé
+  record can express, and draws **initials** where its reference shows a photo or a logo, since
+  the resume stores neither. The landing gallery becomes a curated shop window. The four sections
+  the references draw and the record cannot hold are #85's, not this change's. **Zero LLM spend.**
+
+| #   | Change                       | Capabilities                                                         | Status |
+| --- | ---------------------------- | -------------------------------------------------------------------- | ------ |
+| 85  | `resume-supporting-sections` | (modifies `domain-model`, `template-rendering`, `template-editing`)  | 🚧     |
+
+- `resume-supporting-sections`: the references draw nine sections and the templates draw five.
+  `ResumeObject` gains **achievements**, **courses**, **passions** and **languages** — the first
+  three a title over a paragraph, the last a name and a level from a closed scale of five — and
+  all seventeen templates render all four, placed to their own reference. Each is offered empty
+  in the builder and omitted from a read-only page, so a candidate can fill a section they do not
+  yet have. Languages stops being read out of a skills group whose category happens to say
+  "Languages", and the five-dot meter becomes legal because a stored level backs every step of
+  it. The writer can express none of the four, so none can be invented. **Zero LLM spend.**
 
 ## Cross-cutting (woven through, not a single change)
 

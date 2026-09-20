@@ -78,3 +78,6 @@ apps/api/.env.deploy
 
 # Local credentials — never commit.
 creds
+
+# The template gallery serves the reference PNGs from a copy.
+libs/resume-templates/gallery/public/
