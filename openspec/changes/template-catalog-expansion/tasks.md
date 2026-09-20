@@ -13,5 +13,5 @@
 - [x] 1.10 Double Column with Logos
 - [x] 1.11 Elegant
 - [x] 1.12 Elegant with Logos
-- [ ] 1.13 Polished
-- [ ] 2.1 `nx run-many -t test typecheck lint` and `openspec validate template-catalog-expansion --strict`.
+- [x] 1.13 Polished
+- [x] 2.1 `nx run-many -t test typecheck lint` and `openspec validate template-catalog-expansion --strict`.

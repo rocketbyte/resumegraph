@@ -589,3 +589,10 @@
 .thumb__line--onpanel {
   background: rgb(255 255 255 / 55%);
 }
+
+/* ── Polished: the painted rail on the left, carrying the name ──────────── */
+
+.thumb__panel--teal {
+  background: #15514c;
+  align-items: flex-start;
+}

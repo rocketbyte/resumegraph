@@ -22,7 +22,11 @@ they sit and how they look.
    `libs/resume-templates/src/document.css`.
 4. **Thumbnail**: `apps/web/src/features/template/templates/<id>/<Id>Thumb.tsx` and
    `thumbnails.ts`.
-5. **Landing page**: follow the `add-template-preview` skill, and work from a rendered PDF.
+5. **Landing page**: optional. The gallery is a curated shop window rather than
+   one panel per catalog entry — see `apps/marketing/src/render.ts`. To add
+   one, follow the `add-template-preview` skill and work from a rendered PDF.
+6. **Reference**: `docs/template-references/<id>.png`, which is what the
+   template is checked against.
 
 ## The document: use the kit
 
@@ -75,6 +79,25 @@ On the template root:
   so that its rails stand in the right margin.
 - **Colours and fonts come from variables** on the root: `--<p>-font`, `--<p>-ink`, `--<p>-scale`,
   `--<p>-accent` and `--<p>-density`, with defaults declared in the stylesheet.
+
+## What a design asks for and the resume does not hold
+
+A template never invents content. Where a reference shows a **portrait** draw
+`InitialsAvatar`, where it shows a **logo** draw `InitialsChip`, and where it
+shows a **chart or a proficiency meter** draw nothing: no stored value backs
+one, and a chart of invented proportions is something a candidate would be
+sending to an employer.
+
+## Two shapes that keep biting
+
+- **Never put an editable container inside CSS `columns`.** A box that spans a
+  column break is fragmented, and a fragment can hold neither its outline nor
+  its rail — the pill lands inside the page. Use a grid, or move the columns
+  inside the item.
+- **A painted rail is a COLUMN with a background**, not a panel given a height:
+  a panel measured against the page appears on page one and nowhere else,
+  where a grid item's background is repainted on every fragment. Force it with
+  `print-color-adjust: exact`, and say so in the `ats` lines.
 
 ## Verifying
 

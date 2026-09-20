@@ -13,6 +13,7 @@ import { DoubleColumnThumb } from './templates/double-column/DoubleColumnThumb.j
 import { DoubleColumnLogosThumb } from './templates/double-column-logos/DoubleColumnLogosThumb.js';
 import { ElegantThumb } from './templates/elegant/ElegantThumb.js';
 import { ElegantLogosThumb } from './templates/elegant-logos/ElegantLogosThumb.js';
+import { PolishedThumb } from './templates/polished/PolishedThumb.js';
 import { ExecutiveThumb } from './templates/executive/ExecutiveThumb.js';
 import { MeridianThumb } from './templates/meridian/MeridianThumb.js';
 import { CobaltThumb } from './templates/cobalt/CobaltThumb.js';
@@ -44,6 +45,7 @@ export const TEMPLATE_THUMBS: Record<TemplateId, ComponentType> = {
   'double-column-logos': DoubleColumnLogosThumb,
   elegant: ElegantThumb,
   'elegant-logos': ElegantLogosThumb,
+  polished: PolishedThumb,
   executive: ExecutiveThumb,
   meridian: MeridianThumb,
   cobalt: CobaltThumb,
