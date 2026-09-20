@@ -2,7 +2,7 @@
 
 - [x] 0.1 The gallery renders its own curated set; `render.spec.ts` asserts panels ⊆ catalog.
 - [x] 1.1 Ivy League
-- [ ] 1.2 Classic
+- [x] 1.2 Classic
 - [ ] 1.3 Compact
 - [ ] 1.4 Timeline
 - [ ] 1.5 Modern

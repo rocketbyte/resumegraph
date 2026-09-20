@@ -304,3 +304,26 @@
   flex: none;
   background: var(--t-grey);
 }
+
+/* ── Classic: no rules at all, one accent line per entry ────────────────── */
+
+.thumb__pad--left {
+  align-items: flex-start;
+}
+
+.thumb__name--left,
+.thumb__sub--left {
+  align-self: flex-start;
+}
+
+.thumb__head--quiet {
+  width: 22%;
+  height: 2px;
+  background: var(--t-grey);
+}
+
+.thumb__line--accent {
+  width: 46%;
+  align-self: flex-start;
+  background: #2fa36a;
+}
