@@ -327,3 +327,43 @@
   align-self: flex-start;
   background: #2fa36a;
 }
+
+/* ── Compact: a wide left column beside a rail of chips ─────────────────── */
+
+.thumb__sub--accent {
+  background: #2f6df6;
+}
+
+.thumb__split--compact {
+  gap: 5px;
+  padding: 0 6px 7px;
+}
+
+.thumb__col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.thumb__split--compact > .thumb__col:first-child {
+  flex: 1.7;
+}
+
+.thumb__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.thumb__chip {
+  width: 40%;
+  height: 4px;
+  border: 1px solid var(--t-faint);
+  border-radius: 1px;
+}
+
+.thumb__chip--wide {
+  width: 56%;
+}
