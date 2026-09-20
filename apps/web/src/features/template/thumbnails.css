@@ -367,3 +367,47 @@
 .thumb__chip--wide {
   width: 56%;
 }
+
+/* ── Timeline: a dated column, a spine, a dot per entry ─────────────────── */
+
+.thumb__sub--amber {
+  background: #d99328;
+}
+
+.thumb__tl-row {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+}
+
+.thumb__tl-when {
+  width: 22%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--t-grey);
+}
+
+.thumb__tl-spine {
+  position: relative;
+  width: 1px;
+  align-self: stretch;
+  background: var(--t-faint);
+}
+
+.thumb__tl-dot {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--t-ink);
+}
+
+.thumb__tl-what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}

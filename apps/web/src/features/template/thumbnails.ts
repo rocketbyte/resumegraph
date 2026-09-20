@@ -4,6 +4,7 @@ import { HarvardThumb } from './templates/harvard/HarvardThumb.js';
 import { IvyThumb } from './templates/ivy/IvyThumb.js';
 import { ClassicThumb } from './templates/classic/ClassicThumb.js';
 import { CompactThumb } from './templates/compact/CompactThumb.js';
+import { TimelineThumb } from './templates/timeline/TimelineThumb.js';
 import { ExecutiveThumb } from './templates/executive/ExecutiveThumb.js';
 import { MeridianThumb } from './templates/meridian/MeridianThumb.js';
 import { CobaltThumb } from './templates/cobalt/CobaltThumb.js';
@@ -26,6 +27,7 @@ export const TEMPLATE_THUMBS: Record<TemplateId, ComponentType> = {
   ivy: IvyThumb,
   classic: ClassicThumb,
   compact: CompactThumb,
+  timeline: TimelineThumb,
   executive: ExecutiveThumb,
   meridian: MeridianThumb,
   cobalt: CobaltThumb,
