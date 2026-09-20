@@ -14,7 +14,11 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   return (
     <div
       ref={ref}
-      className={cx('ui-card', interactive && 'ui-card--interactive', className)}
+      className={cx(
+        'ui-card',
+        interactive && 'ui-card--interactive',
+        className,
+      )}
       {...rest}
     />
   );

@@ -271,3 +271,36 @@
 .thumb__rule--faint {
   background: var(--t-faint);
 }
+
+/* ── Ivy League: centred headings, and dates out at the margin ──────────── */
+
+.thumb__sub--thin {
+  width: 52%;
+  height: 1px;
+}
+
+.thumb__head--centre {
+  align-self: center;
+  width: 26%;
+}
+
+.thumb__rule--ink {
+  background: var(--t-ink);
+}
+
+.thumb__corners {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+}
+
+.thumb__line--half {
+  flex: 1;
+}
+
+.thumb__line--tick {
+  width: 18%;
+  flex: none;
+  background: var(--t-grey);
+}

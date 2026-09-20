@@ -55,7 +55,9 @@ export const GapReportSchema = z.object({
     .int()
     .min(0)
     .max(100)
-    .describe('How well the resume matches the posting BEFORE tailoring, 0-100.'),
+    .describe(
+      'How well the resume matches the posting BEFORE tailoring, 0-100.',
+    ),
   verdict: z
     .string()
     .describe('One or two sentences summarising the resume against this role.'),

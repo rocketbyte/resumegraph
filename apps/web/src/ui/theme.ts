@@ -22,7 +22,9 @@ function readStored(): ThemePref {
 
 function osPrefersDark(): boolean {
   const mm = globalThis.matchMedia;
-  return typeof mm === 'function' ? mm.call(globalThis, DARK_QUERY).matches : false;
+  return typeof mm === 'function'
+    ? mm.call(globalThis, DARK_QUERY).matches
+    : false;
 }
 
 function resolve(pref: ThemePref): ResolvedTheme {

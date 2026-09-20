@@ -1770,32 +1770,40 @@ describe('no internal URL points at a redirect', () => {
 
 describe('the template gallery', () => {
   const TEMPLATE_CATALOG = { TEMPLATES };
-  const ids = Object.keys(TEMPLATES);
+  const catalogIds = Object.keys(TEMPLATES);
+  /*
+   * The templates the GALLERY shows, which is the set it has panels for. The
+   * catalog is larger: the app's chooser offers every template, and a panel is
+   * hand-built markup held to this page's weight budget.
+   */
+  const ids = Object.keys(EN.templateGallery.previews);
   const locales: Locale[] = ['en', 'es'];
   const galleryFor = (locale: Locale) =>
     renderTemplateGallery(TEMPLATE_CATALOG, APP, LOCALES[locale]);
 
   /*
-   * Both directions, for the same reason the blog asserts its rules and its
-   * translations both ways: a template added to `libs/core` must FAIL this
-   * build rather than quietly not existing on the site, and a preview left
-   * behind by a removed template must fail rather than advertise something the
-   * app can no longer open.
+   * The gallery is a SHOP WINDOW, not the catalog: it shows the templates it
+   * has panels for, and a panel is hand-built markup against a gzipped budget
+   * this file also asserts. What must still hold is that every panel names a
+   * template the app can actually open — a card for a template that does not
+   * exist advertises nothing.
    */
-  it.each(locales)('shows every catalog template, and only those (%s)', (l) => {
+  it.each(locales)('shows the templates it has panels for (%s)', (l) => {
+    const previews = Object.keys(LOCALES[l].templateGallery.previews);
     const html = galleryFor(l);
-    for (const id of ids) {
-      expect(html).toContain(`data-template="${id}"`);
-    }
     const shown = [...html.matchAll(/data-template="([a-z-]+)"/g)].map(
       (m) => m[1],
     );
-    expect(shown.sort()).toEqual([...ids].sort());
+    expect(shown.sort()).toEqual([...previews].sort());
+    expect(previews.every((id) => catalogIds.includes(id))).toBe(true);
   });
 
-  it.each(locales)('has a preview for every template (%s)', (l) => {
-    const previews = LOCALES[l].templateGallery.previews;
-    expect(Object.keys(previews).sort()).toEqual([...ids].sort());
+  /* Both locales offer the same templates: a Spanish visitor who is shown one
+     the English page does not offer is being sold a different product. */
+  it('shows the same templates in both locales', () => {
+    expect(Object.keys(LOCALES.es.templateGallery.previews).sort()).toEqual(
+      Object.keys(LOCALES.en.templateGallery.previews).sort(),
+    );
   });
 
   /*
@@ -2035,11 +2043,18 @@ describe('the template gallery', () => {
   });
 
   it('shows no badge for a template that guarantees nothing', () => {
-    /* A real id, so it has a layout — with the guarantees taken away. */
+    /* A real id, so it has a layout — with the guarantees taken away, and the
+       gallery narrowed to the one panel this catalog can name. */
     const html = renderTemplateGallery(
       { TEMPLATES: { harvard: { name: 'Harvard', ats: [] } } },
       APP,
-      EN,
+      {
+        ...EN,
+        templateGallery: {
+          ...EN.templateGallery,
+          previews: { harvard: EN.templateGallery.previews['harvard'] },
+        },
+      } as typeof EN,
     );
     expect(html).not.toContain('tpl__badge');
   });
@@ -2089,6 +2104,7 @@ describe('the template gallery', () => {
     for (const l of locales) {
       const ld = renderStructuredData(catalog, APP, LOCALES[l]);
       const previews = LOCALES[l].templateGallery.previews;
+      const panelIds = Object.keys(previews);
       for (const id of ids) {
         expect(ld).not.toContain(previews[id].name);
       }

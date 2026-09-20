@@ -14,33 +14,40 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** Token-styled button. `loading` shows a spinner and disables interaction. */
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  {
-    variant = 'primary',
-    size = 'md',
-    loading = false,
-    iconLeft,
-    iconRight,
-    disabled,
-    className,
-    children,
-    type = 'button',
-    ...rest
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  function Button(
+    {
+      variant = 'primary',
+      size = 'md',
+      loading = false,
+      iconLeft,
+      iconRight,
+      disabled,
+      className,
+      children,
+      type = 'button',
+      ...rest
+    },
+    ref,
+  ) {
+    return (
+      <button
+        ref={ref}
+        type={type}
+        className={cx(
+          'ui-btn',
+          `ui-btn--${variant}`,
+          `ui-btn--${size}`,
+          className,
+        )}
+        disabled={disabled || loading}
+        aria-busy={loading || undefined}
+        {...rest}
+      >
+        {loading ? <Spinner label="Loading" /> : iconLeft}
+        {children}
+        {!loading && iconRight}
+      </button>
+    );
   },
-  ref,
-) {
-  return (
-    <button
-      ref={ref}
-      type={type}
-      className={cx('ui-btn', `ui-btn--${variant}`, `ui-btn--${size}`, className)}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      {...rest}
-    >
-      {loading ? <Spinner label="Loading" /> : iconLeft}
-      {children}
-      {!loading && iconRight}
-    </button>
-  );
-});
+);

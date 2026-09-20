@@ -1269,7 +1269,9 @@ describe('the editor route', () => {
         ) as HTMLElement;
 
     click(screen.getByRole('tab', { name: 'Templates' }));
-    click(card(false));
+    /* Executive by name: it is a template that does NOT draw a role's
+       location, which is the whole point of this test. */
+    click(card(false, /Executive/));
     await waitFor(() => expect(screen.queryByText('New York, NY')).toBeNull());
     await waitForSaves(saved, 1);
     expect(saved[0]?.template_id).not.toBe('harvard');

@@ -14,8 +14,10 @@ function installMatchMedia(initialDark: boolean) {
     media: query,
     addEventListener: (_type: string, cb: (e: { matches: boolean }) => void) =>
       listeners.add(cb),
-    removeEventListener: (_type: string, cb: (e: { matches: boolean }) => void) =>
-      listeners.delete(cb),
+    removeEventListener: (
+      _type: string,
+      cb: (e: { matches: boolean }) => void,
+    ) => listeners.delete(cb),
   }));
   return {
     setDark(v: boolean) {

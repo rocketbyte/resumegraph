@@ -1564,6 +1564,18 @@ single owning change so features never overlap:
   letter as prose, stored by an unmetered `PATCH`. Revising is typing, so it is free and repeatable,
   and the download renders what was revised. **Zero LLM spend.**
 
+## Phase 36 — A shelf of templates
+
+| #   | Change                       | Capabilities                                      | Status |
+| --- | ---------------------------- | ------------------------------------------------- | ------ |
+| 84  | `template-catalog-expansion` | (modifies `template-rendering`, `marketing-site`) | 🚧     |
+
+- `template-catalog-expansion`: four templates becomes seventeen — Ivy League, Classic, Compact,
+  Timeline, Modern, Stylish, Creative, Contemporary, Double Column (and with logos), Elegant (and
+  with logos) and Polished. Each is built from the shared kit, holds every section including the
+  candidate's own, and draws **initials** where its reference shows a photo or a logo, since the
+  resume stores neither. The landing gallery becomes a curated shop window. **Zero LLM spend.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

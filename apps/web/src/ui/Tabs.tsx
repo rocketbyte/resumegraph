@@ -27,7 +27,8 @@ export function Tabs({
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next = index;
     if (e.key === 'ArrowRight') next = (index + 1) % tabs.length;
-    else if (e.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'ArrowLeft')
+      next = (index - 1 + tabs.length) % tabs.length;
     else return;
     e.preventDefault();
     onChange(tabs[next].id);
