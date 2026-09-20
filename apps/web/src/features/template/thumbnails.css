@@ -471,3 +471,18 @@
   border: 1px solid #2f80f0;
   border-radius: 50%;
 }
+
+/* ── Creative: a band with a disc on it, over two columns ───────────────── */
+
+.thumb__band--creative {
+  background: #244059;
+}
+
+.thumb__sub--onband {
+  width: 80%;
+  background: rgb(255 255 255 / 70%);
+}
+
+.thumb__disc--onband {
+  border-color: rgb(255 255 255 / 70%);
+}

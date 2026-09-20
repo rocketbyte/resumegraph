@@ -7,7 +7,7 @@
 - [x] 1.4 Timeline
 - [x] 1.5 Modern
 - [x] 1.6 Stylish
-- [ ] 1.7 Creative
+- [x] 1.7 Creative
 - [ ] 1.8 Contemporary
 - [ ] 1.9 Double Column
 - [ ] 1.10 Double Column with Logos
