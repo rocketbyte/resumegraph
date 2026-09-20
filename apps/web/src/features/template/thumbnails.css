@@ -486,3 +486,30 @@
 .thumb__disc--onband {
   border-color: rgb(255 255 255 / 70%);
 }
+
+/* ── Contemporary: a pill headline, and headings marked by a short rule ─── */
+
+.thumb__pill {
+  width: 74%;
+  height: 5px;
+  border-radius: 999px;
+  background: #e4f2ea;
+}
+
+.thumb__head--tick {
+  position: relative;
+  width: 20%;
+  height: 2px;
+  margin-top: 4px;
+  background: var(--t-ink);
+}
+
+.thumb__head--tick::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 8px;
+  height: 1px;
+  background: #2f9e6b;
+}

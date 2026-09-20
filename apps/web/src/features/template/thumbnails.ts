@@ -8,6 +8,7 @@ import { TimelineThumb } from './templates/timeline/TimelineThumb.js';
 import { ModernThumb } from './templates/modern/ModernThumb.js';
 import { StylishThumb } from './templates/stylish/StylishThumb.js';
 import { CreativeThumb } from './templates/creative/CreativeThumb.js';
+import { ContemporaryThumb } from './templates/contemporary/ContemporaryThumb.js';
 import { ExecutiveThumb } from './templates/executive/ExecutiveThumb.js';
 import { MeridianThumb } from './templates/meridian/MeridianThumb.js';
 import { CobaltThumb } from './templates/cobalt/CobaltThumb.js';
@@ -34,6 +35,7 @@ export const TEMPLATE_THUMBS: Record<TemplateId, ComponentType> = {
   modern: ModernThumb,
   stylish: StylishThumb,
   creative: CreativeThumb,
+  contemporary: ContemporaryThumb,
   executive: ExecutiveThumb,
   meridian: MeridianThumb,
   cobalt: CobaltThumb,

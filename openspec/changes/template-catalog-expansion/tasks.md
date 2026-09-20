@@ -8,7 +8,7 @@
 - [x] 1.5 Modern
 - [x] 1.6 Stylish
 - [x] 1.7 Creative
-- [ ] 1.8 Contemporary
+- [x] 1.8 Contemporary
 - [ ] 1.9 Double Column
 - [ ] 1.10 Double Column with Logos
 - [ ] 1.11 Elegant
