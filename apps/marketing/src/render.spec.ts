@@ -2104,7 +2104,6 @@ describe('the template gallery', () => {
     for (const l of locales) {
       const ld = renderStructuredData(catalog, APP, LOCALES[l]);
       const previews = LOCALES[l].templateGallery.previews;
-      const panelIds = Object.keys(previews);
       for (const id of ids) {
         expect(ld).not.toContain(previews[id].name);
       }

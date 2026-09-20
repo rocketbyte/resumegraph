@@ -95,7 +95,7 @@ describe('each card depicts its own template', () => {
   });
 
   it('gives Executive the band and the columns that make it not Harvard', async () => {
-    const { container } = renderRail();
+    renderRail();
     await card('Executive');
 
     /* By NAME, not by position: the catalog's order is the catalog's to
