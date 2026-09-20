@@ -513,3 +513,21 @@
   height: 1px;
   background: #2f9e6b;
 }
+
+/* ── Double Column: heavy ruled headings, filled chips ──────────────────── */
+
+.thumb__head--strong {
+  width: 30%;
+  height: 3px;
+  background: var(--t-ink);
+}
+
+.thumb__rule--heavy {
+  height: 1.5px;
+  background: var(--t-ink);
+}
+
+.thumb__chip--fill {
+  border: 0;
+  background: #eef1f5;
+}
