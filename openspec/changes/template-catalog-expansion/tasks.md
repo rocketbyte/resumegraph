@@ -6,7 +6,7 @@
 - [x] 1.3 Compact
 - [x] 1.4 Timeline
 - [x] 1.5 Modern
-- [ ] 1.6 Stylish
+- [x] 1.6 Stylish
 - [ ] 1.7 Creative
 - [ ] 1.8 Contemporary
 - [ ] 1.9 Double Column

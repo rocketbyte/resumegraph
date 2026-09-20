@@ -446,3 +446,28 @@
   border: 1px solid var(--t-faint);
   border-radius: 50%;
 }
+
+/* ── Stylish: the rail on the left, a ring beside each highlight ────────── */
+
+.thumb__split--compact.thumb__split--railfirst > .thumb__col:first-child {
+  flex: 1;
+}
+
+.thumb__split--compact.thumb__split--railfirst > .thumb__col:last-child {
+  flex: 1.7;
+}
+
+.thumb__ring-row {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  width: 100%;
+}
+
+.thumb__ring {
+  width: 4px;
+  height: 4px;
+  flex: none;
+  border: 1px solid #2f80f0;
+  border-radius: 50%;
+}
