@@ -202,9 +202,9 @@ export const RULE_ES: Record<string, { statement: string; rationale: string }> =
     },
     'summary-tailored': {
       statement:
-        'Mantén el resumen en 2-3 líneas que digan el puesto objetivo y la evidencia más fuerte que tienes para él.',
+        'Escribe el resumen en 3-4 líneas (40-70 palabras) y en tres pasos: (1) quién eres profesionalmente, en los términos del puesto objetivo, con años de experiencia solo si las fechas los respaldan; (2) las dos o tres pruebas más fuertes para los requisitos imprescindibles, con un resultado si lo diste; (3) qué aportas a este equipo. Sin primera persona, sin objetivo profesional y sin listas de habilidades blandas sin evidencia.',
       rationale:
-        'El resumen es el espacio más valioso de la página; uno genérico desperdicia la primera lectura.',
+        'El resumen es lo primero que se lee; uno estructurado y concreto le dice a quien revisa en segundos por qué encajas en este puesto.',
     },
     'single-column-ats': {
       statement:
@@ -248,6 +248,24 @@ export const RULE_ES: Record<string, { statement: string; rationale: string }> =
       rationale:
         'La extensión señala criterio; un currículum demasiado largo entierra la evidencia que importa.',
     },
+    'plain-language': {
+      statement:
+        'Escribe como una persona, no como un folleto: palabras sencillas, una idea por línea, frases cortas. Usa un término técnico solo donde la oferta lo usa o el campo lo exige, y desarrolla cada sigla una vez.',
+      rationale:
+        'Quien revisa lee en diagonal; la jerga frena la lectura y suena a texto generado.',
+    },
+    'bullet-budget': {
+      statement:
+        'Dale a cada puesto solo las líneas que se gana, como máximo: 6 para el puesto actual o más reciente, 5 para el anterior, 4 para otros puestos de los últimos 10 años y 2 para los que terminaron antes. Nunca rellenes para llegar a una cifra.',
+      rationale:
+        'El espacio sigue a la relevancia y a la actualidad; un puesto antiguo con seis líneas empuja fuera de la primera página la evidencia que importa.',
+    },
+    'cut-irrelevant': {
+      statement:
+        'Une las líneas que dicen lo mismo y recorta las que no sostienen el puesto objetivo cuando el puesto ya tiene suficientes relevantes. Conserva una línea menos relevante solo si muestra un alcance o un resultado que ninguna otra muestra. Mantén cada puesto, con su empresa, cargo y fechas.',
+      rationale:
+        'Cada línea compite por una lectura de seis segundos; quitar puestos abriría huecos por los que te preguntarían.',
+    },
     'language-consistent': {
       statement:
         'Escribe en un lenguaje profesional conciso y consistente (o en el idioma de la oferta); evita clichés y relleno.',
@@ -266,6 +284,12 @@ export const RULE_ES: Record<string, { statement: string; rationale: string }> =
       rationale:
         'Saturar y puntuar habilidades se lee como relleno, y quien revisa lo ignora o lo penaliza.',
     },
+    'keyword-placement': {
+      statement:
+        'Pon cada palabra clave imprescindible donde está demostrada: en una línea del puesto donde ocurrió y en la lista de habilidades. El resumen lleva las dos o tres que más importan. Nunca incluyas una palabra clave que el currículum o tus respuestas no respalden.',
+      rationale:
+        'Una palabra clave respaldada por una línea pasa tanto el filtro ATS como a la persona que lee esa línea.',
+    },
     'skills-grounded': {
       statement:
         'Incluye solo habilidades y afirmaciones sustentadas en experiencia real, del currículum original o de tus respuestas. Nunca inventes una empresa, un cargo, una fecha, un título ni una métrica.',
@@ -274,7 +298,7 @@ export const RULE_ES: Record<string, { statement: string; rationale: string }> =
     },
     'quantified-bullets': {
       statement:
-        'Escribe cada línea como verbo de acción + qué hiciste + herramienta + resultado cuantificado (alcance, %, latencia, usuarios, ingresos). Evita “responsable de”.',
+        'Escribe cada línea como verbo de acción + qué hiciste + herramienta + resultado, cuantificado cuando diste una cifra (alcance, %, latencia, usuarios, ingresos). Evita “responsable de”.',
       rationale:
         'Los resultados cuantificados son la evidencia más fuerte de impacto y permiten comparar candidaturas.',
     },
@@ -284,9 +308,15 @@ export const RULE_ES: Record<string, { statement: string; rationale: string }> =
       rationale:
         'El alcance concreto es verificable y convincente; “senior” o “experto” no lo son.',
     },
+    'sourced-figures': {
+      statement:
+        'Usa solo las cifras que dice el currículum o que diste tú, tal como las diste; nunca las redondees, derives ni estimes. Si no hay cifra, muestra el alcance o el resultado con palabras.',
+      rationale:
+        'Un número inventado o derivado es la afirmación más fácil de desmontar en una entrevista.',
+    },
     'no-ai-slop-verbs': {
       statement:
-        'Evita las marcas de texto generado como “aproveché”, “lideré iniciativas de vanguardia” o “apasionado por”.',
+        'Evita las frases que suenan infladas o generadas, como “aproveché”, “lideré iniciativas de vanguardia”, “orientado a resultados”, “sinergias” o “apasionado por”. Di qué hiciste en su lugar.',
       rationale:
         'Esas frases se leen como generadas o infladas y restan credibilidad.',
     },
@@ -298,8 +328,14 @@ export const RULE_ES: Record<string, { statement: string; rationale: string }> =
     },
     'front-load-relevance': {
       statement:
-        'Pon delante la experiencia y las líneas más relevantes para el puesto; mantén una maquetación consistente y fácil de escanear.',
+        'Dentro de cada puesto, ordena las líneas por relevancia para la oferta: primero la prueba más fuerte de un requisito imprescindible y el contexto al final. Mantén una maquetación consistente y fácil de escanear.',
       rationale:
         'Ordenar por relevancia y mantener la consistencia visual empujan a quien revisa hacia el “sí”.',
+    },
+    'field-expertise': {
+      statement:
+        'Escribe como experto del campo objetivo: describe los resultados con las medidas con que ese campo juzga a las personas (por ejemplo, tiempo de cierre y hallazgos de auditoría en contabilidad, cumplimiento de cuota en ventas, latencia y disponibilidad en ingeniería) y usa su vocabulario donde tu experiencia lo respalde.',
+      rationale:
+        'Quien recluta en el campo reconoce sus medidas al instante; una redacción genérica esconde experiencia relevante.',
     },
   };

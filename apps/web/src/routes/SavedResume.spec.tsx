@@ -1,15 +1,21 @@
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { RunJobView, RunView } from '@cvgs/core';
 import { cheapestPlanGranting } from '@cvgs/core';
-import type { AccountClient, ResumeClient } from '../api.js';
+import type {
+  AccountClient,
+  AddSourceResult,
+  CareerProfileClient,
+  ResumeClient,
+} from '../api.js';
 import { SavedResume } from './SavedResume';
 
 const RESULT: RunView['result'] = {
@@ -659,8 +665,9 @@ describe('the job posting this resume was written for', () => {
 
     const dialog = await screen.findByRole('dialog');
     // The original text, re-flowed: the two hard-wrapped lines are one sentence.
+    // Awaited: the dialog opens before its posting has arrived.
     expect(
-      within(dialog).getByText(
+      await within(dialog).findByText(
         /We are hiring an engineer to run our platform\./,
       ),
     ).toBeTruthy();
@@ -678,7 +685,9 @@ describe('the job posting this resume was written for', () => {
     await ready();
     fireEvent.click(openControl());
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/your resume shows this/i)).toBeTruthy();
+    expect(
+      await within(dialog).findByText(/your resume shows this/i),
+    ).toBeTruthy();
     expect(within(dialog).getByText(/not in your resume yet/i)).toBeTruthy();
   });
 
@@ -727,5 +736,162 @@ describe('the job posting this resume was written for', () => {
     expect(
       await within(dialog).findByText(/couldn’t load the job posting/i),
     ).toBeTruthy();
+  });
+});
+
+/*
+ * The offer to keep what the interview uncovered. It used to live only on the
+ * review drawn inside the tailoring flow, so a resume opened again later never
+ * offered it.
+ */
+describe('adding the experience to the career profile', () => {
+  const proposed: AddSourceResult = {
+    ok: true,
+    proposal: {
+      merge_id: 'merge-1',
+      summary: {
+        new_entries: 1,
+        matched_entries: 0,
+        duplicate_bullets: 0,
+        new_bullets: 2,
+        conflicts: 0,
+      },
+      conflicts: [],
+      source_label: 'Senior SRE',
+      expires_at: '2026-08-03T00:00:00.000Z',
+    },
+  };
+
+  function mountWith(
+    addSource: CareerProfileClient['addSource'],
+    { justTailored = false, view = run() } = {},
+  ) {
+    const client = { getRun: async () => view } as unknown as ResumeClient;
+    const account = {
+      getUsage: async () => ({ plan: 'free' }),
+    } as unknown as AccountClient;
+    const profile = { addSource } as unknown as CareerProfileClient;
+    return render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/resumes/r1',
+            state: justTailored ? { tailoredAt: 1 } : null,
+          },
+        ]}
+      >
+        <Routes>
+          <Route
+            path="/resumes/:id"
+            element={
+              <SavedResume
+                client={client}
+                accountClient={account}
+                profileClient={profile}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it('announces the offer on arrival from an interview, and lets it go', async () => {
+    mountWith(vi.fn());
+    await ready();
+    expect(screen.queryByText('Keep this experience')).toBeNull();
+
+    cleanup();
+    const addSource = vi.fn();
+    mountWith(addSource, { justTailored: true });
+    await ready();
+    expect(screen.getByText('Keep this experience')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(screen.queryByText('Keep this experience')).toBeNull();
+    expect(addSource).not.toHaveBeenCalled();
+  });
+
+  it('sends the run and hands off to the merge review', async () => {
+    const addSource = vi.fn(async () => proposed);
+    mountWith(addSource);
+    await ready();
+
+    fireEvent.click(screen.getByRole('button', { name: /add to profile/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /add to career profile/i }),
+    );
+
+    expect(await screen.findByText(/ready to review/i)).toBeTruthy();
+    expect(addSource).toHaveBeenCalledWith({ run_id: 'r1' });
+    expect(screen.getByText(/nothing has changed/i)).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: /review the changes/i }),
+    ).toBeTruthy();
+  });
+
+  it('makes the profile out of this resume when there is none yet', async () => {
+    const created = {
+      ok: true,
+      created: { owner_id: 'u1', version: 1 },
+    } as unknown as AddSourceResult;
+    mountWith(async () => created, { justTailored: true });
+    await ready();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /add to career profile/i }),
+    );
+    expect(
+      await screen.findByText(/your career profile is ready/i),
+    ).toBeTruthy();
+  });
+
+  it('says nothing changed when the allowance is spent or it fails', async () => {
+    mountWith(async () => ({ ok: false, reason: 'quota_exceeded' }), {
+      justTailored: true,
+    });
+    await ready();
+    fireEvent.click(
+      screen.getByRole('button', { name: /add to career profile/i }),
+    );
+    expect(
+      await screen.findByText(/used this month’s allowance/i),
+    ).toBeTruthy();
+
+    cleanup();
+    mountWith(async () => ({ ok: false, reason: 'failed' }), {
+      justTailored: true,
+    });
+    await ready();
+    fireEvent.click(
+      screen.getByRole('button', { name: /add to career profile/i }),
+    );
+    expect(
+      await screen.findByText(/nothing on your career profile has changed/i),
+    ).toBeTruthy();
+  });
+
+  it('is not offered on a resume started from a blank page', async () => {
+    mountWith(vi.fn(), {
+      justTailored: true,
+      view: run({ origin: 'scratch' }),
+    });
+    await waitFor(() => screen.getByRole('link', { name: 'Edit' }));
+    expect(
+      screen.queryByRole('button', { name: /add to profile/i }),
+    ).toBeNull();
+  });
+});
+
+describe('the match', () => {
+  it('leads with the tailored score and shows what it gained', async () => {
+    mount(run());
+    await ready();
+    expect(
+      screen.getByRole('img', { name: /tailored match score: 72%/i }),
+    ).toBeTruthy();
+    const movement = screen.getByText('54%').closest('p');
+    expect(movement?.textContent).toContain('72%');
+    expect(movement?.textContent).toContain('+18 points');
   });
 });

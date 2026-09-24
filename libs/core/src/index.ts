@@ -59,6 +59,10 @@ export * from './lib/attribution.js';
 // Checking the writer put answered experience under the role that was named.
 export * from './lib/placement.js';
 
+// What the writer is held to, checked in code: bullet budget, sourced figures,
+// known employers, and style signals (pure, no LLM call).
+export * from './lib/resume-quality.js';
+
 // Carrying that answered experience back into the career record.
 export * from './lib/enrich.js';
 

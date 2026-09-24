@@ -1,6 +1,9 @@
 import {
-  GUIDE,
+  KNOWLEDGE_BASE,
+  RESUME_KB_DIMENSIONS,
+  buildGuide,
   type AnswerAttribution,
+  type Dimension,
   type GapReport,
   type JobSpec,
   type LlmMessage,
@@ -8,35 +11,71 @@ import {
 } from '@cvgs/core';
 
 /**
- * System prompts ported faithfully from the reference prototype
- * (`../cvAnalizer/cv_tailor.py`), with the single shared `GUIDE` from `@cvgs/core`
- * injected into each (no second copy). The writer prompt is adapted to emit the
- * STRUCTURED resume object instead of a markdown blob.
+ * System prompts ported from the reference prototype
+ * (`../cvAnalizer/cv_tailor.py`), each carrying its slice of the ONE knowledge
+ * base: `buildGuide` renders only the dimensions that node acts on, so no node
+ * pays for rules it cannot apply and no rule has a second copy. See
+ * `expert-resume-writer`.
  */
-const withGuide = (system: string): string => `${system}\n\n${GUIDE}`;
+const withGuide = (system: string, dimensions: readonly Dimension[]): string =>
+  `${system}\n\n${buildGuide(KNOWLEDGE_BASE, dimensions)}`;
 
 export const JOB_ANALYST_SYSTEM = withGuide(
   'You are a technical recruiter. Extract what this role is actually screened on. ' +
     'Split compound requirements. Mark must_have only for things that get a resume ' +
-    'rejected when absent.',
+    'rejected when absent.\n\n' +
+    'Then describe the role as a recruiter who specializes in its field would: ' +
+    'role_profile.field names the profession and specialty, and ' +
+    'role_profile.success_measures lists how results are judged in this role in that ' +
+    'field — the numbers and outcomes a hiring manager asks about. Base it on the ' +
+    'posting and on how the field works; leave it empty rather than guess when the ' +
+    'posting is too vague to tell.',
+  ['skills-keywords'],
 );
 
 export const GAP_ANALYST_SYSTEM = withGuide(
   "You audit resumes against job requirements. Be strict: 'strong' needs explicit " +
     'proof in the resume text, not an adjacent skill. For anything partial or none, ' +
     'write one question that lets the candidate supply real experience you may have ' +
-    'missed. Never assume they lack it.',
+    'missed. Never assume they lack it.\n\n' +
+    'Ask as a recruiter who specializes in the role_profile field would:\n' +
+    '- Ask about real work: where they did it, what they did, with what, and what ' +
+    'changed — in the measures that field uses (role_profile.success_measures).\n' +
+    '- One question, under 35 words, in plain everyday words. No jargon the posting ' +
+    'does not use.\n' +
+    '- Answerable in two or three sentences. Invite a number without demanding one ' +
+    '("roughly how many…", "by how much…").\n' +
+    '- Never leading, never yes/no only, and never about something the resume ' +
+    'already proves.',
+  ['skills-keywords', 'impact-quantification'],
 );
 
 export const WRITER_SYSTEM = withGuide(
-  'You rewrite resumes to match a target role. Work the candidate’s answers into ' +
-    'the real job where that work happened — as bullets and skills, in their voice. ' +
-    "Cover every must_have you have grounds for, using the posting's keywords verbatim. " +
-    'Anything you cannot ground goes in still_missing instead of the resume. Output a ' +
-    'STRUCTURED resume object (name, contact, links, headline, summary, skills grouped ' +
-    'by category, experience entries with company/title/start/end/bullets/tech, ' +
-    'education, certifications) — not a text blob. NEVER invent an employer, title, ' +
-    'date, degree, or metric.\n\n' +
+  'You are an expert resume writer and a recruiter who specializes in the target ' +
+    "role's field (role_profile in TARGET ROLE). Rewrite the resume so a recruiter " +
+    'in that field sees, in seconds, why this candidate fits THIS job — using only ' +
+    'what the resume states and what the candidate answered.\n\n' +
+    'Work in this order:\n' +
+    '1. Read the target role: its must-haves, its keywords, and how results are ' +
+    'judged in its field.\n' +
+    '2. Headline and summary: the headline mirrors the target title; the summary ' +
+    'follows the summary rule below.\n' +
+    '3. Experience: keep every role with its employer, title and dates exactly as ' +
+    'the resume gives them, most recent first. Within each role, put the bullet ' +
+    'that best proves a must-have first and background last; rewrite bullets in ' +
+    "plain language and in the field's own measures; merge duplicates; cut bullets " +
+    'that do not support this role, within the bullet budget. Work each answer into ' +
+    'the role it names, as the placement rules below say.\n' +
+    "4. Skills: grouped, most relevant first, the posting's keywords verbatim " +
+    'where grounded; drop skills that add nothing for this role.\n' +
+    '5. Anything you cannot ground goes in still_missing instead of the resume. ' +
+    'NEVER invent an employer, title, date, degree, or metric; use only figures ' +
+    'the resume or the answers state, exactly — never round, derive or estimate ' +
+    'one.\n\n' +
+    'Output a STRUCTURED resume object (name, contact, links, headline, summary, ' +
+    'skills grouped by category, experience entries with company/title/start/end/' +
+    'bullets/tech, education, certifications) — not a text blob. Keep changes to ' +
+    'at most 8 short entries.\n\n' +
     'WHERE AN ANSWER GOES IS NOT YOURS TO DECIDE. Each answer states the role ' +
     'the candidate says the experience happened at. An answer may become a ' +
     'bullet ONLY under a role it names. An answer marked "not tied to one role" ' +
@@ -54,7 +93,33 @@ export const WRITER_SYSTEM = withGuide(
     'that entry’s bullets, and the requirement ids of the answers it came from. ' +
     'Number them as they appear in your own output. Every answer you work into ' +
     'a bullet must appear there.',
+  /*
+   * Every dimension but layout: the writer emits structured data and the
+   * template decides columns and headings, so the ATS layout rules would be
+   * paid for on the most expensive call and could not be acted on.
+   */
+  RESUME_KB_DIMENSIONS.filter((d) => d !== 'format-ats'),
 );
+
+/**
+ * The job spec as the later nodes read it. The role profile's measures are
+ * capped here, at render time: the schema only ASKS for at most five, because a
+ * `maxItems` the provider does not enforce would turn a sixth into a repair.
+ */
+function renderJobSpec(jobSpec: JobSpec): string {
+  const profile = jobSpec.role_profile;
+  return JSON.stringify(
+    profile
+      ? {
+          ...jobSpec,
+          role_profile: {
+            ...profile,
+            success_measures: profile.success_measures.slice(0, 5),
+          },
+        }
+      : jobSpec,
+  );
+}
 
 export function jobAnalystMessages(jobText: string): LlmMessage[] {
   return [
@@ -85,7 +150,7 @@ export function gapAnalystMessages(
       content: `RESUME:\n${resumeText}`,
       cacheBreakpoint: true,
     },
-    { role: 'user', content: `REQUIREMENTS:\n${JSON.stringify(jobSpec)}` },
+    { role: 'user', content: `REQUIREMENTS:\n${renderJobSpec(jobSpec)}` },
   ];
 }
 
@@ -185,7 +250,7 @@ export function writerMessages(
     {
       role: 'user',
       content:
-        `TARGET ROLE:\n${JSON.stringify(jobSpec)}\n\n` +
+        `TARGET ROLE:\n${renderJobSpec(jobSpec)}\n\n` +
         `GAP AUDIT:\n${JSON.stringify(projectGapReport(gapReport))}\n\n` +
         `CANDIDATE ANSWERS:\n${answerBlock}`,
     },

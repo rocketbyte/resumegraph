@@ -83,7 +83,8 @@ const answers = [
 ];
 
 const input = {
-  resume_text: 'resume',
+  resume_text:
+    'SRE at Acme (2020-01 – Present); Engineer at Globex (2017-01 – 2019-12).',
   job_spec: sampleJobSpec,
   gap_report: sampleGapReport,
   answers,

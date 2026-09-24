@@ -21,7 +21,10 @@ describe('analyze segment', () => {
     ]);
     const pipeline = createPipeline({ llm, routing });
 
-    const result = await pipeline.analyze('RESUME', 'JOB');
+    const result = await pipeline.analyze(
+      'SRE at Acme (2020-01 – Present) — ran production Kubernetes',
+      'JOB',
+    );
 
     expect(result.job_spec.title).toBe(sampleJobSpec.title);
     expect(result.gap_report.match_score).toBe(55);
@@ -49,7 +52,8 @@ describe('write segment', () => {
     const deltas: string[] = [];
     let tailored;
     for await (const ev of pipeline.write({
-      resume_text: 'RESUME',
+      resume_text:
+        'SRE at Acme (2020-01 – Present) — ran production Kubernetes',
       job_spec: sampleJobSpec,
       gap_report: sampleGapReport,
       answers: [],
@@ -75,13 +79,17 @@ describe('full run', () => {
     ]);
     const pipeline = createPipeline({ llm, routing });
 
-    const { analysis, tailored } = await pipeline.run('RESUME', 'JOB', [
-      {
-        requirement_id: 'terraform',
-        question: 'Terraform?',
-        answer: 'Yes, 3 years',
-      },
-    ]);
+    const { analysis, tailored } = await pipeline.run(
+      'SRE at Acme (2020-01 – Present) — ran production Kubernetes',
+      'JOB',
+      [
+        {
+          requirement_id: 'terraform',
+          question: 'Terraform?',
+          answer: 'Yes, 3 years',
+        },
+      ],
+    );
 
     expect(llm.calls).toHaveLength(3);
     expect(analysis.job_spec.requirements).toHaveLength(2);

@@ -82,7 +82,7 @@ export const TailoredResumeSchema = z.object({
     .array(z.string())
     .default([])
     .describe(
-      'What changed and which requirement id each change targets, one entry per change.',
+      'At most 8 short entries: what changed and which requirement id it targets.',
     ),
   answer_placements: z
     .array(AnswerPlacementSchema)

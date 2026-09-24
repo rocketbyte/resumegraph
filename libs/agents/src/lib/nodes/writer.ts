@@ -1,8 +1,13 @@
 import {
   TailoredResumeSchema,
+  describeUnsupported,
   describeViolations,
   asResumeObject,
+  enforceBulletBudget,
+  groundSkills,
   placementViolations,
+  qualitySignals,
+  unsupportedClaims,
   type AnswerAttribution,
   type GapReport,
   type JobSpec,
@@ -61,8 +66,18 @@ export function makeWriter(deps: PipelineDeps) {
       input.answers.map((a) => [a.requirement_id, a.attribution]),
     );
 
+    /* What the candidate stated: every fact the writer states must be here. */
+    const claimSources = {
+      resumeText: input.resume_text,
+      answers: input.answers.map((a) => a.answer),
+      grounding,
+      keywords: input.job_spec.requirements.flatMap((r) => r.keywords),
+    };
+
     return nodeSpan(deps, 'writer', model, async (span) => {
       let rejected = 0;
+      /* Per kind, summed across attempts — what the model tried to invent. */
+      const unsupported: Record<string, number> = {};
       const { value, usage, attempts } = await callWithRepair(
         deps.llm,
         TailoredResumeSchema,
@@ -74,34 +89,72 @@ export function makeWriter(deps: PipelineDeps) {
         ),
         { model, stream: Boolean(onDelta), onDelta },
         deps.repairAttempts,
-        grounding
-          ? (tailored) => {
-              const violations = placementViolations(
-                /*
-                 * Widened: the writer's schema omits `custom_sections` so the
-                 * model cannot emit a section it did not ground, while every
-                 * consumer takes the full résumé. A written résumé has none.
-                 */
-                asResumeObject(tailored.resume_object),
-                tailored.answer_placements,
-                attributions,
-                grounding,
-              );
-              if (violations.length === 0) return null;
-              rejected += violations.length;
-              return describeViolations(violations);
-            }
-          : undefined,
+        /*
+         * ONE correction for every honesty rule, so a response with a
+         * misplaced answer AND an invented figure costs one repair, not two.
+         * Style is never repaired here — it is measured below.
+         */
+        (tailored) => {
+          const complaints: string[] = [];
+          if (grounding) {
+            const violations = placementViolations(
+              /*
+               * Widened: the writer's schema omits `custom_sections` so the
+               * model cannot emit a section it did not ground, while every
+               * consumer takes the full résumé. A written résumé has none.
+               */
+              asResumeObject(tailored.resume_object),
+              tailored.answer_placements,
+              attributions,
+              grounding,
+            );
+            rejected += violations.length;
+            if (violations.length > 0)
+              complaints.push(describeViolations(violations));
+          }
+          const claims = unsupportedClaims(
+            tailored.resume_object,
+            claimSources,
+          );
+          for (const [kind, where] of Object.entries(claims)) {
+            unsupported[kind] = (unsupported[kind] ?? 0) + where.length;
+          }
+          const correction = describeUnsupported(claims);
+          if (correction) complaints.push(correction);
+          return complaints.length > 0 ? complaints.join('\n\n') : null;
+        },
       );
+
+      const { tailored: budgeted, trimmed } = enforceBulletBudget(value);
+      const { resume: grounded, dropped } = groundSkills(
+        budgeted.resume_object,
+        claimSources,
+      );
+      const result = { ...budgeted, resume_object: grounded };
+      const signals = qualitySignals(result.resume_object, input.job_spec);
+
       span.setAttributes({
         ...usageAttributes(usage, attempts),
         'cvgs.answers': input.answers.length,
-        'cvgs.still_missing': value.still_missing.length,
+        'cvgs.still_missing': result.still_missing.length,
         // Counts only — never an employer, a requirement, or a bullet.
-        'cvgs.placements': value.answer_placements.length,
+        'cvgs.placements': result.answer_placements.length,
         'cvgs.placements_rejected': rejected,
+        'cvgs.unsourced_figures': unsupported['figures'] ?? 0,
+        'cvgs.unknown_employers': unsupported['employers'] ?? 0,
+        'cvgs.unsupported_titles': unsupported['titles'] ?? 0,
+        'cvgs.unsupported_dates': unsupported['dates'] ?? 0,
+        'cvgs.unsupported_certifications': unsupported['certifications'] ?? 0,
+        'cvgs.unsupported_schools': unsupported['schools'] ?? 0,
+        'cvgs.bullets_trimmed': trimmed,
+        'cvgs.skills_dropped': dropped,
+        'cvgs.lead_bullet_relevance': signals.lead_bullet_relevance,
+        'cvgs.must_have_keyword_coverage': signals.must_have_keyword_coverage,
+        'cvgs.jargon_phrases': signals.jargon_phrases,
+        'cvgs.first_person': signals.first_person,
+        'cvgs.summary_words': signals.summary_words,
       });
-      return { result: value, usage: { node: 'writer', ...usage } };
+      return { result, usage: { node: 'writer', ...usage } };
     });
   };
 }

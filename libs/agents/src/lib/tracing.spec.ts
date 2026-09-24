@@ -15,7 +15,8 @@ const routing: ModelRouting = {
 };
 
 /** Text that must never reach a span attribute. */
-const RESUME = 'Ada Lovelace — ada@example.com — ran production Kubernetes';
+const RESUME =
+  'Ada Lovelace — ada@example.com — SRE at Acme (2020-01 – Present), ran production Kubernetes';
 const JOB = 'Site Reliability Engineer at Acme. Must know Terraform.';
 const ANSWER = 'I provisioned three VPCs with Terraform at my last employer.';
 

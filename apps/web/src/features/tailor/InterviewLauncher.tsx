@@ -14,7 +14,7 @@ import { useRun } from '../../hooks/useRun.js';
 import { useRefreshUsage } from '../billing/BillingProvider.js';
 import { InterviewDialog } from './InterviewDialog.js';
 
-type Open = (runId: string, onDone?: () => void) => void;
+type Open = (runId: string) => void;
 
 const LauncherContext = createContext<Open | null>(null);
 
@@ -22,8 +22,8 @@ const LauncherContext = createContext<Open | null>(null);
  * Continues an unfinished interview over whatever page asked for it.
  *
  * Holds its own run, so the library and the saved-resume page never navigate
- * to the tailoring page to answer questions. Finishing goes to the resume, or
- * to `onDone` when the caller is already on it.
+ * to the tailoring page to answer questions. Finishing opens the resume, which
+ * reloads itself when it is already the page underneath.
  */
 export function InterviewLauncherProvider({
   client,
@@ -36,15 +36,12 @@ export function InterviewLauncherProvider({
   const run = useRun(tailorClient);
   const navigate = useNavigate();
   const refreshUsage = useRefreshUsage();
-  const [target, setTarget] = useState<{
-    id: string;
-    onDone?: () => void;
-  } | null>(null);
+  const [target, setTarget] = useState<string | null>(null);
 
   const { resume } = run;
   const open = useCallback<Open>(
-    (id, onDone) => {
-      setTarget({ id, onDone });
+    (id) => {
+      setTarget(id);
       void resume(id);
     },
     [resume],
@@ -54,8 +51,7 @@ export function InterviewLauncherProvider({
     if (run.phase !== 'review' || !target) return;
     setTarget(null);
     refreshUsage();
-    if (target.onDone) target.onDone();
-    else navigate(`/resumes/${target.id}`);
+    navigate(`/resumes/${target}`, { state: { tailoredAt: Date.now() } });
   }, [run.phase, target, navigate, refreshUsage]);
 
   return (
@@ -79,7 +75,7 @@ export function InterviewLauncherProvider({
 export function useInterviewLink() {
   const open = useContext(LauncherContext);
   return useCallback(
-    (runId: string, onDone?: () => void) => ({
+    (runId: string) => ({
       to: `/resumes/${runId}/interview`,
       onClick: (e: MouseEvent) => {
         if (!open) return;
@@ -93,7 +89,7 @@ export function useInterviewLink() {
           return;
         }
         e.preventDefault();
-        open(runId, onDone);
+        open(runId);
       },
     }),
     [open],

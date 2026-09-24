@@ -7,7 +7,7 @@ import type {
   BillingClient,
   CareerProfileClient,
 } from '../../api';
-import { AddToRecordCard } from '../tailor/AddToRecordCard';
+import { AddToProfileAction } from '../profile/AddToProfileAction';
 import { BillingProvider } from './BillingProvider';
 
 const spent: UsageView = {
@@ -32,9 +32,10 @@ function renderCard(usage: UsageView) {
   render(
     <MemoryRouter>
       <BillingProvider accountClient={account} billingClient={billing}>
-        <AddToRecordCard
+        <AddToProfileAction
           runId="run-1"
           client={{ addSource } as unknown as CareerProfileClient}
+          announce
         />
       </BillingProvider>
     </MemoryRouter>,
@@ -45,16 +46,20 @@ function renderCard(usage: UsageView) {
 describe('an AI action reflects availability before it is pressed', () => {
   it('is disabled, with the reason, once the allowance is spent', async () => {
     renderCard(spent);
-    const button = screen.getByRole('button', { name: /add this experience/i });
+    const button = screen.getByRole('button', {
+      name: /add to career profile/i,
+    });
     await waitFor(() => expect(button).toHaveProperty('disabled', true));
     expect(screen.getByText(/used this month’s allowance/i)).toBeTruthy();
   });
 
   it('stays available while allowance remains', async () => {
     renderCard({ ...spent, source_additions_used: 0 });
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByText(/used this month’s allowance/i)).toBeNull(),
+    );
     expect(
-      screen.getByRole('button', { name: /add this experience/i }),
+      screen.getByRole('button', { name: /add to career profile/i }),
     ).toHaveProperty('disabled', false);
   });
 });

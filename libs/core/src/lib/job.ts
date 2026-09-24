@@ -39,6 +39,38 @@ export const RequirementSchema = z.object({
 });
 export type Requirement = z.infer<typeof RequirementSchema>;
 
+/**
+ * What the role IS, beyond its checklist: the profession, and how a recruiter
+ * in that profession judges results.
+ *
+ * Produced by `job_analyst` in the same call as the requirements, and read by
+ * `gap_analyst` (to ask what a recruiter in the field would ask) and the writer
+ * (to state results in the field's own measures). It describes the posting,
+ * never the candidate.
+ *
+ * Defaulted empty, so a job spec stored before it existed parses unchanged —
+ * and empty is a valid answer that degrades to generic questions, not an error.
+ * The cap of five is stated in the description rather than as `.max()`: the
+ * provider does not enforce `maxItems`, and a rejected sixth item is a repair.
+ */
+export const RoleProfileSchema = z.object({
+  field: z
+    .string()
+    .default('')
+    .describe(
+      "The profession and specialty in a few words, e.g. 'Accounting — financial reporting', " +
+        "'Backend engineering — payments', 'B2B sales — mid-market SaaS'.",
+    ),
+  success_measures: z
+    .array(z.string().min(1))
+    .default([])
+    .describe(
+      'At most 5 short noun phrases: how a recruiter in this field judges results in this role, ' +
+        "e.g. 'month-end close time', 'audit findings', 'quota attainment', 'p99 latency'.",
+    ),
+});
+export type RoleProfile = z.infer<typeof RoleProfileSchema>;
+
 /** The structured job specification produced by `job_analyst`. */
 export const JobSpecSchema = z.object({
   title: z.string().min(1).describe('The job title as posted.'),
@@ -56,5 +88,11 @@ export const JobSpecSchema = z.object({
       'One entry per individually screenable requirement. Split compound ' +
         'requirements into separate entries.',
     ),
+  role_profile: RoleProfileSchema.default({
+    field: '',
+    success_measures: [],
+  }).describe(
+    'The profession behind the posting and how results are judged in it.',
+  ),
 });
 export type JobSpec = z.infer<typeof JobSpecSchema>;

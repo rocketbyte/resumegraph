@@ -25,14 +25,19 @@ export function rulesByDimension(
 }
 
 /**
- * Render the injected prompt digest from the structured rules. Every rule id is
- * represented (prefixed as `[id]`) so the digest and the structured data cannot
- * diverge — this is the single content authority for `GUIDE`.
+ * Render the injected prompt digest from the structured rules — for every
+ * dimension, or for the `dimensions` a node actually uses. Every rule id of a
+ * rendered dimension is represented (prefixed as `[id]`), so the digest and
+ * the structured data cannot diverge; this is the single content authority for
+ * `GUIDE` and for each node's slice of it.
  */
-export function buildGuide(kb: KnowledgeBase = KNOWLEDGE_BASE): string {
+export function buildGuide(
+  kb: KnowledgeBase = KNOWLEDGE_BASE,
+  dimensions: readonly Dimension[] = RESUME_KB_DIMENSIONS,
+): string {
   const header = `2026 resume standards (knowledge base v${kb.version}). Apply every rule:`;
   const sections = RESUME_KB_DIMENSIONS.filter(
-    (d) => rulesByDimension(d, kb).length > 0,
+    (d) => dimensions.includes(d) && rulesByDimension(d, kb).length > 0,
   ).map((d) => {
     const lines = rulesByDimension(d, kb).map(
       (r) => `- [${r.id}] ${r.statement}`,

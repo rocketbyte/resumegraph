@@ -132,3 +132,37 @@ describe('the candidate notes', () => {
     expect(text({})).not.toContain('CANDIDATE NOTES');
   });
 });
+
+describe('the letter is held to the candidate’s figures', () => {
+  it('sends an invented figure back, by paragraph only', async () => {
+    const invented = {
+      ...sampleLetter,
+      paragraphs: ['I cut deploy time by 70% across the team.'],
+    };
+    const honest = {
+      ...sampleLetter,
+      paragraphs: ['I cut deploy time sharply across the team.'],
+    };
+    const llm = new FakeLlm([{ value: invented }, { value: honest }]);
+    const writer = makeCoverLetterWriter({
+      llm,
+      routing: {
+        writerModel: 'writer-x',
+        analystModel: 'analyst-x',
+        extractorModel: 'extractor-x',
+      },
+    });
+
+    const { letter } = await writer({
+      resume_text: 'SRE at Acme. Automated deploys.',
+      job_spec: sampleJobSpec,
+      answers: [],
+    });
+
+    expect(llm.calls).toHaveLength(2);
+    const correction = llm.calls[1].messages.at(-1)?.content ?? '';
+    expect(correction).toContain('paragraphs[0]');
+    expect(correction).toContain('letter');
+    expect(letter.paragraphs[0]).not.toContain('70%');
+  });
+});

@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import {
-  DEFAULT_TEMPLATE_ID,
-  resumeToText,
-  type CareerProfile,
-} from '@cvgs/core';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { DEFAULT_TEMPLATE_ID, type CareerProfile } from '@cvgs/core';
 import {
   createCareerProfileClient,
   createTailorClient,
@@ -13,7 +9,6 @@ import {
 } from '../../api.js';
 import { useRun, type Phase } from '../../hooks/useRun.js';
 import { IntakePanel } from '../../components/IntakePanel.js';
-import { ResumeView } from '../../components/ResumeView.js';
 import {
   Alert,
   Button,
@@ -23,8 +18,6 @@ import {
   Stepper,
   type StepItem,
 } from '../../ui/index.js';
-import { MatchScoreCard } from '../../components/MatchScoreCard.js';
-import { AddToRecordCard } from './AddToRecordCard.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -63,7 +56,7 @@ function stepIndexForPhase(phase: Phase): number {
 export interface TailorWorkspaceProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
   client?: TailorClient;
-  /** The career-record client, for the review step's offer. Injectable too. */
+  /** The career-record client, so the intake can default to it. Injectable too. */
   profileClient?: CareerProfileClient;
 }
 
@@ -93,6 +86,17 @@ export function TailorWorkspace({
   useEffect(() => {
     if (run.phase === 'interview') setCoachOpen(true);
   }, [run.phase]);
+
+  /* A written resume is reviewed where it lives: its own page. */
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (run.phase === 'review' && run.runId) {
+      navigate(`/resumes/${run.runId}`, {
+        replace: true,
+        state: { tailoredAt: Date.now() },
+      });
+    }
+  }, [run.phase, run.runId, navigate]);
 
   /*
    * Entered on an existing run: pick its interview up rather than starting a
@@ -164,10 +168,7 @@ export function TailorWorkspace({
   }, [handoff, tailorClient, start]);
 
   /*
-   * The record, so the intake can default to it. Read once here rather than
-   * inside the panel: the review step's own card already uses this client, and
-   * two components fetching the same record would be two chances to disagree
-   * about whether the owner has one.
+   * The record, so the intake can default to it.
    *
    * A failure leaves it null, which degrades to asking for a document — the
    * flow still works, it just loses the shortcut.
@@ -262,130 +263,11 @@ export function TailorWorkspace({
             </GlassPanel>
           )}
 
-          {run.phase === 'review' && run.result && (
-            <ReviewStep
-              matchScore={run.matchScore}
-              matchScoreAfter={run.matchScoreAfter}
-              result={run.result}
-              runId={run.runId}
-              profileClient={recordClient}
-            />
-          )}
-
           {run.phase === 'error' && (
             <Alert tone="danger">Something went wrong: {run.error}</Alert>
           )}
         </>
       )}
-    </div>
-  );
-}
-
-interface ReviewStepProps {
-  /** The original resume's match, from `gap_analyst`. */
-  matchScore: number | null;
-  /** The tailored resume's match (#27); absent for a run that predates it. */
-  matchScoreAfter?: number | null;
-  result: import('@cvgs/core').TailoredResume;
-  /** The run this resume belongs to, for the link into its editor (#29). */
-  runId: string | null;
-  profileClient: CareerProfileClient;
-}
-
-/**
- * The split review: the document on the left, the insights on the right. Every
- * insight is read off the `TailoredResume` the writer already returned — the
- * score, its `changes`, and its `still_missing`. No further model call.
- */
-function ReviewStep({
-  matchScore,
-  matchScoreAfter,
-  result,
-  runId,
-  profileClient,
-}: ReviewStepProps) {
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    try {
-      await navigator.clipboard?.writeText(resumeToText(result));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard unavailable — ignore */
-    }
-  }
-
-  return (
-    <div className="tailor-ws__split tailor-ws__split--review">
-      <section className="review-doc" aria-label="Resume preview">
-        <div className="review-doc__bar">
-          <h2>Resume preview</h2>
-          <div className="review-doc__actions">
-            <Button variant="secondary" size="sm" onClick={() => void copy()}>
-              <Icon name="copy" size={16} />
-              {copied ? 'Copied!' : 'Copy as text'}
-            </Button>
-            {/* The flow ends at a document the candidate can use, not at a
-                block of text (#29). */}
-            {runId && (
-              <Link
-                to={`/resumes/${runId}/editor`}
-                className="ui-btn ui-btn--primary ui-btn--sm"
-              >
-                <Icon name="auto_fix" size={16} />
-                Open in editor
-              </Link>
-            )}
-          </div>
-        </div>
-        <div className="review-doc__page">
-          <ResumeView resume={result} showAudit={false} />
-        </div>
-      </section>
-
-      <aside className="interview-aside" aria-label="Insights">
-        <MatchScoreCard before={matchScore} after={matchScoreAfter ?? null} />
-
-        {runId && <AddToRecordCard runId={runId} client={profileClient} />}
-
-        {result.changes.length > 0 && (
-          <GlassPanel className="aside-card">
-            <h3 className="aside-card__title">
-              <Icon name="auto_fix" size={16} />
-              Key improvements
-            </h3>
-            <ul className="aside-tips">
-              {result.changes.map((change, i) => (
-                <li key={i}>
-                  <Icon name="check" size={16} />
-                  <span>{change}</span>
-                </li>
-              ))}
-            </ul>
-          </GlassPanel>
-        )}
-
-        {result.still_missing.length > 0 && (
-          <GlassPanel className="aside-card aside-card--warn">
-            <h3 className="aside-card__title">
-              <Icon name="lightbulb" size={16} />
-              Still not evidenced
-            </h3>
-            <p className="aside-card__note">
-              Left out rather than invented. Add real proof and run again.
-            </p>
-            <ul className="aside-tips">
-              {result.still_missing.map((item, i) => (
-                <li key={i}>
-                  <Icon name="more" size={16} />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </GlassPanel>
-        )}
-      </aside>
     </div>
   );
 }

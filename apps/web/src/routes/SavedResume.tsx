@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import {
   asResumeObject,
   DEFAULT_TEMPLATE_ID,
@@ -9,8 +14,10 @@ import {
 } from '@cvgs/core';
 import {
   createAccountClient,
+  createCareerProfileClient,
   createResumeClient,
   type AccountClient,
+  type CareerProfileClient,
   type ResumeClient,
 } from '../api.js';
 import { useExportPdf } from '../features/template/useExportPdf.js';
@@ -29,6 +36,7 @@ import { downloadResumeText } from '../features/template/downloadResume.js';
 import { MatchScoreCard } from '../components/MatchScoreCard.js';
 import { JobPostingDialog } from '../components/JobPostingDialog.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
+import { AddToProfileAction } from '../features/profile/AddToProfileAction.js';
 import { relativeTime } from '../relativeTime.js';
 import { STATUS_LABEL } from '../documentStatus.js';
 import './saved-resume.css';
@@ -37,6 +45,7 @@ export interface SavedResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
   client?: ResumeClient;
   accountClient?: AccountClient;
+  profileClient?: CareerProfileClient;
 }
 
 /**
@@ -57,15 +66,24 @@ export interface SavedResumeProps {
  * the audit actually scored, and the count shares its rule with the score beside
  * it. See `resume-preview-redesign`.
  */
-export function SavedResume({ client, accountClient }: SavedResumeProps) {
+export function SavedResume({
+  client,
+  accountClient,
+  profileClient,
+}: SavedResumeProps) {
   const { id } = useParams<{ id: string }>();
   const [run, setRun] = useState<RunView | null>(null);
   const [error, setError] = useState(false);
   const [usage, setUsage] = useState<UsageView | null>(null);
-  /* Bumped when an interview finishes over this page, so the new document loads. */
-  const [loaded, setLoaded] = useState(0);
   const interviewLink = useInterviewLink();
-  const reload = () => setLoaded((n) => n + 1);
+  /*
+   * Set by the interview when it finishes and opens this page: the document is
+   * reloaded (it may be the page that was already underneath), and the offer to
+   * keep the experience is announced once. Router state, so a reload or a
+   * shared link does not announce it again.
+   */
+  const { state } = useLocation();
+  const tailoredAt = (state as { tailoredAt?: number } | null)?.tailoredAt;
 
   useEffect(() => {
     if (!id) return;
@@ -77,7 +95,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
     return () => {
       alive = false;
     };
-  }, [id, client, loaded]);
+  }, [id, client, tailoredAt]);
 
   const account = useMemo(
     () => accountClient ?? createAccountClient(),
@@ -145,7 +163,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
                 written from — nothing is added that you haven’t confirmed.
               </p>
               <Link
-                {...interviewLink(id as string, reload)}
+                {...interviewLink(id as string)}
                 className="ui-btn ui-btn--primary ui-btn--md"
               >
                 <Icon name="forum" size={16} />
@@ -205,7 +223,14 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
 
   return (
     <div className={cx('section', 'preview', scratch && 'preview--solo')}>
-      <PreviewHeader run={run} id={id} canExport={canExport} client={client} />
+      <PreviewHeader
+        run={run}
+        id={id}
+        canExport={canExport}
+        client={client}
+        profileClient={profileClient}
+        announceProfile={tailoredAt !== undefined}
+      />
 
       {/* A page on its own ground, the way the editor presents the same
           document — one resume should not look like two objects. */}
@@ -341,7 +366,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
                   {(run.questions?.length ?? 0) > 0 && (
                     <p className="preview__gap-offer">
                       Some of these you may simply not have — that is fine.{' '}
-                      <Link {...interviewLink(id as string, reload)}>
+                      <Link {...interviewLink(id as string)}>
                         If you do have any of them, tell us where
                       </Link>{' '}
                       and we’ll rewrite it with them included.
@@ -370,12 +395,20 @@ function PreviewHeader({
   id,
   canExport,
   client,
+  profileClient,
+  announceProfile = false,
 }: {
   run: RunView;
   id?: string;
   canExport: boolean;
   client?: ResumeClient;
+  profileClient?: CareerProfileClient;
+  announceProfile?: boolean;
 }) {
+  const recordClient = useMemo(
+    () => profileClient ?? createCareerProfileClient(),
+    [profileClient],
+  );
   const resumeClient = useMemo(() => client ?? createResumeClient(), [client]);
   const { status: exportStatus, exportPdf } = useExportPdf(resumeClient);
   /*
@@ -528,6 +561,13 @@ function PreviewHeader({
                   )
                 }
               />
+              {!scratch && id && (
+                <AddToProfileAction
+                  runId={id}
+                  client={recordClient}
+                  announce={announceProfile}
+                />
+              )}
               <Link
                 to={`/resumes/${id}/editor`}
                 className="ui-btn ui-btn--primary ui-btn--md"

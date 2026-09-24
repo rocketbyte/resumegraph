@@ -74,13 +74,16 @@ function appWith(
   return { app, llm, runStore, careerProfileStore };
 }
 
-const createBody = { resume_text: 'RESUME', job_text: 'JOB' };
+const createBody = {
+  resume_text: 'RESUME — SRE at Acme Corp (2020-01 – Present)',
+  job_text: 'JOB',
+};
 
 describe('DELETE /runs/:id', () => {
   async function aRun(store: ReturnType<typeof createInMemoryRunStore>) {
     return store.create({
       owner_id: 'user-1',
-      resume_text: 'RESUME',
+      resume_text: 'RESUME — SRE at Acme Corp (2020-01 – Present)',
       job_text: 'JOB',
     });
   }
@@ -185,7 +188,7 @@ describe('PUT /runs/:id/archive', () => {
     const runStore = createInMemoryRunStore();
     const run = await runStore.create({
       owner_id: 'user-1',
-      resume_text: 'RESUME',
+      resume_text: 'RESUME — SRE at Acme Corp (2020-01 – Present)',
       job_text: 'JOB',
     });
     const { app } = appWith([], { runStore });
@@ -209,7 +212,7 @@ describe('PUT /runs/:id/archive', () => {
     const runStore = createInMemoryRunStore();
     const theirs = await runStore.create({
       owner_id: 'user-2',
-      resume_text: 'RESUME',
+      resume_text: 'RESUME — SRE at Acme Corp (2020-01 – Present)',
       job_text: 'JOB',
     });
     const { app } = appWith([], { runStore, owner: 'user-1' });
@@ -235,7 +238,7 @@ describe('PUT /runs/:id/name', () => {
   ) {
     return store.create({
       owner_id: owner,
-      resume_text: 'RESUME',
+      resume_text: 'RESUME — SRE at Acme Corp (2020-01 – Present)',
       job_text: 'JOB',
     });
   }
@@ -867,7 +870,13 @@ describe('a finished run enriches the record', () => {
     education: [],
     certifications: [],
   };
-  const NEW_BULLET = 'Provisioned 60 Terraform modules across three accounts';
+  /* The résumé the run is tailored from: the same role the writer returns. */
+  const enrichBody = {
+    resume_text:
+      'Ada Lovelace — Senior Engineer, Acme Corp (2021-03 – Present). Ran the platform.',
+    job_text: 'JOB',
+  };
+  const NEW_BULLET = 'Provisioned 60 Terraform modules across the estate';
 
   /** A writer output that adds one bullet to Acme and declares where it came from. */
   const writerOutput = {
@@ -907,7 +916,7 @@ describe('a finished run enriches the record', () => {
     const created = await jsonOf<CreateRunResponse>(
       await app.request('/runs', {
         method: 'POST',
-        body: JSON.stringify(createBody),
+        body: JSON.stringify(enrichBody),
         headers: { 'content-type': 'application/json' },
       }),
     );
@@ -1278,7 +1287,7 @@ describe('GET /runs/:id — the tailored resume’s score (#27)', () => {
     const store = createInMemoryRunStore();
     const run = await store.create({
       owner_id: 'user-1',
-      resume_text: 'RESUME',
+      resume_text: 'RESUME — SRE at Acme Corp (2020-01 – Present)',
       job_text: 'JOB',
     });
     await store.update(run.run_id, 'user-1', {
@@ -1311,7 +1320,7 @@ describe('GET /runs/:id — the tailored resume’s score (#27)', () => {
     const store = createInMemoryRunStore();
     const run = await store.create({
       owner_id: 'user-1',
-      resume_text: 'RESUME',
+      resume_text: 'RESUME — SRE at Acme Corp (2020-01 – Present)',
       job_text: 'JOB',
     });
     await store.update(run.run_id, 'user-1', {
@@ -1563,7 +1572,7 @@ describe('closing the gaps on a finished resume', () => {
   ) {
     const run = await store.create({
       owner_id: 'user-1',
-      resume_text: 'RESUME',
+      resume_text: 'RESUME — SRE at Acme Corp (2020-01 – Present)',
       job_text: 'JOB',
     });
     await store.update(run.run_id, 'user-1', {
@@ -1705,7 +1714,10 @@ describe('GET /runs/:id/job — the posting a résumé was tailored against', ()
     '- Manage infrastructure with Terraform',
   ].join('\n');
 
-  const body = { resume_text: 'RESUME', job_text: JOB_TEXT };
+  const body = {
+    resume_text: 'RESUME — SRE at Acme Corp (2020-01 – Present)',
+    job_text: JOB_TEXT,
+  };
 
   /** A finished run, tailored against `JOB_TEXT`. */
   async function finished(opts: { owner?: string } = {}) {

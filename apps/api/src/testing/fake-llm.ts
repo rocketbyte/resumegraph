@@ -57,6 +57,10 @@ export const sampleJobSpec: JobSpec = {
       keywords: ['Terraform'],
     },
   ],
+  role_profile: {
+    field: 'Site reliability engineering',
+    success_measures: ['uptime', 'p99 latency', 'incident count'],
+  },
 };
 
 export const sampleGapReport: GapReport = {

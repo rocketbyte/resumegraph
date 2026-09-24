@@ -1603,6 +1603,30 @@ single owning change so features never overlap:
   answer. Answers still leave in one batch. An unfinished interview opens in place from the
   library and the saved-resume page instead of navigating away. **Zero LLM spend.**
 
+| #   | Change                   | Capabilities                                | Status |
+| --- | ------------------------ | ------------------------------------------- | ------ |
+| 87  | `review-on-saved-resume` | (modifies `tailoring-ux`, `resume-library`) | 🚧     |
+
+- `review-on-saved-resume`: finishing the interview opens the saved resume, which becomes the one
+  review — template, match before and after, requirements, improvements and gaps. The offer to keep
+  the experience moves there as an "Add to profile" action with a callout on arrival, starting the
+  same metered ingestion and merge review. The in-flow review and its card are deleted. **Zero LLM
+  spend.**
+
+## Phase 38 — Writing like a recruiter who knows the field
+
+| #   | Change                 | Capabilities                                                             | Status |
+| --- | ---------------------- | ------------------------------------------------------------------------ | ------ |
+| 88  | `expert-resume-writer` | (modifies `tailoring-pipeline`, `resume-knowledge-base`, `domain-model`) | 🚧     |
+
+- `expert-resume-writer`: the three calls stay three. `job_analyst` adds a role profile — the
+  field and how results are judged in it — so `gap_analyst` asks the questions a recruiter in that
+  field would, and the writer orders each role's bullets by relevance, cuts to a bullet budget by
+  recency, writes a structured summary in plain language, and expresses results in the field's own
+  measures. Every stated fact — figures, employers, titles, years, certifications, schools — is
+  verified in code against the resume and answers, stuffed skills are dropped, the cover letter
+  gets the same figure check, and quality is recorded as counts on the writer's span. **No new LLM call; expected flat-to-lower cost.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

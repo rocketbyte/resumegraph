@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { asResumeObject } from '@cvgs/core';
 import type {
   Question,
   RoleOption,
@@ -9,11 +8,7 @@ import type {
   TailoredResume,
 } from '@cvgs/core';
 import { TailorWorkspace } from './TailorWorkspace';
-import type {
-  AddSourceResult,
-  CareerProfileClient,
-  TailorClient,
-} from '../../api';
+import type { CareerProfileClient, TailorClient } from '../../api';
 
 const tailored: TailoredResume = {
   resume_object: {
@@ -134,6 +129,12 @@ function mockProfileClient(
   };
 }
 
+/** Where a finished interview lands: the resume's own page. */
+function SavedStub() {
+  const { id } = useParams();
+  return <p>Saved resume {id}</p>;
+}
+
 function renderWorkspace(
   client: TailorClient = mockClient(),
   profileClient: CareerProfileClient = mockProfileClient(),
@@ -154,6 +155,7 @@ function renderWorkspace(
             <TailorWorkspace client={client} profileClient={profileClient} />
           }
         />
+        <Route path="/resumes/:id" element={<SavedStub />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -220,7 +222,7 @@ describe('TailorWorkspace', () => {
     expect(currentStepName()).toBe('Prepare');
   });
 
-  it('walks Prepare → Interview → Review with a copy affordance', async () => {
+  it('walks Prepare → Interview, then opens the written resume', async () => {
     renderWorkspace();
     await startRun();
 
@@ -229,23 +231,8 @@ describe('TailorWorkspace', () => {
 
     answerWith('yes, 3 years');
 
-    // Review: ATS-ready doc + match score + copy affordance. This client sends
-    // no score event, so the card falls back to the original's — LABELLED as
-    // the original's, never as a bare number (#27).
-    await screen.findByText('Ada Lovelace');
-    expect(
-      screen.getByRole('img', { name: /original match score: 50%/i }),
-    ).toBeTruthy();
-    expect(screen.getByRole('button', { name: /copy as text/i })).toBeTruthy();
-
-    // The writer's audit: what changed, and what it refused to claim.
-    expect(
-      screen.getByText('Added Terraform to skills (terraform)'),
-    ).toBeTruthy();
-    const audit = screen
-      .getByText(/still not evidenced/i)
-      .closest('.aside-card') as HTMLElement;
-    expect(within(audit).getByText('terraform')).toBeTruthy();
+    expect(await screen.findByText('Saved resume run-1')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('briefs the candidate on the job before the first question', async () => {
@@ -301,7 +288,7 @@ describe('TailorWorkspace', () => {
     await screen.findByText('Tell me about Kubernetes at scale.');
     answerWith('ran a 200-node cluster');
 
-    await screen.findByText('Ada Lovelace');
+    await screen.findByText('Saved resume run-1');
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0][0].answers[0].answer).toBe('yes, 5 years');
   });
@@ -349,7 +336,7 @@ describe('TailorWorkspace', () => {
 
     answerWith('ran a 200-node cluster');
 
-    await screen.findByText('Ada Lovelace');
+    await screen.findByText('Saved resume run-1');
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
@@ -396,7 +383,7 @@ describe('TailorWorkspace', () => {
       fireEvent.click(screen.getByLabelText(/Senior Engineer — Acme Corp/));
       fireEvent.click(screen.getByRole('button', { name: /generate resume/i }));
 
-      await screen.findByText('Ada Lovelace');
+      await screen.findByText('Saved resume run-1');
       expect(onSubmit).toHaveBeenCalledTimes(1);
       expect(onSubmit.mock.calls[0][0].answers[0]).toEqual({
         requirement_id: 'terraform',
@@ -418,7 +405,7 @@ describe('TailorWorkspace', () => {
       fireEvent.click(screen.getByLabelText(/Engineer — Globex/));
       fireEvent.click(screen.getByRole('button', { name: /generate resume/i }));
 
-      await screen.findByText('Ada Lovelace');
+      await screen.findByText('Saved resume run-1');
       expect(onSubmit.mock.calls[0][0].answers[0].attribution).toEqual({
         kind: 'roles',
         role_keys: [ACME.role_key, GLOBEX.role_key],
@@ -437,7 +424,7 @@ describe('TailorWorkspace', () => {
       fireEvent.click(screen.getByLabelText(/Outside work/));
       fireEvent.click(screen.getByRole('button', { name: /generate resume/i }));
 
-      await screen.findByText('Ada Lovelace');
+      await screen.findByText('Saved resume run-1');
       expect(onSubmit.mock.calls[0][0].answers[0].attribution).toEqual({
         kind: 'outside_work',
       });
@@ -459,146 +446,6 @@ describe('TailorWorkspace', () => {
           .hasAttribute('disabled'),
       ).toBe(false);
     });
-  });
-
-  /*
-   * The record only accumulates if a finished run can reach it. The endpoint and
-   * the merge review both existed; the review step never offered them, so the
-   * record stayed empty for anyone who did not go hunting on another screen.
-   */
-  describe('adding the finished resume to the career profile', () => {
-    async function reachReview(profile?: CareerProfileClient) {
-      renderWorkspace(mockClient(), profile ?? mockProfileClient());
-      await startRun();
-      await screen.findByText('Have you used Terraform?');
-      answerWith('yes, 3 years');
-      await screen.findByText('Ada Lovelace');
-    }
-
-    it('offers it at review', async () => {
-      await reachReview();
-      expect(screen.getByText(/add to your career profile/i)).toBeTruthy();
-      expect(
-        screen.getByRole('button', { name: /add this experience/i }),
-      ).toBeTruthy();
-    });
-
-    it('sends the run and hands off to the merge review', async () => {
-      const addSource = vi.fn(async () => ({
-        ok: true as const,
-        proposal: {
-          merge_id: 'merge-1',
-          summary: {
-            new_entries: 1,
-            matched_entries: 0,
-            duplicate_bullets: 0,
-            new_bullets: 2,
-            conflicts: 0,
-          },
-          conflicts: [],
-          source_label: 'Senior SRE',
-          expires_at: '2026-08-03T00:00:00.000Z',
-        },
-      }));
-      await reachReview(mockProfileClient(addSource));
-
-      fireEvent.click(
-        screen.getByRole('button', { name: /add this experience/i }),
-      );
-
-      await screen.findByText(/ready to review/i);
-      expect(addSource).toHaveBeenCalledWith({ run_id: 'run-1' });
-      // Nothing is written here — the candidate reviews the merge first.
-      expect(screen.getByText(/nothing has changed/i)).toBeTruthy();
-      expect(
-        screen.getByRole('link', { name: /review the changes/i }),
-      ).toBeTruthy();
-    });
-
-    it('makes the record out of this resume when there is none yet', async () => {
-      /*
-       * The first tailoring is where most people meet the record. With nothing
-       * to merge against, the resume they just made simply becomes it — no
-       * proposal, no review, and no dead end telling them to go create one.
-       */
-      const created: AddSourceResult = {
-        ok: true,
-        created: {
-          owner_id: 'user-1',
-          version: 1,
-          resume: asResumeObject(tailored.resume_object),
-          sources: [],
-          provenance: [],
-          evidence: [],
-          created_at: '2026-08-02T00:00:00.000Z',
-          updated_at: '2026-08-02T00:00:00.000Z',
-        },
-      };
-      await reachReview(mockProfileClient(async () => created));
-
-      fireEvent.click(
-        screen.getByRole('button', { name: /add this experience/i }),
-      );
-
-      expect(
-        await screen.findByText(/your career profile is ready/i),
-      ).toBeTruthy();
-      // And it is honest about what it copied: a resume written for one job.
-      expect(screen.getByText(/written for/i)).toBeTruthy();
-      expect(
-        screen.getByRole('link', { name: /open your career profile/i }),
-      ).toBeTruthy();
-    });
-
-    it('says the tailored resumes are unaffected when the allowance is spent', async () => {
-      const quota: AddSourceResult = { ok: false, reason: 'quota_exceeded' };
-      await reachReview(mockProfileClient(async () => quota));
-
-      fireEvent.click(
-        screen.getByRole('button', { name: /add this experience/i }),
-      );
-
-      expect(
-        await screen.findByText(/allowance for adding to your career profile/i),
-      ).toBeTruthy();
-    });
-
-    it('says the record is untouched when it fails', async () => {
-      const failed: AddSourceResult = { ok: false, reason: 'failed' };
-      await reachReview(mockProfileClient(async () => failed));
-
-      fireEvent.click(
-        screen.getByRole('button', { name: /add this experience/i }),
-      );
-
-      expect(
-        await screen.findByText(/nothing on your career profile has changed/i),
-      ).toBeTruthy();
-    });
-  });
-
-  it('shows the tailored resume’s score and what it gained (#27)', async () => {
-    /*
-     * The bug: the review used to show `gap_analyst`'s 50 — the score of the
-     * resume the candidate UPLOADED — as the run's result, forever. The number
-     * the review leads with must now be the tailored resume's.
-     */
-    renderWorkspace(mockClient({ scoreAfter: 78 }));
-    await startRun();
-    await screen.findByText('Have you used Terraform?');
-    answerWith('yes, 3 years');
-    await screen.findByText('Ada Lovelace');
-
-    expect(
-      screen.getByRole('img', { name: /tailored match score: 78%/i }),
-    ).toBeTruthy();
-    // The movement is the point, so both ends and the gain read as one line.
-    const movement = screen.getByText('50%').closest('p');
-    expect(movement?.textContent).toContain('50%');
-    expect(movement?.textContent).toContain('78%');
-    expect(movement?.textContent).toContain('+28 points');
-    // And the stale caption is gone.
-    expect(screen.queryByText(/before tailoring/i)).toBeNull();
   });
 });
 
@@ -647,7 +494,7 @@ describe('picking an unfinished interview back up', () => {
     await screen.findByText('Have you used Terraform?');
     answerWith('yes, 3 years');
 
-    await screen.findByText('Ada Lovelace');
+    await screen.findByText('Saved resume run-1');
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
