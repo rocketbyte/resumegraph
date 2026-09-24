@@ -1627,6 +1627,14 @@ single owning change so features never overlap:
   verified in code against the resume and answers, stuffed skills are dropped, the cover letter
   gets the same figure check, and quality is recorded as counts on the writer's span. **No new LLM call; expected flat-to-lower cost.**
 
+| #   | Change               | Capabilities           | Status |
+| --- | -------------------- | ---------------------- | ------ |
+| 89  | `compact-plan-usage` | (modifies `app-shell`) | 🚧     |
+
+- `compact-plan-usage`: the plan card leaves the middle of the sidebar and becomes one line of the
+  account card — a usage ring, what is left, and an always-visible Upgrade. The line opens the
+  details (meter, bought resumes, when the allowance returns); a collapsed rail keeps the ring.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

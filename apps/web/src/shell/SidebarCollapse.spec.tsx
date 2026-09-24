@@ -172,21 +172,18 @@ describe('collapsing the sidebar', () => {
     expect(screen.getByLabelText('Assessments')).toBeTruthy();
   });
 
-  /* Prose, not a destination: withdrawn entirely rather than truncated. */
-  it('withdraws the plan chip when collapsed and restores it on expand', () => {
-    /*
-     * The catalog's name, matching what the chip renders. It used to be the raw
-     * plan id, capitalised by `text-transform` — so the accessible name and
-     * anything copied off the screen said "free plan" while the eye read "Free
-     * Plan". Read from the catalog here so this cannot re-fossilise an id.
-     */
-    const name = `${planDetails('free').name} plan`;
+  /*
+   * The plan's words are prose and are withdrawn; its ring stays, so a
+   * collapsed rail still shows how much is left and still opens the details.
+   */
+  it('keeps the plan as a ring when collapsed and its words on expand', () => {
+    const name = planDetails('free').name;
     renderShellParts();
     expect(screen.getByText(name)).toBeTruthy();
 
     fireEvent.click(railToggle());
     expect(screen.queryByText(name)).toBeNull();
-    expect(screen.queryByRole('meter', { name: /runs used/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /plan:/i })).toBeTruthy();
 
     fireEvent.click(railToggle());
     expect(screen.getByText(name)).toBeTruthy();

@@ -366,118 +366,237 @@
   stroke-width: 2.25;
 }
 
-/* --- Plan card --- */
-.shell__plan {
+/* --- The account card: plan on top, identity below --- */
+.shell__account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-2);
+}
+.shell__account-card .shell__profile {
+  padding: var(--space-2);
+  background: transparent;
+}
+
+/* --- Plan usage: one quiet line, the details one click away --- */
+.plan-usage {
+  position: relative;
+}
+.plan-usage__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px 4px 4px 2px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.plan-usage__summary {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.plan-usage__summary:hover {
+  background: var(--color-surface-2);
+}
+.plan-usage__summary:focus-visible,
+.plan-usage__upgrade:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.plan-usage__label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.plan-usage__label strong {
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+.plan-usage__count {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.plan-usage__count[data-out],
+.plan-usage__panel-count[data-out] {
+  color: var(--color-warning-ink, var(--color-warning));
+}
+
+.plan-usage__ring {
+  flex: none;
+  transform: rotate(-90deg);
+}
+.plan-usage__ring-track,
+.plan-usage__ring-fill {
+  fill: none;
+  stroke-width: 3;
+}
+.plan-usage__ring-track {
+  stroke: var(--color-accent-track, var(--color-surface-3));
+}
+.plan-usage__ring-fill {
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--dur-base) var(--ease-out);
+}
+.plan-usage__ring[data-tone='low'] .plan-usage__ring-fill,
+.plan-usage__ring[data-tone='out'] .plan-usage__ring-fill {
+  stroke: var(--color-warning);
+}
+
+/* Always there, never shouting — until the allowance is nearly gone. */
+.plan-usage__upgrade {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-weak);
+  color: var(--color-accent);
+  font-size: 12.5px;
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.plan-usage__upgrade:hover {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.plan-usage__upgrade[data-urgent] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: var(--shadow-accent);
+}
+
+/* The details, opening upward from the line so they never leave the screen. */
+.plan-usage__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  /* A tinted gradient panel rather than a flat block — the one piece of colour
-     in an otherwise plain rail, which is what makes it read as an offer instead
-     of another nav group. Themed, so the dark rail gets a dark tint rather than
-     a light card with light text on it.
-
-     The hairline is what makes it a CARD. Against the rail's own surface the
-     tint alone is a few percent of lightness, so the panel had no edge and the
-     contents read as loose text at the bottom of the sidebar. */
-  background: var(--gradient-accent-soft);
-  border: 1px solid var(--color-accent-line);
-  border-radius: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  animation: plan-usage-in 180ms var(--ease-out) both;
 }
-.shell__plan-head {
+@keyframes plan-usage-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.plan-usage__panel-head {
   display: flex;
-  /* Baseline, not centre: the two are different sizes and a shared baseline is
-     what makes them read as one line rather than as two stacked labels. */
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2);
+  margin: 0;
 }
-.shell__plan-count {
-  font-size: 11.5px;
+.plan-usage__panel-name {
+  font-size: 13.5px;
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+}
+.plan-usage__panel-count {
+  font-size: 12px;
   font-weight: var(--weight-semibold);
-  color: var(--color-accent-ink-soft);
-  white-space: nowrap;
+  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
-/* Nothing left to spend from the allowance. Toned to match the bar beside it,
-   so the number and the meter say the same thing. */
-.shell__plan-count[data-out] {
-  color: var(--color-warning);
+.plan-usage__bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-track, var(--color-surface-3));
 }
-.shell__plan-name {
-  font-size: 13px;
-  font-weight: var(--weight-bold);
-  color: var(--color-accent-ink);
+.plan-usage__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  transition: width var(--dur-base) var(--ease-out);
 }
-.shell__plan-note {
-  margin: 0;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--color-accent-ink-soft);
+.plan-usage__bar-fill[data-tone] {
+  background: var(--color-warning);
 }
-
-/*
- * The balance that is NOT the monthly allowance.
- *
- * Success-toned rather than accent-toned: it is the one line here that says
- * "you can still do the thing", and it has to be distinguishable at a glance
- * from the amber bar directly above it that says the opposite about a
- * different pot.
- */
-.shell__plan-credits {
+.plan-usage__credits {
   display: flex;
   align-items: baseline;
   gap: 5px;
   margin: 0;
-  font-size: 11.5px;
-  line-height: 1.45;
+  font-size: 12px;
   color: var(--color-success-ink);
 }
-.shell__plan-credits-figure {
+.plan-usage__credits strong {
   font-size: 13px;
-  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
-
-.shell__plan-bar {
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-accent-track);
-  overflow: hidden;
+.plan-usage__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
 }
-.shell__plan-bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-full);
-  background: linear-gradient(
-    90deg,
-    oklch(0.74 0.12 256),
-    oklch(0.66 0.15 256)
-  );
-  transition: width var(--dur-base) var(--ease-out);
-}
-.shell__plan-bar-fill[data-low] {
-  background: var(--color-warning);
-}
-@media (prefers-reduced-motion: reduce) {
-  .shell__plan-bar-fill {
-    transition: none;
-  }
-}
-
-.shell__plan-cta {
+.plan-usage__panel-cta {
   justify-content: center;
-  /* Full width, filled with the accent gradient. */
-  width: 100%;
-  padding: 10px;
   margin-top: 2px;
-  border-radius: var(--radius-lg);
-  font-size: 13.5px;
-  font-weight: var(--weight-semibold);
-  background: var(--gradient-accent);
-  border: 0;
-  color: #fff;
-  box-shadow: var(--shadow-accent);
+}
+
+.plan-usage--pending .plan-usage__summary {
+  cursor: default;
+}
+.plan-usage--pending .plan-usage__label {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+/* Collapsed rail: the ring alone, and the details open beside the rail. */
+.plan-usage--collapsed .plan-usage__row {
+  justify-content: center;
+  padding: 4px;
+}
+.plan-usage--collapsed .plan-usage__summary {
+  flex: none;
+  justify-content: center;
+  padding: 8px;
+}
+.plan-usage--collapsed .plan-usage__panel {
+  left: calc(100% + 12px);
+  right: auto;
+  bottom: 0;
+  width: 16rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-usage__ring-fill,
+  .plan-usage__bar-fill,
+  .plan-usage__panel {
+    transition: none;
+    animation: none;
+  }
 }
 
 /* --- Content column --- */
@@ -1870,10 +1989,6 @@
   .shell__aside {
     gap: 16px;
     padding: 16px 14px;
-  }
-  .shell__plan {
-    padding: 12px;
-    gap: 8px;
   }
   .shell__nav-group {
     padding-top: 4px;

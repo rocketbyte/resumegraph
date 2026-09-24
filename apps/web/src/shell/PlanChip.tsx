@@ -1,26 +1,59 @@
+import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { planDetails, type UsageView } from '@cvgs/core';
+import { cx, useDismiss } from '../ui/index.js';
 
 export interface PlanChipProps {
   usage: UsageView | null;
+  /** The rail is collapsed: only the ring shows, and the details open beside it. */
+  collapsed?: boolean;
+}
+
+/** A ring drawn from how much of the allowance is used. */
+function UsageRing({ pct, tone }: { pct: number; tone?: 'low' | 'out' }) {
+  const r = 8;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg
+      className="plan-usage__ring"
+      data-tone={tone}
+      width="22"
+      height="22"
+      viewBox="0 0 22 22"
+      aria-hidden="true"
+    >
+      <circle className="plan-usage__ring-track" cx="11" cy="11" r={r} />
+      <circle
+        className="plan-usage__ring-fill"
+        cx="11"
+        cy="11"
+        r={r}
+        strokeDasharray={c}
+        strokeDashoffset={c * (1 - pct / 100)}
+      />
+    </svg>
+  );
 }
 
 /**
- * The plan card pinned to the bottom of the sidebar: plan name, runs remaining,
- * a consumption bar, what is left to spend, and the upgrade action.
- *
- * It is the only piece of colour in an otherwise plain rail, which is what
- * makes it read as an offer rather than as another nav group — but it is a
- * STATUS panel first. Everything persuasive here sits under something true
- * about the account, and the one number a reader acts on is how much they have
- * left, not how much they could buy.
+ * The plan, as one quiet line at the foot of the rail: a ring, what is left,
+ * and an Upgrade that is always one click away. The line opens the whole
+ * account of it — the meter, bought resumes, when the allowance comes back —
+ * so the rail stays calm and nothing is hidden more than one click deep.
  */
-export function PlanChip({ usage }: PlanChipProps) {
+export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+  useDismiss(open, root, () => setOpen(false));
+
   if (!usage) {
     return (
-      <div className="shell__plan">
-        <p className="shell__plan-name">Plan</p>
-        <p className="shell__plan-note">—</p>
+      <div className="plan-usage plan-usage--pending" aria-hidden="true">
+        <span className="plan-usage__summary">
+          <UsageRing pct={0} />
+          {!collapsed && <span className="plan-usage__label">Plan</span>}
+        </span>
       </div>
     );
   }
@@ -31,89 +64,111 @@ export function PlanChip({ usage }: PlanChipProps) {
   const low = usage.remaining <= 1;
   /*
    * Credits are spent only after the monthly allowance is gone, so somebody at
-   * zero with credits in hand is NOT blocked — and the rail is where they will
-   * look before concluding they are. Saying "0 of 1 left" and nothing else is
-   * how a paying customer comes to believe they cannot use what they bought.
+   * zero with credits in hand is NOT blocked — and the line is all the rail
+   * shows. "0 of 3 left" and nothing else is how a paying customer comes to
+   * believe they cannot use what they bought, so the line reports the balance
+   * that is actually spendable.
    */
+  const spendable = out && usage.credits > 0;
+  const tone = spendable ? undefined : out ? 'out' : low ? 'low' : undefined;
+  const summary = spendable
+    ? `${usage.credits} bought left`
+    : `${usage.remaining} of ${usage.limit} left`;
   const credits = usage.credits;
+  const name = planDetails(usage.plan).name;
+  const sentence = `${usage.remaining} of ${usage.limit} resumes left this period`;
 
   return (
-    <div className="shell__plan">
-      {/*
-        Plan and remaining share one row, on a common baseline — the two halves
-        of a single sentence ("Free Plan: 2 of 3 left"), which is how the eye
-        reads them anyway. Stacked, the count read as a second, unrelated fact.
-      */}
-      <div className="shell__plan-head">
-        {/* The catalog's own name, not the id: `planDetails` is what the plans
-            page and the account screen render, so the rail cannot call a plan
-            something the rest of the product does not. */}
-        <span className="shell__plan-name">
-          {planDetails(usage.plan).name} plan
-        </span>
-        <span className="shell__plan-count" data-out={out || undefined}>
-          {usage.remaining} of {usage.limit} left
-        </span>
+    <div
+      className={cx('plan-usage', collapsed && 'plan-usage--collapsed')}
+      ref={root}
+    >
+      <div className="plan-usage__row">
+        <button
+          type="button"
+          className="plan-usage__summary"
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={`${name} plan: ${sentence}`}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <UsageRing pct={pct} tone={tone} />
+          {!collapsed && (
+            <span className="plan-usage__label">
+              <strong>{name}</strong>
+              <span
+                className="plan-usage__count"
+                data-out={(out && !spendable) || undefined}
+              >
+                {summary}
+              </span>
+            </span>
+          )}
+        </button>
+        {/* Straight to the plans, on a page of its own: always one click away. */}
+        {!collapsed && (
+          <Link
+            to="/upgrade"
+            className="plan-usage__upgrade"
+            data-urgent={(low && !spendable) || undefined}
+          >
+            Upgrade
+          </Link>
+        )}
       </div>
 
-      <div
-        className="shell__plan-bar"
-        role="meter"
-        aria-valuenow={used}
-        aria-valuemin={0}
-        aria-valuemax={usage.limit}
-        /* The row above is terse by design, so the meter carries the full
-           sentence for anyone who cannot see it beside the bar. */
-        /*
-         * "Resumes", not "tailoring runs". A run is what the server performs; a
-         * resume is what the candidate gets, and it is what the credits line
-         * below has always called the same unit. One product cannot price a
-         * thing in two words and expect anyone to know they are the same thing.
-         */
-        aria-label={`${usage.remaining} of ${usage.limit} resumes left this period`}
-      >
-        <span
-          className="shell__plan-bar-fill"
-          data-low={low || undefined}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-
-      {/*
-       * What is actually still spendable, when it is not the allowance. Its own
-       * row rather than a clause in the note, because it is a BALANCE — the
-       * same kind of fact as the count above it, and the reason the amber bar
-       * beside it is not the whole story.
-       */}
-      {credits > 0 && (
-        <p className="shell__plan-credits">
-          <span className="shell__plan-credits-figure">{credits}</span>
-          bought {credits === 1 ? 'resume' : 'resumes'} ready to use
-        </p>
+      {open && (
+        <div
+          id={panelId}
+          className="plan-usage__panel"
+          role="dialog"
+          aria-label="Your plan"
+        >
+          <p className="plan-usage__panel-head">
+            <span className="plan-usage__panel-name">{name} plan</span>
+            <span
+              className="plan-usage__panel-count"
+              data-out={out || undefined}
+            >
+              {usage.remaining} of {usage.limit} left
+            </span>
+          </p>
+          <div
+            className="plan-usage__bar"
+            role="meter"
+            aria-valuenow={used}
+            aria-valuemin={0}
+            aria-valuemax={usage.limit}
+            aria-label={sentence}
+          >
+            <span
+              className="plan-usage__bar-fill"
+              data-tone={tone}
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          {credits > 0 && (
+            <p className="plan-usage__credits">
+              <strong>{credits}</strong>
+              bought {credits === 1 ? 'resume' : 'resumes'} ready to use
+            </p>
+          )}
+          <p className="plan-usage__note">
+            {out
+              ? credits > 0
+                ? 'Bought resumes are used next.'
+                : 'Your resumes return at the start of next month.'
+              : 'Your resumes refresh each month.'}
+          </p>
+          <Link
+            to="/upgrade"
+            className="ui-btn ui-btn--primary ui-btn--sm plan-usage__panel-cta"
+            onClick={() => setOpen(false)}
+          >
+            {out ? 'Get more resumes' : 'See plans'}
+          </Link>
+        </div>
       )}
-
-      {/*
-       * Says when the allowance comes back, so "2 of 3 left" reads as a cycle
-       * rather than as a countdown to nothing — and, when it is gone, says what
-       * happens next instead of repeating the cycle at someone who has already
-       * reached the end of it.
-       */}
-      <p className="shell__plan-note">
-        {out
-          ? credits > 0
-            ? 'Bought resumes are used next.'
-            : 'Your resumes return at the start of next month.'
-          : 'Your resumes refresh each month.'}
-      </p>
-
-      {/* Straight to the plans, not to Settings: "Upgrade" that lands on an
-          account screen makes the reader hunt for the thing they asked for.
-
-          `/upgrade` rather than `/plans`: the decision gets the whole viewport,
-          with no rail beside it offering somewhere else to go. */}
-      <Link to="/upgrade" className="ui-btn ui-btn--primary shell__plan-cta">
-        Upgrade
-      </Link>
     </div>
   );
 }
