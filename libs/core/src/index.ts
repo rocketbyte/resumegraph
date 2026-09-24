@@ -88,3 +88,6 @@ export * from './lib/export-contract.js';
 // The subscription lifecycle and the one availability rule (meter + UI).
 export * from './lib/billing/lifecycle.js';
 export * from './lib/billing/availability.js';
+
+// Entries of the career profile a resume does not carry yet (pure).
+export * from './lib/library.js';

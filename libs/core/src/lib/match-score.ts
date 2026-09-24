@@ -41,9 +41,21 @@ function reportedMissing(
     .filter((v): v is string => Boolean(v && v.trim()))
     .map((v) => v.trim().toLowerCase());
 
+  /*
+   * As a whole term, never inside another word. A plain substring test read
+   * the requirement `go` as reported missing whenever any entry mentioned
+   * "Google" or "good", so an answered gap never counted as closed and the
+   * tailored score came out equal to the original.
+   */
+  const terms = needles.map(
+    (needle) =>
+      new RegExp(
+        `(?<![a-z0-9])${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`,
+      ),
+  );
   return stillMissing.some((entry) => {
     const haystack = entry.toLowerCase();
-    return needles.some((needle) => haystack.includes(needle));
+    return terms.some((term) => term.test(haystack));
   });
 }
 

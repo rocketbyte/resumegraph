@@ -263,37 +263,45 @@ export function Sidebar({
       {/* Pushes identity and the plan card to the foot of the rail. */}
       <div className="shell__nav-spacer" />
 
-      {!collapsed && <PlanChip usage={usage} />}
-
       {/*
+        The plan and the person are one card: usage on top, identity below.
+        The plan used to be its own tall panel between the nav and the name,
+        the loudest thing in the rail; as a line of the account it stays in
+        view, collapsed or not, without competing with the navigation.
+      */}
+      <div className="shell__account-card">
+        <PlanChip usage={usage} collapsed={collapsed} />
+
+        {/*
         Identity and the account menu are ONE control now that the top bar is
         gone. Before, the bar carried an avatar button and the sidebar carried a
         profile card showing the same person — two places saying the same thing,
         one of which was also a menu. The card is the menu.
       */}
-      <div className="shell__profile">
-        <AccountMenu email={email ?? profile?.email} signOut={signOut} />
-        <span className="shell__profile-text">
-          <strong>{profileDisplayName(profile)}</strong>
-          <small>{profile?.email ?? 'Signed in'}</small>
-        </span>
-        {/*
+        <div className="shell__profile">
+          <AccountMenu email={email ?? profile?.email} signOut={signOut} />
+          <span className="shell__profile-text">
+            <strong>{profileDisplayName(profile)}</strong>
+            <small>{profile?.email ?? 'Signed in'}</small>
+          </span>
+          {/*
           Settings sits ON the identity it belongs to, rather than as a nav row
           of its own at the foot of the list. It is not a section of the
           workspace — it is what you do to the account named beside it.
         */}
-        <Link
-          to="/preferences"
-          onClick={onNavigate}
-          className="shell__profile-settings"
-          aria-label="Settings"
-          title="Settings"
-          aria-current={
-            pathname.startsWith('/preferences') ? 'page' : undefined
-          }
-        >
-          <Icon name="settings" size={16} />
-        </Link>
+          <Link
+            to="/preferences"
+            onClick={onNavigate}
+            className="shell__profile-settings"
+            aria-label="Settings"
+            title="Settings"
+            aria-current={
+              pathname.startsWith('/preferences') ? 'page' : undefined
+            }
+          >
+            <Icon name="settings" size={16} />
+          </Link>
+        </div>
       </div>
     </nav>
   );
