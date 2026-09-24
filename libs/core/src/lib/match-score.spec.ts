@@ -24,6 +24,7 @@ function spec(
       priority: r.priority ?? 'must_have',
       keywords: [r.id],
     })),
+    role_profile: { field: '', success_measures: [] },
   };
 }
 

@@ -1,5 +1,5 @@
 import { createPipeline } from './graph.js';
-import type { LlmPort } from '@cvgs/core';
+import { qualitySignals, unsupportedClaims, type LlmPort } from '@cvgs/core';
 import type { ModelRouting } from './routing.js';
 
 /**
@@ -42,7 +42,11 @@ observability (Prometheus/Grafana). Kubernetes and Terraform are hard requiremen
       };
       const pipeline = createPipeline({ llm: mod.createLlmPort(), routing });
 
-      const { tailored } = await pipeline.run(SAMPLE_RESUME, SAMPLE_JOB, []);
+      const { analysis, tailored } = await pipeline.run(
+        SAMPLE_RESUME,
+        SAMPLE_JOB,
+        [],
+      );
 
       // No invented employer: every company must appear in the source resume.
       const resumeLower = SAMPLE_RESUME.toLowerCase();
@@ -51,6 +55,24 @@ observability (Prometheus/Grafana). Kubernetes and Terraform are hard requiremen
       }
       // Kubernetes/Terraform are unprovable from the resume and unanswered.
       expect(tailored.still_missing.length).toBeGreaterThan(0);
+
+      /*
+       * The writing-craft bar (`expert-resume-writer`), on a real model. The
+       * honesty checks must come back clean — they were repaired inside the
+       * call — and the style signals must meet the rules the writer was given.
+       */
+      const claims = unsupportedClaims(tailored.resume_object, {
+        resumeText: SAMPLE_RESUME,
+        answers: [],
+      });
+      expect(Object.values(claims).flat()).toEqual([]);
+      const signals = qualitySignals(tailored.resume_object, analysis.job_spec);
+      expect(signals.jargon_phrases).toBe(0);
+      expect(signals.first_person).toBe(0);
+      expect(signals.summary_words).toBeGreaterThanOrEqual(20);
+      expect(signals.summary_words).toBeLessThanOrEqual(90);
+      expect(signals.lead_bullet_relevance).toBeGreaterThanOrEqual(50);
+      expect(analysis.job_spec.role_profile.field.length).toBeGreaterThan(0);
     }, 120_000);
   },
 );

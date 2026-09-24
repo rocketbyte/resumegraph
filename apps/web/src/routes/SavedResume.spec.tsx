@@ -665,8 +665,9 @@ describe('the job posting this resume was written for', () => {
 
     const dialog = await screen.findByRole('dialog');
     // The original text, re-flowed: the two hard-wrapped lines are one sentence.
+    // Awaited: the dialog opens before its posting has arrived.
     expect(
-      within(dialog).getByText(
+      await within(dialog).findByText(
         /We are hiring an engineer to run our platform\./,
       ),
     ).toBeTruthy();
@@ -684,7 +685,9 @@ describe('the job posting this resume was written for', () => {
     await ready();
     fireEvent.click(openControl());
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/your resume shows this/i)).toBeTruthy();
+    expect(
+      await within(dialog).findByText(/your resume shows this/i),
+    ).toBeTruthy();
     expect(within(dialog).getByText(/not in your resume yet/i)).toBeTruthy();
   });
 

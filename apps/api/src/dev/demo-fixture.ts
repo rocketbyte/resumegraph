@@ -153,6 +153,10 @@ const JOB_SPEC: RunRecord['job_spec'] = {
       keywords: ['service mesh'],
     },
   ],
+  role_profile: {
+    field: 'Site reliability engineering',
+    success_measures: ['uptime', 'p99 latency', 'incident count'],
+  },
 };
 
 const GAP_REPORT: RunRecord['gap_report'] = {

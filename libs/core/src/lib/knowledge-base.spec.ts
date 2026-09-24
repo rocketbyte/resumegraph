@@ -7,11 +7,12 @@ import {
 } from './knowledge-base.js';
 import { buildGuide, rulesByDimension } from './build-guide.js';
 import { GUIDE } from './guide.js';
+import { BULLET_BUDGET } from './resume-quality.js';
 
 describe('resume knowledge base', () => {
   it('validates as structured data with a version and rules', () => {
     const parsed = KnowledgeBaseSchema.parse(KNOWLEDGE_BASE);
-    expect(parsed.version).toBe('2026.1');
+    expect(parsed.version).toBe('2026.2');
     expect(parsed.rules.length).toBeGreaterThan(0);
   });
 
@@ -83,5 +84,23 @@ describe('GUIDE is derived from the knowledge base', () => {
   it('rulesByDimension returns typed rules without parsing GUIDE', () => {
     const rules = rulesByDimension('skills-keywords');
     expect(rules.every((r) => r.dimension === 'skills-keywords')).toBe(true);
+  });
+});
+
+describe('guide slices', () => {
+  it('renders only the dimensions asked for', () => {
+    const slice = buildGuide(KNOWLEDGE_BASE, ['skills-keywords']);
+    for (const rule of KNOWLEDGE_BASE.rules) {
+      const inSlice = slice.includes(`[${rule.id}]`);
+      expect(inSlice).toBe(rule.dimension === 'skills-keywords');
+    }
+  });
+
+  it('states the bullet budget the code enforces', () => {
+    const rule = KNOWLEDGE_BASE.rules.find((r) => r.id === 'bullet-budget');
+    expect(rule?.statement).toContain(
+      `${BULLET_BUDGET.mostRecent} for the current`,
+    );
+    expect(rule?.statement).toContain(`${BULLET_BUDGET.older} for roles`);
   });
 });

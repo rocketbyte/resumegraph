@@ -1,0 +1,290 @@
+import { describe, expect, it } from 'vitest';
+import {
+  bulletBudget,
+  careerYears,
+  groundSkills,
+  unsupportedClaims,
+  describeUnsupported,
+  enforceBulletBudget,
+  qualitySignals,
+  unknownEmployers,
+  unsourcedFigures,
+} from './resume-quality.js';
+import type { TailoredResume } from './tailoring.js';
+
+const NOW = new Date('2026-09-01');
+
+function entry(company: string, end: string, bullets: string[]) {
+  return {
+    company,
+    title: 'Engineer',
+    start: '2010-01',
+    end,
+    bullets,
+    tech: [],
+  };
+}
+
+function tailored(
+  experience: ReturnType<typeof entry>[],
+  answer_placements: TailoredResume['answer_placements'] = [],
+): TailoredResume {
+  return {
+    resume_object: {
+      name: 'Ada',
+      contact: {},
+      links: [],
+      summary: 'Engineer.',
+      skills: [],
+      experience,
+      education: [],
+      certifications: [],
+    },
+    changes: [],
+    answer_placements,
+    still_missing: [],
+  } as unknown as TailoredResume;
+}
+
+const bullets = (n: number) => Array.from({ length: n }, (_, i) => `b${i}`);
+
+describe('bullet budget', () => {
+  it('gives recent roles more room than old ones', () => {
+    expect(bulletBudget(0, 'Present', NOW)).toBe(6);
+    expect(bulletBudget(1, '2024-01', NOW)).toBe(5);
+    expect(bulletBudget(2, '2020-01', NOW)).toBe(4);
+    expect(bulletBudget(1, '2012-01', NOW)).toBe(2);
+  });
+
+  it('keeps a role’s first bullets and every bullet written from an answer', () => {
+    const input = tailored(
+      [entry('A', 'Present', bullets(3)), entry('B', '2012-06', bullets(4))],
+      [{ entry_index: 1, bullet_index: 3, requirement_ids: ['terraform'] }],
+    );
+    const { tailored: out, trimmed } = enforceBulletBudget(input, NOW);
+
+    expect(trimmed).toBe(2);
+    expect(out.resume_object.experience[0].bullets).toEqual(bullets(3));
+    expect(out.resume_object.experience[1].bullets).toEqual(['b0', 'b3']);
+    expect(out.answer_placements[0].bullet_index).toBe(1);
+  });
+
+  it('leaves a resume within budget untouched', () => {
+    const input = tailored([entry('A', 'Present', bullets(6))]);
+    expect(enforceBulletBudget(input, NOW)).toEqual({
+      tailored: input,
+      trimmed: 0,
+    });
+  });
+});
+
+describe('figures must come from the candidate', () => {
+  const resume = (bulletsIn: string[], summary = 'Engineer.') => ({
+    summary,
+    experience: [entry('A', 'Present', bulletsIn)],
+  });
+
+  it('accepts figures the resume or the answers state, however written', () => {
+    const sources = [
+      'Cut p99 latency by 38 percent for 4,000 req/s; team of three.',
+      'Managed a $2 million budget, twice the size since 2019.',
+    ];
+    const out = resume([
+      'Cut p99 latency 38% at 4k requests per second',
+      'Led a team of 3 on a $2M budget since 2019',
+    ]);
+    expect(unsourcedFigures(out, sources)).toEqual([]);
+  });
+
+  it('flags an invented or derived figure by location only', () => {
+    const out = resume(['Reduced close time by 60%'], 'Saved 25 hours a week.');
+    expect(
+      unsourcedFigures(out, ['Close went from 10 days to 4 days.']),
+    ).toEqual(['summary', 'experience[0].bullets[0]']);
+  });
+
+  it('does not read names with digits as claims', () => {
+    const out = resume(['Ran K8s on EC2 and S3 with 2FA; SOC 2 audit passed']);
+    expect(unsourcedFigures(out, ['Kubernetes on AWS', 'SOC 2'])).toEqual([]);
+  });
+});
+
+describe('employers must be the candidate’s', () => {
+  it('matches the resume regardless of punctuation and suffixes', () => {
+    const out = { experience: [entry('Digital Enhancements', 'Present', [])] };
+    expect(
+      unknownEmployers(out, 'Digital Enhancements, LLC. — Tech Lead'),
+    ).toEqual([]);
+  });
+
+  it('flags an employer in neither the resume nor the record', () => {
+    const out = {
+      experience: [
+        entry('Acme', 'Present', []),
+        entry('Globex', '2020-01', []),
+      ],
+    };
+    expect(unknownEmployers(out, 'Acme Corp')).toEqual(['experience[1]']);
+    expect(
+      unknownEmployers(out, 'Acme Corp', {
+        experience: [entry('Globex', '2020-01', [])],
+      }),
+    ).toEqual([]);
+  });
+
+  it('says what to fix without quoting the resume', () => {
+    const message = describeUnsupported({
+      figures: ['experience[0].bullets[1]'],
+    });
+    expect(message).toContain('experience[0].bullets[1]');
+    expect(describeUnsupported({ figures: [], titles: [] })).toBeNull();
+  });
+});
+
+describe('quality signals', () => {
+  it('counts coverage, jargon and first person without returning text', () => {
+    const signals = qualitySignals(
+      {
+        summary: 'I am a results-driven engineer who leveraged Go.',
+        skills: [{ category: 'Backend', items: ['Go'] }],
+        experience: [entry('A', 'Present', ['Built a robust API in Go'])],
+      },
+      {
+        requirements: [
+          { id: 'go', text: 'Go', priority: 'must_have', keywords: ['Go'] },
+          {
+            id: 'k8s',
+            text: 'Kubernetes',
+            priority: 'must_have',
+            keywords: ['Kubernetes'],
+          },
+          {
+            id: 'tf',
+            text: 'Terraform',
+            priority: 'nice_to_have',
+            keywords: ['Terraform'],
+          },
+        ],
+      },
+    );
+    expect(signals).toEqual({
+      must_have_keyword_coverage: 50,
+      jargon_phrases: 3,
+      first_person: 1,
+      summary_words: 8,
+      lead_bullet_relevance: 100,
+    });
+  });
+});
+
+describe('every fact the writer states is one the candidate stated', () => {
+  const RESUME = `Ada Lovelace
+Sr. Software Engineer — Acme Corp (2019-03 – Present)
+Engineer — Globex (2015-01 – 2019-02)
+BSc Computer Science, University of London, 2014
+AWS Certified Solutions Architect – Associate`;
+
+  function resumeWith(over: Record<string, unknown> = {}) {
+    return {
+      summary: 'Backend engineer.',
+      experience: [
+        {
+          ...entry('Acme Corp', 'Present', []),
+          title: 'Senior Software Engineer',
+          start: '2019-03',
+        },
+        {
+          ...entry('Globex', '2019-02', []),
+          title: 'Engineer',
+          start: '2015-01',
+        },
+      ],
+      education: [{ school: 'University of London' }],
+      certifications: ['AWS Solutions Architect Associate'],
+      ...over,
+    };
+  }
+
+  it('accepts the resume’s own facts, abbreviations and all', () => {
+    const claims = unsupportedClaims(
+      resumeWith(),
+      { resumeText: RESUME, answers: [] },
+      NOW,
+    );
+    expect(Object.values(claims).flat()).toEqual([]);
+  });
+
+  it('flags a promotion, a moved date, a borrowed certification and a new school', () => {
+    const resume = resumeWith({
+      experience: [
+        {
+          ...entry('Acme Corp', 'Present', []),
+          title: 'Staff Software Engineer',
+          start: '2019-03',
+        },
+        {
+          ...entry('Globex', '2019-02', []),
+          title: 'Engineer',
+          start: '2013-01',
+        },
+      ],
+      education: [{ school: 'Stanford University' }],
+      certifications: ['CPA'],
+    });
+    const claims = unsupportedClaims(
+      resume,
+      { resumeText: RESUME, answers: [] },
+      NOW,
+    );
+    expect(claims.titles).toEqual(['experience[0].title']);
+    expect(claims.dates).toEqual(['experience[1].dates']);
+    expect(claims.certifications).toEqual(['certifications[0]']);
+    expect(claims.schools).toEqual(['education[0]']);
+  });
+
+  it('allows the years of experience the dates support, and no more', () => {
+    const experience = resumeWith().experience;
+    expect(careerYears(experience, NOW)).toEqual(['n:11', 'n:10']);
+    const ok = unsupportedClaims(
+      resumeWith({ summary: 'Engineer with 11 years of experience.' }),
+      { resumeText: RESUME, answers: [] },
+      NOW,
+    );
+    expect(ok.figures).toEqual([]);
+    const inflated = unsupportedClaims(
+      resumeWith({ summary: 'Engineer with 15 years of experience.' }),
+      { resumeText: RESUME, answers: [] },
+      NOW,
+    );
+    expect(inflated.figures).toEqual(['summary']);
+  });
+});
+
+describe('skills the candidate never mentioned are dropped', () => {
+  it('keeps aliases and answered skills, drops stuffed ones', () => {
+    const resume = {
+      skills: [
+        {
+          category: 'Infra',
+          items: ['Kubernetes', 'Terraform', 'Amazon Web Services (AWS)'],
+        },
+        { category: 'Finance', items: ['SAP'] },
+      ],
+      experience: [
+        { ...entry('Acme', 'Present', []), tech: ['Golang', 'Kafka'] },
+      ],
+    };
+    const { resume: out, dropped } = groundSkills(resume, {
+      resumeText: 'Ran K8s on AWS; services in Go.',
+      answers: ['Yes — I used Terraform for two years.'],
+    });
+    expect(out.skills).toEqual([
+      {
+        category: 'Infra',
+        items: ['Kubernetes', 'Terraform', 'Amazon Web Services (AWS)'],
+      },
+    ]);
+    expect(out.experience[0].tech).toEqual(['Golang']);
+    expect(dropped).toBe(2);
+  });
+});

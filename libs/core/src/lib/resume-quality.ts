@@ -1,0 +1,599 @@
+import type { JobSpec } from './job.js';
+import type { ResumeObject } from './resume.js';
+import type { TailoredResume } from './tailoring.js';
+
+/*
+ * What the writer is held to, checked in code rather than asked of a model.
+ *
+ * The honesty checks (figures, employers) are repaired: a claim the candidate
+ * never made must not reach the resume or the career record behind it. The
+ * style checks (jargon, first person, summary length, keyword coverage) are
+ * only MEASURED — a repair is a full-price writer call, and a slightly long
+ * summary is not worth one. See `expert-resume-writer`.
+ *
+ * Nothing here returns resume text: violations are locations, signals are
+ * counts. Both may be sent back to a model or recorded on a span.
+ */
+
+// ---------------------------------------------------------------------------
+// Bullet budget
+// ---------------------------------------------------------------------------
+
+/**
+ * The most bullets a role may carry, by its position in the reverse-chronological
+ * list and how long ago it ended. Maximums, not targets — the knowledge-base rule
+ * the writer reads is rendered from these same numbers.
+ */
+export const BULLET_BUDGET = {
+  mostRecent: 6,
+  second: 5,
+  recent: 4,
+  older: 2,
+  /** A role that ended more than this many years ago counts as older. */
+  olderAfterYears: 10,
+} as const;
+
+/** Months since the epoch for `YYYY-MM` / `YYYY`, or null when unreadable. */
+function monthIndex(value: string): number | null {
+  const m = /^(\d{4})(?:-(\d{2}))?/.exec(value.trim());
+  if (!m) return null;
+  return Number(m[1]) * 12 + (m[2] ? Number(m[2]) - 1 : 0);
+}
+
+/** The bullet budget for the role at `index`, ending at `end`. */
+export function bulletBudget(
+  index: number,
+  end: string,
+  now: Date = new Date(),
+): number {
+  if (index === 0) return BULLET_BUDGET.mostRecent;
+  const ended = /present/i.test(end) ? null : monthIndex(end);
+  const nowMonth = now.getFullYear() * 12 + now.getMonth();
+  if (ended !== null && nowMonth - ended > BULLET_BUDGET.olderAfterYears * 12) {
+    return BULLET_BUDGET.older;
+  }
+  return index === 1 ? BULLET_BUDGET.second : BULLET_BUDGET.recent;
+}
+
+/**
+ * Trim every role to its budget.
+ *
+ * Keeps a role's FIRST bullets — the writer is told to put the most relevant
+ * first — and every bullet an answer placement points at, since that bullet is
+ * the candidate's own answer and what the career record later harvests. Order
+ * is preserved and placements are re-indexed. Roles are never removed.
+ */
+export function enforceBulletBudget(
+  tailored: TailoredResume,
+  now: Date = new Date(),
+): { tailored: TailoredResume; trimmed: number } {
+  let trimmed = 0;
+  const remap = new Map<string, number>();
+
+  const experience = tailored.resume_object.experience.map((entry, e) => {
+    const max = bulletBudget(e, entry.end, now);
+    if (entry.bullets.length <= max) return entry;
+
+    const placed = new Set(
+      tailored.answer_placements
+        .filter((p) => p.entry_index === e && p.bullet_index !== undefined)
+        .map((p) => p.bullet_index as number),
+    );
+    let room = Math.max(0, max - placed.size);
+    const kept: string[] = [];
+    entry.bullets.forEach((bullet, b) => {
+      const keep = placed.has(b) || (room > 0 && (room--, true));
+      if (keep) {
+        remap.set(`${e}:${b}`, kept.length);
+        kept.push(bullet);
+      }
+    });
+    trimmed += entry.bullets.length - kept.length;
+    return { ...entry, bullets: kept };
+  });
+
+  if (trimmed === 0) return { tailored, trimmed };
+
+  const answer_placements = tailored.answer_placements.map((p) => {
+    if (p.bullet_index === undefined) return p;
+    const next = remap.get(`${p.entry_index}:${p.bullet_index}`);
+    return next === undefined ? p : { ...p, bullet_index: next };
+  });
+
+  return {
+    tailored: {
+      ...tailored,
+      resume_object: { ...tailored.resume_object, experience },
+      answer_placements,
+    },
+    trimmed,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Figures: every number the resume states must come from the candidate
+// ---------------------------------------------------------------------------
+
+const NUMBER_WORDS: Record<string, string> = {
+  one: '1',
+  two: '2',
+  three: '3',
+  four: '4',
+  five: '5',
+  six: '6',
+  seven: '7',
+  eight: '8',
+  nine: '9',
+  ten: '10',
+  eleven: '11',
+  twelve: '12',
+  thirteen: '13',
+  fourteen: '14',
+  fifteen: '15',
+  sixteen: '16',
+  seventeen: '17',
+  eighteen: '18',
+  nineteen: '19',
+  twenty: '20',
+  dozen: '12',
+  hundred: '100',
+};
+
+/** Spelled-out numbers and units, rewritten to the form figures are compared in. */
+function normalizeText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/(\d),(?=\d{3}\b)/g, '$1')
+    .replace(
+      /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|dozen|hundred)\b/g,
+      (w) => NUMBER_WORDS[w] ?? w,
+    )
+    .replace(/(\d)\s*(?:percent|per cent)\b/g, '$1%')
+    .replace(/(\d)\s*(?:times)\b/g, '$1x')
+    .replace(/(\d)\s*(?:thousand)\b/g, '$1k')
+    .replace(/(\d)\s*(?:million|mm)\b/g, '$1m')
+    .replace(/(\d)\s*(?:billion|bn)\b/g, '$1b');
+}
+
+/*
+ * A number that stands on its own. Digits inside a name — K8s, S3, EC2, p99,
+ * 2FA, 3D — are part of a word, not a claim, so a letter on either side
+ * excludes them.
+ */
+const FIGURE = /(?<![a-z\d.])(\d+(?:\.\d+)?)\s*(%|x\b|k\b|m\b|b\b)?(?![a-z])/g;
+
+/** A figure's comparable form: `pct:40`, `x:2.5`, or a plain magnitude. */
+function figuresIn(text: string): string[] {
+  const out: string[] = [];
+  for (const match of normalizeText(text).matchAll(FIGURE)) {
+    const value = Number(match[1]);
+    const unit = match[2];
+    // Four-digit years are dates, not claims — and dates are checked elsewhere.
+    if (!unit && /^(19|20)\d{2}$/.test(match[1])) continue;
+    if (unit === '%') out.push(`pct:${value}`);
+    else if (unit === 'x') out.push(`x:${value}`);
+    else {
+      const scale =
+        unit === 'k' ? 1e3 : unit === 'm' ? 1e6 : unit === 'b' ? 1e9 : 1;
+      out.push(`n:${Math.round(value * scale * 100) / 100}`);
+    }
+  }
+  return out;
+}
+
+type Place = readonly [where: string, text: string];
+
+/** Places whose figures appear in none of `sources` (nor in `allowed`). */
+export function unsourcedFiguresIn(
+  places: readonly Place[],
+  sources: readonly string[],
+  allowed: readonly string[] = [],
+): string[] {
+  const known = new Set([...sources.flatMap(figuresIn), ...allowed]);
+  return places
+    .filter(([, text]) => figuresIn(text).some((f) => !known.has(f)))
+    .map(([where]) => where);
+}
+
+/**
+ * The years of experience the dates themselves support.
+ *
+ * "8 years of experience" is never written in a resume — it is read off the
+ * dates — so without this the figure check would reject the one number the
+ * summary rule asks for. Derived from the entries' start dates, which the date
+ * check has already tied to the resume; the whole span and one less ("over 7
+ * years") are accepted, never more.
+ */
+export function careerYears(
+  experience: Pick<ResumeObject, 'experience'>['experience'],
+  now: Date = new Date(),
+): string[] {
+  const starts = experience
+    .map((entry) => monthIndex(entry.start))
+    .filter((m): m is number => m !== null);
+  if (starts.length === 0) return [];
+  const months = now.getFullYear() * 12 + now.getMonth() - Math.min(...starts);
+  const years = Math.floor(months / 12);
+  return years > 0 ? [`n:${years}`, `n:${years - 1}`] : [];
+}
+
+/**
+ * Where the writer stated a figure that none of `sources` state.
+ *
+ * Sources are the resume text, the candidate's answers and the posting's
+ * keywords — the last so a standard's name (`SOC 2`, `ISO 27001`) is not read
+ * as a claim. The posting's prose is NOT a source: "5+ years" in a posting is
+ * the employer's wish, not the candidate's history.
+ */
+export function unsourcedFigures(
+  resume: Pick<ResumeObject, 'summary' | 'headline' | 'experience'>,
+  sources: readonly string[],
+  now: Date = new Date(),
+): string[] {
+  const places: Place[] = [
+    ['summary', resume.summary],
+    ...(resume.headline ? [['headline', resume.headline] as const] : []),
+    ...resume.experience.flatMap((entry, e) =>
+      entry.bullets.map(
+        (bullet, b) => [`experience[${e}].bullets[${b}]`, bullet] as const,
+      ),
+    ),
+  ];
+  return unsourcedFiguresIn(
+    places,
+    sources,
+    careerYears(resume.experience, now),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Employers, titles, dates, certifications, schools: never one not stated
+// ---------------------------------------------------------------------------
+
+const alnum = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Experience entries whose employer is in neither the resume text nor the record. */
+export function unknownEmployers(
+  resume: Pick<ResumeObject, 'experience'>,
+  resumeText: string,
+  grounding?: Pick<ResumeObject, 'experience'>,
+): string[] {
+  const source = alnum(resumeText);
+  const recorded = new Set(
+    (grounding?.experience ?? []).map((entry) => alnum(entry.company)),
+  );
+  return resume.experience
+    .map((entry, e) => ({
+      key: alnum(entry.company),
+      where: `experience[${e}]`,
+    }))
+    .filter(
+      ({ key }) =>
+        key.length > 0 && !source.includes(key) && !recorded.has(key),
+    )
+    .map(({ where }) => where);
+}
+
+/** Abbreviations a résumé and its rewrite may spell differently. */
+const ABBREVIATIONS: Record<string, string> = {
+  sr: 'senior',
+  jr: 'junior',
+  mgr: 'manager',
+  eng: 'engineer',
+  engr: 'engineer',
+  dev: 'developer',
+  asst: 'assistant',
+  assoc: 'associate',
+  dir: 'director',
+  mgmt: 'management',
+  admin: 'administrator',
+  univ: 'university',
+  intl: 'international',
+  // Common technology aliases, so a skill spelled the other way is not dropped.
+  k8s: 'kubernetes',
+  golang: 'go',
+  postgresql: 'postgres',
+  javascript: 'js',
+  typescript: 'ts',
+  nodejs: 'node',
+  reactjs: 'react',
+  gcp: 'google',
+  aws: 'amazon',
+  ml: 'machine',
+};
+const STOPWORDS = new Set([
+  'of',
+  'the',
+  'and',
+  'in',
+  'at',
+  'for',
+  'a',
+  'an',
+  'to',
+  'on',
+]);
+
+function words(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^a-z0-9+#]+/)
+    .map((w) => ABBREVIATIONS[w] ?? w)
+    .filter((w) => w.length > 1 && !STOPWORDS.has(w));
+}
+
+/** Whether at least `ratio` of `phrase`'s words appear in `vocabulary`. */
+function stated(
+  phrase: string,
+  vocabulary: ReadonlySet<string>,
+  ratio: number,
+) {
+  const ws = words(phrase);
+  if (ws.length === 0) return true;
+  return ws.filter((w) => vocabulary.has(w)).length / ws.length >= ratio;
+}
+
+export interface ClaimSources {
+  resumeText: string;
+  /** The candidate's answers, verbatim. */
+  answers: readonly string[];
+  /** The structured record, when the run has one. */
+  grounding?: ResumeObject;
+  /** The posting's keywords: names of standards, never evidence of experience. */
+  keywords?: readonly string[];
+}
+
+export interface UnsupportedClaims {
+  figures: string[];
+  employers: string[];
+  titles: string[];
+  dates: string[];
+  certifications: string[];
+  schools: string[];
+}
+
+function groundingText(grounding: ResumeObject | undefined): string {
+  if (!grounding) return '';
+  return [
+    ...grounding.experience.flatMap((e) => [
+      e.company,
+      e.title,
+      e.start,
+      e.end,
+    ]),
+    ...grounding.education.flatMap((e) => [
+      e.school,
+      e.degree ?? '',
+      e.start ?? '',
+      e.end ?? '',
+    ]),
+    ...grounding.certifications,
+  ].join('\n');
+}
+
+/**
+ * Every fact the writer may not invent, checked against what the candidate
+ * stated. Returns locations only.
+ *
+ * Titles must use the resume's own words (abbreviations aside) — a "Senior"
+ * nobody held is a promotion the candidate did not get. Dates must use years
+ * the resume states. Certifications and schools are checked by their words,
+ * leniently (most, not all), because they are legitimately abbreviated; a
+ * certification the posting asked for and the candidate never mentioned shares
+ * almost none.
+ */
+export function unsupportedClaims(
+  resume: Pick<
+    ResumeObject,
+    'summary' | 'headline' | 'experience' | 'education' | 'certifications'
+  >,
+  sources: ClaimSources,
+  now: Date = new Date(),
+): UnsupportedClaims {
+  const said = [sources.resumeText, groundingText(sources.grounding)].join(
+    '\n',
+  );
+  const vocabulary = new Set(words([said, ...sources.answers].join('\n')));
+  const years = new Set(said.match(/\b(19|20)\d{2}\b/g) ?? []);
+  const yearOf = (d: string | undefined) => d && /^(\d{4})/.exec(d)?.[1];
+
+  return {
+    figures: unsourcedFigures(
+      resume,
+      [said, ...sources.answers, ...(sources.keywords ?? [])],
+      now,
+    ),
+    employers: unknownEmployers(resume, said, sources.grounding),
+    titles: resume.experience
+      .map((e, i) => [`experience[${i}].title`, e.title] as const)
+      .filter(([, title]) => !stated(title, vocabulary, 1))
+      .map(([where]) => where),
+    dates: resume.experience
+      .map((e, i) => [`experience[${i}]`, [e.start, e.end]] as const)
+      .filter(([, dates]) =>
+        dates.some((d) => {
+          const y = yearOf(d);
+          return y !== undefined && y !== '' && !years.has(y as string);
+        }),
+      )
+      .map(([where]) => `${where}.dates`),
+    certifications: resume.certifications
+      .map((c, i) => [`certifications[${i}]`, c] as const)
+      .filter(([, cert]) => !stated(cert, vocabulary, 0.6))
+      .map(([where]) => where),
+    schools: resume.education
+      .map((e, i) => [`education[${i}]`, e.school] as const)
+      .filter(([, school]) => !stated(school, vocabulary, 0.6))
+      .map(([where]) => where),
+  };
+}
+
+const CLAIM_RULES: Record<keyof UnsupportedClaims, string> = {
+  figures:
+    "state a figure that is in neither the resume nor the candidate's answers. Use only figures stated there, exactly; do not round, derive or estimate one. Where no figure exists, describe the scope or the result in words.",
+  employers:
+    'name an employer that is not in the resume. Use each employer exactly as the resume names it, and never add one.',
+  titles:
+    'give a job title the resume does not. Use each title as the resume states it; never add seniority or a specialty.',
+  dates:
+    "use a year the resume does not. Keep every role's dates exactly as the resume gives them.",
+  certifications:
+    'list a certification the resume and the answers do not mention. List only certifications the candidate holds.',
+  schools:
+    'name a school the resume does not. Keep education exactly as the resume gives it.',
+};
+
+/** The honesty checks as one correction for the writer, or null when clean. */
+export function describeUnsupported(
+  claims: Partial<UnsupportedClaims>,
+  document = 'resume',
+): string | null {
+  const lines = (Object.keys(CLAIM_RULES) as (keyof UnsupportedClaims)[])
+    .filter((kind) => (claims[kind]?.length ?? 0) > 0)
+    .map(
+      (kind) => `These places ${CLAIM_RULES[kind]} ${claims[kind]?.join(', ')}`,
+    );
+  return lines.length > 0
+    ? `${lines.join('\n')}\nReturn the full ${document} with only these corrected.`
+    : null;
+}
+
+/**
+ * Drop skills the candidate never mentioned.
+ *
+ * Done in code rather than sent back: a skill word the resume and the answers
+ * never use is the classic keyword stuffing, and removing it costs nothing,
+ * where a repair costs a writer call. Lenient on purpose — any of an item's
+ * words counts, so "Amazon Web Services (AWS)" survives a resume that says
+ * "AWS". The posting's keywords are NOT a source here; they are what stuffing
+ * copies from.
+ */
+export function groundSkills<
+  R extends Pick<ResumeObject, 'skills' | 'experience'>,
+>(
+  resume: R,
+  sources: Pick<ClaimSources, 'resumeText' | 'answers' | 'grounding'>,
+): { resume: R; dropped: number } {
+  const vocabulary = new Set(
+    words(
+      [
+        sources.resumeText,
+        groundingText(sources.grounding),
+        ...(sources.grounding?.skills.flatMap((g) => g.items) ?? []),
+        ...sources.answers,
+      ].join('\n'),
+    ),
+  );
+  const keep = (item: string) => stated(item, vocabulary, Number.MIN_VALUE);
+  let dropped = 0;
+  const count = (items: string[]) => {
+    const kept = items.filter(keep);
+    dropped += items.length - kept.length;
+    return kept;
+  };
+  const skills = resume.skills
+    .map((group) => ({ ...group, items: count(group.items) }))
+    .filter((group) => group.items.length > 0);
+  const experience = resume.experience.map((entry) => ({
+    ...entry,
+    tech: count(entry.tech ?? []),
+  }));
+  return dropped === 0
+    ? { resume, dropped }
+    : { resume: { ...resume, skills, experience }, dropped };
+}
+
+// ---------------------------------------------------------------------------
+// Style signals — measured, never repaired
+// ---------------------------------------------------------------------------
+
+/**
+ * Phrases that read as inflated or machine-written. Rendered into the
+ * knowledge base the writer reads, and counted on its output.
+ */
+export const JARGON_PHRASES = [
+  'leveraged',
+  'leveraging',
+  'spearheaded',
+  'utilized',
+  'synergy',
+  'synergies',
+  'cutting-edge',
+  'best-in-class',
+  'world-class',
+  'results-driven',
+  'detail-oriented',
+  'proven track record',
+  'passionate about',
+  'dynamic',
+  'seamless',
+  'robust',
+  'holistic',
+  'go-getter',
+  'think outside the box',
+  'delve',
+] as const;
+
+const FIRST_PERSON = /\b(i|me|my|mine|we|our)\b/gi;
+
+export interface QualitySignals {
+  /** Share of must-have keywords present anywhere in the resume, 0–100. */
+  must_have_keyword_coverage: number;
+  jargon_phrases: number;
+  first_person: number;
+  summary_words: number;
+  /**
+   * Of the roles that prove a must-have somewhere, the share whose FIRST
+   * bullet does, 0–100. How well the writer ordered by relevance.
+   */
+  lead_bullet_relevance: number;
+}
+
+/** Counts that describe how the resume reads. No text leaves this function. */
+export function qualitySignals(
+  resume: Pick<ResumeObject, 'summary' | 'headline' | 'skills' | 'experience'>,
+  jobSpec: Pick<JobSpec, 'requirements'>,
+): QualitySignals {
+  const prose = [
+    resume.summary,
+    ...resume.experience.flatMap((entry) => entry.bullets),
+  ].join('\n');
+  const everything = [
+    resume.headline ?? '',
+    prose,
+    ...resume.skills.flatMap((group) => group.items),
+    ...resume.experience.flatMap((entry) => entry.tech ?? []),
+  ]
+    .join('\n')
+    .toLowerCase();
+
+  const keywords = jobSpec.requirements
+    .filter((r) => r.priority === 'must_have')
+    .flatMap((r) => r.keywords)
+    .map((k) => k.toLowerCase().trim())
+    .filter(Boolean);
+  const found = keywords.filter((k) => everything.includes(k)).length;
+
+  const mentions = (text: string) => {
+    const t = text.toLowerCase();
+    return keywords.some((k) => t.includes(k));
+  };
+  const eligible = resume.experience.filter((entry) =>
+    entry.bullets.some(mentions),
+  );
+  const led = eligible.filter((entry) => mentions(entry.bullets[0])).length;
+
+  const lower = prose.toLowerCase();
+  return {
+    must_have_keyword_coverage:
+      keywords.length === 0 ? 100 : Math.round((found / keywords.length) * 100),
+    jargon_phrases: JARGON_PHRASES.reduce(
+      (n, phrase) => n + (lower.split(phrase).length - 1),
+      0,
+    ),
+    first_person: (prose.match(FIRST_PERSON) ?? []).length,
+    summary_words: resume.summary.trim().split(/\s+/).filter(Boolean).length,
+    lead_bullet_relevance:
+      eligible.length === 0 ? 100 : Math.round((led / eligible.length) * 100),
+  };
+}

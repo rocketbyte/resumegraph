@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BULLET_BUDGET, JARGON_PHRASES } from './resume-quality.js';
 
 /** The seven fixed dimensions of the resume knowledge base. */
 export const RESUME_KB_DIMENSIONS = [
@@ -63,9 +64,9 @@ const RULES: readonly Rule[] = [
     id: 'summary-tailored',
     dimension: 'content-sections',
     statement:
-      'Keep the summary to 2-3 lines that state the target title and the strongest relevant evidence for it.',
+      "Write the summary as 3-4 lines (40-70 words) in three moves: (1) who the candidate is professionally, in the target title's terms, with years of experience only when the dates support them; (2) the two or three strongest proofs for this role's must-haves, with a result where the candidate gave one; (3) what they bring to this team. No first person, no objective statement, no list of soft skills without evidence.",
     rationale:
-      'The summary is prime real estate; a generic one wastes the recruiter’s first read.',
+      'The summary is the first thing read; a structured, specific one tells the recruiter in seconds why this person fits this job.',
   },
   // --- format & ATS safety ---
   {
@@ -126,6 +127,29 @@ const RULES: readonly Rule[] = [
       'Length signals judgment; over-long resumes bury the relevant evidence.',
   },
   {
+    id: 'plain-language',
+    dimension: 'length-language',
+    statement:
+      'Write like a person, not a brochure: plain words, one idea per bullet, short sentences. Use a technical term only where the posting uses it or the field requires it, and spell out an acronym once.',
+    rationale:
+      'Recruiters and hiring managers skim; jargon slows them down and reads as generated.',
+  },
+  {
+    id: 'bullet-budget',
+    dimension: 'length-language',
+    statement: `Give each role only the bullets it earns, at most: ${BULLET_BUDGET.mostRecent} for the current or most recent role, ${BULLET_BUDGET.second} for the one before, ${BULLET_BUDGET.recent} for other roles in the last ${BULLET_BUDGET.olderAfterYears} years, and ${BULLET_BUDGET.older} for roles that ended earlier. Never pad to reach a number.`,
+    rationale:
+      'Space follows relevance and recency; an old role with six bullets pushes the evidence that matters off the first page.',
+  },
+  {
+    id: 'cut-irrelevant',
+    dimension: 'length-language',
+    statement:
+      'Merge bullets that say the same thing and cut bullets that do not support the target role once the role has enough relevant ones. Keep a less relevant bullet only when it shows scope or results no other bullet shows. Keep every role, its employer, title and dates.',
+    rationale:
+      'Every line competes for a six-second read; removing roles would open gaps a recruiter asks about.',
+  },
+  {
     id: 'language-consistent',
     dimension: 'length-language',
     statement:
@@ -151,6 +175,14 @@ const RULES: readonly Rule[] = [
       'Stuffing and skill ratings read as padding and are ignored or penalized by reviewers.',
   },
   {
+    id: 'keyword-placement',
+    dimension: 'skills-keywords',
+    statement:
+      'Put each must-have keyword where it is proven: in a bullet under the role where it happened, and in the skills list. The summary carries the two or three that matter most. Never list a keyword the resume or the answers do not support.',
+    rationale:
+      'A keyword backed by a bullet passes both the ATS filter and the human who reads the bullet.',
+  },
+  {
     id: 'skills-grounded',
     dimension: 'skills-keywords',
     statement:
@@ -163,7 +195,7 @@ const RULES: readonly Rule[] = [
     id: 'quantified-bullets',
     dimension: 'impact-quantification',
     statement:
-      'Write each bullet as action verb + what you did + tool + quantified outcome (scope, %, latency, users, revenue). Avoid "responsible for".',
+      'Write each bullet as action verb + what you did + tool + outcome, quantified where the candidate gave a number (scope, %, latency, users, revenue). Avoid "responsible for".',
     rationale:
       'Quantified outcomes are the strongest evidence of impact and let a recruiter compare candidates.',
   },
@@ -176,10 +208,17 @@ const RULES: readonly Rule[] = [
       'Concrete scope is verifiable and persuasive where "senior/expert" is not.',
   },
   {
-    id: 'no-ai-slop-verbs',
+    id: 'sourced-figures',
     dimension: 'impact-quantification',
     statement:
-      'Avoid AI-slop tells such as "leveraged", "spearheaded", "cutting-edge", and "passionate about".',
+      'Use only figures the resume or the candidate stated, exactly as stated; never round, derive or estimate one. Where there is no figure, show scope or the result in words.',
+    rationale:
+      'An invented or derived number is the easiest claim to disprove in an interview.',
+  },
+  {
+    id: 'no-ai-slop-verbs',
+    dimension: 'impact-quantification',
+    statement: `Avoid phrases that read as inflated or generated, such as ${JARGON_PHRASES.map((p) => `"${p}"`).join(', ')}. Say what was done instead.`,
     rationale:
       'These phrases read as generated or inflated and erode credibility.',
   },
@@ -196,13 +235,21 @@ const RULES: readonly Rule[] = [
     id: 'front-load-relevance',
     dimension: 'recruiter-attractiveness',
     statement:
-      'Front-load the most role-relevant experience and bullets; keep the layout consistent and skimmable.',
+      'Within each role, order bullets by relevance to the posting: the strongest proof of a must-have first, background last. Keep the layout consistent and skimmable.',
     rationale:
       'Relevance ordering and visual consistency keep the reviewer moving toward "yes".',
+  },
+  {
+    id: 'field-expertise',
+    dimension: 'recruiter-attractiveness',
+    statement:
+      "Write as an expert in the target field: describe results in the measures that field judges people by (for example close time and audit findings in accounting, quota attainment in sales, latency and uptime in engineering) and use its own vocabulary where the candidate's experience supports it.",
+    rationale:
+      'A recruiter in the field recognises its measures instantly; generic wording hides relevant experience.',
   },
 ];
 
 export const KNOWLEDGE_BASE: KnowledgeBase = KnowledgeBaseSchema.parse({
-  version: '2026.1',
+  version: '2026.2',
   rules: RULES,
 });
