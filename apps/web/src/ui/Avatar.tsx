@@ -18,14 +18,23 @@ function initials(name: string): string {
 }
 
 /** Circular avatar: image if provided, else initials fallback. */
-export function Avatar({ name = '', src, size = '2rem', className }: AvatarProps) {
+export function Avatar({
+  name = '',
+  src,
+  size = '2rem',
+  className,
+}: AvatarProps) {
   const style = {
     width: size,
     height: size,
     fontSize: `calc(${size} * 0.4)`,
   } as CSSProperties;
   return (
-    <span className={cx('ui-avatar', className)} style={style} aria-hidden={!name}>
+    <span
+      className={cx('ui-avatar', className)}
+      style={style}
+      aria-hidden={!name}
+    >
       {src ? <img src={src} alt={name} /> : initials(name)}
     </span>
   );

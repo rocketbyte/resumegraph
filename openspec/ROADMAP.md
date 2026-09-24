@@ -1564,6 +1564,45 @@ single owning change so features never overlap:
   letter as prose, stored by an unmetered `PATCH`. Revising is typing, so it is free and repeatable,
   and the download renders what was revised. **Zero LLM spend.**
 
+## Phase 36 — A shelf of templates
+
+| #   | Change                       | Capabilities                                      | Status |
+| --- | ---------------------------- | ------------------------------------------------- | ------ |
+| 84  | `template-catalog-expansion` | (modifies `template-rendering`, `marketing-site`) | 🚧     |
+
+- `template-catalog-expansion`: four templates becomes seventeen — Ivy League, Classic, Compact,
+  Timeline, Modern, Stylish, Creative, Contemporary, Double Column (and with logos), Elegant (and
+  with logos) and Polished. Each is built from the shared kit, holds every section the résumé
+  record can express, and draws **initials** where its reference shows a photo or a logo, since
+  the resume stores neither. The landing gallery becomes a curated shop window. The four sections
+  the references draw and the record cannot hold are #85's, not this change's. **Zero LLM spend.**
+
+| #   | Change                       | Capabilities                                                         | Status |
+| --- | ---------------------------- | -------------------------------------------------------------------- | ------ |
+| 85  | `resume-supporting-sections` | (modifies `domain-model`, `template-rendering`, `template-editing`)  | 🚧     |
+
+- `resume-supporting-sections`: the references draw nine sections and the templates draw five.
+  `ResumeObject` gains **achievements**, **courses**, **passions** and **languages** — the first
+  three a title over a paragraph, the last a name and a level from a closed scale of five — and
+  all seventeen templates render all four, placed to their own reference. Each is offered empty
+  in the builder and omitted from a read-only page, so a candidate can fill a section they do not
+  yet have. Languages stops being read out of a skills group whose category happens to say
+  "Languages", and the five-dot meter becomes legal because a stored level backs every step of
+  it. The writer can express none of the four, so none can be invented. **Zero LLM spend.**
+
+## Phase 37 — The interview as a conversation, not a page
+
+| #   | Change                   | Capabilities                | Status |
+| --- | ------------------------ | --------------------------- | ------ |
+| 86  | `interview-coach-dialog` | (modifies `tailoring-ux`)   | 🚧     |
+
+- `interview-coach-dialog`: the interview leaves the page for a soft, content-sized dialog in the
+  cover-letter composer's frame. It opens on a centred briefing — the role, how many questions,
+  how many are must-haves, and three steps for answering — then asks one question per card with a
+  segmented progress bar, role cards for "where did you do this?", and a way back to change an
+  answer. Answers still leave in one batch. An unfinished interview opens in place from the
+  library and the saved-resume page instead of navigating away. **Zero LLM spend.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

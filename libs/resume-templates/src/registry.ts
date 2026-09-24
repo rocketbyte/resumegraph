@@ -4,6 +4,19 @@ import { EditableText } from './nodes/EditableText.js';
 import { EditableBulletList } from './nodes/EditableBulletList.js';
 import { EditableInlineList } from './nodes/EditableInlineList.js';
 import { HarvardDocument } from './templates/harvard/HarvardDocument.js';
+import { IvyDocument } from './templates/ivy/IvyDocument.js';
+import { ClassicDocument } from './templates/classic/ClassicDocument.js';
+import { CompactDocument } from './templates/compact/CompactDocument.js';
+import { TimelineDocument } from './templates/timeline/TimelineDocument.js';
+import { ModernDocument } from './templates/modern/ModernDocument.js';
+import { StylishDocument } from './templates/stylish/StylishDocument.js';
+import { CreativeDocument } from './templates/creative/CreativeDocument.js';
+import { ContemporaryDocument } from './templates/contemporary/ContemporaryDocument.js';
+import { DoubleColumnDocument } from './templates/double-column/DoubleColumnDocument.js';
+import { DoubleColumnLogosDocument } from './templates/double-column-logos/DoubleColumnLogosDocument.js';
+import { ElegantDocument } from './templates/elegant/ElegantDocument.js';
+import { ElegantLogosDocument } from './templates/elegant-logos/ElegantLogosDocument.js';
+import { PolishedDocument } from './templates/polished/PolishedDocument.js';
 import { ExecutiveDocument } from './templates/executive/ExecutiveDocument.js';
 import { MeridianDocument } from './templates/meridian/MeridianDocument.js';
 import { CobaltDocument } from './templates/cobalt/CobaltDocument.js';
@@ -34,6 +47,19 @@ export interface TemplateRenderer {
 
 export const TEMPLATE_RENDERERS: Record<TemplateId, TemplateRenderer> = {
   harvard: { Document: HarvardDocument },
+  ivy: { Document: IvyDocument },
+  classic: { Document: ClassicDocument },
+  compact: { Document: CompactDocument },
+  timeline: { Document: TimelineDocument },
+  modern: { Document: ModernDocument },
+  stylish: { Document: StylishDocument },
+  creative: { Document: CreativeDocument },
+  contemporary: { Document: ContemporaryDocument },
+  'double-column': { Document: DoubleColumnDocument },
+  'double-column-logos': { Document: DoubleColumnLogosDocument },
+  elegant: { Document: ElegantDocument },
+  'elegant-logos': { Document: ElegantLogosDocument },
+  polished: { Document: PolishedDocument },
   executive: { Document: ExecutiveDocument },
   meridian: { Document: MeridianDocument },
   cobalt: { Document: CobaltDocument },

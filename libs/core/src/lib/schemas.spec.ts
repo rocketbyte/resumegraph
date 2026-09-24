@@ -1,7 +1,11 @@
 import { JobSpecSchema, RequirementSchema, type JobSpec } from './job.js';
 import { summarizeJob } from './runs-contract.js';
 import { GapReportSchema, MatchSchema } from './gap.js';
-import { ResumeObjectSchema } from './resume.js';
+import {
+  CANDIDATE_ONLY_FIELDS,
+  ResumeObjectSchema,
+  asResumeObject,
+} from './resume.js';
 import { TailoredResumeSchema } from './tailoring.js';
 import { parse, safeParse, ValidationError } from './errors.js';
 
@@ -142,6 +146,40 @@ describe('ResumeObject', () => {
     }
   });
 
+  it('parses a resume stored before the supporting sections existed', () => {
+    // Four defaulted arrays, so nothing is migrated.
+    const resume = parse(ResumeObjectSchema, minimal);
+    expect(resume.achievements).toEqual([]);
+    expect(resume.courses).toEqual([]);
+    expect(resume.passions).toEqual([]);
+    expect(resume.languages).toEqual([]);
+  });
+
+  it('refuses an achievement described as a list', () => {
+    // No reference draws bullets here, so the record cannot express them.
+    const res = safeParse(ResumeObjectSchema, {
+      ...minimal,
+      achievements: [{ title: 'Grant', description: ['a', 'b'] }],
+    });
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.issues.some((i) => i.path.includes('description'))).toBe(
+        true,
+      );
+    }
+  });
+
+  it('refuses a language level off the five-step scale', () => {
+    const res = safeParse(ResumeObjectSchema, {
+      ...minimal,
+      languages: [{ name: 'Spanish', level: 'C1' }],
+    });
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.issues.some((i) => i.path.includes('level'))).toBe(true);
+    }
+  });
+
   it('composes into a TailoredResume with audit trail', () => {
     const result = parse(TailoredResumeSchema, {
       resume_object: minimal,
@@ -150,6 +188,33 @@ describe('ResumeObject', () => {
       still_missing: ['terraform'],
     });
     expect(result.still_missing).toContain('terraform');
+  });
+
+  it('gives the writer no way to express a candidate-only section', () => {
+    // A section the pipeline cannot express is a section it cannot invent —
+    // and the omission is what keeps the provider's JSON Schema unchanged, so
+    // these fields cost no tokens.
+    const shape = TailoredResumeSchema.shape.resume_object.shape;
+    for (const field of CANDIDATE_ONLY_FIELDS) {
+      expect(shape).not.toHaveProperty(field);
+    }
+  });
+
+  it('widens a writer resume with every candidate-only field empty', () => {
+    const written = parse(TailoredResumeSchema, {
+      resume_object: minimal,
+      changes: [],
+      answer_placements: [],
+      still_missing: [],
+    }).resume_object;
+    const full = asResumeObject(written);
+    for (const field of CANDIDATE_ONLY_FIELDS) {
+      // Empty, whichever shape the field is: the lists start empty and
+      // `section_headings` starts with no section renamed.
+      expect(full[field], field).toEqual(
+        field === 'section_headings' ? {} : [],
+      );
+    }
   });
 });
 

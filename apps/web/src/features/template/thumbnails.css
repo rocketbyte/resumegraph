@@ -271,3 +271,328 @@
 .thumb__rule--faint {
   background: var(--t-faint);
 }
+
+/* ── Ivy League: centred headings, and dates out at the margin ──────────── */
+
+.thumb__sub--thin {
+  width: 52%;
+  height: 1px;
+}
+
+.thumb__head--centre {
+  align-self: center;
+  width: 26%;
+}
+
+.thumb__rule--ink {
+  background: var(--t-ink);
+}
+
+.thumb__corners {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+}
+
+.thumb__line--half {
+  flex: 1;
+}
+
+.thumb__line--tick {
+  width: 18%;
+  flex: none;
+  background: var(--t-grey);
+}
+
+/* ── Classic: no rules at all, one accent line per entry ────────────────── */
+
+.thumb__pad--left {
+  align-items: flex-start;
+}
+
+.thumb__name--left,
+.thumb__sub--left {
+  align-self: flex-start;
+}
+
+.thumb__head--quiet {
+  width: 22%;
+  height: 2px;
+  background: var(--t-grey);
+}
+
+.thumb__line--accent {
+  width: 46%;
+  align-self: flex-start;
+  background: #2fa36a;
+}
+
+/* ── Compact: a wide left column beside a rail of chips ─────────────────── */
+
+.thumb__sub--accent {
+  background: #2f6df6;
+}
+
+.thumb__split--compact {
+  gap: 5px;
+  padding: 0 6px 7px;
+}
+
+.thumb__col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.thumb__split--compact > .thumb__col:first-child {
+  flex: 1.7;
+}
+
+.thumb__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.thumb__chip {
+  width: 40%;
+  height: 4px;
+  border: 1px solid var(--t-faint);
+  border-radius: 1px;
+}
+
+.thumb__chip--wide {
+  width: 56%;
+}
+
+/* ── Timeline: a dated column, a spine, a dot per entry ─────────────────── */
+
+.thumb__sub--amber {
+  background: #d99328;
+}
+
+.thumb__tl-row {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+}
+
+.thumb__tl-when {
+  width: 22%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--t-grey);
+}
+
+.thumb__tl-spine {
+  position: relative;
+  width: 1px;
+  align-self: stretch;
+  background: var(--t-faint);
+}
+
+.thumb__tl-dot {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--t-ink);
+}
+
+.thumb__tl-what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* ── Modern: a disc where the portrait sits, ruled headings both sides ──── */
+
+.thumb__head-row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 7px 6px 4px;
+}
+
+.thumb__identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.thumb__name--navy {
+  width: 70%;
+  background: #1b2a52;
+}
+
+.thumb__sub--orange {
+  width: 84%;
+  background: #f2682a;
+}
+
+.thumb__disc {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1px solid var(--t-faint);
+  border-radius: 50%;
+}
+
+/* ── Stylish: the rail on the left, a ring beside each highlight ────────── */
+
+.thumb__split--compact.thumb__split--railfirst > .thumb__col:first-child {
+  flex: 1;
+}
+
+.thumb__split--compact.thumb__split--railfirst > .thumb__col:last-child {
+  flex: 1.7;
+}
+
+.thumb__ring-row {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  width: 100%;
+}
+
+.thumb__ring {
+  width: 4px;
+  height: 4px;
+  flex: none;
+  border: 1px solid #2f80f0;
+  border-radius: 50%;
+}
+
+/* ── Creative: a band with a disc on it, over two columns ───────────────── */
+
+.thumb__band--creative {
+  background: #244059;
+}
+
+.thumb__sub--onband {
+  width: 80%;
+  background: rgb(255 255 255 / 70%);
+}
+
+.thumb__disc--onband {
+  border-color: rgb(255 255 255 / 70%);
+}
+
+/* ── Contemporary: a pill headline, and headings marked by a short rule ─── */
+
+.thumb__pill {
+  width: 74%;
+  height: 5px;
+  border-radius: 999px;
+  background: #e4f2ea;
+}
+
+.thumb__head--tick {
+  position: relative;
+  width: 20%;
+  height: 2px;
+  margin-top: 4px;
+  background: var(--t-ink);
+}
+
+.thumb__head--tick::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 8px;
+  height: 1px;
+  background: #2f9e6b;
+}
+
+/* ── Double Column: heavy ruled headings, filled chips ──────────────────── */
+
+.thumb__head--strong {
+  width: 30%;
+  height: 3px;
+  background: var(--t-ink);
+}
+
+.thumb__rule--heavy {
+  height: 1.5px;
+  background: var(--t-ink);
+}
+
+.thumb__chip--fill {
+  border: 0;
+  background: #eef1f5;
+}
+
+/* ── Double Column with Logos: a mark beside each entry ─────────────────── */
+
+.thumb__mark-row {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+}
+
+.thumb__mark {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border: 1px solid var(--t-faint);
+  border-radius: 1px;
+}
+
+.thumb__mark-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* ── Elegant: a painted rail down the right, full height ────────────────── */
+
+.thumb--panelled {
+  flex-direction: row;
+  gap: 0;
+}
+
+.thumb__panel-main {
+  display: flex;
+  flex: 1.7;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 5px;
+}
+
+.thumb__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  min-width: 0;
+  padding: 7px 5px;
+}
+
+.thumb__panel--navy {
+  background: #1f3448;
+}
+
+.thumb__line--onpanel {
+  background: rgb(255 255 255 / 55%);
+}
+
+/* ── Polished: the painted rail on the left, carrying the name ──────────── */
+
+.thumb__panel--teal {
+  background: #15514c;
+  align-items: flex-start;
+}

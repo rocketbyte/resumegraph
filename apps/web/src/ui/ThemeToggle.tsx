@@ -12,14 +12,13 @@ export function ThemeToggle() {
   const [pref, setPref] = useState<ThemePref>(() => themeController.get());
 
   // Keep in sync if the preference changes elsewhere (e.g. Preferences screen).
-  useEffect(() => themeController.subscribe(() => setPref(themeController.get())), []);
+  useEffect(
+    () => themeController.subscribe(() => setPref(themeController.get())),
+    [],
+  );
 
   return (
-    <div
-      className="ui-theme-toggle"
-      role="group"
-      aria-label="Color theme"
-    >
+    <div className="ui-theme-toggle" role="group" aria-label="Color theme">
       {OPTIONS.map((o) => (
         <button
           key={o.value}

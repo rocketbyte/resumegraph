@@ -178,6 +178,14 @@ async function startRun() {
   fireEvent.click(
     screen.getByRole('button', { name: /continue to interview/i }),
   );
+  await beginInterview();
+}
+
+/** Leave the briefing for the first question. */
+async function beginInterview() {
+  fireEvent.click(
+    await screen.findByRole('button', { name: /start interview/i }),
+  );
 }
 
 /** Answer the live question with `text`. */
@@ -185,7 +193,7 @@ function answerWith(text: string) {
   const box = screen.getByLabelText(/your answer to question/i);
   fireEvent.change(box, { target: { value: text } });
   fireEvent.click(
-    screen.getByRole('button', { name: /send answer|generate resume/i }),
+    screen.getByRole('button', { name: /next question|generate resume/i }),
   );
 }
 
@@ -240,39 +248,84 @@ describe('TailorWorkspace', () => {
     expect(within(audit).getByText('terraform')).toBeTruthy();
   });
 
-  it('shows the target job the run analyzed', async () => {
+  it('briefs the candidate on the job before the first question', async () => {
     renderWorkspace();
-    await startRun();
+    uploadResume();
+    fireEvent.change(screen.getByLabelText('Job description'), {
+      target: { value: 'senior SRE' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue to interview/i }),
+    );
 
-    await screen.findByText('Have you used Terraform?');
-    expect(screen.getByText('Senior SRE')).toBeTruthy();
-    expect(screen.getByText(/Delta Tech/)).toBeTruthy();
-    expect(screen.getByText('Kubernetes')).toBeTruthy();
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByText(/close the gaps for Senior SRE/),
+    ).toBeTruthy();
+    expect(within(dialog).getByText(/Delta Tech/)).toBeTruthy();
+    expect(within(dialog).getByText('Kubernetes')).toBeTruthy();
+    expect(within(dialog).queryByText('Have you used Terraform?')).toBeNull();
+
+    await beginInterview();
+    expect(within(dialog).getByText('Have you used Terraform?')).toBeTruthy();
   });
 
-  it('keeps answered questions visible and numbers every question', async () => {
+  it('numbers every question and goes back to an answer to change it', async () => {
+    const onSubmit = vi.fn();
     renderWorkspace(
       mockClient({
         questions: [
           question('terraform', 'Have you used Terraform?'),
           question('k8s', 'Tell me about Kubernetes at scale.'),
         ],
+        onSubmit,
       }),
     );
     await startRun();
 
     await screen.findByText('Have you used Terraform?');
-    expect(screen.getAllByText('Question 1 of 2').length).toBeGreaterThan(0);
-
+    expect(screen.getByText('Question 1 of 2')).toBeTruthy();
     answerWith('yes, 3 years');
 
-    // The second question is live…
     await screen.findByText('Tell me about Kubernetes at scale.');
-    expect(screen.getAllByText('Question 2 of 2').length).toBeGreaterThan(0);
-    // …and the first exchange is still on screen, question and answer both.
-    expect(screen.getByText('Have you used Terraform?')).toBeTruthy();
-    expect(screen.getByText('yes, 3 years')).toBeTruthy();
-    expect(screen.getByText('Question 1 of 2')).toBeTruthy();
+    expect(screen.getByText('Question 2 of 2')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
+    await screen.findByText('Have you used Terraform?');
+    const box = screen.getByLabelText(
+      /your answer to question 1/i,
+    ) as HTMLTextAreaElement;
+    expect(box.value).toBe('yes, 3 years');
+
+    answerWith('yes, 5 years');
+    await screen.findByText('Tell me about Kubernetes at scale.');
+    answerWith('ran a 200-node cluster');
+
+    await screen.findByText('Ada Lovelace');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0].answers[0].answer).toBe('yes, 5 years');
+  });
+
+  it('asks before leaving mid-way and keeps the answer when staying', async () => {
+    renderWorkspace();
+    await startRun();
+    await screen.findByText('Have you used Terraform?');
+    const answer = () =>
+      screen.getByLabelText(/your answer to question/i) as HTMLTextAreaElement;
+    fireEvent.change(answer(), { target: { value: 'half an answer' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByText('Leave the interview?')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /keep answering/i }));
+    expect(answer().value).toBe('half an answer');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: /leave for now/i }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: /open the interview/i }),
+    ).toBeTruthy();
   });
 
   it('submits every answer in exactly one request', async () => {
@@ -575,6 +628,7 @@ describe('picking an unfinished interview back up', () => {
     };
     renderWorkspace(client, mockProfileClient(), '/resumes/run-1/interview');
 
+    await beginInterview();
     expect(await screen.findByText('Have you used Terraform?')).toBeTruthy();
     expect(currentStepName()).toBe('Interview');
     // The posting it was analyzed against comes back with it.
@@ -589,6 +643,7 @@ describe('picking an unfinished interview back up', () => {
     };
     renderWorkspace(client, mockProfileClient(), '/resumes/run-1/interview');
 
+    await beginInterview();
     await screen.findByText('Have you used Terraform?');
     answerWith('yes, 3 years');
 
@@ -627,6 +682,7 @@ describe('picking an unfinished interview back up', () => {
     };
     renderWorkspace(client, mockProfileClient(), '/resumes/run-1/interview');
 
+    await beginInterview();
     expect(await screen.findByText('Have you used Terraform?')).toBeTruthy();
   });
 });
@@ -698,6 +754,7 @@ describe('tailoring a document from the library', () => {
 
     /* Straight past Prepare: the two things that step asks for both arrived
        with the navigation. */
+    await beginInterview();
     expect(await screen.findByText('Have you used Terraform?')).toBeTruthy();
 
     expect(seen.jobText).toBe('SRE at Globex.');
@@ -714,7 +771,7 @@ describe('tailoring a document from the library', () => {
     const createRun = vi.fn(client.createRun);
     renderHandoff({ ...client, createRun } as TailorClient);
 
-    await screen.findByText('Have you used Terraform?');
+    await beginInterview();
     expect(createRun).toHaveBeenCalledTimes(1);
   });
 

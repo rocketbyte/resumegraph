@@ -1065,13 +1065,28 @@ export function renderTemplateGallery(
   copy: SiteCopy = EN,
 ): string {
   const g = copy.templateGallery;
-  const ids = Object.keys(catalog.TEMPLATES);
+  /*
+   * The templates this page SHOWS, which is the set it has panels for — not
+   * the whole catalog.
+   *
+   * The two were one list while the catalog was four templates. They are not
+   * the same question: the app offers every template it can render, and the
+   * landing page is a shop window with a weight budget (`render.spec.ts`
+   * asserts the gallery's gzipped size). A panel is hand-built markup, so
+   * showing all of them would cost several times that budget to say the same
+   * thing the chooser says better.
+   *
+   * The direction that still MUST hold is the other one: a panel naming a
+   * template the app cannot open would advertise something that does not
+   * exist, so an unknown id is a build failure rather than a dead card.
+   */
+  const ids = Object.keys(g.previews);
 
   const panels = ids
     .map((id) => {
       const tpl = catalog.TEMPLATES[id];
-      const p = g.previews[id];
-      if (!p) throw new Error(`No gallery preview for template ${id}`);
+      if (!tpl) throw new Error(`Gallery preview for unknown template ${id}`);
+      const p = g.previews[id] as TemplatePreview;
       /*
        * `?template=` is the parameter the editor already reads and validates
        * (`useDesignerState.ts`), so choosing here lands on that template with

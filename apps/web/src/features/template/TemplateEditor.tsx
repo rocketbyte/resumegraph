@@ -214,7 +214,7 @@ function EditsReporter({
     void revision;
     const values = registry.values.current;
     onEditsChange(
-      editsFromFields(values, base, structural),
+      editsFromFields(values, base, structural, registry.defaults.current),
       new Set(values.keys()),
     );
   }, [registry, revision, base, onEditsChange, structural]);

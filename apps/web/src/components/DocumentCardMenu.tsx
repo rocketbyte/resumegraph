@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { RunSummary } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
 import { Icon } from '../ui/index.js';
+import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { ItemMenu } from './ItemMenu.js';
 import { RenameDialog } from './RenameDialog.js';
 
@@ -58,6 +59,7 @@ export function DocumentCardMenu({
   /* Its own flag: renaming and deleting can each be open at their own moment. */
   const [renaming, setRenaming] = useState(false);
   const resumes = client ?? createResumeClient();
+  const interviewLink = useInterviewLink();
 
   const pending = run.status === 'awaiting_answers';
   /*
@@ -119,7 +121,10 @@ export function DocumentCardMenu({
               }
               role="menuitem"
               className="doc-menu__item"
-              onClick={close}
+              onClick={(e) => {
+                if (pending) interviewLink(run.run_id).onClick(e);
+                close();
+              }}
             >
               <Icon name={pending ? 'forum' : 'description'} size={16} />
               {pending ? 'Continue interview' : 'Open'}

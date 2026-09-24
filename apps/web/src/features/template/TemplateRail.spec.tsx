@@ -95,10 +95,17 @@ describe('each card depicts its own template', () => {
   });
 
   it('gives Executive the band and the columns that make it not Harvard', async () => {
-    const { container } = renderRail();
+    renderRail();
     await card('Executive');
 
-    const [harvard, executive] = previews(container);
+    /* By NAME, not by position: the catalog's order is the catalog's to
+       change, and this assertion is about two particular miniatures. */
+    const previewOf = (name: string) =>
+      (
+        cards().find((b) => b.textContent?.includes(name)) as HTMLElement
+      ).querySelector('.tcard__preview') as HTMLElement;
+    const harvard = previewOf('Harvard');
+    const executive = previewOf('Executive');
     expect(executive.querySelector('.thumb__band')).toBeTruthy();
     expect(executive.querySelector('.thumb__cols')).toBeTruthy();
     expect(harvard.querySelector('.thumb__band')).toBeNull();

@@ -13,8 +13,6 @@ import {
 } from '../../api.js';
 import { useRun, type Phase } from '../../hooks/useRun.js';
 import { IntakePanel } from '../../components/IntakePanel.js';
-import { InterviewPanel } from '../../components/InterviewPanel.js';
-import { InterviewAside } from '../../components/InterviewAside.js';
 import { ResumeView } from '../../components/ResumeView.js';
 import {
   Alert,
@@ -33,6 +31,7 @@ import {
 } from '../billing/BillingProvider.js';
 import { UsageGate } from '../billing/UsageGate.js';
 import { presentedResumeText } from './resumeText.js';
+import { CoachPlan, InterviewDialog } from './InterviewDialog.js';
 import './tailor.css';
 
 /*
@@ -87,6 +86,13 @@ export function TailorWorkspace({
     if (settled) refreshUsage();
   }, [settled, refreshUsage]);
   const current = stepIndexForPhase(run.phase);
+
+  /* The interview is a dialog: it opens when the run reaches it, and closes
+     itself once the resume is written. */
+  const [coachOpen, setCoachOpen] = useState(false);
+  useEffect(() => {
+    if (run.phase === 'interview') setCoachOpen(true);
+  }, [run.phase]);
 
   /*
    * Entered on an existing run: pick its interview up rather than starting a
@@ -218,25 +224,33 @@ export function TailorWorkspace({
       )}
 
       {current === 1 && run.currentQuestion && (
-        <div className="tailor-ws__split">
-          <GlassPanel flush className="tailor-ws__chat">
-            <InterviewPanel
-              question={run.currentQuestion}
-              index={run.cursor}
-              total={run.questions.length}
-              answered={run.answeredPairs}
-              targetRole={run.job?.title}
-              onAnswer={run.answer}
-            />
-          </GlassPanel>
-          <InterviewAside
-            job={run.job}
-            matchScore={run.matchScore}
-            questions={run.questions}
-            cursor={run.cursor}
-          />
-        </div>
+        <GlassPanel className="coach-page">
+          <h2>
+            {run.job
+              ? `Your interview for ${run.job.title} is ready`
+              : 'Your interview is ready'}
+          </h2>
+          <p>
+            {run.questions.length}{' '}
+            {run.questions.length === 1 ? 'question' : 'questions'} about what
+            the posting asks for and your resume does not show yet. Your answers
+            are what the resume is written from.
+          </p>
+          <CoachPlan />
+          <Button onClick={() => setCoachOpen(true)}>
+            <Icon name="forum" size={16} />
+            {run.cursor > 0 ? 'Continue interview' : 'Open the interview'}
+          </Button>
+        </GlassPanel>
       )}
+
+      <InterviewDialog
+        run={run}
+        open={
+          coachOpen && (run.phase === 'interview' || run.phase === 'writing')
+        }
+        onClose={() => setCoachOpen(false)}
+      />
 
       {current === 2 && (
         <>

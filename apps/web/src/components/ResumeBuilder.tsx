@@ -102,8 +102,18 @@ export function ResumeBuilder({
   function save() {
     onDone({
       name: name.trim(),
-      // Hand-built resume: a builder never authors custom sections.
+      /*
+       * Hand-built résumé: every candidate-only section starts empty.
+       *
+       * A builder authors none of them — the candidate fills them in the
+       * document, where each section is offered even while it holds nothing.
+       */
       custom_sections: [],
+      section_headings: {},
+      achievements: [],
+      courses: [],
+      passions: [],
+      languages: [],
       contact: {
         ...(email.trim() ? { email: email.trim() } : {}),
         ...(location.trim() ? { location: location.trim() } : {}),

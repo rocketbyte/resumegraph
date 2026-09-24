@@ -57,6 +57,214 @@ export const TEMPLATES = {
       'Reverse-chronological sections with YYYY-MM dates',
     ],
   },
+  ivy: {
+    name: 'Ivy League',
+    description:
+      'A centred academic page: the name over one contact line, section ' +
+      'headings ruled across the column, and every entry set as four corners ' +
+      '— organisation and place over role and dates.',
+    page: 'letter',
+    columns: 1,
+    ats: [
+      'Single column — no sidebar, no text boxes',
+      'Skills as one run of keywords, separated by real characters',
+      'No tables, images, or icon fonts carrying meaning',
+      'Real selectable text, standard system typefaces',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
+  classic: {
+    name: 'Classic',
+    description:
+      'A plain left-aligned page whose only ornament is the accent on the ' +
+      'line that names the employer: small uppercase headings, the role over ' +
+      'the employer, and place and dates kept in a quiet column.',
+    page: 'letter',
+    columns: 1,
+    ats: [
+      'Single column — no sidebar, no text boxes',
+      'Headings in plain text, with no rules or bands to parse around',
+      'No tables, images, or icon fonts carrying meaning',
+      'Real selectable text, standard system typefaces',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
+  compact: {
+    name: 'Compact',
+    description:
+      'Two dense columns with the resume in the wide one: the role on its ' +
+      'own line over employer, dates and place, and a rail carrying skills ' +
+      'as chips beside the candidate’s own sections.',
+    page: 'letter',
+    columns: 2,
+    ats: [
+      'Two columns — the resume is written first, so extracted text reads the work history through before the rail',
+      'Skills are chips by appearance and a list by structure — one skill per extracted line',
+      'No tables, images, or icon fonts carrying meaning',
+      'Real selectable text, standard system typefaces',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
+  timeline: {
+    name: 'Timeline',
+    description:
+      'One column with every entry hung off a dated spine: the dates and the ' +
+      'place at the left, a ruled line with a dot, then the role over the ' +
+      'employer in the accent.',
+    page: 'letter',
+    columns: 1,
+    ats: [
+      'Single column — the spine is a border, not a layout',
+      'Each entry extracts as its dates, its place, then the role and employer',
+      'Skills are chips by appearance and a list by structure — one skill per extracted line',
+      'No tables, images, or icon fonts carrying meaning',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
+  modern: {
+    name: 'Modern',
+    description:
+      'A navy name over an accented headline with the candidate’s initials ' +
+      'beside it, and two columns whose headings are ruled across their own ' +
+      'column rather than divided by a line.',
+    page: 'letter',
+    columns: 2,
+    ats: [
+      'Two columns — the work history is written first, so extracted text reads it through before the rail',
+      'The initials are decoration with no text of their own to extract',
+      'Skills are chips by appearance and a list by structure — one skill per extracted line',
+      'No tables, images, or icon fonts carrying meaning',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
+  stylish: {
+    name: 'Stylish',
+    description:
+      'Two columns with the highlights rail on the left and the work history ' +
+      'beside it, headings ruled across their own column, and the ' +
+      'candidate’s initials beside the name.',
+    page: 'letter',
+    columns: 2,
+    ats: [
+      'Two columns, written in the order they are read — the rail is on the left, so extracted text gives the highlights and skills before the work history',
+      'The initials are decoration with no text of their own to extract',
+      'Skills are chips by appearance and a list by structure — one skill per extracted line',
+      'No tables, images, or icon fonts carrying meaning',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
+  creative: {
+    name: 'Creative',
+    description:
+      'A full-width band carrying the name, the headline, the contact details ' +
+      'and the candidate’s initials, over two columns with the work history ' +
+      'in the wide one.',
+    page: 'letter',
+    columns: 2,
+    ats: [
+      'Two columns — the work history is written first, so extracted text reads it through before the rail',
+      'Band colour is forced to print, so white-on-navy never vanishes',
+      'Skills are chips by appearance and a list by structure — one skill per extracted line',
+      'No tables, images, or icon fonts carrying meaning',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
+  contemporary: {
+    name: 'Contemporary',
+    description:
+      'The candidate’s initials beside their name and a headline set in a ' +
+      'tinted pill, over two columns whose left rail carries the contact ' +
+      'details as a section of their own.',
+    page: 'letter',
+    columns: 2,
+    ats: [
+      'Two columns, written in the order they are read — the rail is on the left, so extracted text gives the contact details and highlights before the work history',
+      'The headline’s pill is a background behind ordinary text — nothing is lost when the colour is not printed',
+      'Skills are chips by appearance and a list by structure — one skill per extracted line',
+      'No tables, images, or icon fonts carrying meaning',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
+  'double-column': {
+    name: 'Double Column',
+    description:
+      'The plainest two-column page in the catalog, and the loudest headings: ' +
+      'set at reading size over a heavy rule, with the work history in the ' +
+      'wide column and the highlights in a rail.',
+    page: 'letter',
+    columns: 2,
+    ats: [
+      'Two columns — the work history is written first, so extracted text reads it through before the rail',
+      'Skills are filled chips by appearance and a list by structure — one skill per extracted line',
+      'Nothing on the page depends on a printed background',
+      'No tables, images, or icon fonts carrying meaning',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
+  'double-column-logos': {
+    name: 'Double Column with Logos',
+    description:
+      'Double Column’s page with a mark beside every employer, drawn from ' +
+      'the employer’s own initials — a resume stores no logos, and the ' +
+      'renderer fetches nothing.',
+    page: 'letter',
+    columns: 2,
+    ats: [
+      'Two columns — the work history is written first, so extracted text reads it through before the rail',
+      'The marks are initials with no text of their own to extract, and no image is fetched',
+      'Skills are filled chips by appearance and a list by structure — one skill per extracted line',
+      'No tables, images, or icon fonts carrying meaning',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
+  elegant: {
+    name: 'Elegant',
+    description:
+      'A painted rail down the right of every sheet, reversed out in white, ' +
+      'beside a work history that is written first — the highlights, the ' +
+      'skills and the candidate’s own sections ride the rail.',
+    page: 'letter',
+    columns: 2,
+    ats: [
+      'Two columns — the work history is written first, so extracted text reads it through before the rail',
+      'Rail colour is forced to print, so white-on-navy never vanishes',
+      'The rail is a column with a background, not a box the text is placed inside',
+      'No tables, images, or icon fonts carrying meaning',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
+  'elegant-logos': {
+    name: 'Elegant with Logos',
+    description:
+      'Elegant’s painted rail with a mark beside every employer, drawn from ' +
+      'the employer’s own initials — a resume stores no logos, and the ' +
+      'renderer fetches nothing.',
+    page: 'letter',
+    columns: 2,
+    ats: [
+      'Two columns — the work history is written first, so extracted text reads it through before the rail',
+      'Rail colour is forced to print, so white-on-navy never vanishes',
+      'The marks are initials with no text of their own to extract, and no image is fetched',
+      'No tables, images, or icon fonts carrying meaning',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
+  polished: {
+    name: 'Polished',
+    description:
+      'A painted rail down the left of every sheet carrying the name at its ' +
+      'head, with the headline, the contact details and the work history in ' +
+      'the wide column beside it.',
+    page: 'letter',
+    columns: 2,
+    ats: [
+      'Two columns, written in the order they are read — the rail is on the left, so extracted text opens with the name and the highlights',
+      'Rail colour is forced to print, so white-on-teal never vanishes',
+      'The rail is a column with a background, not a box the text is placed inside',
+      'No tables, images, or icon fonts carrying meaning',
+      'Reverse-chronological sections with YYYY-MM dates',
+    ],
+  },
   executive: {
     name: 'Executive',
     description:
@@ -340,6 +548,10 @@ export const APPENDABLE_SECTIONS = [
   'skills',
   'certifications',
   'links',
+  'achievements',
+  'courses',
+  'passions',
+  'languages',
 ] as const;
 
 /**
@@ -416,6 +628,10 @@ const APPEND_SCHEMAS = {
   skills: COLLECTIONS.skills.item,
   certifications: COLLECTIONS.certifications.item,
   links: COLLECTIONS.links.item,
+  achievements: COLLECTIONS.achievements.item,
+  courses: COLLECTIONS.courses.item,
+  passions: COLLECTIONS.passions.item,
+  languages: COLLECTIONS.languages.item,
 } satisfies Record<AppendableSection, z.ZodTypeAny>;
 
 /**
@@ -890,6 +1106,20 @@ export const RESUME_SECTIONS = [
   'experience',
   'education',
   'certifications',
+  /*
+   * The supporting sections. Members here rather than anywhere else because
+   * that is what gives each one the rail, the adjustable gap and the stored
+   * spacing record the five above already have — by construction, rather than
+   * by seventeen templates each remembering to wire four more.
+   *
+   * Still not a composition model: these are four more sections a `ResumeObject`
+   * HAS. Making sections addable, removable and orderable remains the larger
+   * change this enum has always declined to start.
+   */
+  'achievements',
+  'courses',
+  'passions',
+  'languages',
 ] as const;
 
 export type ResumeSectionId = (typeof RESUME_SECTIONS)[number];
@@ -1284,6 +1514,31 @@ export function applyPresentation(
   const draft = structuredClone(resume) as unknown as Container;
 
   /*
+   * `section_headings` is the one MAP a `set` edit writes into, and it has to
+   * exist before the replacements run.
+   *
+   * Every other path a `set` addresses lands in an array or an object the
+   * writer always emits. This one may be genuinely absent: the field was added
+   * after résumés were already stored, and `ResumeObjectSchema` only defaults it
+   * at the PARSE below — which happens after the replacements, not before. So a
+   * résumé written before the field existed would resolve no parent, every
+   * rename would be skipped as a stale path, and the candidate's headings would
+   * quietly stop saving.
+   *
+   * Seeded rather than defaulted, because the alternative is parsing the base
+   * here, which would refuse a draft entry the candidate has added and not yet
+   * filled in — the exact thing the presented schema exists to allow.
+   */
+  const headings = (draft as Record<string, unknown>)['section_headings'];
+  if (
+    typeof headings !== 'object' ||
+    headings === null ||
+    Array.isArray(headings)
+  ) {
+    (draft as Record<string, unknown>)['section_headings'] = {};
+  }
+
+  /*
    * Structural operations run FIRST, and replacements second.
    *
    * The order is load-bearing: an appended entry becomes an ordinary member of
@@ -1634,6 +1889,22 @@ export function presentationEdits(
    * Defaulted so every existing caller keeps its current behaviour.
    */
   structural: ResumeEdits = [],
+  /*
+   * The value a field holds because the TEMPLATE supplied it, by path.
+   *
+   * A section heading prints "Experience" on a résumé nobody has renamed, so
+   * the field's value is not blank and the base's `section_headings` is empty —
+   * which made merely opening a document look like nine edits and marked it
+   * dirty before the candidate touched anything. `sameValue` already refuses the
+   * blank case for exactly this reason ("a field the writer's résumé never
+   * carried, still blank, is not an edit"); this is the same rule where the
+   * template's own word, rather than emptiness, is what stands there.
+   *
+   * Equality with the default is enough on its own: typing a heading back to
+   * the template's word is how a candidate undoes a rename, and it must leave
+   * no trace, exactly as returning a space control to where it started does.
+   */
+  defaults: Readonly<Record<string, string>> = {},
 ): ResumeEdits {
   /*
    * The positions an addition occupies. Any value under one of these belongs to
@@ -1667,6 +1938,7 @@ export function presentationEdits(
          * addressed by path.
          */
         addressesBase(base, path) &&
+        !(typeof value === 'string' && value === defaults[path]) &&
         !sameValue(readAtPath(base, path), value),
     )
     .map(([path, value]) => ({ kind: 'set' as const, path, value }))

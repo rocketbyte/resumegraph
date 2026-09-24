@@ -3,7 +3,7 @@ import { createTailorClient, type TailorClient } from '../api.js';
 import { onAuthChange, signIn, signOut } from '../auth.js';
 import { useRun } from '../hooks/useRun.js';
 import { IntakePanel } from '../components/IntakePanel.js';
-import { InterviewPanel } from '../components/InterviewPanel.js';
+import { InterviewDialog } from '../features/tailor/InterviewDialog.js';
 import { ResumeView } from '../components/ResumeView.js';
 import { Alert, Button, Card, Spinner, ThemeToggle } from '../ui/index.js';
 
@@ -92,16 +92,11 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
             </p>
           )}
 
-          {run.phase === 'interview' && run.currentQuestion && (
-            <InterviewPanel
-              question={run.currentQuestion}
-              index={run.cursor}
-              total={run.questions.length}
-              answered={run.answeredPairs}
-              targetRole={run.job?.title}
-              onAnswer={run.answer}
-            />
-          )}
+          <InterviewDialog
+            run={run}
+            open={run.phase === 'interview'}
+            onClose={() => undefined}
+          />
 
           {run.phase === 'writing' && (
             <div className="stack" aria-live="polite">

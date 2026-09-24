@@ -1,6 +1,19 @@
 import type { ComponentType } from 'react';
 import type { TemplateId } from '@cvgs/core';
 import { HarvardThumb } from './templates/harvard/HarvardThumb.js';
+import { IvyThumb } from './templates/ivy/IvyThumb.js';
+import { ClassicThumb } from './templates/classic/ClassicThumb.js';
+import { CompactThumb } from './templates/compact/CompactThumb.js';
+import { TimelineThumb } from './templates/timeline/TimelineThumb.js';
+import { ModernThumb } from './templates/modern/ModernThumb.js';
+import { StylishThumb } from './templates/stylish/StylishThumb.js';
+import { CreativeThumb } from './templates/creative/CreativeThumb.js';
+import { ContemporaryThumb } from './templates/contemporary/ContemporaryThumb.js';
+import { DoubleColumnThumb } from './templates/double-column/DoubleColumnThumb.js';
+import { DoubleColumnLogosThumb } from './templates/double-column-logos/DoubleColumnLogosThumb.js';
+import { ElegantThumb } from './templates/elegant/ElegantThumb.js';
+import { ElegantLogosThumb } from './templates/elegant-logos/ElegantLogosThumb.js';
+import { PolishedThumb } from './templates/polished/PolishedThumb.js';
 import { ExecutiveThumb } from './templates/executive/ExecutiveThumb.js';
 import { MeridianThumb } from './templates/meridian/MeridianThumb.js';
 import { CobaltThumb } from './templates/cobalt/CobaltThumb.js';
@@ -20,6 +33,19 @@ import { CobaltThumb } from './templates/cobalt/CobaltThumb.js';
  */
 export const TEMPLATE_THUMBS: Record<TemplateId, ComponentType> = {
   harvard: HarvardThumb,
+  ivy: IvyThumb,
+  classic: ClassicThumb,
+  compact: CompactThumb,
+  timeline: TimelineThumb,
+  modern: ModernThumb,
+  stylish: StylishThumb,
+  creative: CreativeThumb,
+  contemporary: ContemporaryThumb,
+  'double-column': DoubleColumnThumb,
+  'double-column-logos': DoubleColumnLogosThumb,
+  elegant: ElegantThumb,
+  'elegant-logos': ElegantLogosThumb,
+  polished: PolishedThumb,
   executive: ExecutiveThumb,
   meridian: MeridianThumb,
   cobalt: CobaltThumb,

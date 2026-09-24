@@ -36,6 +36,7 @@ import { Sidebar } from './Sidebar.js';
 import { SidebarCollapseProvider } from './SidebarCollapse.js';
 import { Resumes } from '../routes/Resumes.js';
 import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
+import { InterviewLauncherProvider } from '../features/tailor/InterviewLauncher.js';
 import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
 import { BillingReturn } from '../routes/BillingReturn.js';
@@ -130,7 +131,9 @@ export function AppShell(props: AppShellProps) {
       billingClient={billing}
       onUnauthorized={props.onUnauthorized}
     >
-      <ShellLayout {...props} client={client} />
+      <InterviewLauncherProvider>
+        <ShellLayout {...props} client={client} />
+      </InterviewLauncherProvider>
     </BillingProvider>
   );
 }

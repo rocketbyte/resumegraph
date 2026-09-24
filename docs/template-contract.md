@@ -22,22 +22,47 @@ they sit and how they look.
    `libs/resume-templates/src/document.css`.
 4. **Thumbnail**: `apps/web/src/features/template/templates/<id>/<Id>Thumb.tsx` and
    `thumbnails.ts`.
-5. **Landing page**: follow the `add-template-preview` skill, and work from a rendered PDF.
+5. **Landing page**: optional. The gallery is a curated shop window rather than
+   one panel per catalog entry — see `apps/marketing/src/render.ts`. To add
+   one, follow the `add-template-preview` skill and work from a rendered PDF.
+6. **Reference**: `docs/template-references/<id>.png`, which is what the
+   template is checked against.
 
 ## The document: use the kit
 
-`libs/resume-templates/src/kit/` holds everything a document would otherwise copy:
+`libs/resume-templates/src/kit/` holds everything a document would otherwise copy.
+**The type is the template's**: the kit states structure — margins, the shape of a
+meter — and inherits font, size and leading, exactly as each template's own
+`__prose` class does. A size named in the kit would make the supporting sections
+the only text on the page set by the kit, and they would read as a foreign block
+in seventeen templates at once. Where a template must differ it sets a variable.
 
 | Need                                                                     | Use                                                                           |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| A named section (summary, skills, experience, education, certifications) | `<DocumentSection id title className headingClassName>`                       |
+| A named section (summary, skills, experience, education, certifications) | `<DocumentSection id title heading className headingClassName>`               |
 | Style variables on the root                                              | `style={documentStyle('<prefix>', useDocumentStyle())}`                       |
 | Contact details                                                          | `contactLines(resume.contact, [order], authoring)`, each with its placeholder |
 | Initials                                                                 | `monogram(resume.name)`                                                       |
 | A skills group printed as bullets only                                   | `BulletSkillGroup` inside `<Collection section="skills" gap={false}>`         |
+| Achievements, Courses or Passions — a title over a paragraph             | `<DescribedEntries id title items className headingClassName entryClassName>` |
+| Languages — a name, a level word and its meter                           | `<LanguageList items className headingClassName rowClassName>`                |
 
 Beyond the kit:
 
+- **The heading is a FIELD, and `DocumentSection` owns it.** Every section is
+  renameable where it is printed: the heading is an `EditableText` at
+  `section_headings.<id>`, so a rename is an ordinary `set` edit and is saved,
+  undone, exported and carried between templates for free. A template passes the
+  stored heading (`resume.section_headings?.<id>`) beside its own default
+  `title`, and never draws heading text of its own — an `<h2>` with a literal
+  string in it silently refuses the caret while looking identical.
+  `conformance.spec.tsx` asserts this over the registry.
+- **A template's own word is a `defaultValue`, not a placeholder.** The two are
+  different and the difference matters: a placeholder is never stored, exported
+  or extractable, while a default PRINTS. Declaring it is also what stops merely
+  opening a document reading as one edit per section —
+  `presentationEdits` refuses a value equal to its default, so an untouched
+  document is clean and renaming a section back to its own name leaves no trace.
 - **Repeatable content goes through `Collection`**: experience, education, skills, links. Custom
   sections go through `CustomSections`, with the template's own entry component.
 - **Entry components** spread `itemProps` onto their root element and render `chrome` inside it.
@@ -46,6 +71,12 @@ Beyond the kit:
   own `path` and a `PLACEHOLDERS` entry.
 - **An empty section** is omitted when read and offered when authoring:
   `(resume.x.length > 0 || authoring) && …`, where `authoring = useAuthoring() !== null`.
+  `DescribedEntries` and `LanguageList` apply this rule THEMSELVES and are called
+  with no guard — one rule in one place rather than sixty-eight copies of it, and
+  a template that got a guard subtly wrong would print an empty heading on
+  somebody's exported PDF. They also tolerate the field being `undefined`, for
+  the reason `CustomSections` states: a résumé that never went through the schema
+  genuinely lacks it.
 - **Pagination attributes:** `data-block` on each unit that moves whole to the next page,
   `data-keep-with-next` on headings (`DocumentSection` does this), `data-split` on a keyword
   list, and `data-flow` on each structural column.
@@ -75,6 +106,43 @@ On the template root:
   so that its rails stand in the right margin.
 - **Colours and fonts come from variables** on the root: `--<p>-font`, `--<p>-ink`, `--<p>-scale`,
   `--<p>-accent` and `--<p>-density`, with defaults declared in the stylesheet.
+
+## What a design asks for and the resume does not hold
+
+A template never invents content. Where a reference shows a **portrait** draw
+`InitialsAvatar`, where it shows a **logo** draw `InitialsChip`, and where it
+shows a **chart** draw nothing: no stored value backs one, and a chart of
+invented proportions is something a candidate would be sending to an employer.
+
+A **proficiency meter** may be drawn only where **every step it shows is
+rendered from a value the résumé holds**, and never otherwise. The rule was
+"draw nothing" while nothing backed one; `languages[].level` now does, as a
+closed enum of five whose length is the meter's five steps — so the meter is a
+rendering of the record rather than a proportion somebody chose. Two conditions
+come with it, and both are asserted in `conformance.spec.tsx`:
+
+- **The level is printed as its word wherever the meter is drawn.** The word is
+  the content and the dots are decoration, so the section survives a parser, a
+  screen reader and a printer that drops the marks. A meter is never the only
+  expression of a level.
+- **The meter is `aria-hidden`.** The word beside it is already the accessible
+  content; five announced circles are noise.
+
+A **skills rating bar** is still drawn as nothing — `SkillGroupSchema` says in
+its own description that there are no rating bars and no years-per-skill — and
+so is `double-column`'s "My Time" donut, whose proportions the résumé does not
+hold.
+
+## Two shapes that keep biting
+
+- **Never put an editable container inside CSS `columns`.** A box that spans a
+  column break is fragmented, and a fragment can hold neither its outline nor
+  its rail — the pill lands inside the page. Use a grid, or move the columns
+  inside the item.
+- **A painted rail is a COLUMN with a background**, not a panel given a height:
+  a panel measured against the page appears on page one and nowhere else,
+  where a grid item's background is repainted on every fragment. Force it with
+  `print-color-adjust: exact`, and say so in the `ats` lines.
 
 ## Verifying
 

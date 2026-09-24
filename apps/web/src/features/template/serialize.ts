@@ -53,8 +53,15 @@ export function editsFromFields(
   base: ResumeObject,
   /* Carried through: structural operations are not derivable from a field. */
   structural: ResumeEdits = [],
+  /* What a field holds because the template supplied it — see the registry. */
+  defaults: ReadonlyMap<string, string> = new Map(),
 ): ResumeEdits {
-  return presentationEdits(base, valuesFromRegistry(values), structural);
+  return presentationEdits(
+    base,
+    valuesFromRegistry(values),
+    structural,
+    Object.fromEntries(defaults),
+  );
 }
 
 /** Whether two overlays are the same. Both are sorted, so text is enough. */

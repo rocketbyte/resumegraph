@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ResumeObjectSchema } from './resume.js';
+import { CANDIDATE_ONLY_FIELDS, ResumeObjectSchema } from './resume.js';
 
 /**
  * Which answers the writer drew on for one experience entry.
@@ -58,18 +58,26 @@ export type AnswerPlacement = z.infer<typeof AnswerPlacementSchema>;
  */
 export const TailoredResumeSchema = z.object({
   /*
-   * The résumé the writer produces, WITHOUT `custom_sections`.
+   * The résumé the writer produces, WITHOUT the candidate-only fields.
    *
-   * Omitted rather than merely undocumented: custom sections exist so a
-   * candidate can state history the bounded interview never asked about, and a
-   * field the model cannot express is a field the model cannot invent. This
-   * also keeps the JSON Schema sent to the provider byte-identical to before
-   * the field existed, so the change costs no tokens.
+   * Omitted rather than merely undocumented: custom sections, achievements,
+   * courses, passions and languages exist so a candidate can state history the
+   * bounded interview never asked about, and a field the model cannot express
+   * is a field the model cannot invent. This also keeps the JSON Schema sent to
+   * the provider byte-identical to before those fields existed, so they cost no
+   * tokens.
    *
-   * Everything downstream reads the résumé as a full `ResumeObject`, where
-   * `custom_sections` defaults to empty — so a writer résumé simply has none.
+   * Derived from `CANDIDATE_ONLY_FIELDS` rather than spelled out, so a field
+   * added to that list is omitted here without anyone remembering to.
+   *
+   * Everything downstream reads the résumé as a full `ResumeObject`, where each
+   * of them defaults to empty — so a writer résumé simply has none.
    */
-  resume_object: ResumeObjectSchema.omit({ custom_sections: true }),
+  resume_object: ResumeObjectSchema.omit(
+    Object.fromEntries(CANDIDATE_ONLY_FIELDS.map((f) => [f, true])) as {
+      [K in (typeof CANDIDATE_ONLY_FIELDS)[number]]: true;
+    },
+  ),
   changes: z
     .array(z.string())
     .default([])
