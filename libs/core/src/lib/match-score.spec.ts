@@ -112,6 +112,20 @@ describe('scoreAfterTailoring', () => {
     expect(after).toBe(60);
   });
 
+  it('does not read a short id inside another word as reported missing', () => {
+    // `go` inside "Google" and "good" is not the requirement `go`.
+    const after = scoreAfterTailoring({
+      jobSpec: spec([{ id: 'go', text: 'Production Go' }]),
+      gapReport: report(40, [{ id: 'go', evidence: 'none' }]),
+      answers: answersFor('go'),
+      stillMissing: [
+        'Google Cloud (GCP) in production',
+        'A good on-call record',
+      ],
+    });
+    expect(after).toBe(100);
+  });
+
   it('counts a must_have for more than a nice_to_have', () => {
     // Asserted as a comparison, not against a magic number: the ratio is a
     // tunable judgement, the ordering is the invariant.
