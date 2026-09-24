@@ -1,8 +1,17 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  Link,
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { TailorClient } from '../../api';
-import { InterviewLauncherProvider, useInterviewLink } from './InterviewLauncher';
+import {
+  InterviewLauncherProvider,
+  useInterviewLink,
+} from './InterviewLauncher';
 
 const client: TailorClient = {
   intakeResume: async () => ({ resume_ref: 'ref', resume_text: 'text' }),

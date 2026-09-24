@@ -35,14 +35,34 @@ export interface InterviewDialogProps {
 
 /** The choices that are not one of the candidate's own roles. */
 const ELSEWHERE = [
-  { kind: 'outside_work' as const, label: 'Outside work', detail: 'A personal project, open source, volunteering' },
-  { kind: 'role_not_in_record' as const, label: 'A job not listed here', detail: 'It is not in my record yet' },
-  { kind: 'general' as const, label: 'Across my career', detail: 'Not one particular job' },
+  {
+    kind: 'outside_work' as const,
+    label: 'Outside work',
+    detail: 'A personal project, open source, volunteering',
+  },
+  {
+    kind: 'role_not_in_record' as const,
+    label: 'A job not listed here',
+    detail: 'It is not in my record yet',
+  },
+  {
+    kind: 'general' as const,
+    label: 'Across my career',
+    detail: 'Not one particular job',
+  },
 ];
 
 function roleLabel(role: RoleOption): string {
   return `${role.title} — ${role.company} (${role.start} – ${role.end})`;
 }
+
+/** "2024-02 – Present" as "2024 – Present": the month adds width, not meaning. */
+const years = (role: RoleOption) => {
+  const y = (d: string) => (/^\d{4}/.test(d) ? d.slice(0, 4) : d);
+  const start = y(role.start);
+  const end = y(role.end);
+  return start === end ? start : `${start} – ${end}`;
+};
 
 const questionLabel = (index: number, total: number) =>
   `Question ${index + 1} of ${total}`;
@@ -70,31 +90,38 @@ function AutoHeight({ children }: { children: ReactNode }) {
   );
 }
 
+const PLAN = [
+  {
+    icon: 'target' as const,
+    title: 'Read what’s missing',
+    body: 'Each question is about one thing the posting asks for that your resume doesn’t show yet.',
+  },
+  {
+    icon: 'edit' as const,
+    title: 'Say what you actually did',
+    body: 'What you did, the tools you used, and the result. Numbers help: team size, users, time saved.',
+  },
+  {
+    icon: 'work' as const,
+    title: 'Pick where it happened',
+    body: 'Choose the job, so it lands under the right role. Nothing is added that you didn’t say.',
+  },
+];
+
 /** The three things every answer needs, as the briefing and the page both say them. */
 export function CoachPlan() {
   return (
     <ol className="coach-plan">
-      <li>
-        <span className="coach-plan__num" aria-hidden="true">1</span>
-        <div>
-          <strong>Read what is missing</strong>
-          <p>Each question names one requirement the posting asks for that your resume does not prove yet.</p>
-        </div>
-      </li>
-      <li>
-        <span className="coach-plan__num" aria-hidden="true">2</span>
-        <div>
-          <strong>Say what you actually did</strong>
-          <p>The action, the tool, and the result. Numbers help — team size, users, latency, revenue.</p>
-        </div>
-      </li>
-      <li>
-        <span className="coach-plan__num" aria-hidden="true">3</span>
-        <div>
-          <strong>Tell us where it happened</strong>
-          <p>Pick the job, so it lands under the right role. Nothing is added that you did not say.</p>
-        </div>
-      </li>
+      {PLAN.map((step, i) => (
+        <li key={step.title}>
+          <span className="coach-plan__icon" aria-hidden="true">
+            <Icon name={step.icon} size={18} />
+            <span className="coach-plan__num">{i + 1}</span>
+          </span>
+          <strong>{step.title}</strong>
+          <p>{step.body}</p>
+        </li>
+      ))}
     </ol>
   );
 }
@@ -109,7 +136,9 @@ function Brief({
   matchScore: number | null;
 }) {
   const mustHave = questions.filter((q) => q.priority === 'must_have').length;
-  const where = job ? [job.company, job.seniority].filter(Boolean).join(' · ') : '';
+  const where = job
+    ? [job.company, job.seniority].filter(Boolean).join(' · ')
+    : '';
 
   return (
     <div className="coach-brief">
@@ -117,23 +146,25 @@ function Brief({
         <Icon name="sparkle" size={28} />
       </span>
       <h3 className="coach-brief__title">
-        {job ? `Let’s close the gaps for ${job.title}` : 'Let’s close the gaps in your resume'}
+        {job
+          ? `Let’s close the gaps for ${job.title}`
+          : 'Let’s close the gaps in your resume'}
       </h3>
       {where && <p className="coach-brief__where">{where}</p>}
 
       <ul className="coach-facts">
         <li>
           <strong>{questions.length}</strong>
-          {questions.length === 1 ? 'question' : 'questions'}
+          <span>{questions.length === 1 ? 'question' : 'questions'}</span>
         </li>
         <li>
           <strong>{mustHave}</strong>
-          {mustHave === 1 ? 'must-have' : 'must-haves'}
+          <span>{mustHave === 1 ? 'must-have' : 'must-haves'}</span>
         </li>
         {matchScore != null && (
           <li>
             <strong>{matchScore}%</strong>
-            match today
+            <span>match today</span>
           </li>
         )}
       </ul>
@@ -152,11 +183,22 @@ function Brief({
       )}
 
       <p className="coach-brief__note">
-        <Icon name="lock" size={14} />
-        Don’t have one? “No, I haven’t” is a fine answer. Your answers are sent once, after the
-        last question.
+        Don’t have one of them? “No, I haven’t” is a fine answer. Nothing is
+        sent until you finish.
       </p>
     </div>
+  );
+}
+
+/** A section's number, which becomes a tick once that part is filled in. */
+function StepMark({ n, done }: { n: number; done: boolean }) {
+  return (
+    <span
+      className={cx('coach-mark', done && 'coach-mark--done')}
+      aria-hidden="true"
+    >
+      {done ? <Icon name="check" size={12} /> : n}
+    </span>
   );
 }
 
@@ -182,15 +224,21 @@ function WhereDidThisHappen({
 
   return (
     <fieldset className="coach-where" aria-describedby={`${name}-hint`}>
-      <legend className="coach-label">Where did you do this?</legend>
+      <legend className="coach-part__head">
+        <StepMark n={2} done={value !== undefined} />
+        <span className="coach-part__title">Where did you do this?</span>
+      </legend>
       <p id={`${name}-hint`} className="coach-where__hint">
-        Pick every job it applies to. It goes under the job you name — and nowhere else.
+        Pick every job it applies to. We add it only there.
       </p>
       <div className="coach-where__roles">
         {roles.map((role) => {
           const on = chosen.includes(role.role_key);
           return (
-            <label key={role.role_key} className={cx('coach-role', on && 'coach-role--on')}>
+            <label
+              key={role.role_key}
+              className={cx('coach-role', on && 'coach-role--on')}
+            >
               <input
                 type="checkbox"
                 aria-label={roleLabel(role)}
@@ -201,19 +249,23 @@ function WhereDidThisHappen({
                 <Icon name="check" size={12} />
               </span>
               <span className="coach-role__title">{role.title}</span>
-              <span className="coach-role__company">{role.company}</span>
-              <span className="coach-role__dates">
-                {role.start} – {role.end}
+              <span className="coach-role__sub">
+                {role.company} · {years(role)}
               </span>
             </label>
           );
         })}
       </div>
+      <p className="coach-where__or">Or somewhere else:</p>
       <div className="coach-where__else">
         {ELSEWHERE.map((option) => {
           const on = value?.kind === option.kind;
           return (
-            <label key={option.kind} className={cx('coach-pill', on && 'coach-pill--on')} title={option.detail}>
+            <label
+              key={option.kind}
+              className={cx('coach-pill', on && 'coach-pill--on')}
+              title={option.detail}
+            >
               <input
                 type="radio"
                 name={name}
@@ -258,16 +310,21 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
     [],
   );
 
-  /* A fresh opening starts on the briefing. */
-  useEffect(() => {
+  /*
+   * A fresh opening starts on the briefing. A layout effect, so it has run
+   * before the candidate can press anything: a passive one could land after a
+   * fast click on Start and undo it.
+   */
+  useLayoutEffect(() => {
     if (!open) return;
     setStarted(false);
     setLeaving(false);
   }, [open, run.runId]);
 
-  /* Each card shows the answer already given to it, if the candidate came back. */
+  /* Each card shows the answer already given to it, if the candidate came
+     back — set before paint, for the same reason. */
   const requirementId = question?.requirement_id;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!requirementId) return;
     setText(given[requirementId]?.answer ?? '');
     setWhere(given[requirementId]?.attribution);
@@ -276,7 +333,8 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
   }, [requirementId]);
 
   useEffect(() => {
-    if (open && started && !leaving) box.current?.focus({ preventScroll: true });
+    if (open && started && !leaving)
+      box.current?.focus({ preventScroll: true });
   }, [open, started, leaving, cursor]);
 
   /* The answer box grows with what is typed into it. */
@@ -330,11 +388,38 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
               ? 'ask'
               : 'brief';
 
+  const trimmed = text.trim();
+  /* A nudge toward a concrete answer, from the text alone. */
+  const nudge =
+    trimmed.length === 0
+      ? null
+      : /\d/.test(trimmed)
+        ? { good: true, text: 'Nice, a number makes it concrete.' }
+        : trimmed.length > 60
+          ? {
+              good: false,
+              text: 'Got a number? Team size, users or time saved make it land.',
+            }
+          : null;
+  const waitingOn =
+    trimmed.length === 0
+      ? 'Write your answer to continue'
+      : asksWhere && where === undefined
+        ? 'Pick where it happened to continue'
+        : null;
+
   const footer =
     view === 'brief' ? (
-      <Button onClick={() => { setBackwards(false); setStarted(true); }}>
+      <Button
+        size="lg"
+        className="coach-cta"
+        onClick={() => {
+          setBackwards(false);
+          setStarted(true);
+        }}
+      >
         {cursor > 0 ? 'Pick up where you left off' : 'Start interview'}
-        <Icon name="arrow_forward" size={16} />
+        <Icon name="arrow_forward" size={18} />
       </Button>
     ) : view === 'ask' ? (
       <>
@@ -342,9 +427,13 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
           <Icon name="arrow_back" size={16} />
           Back
         </Button>
-        <span className="coach-footer__hint" aria-hidden="true">
-          <kbd>⌘</kbd>
-          <kbd>Enter</kbd>
+        <span className="coach-footer__status" aria-live="polite">
+          {waitingOn ?? (
+            <>
+              <kbd>⌘</kbd>
+              <kbd>Enter</kbd> to continue
+            </>
+          )}
         </span>
         <Button disabled={!ready} onClick={next}>
           {last ? 'Generate resume' : 'Next question'}
@@ -362,14 +451,26 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
       <Button onClick={onClose}>Close</Button>
     ) : undefined;
 
+  const width = view === 'ask' ? 'ask' : view === 'brief' ? 'brief' : 'narrow';
+
   return (
     <Dialog
       open={open}
       onClose={requestClose}
-      title="Interview coach"
+      title={
+        <span className="coach-title">
+          <span className="coach-title__orb" aria-hidden="true">
+            <Icon name="sparkle" size={14} />
+          </span>
+          Interview coach
+          {run.job && view === 'ask' && (
+            <span className="coach-title__role">{run.job.title}</span>
+          )}
+        </span>
+      }
       size="wide"
       closable={view !== 'writing' && view !== 'loading'}
-      className="coach-dialog"
+      className={cx('coach-dialog', `coach-dialog--${width}`)}
       footer={footer}
     >
       <AutoHeight>
@@ -385,81 +486,117 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
           )}
 
           {view === 'brief' && (
-            <Brief job={run.job} questions={questions} matchScore={run.matchScore} />
+            <Brief
+              job={run.job}
+              questions={questions}
+              matchScore={run.matchScore}
+            />
           )}
 
           {view === 'ask' && question && (
             <div className="coach-q">
-              <div className="coach-progress" aria-hidden="true">
-                {questions.map((q, i) => (
-                  <span
-                    key={q.requirement_id}
-                    className={cx(
-                      'coach-progress__seg',
-                      i < cursor && 'coach-progress__seg--done',
-                      i === cursor && 'coach-progress__seg--on',
-                    )}
+              <div className="coach-q__top">
+                <span className="coach-q__count">
+                  {questionLabel(cursor, total)}
+                </span>
+                <div className="coach-progress" aria-hidden="true">
+                  {questions.map((q, i) => (
+                    <span
+                      key={q.requirement_id}
+                      className={cx(
+                        'coach-progress__seg',
+                        i < cursor && 'coach-progress__seg--done',
+                        i === cursor && 'coach-progress__seg--on',
+                      )}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="coach-q__body">
+                <div className="coach-ask">
+                  <p className="coach-ask__req">
+                    <Badge
+                      tone={
+                        question.priority === 'must_have'
+                          ? 'warning'
+                          : 'neutral'
+                      }
+                    >
+                      {question.priority === 'must_have'
+                        ? 'Must-have'
+                        : 'Nice to have'}
+                    </Badge>
+                    <span>{question.requirement}</span>
+                  </p>
+                  <p className="coach-q__text" aria-live="polite">
+                    {question.question}
+                  </p>
+                </div>
+
+                <section className="coach-part">
+                  <div className="coach-part__head">
+                    <StepMark n={1} done={trimmed.length > 0} />
+                    <h4 className="coach-part__title">Your answer</h4>
+                    <button
+                      type="button"
+                      className="coach-tips__toggle"
+                      aria-expanded={showTips}
+                      onClick={() => setShowTips((s) => !s)}
+                    >
+                      <Icon name="lightbulb" size={14} />
+                      How to answer well
+                    </button>
+                  </div>
+                  {showTips && (
+                    <ul className="coach-tips__list">
+                      {tips.map((tip) => (
+                        <li key={tip.id}>
+                          <Icon name="check" size={14} />
+                          <span>{tip.statement}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <Textarea
+                    ref={box}
+                    className="coach-answer__box"
+                    aria-label={`Your answer to ${questionLabel(cursor, total)}`}
+                    rows={4}
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    onKeyDown={onAnswerKey}
+                    placeholder="What you did, the tools you used, and the result. e.g. I built… using… which cut… by 30%"
                   />
-                ))}
-              </div>
+                  <p
+                    className={cx(
+                      'coach-answer__nudge',
+                      nudge?.good && 'coach-answer__nudge--good',
+                    )}
+                  >
+                    {nudge && (
+                      <>
+                        <Icon
+                          name={nudge.good ? 'check' : 'lightbulb'}
+                          size={14}
+                        />
+                        {nudge.text}
+                      </>
+                    )}
+                  </p>
+                </section>
 
-              <div className="coach-q__meta">
-                <span className="coach-q__count">{questionLabel(cursor, total)}</span>
-                <Badge tone={question.priority === 'must_have' ? 'warning' : 'neutral'}>
-                  {question.priority === 'must_have' ? 'Must-have' : 'Nice to have'}
-                </Badge>
-                {run.job && <span className="coach-q__role">{run.job.title}</span>}
-              </div>
-
-              <p className="coach-q__req">
-                <Icon name="target" size={14} />
-                <span>{question.requirement}</span>
-              </p>
-              <p className="coach-q__text" aria-live="polite">
-                {question.question}
-              </p>
-
-              <Textarea
-                ref={box}
-                className="coach-q__answer"
-                aria-label={`Your answer to ${questionLabel(cursor, total)}`}
-                rows={3}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={onAnswerKey}
-                placeholder="What you did, with what, and what changed because of it…"
-              />
-
-              <div className="coach-tips">
-                <button
-                  type="button"
-                  className="coach-tips__toggle"
-                  aria-expanded={showTips}
-                  onClick={() => setShowTips((s) => !s)}
-                >
-                  <Icon name="lightbulb" size={14} />
-                  How to answer well
-                </button>
-                {showTips && (
-                  <ul className="coach-tips__list">
-                    {tips.map((tip) => (
-                      <li key={tip.id}>
-                        <Icon name="check" size={14} />
-                        <span>{tip.statement}</span>
-                      </li>
-                    ))}
-                  </ul>
+                {asksWhere && (
+                  <section className="coach-part">
+                    <WhereDidThisHappen
+                      roles={roles}
+                      value={where}
+                      onChange={setWhere}
+                      name={`where-${question.requirement_id}`}
+                    />
+                  </section>
                 )}
               </div>
-
-              {asksWhere && (
-                <WhereDidThisHappen
-                  roles={roles}
-                  value={where}
-                  onChange={setWhere}
-                  name={`where-${question.requirement_id}`}
-                />
-              )}
             </div>
           )}
 
@@ -470,9 +607,9 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
               </span>
               <h3 className="coach-brief__title">Leave the interview?</h3>
               <p>
-                Answers are only sent after the last question, so the ones you’ve given aren’t
-                saved yet. This resume stays in your documents as “Needs answers” — pick it up
-                any time.
+                Answers are only sent after the last question, so the ones
+                you’ve given aren’t saved yet. This resume stays in your
+                documents as “Needs answers”. Pick it up any time.
               </p>
             </div>
           )}
@@ -488,7 +625,8 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                 <strong>Writing your tailored resume…</strong>
               </p>
               <p className="coach-center__sub">
-                From your resume and the {total} {total === 1 ? 'answer' : 'answers'} you just gave.
+                From your resume and the {total}{' '}
+                {total === 1 ? 'answer' : 'answers'} you just gave.
               </p>
             </div>
           )}
