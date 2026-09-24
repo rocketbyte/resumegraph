@@ -1577,9 +1577,9 @@ single owning change so features never overlap:
   the resume stores neither. The landing gallery becomes a curated shop window. The four sections
   the references draw and the record cannot hold are #85's, not this change's. **Zero LLM spend.**
 
-| #   | Change                       | Capabilities                                                         | Status |
-| --- | ---------------------------- | -------------------------------------------------------------------- | ------ |
-| 85  | `resume-supporting-sections` | (modifies `domain-model`, `template-rendering`, `template-editing`)  | 🚧     |
+| #   | Change                       | Capabilities                                                        | Status |
+| --- | ---------------------------- | ------------------------------------------------------------------- | ------ |
+| 85  | `resume-supporting-sections` | (modifies `domain-model`, `template-rendering`, `template-editing`) | 🚧     |
 
 - `resume-supporting-sections`: the references draw nine sections and the templates draw five.
   `ResumeObject` gains **achievements**, **courses**, **passions** and **languages** — the first
@@ -1592,9 +1592,9 @@ single owning change so features never overlap:
 
 ## Phase 37 — The interview as a conversation, not a page
 
-| #   | Change                   | Capabilities                | Status |
-| --- | ------------------------ | --------------------------- | ------ |
-| 86  | `interview-coach-dialog` | (modifies `tailoring-ux`)   | 🚧     |
+| #   | Change                   | Capabilities              | Status |
+| --- | ------------------------ | ------------------------- | ------ |
+| 86  | `interview-coach-dialog` | (modifies `tailoring-ux`) | 🚧     |
 
 - `interview-coach-dialog`: the interview leaves the page for a soft, content-sized dialog in the
   cover-letter composer's frame. It opens on a centred briefing — the role, how many questions,

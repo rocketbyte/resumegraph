@@ -234,10 +234,7 @@ export function useRun(client: TailorClient): UseRun {
     [questions, cursor, answers, submit],
   );
 
-  const back = useCallback(
-    () => setCursor((c) => Math.max(0, c - 1)),
-    [],
-  );
+  const back = useCallback(() => setCursor((c) => Math.max(0, c - 1)), []);
 
   // The transcript: every question the candidate has already moved past, with
   // the answer they gave. Derived from the cursor, so it cannot drift from the

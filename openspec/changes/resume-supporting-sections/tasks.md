@@ -102,9 +102,9 @@ authoring and omitted while reading.
 - [x] 8.3 `libs/core` — `presentationEdits` takes the template's `defaults` and refuses a value
       equal to one. Without it, merely opening a document reported one edit per section and
       marked it unsaved.
-- [x] 8.4 `libs/resume-templates` — `FieldRegistry.defaults`, `useField(path, initial,
-    templateDefault)` and `EditableText`'s `defaultValue`. Distinct from `placeholder`: a
-      default PRINTS, a placeholder never leaves the screen.
+- [x] 8.4 `libs/resume-templates` — `FieldRegistry.defaults`,
+      `useField(path, initial, templateDefault)` and `EditableText`'s `defaultValue`. Distinct
+      from `placeholder`: a default PRINTS, a placeholder never leaves the screen.
 - [x] 8.5 `libs/resume-templates` — `DocumentSection` draws its heading as an `EditableText` at
       `section_headings.<id>`, valued `heading || title`, so clearing it returns the section to
       the template's own word rather than leaving it nameless.

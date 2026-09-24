@@ -35,9 +35,21 @@ export interface InterviewDialogProps {
 
 /** The choices that are not one of the candidate's own roles. */
 const ELSEWHERE = [
-  { kind: 'outside_work' as const, label: 'Outside work', detail: 'A personal project, open source, volunteering' },
-  { kind: 'role_not_in_record' as const, label: 'A job not listed here', detail: 'It is not in my record yet' },
-  { kind: 'general' as const, label: 'Across my career', detail: 'Not one particular job' },
+  {
+    kind: 'outside_work' as const,
+    label: 'Outside work',
+    detail: 'A personal project, open source, volunteering',
+  },
+  {
+    kind: 'role_not_in_record' as const,
+    label: 'A job not listed here',
+    detail: 'It is not in my record yet',
+  },
+  {
+    kind: 'general' as const,
+    label: 'Across my career',
+    detail: 'Not one particular job',
+  },
 ];
 
 function roleLabel(role: RoleOption): string {
@@ -124,7 +136,9 @@ function Brief({
   matchScore: number | null;
 }) {
   const mustHave = questions.filter((q) => q.priority === 'must_have').length;
-  const where = job ? [job.company, job.seniority].filter(Boolean).join(' · ') : '';
+  const where = job
+    ? [job.company, job.seniority].filter(Boolean).join(' · ')
+    : '';
 
   return (
     <div className="coach-brief">
@@ -132,7 +146,9 @@ function Brief({
         <Icon name="sparkle" size={28} />
       </span>
       <h3 className="coach-brief__title">
-        {job ? `Let’s close the gaps for ${job.title}` : 'Let’s close the gaps in your resume'}
+        {job
+          ? `Let’s close the gaps for ${job.title}`
+          : 'Let’s close the gaps in your resume'}
       </h3>
       {where && <p className="coach-brief__where">{where}</p>}
 
@@ -167,8 +183,8 @@ function Brief({
       )}
 
       <p className="coach-brief__note">
-        Don’t have one of them? “No, I haven’t” is a fine answer. Nothing is sent until you
-        finish.
+        Don’t have one of them? “No, I haven’t” is a fine answer. Nothing is
+        sent until you finish.
       </p>
     </div>
   );
@@ -219,7 +235,10 @@ function WhereDidThisHappen({
         {roles.map((role) => {
           const on = chosen.includes(role.role_key);
           return (
-            <label key={role.role_key} className={cx('coach-role', on && 'coach-role--on')}>
+            <label
+              key={role.role_key}
+              className={cx('coach-role', on && 'coach-role--on')}
+            >
               <input
                 type="checkbox"
                 aria-label={roleLabel(role)}
@@ -242,7 +261,11 @@ function WhereDidThisHappen({
         {ELSEWHERE.map((option) => {
           const on = value?.kind === option.kind;
           return (
-            <label key={option.kind} className={cx('coach-pill', on && 'coach-pill--on')} title={option.detail}>
+            <label
+              key={option.kind}
+              className={cx('coach-pill', on && 'coach-pill--on')}
+              title={option.detail}
+            >
               <input
                 type="radio"
                 name={name}
@@ -310,7 +333,8 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
   }, [requirementId]);
 
   useEffect(() => {
-    if (open && started && !leaving) box.current?.focus({ preventScroll: true });
+    if (open && started && !leaving)
+      box.current?.focus({ preventScroll: true });
   }, [open, started, leaving, cursor]);
 
   /* The answer box grows with what is typed into it. */
@@ -372,7 +396,10 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
       : /\d/.test(trimmed)
         ? { good: true, text: 'Nice, a number makes it concrete.' }
         : trimmed.length > 60
-          ? { good: false, text: 'Got a number? Team size, users or time saved make it land.' }
+          ? {
+              good: false,
+              text: 'Got a number? Team size, users or time saved make it land.',
+            }
           : null;
   const waitingOn =
     trimmed.length === 0
@@ -424,8 +451,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
       <Button onClick={onClose}>Close</Button>
     ) : undefined;
 
-  const width =
-    view === 'ask' ? 'ask' : view === 'brief' ? 'brief' : 'narrow';
+  const width = view === 'ask' ? 'ask' : view === 'brief' ? 'brief' : 'narrow';
 
   return (
     <Dialog
@@ -492,7 +518,9 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                   <p className="coach-ask__req">
                     <Badge
                       tone={
-                        question.priority === 'must_have' ? 'warning' : 'neutral'
+                        question.priority === 'must_have'
+                          ? 'warning'
+                          : 'neutral'
                       }
                     >
                       {question.priority === 'must_have'

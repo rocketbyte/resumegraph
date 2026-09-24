@@ -36,7 +36,10 @@ export function InterviewLauncherProvider({
   const run = useRun(tailorClient);
   const navigate = useNavigate();
   const refreshUsage = useRefreshUsage();
-  const [target, setTarget] = useState<{ id: string; onDone?: () => void } | null>(null);
+  const [target, setTarget] = useState<{
+    id: string;
+    onDone?: () => void;
+  } | null>(null);
 
   const { resume } = run;
   const open = useCallback<Open>(
@@ -80,7 +83,13 @@ export function useInterviewLink() {
       to: `/resumes/${runId}/interview`,
       onClick: (e: MouseEvent) => {
         if (!open) return;
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        if (
+          e.button !== 0 ||
+          e.metaKey ||
+          e.ctrlKey ||
+          e.shiftKey ||
+          e.altKey
+        ) {
           return;
         }
         e.preventDefault();
