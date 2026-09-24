@@ -67,6 +67,13 @@ export interface UseRun {
    */
   resume(runId: string): Promise<void>;
   answer(text: string, attribution?: AnswerAttribution): void;
+  /**
+   * Return to the previous question. Its answer is kept in `given`, so the
+   * card can show it again, and answering it once more overwrites it.
+   */
+  back(): void;
+  /** Every answer collected so far, keyed by requirement id. */
+  given: Readonly<Record<string, GivenAnswer>>;
 }
 
 /** The tailoring flow state machine, driven by an injected client. */
@@ -227,6 +234,11 @@ export function useRun(client: TailorClient): UseRun {
     [questions, cursor, answers, submit],
   );
 
+  const back = useCallback(
+    () => setCursor((c) => Math.max(0, c - 1)),
+    [],
+  );
+
   // The transcript: every question the candidate has already moved past, with
   // the answer they gave. Derived from the cursor, so it cannot drift from the
   // question order the server sent.
@@ -258,5 +270,7 @@ export function useRun(client: TailorClient): UseRun {
     start,
     resume,
     answer,
+    back,
+    given: answers,
   };
 }

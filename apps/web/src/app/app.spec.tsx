@@ -126,13 +126,17 @@ describe('tailoring flow', () => {
       screen.getByRole('button', { name: /continue to interview/i }),
     );
 
+    fireEvent.click(
+      await screen.findByRole('button', { name: /start interview/i }),
+    );
+
     // Question 1 of 2
     await screen.findByText('Question 1 of 2');
     expect(screen.getByText('Have you used Terraform?')).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/your answer to question/i), {
       target: { value: 'yes, 3 years' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Send answer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
 
     // Question 2 of 2 -> Generate
     await screen.findByText('Question 2 of 2');

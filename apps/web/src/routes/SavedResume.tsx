@@ -28,6 +28,7 @@ import { DownloadMenu } from '../features/template/DownloadMenu.js';
 import { downloadResumeText } from '../features/template/downloadResume.js';
 import { MatchScoreCard } from '../components/MatchScoreCard.js';
 import { JobPostingDialog } from '../components/JobPostingDialog.js';
+import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { relativeTime } from '../relativeTime.js';
 import { STATUS_LABEL } from '../documentStatus.js';
 import './saved-resume.css';
@@ -61,6 +62,10 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
   const [run, setRun] = useState<RunView | null>(null);
   const [error, setError] = useState(false);
   const [usage, setUsage] = useState<UsageView | null>(null);
+  /* Bumped when an interview finishes over this page, so the new document loads. */
+  const [loaded, setLoaded] = useState(0);
+  const interviewLink = useInterviewLink();
+  const reload = () => setLoaded((n) => n + 1);
 
   useEffect(() => {
     if (!id) return;
@@ -72,7 +77,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
     return () => {
       alive = false;
     };
-  }, [id, client]);
+  }, [id, client, loaded]);
 
   const account = useMemo(
     () => accountClient ?? createAccountClient(),
@@ -140,7 +145,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
                 written from — nothing is added that you haven’t confirmed.
               </p>
               <Link
-                to={`/resumes/${id}/interview`}
+                {...interviewLink(id as string, reload)}
                 className="ui-btn ui-btn--primary ui-btn--md"
               >
                 <Icon name="forum" size={16} />
@@ -336,7 +341,7 @@ export function SavedResume({ client, accountClient }: SavedResumeProps) {
                   {(run.questions?.length ?? 0) > 0 && (
                     <p className="preview__gap-offer">
                       Some of these you may simply not have — that is fine.{' '}
-                      <Link to={`/resumes/${id}/interview`}>
+                      <Link {...interviewLink(id as string, reload)}>
                         If you do have any of them, tell us where
                       </Link>{' '}
                       and we’ll rewrite it with them included.

@@ -1590,6 +1590,19 @@ single owning change so features never overlap:
   "Languages", and the five-dot meter becomes legal because a stored level backs every step of
   it. The writer can express none of the four, so none can be invented. **Zero LLM spend.**
 
+## Phase 37 — The interview as a conversation, not a page
+
+| #   | Change                   | Capabilities                | Status |
+| --- | ------------------------ | --------------------------- | ------ |
+| 86  | `interview-coach-dialog` | (modifies `tailoring-ux`)   | 🚧     |
+
+- `interview-coach-dialog`: the interview leaves the page for a soft, content-sized dialog in the
+  cover-letter composer's frame. It opens on a centred briefing — the role, how many questions,
+  how many are must-haves, and three steps for answering — then asks one question per card with a
+  segmented progress bar, role cards for "where did you do this?", and a way back to change an
+  answer. Answers still leave in one batch. An unfinished interview opens in place from the
+  library and the saved-resume page instead of navigating away. **Zero LLM spend.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

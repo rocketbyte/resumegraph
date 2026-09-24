@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { cx } from './cx.js';
 
 export interface DialogProps {
   open: boolean;
@@ -32,6 +33,8 @@ export interface DialogProps {
   size?: 'default' | 'wide' | 'reading' | 'sheet';
   /** A visible close control beside the title, for dialogs that hold a flow. */
   closable?: boolean;
+  /** Extra class on the panel, for a dialog with a frame of its own. */
+  className?: string;
 }
 
 const FOCUSABLE =
@@ -46,6 +49,7 @@ export function Dialog({
   footer,
   size = 'default',
   closable = false,
+  className,
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -108,9 +112,11 @@ export function Dialog({
     >
       <div
         ref={panelRef}
-        className={
-          size === 'default' ? 'ui-dialog' : `ui-dialog ui-dialog--${size}`
-        }
+        className={cx(
+          'ui-dialog',
+          size !== 'default' && `ui-dialog--${size}`,
+          className,
+        )}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

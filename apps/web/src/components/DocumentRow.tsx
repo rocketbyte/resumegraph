@@ -9,6 +9,7 @@ import { STATUS_LABEL, STATUS_TONE } from '../documentStatus.js';
 import type { ResumeClient } from '../api.js';
 import { Badge } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
+import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
 import { DocumentQuickAction } from './DocumentQuickAction.js';
 
@@ -38,6 +39,7 @@ export function DocumentRow({
 }: DocumentRowProps) {
   const Thumb = TEMPLATE_THUMBS[run.template_id ?? DEFAULT_TEMPLATE_ID];
   const pending = run.status === 'awaiting_answers';
+  const interviewLink = useInterviewLink();
   const to = pending
     ? `/resumes/${run.run_id}/interview`
     : `/resumes/${run.run_id}`;
@@ -57,6 +59,7 @@ export function DocumentRow({
       <div className="library-row__main">
         <Link
           to={to}
+          onClick={pending ? interviewLink(run.run_id).onClick : undefined}
           className="library-row__open"
           aria-label={
             pending ? `Continue the interview for ${title}` : `Open ${title}`
