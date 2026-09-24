@@ -18,6 +18,11 @@ import type { TemplateClient } from '../../api.js';
 export interface DocumentWorkbenchProps {
   /** Remount key. Changing the template re-projects the same document. */
   documentKey: string;
+  /**
+   * The career profile entries may be taken from, when this document may take
+   * them. Absent on the profile's own editor.
+   */
+  library?: ResumeObject | null;
   templateId: TemplateId;
   onChooseTemplate: (id: TemplateId) => void;
   templateClient?: TemplateClient;
@@ -101,6 +106,7 @@ export function DocumentWorkbench({
   onSpaceChange,
   hint,
   actions,
+  library,
 }: DocumentWorkbenchProps) {
   /*
    * Derived from what is ON THE PAGE, not from the writer's output: the point
@@ -145,6 +151,7 @@ export function DocumentWorkbench({
             onSelectionChange={onSelectionChange}
             sectionSpacing={sectionSpacing}
             onSpaceChange={onSpaceChange}
+            library={library}
           />
         </div>
       </div>

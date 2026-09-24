@@ -1,11 +1,16 @@
 import { FloatingBack } from '../components/FloatingBack.js';
-import { useMemo, useState } from 'react';
-import { createResumeClient } from '../api.js';
+import { useEffect, useMemo, useState } from 'react';
+import { createCareerProfileClient, createResumeClient } from '../api.js';
 import { useExportPdf } from '../features/template/useExportPdf.js';
 import { Link, useParams } from 'react-router-dom';
-import { asResumeObject } from '@cvgs/core';
+import { asResumeObject, type ResumeObject } from '@cvgs/core';
 import { DocumentAutosaveProvider } from '@cvgs/resume-templates';
-import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
+import type {
+  AccountClient,
+  CareerProfileClient,
+  ResumeClient,
+  TemplateClient,
+} from '../api.js';
 import { Alert, Card, Icon, LoadingState, Spinner } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { useSidebarClaim } from '../shell/SidebarCollapse.js';
@@ -25,6 +30,8 @@ export interface EditResumeProps {
   accountClient?: AccountClient;
   /** Injectable for tests; supplies the templates the rail offers. */
   templateClient?: TemplateClient;
+  /** Injectable for tests; the career profile entries can be added from. */
+  profileClient?: CareerProfileClient;
 }
 
 /**
@@ -67,6 +74,7 @@ export function EditResume({
   client,
   accountClient,
   templateClient,
+  profileClient,
 }: EditResumeProps) {
   const { id } = useParams<{ id: string }>();
   const {
@@ -99,6 +107,23 @@ export function EditResume({
    * callback each render.
    */
   const resumeClient = useMemo(() => client ?? createResumeClient(), [client]);
+
+  /*
+   * The career profile, so an entry can offer the profile's roles, courses and
+   * the rest that this resume does not carry. Read once; a failure or no
+   * profile leaves it null, which simply withdraws the offer.
+   */
+  const [library, setLibrary] = useState<ResumeObject | null>(null);
+  useEffect(() => {
+    let alive = true;
+    (profileClient ?? createCareerProfileClient())
+      .getCareerProfile()
+      .then((profile) => alive && setLibrary(profile?.resume ?? null))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [profileClient]);
 
   /*
    * Renaming, from the editor as well as from the library card.
@@ -242,6 +267,7 @@ export function EditResume({
        */}
       <DocumentAutosaveProvider value={autosave}>
         <DocumentWorkbench
+          library={library}
           actions={
             <>
               {/*

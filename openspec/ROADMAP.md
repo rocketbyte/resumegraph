@@ -1635,6 +1635,14 @@ single owning change so features never overlap:
   account card — a usage ring, what is left, and an always-visible Upgrade. The line opens the
   details (meter, bought resumes, when the allowance returns); a collapsed rail keeps the ring.
 
+| #   | Change                    | Capabilities                  | Status |
+| --- | ------------------------- | ----------------------------- | ------ |
+| 90  | `add-from-career-profile` | (modifies `template-editing`) | 🚧     |
+
+- `add-from-career-profile`: every entry's editing actions gain "Add from career profile" — a
+  picker of the profile's entries in that section that the resume does not carry yet, inserted
+  below in one undo step. No retyping, no trip to the profile, no model call.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

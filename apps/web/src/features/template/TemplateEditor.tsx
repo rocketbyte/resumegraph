@@ -96,6 +96,8 @@ export interface TemplateEditorProps {
   formats?: ResumeFormats;
   /** The path of the selected field, or null — drives the toolbar's field group. */
   onSelectionChange: (path: string | null) => void;
+  /** The career profile entries may be taken from; see `DocumentWorkbench`. */
+  library?: ResumeObject | null;
   /**
    * The document's STRUCTURAL operations — appended entries, declared sections,
    * removals.
@@ -340,6 +342,7 @@ function TemplateEditorImpl({
   onStructuralChange,
   sectionSpacing,
   onSpaceChange,
+  library,
 }: TemplateEditorProps) {
   const { Document } = TEMPLATE_RENDERERS[templateId];
 
@@ -421,9 +424,14 @@ function TemplateEditorImpl({
   const authoring = useMemo(
     () =>
       onStructuralChange
-        ? { base, edits: structural ?? [], onEditsChange: onStructuralChange }
+        ? {
+            base,
+            edits: structural ?? [],
+            onEditsChange: onStructuralChange,
+            library,
+          }
         : null,
-    [base, structural, onStructuralChange],
+    [base, structural, onStructuralChange, library],
   );
 
   /*
