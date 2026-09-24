@@ -1603,6 +1603,16 @@ single owning change so features never overlap:
   answer. Answers still leave in one batch. An unfinished interview opens in place from the
   library and the saved-resume page instead of navigating away. **Zero LLM spend.**
 
+| #   | Change                   | Capabilities                                | Status |
+| --- | ------------------------ | ------------------------------------------- | ------ |
+| 87  | `review-on-saved-resume` | (modifies `tailoring-ux`, `resume-library`) | 🚧     |
+
+- `review-on-saved-resume`: finishing the interview opens the saved resume, which becomes the one
+  review — template, match before and after, requirements, improvements and gaps. The offer to keep
+  the experience moves there as an "Add to profile" action with a callout on arrival, starting the
+  same metered ingestion and merge review. The in-flow review and its card are deleted. **Zero LLM
+  spend.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

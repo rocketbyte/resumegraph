@@ -1,4 +1,5 @@
 import { GlassPanel, Icon, ScoreRing } from '../ui/index.js';
+import './match-score.css';
 
 export interface MatchScoreCardProps {
   /** The ORIGINAL resume's match, as `gap_analyst` judged it. */
@@ -8,7 +9,7 @@ export interface MatchScoreCardProps {
 }
 
 /**
- * The match-score card, shared by the live review and a saved resume
+ * The match-score card on a saved resume
  * (`tailored-match-score`, #27).
  *
  * It used to show ONE number — `gap_analyst`'s — captioned "Measured against
