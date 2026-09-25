@@ -126,6 +126,26 @@ describe('PUT /runs/:id/presentation', () => {
     expect(stored.edits).toEqual([]);
   });
 
+  it('stores the language the document prints in, and refuses one it cannot', async () => {
+    const store = createInMemoryRunStore();
+    const { app } = appWith({ runStore: store });
+    const runId = await finishedRun(store);
+
+    const stored = await jsonOf<ResumePresentation>(
+      await put(app, runId, {
+        template_id: DEFAULT_TEMPLATE_ID,
+        language: 'es',
+      }),
+    );
+    expect(stored.language).toBe('es');
+
+    const refused = await put(app, runId, {
+      template_id: DEFAULT_TEMPLATE_ID,
+      language: 'xx',
+    });
+    expect(refused.status).toBe(400);
+  });
+
   it('omits the presentation for a run nobody has designed', async () => {
     const store = createInMemoryRunStore();
     const { app } = appWith({ runStore: store });

@@ -68,7 +68,14 @@ Beyond the kit:
 - **Entry components** spread `itemProps` onto their root element and render `chrome` inside it.
   They receive no mutators.
 - **Fields are `EditableText` / `EditableBulletList` / `EditableInlineList`**, with the item's
-  own `path` and a `PLACEHOLDERS` entry.
+  own `path` and its guidance from `useEditorText().placeholder('<key>')` — the key is core's
+  `PLACEHOLDERS` key.
+- **A template writes no literal text** (`template-i18n`). Section titles come from
+  `useDocumentText().t.sections` and print in the document's language (`presentation.language`);
+  the root takes `aria-label={doc.t.resume}` and `lang={doc.locale}`. Guidance, accessible names
+  and controls come from `useEditorText()` and follow the editor's language. A title a template
+  needs that the catalog lacks is added to `src/i18n/locales/en.json` and `es.json` in the same
+  change; `i18n/catalog.spec.ts` fails until both agree.
 - **An empty section** is omitted when read and offered when authoring:
   `(resume.x.length > 0 || authoring) && …`, where `authoring = useAuthoring() !== null`.
   `DescribedEntries` and `LanguageList` apply this rule THEMSELVES and are called

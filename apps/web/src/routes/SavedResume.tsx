@@ -226,7 +226,7 @@ export function SavedResume({
 
       {/* A page on its own ground, the way the editor presents the same
           document — one resume should not look like two objects. */}
-      <section className="preview__stage" aria-label="Resume preview">
+      <section className="preview__stage" aria-label={m.saved_preview_label()}>
         <div className="preview__page">
           <TemplateDocument
             resume={asResumeObject(run.result.resume_object)}

@@ -93,6 +93,8 @@ export function EditResume({
     setStructural,
     sectionSpacing,
     setSpace,
+    language,
+    setLanguage,
     setEdits,
     setStyle,
     setSelection,
@@ -398,6 +400,8 @@ export function EditResume({
           onSelectionChange={setSelection}
           sectionSpacing={sectionSpacing}
           onSpaceChange={setSpace}
+          language={language}
+          onLanguageChange={setLanguage}
           hint={<>{m.editor_template_hint()}</>}
         />
       </DocumentAutosaveProvider>

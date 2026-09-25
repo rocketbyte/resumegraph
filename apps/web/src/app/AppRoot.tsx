@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BrowserRouter } from 'react-router-dom';
-import { LocaleBoundary, m } from '../i18n/index.js';
+import { TemplateLocaleProvider } from '@cvgs/resume-templates';
+import { LocaleBoundary, m, useLocale } from '../i18n/index.js';
 import { onAuthChange, signOut } from '../auth.js';
 import { AuthPage } from '../features/auth/AuthPage.js';
 import { AppShell } from '../shell/AppShell.js';
@@ -42,6 +43,7 @@ export function AppRoot({
 }: AppRootProps) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const locale = useLocale();
 
   /*
    * Where the visitor was going, captured before authentication resolves (#26).
@@ -91,12 +93,15 @@ export function AppRoot({
     <BrowserRouter>
       {/* Inside the router, so a language switch keeps the address. */}
       <LocaleBoundary>
-        <AppShell
-          accountClient={accountClient}
-          signOut={auth.signOut}
-          onUnauthorized={() => void auth.signOut()}
-          initialDestination={requested.current}
-        />
+        {/* The résumé editor's own words follow the app's language. */}
+        <TemplateLocaleProvider locale={locale}>
+          <AppShell
+            accountClient={accountClient}
+            signOut={auth.signOut}
+            onUnauthorized={() => void auth.signOut()}
+            initialDestination={requested.current}
+          />
+        </TemplateLocaleProvider>
       </LocaleBoundary>
     </BrowserRouter>
   );

@@ -210,7 +210,7 @@ export function CoverLetterComposer({
       closable={step !== 'writing'}
       footer={footer}
     >
-      <ol className="composer-steps" aria-label="Steps">
+      <ol className="composer-steps" aria-label={m.composer_steps()}>
         {STEPS.map((label, i) => (
           <li
             key={i}
