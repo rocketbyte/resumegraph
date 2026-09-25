@@ -55,6 +55,7 @@ export function exportCacheKey(input: {
         style: p?.style,
         formats: p?.formats,
         section_spacing: p?.section_spacing,
+        language: p?.language,
         renderer: input.rendererVersion,
       }),
     )

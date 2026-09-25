@@ -13,6 +13,7 @@ import {
   type SectionSpaceId,
   type DocumentStyle,
   type FieldFormat,
+  type Locale,
   asResumeObject,
   type ResumeEdits,
   type ResumeFormats,
@@ -33,6 +34,7 @@ import {
   type SpaceTarget,
 } from '@cvgs/resume-templates';
 import { same, sameEdits } from './serialize.js';
+import { useLocale } from '../../i18n/index.js';
 
 export type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
@@ -83,6 +85,9 @@ export interface DesignerState {
   formats: ResumeFormats;
   /** Space above each named section, empty until a gap is opened. */
   sectionSpacing: ResumeSectionSpacing;
+  /** The language the document prints in — its own, not the app's. */
+  language: Locale;
+  setLanguage: (language: Locale) => void;
   /**
    * Record space above a gap.
    *
@@ -180,6 +185,13 @@ export function useDesignerState(
   );
   const [savedSpacing, setSavedSpacing] = useState<ResumeSectionSpacing>([]);
   /*
+   * A résumé never saved starts in the app's language; a stored one without a
+   * language has always printed English, and keeps doing so.
+   */
+  const appLocale = useLocale();
+  const [language, setLanguageState] = useState<Locale>(appLocale);
+  const [savedLanguage, setSavedLanguage] = useState<Locale>('en');
+  /*
    * The stored TEMPLATE, which is part of what "saved" means and was not being
    * compared. It mattered little while a save was a button — choosing a
    * template and then correcting a line saved both — but with the button gone,
@@ -269,6 +281,11 @@ export function useDesignerState(
         setSectionSpacing(storedSpacing);
         setSavedSpacing(storedSpacing);
         setSavedTemplate(view.presentation?.template_id ?? DEFAULT_TEMPLATE_ID);
+        if (view.presentation) {
+          const storedLanguage = view.presentation.language ?? 'en';
+          setLanguageState(storedLanguage);
+          setSavedLanguage(storedLanguage);
+        }
       })
       .catch(() => alive && setLoadFailed(true));
     return () => {
@@ -315,11 +332,13 @@ export function useDesignerState(
     formats,
     templateId,
     sectionSpacing,
+    language,
     savedEdits,
     savedStyle,
     savedFormats,
     savedTemplate,
     savedSpacing,
+    savedLanguage,
   });
   compared.current = {
     edits,
@@ -327,11 +346,13 @@ export function useDesignerState(
     formats,
     templateId,
     sectionSpacing,
+    language,
     savedEdits,
     savedStyle,
     savedFormats,
     savedTemplate,
     savedSpacing,
+    savedLanguage,
   };
 
   /**
@@ -347,6 +368,7 @@ export function useDesignerState(
       formats?: ResumeFormats;
       template?: TemplateId;
       spacing?: ResumeSectionSpacing;
+      language?: Locale;
     }) => {
       const {
         edits,
@@ -359,12 +381,15 @@ export function useDesignerState(
         savedFormats,
         savedTemplate,
         savedSpacing,
+        language,
+        savedLanguage,
       } = compared.current;
       const e = next.edits ?? edits;
       const st = next.style ?? style;
       const f = next.formats ?? formats;
       const t = next.template ?? templateId;
       const sp = next.spacing ?? sectionSpacing;
+      const l = next.language ?? language;
       setStatus((current) => {
         // A save in flight is not overwritten by the report that follows it.
         if (current === 'saving') return current;
@@ -373,6 +398,7 @@ export function useDesignerState(
           same(st, savedStyle) &&
           same(f, savedFormats) &&
           same(sp, savedSpacing) &&
+          l === savedLanguage &&
           t === savedTemplate;
         if (stored) return 'idle';
         /*
@@ -442,6 +468,15 @@ export function useDesignerState(
       saveSoon();
     },
     [settle, saveSoon],
+  );
+
+  const setLanguage = useCallback(
+    (next: Locale) => {
+      setLanguageState(next);
+      settle({ language: next });
+      saveNow();
+    },
+    [settle, saveNow],
   );
 
   const selectedFormat: FieldFormat | null =
@@ -558,8 +593,22 @@ export function useDesignerState(
    * request left, which is the correct thing to SEND and the wrong thing to
    * then draw a conclusion from — and the conclusion it drew was "saved".
    */
-  const live = useRef({ edits, style, formats, templateId, sectionSpacing });
-  live.current = { edits, style, formats, templateId, sectionSpacing };
+  const live = useRef({
+    edits,
+    style,
+    formats,
+    templateId,
+    sectionSpacing,
+    language,
+  });
+  live.current = {
+    edits,
+    style,
+    formats,
+    templateId,
+    sectionSpacing,
+    language,
+  };
 
   const save = useCallback(async () => {
     if (!runId) return;
@@ -570,6 +619,7 @@ export function useDesignerState(
       style,
       formats,
       section_spacing: sectionSpacing,
+      language,
     };
     try {
       await api.putPresentation(runId, sent);
@@ -590,6 +640,7 @@ export function useDesignerState(
       setSavedFormats(sent.formats);
       setSavedTemplate(sent.template_id);
       setSavedSpacing(sent.section_spacing);
+      setSavedLanguage(sent.language);
       /*
        * Then the one question a completed write can answer: has the document
        * moved on since the request left?
@@ -606,6 +657,7 @@ export function useDesignerState(
           same(sent.style, now.style) &&
           same(sent.formats, now.formats) &&
           same(sent.section_spacing, now.sectionSpacing) &&
+          sent.language === now.language &&
           sent.template_id === now.templateId
           ? 'saved'
           : 'dirty',
@@ -617,7 +669,7 @@ export function useDesignerState(
     } finally {
       setWritten((n) => n + 1);
     }
-  }, [api, runId, templateId, edits, style, formats, sectionSpacing]);
+  }, [api, runId, templateId, edits, style, formats, sectionSpacing, language]);
 
   /**
    * The autosave itself: a request, waited out, then honoured.
@@ -776,6 +828,8 @@ export function useDesignerState(
     style,
     formats,
     sectionSpacing,
+    language,
+    setLanguage,
     setSpace,
     selection,
     selectedFormat,

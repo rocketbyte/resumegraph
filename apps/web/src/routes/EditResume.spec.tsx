@@ -24,6 +24,7 @@ import type {
 } from '@cvgs/core';
 import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
 import { EditResume } from './EditResume.js';
+import { setLocale } from '../paraglide/runtime.js';
 import { TemplateDocument } from '@cvgs/resume-templates';
 import { preloadEditingLayer } from '@cvgs/resume-templates';
 
@@ -311,9 +312,22 @@ describe('the editor route', () => {
       // these values are the template's own, so saving them changes nothing.
       style: { font: 'helvetica', ink: 'ink', scale: 1 },
       formats: [],
+      language: 'en',
     });
     // Stored, and the screen says so without being asked.
     await waitFor(() => expect(saveState()).toBe('All changes saved'));
+  });
+
+  it('saves a new resume in the app’s language', async () => {
+    setLocale('es', { reload: false });
+    const { saved } = renderRoute({ result: RESUME });
+    await screen.findByText('Harvard');
+
+    await selectField('Improved API security.', /experience\.0\.bullets/);
+    click(await screen.findByLabelText('Remove bullet 2'));
+
+    await waitForSaves(saved, 1);
+    expect(saved[0]?.language).toBe('es');
   });
 
   it('waits for typing to settle, then stores the whole burst once', async () => {

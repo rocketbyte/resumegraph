@@ -16,7 +16,7 @@ export interface ResumeViewProps {
 export function ResumeView({ resume, showAudit = true }: ResumeViewProps) {
   const r = resume.resume_object;
   return (
-    <section className="resume" aria-label="Tailored resume">
+    <section className="resume" aria-label={m.resume_label()}>
       <header>
         <h1>{r.name}</h1>
         {r.headline && <p className="headline">{r.headline}</p>}

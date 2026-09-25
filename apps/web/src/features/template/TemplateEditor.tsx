@@ -119,6 +119,8 @@ export interface TemplateEditorProps {
   onStructuralChange?: (next: ResumeEdits) => void;
   /** Space above each named section, as stored. */
   sectionSpacing?: ResumeSectionSpacing;
+  /** The language the document prints in. Absent is English. */
+  language?: string;
   /**
    * How a gap in the document records its own size.
    *
@@ -342,6 +344,7 @@ function TemplateEditorImpl({
   onStructuralChange,
   sectionSpacing,
   onSpaceChange,
+  language,
   library,
 }: TemplateEditorProps) {
   const { Document } = TEMPLATE_RENDERERS[templateId];
@@ -451,7 +454,11 @@ function TemplateEditorImpl({
 
   const document = useMemo(
     () => (
-      <DocumentPresentationProvider style={style} formats={formats}>
+      <DocumentPresentationProvider
+        style={style}
+        formats={formats}
+        language={language}
+      >
         <DocumentOverlayProvider base={base} edits={snapshot}>
           <DocumentSpacingProvider value={spacing}>
             {/*
@@ -467,7 +474,7 @@ function TemplateEditorImpl({
                * one that depends on an observer this file has already been bitten
                * by.
                */
-              measureKey={`${templateId}:${JSON.stringify([style, sectionSpacing])}`}
+              measureKey={`${templateId}:${JSON.stringify([style, sectionSpacing, language])}`}
               /*
                * The editor is where a candidate reads their own corrections back, so
                * the page is drawn as large as the canvas has room for — up to 15%,
@@ -524,6 +531,7 @@ function TemplateEditorImpl({
       formats,
       spacing,
       sectionSpacing,
+      language,
       templateId,
       shape,
       snapshot,

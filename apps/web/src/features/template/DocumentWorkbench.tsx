@@ -3,6 +3,7 @@ import { chronologyWarnings } from '@cvgs/core';
 import type {
   DocumentStyle,
   FieldFormat,
+  Locale,
   ResumeEdits,
   ResumeFormats,
   ResumeObject,
@@ -45,6 +46,9 @@ export interface DocumentWorkbenchProps {
   /** Space above each named section, and how a gap records its own size. */
   sectionSpacing?: ResumeSectionSpacing;
   onSpaceChange?: (target: SpaceTarget, space: SectionSpaceId) => void;
+  /** The language the document prints in, and how to change it. */
+  language?: Locale;
+  onLanguageChange?: (language: Locale) => void;
 
   /**
    * The screen's framing of its own document — what it IS, which differs
@@ -105,6 +109,8 @@ export function DocumentWorkbench({
   onSelectionChange,
   sectionSpacing,
   onSpaceChange,
+  language,
+  onLanguageChange,
   hint,
   actions,
   library,
@@ -152,6 +158,7 @@ export function DocumentWorkbench({
             onSelectionChange={onSelectionChange}
             sectionSpacing={sectionSpacing}
             onSpaceChange={onSpaceChange}
+            language={language}
             library={library}
           />
         </div>
@@ -164,6 +171,8 @@ export function DocumentWorkbench({
         templateClient={templateClient}
         style={style}
         onStyleChange={onStyleChange}
+        language={language}
+        onLanguageChange={onLanguageChange}
         selectedFormat={selectedFormat}
         onFieldChange={onFieldChange}
         structural={structural}

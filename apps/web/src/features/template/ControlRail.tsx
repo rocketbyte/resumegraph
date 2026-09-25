@@ -25,13 +25,14 @@ import {
   type TemplateId,
   type ThemeId,
 } from '@cvgs/core';
+import type { Locale } from '@cvgs/core';
 import type { TemplateClient } from '../../api.js';
 import { SidePanel } from '../../ui/index.js';
 import { TemplateRail } from './TemplateRail.js';
 import { ALIGNMENTS, AlignIcon, InkSwatches } from './controls.js';
 import { densityName, themeText } from '../../i18n/core-text.js';
 import './designer.css';
-import { m } from '../../i18n/index.js';
+import { LOCALE_NAMES, locales, m } from '../../i18n/index.js';
 
 /**
  * The rail: every control that governs how the document looks, in one column
@@ -82,6 +83,13 @@ export interface ControlRailProps {
 
   style: DocumentStyle;
   onStyleChange: (style: DocumentStyle) => void;
+
+  /**
+   * The language the document prints in. The control is offered only where the
+   * surface can store it.
+   */
+  language?: Locale;
+  onLanguageChange?: (language: Locale) => void;
 
   /** The formatting of the selected field, or null when nothing is selected. */
   selectedFormat: FieldFormat | null;
@@ -136,6 +144,8 @@ export function ControlRail({
   templateClient,
   style,
   onStyleChange,
+  language,
+  onLanguageChange,
   selectedFormat,
   onFieldChange,
   structural,
@@ -245,7 +255,12 @@ export function ControlRail({
         hidden={tab !== 'style'}
       >
         <ThemeSection style={style} onStyleChange={onStyleChange} />
-        <TypeSection style={style} onStyleChange={onStyleChange} />
+        <TypeSection
+          style={style}
+          onStyleChange={onStyleChange}
+          language={language}
+          onLanguageChange={onLanguageChange}
+        />
         <LineSection selected={selectedFormat} onFieldChange={onFieldChange} />
         {/*
          * Structural authoring, in the same panel as the rest of the document's
@@ -365,6 +380,8 @@ function ThemeSection({ style, onStyleChange }: StyleSectionProps) {
 interface TypeSectionProps {
   style: DocumentStyle;
   onStyleChange: (style: DocumentStyle) => void;
+  language?: Locale;
+  onLanguageChange?: (language: Locale) => void;
 }
 
 /**
@@ -380,7 +397,12 @@ interface TypeSectionProps {
  * font, ink or size here the domain has not vetted — a candidate cannot express
  * a document the product would have to disown.
  */
-function TypeSection({ style, onStyleChange }: TypeSectionProps) {
+function TypeSection({
+  style,
+  onStyleChange,
+  language,
+  onLanguageChange,
+}: TypeSectionProps) {
   const scalePct = Math.round(style.scale * 100);
   const setScale = (next: number) =>
     onStyleChange({ ...style, scale: normalizeScale(next) });
@@ -411,6 +433,26 @@ function TypeSection({ style, onStyleChange }: TypeSectionProps) {
           ))}
         </select>
       </div>
+
+      {language && onLanguageChange && (
+        <div className="rail__row">
+          <span className="rail__row-label" id="rail-language">
+            {m.rail_language()}
+          </span>
+          <select
+            className="fmt__select"
+            aria-labelledby="rail-language"
+            value={language}
+            onChange={(e) => onLanguageChange(e.target.value as Locale)}
+          >
+            {locales.map((code) => (
+              <option key={code} value={code} lang={code}>
+                {LOCALE_NAMES[code]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div className="rail__row">
         <span className="rail__row-label">{m.rail_size()}</span>

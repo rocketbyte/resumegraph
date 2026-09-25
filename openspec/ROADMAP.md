@@ -1443,8 +1443,8 @@ single owning change so features never overlap:
   account's `locale` (new, optional on `UserProfile`) is adopted once per session. A Language
   section in Settings and a switch on the sign-in page. `libs/ui-billing` takes its words as an
   optional `labels` prop. CI checks catalog parity and core-text parity. **Out of scope:** the
-  résumé templates (printed words and the editing layer inside them) and model-written text, both
-  English. Ships **English + Spanish**. **Zero LLM spend**; **no PII**.
+  résumé templates (printed words and the editing layer inside them — owned by `template-i18n`,
+  #91) and model-written text, which stays English. Ships **English + Spanish**. **Zero LLM spend**; **no PII**.
 
 ## Phase 27 — The subscription after checkout
 
@@ -1637,6 +1637,18 @@ single owning change so features never overlap:
 - `add-from-career-profile`: every entry's editing actions gain "Add from career profile" — a
   picker of the profile's entries in that section that the resume does not carry yet, inserted
   below in one undo step. No retyping, no trip to the profile, no model call.
+
+| #   | Change          | Capabilities            | Status |
+| --- | --------------- | ----------------------- | ------ |
+| 91  | `template-i18n` | `template-localization` | 🔨     |
+
+- `template-i18n`: the résumé library speaks the candidate's language — the part #74 left English.
+  `libs/resume-templates` ships its own JSON catalogs (`en`, `es`) resolved with no i18n
+  dependency, English fallback per message, and any consumer can add a language with one file —
+  the library is headed for open source. The **editor language** (controls, guidance, warnings)
+  follows the app; the **document language** (default headings, language levels) is
+  `presentation.language`, stored and honoured by the PDF export, English when absent. Nouns carry
+  their grammatical forms so no sentence is assembled from English. **Zero LLM spend**; **no PII**.
 
 ## Cross-cutting (woven through, not a single change)
 

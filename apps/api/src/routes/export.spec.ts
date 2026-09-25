@@ -210,6 +210,28 @@ describe('POST /runs/:id/export', () => {
     expect(renderer.render).toHaveBeenCalledTimes(2);
   });
 
+  it('renders again once the document’s language changes', async () => {
+    const store = createInMemoryRunStore();
+    const renderer = fakeRenderer();
+    const app = appWith({ runStore: store, renderer, plan: 'pro' });
+    const runId = await finishedRun(store);
+    const designed = (language?: 'es') => ({
+      presentation: {
+        template_id: DEFAULT_TEMPLATE_ID,
+        edits: [],
+        language,
+        updated_at: new Date().toISOString(),
+      },
+    });
+
+    await store.update(runId, 'user-1', designed());
+    await post(app, runId);
+    await store.update(runId, 'user-1', designed('es'));
+    await post(app, runId);
+
+    expect(renderer.render).toHaveBeenCalledTimes(2);
+  });
+
   /*
    * A cold instance and a transient restart both clear on the next attempt. One
    * retry distinguishes them from a document that genuinely cannot be drawn,
