@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { getLocale } from '../paraglide/runtime.js';
-import { adoptAccountLocale, changeLocale } from './locale.js';
+import {
+  adoptAccountLocale,
+  changeLocale,
+  hasRememberedLocale,
+} from './locale.js';
 
 /*
  * In order: the session's choice is module state, and once made it stays made
  * — which is the behaviour under test.
  */
 describe('the account’s language', () => {
+  it('is detected from the device when the account has none, and saved', () => {
+    localStorage.clear();
+    expect(hasRememberedLocale()).toBe(false);
+    expect(adoptAccountLocale(undefined)).toBe('en');
+    expect(hasRememberedLocale()).toBe(true);
+  });
+
   it('is adopted when this session has not chosen one', () => {
     expect(adoptAccountLocale('es')).toBeNull();
     expect(getLocale()).toBe('es');

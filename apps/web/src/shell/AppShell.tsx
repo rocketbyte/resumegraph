@@ -50,7 +50,11 @@ import {
 } from '../features/billing/BillingProvider.js';
 import { BillingNotices } from '../features/billing/BillingNotices.js';
 import './shell.css';
-import { adoptAccountLocale, markLocaleUnsaved } from '../i18n';
+import {
+  adoptAccountLocale,
+  hasRememberedLocale,
+  markLocaleUnsaved,
+} from '../i18n';
 
 /*
  * The two routes that render a resume as a DOCUMENT are code-split.
@@ -152,6 +156,15 @@ function ShellLayout({
   const location = useLocation();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   /*
+   * On a device with no remembered language, the one on screen is the
+   * browser's guess and the account may say otherwise. Showing the shell
+   * before the profile answers would paint it in one language and flip it to
+   * the other; holding the loading screen one request longer means the first
+   * words anyone reads are already in their language. A device that remembers
+   * one renders at once — every adoption and choice keeps it current.
+   */
+  const [localeSettled, setLocaleSettled] = useState(hasRememberedLocale);
+  /*
    * Billing (#25, #75) is held by `BillingProvider`, not here: the plan card,
    * the rail's plan chip, the quota bar and every AI action read the same
    * cached view, so a purchase lands everywhere at once.
@@ -187,13 +200,17 @@ function ShellLayout({
         if (!alive) return;
         setProfile(p.email ? p : { ...p, email: sessionEmail() });
         const unsaved = adoptAccountLocale(p.locale);
+        setLocaleSettled(true);
         if (unsaved) {
           void client
             .updateMe({ locale: unsaved })
             .catch(() => markLocaleUnsaved(unsaved));
         }
       })
-      .catch(on401);
+      .catch((err) => {
+        if (alive) setLocaleSettled(true);
+        on401(err);
+      });
     return () => {
       alive = false;
     };
@@ -289,6 +306,8 @@ function ShellLayout({
    * usually /upgrade, but it is a paywall or a pasted link often enough that a
    * fixed destination would strand those readers.
    */
+  if (!localeSettled) return <LoadingState />;
+
   if (location.pathname === '/upgrade') {
     return (
       <Upgrade

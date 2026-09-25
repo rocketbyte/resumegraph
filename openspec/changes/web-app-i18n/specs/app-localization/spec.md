@@ -94,7 +94,10 @@ set `<html lang>` to it. A device that cannot store the choice SHALL still start
 session's choice. Choosing a language SHALL apply it to the whole app immediately, without a page
 reload, keeping the current address. When the account profile loads, its saved language SHALL be
 applied unless the candidate chose one during this session; a language chosen before signing in
-SHALL be saved to the account.
+SHALL be saved to the account, and an account with no saved language SHALL be saved with the one
+detected on this device. The adopted language SHALL be remembered on the device. On a device with no
+remembered language, the signed-in app SHALL NOT render until the account's language is known, so
+it never paints in one language and then switches to another.
 
 #### Scenario: The browser's language is used on a first visit
 
@@ -114,7 +117,13 @@ SHALL be saved to the account.
 #### Scenario: The account's language follows the user to a new device
 
 - **WHEN** a user whose account language is `es` signs in on a device with no remembered choice
-- **THEN** the app switches to Spanish once the profile loads
+- **THEN** the loading screen holds until the profile loads, and the app's first paint is Spanish
+- **AND** the next visit on that device starts in Spanish without waiting for the profile
+
+#### Scenario: An account with no language takes the detected one
+
+- **WHEN** a user whose account has no saved language signs in with a browser preferring Spanish
+- **THEN** the app starts in Spanish and the account is saved with `es`
 
 #### Scenario: A choice in this session is not overridden
 

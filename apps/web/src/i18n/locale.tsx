@@ -22,22 +22,35 @@ const DEVICE_KEY = 'rg.locale';
  * a refusal simply means nothing is remembered; the session's choice still
  * holds through the `globalVariable` strategy ahead of this one.
  */
+function readDeviceLocale(): string | undefined {
+  try {
+    return localStorage.getItem(DEVICE_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function rememberOnDevice(locale: string): void {
+  try {
+    localStorage.setItem(DEVICE_KEY, locale);
+  } catch {
+    /* Storage unavailable: the choice lasts this session only. */
+  }
+}
+
 defineCustomClientStrategy('custom-device', {
-  getLocale: () => {
-    try {
-      return localStorage.getItem(DEVICE_KEY) ?? undefined;
-    } catch {
-      return undefined;
-    }
-  },
-  setLocale: (locale) => {
-    try {
-      localStorage.setItem(DEVICE_KEY, locale);
-    } catch {
-      /* Storage unavailable: the choice lasts this session only. */
-    }
-  },
+  getLocale: readDeviceLocale,
+  setLocale: rememberOnDevice,
 });
+
+/**
+ * Whether this device already knows which language to start in. When it does
+ * not — a first visit here — the language on screen is only the browser's
+ * guess, and the account may have a different one.
+ */
+export function hasRememberedLocale(): boolean {
+  return isLocale(readDeviceLocale());
+}
 
 /** Each language named in itself, as a person looking for theirs reads it. */
 export const LOCALE_NAMES: Record<Locale, string> = {
@@ -105,19 +118,18 @@ let chosenThisSession = false;
 
 /**
  * Apply the account's saved language, unless this session already chose one.
- * A new device starts in the language the account uses everywhere else.
+ * A new device starts in the language the account uses everywhere else, and
+ * remembers it so the next visit starts in it before anything renders.
  *
- * Returns the language the account should be saved with when the two differ
- * because of a choice made this session — on the sign-in page, before there
- * was an account to save it to.
+ * Returns the language the account should be saved with: the one chosen this
+ * session (on the sign-in page, before there was an account to save it to),
+ * or — for an account that has none yet — the one detected from this device.
  */
 export function adoptAccountLocale(locale: string | undefined): Locale | null {
-  if (chosenThisSession) {
-    const current = getLocale();
-    return locale === current ? null : current;
-  }
-  if (locale) switchTo(locale);
-  return null;
+  if (!chosenThisSession && isLocale(locale)) switchTo(locale);
+  const current = getLocale();
+  rememberOnDevice(current);
+  return locale === current ? null : current;
 }
 
 function switchTo(next: string): void {

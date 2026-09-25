@@ -10,6 +10,7 @@ export {
   adoptAccountLocale,
   applyDocumentLanguage,
   changeLocale,
+  hasRememberedLocale,
   locales,
   markLocaleUnsaved,
   useUnsavedLocale,
