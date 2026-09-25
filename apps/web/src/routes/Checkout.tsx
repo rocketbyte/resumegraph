@@ -12,7 +12,9 @@ import { CheckoutPayment } from '../features/checkout/CheckoutPayment.js';
 import { FlowStatus } from '../features/checkout/FlowStatus.js';
 import { PaymentMarks } from '../features/checkout/PaymentMarks.js';
 import { PlanInclusions } from '../features/checkout/PlanInclusions.js';
+import { orderSummaryLabels } from '../features/checkout/orderSummaryLabels.js';
 import '../features/checkout/checkout.css';
+import { m, rich } from '../i18n/index.js';
 
 export interface CheckoutProps {
   /** Starts a checkout at the provider; resolves with both completion routes. */
@@ -105,7 +107,7 @@ export function Checkout({
         </div>
         <section className="checkout-page">
           <header className="checkout-page__head">
-            <h1 className="checkout-page__title">Checkout</h1>
+            <h1 className="checkout-page__title">{m.checkout_title()}</h1>
           </header>
           {/*
            * A stale or hand-edited link is an ordinary event, not a failure. No
@@ -113,9 +115,9 @@ export function Checkout({
            * one page where a plan can be chosen.
            */}
           <p className="checkout-page__empty">
-            This link doesn’t name anything we can sell right now — it may be
-            for a plan we’ve retired. <Link to="/plans">Choose a plan</Link> to
-            continue.
+            {rich(m.checkout_unknown, {
+              choose: <Link to="/plans">{m.checkout_choose_plan()}</Link>,
+            })}
           </p>
         </section>
       </div>
@@ -143,11 +145,8 @@ export function Checkout({
            */}
           <div className="checkout-page__main">
             <header className="checkout-page__head">
-              <h1 className="checkout-page__title">Checkout</h1>
-              <p className="checkout-page__lede">
-                Review what you’re paying for, then complete the payment on the
-                right.
-              </p>
+              <h1 className="checkout-page__title">{m.checkout_title()}</h1>
+              <p className="checkout-page__lede">{m.checkout_lede()}</p>
             </header>
 
             <PlanInclusions item={item} />
@@ -168,6 +167,7 @@ export function Checkout({
           <aside className="checkout-page__aside">
             <OrderSummary
               item={item}
+              labels={orderSummaryLabels()}
               onQuantity={setQuantity}
               onPurchasable={setPurchasable}
               action={

@@ -1,0 +1,39 @@
+import type { BillingTerm } from '@cvgs/core';
+import type { OrderSummaryLabels } from '@cvgs/ui-billing';
+import { m } from '../../i18n/index.js';
+import { creditGrants, formatMoney } from '../../i18n/core-text.js';
+
+const TERM: Record<BillingTerm, () => string> = {
+  monthly: m.order_term_monthly,
+  quarterly: m.order_term_quarterly,
+  annual: m.order_term_annual,
+};
+
+const RENEWS: Record<BillingTerm, (p: { price: string }) => string> = {
+  monthly: m.order_renews_monthly,
+  quarterly: m.order_renews_quarterly,
+  annual: m.order_renews_annual,
+};
+
+/** The order summary's words in the reader's language. */
+export function orderSummaryLabels(): OrderSummaryLabels {
+  return {
+    title: m.order_title(),
+    plan: m.order_plan(),
+    billingPeriod: m.order_billing_period(),
+    rate: m.order_rate(),
+    chargedToday: m.order_charged_today(),
+    item: m.order_item(),
+    quantity: m.order_quantity(),
+    unitPrice: m.order_unit_price(),
+    total: m.order_total(),
+    grants: creditGrants(),
+    term: (term) => TERM[term](),
+    perMonth: (price) => m.order_per_month({ price }),
+    renews: (price, term) => RENEWS[term]({ price }),
+    unavailable: (plan) => m.order_unavailable({ plan }),
+    quantityRange: (min, max) => m.order_quantity_range({ min, max }),
+    creditsNote: (grants) => m.order_credits_note({ grants }),
+    price: (cents) => formatMoney(cents),
+  };
+}

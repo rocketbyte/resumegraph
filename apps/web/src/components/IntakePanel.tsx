@@ -7,6 +7,7 @@ import {
 } from '@cvgs/core';
 import { Button, Dropzone, GlassPanel, Icon, Textarea } from '../ui/index.js';
 import { ResumeBuilder } from './ResumeBuilder.js';
+import { m, rich } from '../i18n/index.js';
 
 async function fileToBase64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -93,7 +94,7 @@ export function IntakePanel({
   }
 
   return (
-    <section className="intake" aria-label="Resume and job intake">
+    <section className="intake" aria-label={m.intake_region()}>
       <div className="intake__cols">
         <GlassPanel className="intake__col intake__col--source">
           {/*
@@ -115,8 +116,9 @@ export function IntakePanel({
                 className="intake__from"
                 data-inactive={overriding || undefined}
               >
-                We’ll use <strong>your career profile</strong> — everything you
-                have told us so far.
+                {rich(m.intake_from_profile, {
+                  profile: <strong>{m.intake_your_profile()}</strong>,
+                })}
               </p>
 
               <hr className="intake__rule" />
@@ -136,7 +138,7 @@ export function IntakePanel({
                     }
                   }}
                 />
-                <span>Upload a different resume instead</span>
+                <span>{m.intake_upload_instead()}</span>
               </label>
             </>
           )}
@@ -144,7 +146,9 @@ export function IntakePanel({
           {/* No record: there is one way in, so it is stated rather than chosen. */}
           {!record && !building && (
             <p className="intake__from">
-              Upload the resume you want <strong>tailored to this job</strong>.
+              {rich(m.intake_upload_tailored, {
+                tailored: <strong>{m.intake_tailored_to_job()}</strong>,
+              })}
             </p>
           )}
 
@@ -172,7 +176,7 @@ export function IntakePanel({
               ) : (
                 <>
                   <Dropzone
-                    label="Upload resume"
+                    label={m.intake_upload_resume()}
                     accept=".pdf,.txt,text/plain,application/pdf"
                     hasFile={file !== null}
                     onFile={chooseFile}
@@ -184,9 +188,9 @@ export function IntakePanel({
                       <strong>{file.name}</strong>
                     ) : (
                       <>
-                        <strong>Upload your resume</strong>
+                        <strong>{m.intake_upload_your_resume()}</strong>
                         <span className="intake__hint">
-                          PDF or .txt, up to 10MB
+                          {m.intake_upload_hint()}
                         </span>
                       </>
                     )}
@@ -199,7 +203,7 @@ export function IntakePanel({
                 had.
               */}
                   <p className="intake__or">
-                    <span>or</span>
+                    <span>{m.common_or()}</span>
                   </p>
                   {built ? (
                     <div className="intake__built">
@@ -207,9 +211,9 @@ export function IntakePanel({
                       <span>
                         <strong>{built.name}</strong>
                         <span className="intake__hint">
-                          {built.experience.length}{' '}
-                          {built.experience.length === 1 ? 'role' : 'roles'} —
-                          typed in here
+                          {m.intake_built_roles({
+                            count: built.experience.length,
+                          })}
                         </span>
                       </span>
                       <Button
@@ -217,7 +221,7 @@ export function IntakePanel({
                         size="sm"
                         onClick={() => setBuilding(true)}
                       >
-                        Edit
+                        {m.common_edit()}
                       </Button>
                     </div>
                   ) : (
@@ -236,9 +240,9 @@ export function IntakePanel({
                         <Icon name="sparkle" size={22} />
                       </span>
                       <span className="intake__create-text">
-                        <strong>Create a new one</strong>
+                        <strong>{m.intake_create_new()}</strong>
                         <span className="intake__hint">
-                          No CV to hand? Type in your roles — it takes a minute
+                          {m.intake_create_hint()}
                         </span>
                       </span>
                       <Icon
@@ -265,30 +269,25 @@ export function IntakePanel({
             <Icon name="arrow_forward" size={14} />
             <Icon name="arrow_back" size={14} />
           </span>
-          <span className="ui-visually-hidden">
-            Your resume and the target job are read together to produce one
-            tailored resume.
-          </span>
+          <span className="ui-visually-hidden">{m.intake_combine()}</span>
         </div>
 
         <GlassPanel className="intake__col">
-          <h2 className="intake__title">Target job</h2>
+          <h2 className="intake__title">{m.intake_target_job()}</h2>
           <Textarea
-            aria-label="Job description"
+            aria-label={m.intake_job_description()}
             rows={16}
             value={jobText}
             onChange={(e) => setJobText(e.target.value)}
-            placeholder="Paste the job description…"
+            placeholder={m.intake_job_placeholder()}
           />
-          <p className="intake__hint">
-            The full posting works best — requirements are extracted from it.
-          </p>
+          <p className="intake__hint">{m.intake_job_hint()}</p>
         </GlassPanel>
       </div>
 
       <div className="intake__actions">
         <Button size="lg" disabled={!canContinue} onClick={() => void submit()}>
-          Continue to interview
+          {m.intake_continue()}
           <Icon name="arrow_forward" size={18} />
         </Button>
       </div>

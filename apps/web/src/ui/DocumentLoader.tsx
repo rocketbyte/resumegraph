@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { cx } from './cx.js';
+import { m } from '../i18n/index.js';
 
 export interface DocumentLoaderProps {
   /** Accessible label; visually hidden, exactly as `Spinner` does it. */
@@ -42,7 +43,7 @@ export interface DocumentLoaderProps {
  * panel already announces, pass `decorative` and this contributes nothing.
  */
 export function DocumentLoader({
-  label = 'Loading',
+  label = m.common_loading(),
   size = '5.5rem',
   decorative,
   className,

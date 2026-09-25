@@ -1,5 +1,6 @@
 import { GlassPanel, Icon, ScoreRing } from '../ui/index.js';
 import './match-score.css';
+import { m } from '../i18n/index.js';
 
 export interface MatchScoreCardProps {
   /** The ORIGINAL resume's match, as `gap_analyst` judged it. */
@@ -35,7 +36,7 @@ export function MatchScoreCard({ before, after }: MatchScoreCardProps) {
 
   const headline = after ?? (before as number);
   const tailored = after != null;
-  const title = tailored ? 'Tailored match score' : 'Original match score';
+  const title = tailored ? m.score_tailored() : m.score_original();
   const showMovement = tailored && before != null;
   const delta = showMovement ? after - before : 0;
 
@@ -66,9 +67,7 @@ export function MatchScoreCard({ before, after }: MatchScoreCardProps) {
       </div>
 
       <p className="aside-card__note">
-        {tailored
-          ? 'Measured against this posting, after the interview coach answers were folded in.'
-          : 'Measured against the posting before tailoring.'}
+        {tailored ? m.score_note_tailored() : m.score_note_original()}
       </p>
     </GlassPanel>
   );

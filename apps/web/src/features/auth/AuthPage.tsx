@@ -5,6 +5,13 @@ import { SignInForm } from './SignInForm.js';
 import { ResetPasswordForm } from './ResetPasswordForm.js';
 import { ValuePanel } from './ValuePanel.js';
 import './auth.css';
+import {
+  LOCALE_NAMES,
+  changeLocale,
+  locales,
+  m,
+  useLocale,
+} from '../../i18n/index.js';
 
 export interface AuthPageProps {
   /** Injectable for tests; defaults to the real Firebase-backed actions. */
@@ -28,6 +35,9 @@ export function AuthPage({
   onAuthenticated,
 }: AuthPageProps) {
   const [view, setView] = useState<'signin' | 'reset'>('signin');
+  // Re-renders the page in place on a language switch, so a half-typed email
+  // survives it — the signed-in app remounts instead, having nothing to lose.
+  const locale = useLocale();
 
   return (
     <main className="auth-page">
@@ -79,10 +89,29 @@ export function AuthPage({
             has room to be the FAQ's actual answer instead of a fragment.
           */}
           <p className="auth-page__trust">
-            <span>Start free</span>
-            <span>no credit card</span>
-            <span>ready in about 10 minutes</span>
+            <span>{m.auth_trust_free()}</span>
+            <span>{m.auth_trust_card()}</span>
+            <span>{m.auth_trust_time()}</span>
           </p>
+
+          {/* Signed out, Settings is out of reach — so the choice is here too. */}
+          <div
+            className="auth-page__lang"
+            role="group"
+            aria-label={m.settings_language()}
+          >
+            {locales.map((option) => (
+              <button
+                key={option}
+                type="button"
+                lang={option}
+                aria-pressed={option === locale}
+                onClick={() => changeLocale(option)}
+              >
+                {LOCALE_NAMES[option]}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </main>

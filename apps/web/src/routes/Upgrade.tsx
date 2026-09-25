@@ -18,6 +18,7 @@ import { UpgradeContext } from '../features/plans/UpgradeContext.js';
 import { AUDIENCE } from '../features/plans/upgradeCopy.js';
 import '../features/plans/plans.css';
 import '../features/plans/upgrade.css';
+import { m } from '../i18n/index.js';
 
 export interface UpgradeProps {
   usage: UsageView | null;
@@ -102,12 +103,8 @@ export function Upgrade({
          * page already knows what the product is — they clicked through from
          * inside it — and a second pitch reads as stalling.
          */}
-        <h1 className="upgrade__title">Pick the plan that fits your search</h1>
-        <p className="upgrade__lede">
-          Every option writes resumes the same way, grounded in your own
-          experience. What changes is how many you need and how you would rather
-          pay.
-        </p>
+        <h1 className="upgrade__title">{m.upgrade_title()}</h1>
+        <p className="upgrade__lede">{m.upgrade_lede()}</p>
       </header>
 
       <div className="plans upgrade__plans">
@@ -151,14 +148,11 @@ export function Upgrade({
        * the way out because a pricing page that never says how to leave is
        * quietly hoping you will not ask.
        */}
-      <p className="upgrade__footnote">
-        Prices in USD. Change or cancel your plan any time from settings.
-      </p>
+      <p className="upgrade__footnote">{m.upgrade_prices_note()}</p>
 
       {currentPlan && !cards.some((c) => c.id === currentPlan) && (
         <p className="upgrade__grandfathered" role="status">
-          You’re on {planDetails(currentPlan).name}, which we no longer sell. It
-          keeps working exactly as it does today, for as long as you want it.
+          {m.plans_retired({ plan: planDetails(currentPlan).name })}
         </p>
       )}
     </div>

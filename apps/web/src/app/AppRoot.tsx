@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { BrowserRouter } from 'react-router-dom';
+import { LocaleBoundary, m } from '../i18n/index.js';
 import { onAuthChange, signOut } from '../auth.js';
 import { AuthPage } from '../features/auth/AuthPage.js';
 import { AppShell } from '../shell/AppShell.js';
@@ -64,7 +65,7 @@ export function AppRoot({
       return auth.onAuthChange(setSignedIn);
     } catch (err) {
       setAuthError(
-        err instanceof Error ? err.message : 'Authentication is unavailable.',
+        err instanceof Error ? err.message : m.app_auth_unavailable_short(),
       );
       return undefined;
     }
@@ -74,27 +75,29 @@ export function AppRoot({
     return (
       <div className="app-loading">
         <Alert tone="danger">
-          Authentication is unavailable — check the app configuration. (
-          {authError})
+          {m.app_auth_unavailable({ detail: authError })}
         </Alert>
       </div>
     );
   }
 
   if (signedIn === null) {
-    return <LoadingState label="Loading" />;
+    return <LoadingState label={m.common_loading()} />;
   }
 
   if (!signedIn) return <AuthPage />;
 
   return (
     <BrowserRouter>
-      <AppShell
-        accountClient={accountClient}
-        signOut={auth.signOut}
-        onUnauthorized={() => void auth.signOut()}
-        initialDestination={requested.current}
-      />
+      {/* Inside the router, so a language switch keeps the address. */}
+      <LocaleBoundary>
+        <AppShell
+          accountClient={accountClient}
+          signOut={auth.signOut}
+          onUnauthorized={() => void auth.signOut()}
+          initialDestination={requested.current}
+        />
+      </LocaleBoundary>
     </BrowserRouter>
   );
 }

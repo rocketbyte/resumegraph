@@ -7,6 +7,7 @@ import {
   useRefreshUsage,
 } from '../billing/BillingProvider.js';
 import './add-to-profile.css';
+import { m } from '../../i18n/index.js';
 
 export interface AddToProfileActionProps {
   runId: string;
@@ -71,7 +72,7 @@ export function AddToProfileAction({
         }}
       >
         <Icon name={done ? 'check' : 'person'} size={16} />
-        {done ? 'Added to profile' : 'Add to profile'}
+        {done ? m.atp_added() : m.atp_add()}
         {announce && !seen && (
           <span className="add-profile__dot" aria-hidden="true" />
         )}
@@ -82,24 +83,21 @@ export function AddToProfileAction({
           id={panelId}
           className="add-profile__panel"
           role="dialog"
-          aria-label="Add to your career profile"
+          aria-label={m.atp_dialog()}
         >
           {state === 'created' ? (
             <>
               <p className="add-profile__title">
                 <Icon name="check" size={16} />
-                Your career profile is ready
+                {m.atp_created_title()}
               </p>
-              <p className="add-profile__text">
-                This resume became your profile. The summary was written for
-                this job, so it’s worth a quick edit to describe you instead.
-              </p>
+              <p className="add-profile__text">{m.atp_created_text()}</p>
               <div className="add-profile__actions">
                 <Link
                   className="ui-btn ui-btn--primary ui-btn--sm"
                   to="/global-resume"
                 >
-                  Open your career profile
+                  {m.atp_open_profile()}
                   <Icon name="arrow_forward" size={14} />
                 </Link>
               </div>
@@ -108,18 +106,15 @@ export function AddToProfileAction({
             <>
               <p className="add-profile__title">
                 <Icon name="check" size={16} />
-                Ready to review
+                {m.atp_proposed_title()}
               </p>
-              <p className="add-profile__text">
-                Nothing has changed on your career profile yet. You decide what
-                gets kept.
-              </p>
+              <p className="add-profile__text">{m.atp_proposed_text()}</p>
               <div className="add-profile__actions">
                 <Link
                   className="ui-btn ui-btn--primary ui-btn--sm"
                   to="/global-resume"
                 >
-                  Review the changes
+                  {m.atp_review()}
                   <Icon name="arrow_forward" size={14} />
                 </Link>
               </div>
@@ -130,22 +125,17 @@ export function AddToProfileAction({
                 <span className="add-profile__spark" aria-hidden="true">
                   <Icon name="sparkle" size={14} />
                 </span>
-                Keep this experience
+                {m.atp_offer_title()}
               </p>
-              <p className="add-profile__text">
-                Add what you told us to your career profile, so the next job you
-                tailor for starts from everything you’ve done.
-              </p>
+              <p className="add-profile__text">{m.atp_offer_text()}</p>
               {spent && (
                 <p className="add-profile__note add-profile__note--warn">
-                  You’ve used this month’s allowance for adding to your career
-                  profile. Your resumes are unaffected.
+                  {m.atp_spent()}
                 </p>
               )}
               {state === 'failed' && (
                 <p className="add-profile__note add-profile__note--danger">
-                  That couldn’t be added. Nothing on your career profile has
-                  changed.
+                  {m.atp_failed()}
                 </p>
               )}
               <div className="add-profile__actions">
@@ -155,7 +145,7 @@ export function AddToProfileAction({
                   disabled={state === 'adding'}
                   onClick={() => setOpen(false)}
                 >
-                  Not now
+                  {m.atp_not_now()}
                 </Button>
                 <Button
                   size="sm"
@@ -164,10 +154,10 @@ export function AddToProfileAction({
                 >
                   {state === 'adding' ? (
                     <>
-                      <Spinner size="0.875rem" /> Working out what’s new…
+                      <Spinner size="0.875rem" /> {m.atp_working()}
                     </>
                   ) : (
-                    'Add to career profile'
+                    m.atp_confirm()
                   )}
                 </Button>
               </div>

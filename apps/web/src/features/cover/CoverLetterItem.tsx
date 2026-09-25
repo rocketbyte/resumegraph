@@ -5,6 +5,7 @@ import {
   CoverLetterMenu,
   type CoverLetterMenuProps,
 } from './CoverLetterMenu.js';
+import { m } from '../../i18n/index.js';
 
 export type CoverLetterItemProps = Omit<CoverLetterMenuProps, 'title'> & {
   /** The resume it was written from, when that resume is known. */
@@ -13,7 +14,7 @@ export type CoverLetterItemProps = Omit<CoverLetterMenuProps, 'title'> & {
 
 /** What a letter is called: the role it was written for. */
 export const letterTitle = (letter: CoverLetterSummary): string =>
-  letter.target_role ?? 'Cover letter';
+  letter.target_role ?? m.letter_cover_letter();
 
 /** A page with a salutation, three paragraphs and a sign-off. */
 function LetterThumb() {
@@ -50,7 +51,7 @@ export function CoverLetterCard(props: CoverLetterItemProps) {
           <button
             type="button"
             className="doc-card__open letter-open"
-            aria-label={`Open ${title}`}
+            aria-label={m.letter_open({ title })}
             onClick={() => onOpen(letter.id)}
           >
             {title}
@@ -60,8 +61,11 @@ export function CoverLetterCard(props: CoverLetterItemProps) {
       </div>
       <div className="doc-card__foot">
         {resumeTitle && (
-          <span className="letter-from" title={`From ${resumeTitle}`}>
-            From {resumeTitle}
+          <span
+            className="letter-from"
+            title={m.letter_from({ title: resumeTitle })}
+          >
+            {m.letter_from({ title: resumeTitle })}
           </span>
         )}
         <CoverLetterMenu {...props} title={title} />
@@ -83,13 +87,15 @@ export function CoverLetterRow(props: CoverLetterItemProps) {
         <button
           type="button"
           className="library-row__open letter-open"
-          aria-label={`Open ${title}`}
+          aria-label={m.letter_open({ title })}
           onClick={() => onOpen(letter.id)}
         >
           {title}
         </button>
         <span className="library-row__sub">
-          {resumeTitle ? `From ${resumeTitle}` : 'Cover letter'}
+          {resumeTitle
+            ? m.letter_from({ title: resumeTitle })
+            : m.letter_cover_letter()}
         </span>
       </div>
       <span className="library-row__score" />

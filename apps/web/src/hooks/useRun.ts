@@ -8,6 +8,10 @@ import {
   type TailoredResume,
 } from '@cvgs/core';
 import type { TailorClient } from '../api.js';
+import { m } from '../i18n/index.js';
+
+/** A reason the run cannot go on, worded for the candidate. */
+class RunRefusal extends Error {}
 
 export type Phase =
   'intake' | 'analyzing' | 'interview' | 'writing' | 'review' | 'error';
@@ -100,7 +104,9 @@ export function useRun(client: TailorClient): UseRun {
 
   const fail = useCallback((e: unknown) => {
     if (e instanceof UnauthorizedError) setSignedOut(true);
-    setError(e instanceof Error ? e.message : String(e));
+    // Transport failures carry developer text ("stream failed: 502"); only a
+    // refusal this hook words itself is fit to show as it is.
+    setError(e instanceof RunRefusal ? e.message : m.run_err_generic());
     setPhase('error');
   }, []);
 
@@ -195,7 +201,7 @@ export function useRun(client: TailorClient): UseRun {
          * otherwise would strand the candidate on an empty step.
          */
         if (!view.questions?.length) {
-          throw new Error('That resume has no questions waiting.');
+          throw new RunRefusal(m.run_err_no_questions());
         }
         runId.current = id;
         setRunIdValue(id);

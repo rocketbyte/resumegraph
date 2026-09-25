@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Field, Icon, Input } from '../../ui/index.js';
 import type { AuthActions } from './actions.js';
+import { m } from '../../i18n/index.js';
 
 export interface ResetPasswordFormProps {
   actions: AuthActions;
@@ -39,14 +40,11 @@ export function ResetPasswordForm({ actions, onBack }: ResetPasswordFormProps) {
           <span className="auth-form__glyph" aria-hidden="true">
             <Icon name="mail" size={22} />
           </span>
-          <h2>Check your inbox</h2>
-          <p className="muted">
-            If an account exists for that email, a reset link is on its way. It
-            can take a minute to arrive.
-          </p>
+          <h2>{m.auth_reset_sent_title()}</h2>
+          <p className="muted">{m.auth_reset_sent_body()}</p>
         </header>
         <Button variant="secondary" size="lg" onClick={onBack}>
-          Back to sign in
+          {m.auth_back_to_signin()}
         </Button>
       </div>
     );
@@ -55,14 +53,12 @@ export function ResetPasswordForm({ actions, onBack }: ResetPasswordFormProps) {
   return (
     <div className="auth-form">
       <header className="auth-form__head">
-        <h2>Reset your password</h2>
-        <p className="muted">
-          Enter your email and we’ll send you a link to set a new one.
-        </p>
+        <h2>{m.auth_reset_title()}</h2>
+        <p className="muted">{m.auth_reset_body()}</p>
       </header>
 
       <form className="stack" onSubmit={onSubmit}>
-        <Field label="Email">
+        <Field label={m.auth_email()}>
           {({ id, describedBy }) => (
             <Input
               id={id}
@@ -82,13 +78,13 @@ export function ResetPasswordForm({ actions, onBack }: ResetPasswordFormProps) {
           size="lg"
           loading={busy}
         >
-          Send reset link
+          {m.auth_reset_send()}
         </Button>
       </form>
 
       <button type="button" className="auth-form__back" onClick={onBack}>
         <Icon name="arrow_back" size={16} />
-        Back to sign in
+        {m.auth_back_to_signin()}
       </button>
     </div>
   );

@@ -1427,29 +1427,24 @@ single owning change so features never overlap:
 
 ## Phase 26 — The app speaks the candidate's language
 
-| #   | Change         | Capabilities                                                                                               | Status |
-| --- | -------------- | ---------------------------------------------------------------------------------------------------------- | ------ |
-| 74  | `web-app-i18n` | `app-localization` (modifies `user-profile`, `user-preferences`, `template-editing`, `template-rendering`) | ✅     |
+| #   | Change         | Capabilities                                                     | Status |
+| --- | -------------- | ---------------------------------------------------------------- | ------ |
+| 74  | `web-app-i18n` | `app-localization` (modifies `user-profile`, `user-preferences`) | 🔨     |
 
-- `web-app-i18n`: the marketing site speaks Spanish (#61), and the app it sends people to does not.
-  **Every** string a candidate reads is covered: the app, the editing controls inside the templates,
-  the checkout summary, core-owned text shown in the UI (template descriptions, knowledge-base rules,
-  date warnings, plan lines, by stable id), and the printed page. **Paraglide JS 2** compiles JSON
-  catalogs into typed, tree-shakable message functions — no runtime dictionary, no provider, no Babel
-  on the Oxc-only Vite 8 toolchain, and a missing message is a type error. The catalogs live in a new
-  shared library, **`libs/i18n`** (`scope:i18n`), because the templates and the billing component
-  cannot import an app. **Two language values, one rule:** the app language governs everything shown
-  only on screen; each document's own language (`DocumentStyle.language`, inherited from the app
-  language, changeable in the editor) governs everything that prints — section headings in the ATS
-  wording of that language, and the display of `Present` — identically in preview and PDF. Ships
-  **English + Spanish**; designed for **Mandarin (Simplified), Hindi, French, Portuguese (Brazil),
-  German**, each a later change. The build emits **one asset tree per app locale** and an inline boot
-  script loads only the user's (an experimental Paraglide option, so **a spike gates the change**,
-  with **Lingui 6** as the fallback). The printed words for every language ship everywhere (a few KB).
-  CI enforces catalog parity, **pseudo-locale coverage** of every main surface, and a **per-locale
-  bundle budget** (+8 KB gzip entry, +20 KB total). `UserProfile` gains an optional `locale`. No
-  right-to-left language is planned. **Not** the language of model-written text — recommended as the
-  next change. **Zero LLM spend**; **no PII**.
+- `web-app-i18n`: the marketing site speaks Spanish (#61), and the app it sends people to did not.
+  Every string a candidate reads **in the app** is covered — screens, dialogs, errors, accessible
+  names, the interview coach, the editor's own controls, plans and checkout — plus core-owned text
+  the app shows (plan lines, template descriptions and screener notes, themes, inks, knowledge-base
+  tips), looked up by the stable key core already has so core stays English. **Paraglide JS 2**
+  compiles JSON catalogs in `apps/web/messages` into typed, tree-shakable message functions — no
+  runtime dictionary, no provider, no Babel on the Oxc-only toolchain, and a missing message is a
+  type error. Default mode: both languages ship, and switching is **instant, without a reload**.
+  Locale: this session's choice, else the device's, else the browser's, else English; the
+  account's `locale` (new, optional on `UserProfile`) is adopted once per session. A Language
+  section in Settings and a switch on the sign-in page. `libs/ui-billing` takes its words as an
+  optional `labels` prop. CI checks catalog parity and core-text parity. **Out of scope:** the
+  résumé templates (printed words and the editing layer inside them) and model-written text, both
+  English. Ships **English + Spanish**. **Zero LLM spend**; **no PII**.
 
 ## Phase 27 — The subscription after checkout
 

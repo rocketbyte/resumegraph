@@ -26,6 +26,7 @@ import { UsageGate } from '../billing/UsageGate.js';
 import { presentedResumeText } from './resumeText.js';
 import { CoachPlan, InterviewDialog } from './InterviewDialog.js';
 import './tailor.css';
+import { m } from '../../i18n/index.js';
 
 /*
  * The first step is named for the STAGE, not for an action or an input.
@@ -40,11 +41,11 @@ import './tailor.css';
  * the other two already have: three stages of one process, in the order they
  * happen.
  */
-const STEPS: readonly StepItem[] = [
-  { label: 'Prepare', icon: 'description' },
-  { label: 'Interview', icon: 'forum' },
-  { label: 'Review', icon: 'fact_check' },
-] as const;
+const steps = (): readonly StepItem[] => [
+  { label: m.tailor_step_prepare(), icon: 'description' },
+  { label: m.tailor_step_interview(), icon: 'forum' },
+  { label: m.tailor_step_review(), icon: 'fact_check' },
+];
 
 /** Map the run phase to the stepper's 0-based position. */
 function stepIndexForPhase(phase: Phase): number {
@@ -189,15 +190,12 @@ export function TailorWorkspace({
     <div className="tailor-ws">
       {/* The way back out lives in the top bar on this route — not repeated here. */}
       <header className="tailor-ws__head">
-        <h1>Tailor to a job</h1>
-        <p className="tailor-ws__lede">
-          Your experience is analyzed against the posting's requirements, then
-          the gaps are closed with your own words — never invented.
-        </p>
+        <h1>{m.nav_tailor()}</h1>
+        <p className="tailor-ws__lede">{m.tailor_lede()}</p>
       </header>
 
       <div className="tailor-ws__rail">
-        <Stepper steps={STEPS} current={current} />
+        <Stepper steps={steps()} current={current} />
       </div>
 
       {current === 0 && (
@@ -207,7 +205,7 @@ export function TailorWorkspace({
               {/* Decorative: the panel is the live region and the caption below
                   is what gets announced. */}
               <DocumentLoader decorative size="3.5rem" />
-              <p>Analyzing the posting against your resume…</p>
+              <p>{m.tailor_analyzing()}</p>
             </GlassPanel>
           ) : (
             <>
@@ -228,19 +226,16 @@ export function TailorWorkspace({
         <GlassPanel className="coach-page">
           <h2>
             {run.job
-              ? `Your interview for ${run.job.title} is ready`
-              : 'Your interview is ready'}
+              ? m.tailor_ready_for({ title: run.job.title })
+              : m.tailor_ready()}
           </h2>
-          <p>
-            {run.questions.length}{' '}
-            {run.questions.length === 1 ? 'question' : 'questions'} about what
-            the posting asks for and your resume does not show yet. Your answers
-            are what the resume is written from.
-          </p>
+          <p>{m.tailor_questions_intro({ count: run.questions.length })}</p>
           <CoachPlan />
           <Button onClick={() => setCoachOpen(true)}>
             <Icon name="forum" size={16} />
-            {run.cursor > 0 ? 'Continue interview' : 'Open the interview'}
+            {run.cursor > 0
+              ? m.menu_continue_interview()
+              : m.tailor_open_interview()}
           </Button>
         </GlassPanel>
       )}
@@ -258,14 +253,12 @@ export function TailorWorkspace({
           {run.phase === 'writing' && (
             <GlassPanel className="tailor-ws__working" aria-live="polite">
               <DocumentLoader decorative size="3.5rem" />
-              <p>Writing your tailored resume…</p>
+              <p>{m.tailor_writing()}</p>
               <pre className="tailor-ws__stream">{run.progress}</pre>
             </GlassPanel>
           )}
 
-          {run.phase === 'error' && (
-            <Alert tone="danger">Something went wrong: {run.error}</Alert>
-          )}
+          {run.phase === 'error' && <Alert tone="danger">{run.error}</Alert>}
         </>
       )}
     </div>

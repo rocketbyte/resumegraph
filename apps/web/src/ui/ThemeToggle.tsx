@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { themeController, type ThemePref } from './theme.js';
+import { m } from '../i18n/index.js';
 
-const OPTIONS: { value: ThemePref; label: string }[] = [
-  { value: 'light', label: 'Light' },
-  { value: 'system', label: 'System' },
-  { value: 'dark', label: 'Dark' },
+const OPTIONS: { value: ThemePref; label: () => string }[] = [
+  { value: 'light', label: m.theme_light },
+  { value: 'system', label: m.theme_system },
+  { value: 'dark', label: m.theme_dark },
 ];
 
 /** Segmented Light/System/Dark control bound to the theme controller. */
@@ -18,7 +19,7 @@ export function ThemeToggle() {
   );
 
   return (
-    <div className="ui-theme-toggle" role="group" aria-label="Color theme">
+    <div className="ui-theme-toggle" role="group" aria-label={m.theme_group()}>
       {OPTIONS.map((o) => (
         <button
           key={o.value}
@@ -27,7 +28,7 @@ export function ThemeToggle() {
           aria-pressed={pref === o.value}
           onClick={() => themeController.set(o.value)}
         >
-          {o.label}
+          {o.label()}
         </button>
       ))}
     </div>

@@ -11,6 +11,7 @@ import {
 } from '../api.js';
 import { Alert, Button, Dialog, Spinner } from '../ui/index.js';
 import './job-posting.css';
+import { m } from '../i18n/index.js';
 
 export interface JobPostingDialogProps {
   open: boolean;
@@ -102,12 +103,12 @@ export function JobPostingDialog({
          * off-screen above and ESC is not a thing most people reach for.
          */
         <Button variant="secondary" onClick={onClose}>
-          Close
+          {m.common_close()}
         </Button>
       }
       title={
         <span className="posting__title">
-          The job this resume was written for
+          {m.posting_title()}
           {job?.title && (
             <span className="posting__subtitle">
               {[job.title, job.company].filter(Boolean).join(' · ')}
@@ -117,18 +118,13 @@ export function JobPostingDialog({
       }
     >
       {error === 'missing' ? (
-        <p className="muted">
-          This one wasn’t written for a job posting — you started it from a
-          blank page.
-        </p>
+        <p className="muted">{m.posting_missing()}</p>
       ) : error === 'failed' ? (
-        <Alert tone="danger">
-          We couldn’t load the job posting just now. Close this and try again.
-        </Alert>
+        <Alert tone="danger">{m.posting_failed()}</Alert>
       ) : !job ? (
         <p className="posting__loading">
-          <Spinner label="Loading the job posting" />
-          Loading the job posting…
+          <Spinner label={m.posting_loading_label()} />
+          {m.posting_loading()}
         </p>
       ) : (
         <>
@@ -156,10 +152,10 @@ function PostingLegend() {
   return (
     <p className="posting__legend">
       <mark className="posting__mark posting__mark--evidenced">
-        Your resume shows this
+        {m.posting_evidenced()}
       </mark>
       <mark className="posting__mark posting__mark--gap">
-        Not in your resume yet
+        {m.posting_gap()}
       </mark>
     </p>
   );

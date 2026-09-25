@@ -7,6 +7,7 @@ import {
   type CoverLetterView,
 } from '@cvgs/core';
 import { Field, Input, Textarea } from '../../ui/index.js';
+import { m } from '../../i18n/index.js';
 
 /** A date input speaks `YYYY-MM-DD`; a stored date may be a full timestamp. */
 const asDateValue = (iso: string) => iso.slice(0, 10);
@@ -51,7 +52,7 @@ export function LetterEditor({ letter, onChange }: LetterEditorProps) {
   return (
     <div className="letter-edit">
       <div className="letter-edit__row">
-        <Field label="Your name">
+        <Field label={m.letter_your_name()}>
           {({ id }) => (
             <Input
               id={id}
@@ -63,7 +64,7 @@ export function LetterEditor({ letter, onChange }: LetterEditorProps) {
             />
           )}
         </Field>
-        <Field label="Date">
+        <Field label={m.letter_date()}>
           {({ id }) => (
             <Input
               id={id}
@@ -78,10 +79,7 @@ export function LetterEditor({ letter, onChange }: LetterEditorProps) {
         </Field>
       </div>
 
-      <Field
-        label="Letter"
-        hint="Leave a blank line between paragraphs. The first is the greeting, the last is the sign-off."
-      >
+      <Field label={m.letter_body()} hint={m.letter_body_hint()}>
         {({ id, describedBy }) => (
           <Textarea
             id={id}

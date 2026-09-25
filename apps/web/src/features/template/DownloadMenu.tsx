@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { cheapestPlanGranting } from '@cvgs/core';
 import { Icon, useDismiss } from '../../ui/index.js';
 import './controls.css';
+import { m } from '../../i18n/index.js';
 
 export interface DownloadMenuProps {
   /** Whether the account's plan includes exporting a designed resume. */
@@ -32,8 +33,8 @@ export interface DownloadMenuProps {
 
 interface Format {
   id: string;
-  label: string;
-  hint: string;
+  label: () => string;
+  hint: () => string;
   /** Absent means the product cannot produce this format yet. */
   run?: 'pdf' | 'text';
 }
@@ -52,26 +53,26 @@ interface Format {
 const FORMATS: Format[] = [
   {
     id: 'pdf',
-    label: 'PDF',
+    label: () => 'PDF',
     /*
      * The claim moved. This used to open the browser's print dialog and call
      * itself page-accurate, which was true only of whatever the reader's driver
      * decided. The file the product renders now is the document, so the hint can
      * say what the artifact is rather than how it is produced.
      */
-    hint: 'US Letter, exactly as shown',
+    hint: m.dl_pdf_hint,
     run: 'pdf',
   },
   {
     id: 'txt',
-    label: 'Plain text (.txt)',
-    hint: 'Safe to paste into any ATS',
+    label: m.dl_txt,
+    hint: m.dl_txt_hint,
     run: 'text',
   },
   {
     id: 'docx',
-    label: 'Word (.docx)',
-    hint: 'Not available yet',
+    label: m.dl_docx,
+    hint: m.dl_docx_hint,
   },
 ];
 
@@ -128,8 +129,8 @@ export function DownloadMenu({
         }
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={label ? undefined : 'Download'}
-        title={label ?? 'Download'}
+        aria-label={label ? undefined : m.dl_download()}
+        title={label ?? m.dl_download()}
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="download" size={16} />
@@ -138,7 +139,7 @@ export function DownloadMenu({
       </button>
 
       {open && (
-        <div className="dl__menu" role="menu" aria-label="Download format">
+        <div className="dl__menu" role="menu" aria-label={m.dl_format()}>
           {canExport ? (
             FORMATS.map((format) => (
               <button
@@ -149,11 +150,11 @@ export function DownloadMenu({
                 disabled={!format.run || (exporting && format.id === 'pdf')}
                 onClick={() => choose(format)}
               >
-                <span className="dl__label">{format.label}</span>
+                <span className="dl__label">{format.label()}</span>
                 <span className="dl__hint">
                   {exporting && format.id === 'pdf'
-                    ? 'Building your file…'
-                    : format.hint}
+                    ? m.dl_building()
+                    : format.hint()}
                 </span>
               </button>
             ))
@@ -169,20 +170,17 @@ export function DownloadMenu({
                */}
               {unlock ? (
                 <>
-                  <p>
-                    Exporting your resume is included from {unlock.details.name}
-                    .
-                  </p>
+                  <p>{m.dl_included_from({ plan: unlock.details.name })}</p>
                   <Link
                     to={`/upgrade?plan=${unlock.id}`}
                     onClick={() => setOpen(false)}
                   >
-                    See {unlock.details.name} →
+                    {m.dl_see_plan({ plan: unlock.details.name })}
                   </Link>
                 </>
               ) : (
                 /* Nothing sellable grants it — a state, not a sale. */
-                <p>Exporting your resume isn’t available right now.</p>
+                <p>{m.dl_unavailable()}</p>
               )}
             </div>
           )}

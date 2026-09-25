@@ -1,5 +1,6 @@
 import { KNOWLEDGE_BASE } from '@cvgs/core';
 import { Badge, BrandMark, Icon } from '../../ui/index.js';
+import { m } from '../../i18n/index.js';
 
 /**
  * The signed-out panel's copy, in the LANDING PAGE's voice.
@@ -34,28 +35,28 @@ import { Badge, BrandMark, Icon } from '../../ui/index.js';
 const STEPS = [
   {
     step: '01',
-    time: 'A few seconds',
-    title: 'Paste the posting.',
-    body: 'Back comes the list of requirements you are scored on.',
+    time: m.value_step1_time,
+    title: m.value_step1_title,
+    body: m.value_step1_body,
   },
   {
     step: '02',
-    time: 'Five minutes',
-    title: 'Answer a few questions.',
-    body: 'Only where your resume does not already show it.',
+    time: m.value_step2_time,
+    title: m.value_step2_title,
+    body: m.value_step2_body,
   },
   {
     step: '03',
-    time: 'Under two minutes',
-    title: 'Get the resume, and the receipts.',
-    body: `Written to ${KNOWLEDGE_BASE.rules.length} published rules — plus what it could not prove.`,
+    time: m.value_step3_time,
+    title: m.value_step3_title,
+    body: () => m.value_step3_body({ rules: KNOWLEDGE_BASE.rules.length }),
   },
 ];
 
 /** Signed-out value panel: the three steps + an illustrative before→after. */
 export function ValuePanel() {
   return (
-    <section className="auth-value" aria-label="How Resume Graph works">
+    <section className="auth-value" aria-label={m.value_how_it_works()}>
       <div className="auth-brand">
         <span className="auth-logo">
           <BrandMark />
@@ -84,8 +85,8 @@ export function ValuePanel() {
         band that repeats the one under it beats writing a better version.
       */}
       <h1 className="auth-headline">
-        Every posting is different.
-        <em>Your resume should be too.</em>
+        {m.value_headline()}
+        <em>{m.value_headline_em()}</em>
       </h1>
       <ol className="auth-steps">
         {STEPS.map((s) => (
@@ -95,10 +96,10 @@ export function ValuePanel() {
             </span>
             <span className="auth-steps__body">
               <span className="auth-steps__head">
-                <strong>{s.title}</strong>
-                <span className="auth-steps__time">{s.time}</span>
+                <strong>{s.title()}</strong>
+                <span className="auth-steps__time">{s.time()}</span>
               </span>
-              <span className="muted">{s.body}</span>
+              <span className="muted">{s.body()}</span>
             </span>
           </li>
         ))}
@@ -130,22 +131,18 @@ export function ValuePanel() {
       <figure className="auth-demo" aria-hidden="true">
         <div className="auth-demo__pair">
           <div className="auth-demo__card auth-demo__before">
-            <span className="auth-demo__label">Before</span>
-            <p>
-              Responsible for the store, the team and day-to-day operations.
-            </p>
+            <span className="auth-demo__label">{m.value_before()}</span>
+            <p>{m.value_before_text()}</p>
           </div>
           <span className="auth-demo__arrow">
             <Icon name="arrow_forward" size={18} />
           </span>
           <div className="auth-demo__card auth-demo__after">
             <div className="auth-demo__after-head">
-              <span className="auth-demo__label">Matched</span>
-              <Badge tone="accent">ATS-safe</Badge>
+              <span className="auth-demo__label">{m.value_matched()}</span>
+              <Badge tone="accent">{m.value_ats_safe()}</Badge>
             </div>
-            <p>
-              Led a 12-person team; grew store sales 18% and halved turnover.
-            </p>
+            <p>{m.value_after_text()}</p>
           </div>
         </div>
 
@@ -159,11 +156,11 @@ export function ValuePanel() {
         <ul className="auth-receipts">
           <li className="auth-receipts__ok">
             <Icon name="check" size={14} />
-            Evidenced “team leadership”
+            {m.value_evidenced()}
           </li>
           <li className="auth-receipts__gap">
             <Icon name="lightbulb" size={14} />
-            To strengthen: multi-site experience
+            {m.value_strengthen()}
           </li>
         </ul>
       </figure>
@@ -172,7 +169,7 @@ export function ValuePanel() {
           own words — this is the screen where that question is being asked. */}
       <p className="auth-value__foot">
         <Icon name="lock" size={14} />
-        Never shared, never sold, never used to train a model.
+        {m.value_privacy()}
       </p>
     </section>
   );

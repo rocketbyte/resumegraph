@@ -2,12 +2,13 @@ import {
   CREDITS,
   creditBreakEvenQuantity,
   creditsAmountCents,
-  formatPrice,
   orderedTerms,
   planDetails,
   type BillingTerm,
   type PlanId,
 } from '@cvgs/core';
+import { creditGrants, formatMoney } from '../../i18n/core-text.js';
+import { m } from '../../i18n/index.js';
 
 export interface OnDemandProps {
   quantity: number;
@@ -57,9 +58,9 @@ export function OnDemand({
     <div className="plan__ondemand">
       <p className="plan__price">
         <span className="plan__amount">
-          {formatPrice(CREDITS.unit_price_cents)}
+          {formatMoney(CREDITS.unit_price_cents)}
         </span>
-        <span className="plan__cadence">per resume</span>
+        <span className="plan__cadence">{m.plans_per_resume()}</span>
       </p>
 
       {/*
@@ -74,7 +75,7 @@ export function OnDemand({
       <div className="plan__qty-panel">
         <div className="plan__qty-row">
           <label className="plan__qty-label" htmlFor="ondemand-qty-num">
-            How many resumes?
+            {m.plans_how_many()}
           </label>
           {/*
            * A paired number field, because a slider alone means only
@@ -84,7 +85,7 @@ export function OnDemand({
             id="ondemand-qty-num"
             type="number"
             className="plan__qty-input"
-            aria-label="Number of resumes"
+            aria-label={m.plans_number_of_resumes()}
             min={CREDITS.min_quantity}
             max={CREDITS.max_quantity}
             value={quantity}
@@ -96,7 +97,7 @@ export function OnDemand({
           id="ondemand-qty"
           type="range"
           className="plan__slider"
-          aria-label="How many resumes"
+          aria-label={m.plans_how_many_slider()}
           min={CREDITS.min_quantity}
           max={CREDITS.max_quantity}
           /*
@@ -108,21 +109,26 @@ export function OnDemand({
           step={1}
           value={quantity}
           /* The total, not the bare number: a slider position is not a price. */
-          aria-valuetext={`${quantity} resumes, ${formatPrice(total)} total`}
+          aria-valuetext={m.plans_qty_valuetext({
+            count: quantity,
+            total: formatMoney(total),
+          })}
           onChange={(e) => onQuantity(Number(e.target.value))}
         />
 
         <p className="plan__total">
-          <strong className="plan__total-amount">{formatPrice(total)}</strong>
+          <strong className="plan__total-amount">{formatMoney(total)}</strong>
           <span className="plan__total-for">
-            for {quantity} resumes
+            {m.plans_total_for({ count: quantity })}
             {/*
              * The unit named as well as the friendly noun. "Resumes" is what
              * the buyer is thinking about; "credits" is what the meter spends
              * and what the account screen will call the balance, so a buyer
              * who later reads "7 credits left" can tell it is the same thing.
              */}
-            <span className="muted"> — {quantity} credits</span>
+            <span className="muted">
+              {m.plans_total_credits({ count: quantity })}
+            </span>
           </span>
         </p>
       </div>
@@ -136,16 +142,18 @@ export function OnDemand({
        * without them refuses a quantity without saying why.
        */}
       <p className="muted plan__qty-min">
-        Minimum {CREDITS.min_quantity} resumes. {CREDITS.grants}, and credits
-        are used only after your monthly allowance runs out. They never expire.
+        {m.plans_qty_min({ min: CREDITS.min_quantity, grants: creditGrants() })}
       </p>
 
       {subscriptionIsCheaper && (
         <div className="plan__breakeven" role="status">
           <p>
-            At {quantity} resumes a month, {planDetails(plan).name} costs less —{' '}
-            {perMonth !== undefined && formatPrice(perMonth)}/mo for{' '}
-            {planDetails(plan).limit} resumes.
+            {m.plans_breakeven({
+              count: quantity,
+              plan: planDetails(plan).name,
+              price: perMonth !== undefined ? formatMoney(perMonth) : '',
+              limit: planDetails(plan).limit,
+            })}
           </p>
           {onChooseSubscription && (
             <button
@@ -153,7 +161,7 @@ export function OnDemand({
               className="ui-btn ui-btn--secondary ui-btn--sm"
               onClick={onChooseSubscription}
             >
-              Compare {planDetails(plan).name}
+              {m.plans_compare({ plan: planDetails(plan).name })}
             </button>
           )}
         </div>

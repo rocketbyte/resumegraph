@@ -128,6 +128,25 @@ describe('PATCH /me', () => {
     expect(reread.first_name).toBe('Ada');
   });
 
+  it('saves the app language without touching the names', async () => {
+    const store = createInMemoryProfileStore();
+    const a = app(() => 'user-1', store);
+    await patch(a, { first_name: 'Ada' });
+
+    const updated = await jsonOf<UserProfile>(await patch(a, { locale: 'es' }));
+    expect(updated.locale).toBe('es');
+    expect(updated.first_name).toBe('Ada');
+    expect((await jsonOf<UserProfile>(await a.request('/me'))).locale).toBe(
+      'es',
+    );
+  });
+
+  it('refuses a language the app does not speak', async () => {
+    const a = app(() => 'user-1', createInMemoryProfileStore());
+    await a.request('/me');
+    expect((await patch(a, { locale: 'fr' })).status).toBe(400);
+  });
+
   it('refuses server-owned fields rather than ignoring them', async () => {
     const store = createInMemoryProfileStore();
     const a = app(() => 'user-1', store);

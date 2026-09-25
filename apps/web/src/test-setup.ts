@@ -1,4 +1,7 @@
 import { configure } from '@testing-library/react';
+import { beforeEach } from 'vitest';
+import { setLocale } from './paraglide/runtime.js';
+import { markLocaleUnsaved } from './i18n/index.js';
 
 /*
  * How long an async query may keep retrying.
@@ -33,3 +36,12 @@ if (typeof Blob !== 'undefined' && !Blob.prototype.arrayBuffer) {
     });
   };
 }
+
+/*
+ * Every test starts in English: the assertions read the English catalog, and a
+ * test that switches language must not leak it into the next one.
+ */
+beforeEach(() => {
+  setLocale('en', { reload: false });
+  markLocaleUnsaved(null);
+});

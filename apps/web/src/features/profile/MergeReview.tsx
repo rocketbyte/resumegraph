@@ -5,12 +5,13 @@ import type {
   MergeProposal,
 } from '@cvgs/core';
 import { Alert, Button, GlassPanel, Icon, Spinner } from '../../ui/index.js';
+import { m, rich } from '../../i18n/index.js';
 
-const FIELD_LABEL: Record<MergeConflict['field'], string> = {
-  company: 'Employer',
-  title: 'Job title',
-  start: 'Start date',
-  end: 'End date',
+const FIELD_LABEL: Record<MergeConflict['field'], () => string> = {
+  company: m.merge_field_company,
+  title: m.merge_field_title,
+  start: m.merge_field_start,
+  end: m.merge_field_end,
 };
 
 const key = (c: MergeConflict) => `${c.existing}:${c.field}`;
@@ -47,46 +48,55 @@ export function MergeReview({
 
   return (
     <GlassPanel className="merge-review">
-      <h2 className="merge-review__title">Adding “{proposal.source_label}”</h2>
+      <h2 className="merge-review__title">
+        {m.merge_title({ source: proposal.source_label })}
+      </h2>
 
       <ul className="merge-review__summary">
         <li>
-          <strong>{summary.new_entries}</strong> new{' '}
-          {summary.new_entries === 1 ? 'role' : 'roles'}
+          {rich(
+            (s) => m.merge_new_roles({ count: summary.new_entries, ...s }),
+            {
+              shown: <strong>{summary.new_entries}</strong>,
+            },
+          )}
         </li>
         <li>
-          <strong>{summary.matched_entries}</strong> matched to roles you
-          already have
+          {rich((s) => m.merge_matched(s), {
+            shown: <strong>{summary.matched_entries}</strong>,
+          })}
         </li>
         <li>
-          <strong>{summary.new_bullets}</strong> new{' '}
-          {summary.new_bullets === 1 ? 'line' : 'lines'}
+          {rich(
+            (s) => m.merge_new_lines({ count: summary.new_bullets, ...s }),
+            {
+              shown: <strong>{summary.new_bullets}</strong>,
+            },
+          )}
         </li>
         <li>
-          <strong>{summary.duplicate_bullets}</strong> already on your record
+          {rich((s) => m.merge_duplicates(s), {
+            shown: <strong>{summary.duplicate_bullets}</strong>,
+          })}
         </li>
       </ul>
 
       {conflicts.length > 0 && (
         <section
           className="merge-conflicts"
-          aria-label="Disagreements to resolve"
+          aria-label={m.merge_conflicts_label()}
         >
           <h3 className="merge-conflicts__title">
             <Icon name="lightbulb" size={16} />
-            These two documents disagree
+            {m.merge_conflicts_title()}
           </h3>
-          <p className="merge-conflicts__note">
-            Nothing has been changed. Pick the one that is right — a more recent
-            document is not automatically the more accurate one, so this is not
-            a decision the system will make for you.
-          </p>
+          <p className="merge-conflicts__note">{m.merge_conflicts_note()}</p>
 
           {conflicts.map((conflict) => {
             const id = key(conflict);
             return (
               <fieldset key={id} className="merge-conflict" role="radiogroup">
-                <legend>{FIELD_LABEL[conflict.field]}</legend>
+                <legend>{FIELD_LABEL[conflict.field]()}</legend>
                 {/*
                   No default selection. A pre-selected value is exactly the
                   heuristic this change refused, wearing a radio button.
@@ -119,8 +129,10 @@ export function MergeReview({
                       </strong>
                       <small>
                         {side === 'existing'
-                          ? 'On your career profile'
-                          : `From “${proposal.source_label}”`}
+                          ? m.merge_side_existing()
+                          : m.merge_side_incoming({
+                              source: proposal.source_label,
+                            })}
                       </small>
                     </span>
                   </label>
@@ -133,15 +145,14 @@ export function MergeReview({
 
       {unresolved.length > 0 && (
         <Alert tone="warning">
-          {unresolved.length} disagreement
-          {unresolved.length === 1 ? '' : 's'} still to decide.
+          {m.merge_unresolved({ count: unresolved.length })}
         </Alert>
       )}
 
       <div className="merge-review__actions">
         {/* Discarding is as easy as applying. */}
         <Button variant="secondary" onClick={onDiscard} disabled={busy}>
-          Discard
+          {m.merge_discard()}
         </Button>
         <Button
           disabled={!canApply}
@@ -156,7 +167,7 @@ export function MergeReview({
           }
         >
           {busy ? <Spinner /> : <Icon name="check" size={16} />}
-          Add to my career profile
+          {m.merge_apply()}
         </Button>
       </div>
     </GlassPanel>

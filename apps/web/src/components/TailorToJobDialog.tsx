@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Dialog, Field, Textarea } from '../ui/index.js';
+import { m, rich } from '../i18n/index.js';
 
 export interface TailorToJobDialogProps {
   open: boolean;
@@ -76,14 +77,14 @@ export function TailorToJobDialog({
        * named in the first line of the body instead, where a long name is a
        * sentence rather than a heading that breaks.
        */
-      title="Tailor this resume to a job"
+      title={m.tailor_job_title()}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {m.common_cancel()}
           </Button>
           <Button variant="primary" disabled={!ready} onClick={start}>
-            Start tailoring
+            {m.tailor_job_start()}
           </Button>
         </>
       }
@@ -101,23 +102,16 @@ export function TailorToJobDialog({
        * denial ("never invents") answers a worry they have not had yet, in a
        * dialog whose job is to explain an offer.
        */}
-      <p>
-        Paste the job you’re applying for, and we’ll create a new resume from{' '}
-        <strong>{title}</strong> — adapted to fit the role, with your most
-        relevant achievements up front.
-      </p>
+      <p>{rich(m.tailor_job_intro, { title: <strong>{title}</strong> })}</p>
 
-      <Field
-        label="Job posting"
-        hint="Paste the whole thing — requirements, responsibilities, everything. The more detail, the better the match."
-      >
+      <Field label={m.tailor_job_field()} hint={m.tailor_job_hint()}>
         {({ id }) => (
           <Textarea
             id={id}
             value={jobText}
             rows={9}
             autoFocus
-            placeholder="Paste the job posting here…"
+            placeholder={m.tailor_job_placeholder()}
             onChange={(e) => setJobText(e.target.value)}
           />
         )}
@@ -133,8 +127,7 @@ export function TailorToJobDialog({
        * its own emphasis.
        */}
       <p className="tailor-job__cost">
-        <strong>Uses 1 resume from your allowance.</strong> We’ll ask you a few
-        quick questions first. Your original resume stays exactly as it is.
+        <strong>{m.tailor_job_cost()}</strong> {m.tailor_job_cost_rest()}
       </p>
     </Dialog>
   );

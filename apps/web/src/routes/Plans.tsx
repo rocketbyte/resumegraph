@@ -15,6 +15,7 @@ import { checkoutPath } from '../features/plans/checkoutPath.js';
 import { CreditsCard } from '../features/plans/CreditsCard.js';
 import { PlanCard } from '../features/plans/PlanCard.js';
 import '../features/plans/plans.css';
+import { m } from '../i18n/index.js';
 
 export interface PlansProps {
   /** The caller's plan and credits. `null` while it is still loading. */
@@ -96,21 +97,18 @@ export function Plans({
   return (
     <div className="section plans-page">
       <header className="plans-page__head">
-        <h1 className="plans-page__title">Choose your plan</h1>
-        <p className="muted">
-          You’ll approve the payment on PayPal — we never see your card.
-        </p>
+        <h1 className="plans-page__title">{m.plans_title()}</h1>
+        <p className="muted">{m.plans_paypal_note()}</p>
         {usageError && (
           <p className="plans-page__notice" role="alert">
-            Couldn’t load your current plan. The prices below are correct —
-            it&rsquo;s only which one you&rsquo;re on that isn&rsquo;t shown.{' '}
+            {m.plans_usage_failed()}{' '}
             <button
               type="button"
               className="ui-btn ui-btn--secondary ui-btn--sm"
               onClick={onRetryUsage}
-              aria-label="Retry loading your plan"
+              aria-label={m.plans_retry_label()}
             >
-              Retry
+              {m.common_retry()}
             </button>
           </p>
         )}
@@ -158,8 +156,7 @@ export function Plans({
        */}
       {currentPlan && !cards.some((c) => c.id === currentPlan) && (
         <p className="plans-page__grandfathered" role="status">
-          You’re on {planDetails(currentPlan).name}, which we no longer sell. It
-          keeps working exactly as it does today, for as long as you want it.
+          {m.plans_retired({ plan: planDetails(currentPlan).name })}
         </p>
       )}
     </div>

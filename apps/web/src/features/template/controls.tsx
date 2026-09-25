@@ -1,5 +1,7 @@
 import { INK_COLORS, type FieldAlign, type InkId } from '@cvgs/core';
+import { inkName } from '../../i18n/core-text.js';
 import './controls.css';
+import { m } from '../../i18n/index.js';
 
 /**
  * The control primitives the rail's sections are built from.
@@ -12,10 +14,10 @@ import './controls.css';
  * structural rather than accidental.
  */
 
-export const ALIGNMENTS: { id: FieldAlign; label: string }[] = [
-  { id: 'left', label: 'Align left' },
-  { id: 'center', label: 'Centre' },
-  { id: 'right', label: 'Align right' },
+export const ALIGNMENTS: { id: FieldAlign; label: () => string }[] = [
+  { id: 'left', label: m.align_left },
+  { id: 'center', label: m.align_center },
+  { id: 'right', label: m.align_right },
 ];
 
 /**
@@ -89,10 +91,10 @@ export function InkSwatches({
           style={{ background: ink.hex }}
           title={
             clearable && value === id
-              ? `${ink.name} — click to clear`
-              : ink.name
+              ? m.ink_click_clear({ name: inkName(id as InkId) })
+              : inkName(id as InkId)
           }
-          aria-label={ink.name}
+          aria-label={inkName(id as InkId)}
           aria-pressed={value === id}
           onClick={() => onSelect(id as InkId)}
         />

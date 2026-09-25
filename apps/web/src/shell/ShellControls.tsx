@@ -1,5 +1,6 @@
 import { Icon } from '../ui/index.js';
 import { useSidebarCollapse } from './SidebarCollapse.js';
+import { m } from '../i18n/index.js';
 
 /**
  * The controls that used to live in the top bar, now placed against the thing
@@ -36,10 +37,12 @@ export function RailToggle({ id }: RailToggleProps) {
       id={id}
       type="button"
       className="shell__rail-toggle"
-      aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      aria-label={
+        collapsed ? m.shell_expand_sidebar() : m.shell_collapse_sidebar()
+      }
       aria-expanded={!collapsed}
       aria-controls="shell-sidebar"
-      title={`${collapsed ? 'Expand' : 'Collapse'} sidebar (⌘B)`}
+      title={`${collapsed ? m.shell_expand_sidebar() : m.shell_collapse_sidebar()} (⌘B)`}
       onClick={toggle}
     >
       {/*
@@ -71,7 +74,7 @@ export function DrawerToggle({ onToggle, open }: DrawerToggleProps) {
     <button
       type="button"
       className="shell__drawer-toggle"
-      aria-label={open ? 'Close navigation' : 'Open navigation'}
+      aria-label={open ? m.shell_close_navigation() : m.shell_open_navigation()}
       aria-expanded={open}
       aria-controls="shell-sidebar"
       onClick={onToggle}

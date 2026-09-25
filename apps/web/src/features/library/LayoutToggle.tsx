@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Icon, cx } from '../../ui/index.js';
+import { m } from '../../i18n/index.js';
 
 export type Layout = 'grid' | 'list';
 
@@ -48,7 +49,7 @@ export function LayoutToggle({
   onChange: (layout: Layout) => void;
 }) {
   return (
-    <div className="layout-toggle" role="group" aria-label="Layout">
+    <div className="layout-toggle" role="group" aria-label={m.layout_label()}>
       {(['grid', 'list'] as const).map((option) => (
         <button
           key={option}
@@ -58,8 +59,8 @@ export function LayoutToggle({
             layout === option && 'layout-toggle__opt--on',
           )}
           aria-pressed={layout === option}
-          aria-label={option === 'grid' ? 'Grid view' : 'List view'}
-          title={option === 'grid' ? 'Grid view' : 'List view'}
+          aria-label={option === 'grid' ? m.layout_grid() : m.layout_list()}
+          title={option === 'grid' ? m.layout_grid() : m.layout_list()}
           onClick={() => onChange(option)}
         >
           <Icon

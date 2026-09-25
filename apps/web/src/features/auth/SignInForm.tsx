@@ -3,6 +3,7 @@ import { Alert, Button, Field, Icon, Input, Tabs } from '../../ui/index.js';
 import type { AuthActions } from './actions.js';
 import { authErrorMessage, isEmailAlreadyInUse } from './authErrors.js';
 import { GoogleMark } from './GoogleMark.js';
+import { m } from '../../i18n/index.js';
 
 type Mode = 'signin' | 'create';
 
@@ -12,16 +13,19 @@ type Mode = 'signin' | 'create';
  * half — and the subline answers the question the visitor actually has, which
  * is what happens next, not what the button is called.
  */
-const COPY: Record<Mode, { title: string; body: string; submit: string }> = {
+const COPY: Record<
+  Mode,
+  { title: () => string; body: () => string; submit: () => string }
+> = {
   signin: {
-    title: 'Welcome back',
-    body: 'Sign in to pick up where you left off.',
-    submit: 'Sign in',
+    title: m.auth_signin_title,
+    body: m.auth_signin_body,
+    submit: m.auth_sign_in,
   },
   create: {
-    title: 'Let’s get you set up.',
-    body: 'A minute here, then straight into your first match.',
-    submit: 'Create account',
+    title: m.auth_create_title,
+    body: m.auth_create_body,
+    submit: m.auth_create_account,
   },
 };
 
@@ -77,13 +81,13 @@ export function SignInForm({
   return (
     <div className="auth-form">
       <header className="auth-form__head">
-        <h2>{copy.title}</h2>
-        <p className="muted">{copy.body}</p>
+        <h2>{copy.title()}</h2>
+        <p className="muted">{copy.body()}</p>
       </header>
 
       <Tabs
         className="auth-form__tabs"
-        aria-label="Sign in or create account"
+        aria-label={m.auth_mode_tabs()}
         value={mode}
         onChange={(id) => {
           setMode(id as Mode);
@@ -94,8 +98,8 @@ export function SignInForm({
           setRevealed(false);
         }}
         tabs={[
-          { id: 'signin', label: 'Sign in' },
-          { id: 'create', label: 'Create account' },
+          { id: 'signin', label: m.auth_sign_in() },
+          { id: 'create', label: m.auth_create_account() },
         ]}
       />
 
@@ -107,22 +111,22 @@ export function SignInForm({
         onClick={() => void run(() => actions.signInWithGoogle())}
         disabled={busy}
       >
-        Continue with Google
+        {m.auth_google()}
       </Button>
 
       <p className="auth-divider">
-        <span>or continue with email</span>
+        <span>{m.auth_or_email()}</span>
       </p>
 
       <form className="stack" onSubmit={onSubmit}>
-        <Field label="Email">
+        <Field label={m.auth_email()}>
           {({ id, describedBy }) => (
             <Input
               id={id}
               aria-describedby={describedBy}
               type="email"
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder={m.auth_email_placeholder()}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -131,12 +135,8 @@ export function SignInForm({
         </Field>
 
         <Field
-          label="Password"
-          hint={
-            mode === 'create'
-              ? 'Six characters or more — that’s the only rule.'
-              : undefined
-          }
+          label={m.auth_password()}
+          hint={mode === 'create' ? m.auth_password_rule() : undefined}
           labelAction={
             mode === 'signin' ? (
               <button
@@ -144,7 +144,7 @@ export function SignInForm({
                 className="auth-link"
                 onClick={onForgotPassword}
               >
-                Forgot password?
+                {m.auth_forgot()}
               </button>
             ) : undefined
           }
@@ -160,7 +160,9 @@ export function SignInForm({
                   mode === 'signin' ? 'current-password' : 'new-password'
                 }
                 placeholder={
-                  mode === 'signin' ? 'Your password' : 'Choose a password'
+                  mode === 'signin'
+                    ? m.auth_password_placeholder()
+                    : m.auth_password_choose()
                 }
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -169,7 +171,9 @@ export function SignInForm({
               <button
                 type="button"
                 className="auth-password__reveal"
-                aria-label={revealed ? 'Hide password' : 'Show password'}
+                aria-label={
+                  revealed ? m.auth_password_hide() : m.auth_password_show()
+                }
                 aria-pressed={revealed}
                 onClick={() => setRevealed((v) => !v)}
               >
@@ -197,7 +201,7 @@ export function SignInForm({
                     setSuggestSignIn(false);
                   }}
                 >
-                  Switch to sign in
+                  {m.auth_switch_to_signin()}
                 </button>
               </>
             )}
@@ -210,7 +214,7 @@ export function SignInForm({
           size="lg"
           loading={busy}
         >
-          {copy.submit}
+          {copy.submit()}
         </Button>
       </form>
     </div>

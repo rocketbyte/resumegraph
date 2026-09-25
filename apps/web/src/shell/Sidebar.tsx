@@ -8,6 +8,7 @@ import { Badge, cx, Icon, type IconName } from '../ui/index.js';
 import { AccountMenu } from './AccountMenu.js';
 import { PlanChip } from './PlanChip.js';
 import { useSidebarCollapse } from './SidebarCollapse.js';
+import { m } from '../i18n/index.js';
 
 export interface SidebarProps {
   usage: UsageView | null;
@@ -113,7 +114,7 @@ export function Sidebar({
   const workspace: NavItem[] = [
     {
       to: '/resumes',
-      label: 'Documents',
+      label: m.nav_documents(),
       icon: 'description',
       // The library and any saved document in it — but not the new-run flow.
       owns: (p) =>
@@ -121,13 +122,13 @@ export function Sidebar({
     },
     {
       to: '/cover-letters',
-      label: 'Cover letters',
+      label: m.nav_cover_letters(),
       icon: 'mail',
       owns: (p) => p.startsWith('/cover-letters'),
     },
     {
       to: '/assessments',
-      label: 'Assessments',
+      label: m.nav_assessments(),
       icon: 'fact_check',
       owns: () => false,
       soon: true,
@@ -146,7 +147,7 @@ export function Sidebar({
   const record: NavItem[] = [
     {
       to: GLOBAL_RESUME_PATH,
-      label: 'Career profile',
+      label: m.nav_career_profile(),
       /*
        * Not the wand, which means THE MODEL ACTS and belongs to the action
        * above. Two identical glyphs in a rail whose labels disappear when it
@@ -176,7 +177,7 @@ export function Sidebar({
             <Icon name={item.icon} size={20} />
             <span className="shell__nav-label">{item.label}</span>
             <Badge tone="neutral" className="shell__nav-soon">
-              Soon
+              {m.nav_soon()}
             </Badge>
           </span>
         </li>
@@ -208,7 +209,7 @@ export function Sidebar({
     <nav
       id="shell-sidebar"
       className={cx('shell__sidebar', open && 'shell__sidebar--open')}
-      aria-label="Primary"
+      aria-label={m.nav_primary()}
     >
       {/*
        * The one action the whole product exists for, given the weight of an
@@ -232,10 +233,10 @@ export function Sidebar({
           isTailoring(pathname) && 'shell__nav-cta--active',
         )}
         aria-current={isTailoring(pathname) ? 'page' : undefined}
-        aria-label="Tailor a resume to a job"
+        aria-label={m.nav_tailor_label()}
       >
         <Icon name="auto_fix" size={20} />
-        <span className="shell__nav-label">Tailor to a job</span>
+        <span className="shell__nav-label">{m.nav_tailor()}</span>
       </Link>
 
       {/* Separates the ACTION from the destinations under it. Without it the
@@ -243,7 +244,7 @@ export function Sidebar({
       <div className="shell__nav-rule" role="presentation" />
 
       <p className="shell__nav-group" id="nav-workspace">
-        Workspace
+        {m.nav_group_workspace()}
       </p>
       <ul className="shell__nav" aria-labelledby="nav-workspace">
         {workspace.map(row)}
@@ -254,7 +255,7 @@ export function Sidebar({
         reader needs the same distinction the sighted user is being given.
       */}
       <p className="shell__nav-group shell__nav-group--ruled" id="nav-record">
-        Your career
+        {m.nav_group_career()}
       </p>
       <ul className="shell__nav" aria-labelledby="nav-record">
         {record.map(row)}
@@ -281,8 +282,10 @@ export function Sidebar({
         <div className="shell__profile">
           <AccountMenu email={email ?? profile?.email} signOut={signOut} />
           <span className="shell__profile-text">
-            <strong>{profileDisplayName(profile)}</strong>
-            <small>{profile?.email ?? 'Signed in'}</small>
+            <strong>
+              {profileDisplayName(profile, m.account_fallback_name())}
+            </strong>
+            <small>{profile?.email ?? m.nav_signed_in()}</small>
           </span>
           {/*
           Settings sits ON the identity it belongs to, rather than as a nav row
@@ -293,8 +296,8 @@ export function Sidebar({
             to="/preferences"
             onClick={onNavigate}
             className="shell__profile-settings"
-            aria-label="Settings"
-            title="Settings"
+            aria-label={m.nav_settings()}
+            title={m.nav_settings()}
             aria-current={
               pathname.startsWith('/preferences') ? 'page' : undefined
             }

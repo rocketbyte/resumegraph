@@ -24,13 +24,18 @@ import { UsageGate } from '../billing/UsageGate.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
 import { DownloadLetterButton } from './DownloadLetterButton.js';
 import { LetterSheet } from './LetterSheet.js';
+import { m, rich } from '../../i18n/index.js';
 
 type Step = 'source' | 'details' | 'writing' | 'letter';
 type Tab = 'resume' | 'posting';
 type Source =
   { kind: 'resume'; run: RunSummary } | { kind: 'posting'; text: string };
 
-const STEPS = ['Source', 'Details', 'Letter'] as const;
+const STEPS = [
+  m.composer_step_source,
+  m.composer_step_details,
+  m.composer_step_letter,
+] as const;
 const stepIndex = (step: Step) =>
   step === 'source' ? 0 : step === 'details' ? 1 : 2;
 
@@ -158,7 +163,7 @@ export function CoverLetterComposer({
     step === 'source' ? (
       <>
         <Button variant="secondary" onClick={onClose}>
-          Cancel
+          {m.common_cancel()}
         </Button>
         {tab === 'posting' && (
           <Button
@@ -168,7 +173,7 @@ export function CoverLetterComposer({
               go('details');
             }}
           >
-            Continue
+            {m.common_continue()}
             <Icon name="arrow_forward" size={16} />
           </Button>
         )}
@@ -177,10 +182,10 @@ export function CoverLetterComposer({
       <>
         <Button variant="secondary" onClick={() => go('source')}>
           <Icon name="arrow_back" size={16} />
-          Back
+          {m.common_back()}
         </Button>
         <Button disabled={blocked} onClick={() => void write()}>
-          Write my letter
+          {m.composer_write()}
           <Icon name="sparkle" size={16} />
         </Button>
       </>
@@ -188,7 +193,7 @@ export function CoverLetterComposer({
       <>
         <CopyLetterButton letter={result} />
         <DownloadLetterButton letter={result} client={client} />
-        <Button onClick={onClose}>Done</Button>
+        <Button onClick={onClose}>{m.common_done()}</Button>
       </>
     ) : undefined;
 
@@ -198,8 +203,8 @@ export function CoverLetterComposer({
       onClose={step === 'writing' ? () => undefined : onClose}
       title={
         step === 'letter' && result
-          ? (result.target_role ?? 'Your cover letter')
-          : 'New cover letter'
+          ? (result.target_role ?? m.composer_your_letter())
+          : m.composer_new()
       }
       size={index === 2 ? 'sheet' : 'wide'}
       closable={step !== 'writing'}
@@ -208,7 +213,7 @@ export function CoverLetterComposer({
       <ol className="composer-steps" aria-label="Steps">
         {STEPS.map((label, i) => (
           <li
-            key={label}
+            key={i}
             className={cx(
               'composer-steps__step',
               i < index && 'composer-steps__step--done',
@@ -219,7 +224,7 @@ export function CoverLetterComposer({
             <span className="composer-steps__dot" aria-hidden="true">
               {i < index ? <Icon name="check" size={12} /> : i + 1}
             </span>
-            {label}
+            {label()}
           </li>
         ))}
       </ol>
@@ -235,12 +240,12 @@ export function CoverLetterComposer({
             <div
               className="composer-tabs"
               role="tablist"
-              aria-label="Write it from"
+              aria-label={m.composer_from_tabs()}
             >
               {(
                 [
-                  ['resume', 'A tailored resume'],
-                  ['posting', 'A job posting'],
+                  ['resume', m.composer_tab_resume()],
+                  ['posting', m.composer_tab_posting()],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -262,18 +267,20 @@ export function CoverLetterComposer({
             {tab === 'resume' ? (
               runs.length === 0 ? (
                 <p className="composer-empty">
-                  No tailored resumes yet. Paste a job posting instead — or{' '}
-                  <Link to="/resumes/new" onClick={onClose}>
-                    tailor one first
-                  </Link>
-                  .
+                  {rich(m.composer_no_runs, {
+                    link: (
+                      <Link to="/resumes/new" onClick={onClose}>
+                        {m.composer_tailor_first()}
+                      </Link>
+                    ),
+                  })}
                 </p>
               ) : (
                 <>
                   {runs.length > FILTER_ABOVE && (
                     <Input
-                      aria-label="Find a resume"
-                      placeholder="Find a resume"
+                      aria-label={m.composer_find()}
+                      placeholder={m.composer_find()}
                       value={filter}
                       onChange={(e) => setFilter(e.target.value)}
                     />
@@ -315,14 +322,14 @@ export function CoverLetterComposer({
                     })}
                   </ul>
                   {shown.length === 0 && (
-                    <p className="composer-empty">Nothing matches that.</p>
+                    <p className="composer-empty">{m.composer_no_match()}</p>
                   )}
                 </>
               )
             ) : (
               <Field
-                label="Job posting"
-                hint="Paste the whole posting. The letter is written from your career profile — it never claims what your record does not show."
+                label={m.composer_posting()}
+                hint={m.composer_posting_hint()}
               >
                 {({ id, describedBy }) => (
                   <textarea
@@ -349,34 +356,34 @@ export function CoverLetterComposer({
               />
               <span>
                 {source.kind === 'resume'
-                  ? `From ${titleOf(source.run)}`
-                  : 'From the posting you pasted'}
+                  ? m.composer_from_resume({ title: titleOf(source.run) })
+                  : m.composer_from_posting()}
               </span>
               <button
                 type="button"
                 className="composer-chosen__change"
                 onClick={() => go('source')}
               >
-                Change
+                {m.composer_change()}
               </button>
             </div>
 
-            <Field label="Addressed to" hint="Optional — a name, or a team.">
+            <Field
+              label={m.composer_addressed()}
+              hint={m.composer_addressed_hint()}
+            >
               {({ id, describedBy }) => (
                 <Input
                   id={id}
                   aria-describedby={describedBy}
-                  placeholder="e.g. Dana Ruiz, Hiring Manager"
+                  placeholder={m.composer_addressed_placeholder()}
                   maxLength={120}
                   value={recipient}
                   onChange={(e) => setRecipient(e.target.value)}
                 />
               )}
             </Field>
-            <Field
-              label="Anything to lead with?"
-              hint="Optional. Notes choose the emphasis; they never add claims your record doesn’t support."
-            >
+            <Field label={m.composer_lead()} hint={m.composer_lead_hint()}>
               {({ id, describedBy }) => (
                 <textarea
                   id={id}
@@ -384,7 +391,7 @@ export function CoverLetterComposer({
                   className="ui-input"
                   rows={3}
                   maxLength={600}
-                  placeholder="e.g. my on-call leadership"
+                  placeholder={m.composer_lead_placeholder()}
                   value={emphasis}
                   onChange={(e) => setEmphasis(e.target.value)}
                 />
@@ -393,18 +400,18 @@ export function CoverLetterComposer({
 
             {error === 'profile' && (
               <p className="composer-error" role="alert">
-                A letter from a posting is written from your career profile, and
-                yours is empty.{' '}
-                <Link to="/global-resume" onClick={onClose}>
-                  Add to your career profile
-                </Link>{' '}
-                or choose a tailored resume.
+                {rich(m.composer_err_profile, {
+                  link: (
+                    <Link to="/global-resume" onClick={onClose}>
+                      {m.composer_add_profile()}
+                    </Link>
+                  ),
+                })}
               </p>
             )}
             {error === 'failed' && (
               <p className="composer-error" role="alert">
-                The letter couldn’t be written. Nothing was used from your
-                allowance — try again.
+                {m.composer_err_failed()}
               </p>
             )}
             <UsageGate operation="run" availability={availability} />
@@ -430,7 +437,7 @@ export function CoverLetterComposer({
               </div>
             </div>
             <p className="composer-writing__status" role="status">
-              {reading ? 'Reading the posting…' : 'Writing your letter…'}
+              {reading ? m.composer_reading() : m.composer_writing()}
             </p>
           </div>
         )}

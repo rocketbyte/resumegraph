@@ -24,7 +24,9 @@ import {
   Textarea,
   cx,
 } from '../../ui/index.js';
+import { ruleStatement } from '../../i18n/core-text.js';
 import './interview.css';
+import { m, rich } from '../../i18n/index.js';
 
 export interface InterviewDialogProps {
   run: UseRun;
@@ -37,23 +39,23 @@ export interface InterviewDialogProps {
 const ELSEWHERE = [
   {
     kind: 'outside_work' as const,
-    label: 'Outside work',
-    detail: 'A personal project, open source, volunteering',
+    label: m.coach_else_outside,
+    detail: m.coach_else_outside_detail,
   },
   {
     kind: 'role_not_in_record' as const,
-    label: 'A job not listed here',
-    detail: 'It is not in my record yet',
+    label: m.coach_else_unlisted,
+    detail: m.coach_else_unlisted_detail,
   },
   {
     kind: 'general' as const,
-    label: 'Across my career',
-    detail: 'Not one particular job',
+    label: m.coach_else_general,
+    detail: m.coach_else_general_detail,
   },
 ];
 
 function roleLabel(role: RoleOption): string {
-  return `${role.title} — ${role.company} (${role.start} – ${role.end})`;
+  return m.coach_role_label(role);
 }
 
 /** "2024-02 – Present" as "2024 – Present": the month adds width, not meaning. */
@@ -65,7 +67,7 @@ const years = (role: RoleOption) => {
 };
 
 const questionLabel = (index: number, total: number) =>
-  `Question ${index + 1} of ${total}`;
+  m.coach_question_of({ index: index + 1, total });
 
 /**
  * Animates the panel's height to whatever its content measures, so a step
@@ -93,18 +95,18 @@ function AutoHeight({ children }: { children: ReactNode }) {
 const PLAN = [
   {
     icon: 'target' as const,
-    title: 'Read what’s missing',
-    body: 'Each question is about one thing the posting asks for that your resume doesn’t show yet.',
+    title: m.coach_plan_1_title,
+    body: m.coach_plan_1_body,
   },
   {
     icon: 'edit' as const,
-    title: 'Say what you actually did',
-    body: 'What you did, the tools you used, and the result. Numbers help: team size, users, time saved.',
+    title: m.coach_plan_2_title,
+    body: m.coach_plan_2_body,
   },
   {
     icon: 'work' as const,
-    title: 'Pick where it happened',
-    body: 'Choose the job, so it lands under the right role. Nothing is added that you didn’t say.',
+    title: m.coach_plan_3_title,
+    body: m.coach_plan_3_body,
   },
 ];
 
@@ -113,13 +115,13 @@ export function CoachPlan() {
   return (
     <ol className="coach-plan">
       {PLAN.map((step, i) => (
-        <li key={step.title}>
+        <li key={step.icon}>
           <span className="coach-plan__icon" aria-hidden="true">
             <Icon name={step.icon} size={18} />
             <span className="coach-plan__num">{i + 1}</span>
           </span>
-          <strong>{step.title}</strong>
-          <p>{step.body}</p>
+          <strong>{step.title()}</strong>
+          <p>{step.body()}</p>
         </li>
       ))}
     </ol>
@@ -146,25 +148,23 @@ function Brief({
         <Icon name="sparkle" size={28} />
       </span>
       <h3 className="coach-brief__title">
-        {job
-          ? `Let’s close the gaps for ${job.title}`
-          : 'Let’s close the gaps in your resume'}
+        {job ? m.coach_brief_for({ title: job.title }) : m.coach_brief()}
       </h3>
       {where && <p className="coach-brief__where">{where}</p>}
 
       <ul className="coach-facts">
         <li>
           <strong>{questions.length}</strong>
-          <span>{questions.length === 1 ? 'question' : 'questions'}</span>
+          <span>{m.coach_fact_questions({ count: questions.length })}</span>
         </li>
         <li>
           <strong>{mustHave}</strong>
-          <span>{mustHave === 1 ? 'must-have' : 'must-haves'}</span>
+          <span>{m.coach_fact_must({ count: mustHave })}</span>
         </li>
         {matchScore != null && (
           <li>
             <strong>{matchScore}%</strong>
-            <span>match today</span>
+            <span>{m.coach_fact_match()}</span>
           </li>
         )}
       </ul>
@@ -173,7 +173,7 @@ function Brief({
 
       {job && job.keywords.length > 0 && (
         <div className="coach-brief__skills">
-          <p className="coach-label">The posting asks for</p>
+          <p className="coach-label">{m.coach_asks_for()}</p>
           <ul className="coach-chips">
             {job.keywords.map((kw) => (
               <li key={kw}>{kw}</li>
@@ -182,10 +182,7 @@ function Brief({
         </div>
       )}
 
-      <p className="coach-brief__note">
-        Don’t have one of them? “No, I haven’t” is a fine answer. Nothing is
-        sent until you finish.
-      </p>
+      <p className="coach-brief__note">{m.coach_brief_note()}</p>
     </div>
   );
 }
@@ -226,10 +223,10 @@ function WhereDidThisHappen({
     <fieldset className="coach-where" aria-describedby={`${name}-hint`}>
       <legend className="coach-part__head">
         <StepMark n={2} done={value !== undefined} />
-        <span className="coach-part__title">Where did you do this?</span>
+        <span className="coach-part__title">{m.coach_where_title()}</span>
       </legend>
       <p id={`${name}-hint`} className="coach-where__hint">
-        Pick every job it applies to. We add it only there.
+        {m.coach_where_hint()}
       </p>
       <div className="coach-where__roles">
         {roles.map((role) => {
@@ -256,7 +253,7 @@ function WhereDidThisHappen({
           );
         })}
       </div>
-      <p className="coach-where__or">Or somewhere else:</p>
+      <p className="coach-where__or">{m.coach_where_or()}</p>
       <div className="coach-where__else">
         {ELSEWHERE.map((option) => {
           const on = value?.kind === option.kind;
@@ -264,16 +261,16 @@ function WhereDidThisHappen({
             <label
               key={option.kind}
               className={cx('coach-pill', on && 'coach-pill--on')}
-              title={option.detail}
+              title={option.detail()}
             >
               <input
                 type="radio"
                 name={name}
-                aria-label={`${option.label} — ${option.detail}`}
+                aria-label={`${option.label()} — ${option.detail()}`}
                 checked={on}
                 onChange={() => onChange({ kind: option.kind })}
               />
-              {option.label}
+              {option.label()}
             </label>
           );
         })}
@@ -394,18 +391,18 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
     trimmed.length === 0
       ? null
       : /\d/.test(trimmed)
-        ? { good: true, text: 'Nice, a number makes it concrete.' }
+        ? { good: true, text: m.coach_nudge_good() }
         : trimmed.length > 60
           ? {
               good: false,
-              text: 'Got a number? Team size, users or time saved make it land.',
+              text: m.coach_nudge_number(),
             }
           : null;
   const waitingOn =
     trimmed.length === 0
-      ? 'Write your answer to continue'
+      ? m.coach_wait_answer()
       : asksWhere && where === undefined
-        ? 'Pick where it happened to continue'
+        ? m.coach_wait_where()
         : null;
 
   const footer =
@@ -418,37 +415,40 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
           setStarted(true);
         }}
       >
-        {cursor > 0 ? 'Pick up where you left off' : 'Start interview'}
+        {cursor > 0 ? m.coach_resume() : m.coach_start()}
         <Icon name="arrow_forward" size={18} />
       </Button>
     ) : view === 'ask' ? (
       <>
         <Button variant="ghost" onClick={back}>
           <Icon name="arrow_back" size={16} />
-          Back
+          {m.common_back()}
         </Button>
         <span className="coach-footer__status" aria-live="polite">
-          {waitingOn ?? (
-            <>
-              <kbd>⌘</kbd>
-              <kbd>Enter</kbd> to continue
-            </>
-          )}
+          {waitingOn ??
+            rich(m.coach_enter_to_continue, {
+              keys: (
+                <>
+                  <kbd>⌘</kbd>
+                  <kbd>Enter</kbd>
+                </>
+              ),
+            })}
         </span>
         <Button disabled={!ready} onClick={next}>
-          {last ? 'Generate resume' : 'Next question'}
+          {last ? m.coach_generate() : m.coach_next()}
           <Icon name={last ? 'auto_fix' : 'arrow_forward'} size={16} />
         </Button>
       </>
     ) : view === 'leaving' ? (
       <>
         <Button variant="secondary" onClick={onClose}>
-          Leave for now
+          {m.coach_leave()}
         </Button>
-        <Button onClick={() => setLeaving(false)}>Keep answering</Button>
+        <Button onClick={() => setLeaving(false)}>{m.coach_keep()}</Button>
       </>
     ) : view === 'error' ? (
-      <Button onClick={onClose}>Close</Button>
+      <Button onClick={onClose}>{m.common_close()}</Button>
     ) : undefined;
 
   const width = view === 'ask' ? 'ask' : view === 'brief' ? 'brief' : 'narrow';
@@ -462,7 +462,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
           <span className="coach-title__orb" aria-hidden="true">
             <Icon name="sparkle" size={14} />
           </span>
-          Interview coach
+          {m.coach_title()}
           {run.job && view === 'ask' && (
             <span className="coach-title__role">{run.job.title}</span>
           )}
@@ -481,7 +481,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
           {view === 'loading' && (
             <div className="coach-center" aria-live="polite">
               <DocumentLoader decorative size="3rem" />
-              <p>Getting your questions ready…</p>
+              <p>{m.coach_loading()}</p>
             </div>
           )}
 
@@ -524,8 +524,8 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                       }
                     >
                       {question.priority === 'must_have'
-                        ? 'Must-have'
-                        : 'Nice to have'}
+                        ? m.coach_must_have()
+                        : m.coach_nice_to_have()}
                     </Badge>
                     <span>{question.requirement}</span>
                   </p>
@@ -537,7 +537,9 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                 <section className="coach-part">
                   <div className="coach-part__head">
                     <StepMark n={1} done={trimmed.length > 0} />
-                    <h4 className="coach-part__title">Your answer</h4>
+                    <h4 className="coach-part__title">
+                      {m.coach_your_answer()}
+                    </h4>
                     <button
                       type="button"
                       className="coach-tips__toggle"
@@ -545,7 +547,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                       onClick={() => setShowTips((s) => !s)}
                     >
                       <Icon name="lightbulb" size={14} />
-                      How to answer well
+                      {m.coach_tips()}
                     </button>
                   </div>
                   {showTips && (
@@ -553,7 +555,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                       {tips.map((tip) => (
                         <li key={tip.id}>
                           <Icon name="check" size={14} />
-                          <span>{tip.statement}</span>
+                          <span>{ruleStatement(tip)}</span>
                         </li>
                       ))}
                     </ul>
@@ -561,12 +563,14 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                   <Textarea
                     ref={box}
                     className="coach-answer__box"
-                    aria-label={`Your answer to ${questionLabel(cursor, total)}`}
+                    aria-label={m.coach_answer_label({
+                      question: questionLabel(cursor, total),
+                    })}
                     rows={4}
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     onKeyDown={onAnswerKey}
-                    placeholder="What you did, the tools you used, and the result. e.g. I built… using… which cut… by 30%"
+                    placeholder={m.coach_placeholder()}
                   />
                   <p
                     className={cx(
@@ -605,12 +609,8 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
               <span className="coach-orb coach-orb--quiet" aria-hidden="true">
                 <Icon name="forum" size={24} />
               </span>
-              <h3 className="coach-brief__title">Leave the interview?</h3>
-              <p>
-                Answers are only sent after the last question, so the ones
-                you’ve given aren’t saved yet. This resume stays in your
-                documents as “Needs answers”. Pick it up any time.
-              </p>
+              <h3 className="coach-brief__title">{m.coach_leave_title()}</h3>
+              <p>{m.coach_leave_text()}</p>
             </div>
           )}
 
@@ -622,11 +622,10 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                 ))}
               </div>
               <p>
-                <strong>Writing your tailored resume…</strong>
+                <strong>{m.tailor_writing()}</strong>
               </p>
               <p className="coach-center__sub">
-                From your resume and the {total}{' '}
-                {total === 1 ? 'answer' : 'answers'} you just gave.
+                {m.coach_writing_sub({ count: total })}
               </p>
             </div>
           )}
@@ -634,7 +633,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
           {view === 'error' && (
             <div className="coach-center" role="alert">
               <p>
-                <strong>Something went wrong.</strong>
+                <strong>{m.crash_title()}</strong>
               </p>
               <p className="coach-center__sub">{run.error}</p>
             </div>

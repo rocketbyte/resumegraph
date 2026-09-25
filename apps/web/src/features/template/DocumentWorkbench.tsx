@@ -14,6 +14,7 @@ import type { SpaceTarget } from '@cvgs/resume-templates';
 import { ControlRail } from './ControlRail.js';
 import { TemplateEditor } from './TemplateEditor.js';
 import type { TemplateClient } from '../../api.js';
+import { m } from '../../i18n/index.js';
 
 export interface DocumentWorkbenchProps {
   /** Remount key. Changing the template re-projects the same document. */
@@ -122,7 +123,7 @@ export function DocumentWorkbench({
        * visible on focus, and the reason the panel carries a focus target.
        */}
       <a className="designer__skip" href="#document-controls">
-        Skip to document controls
+        {m.workbench_skip()}
       </a>
 
       <div className="designer__main">

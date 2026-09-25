@@ -443,6 +443,34 @@
   color: var(--color-text-subtle);
 }
 
+/* A quiet language choice under the trust line: words, not a control panel. */
+.auth-page__lang {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+}
+.auth-page__lang button {
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+.auth-page__lang button:hover {
+  color: var(--color-text);
+}
+.auth-page__lang button[aria-pressed='true'] {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+.auth-page__lang button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
 /* --- the form itself --- */
 
 .auth-form {

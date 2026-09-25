@@ -1,5 +1,5 @@
 import { Icon } from '../../ui/index.js';
-import { CHECKOUT_ASSURANCES } from './checkoutCopy.js';
+import { checkoutAssurances } from './checkoutCopy.js';
 
 /**
  * The two objections a reader is holding at this exact moment, as their own
@@ -16,7 +16,7 @@ import { CHECKOUT_ASSURANCES } from './checkoutCopy.js';
 export function CheckoutAssurances() {
   return (
     <ul className="checkout-assure">
-      {CHECKOUT_ASSURANCES.map(({ title, body }) => (
+      {checkoutAssurances().map(({ title, body }) => (
         <li key={title} className="checkout-assure__item">
           <h2 className="checkout-assure__title">
             <span className="checkout-assure__mark">

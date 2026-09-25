@@ -1,4 +1,5 @@
-import { documentTitle, type RunSummary, type RunView } from '@cvgs/core';
+import type { RunSummary, RunView } from '@cvgs/core';
+import { m, formatDate } from './i18n/index.js';
 
 /**
  * A document's date, in the reader's own locale.
@@ -9,11 +10,7 @@ import { documentTitle, type RunSummary, type RunView } from '@cvgs/core';
  * locale and timezone into the candidate's stored data.
  */
 export function documentDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  return formatDate(iso, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 /**
@@ -28,7 +25,12 @@ export function documentDate(iso: string): string {
 export function titleOf(
   run: Pick<RunSummary, 'name' | 'target_role' | 'origin' | 'created_at'>,
 ): string {
-  return documentTitle(run, documentDate);
+  /* Core's `documentTitle` rule, with its fallbacks in the reader's language. */
+  if (run.name) return run.name;
+  if (run.target_role) return run.target_role;
+  return run.origin === 'scratch'
+    ? m.doc_title_scratch({ date: documentDate(run.created_at) })
+    : m.doc_title_tailored();
 }
 
 /**

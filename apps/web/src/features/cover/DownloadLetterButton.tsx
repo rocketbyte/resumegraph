@@ -2,10 +2,15 @@ import { useState } from 'react';
 import type { CoverLetterView } from '@cvgs/core';
 import { ExportError, type CoverLetterClient } from '../../api.js';
 import { Button, Icon } from '../../ui/index.js';
+import { m } from '../../i18n/index.js';
 
 /** A file name from the letter's own words, never from an id. */
 function fileName(letter: CoverLetterView): string {
-  const parts = [letter.letter.signature, letter.target_role, 'cover letter']
+  const parts = [
+    letter.letter.signature,
+    letter.target_role,
+    m.cover_file_word(),
+  ]
     .filter(Boolean)
     .join(' ');
   return `${parts
@@ -57,12 +62,12 @@ export function DownloadLetterButton({
     <>
       {state === 'gated' && (
         <p className="composer-error" role="alert">
-          Downloading is not included in your plan.
+          {m.letter_download_gated()}
         </p>
       )}
       {state === 'failed' && (
         <p className="composer-error" role="alert">
-          Couldn’t build the PDF just now. Try again.
+          {m.letter_download_failed()}
         </p>
       )}
       <Button
@@ -71,7 +76,7 @@ export function DownloadLetterButton({
         onClick={() => void download()}
       >
         <Icon name="download" size={16} />
-        {state === 'running' ? 'Preparing…' : 'Download PDF'}
+        {state === 'running' ? m.common_preparing() : m.letter_download_pdf()}
       </Button>
     </>
   );

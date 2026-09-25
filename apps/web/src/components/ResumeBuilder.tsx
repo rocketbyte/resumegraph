@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Experience, ResumeObject } from '@cvgs/core';
 import { Button, Field, Icon, Input, Textarea } from '../ui/index.js';
+import { m } from '../i18n/index.js';
 
 /** One role as the form holds it — bullets stay a single textarea until submit. */
 interface RoleDraft {
@@ -128,14 +129,11 @@ export function ResumeBuilder({
   }
 
   return (
-    <section className="builder" aria-label="Create a resume">
-      <p className="builder__lede">
-        Just the facts — the tailoring step turns them into a written resume for
-        the job you are applying to.
-      </p>
+    <section className="builder" aria-label={m.builder_region()}>
+      <p className="builder__lede">{m.builder_lede()}</p>
 
       <div className="builder__grid">
-        <Field label="Your name">
+        <Field label={m.builder_your_name()}>
           {({ id, describedBy }) => (
             <Input
               id={id}
@@ -146,7 +144,7 @@ export function ResumeBuilder({
             />
           )}
         </Field>
-        <Field label="Email" hint="Optional">
+        <Field label={m.builder_email()} hint={m.common_optional()}>
           {({ id, describedBy }) => (
             <Input
               id={id}
@@ -158,14 +156,14 @@ export function ResumeBuilder({
             />
           )}
         </Field>
-        <Field label="Location" hint="Optional">
+        <Field label={m.builder_location()} hint={m.common_optional()}>
           {({ id, describedBy }) => (
             <Input
               id={id}
               aria-describedby={describedBy}
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder="Berlin, DE"
+              placeholder={m.builder_location_placeholder()}
             />
           )}
         </Field>
@@ -173,10 +171,12 @@ export function ResumeBuilder({
 
       {roles.map((role, i) => (
         <fieldset key={i} className="builder__role">
-          <legend className="builder__role-legend">Role {i + 1}</legend>
+          <legend className="builder__role-legend">
+            {m.builder_role_n({ n: i + 1 })}
+          </legend>
 
           <div className="builder__grid">
-            <Field label="Company">
+            <Field label={m.builder_company()}>
               {({ id, describedBy }) => (
                 <Input
                   id={id}
@@ -186,7 +186,7 @@ export function ResumeBuilder({
                 />
               )}
             </Field>
-            <Field label="Job title">
+            <Field label={m.builder_job_title()}>
               {({ id, describedBy }) => (
                 <Input
                   id={id}
@@ -196,7 +196,7 @@ export function ResumeBuilder({
                 />
               )}
             </Field>
-            <Field label="Started" hint="YYYY-MM">
+            <Field label={m.builder_started()} hint={m.builder_month_format()}>
               {({ id, describedBy }) => (
                 <Input
                   id={id}
@@ -209,8 +209,12 @@ export function ResumeBuilder({
               )}
             </Field>
             <Field
-              label="Ended"
-              hint={role.current ? 'Still there' : 'YYYY-MM'}
+              label={m.builder_ended()}
+              hint={
+                role.current
+                  ? m.builder_still_there()
+                  : m.builder_month_format()
+              }
             >
               {({ id, describedBy }) => (
                 <Input
@@ -232,10 +236,13 @@ export function ResumeBuilder({
               checked={role.current}
               onChange={(e) => setRole(i, { current: e.target.checked })}
             />
-            <span>I still work here</span>
+            <span>{m.builder_current()}</span>
           </label>
 
-          <Field label="What you did" hint="One per line">
+          <Field
+            label={m.builder_what_you_did()}
+            hint={m.builder_one_per_line()}
+          >
             {({ id, describedBy }) => (
               <Textarea
                 id={id}
@@ -243,9 +250,7 @@ export function ResumeBuilder({
                 rows={4}
                 value={role.bullets}
                 onChange={(e) => setRole(i, { bullets: e.target.value })}
-                placeholder={
-                  'Ran the deployment platform for 40 services\nCut release time from a day to an hour'
-                }
+                placeholder={m.builder_bullets_placeholder()}
               />
             )}
           </Field>
@@ -256,7 +261,7 @@ export function ResumeBuilder({
               size="sm"
               onClick={() => setRoles((rs) => rs.filter((_, j) => j !== i))}
             >
-              Remove this role
+              {m.builder_remove_role()}
             </Button>
           )}
         </fieldset>
@@ -268,14 +273,14 @@ export function ResumeBuilder({
           onClick={() => setRoles((rs) => [...rs, emptyRole()])}
         >
           <Icon name="add" size={18} />
-          Add another role
+          {m.builder_add_role()}
         </Button>
         <span className="builder__spacer" />
         <Button variant="ghost" onClick={onCancel}>
-          Cancel
+          {m.common_cancel()}
         </Button>
         <Button disabled={!canSave} onClick={save}>
-          Use this resume
+          {m.builder_use()}
           <Icon name="check" size={18} />
         </Button>
       </div>

@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from './cx.js';
+import { m } from '../i18n/index.js';
 
 export interface DialogProps {
   open: boolean;
@@ -131,7 +132,7 @@ export function Dialog({
             <button
               type="button"
               className="ui-dialog__close"
-              aria-label="Close"
+              aria-label={m.common_close()}
               onClick={onClose}
             >
               <svg

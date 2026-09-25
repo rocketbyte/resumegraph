@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { createBlankRunClient, type BlankRunClient } from '../api.js';
 import { Card, Icon } from '../ui/index.js';
 import { StartResumeDialog } from './StartResumeDialog.js';
+import { m } from '../i18n/index.js';
 
 export interface NewDocumentCardProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -94,20 +95,18 @@ export function NewDocumentCard({
           type="button"
           className="library-row__new"
           onClick={() => setAsking(true)}
-          aria-label="Start a new resume"
+          aria-label={m.start_title()}
         >
           <span className="library-row__new-mark" aria-hidden="true">
             <Icon name="add" size={18} />
           </span>
           <span className="library-row__main">
-            <span className="library-row__title">New resume</span>
-            <span className="library-row__sub">
-              Start from scratch, or from one you already have.
-            </span>
+            <span className="library-row__title">{m.new_resume()}</span>
+            <span className="library-row__sub">{m.new_resume_lede()}</span>
           </span>
         </button>
         <Link to="/resumes/new" className="doc-new__alt library-row__alt">
-          Or tailor one to a job
+          {m.new_resume_or_tailor()}
           <Icon name="arrow_forward" size={14} />
         </Link>
         {dialog}
@@ -121,7 +120,7 @@ export function NewDocumentCard({
         type="button"
         className="doc-new"
         onClick={() => setAsking(true)}
-        aria-label="Start a new resume"
+        aria-label={m.start_title()}
       >
         {/*
          * The same frame the miniatures sit in, so the tile is a PAGE in a row
@@ -134,10 +133,8 @@ export function NewDocumentCard({
             <Icon name="add" size={26} />
           </span>
         </span>
-        <span className="doc-new__label">New resume</span>
-        <span className="doc-new__lede">
-          Start from scratch, or from one you already have.
-        </span>
+        <span className="doc-new__label">{m.new_resume()}</span>
+        <span className="doc-new__lede">{m.new_resume_lede()}</span>
       </button>
 
       {/*
@@ -147,7 +144,7 @@ export function NewDocumentCard({
        * so from the place they are standing.
        */}
       <Link to="/resumes/new" className="doc-new__alt">
-        Or tailor one to a job
+        {m.new_resume_or_tailor()}
         <Icon name="arrow_forward" size={14} />
       </Link>
 

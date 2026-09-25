@@ -1,5 +1,6 @@
 import { cx } from './cx.js';
 import { DocumentLoader } from './DocumentLoader.js';
+import { m } from '../i18n/index.js';
 
 export interface LoadingStateProps {
   /** Announced to assistive tech; never drawn. Defaults to "Loading". */
@@ -35,7 +36,7 @@ export interface LoadingStateProps {
  * lost by leaving it undrawn. `DocumentLoader` keeps the same contract.
  */
 export function LoadingState({
-  label = 'Loading',
+  label = m.common_loading(),
   className,
 }: LoadingStateProps) {
   return (

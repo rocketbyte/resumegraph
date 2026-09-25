@@ -1,16 +1,23 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  formatPrice,
   isPurchasablePlan,
   planDetails,
   planTerms,
-  purchaseItemLabel,
   type PurchaseView,
   type UsageView,
 } from '@cvgs/core';
 import { Badge, Button, Dialog, Icon } from '../ui/index.js';
 import { SettingsRow } from './SettingsSection.js';
+import { m, formatDate as formatDay } from '../i18n/index.js';
+import {
+  billingTermName,
+  cadenceName,
+  formatMoney,
+  planIncludes,
+  planTagline,
+  purchaseLabel,
+} from '../i18n/core-text.js';
 
 export interface BillingSectionProps {
   usage: UsageView | null;
@@ -25,7 +32,7 @@ type Busy = { kind: 'cancel' } | null;
 function formatDate(iso: string | undefined): string | null {
   if (!iso) return null;
   const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? null : at.toLocaleDateString();
+  return Number.isNaN(at.getTime()) ? null : formatDay(at);
 }
 
 /**
@@ -93,7 +100,7 @@ export function BillingSection({
       await onCancel();
       setConfirmCancel(false);
     } catch {
-      setError('Couldn’t cancel. Your plan is unchanged — try again.');
+      setError(m.billing_cancel_failed());
     } finally {
       setBusy(null);
     }
@@ -113,27 +120,28 @@ export function BillingSection({
             <div className="billing-plan__head">
               <div className="billing-plan__identity">
                 <Badge tone="accent" className="billing-plan__tag">
-                  Current plan
+                  {m.billing_current_plan()}
                 </Badge>
                 <h3 className="billing-plan__name">{plan.name}</h3>
-                <p className="settings__row-detail">{plan.tagline}</p>
+                <p className="settings__row-detail">
+                  {planTagline(usage.plan)}
+                </p>
               </div>
               <div className="billing-plan__price">
                 <p className="billing-plan__amount">
-                  {formatPrice(
+                  {formatMoney(
                     billing?.per_month_cents ?? plan.price_cents,
                     plan.currency,
                   )}
-                  <span className="muted"> / {plan.cadence}</span>
+                  <span className="muted"> / {cadenceName()}</span>
                 </p>
                 {/* The figure that appears on a statement, and how often. */}
                 {billing && !complimentary && (
                   <p className="settings__row-detail">
-                    {formatPrice(billing.billed_cents, plan.currency)} billed
-                    every{' '}
-                    {billing.months === 1
-                      ? 'month'
-                      : `${billing.months} months`}
+                    {m.billing_billed_every({
+                      amount: formatMoney(billing.billed_cents, plan.currency),
+                      months: billing.months,
+                    })}
                   </p>
                 )}
               </div>
@@ -141,20 +149,26 @@ export function BillingSection({
 
             {grandfathered && (
               <p className="billing-plan__note" role="status">
-                {plan.name} is no longer sold. Yours keeps working exactly as it
-                does today, at this price, for as long as you want it.
+                {m.billing_retired({ plan: plan.name })}
               </p>
             )}
 
             <div className="billing-plan__usage">
               <p>
                 {/* The same unit the rail and the credits line use. */}
-                {usage.used} of {usage.limit} resumes used · {usage.period}
+                {m.billing_usage({
+                  used: usage.used,
+                  limit: usage.limit,
+                  period: usage.period,
+                })}
               </p>
               <div
                 className="billing-plan__meter"
                 role="img"
-                aria-label={`${usage.used} of ${usage.limit} runs used this period`}
+                aria-label={m.billing_usage_label({
+                  used: usage.used,
+                  limit: usage.limit,
+                })}
               >
                 <span
                   className="billing-plan__meter-fill"
@@ -165,12 +179,8 @@ export function BillingSection({
               </div>
               {usage.credits > 0 && (
                 <p className="billing-plan__credits">
-                  <strong>
-                    {usage.credits} extra{' '}
-                    {usage.credits === 1 ? 'resume' : 'resumes'}
-                  </strong>{' '}
-                  — used after your monthly allowance runs out. They never
-                  expire.
+                  <strong>{m.billing_extra({ count: usage.credits })}</strong>{' '}
+                  {m.billing_extra_note()}
                 </p>
               )}
             </div>
@@ -179,55 +189,67 @@ export function BillingSection({
             {complimentary ? (
               <p className="billing-plan__status" role="status">
                 {endsOn
-                  ? `Complimentary — no charge, until ${endsOn}.`
-                  : 'Complimentary — no charge.'}
+                  ? m.billing_complimentary_until({ date: endsOn })
+                  : m.billing_complimentary()}
               </p>
             ) : subscription?.status === 'suspended' ? (
               <p
                 className="billing-plan__status billing-plan__status--warn"
                 role="status"
               >
-                On hold after failed payments — you’re on the Free allowance
-                until it’s resolved in PayPal.
+                {m.billing_suspended()}
               </p>
             ) : subscription?.status === 'past_due' ? (
               <p
                 className="billing-plan__status billing-plan__status--warn"
                 role="status"
               >
-                Your last payment didn’t go through.{' '}
+                {m.billing_past_due()}{' '}
                 {retryOn
-                  ? `PayPal will try again on ${retryOn}.`
-                  : 'PayPal will try again shortly.'}
+                  ? m.billing_retry_on({ date: retryOn })
+                  : m.billing_retry_soon()}
               </p>
             ) : pendingCancel && endsOn ? (
               <p
                 className="billing-plan__status billing-plan__status--warn"
                 role="status"
               >
-                Cancelled — your {plan.name} allowance runs until {endsOn}.
+                {m.billing_cancelled_until({ plan: plan.name, date: endsOn })}
               </p>
             ) : pending && pendingBilling ? (
               <p className="billing-plan__status" role="status">
-                {endsOn ? `Renews on ${endsOn}` : 'Renews at the next renewal'}{' '}
-                on {pending.term} billing —{' '}
-                {formatPrice(pendingBilling.billed_cents, plan.currency)} every{' '}
-                {pendingBilling.months === 1
-                  ? 'month'
-                  : `${pendingBilling.months} months`}
-                .
+                {endsOn
+                  ? m.billing_renews_term_on({
+                      date: endsOn,
+                      term: billingTermName(pending.term),
+                      amount: formatMoney(
+                        pendingBilling.billed_cents,
+                        plan.currency,
+                      ),
+                      months: pendingBilling.months,
+                    })
+                  : m.billing_renews_term_next({
+                      term: billingTermName(pending.term),
+                      amount: formatMoney(
+                        pendingBilling.billed_cents,
+                        plan.currency,
+                      ),
+                      months: pendingBilling.months,
+                    })}
               </p>
             ) : (
               subscription?.status === 'active' &&
               endsOn && (
-                <p className="billing-plan__status">Renews on {endsOn}.</p>
+                <p className="billing-plan__status">
+                  {m.billing_renews_on({ date: endsOn })}
+                </p>
               )
             )}
 
             <div className="billing-plan__includes-block">
-              <p className="billing-plan__label">Included</p>
+              <p className="billing-plan__label">{m.billing_included()}</p>
               <ul className="billing-plan__includes">
-                {plan.includes.map((item) => (
+                {planIncludes(usage.plan).map((item) => (
                   <li key={item}>
                     <Icon name="check" size={14} aria-hidden="true" />
                     {item}
@@ -251,46 +273,46 @@ export function BillingSection({
                   size="sm"
                   onClick={() => setConfirmCancel(true)}
                 >
-                  Cancel subscription
+                  {m.billing_cancel_subscription()}
                 </Button>
               )}
               {/* A page, so this is ordinary navigation: it can be opened in a
                   new tab, bookmarked, and returned from with the back button. */}
               <Link to="/plans" className="ui-btn ui-btn--secondary ui-btn--sm">
-                See plans
+                {m.plan_see_plans()}
               </Link>
             </div>
           </>
         ) : usageError ? (
           /* The plan card is where a failed usage lookup is recoverable — it
              degrades to a retry rather than a blank panel. */
-          <SettingsRow label="Couldn’t load your plan.">
+          <SettingsRow label={m.billing_load_failed()}>
             <Button variant="secondary" size="sm" onClick={onRetryUsage}>
-              Retry
+              {m.common_retry()}
             </Button>
           </SettingsRow>
         ) : (
-          <p className="settings__row-detail">Loading your plan…</p>
+          <p className="settings__row-detail">{m.billing_loading()}</p>
         )}
       </div>
 
       <div className="settings__card">
-        <h3 className="settings__card-title">Purchase history</h3>
+        <h3 className="settings__card-title">{m.billing_history()}</h3>
         {purchases && purchases.length > 0 ? (
           <ul className="billing-history">
             {purchases.map((p) => (
               <li key={p.id} className="billing-history__row">
                 <span className="billing-history__item">
-                  {purchaseItemLabel(p.item)}
+                  {purchaseLabel(p.item)}
                 </span>
                 <span className="billing-history__date">
-                  {new Date(p.created_at).toLocaleDateString()}
+                  {formatDay(p.created_at)}
                 </span>
                 <span className="billing-history__amount">
-                  {formatPrice(p.amount_cents, p.currency)}
+                  {formatMoney(p.amount_cents, p.currency)}
                   {p.status === 'refunded' && (
                     <Badge className="billing-history__refunded">
-                      refunded
+                      {m.billing_refunded()}
                     </Badge>
                   )}
                 </span>
@@ -298,36 +320,36 @@ export function BillingSection({
             ))}
           </ul>
         ) : (
-          <p className="settings__row-detail">No purchases yet.</p>
+          <p className="settings__row-detail">{m.billing_no_purchases()}</p>
         )}
       </div>
 
       <Dialog
         open={confirmCancel}
         onClose={() => setConfirmCancel(false)}
-        title="Cancel subscription?"
+        title={m.billing_cancel_title()}
       >
         <p>
           {endsOn
-            ? `Your ${plan?.name ?? ''} allowance stays available until ${endsOn}. After that your account returns to the Free plan.`
-            : 'Your allowance stays available until the end of the period you have paid for. After that your account returns to the Free plan.'}
+            ? m.billing_cancel_until({ plan: plan?.name ?? '', date: endsOn })
+            : m.billing_cancel_period()}
         </p>
-        <p className="muted">
-          Any extra resumes you bought are unaffected — they never expire.
-        </p>
+        <p className="muted">{m.billing_extras_unaffected()}</p>
         <div className="dialog-actions">
           <Button
             variant="secondary"
             onClick={() => setConfirmCancel(false)}
             disabled={busy?.kind === 'cancel'}
           >
-            Keep my plan
+            {m.billing_keep_plan()}
           </Button>
           <Button
             onClick={() => void cancel()}
             disabled={busy?.kind === 'cancel'}
           >
-            {busy?.kind === 'cancel' ? 'Cancelling…' : 'Cancel subscription'}
+            {busy?.kind === 'cancel'
+              ? m.billing_cancelling()
+              : m.billing_cancel_subscription()}
           </Button>
         </div>
       </Dialog>

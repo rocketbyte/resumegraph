@@ -20,6 +20,7 @@ import { MergeReview } from '../features/profile/MergeReview.js';
 import { useCareerProfile } from '../features/profile/useCareerProfile.js';
 import '../features/template/designer.css';
 import '../features/profile/profile.css';
+import { m, rich } from '../i18n/index.js';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -30,12 +31,12 @@ export interface GlobalResumeProps {
 }
 
 const SAVE_LABEL = {
-  idle: 'All changes saved',
-  dirty: 'Save changes',
-  saving: 'Saving…',
-  saved: 'All changes saved',
-  error: 'Couldn’t save — try again',
-  conflict: 'This record changed elsewhere',
+  idle: m.save_all_saved,
+  dirty: m.save_changes,
+  saving: m.common_saving,
+  saved: m.save_all_saved,
+  error: m.save_failed,
+  conflict: m.save_conflict,
 } as const;
 
 /**
@@ -65,16 +66,16 @@ export function GlobalResume({
   const [adding, setAdding] = useState(false);
 
   if (p.load === 'loading') {
-    return <LoadingState label="Loading your career profile" />;
+    return <LoadingState label={m.career_loading()} />;
   }
 
   if (p.load === 'failed') {
     return (
       <div className="section">
         <Alert tone="danger">
-          Couldn’t load your career profile.{' '}
+          {m.career_load_failed()}{' '}
           <button type="button" className="linklike" onClick={p.reload}>
-            Try again
+            {m.common_try_again()}
           </button>
         </Alert>
       </div>
@@ -95,17 +96,16 @@ export function GlobalResume({
       <EmptyState
         as="h1"
         icon="description"
-        title="No career profile yet"
+        title={m.career_empty_title()}
         action={
           <Link to="/resumes/new" className="ui-btn ui-btn--primary ui-btn--md">
-            Tailor a resume to a job
+            {m.career_empty_cta()}
             <Icon name="arrow_forward" size={18} />
           </Link>
         }
-        footnote="Your first tailored resume becomes it."
+        footnote={m.career_empty_footnote()}
       >
-        Nothing about your career is tracked yet. This is the one record every
-        tailored resume gets written from.
+        {m.career_empty()}
       </EmptyState>
     );
   }
@@ -118,14 +118,14 @@ export function GlobalResume({
         actions={
           <>
             <span className="sr-only" role="status">
-              {SAVE_LABEL[p.save]}
+              {SAVE_LABEL[p.save]()}
             </span>
 
             <button
               type="button"
               className="fmt__action"
-              aria-label="Add a resume to this record"
-              title="Add a resume to this record"
+              aria-label={m.career_add_resume()}
+              title={m.career_add_resume()}
               disabled={p.ingest !== 'idle'}
               onClick={() => setAdding((open) => !open)}
             >
@@ -141,8 +141,8 @@ export function GlobalResume({
                   : undefined
               }
               data-pending={p.save === 'dirty' || undefined}
-              aria-label={SAVE_LABEL[p.save]}
-              title={SAVE_LABEL[p.save]}
+              aria-label={SAVE_LABEL[p.save]()}
+              title={SAVE_LABEL[p.save]()}
               disabled={p.save === 'idle' || p.save === 'saved'}
               onClick={() => void p.commit()}
             >
@@ -190,37 +190,27 @@ export function GlobalResume({
       )}
 
       {p.ingestError === 'quota_exceeded' && (
-        <Alert tone="warning">
-          You have used this month’s allowance for adding resumes to your global
-          resume. This does not affect tailoring — you can still make tailored
-          resumes.
-        </Alert>
+        <Alert tone="warning">{m.career_quota()}</Alert>
       )}
 
       {p.ingestError === 'failed' && (
-        <Alert tone="danger">
-          That resume couldn’t be added. Nothing on your career profile has
-          changed.
-        </Alert>
+        <Alert tone="danger">{m.career_add_failed()}</Alert>
       )}
 
       {p.save === 'conflict' && (
         <Alert tone="warning">
-          Your career profile changed somewhere else while you were editing.
-          Nothing here has been saved and nothing there was overwritten.{' '}
-          <button type="button" className="linklike" onClick={p.reload}>
-            Reload the latest version
-          </button>{' '}
-          — your unsaved typing will be lost, so copy anything you want to keep
-          first.
+          {rich(m.career_conflict, {
+            reload: (
+              <button type="button" className="linklike" onClick={p.reload}>
+                {m.career_reload_latest()}
+              </button>
+            ),
+          })}
         </Alert>
       )}
 
       {p.save === 'error' && (
-        <Alert tone="danger">
-          Couldn’t save your career profile. Your edits are still here — try
-          saving again.
-        </Alert>
+        <Alert tone="danger">{m.career_save_failed()}</Alert>
       )}
 
       {/*
@@ -236,21 +226,21 @@ export function GlobalResume({
           size="sm"
           onClick={() => setConfirmingDelete(true)}
         >
-          Delete my career profile
+          {m.career_delete()}
         </Button>
       </div>
 
       <Dialog
         open={confirmingDelete}
         onClose={() => setConfirmingDelete(false)}
-        title="Delete your career profile?"
+        title={m.career_delete_title()}
         footer={
           <>
             <Button
               variant="secondary"
               onClick={() => setConfirmingDelete(false)}
             >
-              Keep it
+              {m.menu_keep()}
             </Button>
             {/* Danger, not the accent: the accent is what every other primary
                 action in the product uses for "yes, go on". */}
@@ -261,18 +251,15 @@ export function GlobalResume({
                 void p.remove();
               }}
             >
-              Delete it
+              {m.menu_delete_confirm()}
             </Button>
           </>
         }
       >
+        <p>{m.career_delete_body_1()}</p>
         <p>
-          This removes the record itself — everything it knows about your
-          experience, and where each part came from.
-        </p>
-        <p>
-          <strong>Your account and your tailored resumes stay.</strong> Nothing
-          in Documents is affected.
+          <strong>{m.career_delete_body_2_strong()}</strong>{' '}
+          {m.career_delete_body_2_rest()}
         </p>
       </Dialog>
     </div>

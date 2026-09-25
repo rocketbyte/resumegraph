@@ -1,10 +1,11 @@
+import { m } from '../../i18n/index.js';
 export type RecencyKey = 'today' | 'week' | 'month' | 'earlier';
 
-export const RECENCY_LABEL: Record<RecencyKey, string> = {
-  today: 'Today',
-  week: 'This week',
-  month: 'This month',
-  earlier: 'Earlier',
+const RECENCY_LABEL: Record<RecencyKey, () => string> = {
+  today: m.recency_today,
+  week: m.recency_week,
+  month: m.recency_month,
+  earlier: m.recency_earlier,
 };
 
 const ORDER: RecencyKey[] = ['today', 'week', 'month', 'earlier'];
@@ -41,7 +42,7 @@ export function groupByRecency<T extends { created_at: string }>(
   }
   return ORDER.filter((key) => buckets.has(key)).map((key) => ({
     key,
-    label: RECENCY_LABEL[key],
+    label: RECENCY_LABEL[key](),
     items: buckets.get(key) as T[],
   }));
 }

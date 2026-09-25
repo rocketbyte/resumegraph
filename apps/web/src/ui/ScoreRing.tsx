@@ -1,4 +1,5 @@
 import { cx } from './cx.js';
+import { m } from '../i18n/index.js';
 
 export interface ScoreRingProps {
   /** 0–100. */
@@ -26,7 +27,7 @@ export function ScoreRing({
       className={cx('ui-score-ring', className)}
       style={{ width: size, height: size }}
       role="img"
-      aria-label={`${label}: ${pct}%`}
+      aria-label={m.score_label({ label, pct })}
     >
       <svg width={size} height={size} aria-hidden="true">
         <circle

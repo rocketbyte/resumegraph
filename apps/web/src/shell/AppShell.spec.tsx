@@ -244,6 +244,29 @@ describe('AppShell', () => {
     expect(screen.queryByText('Your account')).toBeNull();
   });
 
+  it('on a device with no remembered language, first paints in the account’s', async () => {
+    localStorage.clear();
+    let answer: (p: UserProfile) => void = () => undefined;
+    renderShell({
+      client: stubAccount({
+        getMe: () => new Promise((resolve) => (answer = resolve)),
+      }),
+    });
+    expect(screen.queryByRole('link', { name: /Documents/ })).toBeNull();
+
+    answer({ ...profile, locale: 'es' });
+    expect(
+      await screen.findByRole('link', { name: 'Configuración' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
+  });
+
+  it('saves the detected language to an account that has none', async () => {
+    const updateMe = vi.fn(async (input) => ({ ...profile, ...input }));
+    renderShell({ client: stubAccount({ updateMe }) });
+    await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ locale: 'en' }));
+  });
+
   it('shows no counts, and makes no request to produce them', async () => {
     /*
      * The shell used to list every run and every cover letter on mount purely
@@ -430,7 +453,7 @@ describe('AppShell', () => {
     fireEvent.change(screen.getByLabelText('Last name'), {
       target: { value: 'Hopper' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     // The sidebar reads the same profile the save returned — one source, so the
     // name cannot be current in the form and stale in the nav.

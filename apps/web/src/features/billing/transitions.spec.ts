@@ -54,7 +54,7 @@ describe('describeTransition', () => {
           revision: 3,
         }),
       ),
-    ).toMatch(/now billed quarterly/i);
+    ).toMatch(/now on quarterly billing/i);
   });
 
   it('announces a renewal', () => {

@@ -7,9 +7,27 @@ import {
 } from '@cvgs/core';
 import { BillingSection } from './BillingSection.js';
 import { SettingsRow, SettingsSection } from './SettingsSection.js';
-import { Button, Dialog, Field, Input, ThemeToggle } from '../ui/index.js';
+import {
+  Button,
+  Dialog,
+  Field,
+  Input,
+  SegmentedControl,
+  ThemeToggle,
+} from '../ui/index.js';
 import './settings.css';
 import { signOut as realSignOut } from '../auth.js';
+import {
+  LOCALE_NAMES,
+  changeLocale,
+  formatDate,
+  locales,
+  m,
+  markLocaleUnsaved,
+  type Locale,
+  useLocale,
+  useUnsavedLocale,
+} from '../i18n/index.js';
 
 export interface PreferencesProps {
   profile: UserProfile | null;
@@ -57,6 +75,19 @@ export function Preferences({
     first !== (profile?.first_name ?? '') ||
     last !== (profile?.last_name ?? '');
 
+  const locale = useLocale();
+  const unsavedLocale = useUnsavedLocale();
+  /*
+   * Switched at once, then saved to the account so every other device starts
+   * in it. The save is not awaited: the app re-renders in the new language
+   * immediately, and a failed save only means other devices keep theirs.
+   */
+  function chooseLocale(next: Locale) {
+    changeLocale(next);
+    markLocaleUnsaved(null);
+    void onSaveProfile?.({ locale: next }).catch(() => markLocaleUnsaved(next));
+  }
+
   async function submit() {
     if (!onSaveProfile) return;
     setSave('saving');
@@ -72,19 +103,17 @@ export function Preferences({
   return (
     <div className="section settings">
       <header className="section__head">
-        <h1>Settings</h1>
-        <p className="muted">
-          Your profile, plan and billing, and how the app looks.
-        </p>
+        <h1>{m.settings_title()}</h1>
+        <p className="muted">{m.settings_lede()}</p>
       </header>
 
       <SettingsSection
-        title="Profile"
-        description="The name on your account. Your email is how you sign in."
+        title={m.settings_profile()}
+        description={m.settings_profile_desc()}
       >
         <div className="settings__card">
           <div className="settings__fields">
-            <Field label="First name">
+            <Field label={m.settings_first_name()}>
               {({ id }) => (
                 <Input
                   id={id}
@@ -97,7 +126,7 @@ export function Preferences({
                 />
               )}
             </Field>
-            <Field label="Last name">
+            <Field label={m.settings_last_name()}>
               {({ id }) => (
                 <Input
                   id={id}
@@ -113,10 +142,7 @@ export function Preferences({
             {/* Shown, not editable: the address is the sign-in identity, and
                 changing it is an authentication operation, not a profile write. */}
             <div className="settings__field-wide">
-              <Field
-                label="Email address"
-                hint="Your email is your sign-in identity and can’t be changed here."
-              >
+              <Field label={m.settings_email()} hint={m.settings_email_hint()}>
                 {({ id, describedBy }) => (
                   <Input
                     id={id}
@@ -133,13 +159,12 @@ export function Preferences({
           <div className="settings__footer">
             {save === 'saved' && (
               <p className="settings__note" role="status">
-                Profile saved.
+                {m.settings_profile_saved()}
               </p>
             )}
             {save === 'error' && (
               <p className="settings__note settings__note--error" role="alert">
-                Couldn’t save your profile. Your changes are still here — try
-                again.
+                {m.settings_profile_error()}
               </p>
             )}
             <Button
@@ -147,15 +172,17 @@ export function Preferences({
               disabled={!dirty || save === 'saving' || !onSaveProfile}
               onClick={() => void submit()}
             >
-              {save === 'saving' ? 'Saving…' : 'Save Changes'}
+              {save === 'saving'
+                ? m.common_saving()
+                : m.settings_save_changes()}
             </Button>
           </div>
         </div>
       </SettingsSection>
 
       <SettingsSection
-        title="Plan & billing"
-        description="What you’re on, what you’ve used this month, and what you’ve paid. Payments go through PayPal — we never see your card."
+        title={m.settings_billing()}
+        description={m.settings_billing_desc()}
       >
         <BillingSection
           usage={usage}
@@ -166,21 +193,53 @@ export function Preferences({
         />
       </SettingsSection>
 
-      <SettingsSection title="Appearance">
+      <SettingsSection
+        title={m.settings_language()}
+        description={m.settings_language_desc()}
+      >
         <div className="settings__card">
-          <SettingsRow label="Theme" detail="Choose how Resume Graph looks.">
+          <SettingsRow
+            label={m.settings_app_language()}
+            detail={m.settings_app_language_detail()}
+          >
+            <SegmentedControl
+              aria-label={m.settings_app_language()}
+              options={locales.map((locale) => ({
+                value: locale,
+                label: LOCALE_NAMES[locale],
+              }))}
+              value={locale}
+              onChange={chooseLocale}
+            />
+          </SettingsRow>
+          {unsavedLocale === locale && (
+            <p className="settings__note settings__note--error" role="alert">
+              {m.settings_language_unsaved()}
+            </p>
+          )}
+        </div>
+      </SettingsSection>
+
+      <SettingsSection title={m.settings_appearance()}>
+        <div className="settings__card">
+          <SettingsRow
+            label={m.settings_theme()}
+            detail={m.settings_theme_detail()}
+          >
             <ThemeToggle />
           </SettingsRow>
         </div>
       </SettingsSection>
 
-      <SettingsSection title="Session">
+      <SettingsSection title={m.settings_session()}>
         <div className="settings__card">
           <SettingsRow
-            label={profile?.email ?? 'Signed in'}
+            label={profile?.email ?? m.nav_signed_in()}
             detail={
               profile?.created_at
-                ? `Member since ${new Date(profile.created_at).toLocaleDateString()}`
+                ? m.settings_member_since({
+                    date: formatDate(profile.created_at),
+                  })
                 : undefined
             }
           >
@@ -189,24 +248,24 @@ export function Preferences({
               size="sm"
               onClick={() => void signOut()}
             >
-              Sign out
+              {m.account_sign_out()}
             </Button>
           </SettingsRow>
         </div>
       </SettingsSection>
 
-      <SettingsSection title="Danger zone" tone="danger">
+      <SettingsSection title={m.settings_danger_zone()} tone="danger">
         <div className="settings__card settings__card--danger">
           <SettingsRow
-            label="Delete account"
-            detail="Permanently delete your account and all your data. This cannot be undone."
+            label={m.settings_delete_account()}
+            detail={m.settings_delete_account_detail()}
           >
             <Button
               variant="danger"
               size="sm"
               onClick={() => setConfirmDelete(true)}
             >
-              Delete account
+              {m.settings_delete_account()}
             </Button>
           </SettingsRow>
         </div>
@@ -214,22 +273,19 @@ export function Preferences({
 
       <Dialog
         open={confirmDelete}
-        title="Delete account"
+        title={m.settings_delete_account()}
         onClose={() => setConfirmDelete(false)}
         footer={
           <div className="dialog-actions">
             <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
-              Cancel
+              {m.common_cancel()}
             </Button>
           </div>
         }
       >
         {/* The deletion flow is owned by pii-retention-deletion (#23). Until it
             lands this affordance never deletes — it explains it's not yet available. */}
-        <p>
-          Account deletion isn’t available just yet. It’s coming with our data
-          retention &amp; deletion release. No data has been deleted.
-        </p>
+        <p>{m.settings_delete_unavailable()}</p>
       </Dialog>
     </div>
   );

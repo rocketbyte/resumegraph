@@ -10,6 +10,7 @@ import { CopyLetterButton } from './CopyLetterButton.js';
 import { DownloadLetterButton } from './DownloadLetterButton.js';
 import { LetterEditor } from './LetterEditor.js';
 import { LetterSheet } from './LetterSheet.js';
+import { m } from '../../i18n/index.js';
 
 export interface LetterDialogProps {
   /** The letter to show, or null when closed. */
@@ -79,7 +80,7 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
     <>
       {saveFailed && (
         <p className="composer-error" role="alert">
-          Couldn’t save your changes. Try again.
+          {m.letter_save_failed()}
         </p>
       )}
       <Button
@@ -91,10 +92,10 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
           setSaveFailed(false);
         }}
       >
-        Cancel
+        {m.common_cancel()}
       </Button>
       <Button disabled={saving} onClick={() => void save()}>
-        {saving ? 'Saving…' : 'Save changes'}
+        {saving ? m.common_saving() : m.save_changes()}
       </Button>
     </>
   );
@@ -103,11 +104,11 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
     <>
       <Button variant="secondary" onClick={() => setEditing(true)}>
         <Icon name="edit" size={16} />
-        Edit
+        {m.common_edit()}
       </Button>
       <CopyLetterButton letter={letter} />
       <DownloadLetterButton letter={letter} client={client} />
-      <Button onClick={onClose}>Done</Button>
+      <Button onClick={onClose}>{m.common_done()}</Button>
     </>
   );
 
@@ -115,14 +116,14 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
     <Dialog
       open={letterId !== null}
       onClose={onClose}
-      title={letter?.target_role ?? 'Cover letter'}
+      title={letter?.target_role ?? m.letter_cover_letter()}
       size="sheet"
       closable
       footer={letter ? (editing ? editFooter : readFooter) : undefined}
     >
       {failed ? (
         <p className="composer-error" role="alert">
-          Couldn’t load that cover letter.
+          {m.letter_load_failed()}
         </p>
       ) : letter ? (
         editing ? (
@@ -135,7 +136,7 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
         )
       ) : (
         <p className="composer-writing__status" role="status">
-          Opening your letter…
+          {m.letter_opening()}
         </p>
       )}
     </Dialog>

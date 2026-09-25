@@ -16,6 +16,7 @@ import {
   type UserProfile,
 } from '@cvgs/core';
 import { Preferences } from './Preferences';
+import { getLocale } from '../paraglide/runtime.js';
 
 const profile: UserProfile = {
   uid: 'u1',
@@ -42,6 +43,7 @@ function renderPrefs(
     onSaveProfile?: (input: {
       first_name?: string;
       last_name?: string;
+      locale?: 'en' | 'es';
     }) => Promise<UserProfile>;
     onCancelSubscription?: () => Promise<void>;
     purchases?: PurchaseView[];
@@ -49,10 +51,16 @@ function renderPrefs(
 ) {
   const onSaveProfile =
     opts.onSaveProfile ??
-    vi.fn(async (input: { first_name?: string; last_name?: string }) => ({
-      ...profile,
-      ...input,
-    }));
+    vi.fn(
+      async (input: {
+        first_name?: string;
+        last_name?: string;
+        locale?: 'en' | 'es';
+      }) => ({
+        ...profile,
+        ...input,
+      }),
+    );
   render(
     // The billing card links to /plans, so the screen needs a router.
     <MemoryRouter>
@@ -70,7 +78,7 @@ function renderPrefs(
 }
 
 const saveButton = () =>
-  screen.getByRole('button', { name: 'Save Changes' }) as HTMLButtonElement;
+  screen.getByRole('button', { name: 'Save changes' }) as HTMLButtonElement;
 
 describe('Account settings — profile', () => {
   it('shows the stored names and email', () => {
@@ -351,3 +359,32 @@ function readAs(expected: string) {
     );
   };
 }
+
+describe('the app language', () => {
+  it('switches at once and saves the choice to the account', async () => {
+    const { onSaveProfile } = renderPrefs();
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Español' }));
+
+    expect(getLocale()).toBe('es');
+    expect(document.documentElement.lang).toBe('es');
+    expect(
+      await screen.findByRole('heading', { name: 'Configuración' }),
+    ).toBeTruthy();
+    expect(onSaveProfile).toHaveBeenCalledWith({ locale: 'es' });
+  });
+
+  it('says so when the account does not keep the choice', async () => {
+    renderPrefs({
+      onSaveProfile: vi.fn(async () => Promise.reject(new Error('down'))),
+    });
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Español' }));
+
+    expect(getLocale()).toBe('es');
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /no se pudo guardar en tu cuenta/,
+    );
+  });
+});

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { cx } from './cx.js';
+import { m } from '../i18n/index.js';
 
 export interface SpinnerProps {
   /** Accessible label; visually hidden. */
@@ -10,7 +11,11 @@ export interface SpinnerProps {
 }
 
 /** Indeterminate loading indicator with an accessible status label. */
-export function Spinner({ label = 'Loading', size, className }: SpinnerProps) {
+export function Spinner({
+  label = m.common_loading(),
+  size,
+  className,
+}: SpinnerProps) {
   const style = size ? ({ fontSize: size } as CSSProperties) : undefined;
   return (
     <span role="status" className={cx(className)} style={style}>

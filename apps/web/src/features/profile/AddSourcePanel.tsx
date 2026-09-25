@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { AddSourceRequest, RunSummary } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../../api.js';
 import { Button, Dropzone, GlassPanel, Icon, Spinner } from '../../ui/index.js';
+import { formatDate, m } from '../../i18n/index.js';
 
 async function fileToBase64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -14,8 +15,8 @@ function label(run: RunSummary): string {
   if (run.target_role) return run.target_role;
   const when = new Date(run.created_at);
   return Number.isNaN(when.getTime())
-    ? 'Tailored resume'
-    : `Tailored resume — ${when.toLocaleDateString()}`;
+    ? m.source_tailored()
+    : m.source_tailored_on({ date: formatDate(when) });
 }
 
 export interface AddSourcePanelProps {
@@ -45,7 +46,7 @@ export function AddSourcePanel({
   resumeClient,
   onAdd,
   onCancel,
-  heading = 'Add a resume to your record',
+  heading = m.source_heading(),
   note,
 }: AddSourcePanelProps) {
   const [runs, setRuns] = useState<RunSummary[]>([]);
@@ -73,10 +74,8 @@ export function AddSourcePanel({
 
       {runs.length > 0 && (
         <section className="add-source__section">
-          <h3>Resumes you made here</h3>
-          <p className="add-source__note">
-            These are already structured, so adding one costs nothing.
-          </p>
+          <h3>{m.source_made_here()}</h3>
+          <p className="add-source__note">{m.source_made_here_note()}</p>
           <ul className="add-source__runs">
             {runs.map((run) => (
               <li key={run.run_id}>
@@ -96,9 +95,9 @@ export function AddSourcePanel({
       )}
 
       <section className="add-source__section">
-        <h3>A resume from somewhere else</h3>
+        <h3>{m.source_elsewhere()}</h3>
         <Dropzone
-          label="Upload resume"
+          label={m.source_upload_label()}
           accept=".pdf,.txt,text/plain,application/pdf"
           hasFile={false}
           onFile={(file) => {
@@ -116,20 +115,20 @@ export function AddSourcePanel({
           <span className="intake__drop-icon" aria-hidden="true">
             <Icon name="upload" size={26} />
           </span>
-          <strong>Upload a resume</strong>
-          <span className="intake__hint">PDF or .txt, up to 5MB</span>
+          <strong>{m.source_upload()}</strong>
+          <span className="intake__hint">{m.source_upload_hint()}</span>
         </Dropzone>
       </section>
 
       {busy && (
         <p className="add-source__working" aria-live="polite">
-          <Spinner /> Reading it and working out what is new…
+          <Spinner /> {m.source_working()}
         </p>
       )}
 
       {onCancel && (
         <Button variant="ghost" size="sm" onClick={onCancel} disabled={busy}>
-          Cancel
+          {m.common_cancel()}
         </Button>
       )}
     </GlassPanel>

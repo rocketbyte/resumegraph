@@ -1,3 +1,6 @@
+import { m } from './paraglide/messages.js';
+import { getLocale } from './paraglide/runtime.js';
+
 /**
  * "4 minutes ago" — a timestamp said the way someone reads it.
  *
@@ -20,6 +23,16 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 /** Under this, nothing useful can be said beyond "it just happened". */
 const JUST_NOW_MS = 45 * 1000;
 
+const formatters = new Map<string, Intl.RelativeTimeFormat>();
+function formatterFor(locale: string): Intl.RelativeTimeFormat {
+  let format = formatters.get(locale);
+  if (!format) {
+    format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+    formatters.set(locale, format);
+  }
+  return format;
+}
+
 /**
  * Formats an ISO timestamp as elapsed time, or `null` when it is missing or
  * unparseable — the caller omits the phrase rather than printing "Invalid Date".
@@ -38,11 +51,11 @@ export function relativeTime(
   if (Number.isNaN(at)) return null;
 
   const elapsed = now.getTime() - at;
-  if (elapsed < JUST_NOW_MS) return 'just now';
+  if (elapsed < JUST_NOW_MS) return m.time_just_now();
 
-  const format = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  const format = formatterFor(getLocale());
   for (const [unit, ms] of UNITS) {
     if (elapsed >= ms) return format.format(-Math.floor(elapsed / ms), unit);
   }
-  return 'just now';
+  return m.time_just_now();
 }

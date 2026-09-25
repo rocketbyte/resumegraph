@@ -3,6 +3,7 @@ import type { CoverLetterSummary } from '@cvgs/core';
 import type { CoverLetterClient } from '../../api.js';
 import { ItemMenu } from '../../components/ItemMenu.js';
 import { Icon } from '../../ui/index.js';
+import { m } from '../../i18n/index.js';
 
 export interface CoverLetterMenuProps {
   letter: CoverLetterSummary;
@@ -25,7 +26,7 @@ export function CoverLetterMenu({
   return (
     <ItemMenu
       title={title}
-      label="Cover letter actions"
+      label={m.letter_actions()}
       archived={Boolean(letter.archived_at)}
       onArchive={async (archived) => {
         onArchived(
@@ -37,12 +38,7 @@ export function CoverLetterMenu({
         await client.deleteCoverLetter(letter.id);
         onDeleted(letter.id);
       }}
-      deleteNotice={
-        <p>
-          This deletes the cover letter. The resume it was written from stays.
-          This can’t be undone.
-        </p>
-      }
+      deleteNotice={<p>{m.letter_delete_notice()}</p>}
     >
       {(close) => (
         <>
@@ -56,7 +52,7 @@ export function CoverLetterMenu({
             }}
           >
             <Icon name="mail" size={16} />
-            Open
+            {m.menu_open()}
           </button>
           {/* A letter from a posting was written from no resume. */}
           {letter.run_id && (
@@ -67,7 +63,7 @@ export function CoverLetterMenu({
               onClick={close}
             >
               <Icon name="description" size={16} />
-              Open resume
+              {m.letter_open_resume()}
             </Link>
           )}
         </>

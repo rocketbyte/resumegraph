@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Icon } from '../ui/index.js';
+import { m } from '../i18n/index.js';
 
 export interface FloatingBackProps {
   /** Where leaving goes. The screen decides; this only carries you there. */
@@ -52,8 +53,8 @@ export function FloatingBack({ to, label }: FloatingBackProps) {
       /* Named for the destination, not "Back": a page of these announces
          itself identically otherwise, and the browser's own back button is
          already the control that means "wherever I was". */
-      aria-label={`Back to ${label}`}
-      title={`Back to ${label}`}
+      aria-label={m.back_to({ label })}
+      title={m.back_to({ label })}
     >
       <Icon name="arrow_back" size={18} />
       <span className="float-back__label">{label}</span>

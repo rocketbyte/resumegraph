@@ -7,9 +7,14 @@ import * as Sentry from '@sentry/react';
 import AppRoot from './app/AppRoot';
 import { AppCrash } from './app/AppCrash';
 import { themeController } from './ui/theme';
+import { applyDocumentLanguage } from './i18n';
 import './styles.css';
 
 initTelemetry();
+
+// The language is known before the first paint (device choice, then the
+// browser's), so assistive technology and hyphenation start in it.
+applyDocumentLanguage();
 
 // Sync data-theme with the resolved preference and start OS tracking when in
 // "system" mode (the pre-paint boot in index.html set the initial value).

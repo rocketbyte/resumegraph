@@ -38,8 +38,9 @@ import { JobPostingDialog } from '../components/JobPostingDialog.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { AddToProfileAction } from '../features/profile/AddToProfileAction.js';
 import { relativeTime } from '../relativeTime.js';
-import { STATUS_LABEL } from '../documentStatus.js';
+import { statusLabel } from '../documentStatus.js';
 import './saved-resume.css';
+import { m, rich } from '../i18n/index.js';
 
 export interface SavedResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -121,12 +122,12 @@ export function SavedResume({
   if (error) {
     return (
       <div className="section">
-        <Alert tone="danger">Couldn’t load this resume.</Alert>
+        <Alert tone="danger">{m.saved_load_failed()}</Alert>
       </div>
     );
   }
   if (run === null) {
-    return <LoadingState label="Loading this resume" />;
+    return <LoadingState label={m.saved_loading()} />;
   }
 
   /*
@@ -158,16 +159,13 @@ export function SavedResume({
         <Card>
           {run.status === 'awaiting_answers' ? (
             <>
-              <p>
-                A few questions are waiting. Your answers are what the resume is
-                written from — nothing is added that you haven’t confirmed.
-              </p>
+              <p>{m.saved_questions_waiting()}</p>
               <Link
                 {...interviewLink(id as string)}
                 className="ui-btn ui-btn--primary ui-btn--md"
               >
                 <Icon name="forum" size={16} />
-                Answer them now
+                {m.saved_answer_now()}
               </Link>
             </>
           ) : run.status === 'failed' ? (
@@ -182,15 +180,9 @@ export function SavedResume({
              * is to report what happened and leave billing to the screen that
              * actually knows.
              */
-            <p className="muted">
-              This one didn’t finish, so there’s no resume to show. You can
-              start it again from your documents.
-            </p>
+            <p className="muted">{m.saved_failed()}</p>
           ) : (
-            <p className="muted">
-              We’re still working on this one — it’ll appear here when it’s
-              ready.
-            </p>
+            <p className="muted">{m.saved_working()}</p>
           )}
         </Card>
       </div>
@@ -252,7 +244,7 @@ export function SavedResume({
        * all. A panel that reports on work is absent when there was no work.
        */}
       {!scratch && (
-        <SidePanelColumn label="How this resume was tailored">
+        <SidePanelColumn label={m.saved_how_tailored()}>
           <SidePanelCard className="preview__score">
             {/* The same card the live review renders — #27 exists to stop this
               page keeping a second copy of it. */}
@@ -270,7 +262,9 @@ export function SavedResume({
               <div className="preview__stats">
                 {coverage ? (
                   <p className="preview__stat">
-                    <span className="preview__stat-label">Requirements</span>
+                    <span className="preview__stat-label">
+                      {m.saved_requirements()}
+                    </span>
                     <span className="preview__stat-value">
                       {run.requirements_evidenced} / {run.requirements_total}
                     </span>
@@ -278,7 +272,9 @@ export function SavedResume({
                 ) : (
                   changes.length > 0 && (
                     <p className="preview__stat">
-                      <span className="preview__stat-label">Changes made</span>
+                      <span className="preview__stat-label">
+                        {m.saved_changes_made()}
+                      </span>
                       <span className="preview__stat-value">
                         {changes.length}
                       </span>
@@ -287,7 +283,9 @@ export function SavedResume({
                 )}
                 {stillMissing.length > 0 && (
                   <p className="preview__stat">
-                    <span className="preview__stat-label">Gaps left</span>
+                    <span className="preview__stat-label">
+                      {m.saved_gaps_left()}
+                    </span>
                     <span className="preview__stat-value">
                       {stillMissing.length}
                     </span>
@@ -315,7 +313,9 @@ export function SavedResume({
               header={
                 <h2 className="preview__card-title">
                   <Icon name="auto_fix" size={15} />
-                  {changes.length > 0 ? 'Key improvements' : 'What’s missing'}
+                  {changes.length > 0
+                    ? m.saved_key_improvements()
+                    : m.saved_whats_missing()}
                 </h2>
               }
             >
@@ -335,7 +335,7 @@ export function SavedResume({
               {stillMissing.length > 0 && (
                 <>
                   <h3 className="preview__card-subtitle">
-                    Still not evidenced
+                    {m.saved_still_not_evidenced()}
                   </h3>
                   {stillMissing.map((item, i) => (
                     <p className="preview__change preview__change--gap" key={i}>
@@ -365,11 +365,13 @@ export function SavedResume({
                    */}
                   {(run.questions?.length ?? 0) > 0 && (
                     <p className="preview__gap-offer">
-                      Some of these you may simply not have — that is fine.{' '}
-                      <Link {...interviewLink(id as string)}>
-                        If you do have any of them, tell us where
-                      </Link>{' '}
-                      and we’ll rewrite it with them included.
+                      {rich(m.saved_gap_offer, {
+                        link: (
+                          <Link {...interviewLink(id as string)}>
+                            {m.saved_gap_offer_link()}
+                          </Link>
+                        ),
+                      })}
                     </p>
                   )}
                 </>
@@ -446,7 +448,8 @@ function PreviewHeader({
     run.job?.company,
     // Relative, because the question is "is this the current one?" and a date
     // makes the reader do the subtraction.
-    run.updated_at && `updated ${relativeTime(run.updated_at)}`,
+    run.updated_at &&
+      m.saved_updated({ when: relativeTime(run.updated_at) ?? '' }),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -470,7 +473,7 @@ function PreviewHeader({
            * run and a scratch document has no run to be unfinished.
            */}
           <h1 className="preview__title">
-            {scratch ? 'Resume' : 'Tailored resume'}
+            {scratch ? m.saved_title_resume() : m.saved_title_tailored()}
           </h1>
           {/*
            * The state, only while there IS one worth reporting.
@@ -487,7 +490,7 @@ function PreviewHeader({
            */}
           {!scratch && run.status !== 'done' && (
             <span className="preview__status" data-status={run.status}>
-              {STATUS_LABEL[run.status]}
+              {statusLabel(run.status)}
             </span>
           )}
         </div>
@@ -536,7 +539,7 @@ function PreviewHeader({
               onClick={() => setJobOpen(true)}
             >
               <Icon name="work" size={16} />
-              Job posting
+              {m.saved_job_posting()}
             </button>
           )}
           {/*
@@ -550,7 +553,7 @@ function PreviewHeader({
               <DownloadMenu
                 canExport={canExport}
                 exporting={exportStatus.state === 'running'}
-                label="Export"
+                label={m.saved_export()}
                 triggerClassName="ui-btn ui-btn--md preview__export"
                 onExportPdf={() => exportPdf(run)}
                 onExportText={() =>
@@ -573,7 +576,7 @@ function PreviewHeader({
                 className="ui-btn ui-btn--primary ui-btn--md"
               >
                 <Icon name="edit" size={16} />
-                Edit
+                {m.common_edit()}
               </Link>
             </>
           )}
