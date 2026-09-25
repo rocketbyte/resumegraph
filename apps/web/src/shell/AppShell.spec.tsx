@@ -264,7 +264,9 @@ describe('AppShell', () => {
   it('saves the detected language to an account that has none', async () => {
     const updateMe = vi.fn(async (input) => ({ ...profile, ...input }));
     renderShell({ client: stubAccount({ updateMe }) });
-    await waitFor(() => expect(updateMe).toHaveBeenCalledWith({ locale: 'en' }));
+    await waitFor(() =>
+      expect(updateMe).toHaveBeenCalledWith({ locale: 'en' }),
+    );
   });
 
   it('shows no counts, and makes no request to produce them', async () => {
