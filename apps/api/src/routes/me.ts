@@ -33,7 +33,7 @@ export function meRoutes(deps: RunsDeps): Hono {
   });
 
   /*
-   * PATCH /me — the caller's display names, and only those. The schema is
+   * PATCH /me — the caller's display names and app language, and only those. The schema is
    * strict, so an attempt to set `uid`, `email`, or `created_at` is a 400 rather
    * than a silently ignored field: a client that asked for something it did not
    * get should hear about it.
@@ -65,6 +65,8 @@ export function meRoutes(deps: RunsDeps): Hono {
       if (value === '') delete next[field];
       else next[field] = value;
     }
+    // The app language: absent leaves it as it was, like every field here.
+    if (parsed.data.locale !== undefined) next.locale = parsed.data.locale;
 
     return c.json(await deps.profileStore.upsert(next));
   });

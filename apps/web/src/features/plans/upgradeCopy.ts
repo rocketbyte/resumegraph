@@ -1,4 +1,5 @@
 import { planDetails } from '@cvgs/core';
+import { m } from '../../i18n/index.js';
 
 /**
  * The words on the upgrade page, in one place.
@@ -26,9 +27,15 @@ import { planDetails } from '@cvgs/core';
 
 /** Positioning for each option — who it is for, in the reader's own terms. */
 export const AUDIENCE: Record<string, string> = {
-  free: `${planDetails('free').name} covers one application a month, start to finish.`,
-  pro: 'An active search, several applications a week.',
-  credits: 'A handful of applications, with no plan to keep.',
+  get free() {
+    return m.audience_free({ plan: planDetails('free').name });
+  },
+  get pro() {
+    return m.audience_pro();
+  },
+  get credits() {
+    return m.audience_credits();
+  },
 };
 
 /*

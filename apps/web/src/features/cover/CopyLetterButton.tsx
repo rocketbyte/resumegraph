@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { CoverLetterView } from '@cvgs/core';
 import { Button, Icon } from '../../ui/index.js';
 import { coverLetterToText } from './coverLetterText.js';
+import { m } from '../../i18n/index.js';
 
 /** Copies the letter as plain text, and says so for a moment. */
 export function CopyLetterButton({ letter }: { letter: CoverLetterView }) {
@@ -19,7 +20,7 @@ export function CopyLetterButton({ letter }: { letter: CoverLetterView }) {
   return (
     <Button variant="secondary" onClick={() => void copy()}>
       <Icon name={copied ? 'check' : 'copy'} size={16} />
-      {copied ? 'Copied' : 'Copy as text'}
+      {copied ? m.letter_copied() : m.letter_copy_text()}
     </Button>
   );
 }

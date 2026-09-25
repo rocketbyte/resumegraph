@@ -1,7 +1,6 @@
 import {
   CREDITS,
   creditsAmountCents,
-  formatPrice,
   type BillingTerm,
   type CheckoutItem,
   type PlanId,
@@ -9,6 +8,12 @@ import {
 import { Button, Icon } from '../../ui/index.js';
 import { OnDemand } from './OnDemand.js';
 import { PlanLine } from './PlanLine.js';
+import {
+  formatMoney,
+  planIncludes,
+  planTagline,
+} from '../../i18n/core-text.js';
+import { m } from '../../i18n/index.js';
 
 export interface CreditsCardProps {
   quantity: number;
@@ -60,9 +65,9 @@ export function CreditsCard({
            * belongs to RECOMMENDED, and two banners hanging over one row of
            * cards made the page look like it was recommending both.
            */}
-          <span className="plan__oneoff-tag">No subscription</span>
+          <span className="plan__oneoff-tag">{m.plans_no_subscription()}</span>
         </div>
-        <p className="plan__tagline">{audience ?? CREDITS.tagline}</p>
+        <p className="plan__tagline">{audience ?? planTagline('credits')}</p>
       </header>
 
       {/*
@@ -84,7 +89,7 @@ export function CreditsCard({
       />
 
       <ul className="plan__includes">
-        {CREDITS.includes.map((line) => (
+        {planIncludes('credits').map((line) => (
           <li key={line}>
             <Icon name="check" size={18} />
             <span>
@@ -100,12 +105,13 @@ export function CreditsCard({
         className="plan__cta"
         variant="secondary"
         /* Names what it buys and for how much, not a bare verb. */
-        aria-label={`Buy ${quantity} resume credits for ${formatPrice(
-          creditsAmountCents(quantity),
-        )}`}
+        aria-label={m.plans_buy_credits_label({
+          count: quantity,
+          price: formatMoney(creditsAmountCents(quantity)),
+        })}
         onClick={() => onStart({ kind: 'credits', quantity })}
       >
-        Buy {quantity} resumes
+        {m.plans_buy_resumes({ count: quantity })}
       </Button>
     </article>
   );

@@ -2,6 +2,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
+import { paraglideVitePlugin } from '@inlang/paraglide-js';
 
 /**
  * Source-map upload, and only when a token is present.
@@ -43,7 +44,28 @@ export default defineConfig(() => ({
     port: 4200,
     host: 'localhost',
   },
-  plugins: [react(), ...sentryUpload],
+  plugins: [
+    /*
+     * Compiles messages/{en,es}.json into one typed, tree-shakable function per
+     * message (`src/paraglide`, generated and git-ignored). The locale is the
+     * one chosen this session, else this device's remembered choice, else the
+     * browser's languages, else English; the account's saved language is
+     * applied once the profile loads — see `src/i18n/locale.tsx`.
+     */
+    paraglideVitePlugin({
+      project: './project.inlang',
+      outdir: './src/paraglide',
+      strategy: [
+        'globalVariable',
+        'custom-device',
+        'preferredLanguage',
+        'baseLocale',
+      ],
+      emitTsDeclarations: true,
+    }),
+    react(),
+    ...sentryUpload,
+  ],
   /*
    * Compile-time flags the Sentry SDK checks around its own debug logging, so
    * the bundler can drop those branches entirely rather than shipping warning

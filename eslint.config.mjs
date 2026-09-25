@@ -10,6 +10,8 @@ export default [
       // The built export bundle: minified third-party output, not source.
       '**/dist-export',
       '**/out-tsc',
+      // Paraglide's compiled messages: generated from apps/web/messages.
+      '**/src/paraglide',
       '**/vitest.config.*.timestamp*',
       '**/vite.config.*.timestamp*',
     ],

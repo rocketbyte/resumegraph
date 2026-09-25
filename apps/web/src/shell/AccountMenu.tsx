@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, ThemeToggle } from '../ui/index.js';
 import { signOut as realSignOut } from '../auth.js';
+import { m } from '../i18n/index.js';
 
 export interface AccountMenuProps {
   email?: string;
@@ -41,7 +42,7 @@ export function AccountMenu({
         className="shell__account-btn"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Account menu"
+        aria-label={m.account_menu()}
         onClick={() => setOpen((o) => !o)}
       >
         <Avatar name={email || 'User'} />
@@ -50,7 +51,9 @@ export function AccountMenu({
         <div className="shell__account-menu" role="menu">
           {email && <p className="shell__account-email muted">{email}</p>}
           <div className="shell__account-theme">
-            <span className="shell__account-theme-label">Appearance</span>
+            <span className="shell__account-theme-label">
+              {m.account_appearance()}
+            </span>
             <ThemeToggle />
           </div>
           <Link
@@ -59,7 +62,7 @@ export function AccountMenu({
             className="shell__account-item"
             onClick={() => setOpen(false)}
           >
-            Settings
+            {m.nav_settings()}
           </Link>
           <button
             type="button"
@@ -67,7 +70,7 @@ export function AccountMenu({
             className="shell__account-item"
             onClick={() => void signOut()}
           >
-            Sign out
+            {m.account_sign_out()}
           </button>
         </div>
       )}

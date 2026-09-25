@@ -1,11 +1,12 @@
 import { useRef } from 'react';
 import {
   BILLING_TERMS,
-  formatPrice,
   orderedTerms,
   type BillingTerm,
   type PlanId,
 } from '@cvgs/core';
+import { formatMoney } from '../../i18n/core-text.js';
+import { m } from '../../i18n/index.js';
 
 export interface TermTabsProps {
   plan: PlanId;
@@ -13,10 +14,10 @@ export interface TermTabsProps {
   onSelect: (term: BillingTerm) => void;
 }
 
-const LABELS: Record<BillingTerm, string> = {
-  monthly: 'Monthly',
-  quarterly: 'Quarterly',
-  annual: 'Annual',
+const LABELS: Record<BillingTerm, () => string> = {
+  monthly: m.order_term_monthly,
+  quarterly: m.order_term_quarterly,
+  annual: m.order_term_annual,
 };
 
 /**
@@ -37,7 +38,7 @@ export function TermTabs({ plan, selected, onSelect }: TermTabsProps) {
    */
   const all = terms.map(({ term }) => ({
     key: term,
-    label: LABELS[term],
+    label: LABELS[term](),
     active: selected === term,
     pick: () => onSelect(term),
   }));
@@ -53,7 +54,11 @@ export function TermTabs({ plan, selected, onSelect }: TermTabsProps) {
   }
 
   return (
-    <div className="plan__terms" role="tablist" aria-label="Billing period">
+    <div
+      className="plan__terms"
+      role="tablist"
+      aria-label={m.plans_billing_period()}
+    >
       {all.map((tab, i) => (
         <button
           key={tab.key}
@@ -91,20 +96,21 @@ export function TermPrice({ plan, term }: TermPriceProps) {
   const details = orderedTerms(plan).find((t) => t.term === term)?.details;
   if (!details) return null;
 
-  const every = details.months === 1 ? 'month' : `${details.months} months`;
-
   return (
     <div className="plan__pricing">
       <p className="plan__price">
         <span className="plan__amount">
-          {formatPrice(details.per_month_cents)}
+          {formatMoney(details.per_month_cents)}
         </span>
-        <span className="plan__cadence">/mo</span>
+        <span className="plan__cadence">{m.plans_per_month_short()}</span>
       </p>
 
       {/* Not a footnote. This is the number that appears on the statement. */}
       <p className="plan__billed">
-        {formatPrice(details.billed_cents)} billed every {every}
+        {m.plans_billed_every({
+          price: formatMoney(details.billed_cents),
+          months: details.months,
+        })}
       </p>
       {/*
        * The saving is NOT repeated here. It moved to a chip beside the plan

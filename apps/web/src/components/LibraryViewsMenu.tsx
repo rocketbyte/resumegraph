@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Icon, cx, useDismiss } from '../ui/index.js';
+import { m } from '../i18n/index.js';
 
 export type LibraryView = 'active' | 'archived';
 
@@ -34,8 +35,8 @@ export function LibraryViewsMenu({ view, onView }: LibraryViewsMenuProps) {
         )}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="More views"
-        title="More views"
+        aria-label={m.views_more()}
+        title={m.views_more()}
         onClick={() => setOpen((v) => !v)}
       >
         <Icon name="more" size={22} strokeWidth={2.5} />
@@ -45,7 +46,7 @@ export function LibraryViewsMenu({ view, onView }: LibraryViewsMenuProps) {
         <div
           className="doc-menu__list library-views__list"
           role="menu"
-          aria-label="Library views"
+          aria-label={m.views_library()}
         >
           <button
             type="button"
@@ -58,7 +59,7 @@ export function LibraryViewsMenu({ view, onView }: LibraryViewsMenuProps) {
             }}
           >
             <Icon name="archive" size={16} />
-            Archived
+            {m.views_archived()}
             {archived && (
               <Icon name="check" size={16} className="library-views__check" />
             )}

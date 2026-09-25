@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DOCUMENT_NAME_MAX } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
 import { Button, Dialog, Field, Input } from '../ui/index.js';
+import { m } from '../i18n/index.js';
 
 export interface RenameDialogProps {
   open: boolean;
@@ -74,11 +75,11 @@ export function RenameDialog({
     <Dialog
       open={open}
       onClose={() => (busy ? undefined : onClose())}
-      title="Rename document"
+      title={m.rename_title()}
       footer={
         <>
           <Button variant="secondary" disabled={busy} onClick={onClose}>
-            Cancel
+            {m.common_cancel()}
           </Button>
           <Button
             variant="primary"
@@ -86,15 +87,12 @@ export function RenameDialog({
             loading={busy}
             onClick={() => void submit()}
           >
-            Save
+            {m.common_save()}
           </Button>
         </>
       }
     >
-      <Field
-        label="Name"
-        hint="Leave it empty to go back to the name we picked."
-      >
+      <Field label={m.rename_name()} hint={m.rename_hint()}>
         {({ id }) => (
           <Input
             id={id}
@@ -111,7 +109,7 @@ export function RenameDialog({
       </Field>
       {failed && (
         <p role="alert" className="doc-menu__error">
-          Couldn’t rename it — please try again.
+          {m.rename_failed()}
         </p>
       )}
     </Dialog>

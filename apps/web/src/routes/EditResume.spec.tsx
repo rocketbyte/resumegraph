@@ -1314,7 +1314,7 @@ describe('the editor route', () => {
   it('offers no editor for a run with no tailored resume', async () => {
     renderRoute({ status: 'writing', result: undefined });
 
-    expect(await screen.findByText(/nothing to edit yet/)).toBeTruthy();
+    expect(await screen.findByText(/isn’t ready to edit yet/)).toBeTruthy();
     expect(screen.queryByLabelText('Resume templates')).toBeNull();
   });
 

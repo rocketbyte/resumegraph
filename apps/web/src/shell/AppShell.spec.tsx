@@ -430,7 +430,7 @@ describe('AppShell', () => {
     fireEvent.change(screen.getByLabelText('Last name'), {
       target: { value: 'Hopper' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     // The sidebar reads the same profile the save returned — one source, so the
     // name cannot be current in the form and stale in the nav.

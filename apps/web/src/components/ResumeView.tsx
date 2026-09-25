@@ -1,5 +1,6 @@
 import type { TailoredResume } from '@cvgs/core';
 import { Badge } from '../ui/index.js';
+import { m } from '../i18n/index.js';
 
 export interface ResumeViewProps {
   resume: TailoredResume;
@@ -27,14 +28,14 @@ export function ResumeView({ resume, showAudit = true }: ResumeViewProps) {
 
       {r.summary && (
         <>
-          <h2>Summary</h2>
+          <h2>{m.resume_summary()}</h2>
           <p>{r.summary}</p>
         </>
       )}
 
       {r.skills.length > 0 && (
         <>
-          <h2>Skills</h2>
+          <h2>{m.resume_skills()}</h2>
           <ul className="skills">
             {r.skills.map((g) => (
               <li key={g.category}>
@@ -45,7 +46,7 @@ export function ResumeView({ resume, showAudit = true }: ResumeViewProps) {
         </>
       )}
 
-      <h2>Experience</h2>
+      <h2>{m.resume_experience()}</h2>
       {r.experience.map((exp, i) => (
         <article key={`${exp.company}-${i}`} className="experience">
           <h3>
@@ -64,7 +65,7 @@ export function ResumeView({ resume, showAudit = true }: ResumeViewProps) {
 
       {r.education.length > 0 && (
         <>
-          <h2>Education</h2>
+          <h2>{m.resume_education()}</h2>
           <ul>
             {r.education.map((e, i) => (
               <li key={i}>
@@ -80,7 +81,7 @@ export function ResumeView({ resume, showAudit = true }: ResumeViewProps) {
         <aside className="audit">
           {resume.changes.length > 0 && (
             <>
-              <h2>What changed</h2>
+              <h2>{m.resume_what_changed()}</h2>
               <ul>
                 {resume.changes.map((c, i) => (
                   <li key={i}>{c}</li>
@@ -90,7 +91,7 @@ export function ResumeView({ resume, showAudit = true }: ResumeViewProps) {
           )}
           {resume.still_missing.length > 0 && (
             <>
-              <h2>Still missing</h2>
+              <h2>{m.resume_still_missing()}</h2>
               <div
                 className="stack"
                 style={{

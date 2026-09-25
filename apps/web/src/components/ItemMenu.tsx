@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Button, Dialog, Icon, useDismiss } from '../ui/index.js';
+import { m } from '../i18n/index.js';
 
 export interface ItemMenuProps {
   /** What the item is called — names the trigger and the delete question. */
@@ -82,8 +83,8 @@ export function ItemMenu({
         aria-expanded={open}
         /* Named, because a list of these is otherwise a page full of
            identical buttons. */
-        aria-label={`More for ${title}`}
-        title="More"
+        aria-label={m.menu_more_for({ title })}
+        title={m.menu_more()}
         onClick={() => setOpen((v) => !v)}
       >
         <Icon name="more" size={18} />
@@ -102,13 +103,11 @@ export function ItemMenu({
             onClick={() => void toggleArchive()}
           >
             <Icon name={archived ? 'unarchive' : 'archive'} size={16} />
-            {archived ? 'Restore' : 'Archive'}
+            {archived ? m.menu_restore() : m.menu_archive()}
           </button>
           {failed === 'archive' && (
             <p role="alert" className="doc-menu__error">
-              {archived
-                ? 'Couldn’t restore it — please try again.'
-                : 'Couldn’t archive it — please try again.'}
+              {archived ? m.menu_restore_failed() : m.menu_archive_failed()}
             </p>
           )}
 
@@ -123,7 +122,7 @@ export function ItemMenu({
             }}
           >
             <Icon name="delete" size={16} />
-            Delete
+            {m.menu_delete()}
           </button>
         </div>
       )}
@@ -136,7 +135,7 @@ export function ItemMenu({
       <Dialog
         open={confirming}
         onClose={() => (busy ? undefined : setConfirming(false))}
-        title={`Delete ${title}?`}
+        title={m.menu_delete_title({ title })}
         footer={
           <>
             <Button
@@ -144,7 +143,7 @@ export function ItemMenu({
               disabled={busy}
               onClick={() => setConfirming(false)}
             >
-              Keep it
+              {m.menu_keep()}
             </Button>
             <Button
               variant="danger"
@@ -152,7 +151,7 @@ export function ItemMenu({
               loading={busy}
               onClick={() => void remove()}
             >
-              Delete it
+              {m.menu_delete_confirm()}
             </Button>
           </>
         }
@@ -160,7 +159,7 @@ export function ItemMenu({
         {deleteNotice}
         {failed === 'delete' && (
           <p role="alert" className="doc-menu__error">
-            Couldn’t delete it — please try again.
+            {m.menu_delete_failed()}
           </p>
         )}
       </Dialog>

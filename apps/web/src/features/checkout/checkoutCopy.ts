@@ -1,3 +1,4 @@
+import { m } from '../../i18n/index.js';
 /**
  * The words on the checkout page.
  *
@@ -28,9 +29,13 @@
  * the heading answers "what am I buying?" rather than labelling a table.
  */
 export const INCLUDES_HEADING = {
-  subscription: 'What you’re getting',
-  credits: 'What each resume includes',
-} as const;
+  get subscription() {
+    return m.checkout_includes_subscription();
+  },
+  get credits() {
+    return m.checkout_includes_credits();
+  },
+};
 
 /**
  * The reassurances, beside the price rather than under it.
@@ -45,14 +50,14 @@ export const INCLUDES_HEADING = {
  * thinking "what if I change my mind" and "who gets my card number", so those
  * are the words used.
  */
-export const CHECKOUT_ASSURANCES: { title: string; body: string }[] = [
+export const checkoutAssurances = (): { title: string; body: string }[] => [
   {
-    title: 'Cancel whenever you want',
-    body: 'Your plan runs until the period you’ve paid for ends. No notice, no retention call.',
+    title: m.checkout_assure_cancel_title(),
+    body: m.checkout_assure_cancel_body(),
   },
   {
-    title: 'We never see your card',
-    body: 'Card details go straight to PayPal. They never reach our servers.',
+    title: m.checkout_assure_card_title(),
+    body: m.checkout_assure_card_body(),
   },
 ];
 
@@ -64,11 +69,10 @@ export const CHECKOUT_ASSURANCES: { title: string; body: string }[] = [
  * neither means anything checkable; that the card fields are PayPal-served
  * frames is a fact a reader could verify from the page source.
  */
-export const SECURITY_NOTE =
-  'Card details are entered on PayPal’s own encrypted fields and never reach our servers.';
+export const securityNote = (): string => m.checkout_security_note();
 
 /** The heading for the trust row. Small, factual, not a boast. */
-export const SECURITY_HEADING = 'Secure payment';
+export const securityHeading = (): string => m.checkout_security_heading();
 
 /**
  * The status strip opposite the back control.
@@ -79,9 +83,13 @@ export const SECURITY_HEADING = 'Secure payment';
  * deliberately no third step, because there is no upsell after payment.
  */
 export const FLOW_STATUS = {
-  secure: 'Secure checkout',
-  step: 'Step 2 of 2',
-} as const;
+  get secure() {
+    return m.checkout_flow_secure();
+  },
+  get step() {
+    return m.checkout_flow_step();
+  },
+};
 
 /**
  * The line under the payment buttons, inside the panel.
@@ -90,7 +98,7 @@ export const FLOW_STATUS = {
  * payment is 100% secure" is the phrase every checkout uses and none of them
  * can substantiate; who holds the card data is a checkable fact.
  */
-export const PROCESSOR_NOTE = 'Encrypted and processed by PayPal';
+export const processorNote = (): string => m.checkout_processor_note();
 
 /*
  * NOT EXPORTED, deliberately: the agreement line.

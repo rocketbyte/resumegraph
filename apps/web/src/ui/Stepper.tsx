@@ -1,5 +1,6 @@
 import { cx } from './cx.js';
 import { Icon, type IconName } from './Icon.js';
+import { m } from '../i18n/index.js';
 
 export interface StepItem {
   label: string;
@@ -21,7 +22,7 @@ export interface StepperProps {
 export function Stepper({
   steps,
   current,
-  'aria-label': ariaLabel = 'Progress',
+  'aria-label': ariaLabel = m.common_progress(),
 }: StepperProps) {
   return (
     <ol className="ui-stepper" aria-label={ariaLabel}>
@@ -40,10 +41,10 @@ export function Stepper({
               {step.label}
               <span className="ui-visually-hidden">
                 {state === 'done'
-                  ? ' (completed)'
+                  ? m.step_completed()
                   : state === 'current'
-                    ? ' (current step)'
-                    : ' (not started)'}
+                    ? m.step_current()
+                    : m.step_upcoming()}
               </span>
             </span>
           </li>

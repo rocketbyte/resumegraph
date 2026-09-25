@@ -1,9 +1,11 @@
 import { planDetails, type UsageView } from '@cvgs/core';
+import { billingTermName } from '../../i18n/core-text.js';
+import { m, formatDate } from '../../i18n/index.js';
 
 export function formatDay(iso: string | undefined): string | null {
   if (!iso) return null;
   const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? null : at.toLocaleDateString();
+  return Number.isNaN(at.getTime()) ? null : formatDate(at);
 }
 
 /**
@@ -23,30 +25,33 @@ export function describeTransition(
   const name = planDetails(next.plan).name;
 
   if (!was || was.status === 'ended') {
-    return now.status === 'active' ? `You’re on ${name}. Welcome!` : null;
+    return now.status === 'active' ? m.toast_welcome({ plan: name }) : null;
   }
   if (
     now.status === 'active' &&
     (was.status === 'past_due' || was.status === 'suspended')
   ) {
-    return `Payment received — your ${name} plan is active again.`;
+    return m.toast_reactivated({ plan: name });
   }
   if (!was.cancel_at_period_end && now.cancel_at_period_end) {
     const ends = formatDay(now.current_period_end);
     return ends
-      ? `Subscription cancelled. ${name} stays available until ${ends}.`
-      : 'Subscription cancelled.';
+      ? m.toast_cancelled_until({ plan: name, date: ends })
+      : m.toast_cancelled();
   }
   if (now.pending_term && now.pending_term.term !== was.pending_term?.term) {
     const on = formatDay(now.pending_term.effective_at);
     return on
-      ? `Switch to ${now.pending_term.term} billing scheduled for ${on}.`
-      : `Switch to ${now.pending_term.term} billing scheduled.`;
+      ? m.toast_switch_on({
+          term: billingTermName(now.pending_term.term),
+          date: on,
+        })
+      : m.toast_switch({ term: billingTermName(now.pending_term.term) });
   }
   if (was.pending_term && !now.pending_term) {
     return now.term !== was.term
-      ? `You’re now billed ${now.term}.`
-      : `Keeping ${now.term ?? 'monthly'} billing.`;
+      ? m.toast_now_billed({ term: billingTermName(now.term ?? 'monthly') })
+      : m.toast_keeping({ term: billingTermName(now.term ?? 'monthly') });
   }
   if (
     now.status === 'active' &&
@@ -54,7 +59,7 @@ export function describeTransition(
     now.current_period_end !== was.current_period_end
   ) {
     const next = formatDay(now.current_period_end);
-    return next ? `Your ${name} plan renewed. Next renewal ${next}.` : null;
+    return next ? m.toast_renewed({ plan: name, date: next }) : null;
   }
   return null;
 }

@@ -8,6 +8,8 @@ import {
 import { Icon } from '../../ui/index.js';
 import { createTemplateClient, type TemplateClient } from '../../api.js';
 import { TEMPLATE_THUMBS } from './thumbnails.js';
+import { templateAtsLine, templateDescription } from '../../i18n/core-text.js';
+import { m } from '../../i18n/index.js';
 
 export interface TemplateRailProps {
   selected: TemplateId;
@@ -18,7 +20,7 @@ export interface TemplateRailProps {
 
 /** How a page size is written for a reader, rather than for the catalog. */
 function pageName(page: string): string {
-  return page === 'letter' ? 'US Letter' : 'A4';
+  return page === 'letter' ? m.tpl_page_letter() : 'A4';
 }
 
 /**
@@ -38,7 +40,7 @@ function pageName(page: string): string {
  */
 function columnLabel(template: OfferedTemplate): string {
   const columns = TEMPLATES[template.id]?.columns ?? template.columns;
-  return columns === 1 ? '1 column' : `${columns} columns`;
+  return m.tpl_columns({ count: columns });
 }
 
 /**
@@ -104,9 +106,10 @@ function GuaranteeBadge({ template }: { template: OfferedTemplate }) {
         type="button"
         className="tcard__cols"
         aria-expanded={open}
-        aria-label={`${template.name}: ${columnLabel(
-          template,
-        )}. What a screener sees`}
+        aria-label={m.tpl_screener_label({
+          name: template.name,
+          columns: columnLabel(template),
+        })}
         onClick={() => setOpen((v) => !v)}
       >
         {columnLabel(template)}
@@ -117,14 +120,14 @@ function GuaranteeBadge({ template }: { template: OfferedTemplate }) {
           ref={panel}
           className="tcard__pop"
           role="dialog"
-          aria-label={`${template.name}: what a screener sees`}
+          aria-label={m.tpl_screener_dialog({ name: template.name })}
         >
-          <p className="tcard__pop-title">What a screener sees</p>
+          <p className="tcard__pop-title">{m.tpl_screener()}</p>
           <ul className="rail__ats">
             {template.ats.map((property) => (
               <li key={property}>
                 <Icon name="check" size={14} />
-                <span>{property}</span>
+                <span>{templateAtsLine(property)}</span>
               </li>
             ))}
           </ul>
@@ -191,12 +194,10 @@ export function TemplateRail({
   const current = offered.find((t) => t.id === selected) ?? offered[0];
 
   return (
-    <section className="rail__section" aria-label="Template">
+    <section className="rail__section" aria-label={m.tpl_section()}>
       <header className="rail__head">
-        <h2 className="rail__title">Select a template</h2>
-        <p className="rail__lede">
-          A layout to suit the industry you are applying into.
-        </p>
+        <h2 className="rail__title">{m.tpl_select()}</h2>
+        <p className="rail__lede">{m.tpl_select_lede()}</p>
       </header>
 
       <ul className="rail__grid">
@@ -257,13 +258,17 @@ export function TemplateRail({
             {/* "Harvard Style", not "Harvard": the cards above already carry
                 the bare names, and a heading repeating one exactly reads as a
                 caption for whichever card sits nearest it. */}
-            <span className="tinfo__name">{current.name} Style</span>
+            <span className="tinfo__name">
+              {m.tpl_style_name({ name: current.name })}
+            </span>
             {/* Stated once, here, rather than on every card: every template in
                 the catalog is US Letter, so a card repeating it spends a line
                 of text distinguishing nothing. */}
             <span className="rail__meta">{pageName(current.page)}</span>
           </p>
-          <p className="rail__desc">{current.description}</p>
+          <p className="rail__desc">
+            {templateDescription(current.id, current.description)}
+          </p>
         </div>
       )}
     </section>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { CoverLetterSummary, RunSummary } from '@cvgs/core';
 import { Icon } from '../ui/index.js';
 import { TailorToJobDialog } from './TailorToJobDialog.js';
+import { m } from '../i18n/index.js';
 
 export interface DocumentQuickActionProps {
   run: RunSummary;
@@ -38,13 +39,13 @@ export function DocumentQuickAction({
         className="doc-card__cover"
         aria-label={
           coverLetter
-            ? `View the cover letter for ${title}`
-            : `Write a cover letter for ${title}`
+            ? m.quick_view_letter_for({ title })
+            : m.quick_write_letter_for({ title })
         }
-        title={coverLetter ? 'View cover letter' : 'Write cover letter'}
+        title={coverLetter ? m.quick_view_letter() : m.quick_write_letter()}
       >
         <Icon name={coverLetter ? 'mail' : 'sparkle'} size={16} />
-        {coverLetter ? 'Cover letter' : 'Write letter'}
+        {coverLetter ? m.quick_cover_letter() : m.quick_write_letter_short()}
       </Link>
     );
   }
@@ -55,12 +56,12 @@ export function DocumentQuickAction({
         <button
           type="button"
           className="doc-card__cover"
-          aria-label={`Tailor ${title} to a job`}
-          title="Tailor to a job"
+          aria-label={m.quick_tailor_for({ title })}
+          title={m.quick_tailor_title()}
           onClick={() => setTailoring(true)}
         >
           <Icon name="target" size={16} />
-          Tailor to job
+          {m.quick_tailor_short()}
         </button>
         {/* Mounted only while open, so the posting box starts empty each time
             rather than holding a draft from a dialog that was dismissed. */}

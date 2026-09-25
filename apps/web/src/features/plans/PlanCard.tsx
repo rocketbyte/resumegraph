@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  formatPrice,
   planTerms,
   planUpgradeFrom,
   termSaving,
@@ -14,6 +13,14 @@ import {
 import { Button, Icon } from '../../ui/index.js';
 import { PlanLine } from './PlanLine.js';
 import { TermPrice, TermTabs } from './TermTabs.js';
+import {
+  billingTermAdverb,
+  billingTermName,
+  formatMoney,
+  planIncludesLines,
+  planTagline,
+} from '../../i18n/core-text.js';
+import { formatDate as formatDay, m } from '../../i18n/index.js';
 
 export interface PlanCardProps {
   id: PlanId;
@@ -59,7 +66,7 @@ export interface PlanCardProps {
 function formatDate(iso: string | undefined): string | null {
   if (!iso) return null;
   const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? null : at.toLocaleDateString();
+  return Number.isNaN(at.getTime()) ? null : formatDay(at);
 }
 
 /** One card. Priced by term when the plan has terms; a flat price when not. */
@@ -82,7 +89,10 @@ export function PlanCard({
    * over an empty one.
    */
   const upgrade = differential ? planUpgradeFrom(id) : undefined;
-  const lines = upgrade ? upgrade.adds : details.includes;
+  const lines = planIncludesLines(
+    id,
+    upgrade ? upgrade.adds : details.includes,
+  );
   const saving = terms ? termSaving(id, term) : null;
   const [switching, setSwitching] = useState(false);
   const [switchError, setSwitchError] = useState<string | null>(null);
@@ -117,9 +127,7 @@ export function PlanCard({
     try {
       await onSwitchTerm(term);
     } catch {
-      setSwitchError(
-        'Couldn’t start the switch. Your billing is unchanged — try again.',
-      );
+      setSwitchError(m.plans_switch_error());
     } finally {
       setSwitching(false);
     }
@@ -133,7 +141,9 @@ export function PlanCard({
        * editorial choice, and "most popular" would assert a fact about other
        * people's purchases that nothing on this page can substantiate.
        */}
-      {details.featured && <span className="plan__flag">Recommended</span>}
+      {details.featured && (
+        <span className="plan__flag">{m.plans_recommended()}</span>
+      )}
 
       <header className="plan__head">
         <div className="plan__head-row">
@@ -145,10 +155,12 @@ export function PlanCard({
            * selling something to somebody who has already bought it.
            */}
           {holdsSelected ? (
-            <span className="plan__current-tag">Current plan</span>
+            <span className="plan__current-tag">{m.plans_current_plan()}</span>
           ) : selectedIsPending ? (
             <span className="plan__current-tag">
-              {pendingOn ? `Starts ${pendingOn}` : 'Starts at renewal'}
+              {pendingOn
+                ? m.plans_starts_on({ date: pendingOn })
+                : m.plans_starts_renewal()}
             </span>
           ) : (
             saving && (
@@ -159,8 +171,10 @@ export function PlanCard({
                * is not actually cheaper, so no zero discount can appear here.
                */
               <span className="plan__save-tag">
-                Save {formatPrice(saving.saved_cents)} (
-                {saving.saved_percent.toFixed(0)}%)
+                {m.plans_save({
+                  amount: formatMoney(saving.saved_cents),
+                  percent: saving.saved_percent.toFixed(0),
+                })}
               </span>
             )
           )}
@@ -169,7 +183,7 @@ export function PlanCard({
          * Positioning sits with the name, ahead of the number: who a plan is
          * for is what tells a shopper whether its price is even relevant.
          */}
-        <p className="plan__tagline">{audience ?? details.tagline}</p>
+        <p className="plan__tagline">{audience ?? planTagline(id)}</p>
       </header>
 
       {terms ? (
@@ -180,7 +194,7 @@ export function PlanCard({
       ) : (
         <p className="plan__price">
           <span className="plan__amount">
-            {formatPrice(details.price_cents)}
+            {formatMoney(details.price_cents)}
           </span>
         </p>
       )}
@@ -192,7 +206,7 @@ export function PlanCard({
          * columns by eye, which is work they will mostly decline to do.
          */
         <p className="plan__inherits">
-          Everything in {upgrade.from.name}, plus:
+          {m.plans_everything_in({ plan: upgrade.from.name })}
         </p>
       )}
 
@@ -221,9 +235,7 @@ export function PlanCard({
 
       {!terms ? (
         <p className="plan__note plan__note--boxed">
-          {isCurrent
-            ? 'This is your current plan.'
-            : 'Where your account returns if you cancel.'}
+          {isCurrent ? m.plans_note_current() : m.plans_note_fallback()}
         </p>
       ) : isCurrent && complimentary ? (
         /*
@@ -232,8 +244,11 @@ export function PlanCard({
          */
         <p className="plan__note plan__note--boxed">
           {renewsOn
-            ? `Your ${details.name} plan is complimentary until ${renewsOn}.`
-            : `Your ${details.name} plan is complimentary.`}
+            ? m.plans_complimentary_until({
+                plan: details.name,
+                date: renewsOn,
+              })
+            : m.plans_complimentary({ plan: details.name })}
         </p>
       ) : isCurrent && pendingCancel ? (
         /*
@@ -242,30 +257,37 @@ export function PlanCard({
          */
         <p className="plan__note plan__note--boxed">
           {renewsOn
-            ? `Cancelled — your ${details.name} plan runs until ${renewsOn}.`
-            : `Your ${details.name} plan is cancelled.`}
+            ? m.plans_cancelled_until({ plan: details.name, date: renewsOn })
+            : m.plans_cancelled({ plan: details.name })}
         </p>
       ) : pastDue ? (
         /*
          * The provider will not revise a subscription it is still collecting
          * on, and the one thing worth doing here is fixing the payment.
          */
-        <p className="plan__note plan__note--boxed">
-          Your last payment didn’t go through. Billing changes are available
-          again once it’s settled.
-        </p>
+        <p className="plan__note plan__note--boxed">{m.plans_past_due()}</p>
       ) : selectedIsPending ? (
         <p className="plan__note plan__note--boxed">
           {pendingOn
-            ? `Switching to ${term} billing on ${pendingOn}. Nothing is charged until then.`
-            : `Switching to ${term} billing at your next renewal.`}
+            ? m.plans_switching_on({
+                term: billingTermName(term),
+                date: pendingOn,
+              })
+            : m.plans_switching_renewal({ term: billingTermName(term) })}
         </p>
       ) : holdsSelected && pending && onSwitchTerm ? (
         <>
           <p className="plan__note plan__note--boxed">
             {pendingOn
-              ? `Billed ${heldTerm} until ${pendingOn}, then ${pending.term}.`
-              : `Billed ${heldTerm} until your next renewal, then ${pending.term}.`}
+              ? m.plans_billed_until({
+                  held: billingTermAdverb(heldTerm ?? 'monthly'),
+                  date: pendingOn,
+                  next: billingTermAdverb(pending.term),
+                })
+              : m.plans_billed_until_renewal({
+                  held: billingTermAdverb(heldTerm ?? 'monthly'),
+                  next: billingTermAdverb(pending.term),
+                })}
           </p>
           {/* Undoing is revising back onto the held term, before it bills. */}
           <Button
@@ -274,7 +296,11 @@ export function PlanCard({
             onClick={() => void switchTerm()}
             disabled={switching}
           >
-            {switching ? 'Updating…' : `Keep ${heldTerm} billing`}
+            {switching
+              ? m.plans_updating()
+              : m.plans_keep_term({
+                  term: billingTermName(heldTerm ?? 'monthly'),
+                })}
           </Button>
           {switchError && (
             <p className="plan__switch-error" role="alert">
@@ -286,15 +312,15 @@ export function PlanCard({
         <>
           <p className="plan__note plan__note--boxed">
             {heldTerm
-              ? `This is your current plan, billed ${heldTerm}.`
-              : 'This is your current plan.'}
+              ? m.plans_current_billed({ term: billingTermAdverb(heldTerm) })
+              : m.plans_note_current()}
           </p>
           {/*
            * Where the subscription is managed. Cancelling lives there because it
            * states the date access ends before it acts.
            */}
           <Link className="plan__manage" to="/preferences">
-            Manage or cancel subscription
+            {m.plans_manage()}
           </Link>
         </>
       ) : isCurrent && onSwitchTerm ? (
@@ -304,7 +330,9 @@ export function PlanCard({
             onClick={() => void switchTerm()}
             disabled={switching}
           >
-            {switching ? 'Opening PayPal…' : `Switch to ${term} billing`}
+            {switching
+              ? m.plans_opening_paypal()
+              : m.plans_switch_to({ term: billingTermName(term) })}
           </Button>
           {/*
            * The two facts a subscriber needs before switching: when it takes
@@ -313,8 +341,8 @@ export function PlanCard({
            */}
           <p className="plan__cta-note">
             {renewsOn
-              ? `Starts at your next renewal on ${renewsOn}. Nothing is charged today.`
-              : 'Starts at your next renewal. Nothing is charged today.'}
+              ? m.plans_starts_next_renewal_on({ date: renewsOn })
+              : m.plans_starts_next_renewal()}
           </p>
           {switchError && (
             <p className="plan__switch-error" role="alert">
@@ -323,23 +351,24 @@ export function PlanCard({
           )}
         </>
       ) : isCurrent ? (
-        <p className="plan__note plan__note--boxed">
-          This is your current plan.
-        </p>
+        <p className="plan__note plan__note--boxed">{m.plans_note_current()}</p>
       ) : (
         <>
           <Button
             className="plan__cta"
-            aria-label={`Subscribe to ${details.name}, billed ${term}`}
+            aria-label={m.plans_subscribe_label({
+              plan: details.name,
+              term: billingTermAdverb(term),
+            })}
             onClick={() => onStart({ kind: 'subscription', plan: id, term })}
           >
-            Choose {details.name}
+            {m.plans_choose({ plan: details.name })}
           </Button>
           {/*
            * Under the button, where the commitment is made. Enforced, not
            * merely intended: cancelling preserves the period already paid for.
            */}
-          <p className="plan__cta-note">Cancel whenever you want</p>
+          <p className="plan__cta-note">{m.plans_cancel_anytime()}</p>
         </>
       )}
     </article>

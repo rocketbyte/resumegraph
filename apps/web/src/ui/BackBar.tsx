@@ -1,4 +1,5 @@
 import { Icon } from './Icon.js';
+import { m } from '../i18n/index.js';
 
 export interface BackBarProps {
   /** What leaving does. The caller decides where "back" goes. */
@@ -22,7 +23,7 @@ export interface BackBarProps {
  * or changes shape between two consecutive screens is one the eye has to find
  * twice.
  */
-export function BackBar({ onBack, label = 'Back' }: BackBarProps) {
+export function BackBar({ onBack, label = m.common_back() }: BackBarProps) {
   return (
     <div className="ui-backbar">
       <button type="button" className="ui-backbar__btn" onClick={onBack}>

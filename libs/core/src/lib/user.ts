@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+/**
+ * The languages the app is offered in. A closed set, so an account cannot
+ * store one the app cannot speak; adding a language is adding it here and a
+ * catalog in the app.
+ */
+export const LocaleSchema = z.enum(['en', 'es']);
+export type Locale = z.infer<typeof LocaleSchema>;
+
 /** Longest display name accepted. A cap, not a validation of what names look like. */
 export const MAX_NAME_LENGTH = 60;
 
@@ -20,12 +28,15 @@ export const UserProfileSchema = z.object({
   first_name: z.string().max(MAX_NAME_LENGTH).optional(),
   /** @pii */
   last_name: z.string().max(MAX_NAME_LENGTH).optional(),
+  /** The app language the owner chose. Absent means never chosen. */
+  locale: LocaleSchema.optional(),
   created_at: z.string(),
 });
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 
 /**
- * `PATCH /me` request. The display names and nothing else: `uid`, `email`, and
+ * `PATCH /me` request. The display names and the app language, and nothing
+ * else: `uid`, `email`, and
  * `created_at` are server-owned, so `.strict()` rejects a client that sends them
  * rather than silently dropping the field and returning a profile that does not
  * match what was asked for.
@@ -39,6 +50,8 @@ export const UpdateProfileRequestSchema = z
   .object({
     first_name: z.string().trim().max(MAX_NAME_LENGTH).optional(),
     last_name: z.string().trim().max(MAX_NAME_LENGTH).optional(),
+    /** The app language. Absent leaves it unchanged. */
+    locale: LocaleSchema.optional(),
   })
   .strict();
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequestSchema>;
@@ -50,6 +63,8 @@ export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequestSchema>;
  */
 export function profileDisplayName(
   profile: Pick<UserProfile, 'first_name' | 'last_name' | 'email'> | null,
+  /** What to call an account with neither a name nor an email, in the reader's language. */
+  fallback = 'Your account',
 ): string {
   const typed = [profile?.first_name, profile?.last_name]
     .map((part) => part?.trim())
@@ -58,7 +73,7 @@ export function profileDisplayName(
   if (typed) return typed;
 
   const local = profile?.email?.split('@')[0]?.trim();
-  if (!local) return 'Your account';
+  if (!local) return fallback;
   return local
     .split(/[._-]+/)
     .filter(Boolean)

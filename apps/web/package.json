@@ -7,7 +7,53 @@
     "tags": [
       "scope:web",
       "type:app"
-    ]
+    ],
+    "targets": {
+      "i18n-compile": {
+        "command": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy globalVariable custom-device preferredLanguage baseLocale --emit-ts-declarations --silent",
+        "options": {
+          "cwd": "apps/web"
+        },
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/project.inlang/settings.json",
+          "{projectRoot}/messages/*.json"
+        ],
+        "outputs": [
+          "{projectRoot}/src/paraglide"
+        ]
+      },
+      "build": {
+        "dependsOn": [
+          "i18n-compile",
+          "^build"
+        ]
+      },
+      "typecheck": {
+        "dependsOn": [
+          "i18n-compile",
+          "build",
+          "^build",
+          "^typecheck"
+        ]
+      },
+      "lint": {
+        "dependsOn": [
+          "i18n-compile"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "i18n-compile",
+          "^build"
+        ]
+      },
+      "serve": {
+        "dependsOn": [
+          "i18n-compile"
+        ]
+      }
+    }
   },
   "dependencies": {
     "@cvgs/core": "workspace:*",

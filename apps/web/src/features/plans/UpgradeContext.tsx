@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { planDetails, type UsageView } from '@cvgs/core';
+import { m, rich } from '../../i18n/index.js';
 
 export interface UpgradeContextProps {
   usage: UsageView | null;
@@ -34,12 +35,10 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
   if (remaining <= 0) {
     return (
       <Pill tone="out">
-        <strong>
-          You’ve used all {limit} of your tailored resumes this month.
-        </strong>{' '}
+        <strong>{m.upgrade_ctx_used_all({ limit })}</strong>{' '}
         {credits > 0
-          ? `You still have ${credits} bought resume${credits === 1 ? '' : 's'} to use.`
-          : 'Your allowance returns at the start of next month — or you can carry on now.'}
+          ? m.upgrade_ctx_bought_left({ count: credits })
+          : m.upgrade_ctx_returns()}
       </Pill>
     );
   }
@@ -48,11 +47,8 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
   if (limit > 0 && remaining <= Math.max(1, Math.floor(limit * 0.25))) {
     return (
       <Pill tone="low">
-        <strong>
-          {remaining} of your {limit} tailored resumes{' '}
-          {remaining === 1 ? 'is' : 'are'} left this month.
-        </strong>{' '}
-        They refresh at the start of next month.
+        <strong>{m.upgrade_ctx_low({ remaining, limit })}</strong>{' '}
+        {m.upgrade_ctx_refresh()}
       </Pill>
     );
   }
@@ -64,8 +60,9 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
    */
   return (
     <Pill tone="ok">
-      You’re on <strong>{name}</strong>, with {remaining} of {limit} tailored
-      resumes left this month.
+      {rich((s) => m.upgrade_ctx_ok({ ...s, remaining, limit }), {
+        plan: <strong>{name}</strong>,
+      })}
     </Pill>
   );
 }

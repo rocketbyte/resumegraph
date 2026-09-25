@@ -17,11 +17,58 @@ const TERM_LABELS: Record<BillingTerm, string> = {
   annual: 'Annual',
 };
 
-/** How often the term bills, in words, for the sentence that states the charge. */
 const TERM_CADENCE: Record<BillingTerm, string> = {
   monthly: 'every month',
   quarterly: 'every 3 months',
   annual: 'every 12 months',
+};
+
+/**
+ * Every word the summary prints. The library is shared and carries no catalog
+ * of its own, so a surface that speaks another language passes its words in;
+ * the English defaults are what a surface that passes nothing gets.
+ */
+export interface OrderSummaryLabels {
+  title: string;
+  plan: string;
+  billingPeriod: string;
+  rate: string;
+  chargedToday: string;
+  item: string;
+  quantity: string;
+  unitPrice: string;
+  total: string;
+  /** What one on-demand credit buys. */
+  grants: string;
+  term: (term: BillingTerm) => string;
+  perMonth: (price: string) => string;
+  renews: (price: string, term: BillingTerm) => string;
+  unavailable: (plan: string) => string;
+  quantityRange: (min: number, max: number) => string;
+  creditsNote: (grants: string) => string;
+  price: (cents: number) => string;
+}
+
+export const ORDER_SUMMARY_LABELS: OrderSummaryLabels = {
+  title: 'Order summary',
+  plan: 'Plan',
+  billingPeriod: 'Billing period',
+  rate: 'Rate',
+  chargedToday: 'Charged today',
+  item: 'Item',
+  quantity: 'How many resumes?',
+  unitPrice: 'Unit price',
+  total: 'Total',
+  grants: CREDITS.grants,
+  term: (term) => TERM_LABELS[term],
+  perMonth: (price) => `${price} / month`,
+  renews: (price, term) =>
+    `Then ${price} ${TERM_CADENCE[term]} until you cancel.`,
+  unavailable: (plan) => `${plan} is not offered on that billing period.`,
+  quantityRange: (min, max) => `Choose between ${min} and ${max} resumes.`,
+  creditsNote: (grants) =>
+    `${grants}. Credits are used only after your monthly allowance runs out, and they never expire.`,
+  price: (cents) => formatPrice(cents),
 };
 
 export interface OrderSummaryProps {
@@ -50,6 +97,7 @@ export interface OrderSummaryProps {
    * renders the same summary as one that can take a payment.
    */
   action?: ReactNode;
+  labels?: OrderSummaryLabels;
 }
 
 /**
@@ -65,6 +113,7 @@ export function OrderSummary({
   onQuantity,
   onPurchasable,
   action,
+  labels: t = ORDER_SUMMARY_LABELS,
 }: OrderSummaryProps) {
   return (
     <section className="order-summary" aria-labelledby="order-summary-title">
@@ -74,15 +123,16 @@ export function OrderSummary({
        * names for one region.
        */}
       <h2 id="order-summary-title" className="order-summary__title">
-        Order summary
+        {t.title}
       </h2>
       {item.kind === 'subscription' ? (
-        <SubscriptionLines plan={item.plan} term={item.term} />
+        <SubscriptionLines plan={item.plan} term={item.term} t={t} />
       ) : (
         <CreditLines
           quantity={item.quantity}
           onQuantity={onQuantity}
           onPurchasable={onPurchasable}
+          t={t}
         />
       )}
       {action && <div className="order-summary__action">{action}</div>}
@@ -93,7 +143,9 @@ export function OrderSummary({
 function SubscriptionLines({
   plan,
   term,
+  t,
 }: {
+  t: OrderSummaryLabels;
   plan: Extract<CheckoutItem, { kind: 'subscription' }>['plan'];
   term: BillingTerm;
 }) {
@@ -104,31 +156,30 @@ function SubscriptionLines({
   if (!details) {
     return (
       <p className="order-summary__unavailable" role="status">
-        {name} is not offered on that billing period.
+        {t.unavailable(name)}
       </p>
     );
   }
 
   return (
     <>
-      <Row label="Plan" value={name} />
-      <Row label="Billing period" value={TERM_LABELS[term]} />
+      <Row label={t.plan} value={name} />
+      <Row label={t.billingPeriod} value={t.term(term)} />
       <Row
-        label="Rate"
-        value={`${formatPrice(details.per_month_cents)} / month`}
+        label={t.rate}
+        value={t.perMonth(t.price(details.per_month_cents))}
       />
       {/*
        * The number that appears on the statement, at the same size as the rate
        * above it. Not a footnote — see the component doc.
        */}
       <Row
-        label="Charged today"
-        value={formatPrice(details.billed_cents)}
+        label={t.chargedToday}
+        value={t.price(details.billed_cents)}
         emphasis
       />
       <p className="order-summary__note">
-        Then {formatPrice(details.billed_cents)} {TERM_CADENCE[term]} until you
-        cancel.
+        {t.renews(t.price(details.billed_cents), term)}
       </p>
     </>
   );
@@ -138,7 +189,9 @@ function CreditLines({
   quantity,
   onQuantity,
   onPurchasable,
+  t,
 }: {
+  t: OrderSummaryLabels;
   quantity: number;
   onQuantity?: (quantity: number) => void;
   onPurchasable?: (purchasable: boolean) => void;
@@ -155,11 +208,11 @@ function CreditLines({
 
   return (
     <>
-      <Row label="Item" value={CREDITS.grants} />
+      <Row label={t.item} value={t.grants} />
 
       <div className="order-summary__qty">
         <label className="order-summary__qty-label" htmlFor="order-qty">
-          How many resumes?
+          {t.quantity}
         </label>
         <input
           id="order-qty"
@@ -175,25 +228,21 @@ function CreditLines({
         />
       </div>
 
-      <Row label="Unit price" value={formatPrice(CREDITS.unit_price_cents)} />
+      <Row label={t.unitPrice} value={t.price(CREDITS.unit_price_cents)} />
 
       {valid ? (
-        <Row label="Total" value={formatPrice(total)} emphasis />
+        <Row label={t.total} value={t.price(total)} emphasis />
       ) : (
         /*
          * Refused, never clamped. Clamping would show — and then charge — a
          * total for a quantity the buyer never named.
          */
         <p id="order-qty-error" className="order-summary__error" role="status">
-          Choose between {CREDITS.min_quantity} and {CREDITS.max_quantity}{' '}
-          resumes.
+          {t.quantityRange(CREDITS.min_quantity, CREDITS.max_quantity)}
         </p>
       )}
 
-      <p className="order-summary__note">
-        {CREDITS.grants}. Credits are used only after your monthly allowance
-        runs out, and they never expire.
-      </p>
+      <p className="order-summary__note">{t.creditsNote(t.grants)}</p>
     </>
   );
 }

@@ -10,7 +10,8 @@ import {
   type CheckoutItem,
 } from '@cvgs/core';
 import { CardFields } from './CardFields.js';
-import { PROCESSOR_NOTE } from './checkoutCopy.js';
+import { processorNote } from './checkoutCopy.js';
+import { m, useLocale } from '../../i18n/index.js';
 
 export interface CheckoutPaymentProps {
   item: CheckoutItem;
@@ -101,7 +102,7 @@ export function CheckoutPayment({
           setDone(true);
           return;
         }
-        setError('That payment did not complete. You can try another card.');
+        setError(m.pay_did_not_complete());
       } catch (error) {
         if (error instanceof PaymentDeclinedError) {
           /*
@@ -110,20 +111,17 @@ export function CheckoutPayment({
            * form again with this explanation hidden behind it. Their next click
            * starts a fresh order.
            */
-          setError(
-            'Your card was declined and you haven’t been charged. Try another card or payment method.',
-          );
+          setError(m.pay_declined());
           return;
         }
-        setError(
-          'We could not confirm the payment. If you were charged, it will appear shortly.',
-        );
+        setError(m.pay_unconfirmed());
       }
     },
     [onConfirm],
   );
 
   const id = clientId();
+  const locale = useLocale();
 
   if (!id) {
     /*
@@ -132,9 +130,9 @@ export function CheckoutPayment({
      * about to buy.
      */
     return (
-      <section className="checkout-pay" aria-label="Payment">
+      <section className="checkout-pay" aria-label={m.pay_region()}>
         <p className="checkout-pay__unavailable" role="status">
-          Payments aren’t available right now. Please try again later.
+          {m.pay_unavailable()}
         </p>
       </section>
     );
@@ -142,9 +140,9 @@ export function CheckoutPayment({
 
   if (done) {
     return (
-      <section className="checkout-pay" aria-label="Payment">
+      <section className="checkout-pay" aria-label={m.pay_region()}>
         <p className="checkout-pay__done" role="status">
-          Payment received — your account is being updated.
+          {m.pay_received()}
         </p>
       </section>
     );
@@ -153,7 +151,7 @@ export function CheckoutPayment({
   const recurring = item.kind === 'subscription';
 
   return (
-    <section className="checkout-pay" aria-label="Payment">
+    <section className="checkout-pay" aria-label={m.pay_region()}>
       <PayPalScriptProvider
         options={{
           clientId: id,
@@ -161,15 +159,15 @@ export function CheckoutPayment({
           intent: recurring ? 'subscription' : 'capture',
           vault: recurring,
           components: recurring ? 'buttons' : 'buttons,card-fields',
+          // PayPal's own buttons speak the app's language too.
+          locale: locale === 'es' ? 'es_MX' : 'en_US',
         }}
       >
         {!recurring && (
           <PayPalCardFieldsProvider
             createOrder={createReference}
             onApprove={(data) => approve(data.orderID)}
-            onError={() =>
-              setError('That card could not be processed. Try another.')
-            }
+            onError={() => setError(m.pay_card_failed())}
           >
             {/*
              * The heading and the divider sit INSIDE the provider deliberately.
@@ -186,7 +184,7 @@ export function CheckoutPayment({
              * Four provider-origin frames in our own layout. There is no
              * `input` of ours here and there must never be one.
              */}
-            <h2 className="checkout-pay__heading">Pay by card</h2>
+            <h2 className="checkout-pay__heading">{m.pay_by_card()}</h2>
             <CardFields disabled={disabled} />
             <p className="checkout-pay__or">or</p>
           </PayPalCardFieldsProvider>
@@ -205,16 +203,14 @@ export function CheckoutPayment({
                 createOrder: createReference,
                 onApprove: async (data) => approve(String(data.orderID ?? '')),
               })}
-          onError={() =>
-            setError('The payment could not be started. Please try again.')
-          }
+          onError={() => setError(m.pay_start_failed())}
           onCancel={() => setCancelled(true)}
         />
       </PayPalScriptProvider>
 
       {cancelled && !error && (
         <p className="checkout-pay__cancelled" role="status">
-          Payment cancelled — you haven’t been charged.
+          {m.pay_cancelled()}
         </p>
       )}
 
@@ -231,7 +227,7 @@ export function CheckoutPayment({
        */}
       <p className="checkout-pay__processor">
         <LockIcon />
-        {PROCESSOR_NOTE}
+        {processorNote()}
       </p>
     </section>
   );

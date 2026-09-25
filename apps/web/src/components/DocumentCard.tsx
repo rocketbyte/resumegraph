@@ -5,13 +5,14 @@ import {
   type RunSummary,
 } from '@cvgs/core';
 import { documentDate, titleOf } from '../documentTitle.js';
-import { STATUS_LABEL, STATUS_TONE } from '../documentStatus.js';
+import { statusLabel, STATUS_TONE } from '../documentStatus.js';
 import type { ResumeClient } from '../api.js';
 import { Badge, Card } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
 import { DocumentQuickAction } from './DocumentQuickAction.js';
+import { m } from '../i18n/index.js';
 
 export interface DocumentCardProps {
   run: RunSummary;
@@ -144,7 +145,7 @@ export function DocumentCard({
             onClick={pending ? interviewLink(run.run_id).onClick : undefined}
             className="doc-card__open"
             aria-label={
-              pending ? `Continue the interview for ${title}` : `Open ${title}`
+              pending ? m.card_continue_for({ title }) : m.card_open({ title })
             }
           >
             {title}
@@ -160,7 +161,7 @@ export function DocumentCard({
             for something earns the space. */}
         {run.status !== 'done' && (
           <Badge tone={STATUS_TONE[run.status]}>
-            {STATUS_LABEL[run.status]}
+            {statusLabel(run.status)}
           </Badge>
         )}
 

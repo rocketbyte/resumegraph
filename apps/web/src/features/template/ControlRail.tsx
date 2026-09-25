@@ -29,7 +29,9 @@ import type { TemplateClient } from '../../api.js';
 import { SidePanel } from '../../ui/index.js';
 import { TemplateRail } from './TemplateRail.js';
 import { ALIGNMENTS, AlignIcon, InkSwatches } from './controls.js';
+import { densityName, themeText } from '../../i18n/core-text.js';
 import './designer.css';
+import { m } from '../../i18n/index.js';
 
 /**
  * The rail: every control that governs how the document looks, in one column
@@ -122,9 +124,9 @@ type Tab = 'templates' | 'style';
  * the Designer; a tab labelled "Design" puts that word back on the screen the
  * requirement exists to keep it off, and the test that guards it says so.
  */
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'templates', label: 'Templates' },
-  { id: 'style', label: 'Style' },
+const TABS: { id: Tab; label: () => string }[] = [
+  { id: 'templates', label: m.rail_tab_templates },
+  { id: 'style', label: m.rail_tab_style },
 ];
 
 export function ControlRail({
@@ -181,7 +183,7 @@ export function ControlRail({
   return (
     <SidePanel
       className="rail"
-      label="Document controls"
+      label={m.rail_label()}
       /*
        * A focus target, so the skip link at the head of the editor can land
        * here. The panel follows the document in the markup — reading order and
@@ -190,7 +192,7 @@ export function ControlRail({
        */
       id="document-controls"
       header={
-        <div className="rail__tabs" role="tablist" aria-label="Control panels">
+        <div className="rail__tabs" role="tablist" aria-label={m.rail_tabs()}>
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -204,7 +206,7 @@ export function ControlRail({
               onKeyDown={onTabKey}
               onClick={() => setTab(t.id)}
             >
-              {t.label}
+              {t.label()}
             </button>
           ))}
         </div>
@@ -251,7 +253,7 @@ export function ControlRail({
          * so a read-only preview shows no authoring affordance at all.
          */}
         {onStructuralChange && (
-          <section className="rail__group" aria-label="Add to the resume">
+          <section className="rail__group" aria-label={m.rail_add_label()}>
             <AuthoringGroup
               structural={structural ?? []}
               onStructuralChange={onStructuralChange}
@@ -326,14 +328,10 @@ interface StyleSectionProps {
  */
 function ThemeSection({ style, onStyleChange }: StyleSectionProps) {
   return (
-    <section className="rail__section" aria-label="Base theme">
+    <section className="rail__section" aria-label={m.rail_theme()}>
       <header className="rail__head">
-        <h2 className="rail__title">Base theme</h2>
-        <Note label="About base themes">
-          A starting point, not a mode: applying one writes concrete values, so
-          nothing here stays pressed and adjusting the type afterwards cannot
-          make a highlight lie.
-        </Note>
+        <h2 className="rail__title">{m.rail_theme()}</h2>
+        <Note label={m.rail_theme_about()}>{m.rail_theme_note()}</Note>
       </header>
 
       {/*
@@ -344,17 +342,17 @@ function ThemeSection({ style, onStyleChange }: StyleSectionProps) {
        * about to overwrite. It is the button's accessible name now, so a screen
        * reader still hears it and a pointer still gets it on hover.
        */}
-      <div className="rail__themes" role="group" aria-label="Base theme">
+      <div className="rail__themes" role="group" aria-label={m.rail_theme()}>
         {(Object.keys(THEMES) as ThemeId[]).map((id) => (
           <button
             key={id}
             type="button"
             className="theme-card"
-            aria-label={`${THEMES[id].name} — ${THEMES[id].description}`}
-            title={THEMES[id].description}
+            aria-label={`${themeText(id).name} — ${themeText(id).description}`}
+            title={themeText(id).description}
             onClick={() => onStyleChange(applyTheme(style, id))}
           >
-            {THEMES[id].name}
+            {themeText(id).name}
           </button>
         ))}
       </div>
@@ -388,19 +386,15 @@ function TypeSection({ style, onStyleChange }: TypeSectionProps) {
     onStyleChange({ ...style, scale: normalizeScale(next) });
 
   return (
-    <section className="rail__section" aria-label="Type">
+    <section className="rail__section" aria-label={m.rail_type()}>
       <header className="rail__head">
-        <h2 className="rail__title">Document</h2>
-        <Note label="About type and spacing">
-          Applies to the whole document. Size and spacing are multiples of the
-          template’s own, so headings stay larger than body text at every
-          setting.
-        </Note>
+        <h2 className="rail__title">{m.rail_document()}</h2>
+        <Note label={m.rail_type_about()}>{m.rail_type_note()}</Note>
       </header>
 
       <div className="rail__row">
         <span className="rail__row-label" id="rail-typeface">
-          Font
+          {m.rail_font()}
         </span>
         <select
           className="fmt__select"
@@ -419,12 +413,16 @@ function TypeSection({ style, onStyleChange }: TypeSectionProps) {
       </div>
 
       <div className="rail__row">
-        <span className="rail__row-label">Size</span>
-        <div className="fmt__stepper" role="group" aria-label="Text size">
+        <span className="rail__row-label">{m.rail_size()}</span>
+        <div
+          className="fmt__stepper"
+          role="group"
+          aria-label={m.rail_text_size()}
+        >
           <button
             type="button"
             className="fmt__btn"
-            aria-label="Smaller text"
+            aria-label={m.rail_smaller()}
             disabled={style.scale <= SCALE_MIN}
             onClick={() => setScale(style.scale - SCALE_STEP)}
           >
@@ -438,7 +436,7 @@ function TypeSection({ style, onStyleChange }: TypeSectionProps) {
           <button
             type="button"
             className="fmt__btn"
-            aria-label="Larger text"
+            aria-label={m.rail_larger()}
             disabled={style.scale >= SCALE_MAX}
             onClick={() => setScale(style.scale + SCALE_STEP)}
           >
@@ -448,27 +446,31 @@ function TypeSection({ style, onStyleChange }: TypeSectionProps) {
       </div>
 
       <div className="rail__row">
-        <span className="rail__row-label">Colour</span>
+        <span className="rail__row-label">{m.rail_colour()}</span>
         <InkSwatches
-          label="Document colour"
+          label={m.rail_doc_colour()}
           value={style.ink}
           onSelect={(ink) => onStyleChange({ ...style, ink })}
         />
       </div>
 
       <div className="rail__row">
-        <span className="rail__row-label">Spacing</span>
-        <div className="fmt__segmented" role="group" aria-label="Line spacing">
+        <span className="rail__row-label">{m.rail_spacing()}</span>
+        <div
+          className="fmt__segmented"
+          role="group"
+          aria-label={m.rail_line_spacing()}
+        >
           {(Object.keys(DENSITIES) as DensityId[]).map((id) => (
             <button
               key={id}
               type="button"
               className="fmt__btn fmt__density"
-              aria-label={DENSITIES[id].name}
+              aria-label={densityName(id)}
               aria-pressed={(style.density ?? 'normal') === id}
               onClick={() => onStyleChange({ ...style, density: id })}
             >
-              {DENSITIES[id].name}
+              {densityName(id)}
             </button>
           ))}
         </div>
@@ -481,9 +483,9 @@ function TypeSection({ style, onStyleChange }: TypeSectionProps) {
        * explaining its own structure rather than the document's.
        */}
       <div className="rail__row">
-        <span className="rail__row-label">Accent</span>
+        <span className="rail__row-label">{m.rail_accent()}</span>
         <InkSwatches
-          label="Accent colour"
+          label={m.rail_accent_colour()}
           value={style.accent}
           onSelect={(accent) => onStyleChange({ ...style, accent })}
         />
@@ -500,7 +502,7 @@ function TypeSection({ style, onStyleChange }: TypeSectionProps) {
  * The rail's own words, not a screen's: it describes how THIS rail works, so it
  * is the same sentence everywhere and belongs to the component that is true of.
  */
-const SELECT_A_LINE = 'Click any line in the document to format it.';
+const selectALine = () => m.rail_select_line();
 
 interface LineSectionProps {
   selected: FieldFormat | null;
@@ -522,30 +524,27 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
   return (
     <section
       className="rail__section rail__section--line"
-      aria-label="Selected line"
+      aria-label={m.rail_selected_line()}
       data-active={selected !== null ? '' : undefined}
     >
       <header className="rail__head">
-        <h2 className="rail__title">Selected line</h2>
+        <h2 className="rail__title">{m.rail_selected_line()}</h2>
         {/*
          * The one lede that stays drawn, because it is not an explanation: it
          * says whether this section is live. The note beside it carries what IS
          * an explanation, in the same place the other two sections keep theirs
          * — a disclosure at the foot of the panel read as a stray mark.
          */}
-        <Note label="About line overrides">
-          Press an active colour or alignment again to clear it and return this
-          line to the template.
-        </Note>
+        <Note label={m.rail_line_about()}>{m.rail_line_note()}</Note>
         <p className="rail__lede">
           {selected === null
-            ? 'Nothing selected yet.'
-            : 'Overrides the document for this line only.'}
+            ? m.rail_nothing_selected()
+            : m.rail_line_overrides()}
         </p>
       </header>
 
       {selected === null ? (
-        <p className="rail__empty">{SELECT_A_LINE}</p>
+        <p className="rail__empty">{selectALine()}</p>
       ) : (
         <>
           {/*
@@ -572,23 +571,27 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
            * the same question, which is how this line should be set.
            */}
           <div className="rail__row">
-            <span className="rail__row-label">Style</span>
+            <span className="rail__row-label">{m.rail_style()}</span>
             <button
               type="button"
               className="fmt__btn fmt__btn--bold"
-              aria-label="Bold"
+              aria-label={m.rail_bold()}
               aria-pressed={selected.bold === true}
               onClick={() => onFieldChange({ bold: !selected.bold })}
             >
               B
             </button>
-            <div className="fmt__segmented" role="group" aria-label="Alignment">
+            <div
+              className="fmt__segmented"
+              role="group"
+              aria-label={m.rail_alignment()}
+            >
               {ALIGNMENTS.map((a) => (
                 <button
                   key={a.id}
                   type="button"
                   className={`fmt__btn fmt__align fmt__align--${a.id}`}
-                  aria-label={a.label}
+                  aria-label={a.label()}
                   aria-pressed={selected.align === a.id}
                   onClick={() =>
                     onFieldChange({
@@ -606,9 +609,9 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
           </div>
 
           <div className="rail__row">
-            <span className="rail__row-label">Colour</span>
+            <span className="rail__row-label">{m.rail_colour()}</span>
             <InkSwatches
-              label="Line colour"
+              label={m.rail_line_colour()}
               value={selected.ink}
               clearable
               onSelect={(ink) =>
@@ -665,10 +668,10 @@ function AuthoringGroup({
       {
         kind: 'section',
         ref: mint(),
-        heading: 'New section',
+        heading: m.rail_new_section(),
         author: 'candidate',
         entries: [
-          { title: 'Title', bullets: ['What this was, and what came of it.'] },
+          { title: m.rail_new_title(), bullets: [m.rail_new_bullet()] },
         ],
       },
     ]);
@@ -692,10 +695,10 @@ function AuthoringGroup({
   return (
     <>
       <div className="rail__row">
-        <span className="rail__row-label">Add</span>
-        <div className="rail__add" role="group" aria-label="Add to the resume">
+        <span className="rail__row-label">{m.rail_add()}</span>
+        <div className="rail__add" role="group" aria-label={m.rail_add_label()}>
           <button type="button" className="rail__add-btn" onClick={addSection}>
-            Section
+            {m.rail_section()}
           </button>
         </div>
       </div>
@@ -711,10 +714,10 @@ function AuthoringGroup({
                 <button
                   type="button"
                   className="rail__added-remove"
-                  aria-label={`Remove ${label}`}
+                  aria-label={m.rail_remove_label({ label })}
                   onClick={() => remove(ref)}
                 >
-                  Remove
+                  {m.rail_remove()}
                 </button>
               </li>
             );
@@ -731,19 +734,11 @@ function AuthoringGroup({
          * custom heading.
          */
         <p className="rail__hint" data-tone="warn" role="status">
-          Your experience is no longer in reverse-chronological order.
-          Recruiters and applicant tracking systems expect the most recent role
-          first; this resume will be read against that expectation.
+          {m.rail_out_of_order()}
         </p>
       )}
 
-      <p className="rail__hint">
-        Roles, qualifications and skills are added, reordered and removed on the
-        document itself — hover any entry. Anything you add is recorded as
-        written by you, not by the resume writer. A role the writer produced can
-        be hidden but never deleted, because the match score is measured against
-        it.
-      </p>
+      <p className="rail__hint">{m.rail_authoring_hint()}</p>
     </>
   );
 }

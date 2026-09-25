@@ -29,6 +29,7 @@ import {
   SegmentedControl,
   type SegmentOption,
 } from '../ui/index.js';
+import { m, rich } from '../i18n/index.js';
 
 export interface ResumesProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -61,10 +62,10 @@ type Origin = 'all' | 'tailored' | 'scratch';
  * original means the resume the candidate UPLOADED before anything was tailored
  * — the opposite end of the product from a blank page.
  */
-const ORIGINS: readonly SegmentOption<Origin>[] = [
-  { value: 'all', label: 'All' },
-  { value: 'tailored', label: 'Tailored' },
-  { value: 'scratch', label: 'Blank' },
+const origins = (): readonly SegmentOption<Origin>[] => [
+  { value: 'all', label: m.lib_filter_all() },
+  { value: 'tailored', label: m.lib_filter_tailored() },
+  { value: 'scratch', label: m.lib_filter_blank() },
 ];
 
 /**
@@ -101,7 +102,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
    * one mechanism for one screen's state is the whole of the reason.
    */
   const [params, setParams] = useSearchParams();
-  const origin = filterFrom<Origin>(params.get('origin'), ORIGINS);
+  const origin = filterFrom<Origin>(params.get('origin'), origins());
   const query = params.get('q')?.trim().toLowerCase() ?? '';
   /* Anything but a known view is the default one, for the reason `filterFrom`
      records: a mistyped address must never look like an empty library. */
@@ -271,7 +272,9 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
     <div className="section">
       <header className="section__head resumes-head">
         <div>
-          <h1>{view === 'archived' ? 'Archived documents' : 'My documents'}</h1>
+          <h1>
+            {view === 'archived' ? m.lib_title_archived() : m.lib_title()}
+          </h1>
           {/*
            * This used to say "Each one is written for a single job, from what
            * you have actually done", which stopped being true the day the blank
@@ -280,20 +283,20 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            */}
           <p className="muted">
             {query ? (
-              `Documents matching “${params.get('q')}”.`
+              m.lib_matching({ query: params.get('q') ?? '' })
             ) : view === 'archived' ? (
               <>
-                Put away, not deleted — restore any of them from its menu.{' '}
+                {m.lib_archived_lede()}{' '}
                 <button
                   type="button"
                   className="resumes-head__back"
                   onClick={() => setView('active')}
                 >
-                  Back to my documents
+                  {m.lib_back_to_mine()}
                 </button>
               </>
             ) : (
-              'Your resumes, tailored to a job or written from scratch.'
+              m.lib_lede()
             )}
           </p>
         </div>
@@ -301,10 +304,10 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
             does not repeat it as a second control for one destination. */}
         <div className="resumes-head__tools">
           <SegmentedControl<Origin>
-            options={ORIGINS}
+            options={origins()}
             value={origin}
             onChange={setFilter}
-            aria-label="Filter by how the document was made"
+            aria-label={m.lib_filter_label()}
           />
           <LayoutToggle layout={layout} onChange={chooseLayout} />
           <LibraryViewsMenu view={view} onView={setView} />
@@ -313,18 +316,18 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
 
       {error ? (
         <Card>
-          <p className="muted">Couldn’t load your resumes. Please try again.</p>
+          <p className="muted">{m.lib_load_failed()}</p>
         </Card>
       ) : visible === null ? (
-        <LoadingState label="Loading your resumes" />
+        <LoadingState label={m.lib_loading()} />
       ) : visible.length === 0 ? (
         view === 'archived' && !query && origin === 'all' ? (
-          <EmptyState icon="archive" title="Nothing archived">
-            Archive a document from its menu to put it away without deleting it.
+          <EmptyState icon="archive" title={m.lib_empty_archived_title()}>
+            {m.lib_empty_archived()}
           </EmptyState>
         ) : runs?.length ? (
-          <EmptyState icon="search" title="Nothing matches">
-            Try a different filter or search term.
+          <EmptyState icon="search" title={m.lib_empty_match_title()}>
+            {m.lib_empty_match()}
           </EmptyState>
         ) : (
           /*
@@ -335,27 +338,29 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            */
           <EmptyState
             icon="description"
-            title="Let’s make your first resume"
+            title={m.lib_empty_first_title()}
             action={
               <Link
                 to="/resumes/new"
                 className="ui-btn ui-btn--primary ui-btn--md"
               >
-                Tailor my first resume
+                {m.lib_empty_first_cta()}
                 <Icon name="arrow_forward" size={18} />
               </Link>
             }
             footnote={
               <>
-                It also starts your{' '}
-                <Link to="/global-resume">career profile</Link> — your career,
-                in one place.
+                {rich(m.lib_empty_first_footnote, {
+                  profile: (
+                    <Link to="/global-resume">
+                      {m.lib_career_profile_link()}
+                    </Link>
+                  ),
+                })}
               </>
             }
           >
-            Paste a job posting and we’ll ask about the parts your experience
-            doesn’t already prove. You get a resume written for that job, from
-            what you have really done.
+            {m.lib_empty_first()}
           </EmptyState>
         )
       ) : (

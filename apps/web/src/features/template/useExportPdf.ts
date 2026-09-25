@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import type { RunView } from '@cvgs/core';
 import { ExportError, type ResumeClient } from '../../api.js';
 import { savePdfBlob } from './downloadResume.js';
+import { m } from '../../i18n/index.js';
 
 export type ExportStatus =
   | { state: 'idle' }
@@ -43,7 +44,7 @@ export function useExportPdf(client: ResumeClient) {
         if (error instanceof ExportError && error.reason === 'not_entitled') {
           setStatus({
             state: 'failed',
-            message: 'Exporting is not included in your plan.',
+            message: m.export_not_entitled(),
           });
           return;
         }
@@ -56,8 +57,7 @@ export function useExportPdf(client: ResumeClient) {
         window.print();
         setStatus({
           state: 'fell-back',
-          message:
-            'Could not build the file just now — opened your browser’s print instead.',
+          message: m.export_fell_back(),
         });
       }
     },

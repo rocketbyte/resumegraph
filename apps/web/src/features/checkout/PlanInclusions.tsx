@@ -8,7 +8,9 @@ import {
 import { Icon } from '../../ui/index.js';
 import { PlanLine } from '../plans/PlanLine.js';
 import { AUDIENCE } from '../plans/upgradeCopy.js';
+import { planIncludes, planTagline } from '../../i18n/core-text.js';
 import { INCLUDES_HEADING } from './checkoutCopy.js';
+import { m } from '../../i18n/index.js';
 
 export interface PlanInclusionsProps {
   /**
@@ -70,7 +72,9 @@ function SubscriptionInclusions({
         <span className="checkout-value__plan">{details.name}</span>
         {saving && (
           <span className="checkout-value__saving">
-            Save {Math.round(saving.saved_percent)}% vs monthly
+            {m.saving_vs_monthly({
+              percent: Math.round(saving.saved_percent),
+            })}
           </span>
         )}
         <span className="checkout-value__term">{termLabel(term)}</span>
@@ -82,14 +86,14 @@ function SubscriptionInclusions({
        * a second pitch keeps one product describing itself one way.
        */}
       <p className="checkout-value__audience">
-        {AUDIENCE[plan] ?? details.tagline}
+        {AUDIENCE[plan] ?? planTagline(plan)}
       </p>
 
       <div className="checkout-value__body">
         <h2 id="checkout-value-title" className="checkout-value__title">
           {INCLUDES_HEADING.subscription}
         </h2>
-        <Inclusions lines={details.includes} />
+        <Inclusions lines={planIncludes(plan)} />
       </div>
     </section>
   );
@@ -100,18 +104,18 @@ function CreditInclusions() {
     <section className="checkout-value" aria-labelledby="checkout-value-title">
       <header className="checkout-value__head">
         <span className="checkout-value__plan">{CREDITS.name}</span>
-        <span className="checkout-value__term">One-time</span>
+        <span className="checkout-value__term">{m.one_time()}</span>
       </header>
 
       <p className="checkout-value__audience">
-        {AUDIENCE['credits'] ?? CREDITS.tagline}
+        {AUDIENCE['credits'] ?? planTagline('credits')}
       </p>
 
       <div className="checkout-value__body">
         <h2 id="checkout-value-title" className="checkout-value__title">
           {INCLUDES_HEADING.credits}
         </h2>
-        <Inclusions lines={CREDITS.includes} />
+        <Inclusions lines={planIncludes('credits')} />
       </div>
     </section>
   );

@@ -8,6 +8,7 @@ import {
 } from '../features/billing/BillingProvider.js';
 import { UsageGate } from '../features/billing/UsageGate.js';
 import './start-resume.css';
+import { m } from '../i18n/index.js';
 
 export interface StartResumeDialogProps {
   open: boolean;
@@ -18,20 +19,18 @@ export interface StartResumeDialogProps {
 }
 
 /** What each failure means, in the one sentence that says what to do next. */
-const FAILURE: Record<ImportError['reason'], string> = {
-  unsupported: 'That file type isn’t supported — please choose a PDF.',
-  too_large: 'That file is too large. The limit is 5 MB.',
+const FAILURE: Record<ImportError['reason'], () => string> = {
+  unsupported: m.import_err_unsupported,
+  too_large: m.import_err_too_large,
   /*
    * The scanned-document case, and why it has a sentence of its own. A
    * photographed or scanned resume carries no text to extract, so it would
    * otherwise produce an empty document that looks like the feature is broken —
    * and the candidate would have no idea it was the file rather than the app.
    */
-  unreadable:
-    'We couldn’t read any text in that file. If it’s a scan or a photo, a PDF exported from your word processor will work.',
-  quota_exceeded:
-    'You’ve used all your imports this month. Your allowance renews next month.',
-  failed: 'Something went wrong reading that file. Please try again.',
+  unreadable: m.import_err_unreadable,
+  quota_exceeded: m.import_err_quota,
+  failed: m.import_err_failed,
 };
 
 /**
@@ -80,7 +79,7 @@ export function StartResumeDialog({
       if (attempt === latest.current) onCreated(run_id);
     } catch {
       if (attempt !== latest.current) return;
-      setError('Couldn’t start it — please try again.');
+      setError(m.start_err_retry());
       setBusy(null);
     }
   }
@@ -97,16 +96,14 @@ export function StartResumeDialog({
     } catch (e) {
       if (attempt !== latest.current) return;
       setError(
-        e instanceof ImportError
-          ? FAILURE[e.reason]
-          : 'Something went wrong reading that file. Please try again.',
+        e instanceof ImportError ? FAILURE[e.reason]() : m.import_err_failed(),
       );
       setBusy(null);
     }
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title="Start a new resume">
+    <Dialog open={open} onClose={onClose} title={m.start_title()}>
       <div className="start-choices">
         <button
           type="button"
@@ -119,11 +116,9 @@ export function StartResumeDialog({
           </span>
           <span className="start-choice__body">
             <span className="start-choice__label">
-              {busy === 'blank' ? 'Creating…' : 'Blank resume'}
+              {busy === 'blank' ? m.start_creating() : m.start_blank()}
             </span>
-            <span className="start-choice__lede">
-              Start from scratch and write it yourself. Free.
-            </span>
+            <span className="start-choice__lede">{m.start_blank_lede()}</span>
           </span>
         </button>
 
@@ -135,7 +130,7 @@ export function StartResumeDialog({
         <Dropzone
           onFile={(f) => void startFromFile(f)}
           accept={SUPPORTED_RESUME_TYPES.join(',')}
-          label="Upload a resume to start from"
+          label={m.start_upload_label()}
           className="start-choice start-choice--import"
         >
           <span className="start-choice__mark" aria-hidden="true">
@@ -143,11 +138,10 @@ export function StartResumeDialog({
           </span>
           <span className="start-choice__body">
             <span className="start-choice__label">
-              {busy === 'import' ? 'Reading it…' : 'From an existing resume'}
+              {busy === 'import' ? m.start_reading() : m.start_existing()}
             </span>
             <span className="start-choice__lede">
-              Upload a PDF and we’ll fill in the fields. Uses 1 import from your
-              allowance.
+              {m.start_existing_lede()}
             </span>
           </span>
         </Dropzone>

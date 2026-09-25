@@ -6,6 +6,7 @@ import { Icon } from '../ui/index.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { ItemMenu } from './ItemMenu.js';
 import { RenameDialog } from './RenameDialog.js';
+import { m } from '../i18n/index.js';
 
 export interface DocumentCardMenuProps {
   run: RunSummary;
@@ -84,7 +85,7 @@ export function DocumentCardMenu({
     <>
       <ItemMenu
         title={title}
-        label="Resume actions"
+        label={m.menu_resume_actions()}
         archived={Boolean(run.archived_at)}
         onArchive={async (archived) => {
           onArchived?.(
@@ -103,11 +104,8 @@ export function DocumentCardMenu({
         }}
         deleteNotice={
           <>
-            <p>
-              This deletes the resume, the job it was written for, and your
-              interview answers — along with any cover letter written from it.
-            </p>
-            <p>Your career profile stays. This can’t be undone.</p>
+            <p>{m.menu_delete_resume_1()}</p>
+            <p>{m.menu_delete_resume_2()}</p>
           </>
         }
       >
@@ -127,7 +125,7 @@ export function DocumentCardMenu({
               }}
             >
               <Icon name={pending ? 'forum' : 'description'} size={16} />
-              {pending ? 'Continue interview' : 'Open'}
+              {pending ? m.menu_continue_interview() : m.menu_open()}
             </Link>
 
             {/* A link to the preview with the posting open, not a second
@@ -140,7 +138,7 @@ export function DocumentCardMenu({
                 onClick={close}
               >
                 <Icon name="work" size={16} />
-                Job posting
+                {m.menu_job_posting()}
               </Link>
             )}
 
@@ -152,7 +150,7 @@ export function DocumentCardMenu({
                 onClick={close}
               >
                 <Icon name="edit" size={16} />
-                Edit
+                {m.common_edit()}
               </Link>
             ) : (
               <span
@@ -161,9 +159,9 @@ export function DocumentCardMenu({
                 aria-disabled
               >
                 <Icon name="edit" size={16} />
-                Edit
+                {m.common_edit()}
                 <em className="doc-menu__hint">
-                  {pending ? 'after the interview' : 'no document yet'}
+                  {pending ? m.menu_after_interview() : m.menu_no_document()}
                 </em>
               </span>
             )}
@@ -180,7 +178,7 @@ export function DocumentCardMenu({
               }}
             >
               <Icon name="label" size={16} />
-              Rename
+              {m.menu_rename()}
             </button>
           </>
         )}

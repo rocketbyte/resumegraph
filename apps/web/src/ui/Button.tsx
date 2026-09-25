@@ -1,6 +1,7 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { cx } from './cx.js';
 import { Spinner } from './Spinner.js';
+import { m } from '../i18n/index.js';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -44,7 +45,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={loading || undefined}
         {...rest}
       >
-        {loading ? <Spinner label="Loading" /> : iconLeft}
+        {loading ? <Spinner label={m.common_loading()} /> : iconLeft}
         {children}
         {!loading && iconRight}
       </button>

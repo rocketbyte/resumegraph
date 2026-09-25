@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PaymentDeclinedError, type UsageView } from '@cvgs/core';
 import { useBilling } from '../features/billing/BillingProvider.js';
 import { Button, GlassPanel, Spinner } from '../ui/index.js';
+import { m } from '../i18n/index.js';
 
 export interface BillingReturnProps {
   /**
@@ -108,82 +109,61 @@ export function BillingReturn({
           <p role="status">
             <Spinner />{' '}
             {termChange
-              ? 'Confirming your billing change…'
-              : 'Confirming your purchase…'}
+              ? m.return_confirming_change()
+              : m.return_confirming_purchase()}
           </p>
         )}
 
         {state === 'processing' && (
           <p role="status">
-            <Spinner /> PayPal is finishing up. This page updates on its own —
-            it usually takes a few seconds.
+            <Spinner /> {m.return_processing()}
           </p>
         )}
 
         {termChange && state === 'applied' && (
           <>
-            <h1>Your billing switch is scheduled.</h1>
-            <p className="muted">
-              The new billing term starts at your next renewal. Nothing was
-              charged today, and your plan keeps working exactly as it does now.
-              You can undo it from the plans page before then.
-            </p>
+            <h1>{m.return_switch_title()}</h1>
+            <p className="muted">{m.return_switch_body()}</p>
           </>
         )}
 
         {termChange && state === 'nothing' && (
           <>
-            <h1>Your billing is unchanged.</h1>
-            <p className="muted">
-              We haven’t seen PayPal confirm the change, so you’re billed as
-              before. If you approved it, it will show on your account shortly.
-            </p>
+            <h1>{m.return_unchanged_title()}</h1>
+            <p className="muted">{m.return_unchanged_body()}</p>
           </>
         )}
 
         {!termChange && state === 'applied' && (
           <>
-            <h1>Thank you — you’re all set.</h1>
-            <p className="muted">
-              Your account has been updated. A receipt is on its way from
-              PayPal.
-            </p>
+            <h1>{m.return_thanks_title()}</h1>
+            <p className="muted">{m.return_thanks_body()}</p>
           </>
         )}
 
         {!termChange && state === 'nothing' && (
           <>
-            <h1>Nothing was charged.</h1>
-            <p className="muted">
-              You didn’t complete the payment, so your plan is unchanged. You
-              can pick a plan again whenever you like.
-            </p>
+            <h1>{m.return_nothing_title()}</h1>
+            <p className="muted">{m.return_nothing_body()}</p>
           </>
         )}
 
         {state === 'declined' && (
           <>
-            <h1>Your payment was declined.</h1>
-            <p className="muted">
-              Nothing was charged and your plan is unchanged. You can try again
-              with another card or payment method.
-            </p>
+            <h1>{m.return_declined_title()}</h1>
+            <p className="muted">{m.return_declined_body()}</p>
           </>
         )}
 
         {state === 'error' && (
           <>
-            <h1>We couldn’t confirm that yet.</h1>
-            <p className="muted">
-              If you completed the payment it will still land — PayPal notifies
-              us separately, and your account updates as soon as it does.
-              Nothing is lost.
-            </p>
+            <h1>{m.return_error_title()}</h1>
+            <p className="muted">{m.return_error_body()}</p>
           </>
         )}
 
         {state !== 'confirming' && state !== 'processing' && (
-          <Button onClick={onDone}>Back to account</Button>
+          <Button onClick={onDone}>{m.return_back()}</Button>
         )}
       </GlassPanel>
     </div>

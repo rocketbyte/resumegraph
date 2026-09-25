@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { planDetails, type UsageView } from '@cvgs/core';
 import { cx, useDismiss } from '../ui/index.js';
+import { m } from '../i18n/index.js';
 
 export interface PlanChipProps {
   usage: UsageView | null;
@@ -52,7 +53,9 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
       <div className="plan-usage plan-usage--pending" aria-hidden="true">
         <span className="plan-usage__summary">
           <UsageRing pct={0} />
-          {!collapsed && <span className="plan-usage__label">Plan</span>}
+          {!collapsed && (
+            <span className="plan-usage__label">{m.plan_label()}</span>
+          )}
         </span>
       </div>
     );
@@ -72,11 +75,14 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   const spendable = out && usage.credits > 0;
   const tone = spendable ? undefined : out ? 'out' : low ? 'low' : undefined;
   const summary = spendable
-    ? `${usage.credits} bought left`
-    : `${usage.remaining} of ${usage.limit} left`;
+    ? m.plan_bought_left({ count: usage.credits })
+    : m.plan_left_of({ remaining: usage.remaining, limit: usage.limit });
   const credits = usage.credits;
   const name = planDetails(usage.plan).name;
-  const sentence = `${usage.remaining} of ${usage.limit} resumes left this period`;
+  const sentence = m.plan_left_sentence({
+    remaining: usage.remaining,
+    limit: usage.limit,
+  });
 
   return (
     <div
@@ -89,7 +95,7 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
           className="plan-usage__summary"
           aria-expanded={open}
           aria-controls={panelId}
-          aria-label={`${name} plan: ${sentence}`}
+          aria-label={m.plan_summary_label({ plan: name, sentence })}
           onClick={() => setOpen((o) => !o)}
         >
           <UsageRing pct={pct} tone={tone} />
@@ -112,7 +118,7 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
             className="plan-usage__upgrade"
             data-urgent={(low && !spendable) || undefined}
           >
-            Upgrade
+            {m.plan_upgrade()}
           </Link>
         )}
       </div>
@@ -122,15 +128,20 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
           id={panelId}
           className="plan-usage__panel"
           role="dialog"
-          aria-label="Your plan"
+          aria-label={m.plan_your_plan()}
         >
           <p className="plan-usage__panel-head">
-            <span className="plan-usage__panel-name">{name} plan</span>
+            <span className="plan-usage__panel-name">
+              {m.plan_name({ plan: name })}
+            </span>
             <span
               className="plan-usage__panel-count"
               data-out={out || undefined}
             >
-              {usage.remaining} of {usage.limit} left
+              {m.plan_left_of({
+                remaining: usage.remaining,
+                limit: usage.limit,
+              })}
             </span>
           </p>
           <div
@@ -150,22 +161,22 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
           {credits > 0 && (
             <p className="plan-usage__credits">
               <strong>{credits}</strong>
-              bought {credits === 1 ? 'resume' : 'resumes'} ready to use
+              {m.plan_bought_ready({ count: credits })}
             </p>
           )}
           <p className="plan-usage__note">
             {out
               ? credits > 0
-                ? 'Bought resumes are used next.'
-                : 'Your resumes return at the start of next month.'
-              : 'Your resumes refresh each month.'}
+                ? m.plan_bought_used_next()
+                : m.plan_returns_next_month()
+              : m.plan_refresh_monthly()}
           </p>
           <Link
             to="/upgrade"
             className="ui-btn ui-btn--primary ui-btn--sm plan-usage__panel-cta"
             onClick={() => setOpen(false)}
           >
-            {out ? 'Get more resumes' : 'See plans'}
+            {out ? m.plan_get_more() : m.plan_see_plans()}
           </Link>
         </div>
       )}

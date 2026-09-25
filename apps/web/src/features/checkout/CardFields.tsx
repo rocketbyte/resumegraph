@@ -8,6 +8,7 @@ import {
 } from '@paypal/react-paypal-js';
 import type { PayPalCardFieldsStateObject } from '@paypal/react-paypal-js';
 import { themeController } from '../../ui/theme.js';
+import { m } from '../../i18n/index.js';
 
 /**
  * Each field below is a document served by the provider and embedded as a
@@ -49,12 +50,12 @@ function readFieldStyle(): Record<string, Record<string, string>> {
  * re-exported by the React package, and a code we have no wording for must
  * degrade to the fallback below rather than fail to compile.
  */
-const MESSAGES: Record<string, string> = {
-  INVALID_NAME: 'Enter the name printed on the card.',
-  INVALID_NUMBER: 'Check the card number.',
-  INVALID_EXPIRY: 'Check the expiry date.',
-  INVALID_CVV: 'Check the security code.',
-  INELIGIBLE_CARD_VENDOR: 'That card type isn’t accepted.',
+const MESSAGES: Record<string, () => string> = {
+  INVALID_NAME: m.card_err_name,
+  INVALID_NUMBER: m.card_err_number,
+  INVALID_EXPIRY: m.card_err_expiry,
+  INVALID_CVV: m.card_err_cvv,
+  INELIGIBLE_CARD_VENDOR: m.card_err_vendor,
 };
 
 export interface CardFieldsProps {
@@ -103,33 +104,33 @@ export function CardFields({ disabled }: CardFieldsProps) {
 
   return (
     <div className="card-fields">
-      <Field label="Name on card">
+      <Field label={m.card_name()}>
         <PayPalNameField
-          placeholder="Name on card"
+          placeholder={m.card_name()}
           style={style}
           inputEvents={inputEvents}
         />
       </Field>
 
-      <Field label="Card number">
+      <Field label={m.card_number()}>
         <PayPalNumberField
-          placeholder="Card number"
+          placeholder={m.card_number()}
           style={style}
           inputEvents={inputEvents}
         />
       </Field>
 
       <div className="card-fields__pair">
-        <Field label="Expiry">
+        <Field label={m.card_expiry()}>
           <PayPalExpiryField
-            placeholder="MM / YY"
+            placeholder={m.card_expiry_placeholder()}
             style={style}
             inputEvents={inputEvents}
           />
         </Field>
-        <Field label="Security code">
+        <Field label={m.card_cvc()}>
           <PayPalCVVField
-            placeholder="CVC"
+            placeholder={m.card_cvc_placeholder()}
             style={style}
             inputEvents={inputEvents}
           />
@@ -139,7 +140,7 @@ export function CardFields({ disabled }: CardFieldsProps) {
       {errors.length > 0 && (
         <ul className="card-fields__errors" role="status">
           {errors.map((code) => (
-            <li key={code}>{MESSAGES[code] ?? 'Check your card details.'}</li>
+            <li key={code}>{(MESSAGES[code] ?? m.card_err_generic)()}</li>
           ))}
         </ul>
       )}
@@ -175,15 +176,13 @@ export function CardFields({ disabled }: CardFieldsProps) {
              * provider's own error object, and the fields the buyer would have
              * to fix are the ones we are forbidden from naming back to them.
              */
-            setSubmitError(
-              'That payment could not be completed. Check the card details and try again.',
-            );
+            setSubmitError(m.card_submit_failed());
           } finally {
             setBusy(false);
           }
         }}
       >
-        {busy ? 'Paying…' : 'Pay by card'}
+        {busy ? m.card_paying() : m.card_pay()}
       </button>
     </div>
   );

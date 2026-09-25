@@ -1,4 +1,4 @@
-import { SECURITY_HEADING, SECURITY_NOTE } from './checkoutCopy.js';
+import { securityHeading, securityNote } from './checkoutCopy.js';
 
 /**
  * The acceptance marks, centred under the payment column.
@@ -28,10 +28,10 @@ import { SECURITY_HEADING, SECURITY_NOTE } from './checkoutCopy.js';
  */
 export function PaymentMarks() {
   return (
-    <section className="pay-marks" aria-label={SECURITY_HEADING}>
+    <section className="pay-marks" aria-label={securityHeading()}>
       <p className="pay-marks__heading">
         <LockIcon />
-        {SECURITY_HEADING}
+        {securityHeading()}
       </p>
 
       {/*
@@ -58,7 +58,7 @@ export function PaymentMarks() {
         </Mark>
       </ul>
 
-      <p className="pay-marks__note">{SECURITY_NOTE}</p>
+      <p className="pay-marks__note">{securityNote()}</p>
     </section>
   );
 }

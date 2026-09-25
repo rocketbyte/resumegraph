@@ -50,6 +50,7 @@ import {
 } from '../features/billing/BillingProvider.js';
 import { BillingNotices } from '../features/billing/BillingNotices.js';
 import './shell.css';
+import { adoptAccountLocale, markLocaleUnsaved } from '../i18n';
 
 /*
  * The two routes that render a resume as a DOCUMENT are code-split.
@@ -182,10 +183,16 @@ function ShellLayout({
        * created before the email was captured, and for dev-auth, where the API
        * never sees a token at all. Without it the shell shows "Your account".
        */
-      .then(
-        (p) =>
-          alive && setProfile(p.email ? p : { ...p, email: sessionEmail() }),
-      )
+      .then((p) => {
+        if (!alive) return;
+        setProfile(p.email ? p : { ...p, email: sessionEmail() });
+        const unsaved = adoptAccountLocale(p.locale);
+        if (unsaved) {
+          void client
+            .updateMe({ locale: unsaved })
+            .catch(() => markLocaleUnsaved(unsaved));
+        }
+      })
       .catch(on401);
     return () => {
       alive = false;

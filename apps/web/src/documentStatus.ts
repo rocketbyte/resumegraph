@@ -1,4 +1,5 @@
 import type { RunSummary } from '@cvgs/core';
+import { m } from './i18n/index.js';
 
 export type RunStatus = RunSummary['status'];
 
@@ -24,13 +25,18 @@ export type RunStatus = RunSummary['status'];
  * interesting thing about it — the title, the score and the actions are what
  * the card is for — so it says the one word that means "you can use this".
  */
-export const STATUS_LABEL: Record<RunStatus, string> = {
-  done: 'Ready',
-  awaiting_answers: 'Needs answers',
-  analyzing: 'Analyzing',
-  writing: 'Writing',
-  failed: 'Didn’t finish',
+const STATUS_LABELS: Record<RunStatus, () => string> = {
+  done: m.status_done,
+  awaiting_answers: m.status_awaiting_answers,
+  analyzing: m.status_analyzing,
+  writing: m.status_writing,
+  failed: m.status_failed,
 };
+
+/** The status in words, in the reader's language. */
+export function statusLabel(status: RunStatus): string {
+  return STATUS_LABELS[status]();
+}
 
 /**
  * The badge tone for each state.

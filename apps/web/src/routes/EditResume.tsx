@@ -1,4 +1,5 @@
 import { FloatingBack } from '../components/FloatingBack.js';
+import { statusLabel } from '../documentStatus.js';
 import { useEffect, useMemo, useState } from 'react';
 import { createCareerProfileClient, createResumeClient } from '../api.js';
 import { useExportPdf } from '../features/template/useExportPdf.js';
@@ -23,6 +24,7 @@ import {
   usePresentedResume,
 } from '../features/template/useDesignerState.js';
 import '../features/template/designer.css';
+import { m, rich } from '../i18n/index.js';
 
 export interface EditResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -43,11 +45,11 @@ export interface EditResumeProps {
  * between a control and a report — and this is now a report.
  */
 const SAVE_LABEL = {
-  idle: 'All changes saved',
-  dirty: 'Not saved yet',
-  saving: 'Saving…',
-  saved: 'All changes saved',
-  error: 'Couldn’t save — try again',
+  idle: m.save_all_saved,
+  dirty: m.save_not_saved,
+  saving: m.common_saving,
+  saved: m.save_all_saved,
+  error: m.save_failed,
 } as const;
 
 /**
@@ -179,7 +181,7 @@ export function EditResume({
   if (loadFailed) {
     return (
       <div className="section">
-        <Alert tone="danger">Couldn’t load this resume.</Alert>
+        <Alert tone="danger">{m.saved_load_failed()}</Alert>
       </div>
     );
   }
@@ -187,7 +189,7 @@ export function EditResume({
   if (!run) {
     return (
       <div className="section">
-        <LoadingState label="Loading this resume" />
+        <LoadingState label={m.saved_loading()} />
       </div>
     );
   }
@@ -198,14 +200,15 @@ export function EditResume({
     return (
       <div className="section">
         <header className="section__head">
-          <h1>Editor</h1>
+          <h1>{m.editor_title()}</h1>
         </header>
         <Card>
           <p className="muted">
-            This resume is <strong>{run.status}</strong> — there is nothing to
-            edit yet.
+            {rich(m.editor_nothing_yet, {
+              status: <strong>{statusLabel(run.status)}</strong>,
+            })}
           </p>
-          <Link to={`/resumes/${id}`}>Back to the resume</Link>
+          <Link to={`/resumes/${id}`}>{m.editor_back_to_resume()}</Link>
         </Card>
       </div>
     );
@@ -238,7 +241,7 @@ export function EditResume({
        * 5rem. Two pages down a long resume there was nothing on screen that
        * went anywhere.
        */}
-      <FloatingBack to={`/resumes/${id}`} label="Preview" />
+      <FloatingBack to={`/resumes/${id}`} label={m.editor_preview()} />
 
       {renaming && id && (
         <RenameDialog
@@ -288,8 +291,8 @@ export function EditResume({
               <button
                 type="button"
                 className="fmt__action"
-                aria-label="Rename this document"
-                title="Rename"
+                aria-label={m.editor_rename_doc()}
+                title={m.editor_rename()}
                 onClick={() => setRenaming(true)}
               >
                 <Icon name="edit" size={16} />
@@ -301,7 +304,7 @@ export function EditResume({
                * the change that quietly leaves the announcement behind.
                */}
               <span className="sr-only" role="status">
-                {SAVE_LABEL[status]}
+                {SAVE_LABEL[status]()}
               </span>
 
               {status === 'error' ? (
@@ -318,8 +321,8 @@ export function EditResume({
                   type="button"
                   className="fmt__action"
                   data-tone="error"
-                  aria-label={SAVE_LABEL.error}
-                  title={SAVE_LABEL.error}
+                  aria-label={SAVE_LABEL.error()}
+                  title={SAVE_LABEL.error()}
                   onClick={() => void save()}
                 >
                   <Icon name="save" size={16} />
@@ -336,7 +339,7 @@ export function EditResume({
                 <span
                   className="fmt__status"
                   data-state={status}
-                  title={SAVE_LABEL[status]}
+                  title={SAVE_LABEL[status]()}
                   aria-hidden="true"
                 >
                   {/*
@@ -395,12 +398,7 @@ export function EditResume({
           onSelectionChange={setSelection}
           sectionSpacing={sectionSpacing}
           onSpaceChange={setSpace}
-          hint={
-            <>
-              Margins, columns and page geometry belong to the template and stay
-              as they are.
-            </>
-          }
+          hint={<>{m.editor_template_hint()}</>}
         />
       </DocumentAutosaveProvider>
     </div>

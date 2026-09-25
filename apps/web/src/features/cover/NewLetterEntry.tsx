@@ -1,4 +1,5 @@
 import { Card, Icon } from '../../ui/index.js';
+import { m } from '../../i18n/index.js';
 
 /**
  * The way into a new letter, first in the library — the same tile and row
@@ -18,16 +19,14 @@ export function NewLetterEntry({
           type="button"
           className="library-row__new"
           onClick={onStart}
-          aria-label="Write a new cover letter"
+          aria-label={m.letter_write_new()}
         >
           <span className="library-row__new-mark" aria-hidden="true">
             <Icon name="add" size={18} />
           </span>
           <span className="library-row__main">
-            <span className="library-row__title">New cover letter</span>
-            <span className="library-row__sub">
-              From a tailored resume, or from a job posting.
-            </span>
+            <span className="library-row__title">{m.letter_new()}</span>
+            <span className="library-row__sub">{m.letter_new_lede()}</span>
           </span>
         </button>
       </div>
@@ -39,17 +38,15 @@ export function NewLetterEntry({
         type="button"
         className="doc-new"
         onClick={onStart}
-        aria-label="Write a new cover letter"
+        aria-label={m.letter_write_new()}
       >
         <span className="doc-card__preview doc-new__page">
           <span className="doc-new__mark" aria-hidden="true">
             <Icon name="add" size={26} />
           </span>
         </span>
-        <span className="doc-new__label">New cover letter</span>
-        <span className="doc-new__lede">
-          From a tailored resume, or from a job posting.
-        </span>
+        <span className="doc-new__label">{m.letter_new()}</span>
+        <span className="doc-new__lede">{m.letter_new_lede()}</span>
       </button>
     </Card>
   );

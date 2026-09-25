@@ -34,6 +34,7 @@ import {
 import { LibraryGroups } from '../features/library/LibraryGroups.js';
 import { titleOf } from '../documentTitle.js';
 import '../features/cover/cover.css';
+import { m } from '../i18n/index.js';
 
 export interface CoverLettersProps {
   /** Injectable for tests; default to the real fetch-backed clients. */
@@ -165,22 +166,22 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
       <header className="section__head resumes-head">
         <div>
           <h1>
-            {view === 'archived' ? 'Archived cover letters' : 'Cover letters'}
+            {view === 'archived' ? m.covers_title_archived() : m.covers_title()}
           </h1>
           <p className="muted">
             {view === 'archived' ? (
               <>
-                Put away, not deleted — restore any of them from its menu.{' '}
+                {m.lib_archived_lede()}{' '}
                 <button
                   type="button"
                   className="resumes-head__back"
                   onClick={() => setView('active')}
                 >
-                  Back to my cover letters
+                  {m.covers_back()}
                 </button>
               </>
             ) : (
-              'Your cover letters, one for each job.'
+              m.covers_lede()
             )}
           </p>
         </div>
@@ -191,26 +192,24 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
       </header>
 
       {shown === null ? (
-        <LoadingState label="Loading your cover letters" />
+        <LoadingState label={m.covers_loading()} />
       ) : shown.length === 0 ? (
         view === 'archived' ? (
-          <EmptyState icon="archive" title="Nothing archived">
-            Archive a cover letter from its menu to put it away without deleting
-            it.
+          <EmptyState icon="archive" title={m.lib_empty_archived_title()}>
+            {m.covers_empty_archived()}
           </EmptyState>
         ) : (
           <EmptyState
             icon="mail"
-            title="No cover letters yet"
+            title={m.covers_empty_title()}
             action={
               <Button onClick={() => setComposing(true)}>
-                Write a cover letter
+                {m.covers_empty_cta()}
                 <Icon name="arrow_forward" size={18} />
               </Button>
             }
           >
-            Write one from a resume you tailored, or from a job posting — it
-            uses what you already told us, so there is nothing to fill in again.
+            {m.covers_empty()}
           </EmptyState>
         )
       ) : (
