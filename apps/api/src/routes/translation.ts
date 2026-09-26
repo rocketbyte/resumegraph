@@ -188,17 +188,39 @@ export function translationRoutes(deps: RunsDeps): Hono {
               ...new Map(
                 fields.map((f) => [f.text, known.get(f.text) ?? f.text]),
               ),
-            ],
+            ].map(([text, target]) => ({ source: text, target })),
           }
         : undefined;
     }
 
     /*
-     * The version being left, saved so coming back to it is free. Skipped when
-     * it is already saved exactly as it is.
+     * The target as it will be stored and shown: the translated resume in the
+     * run's own shape. Template, style, formats and spacing stay; the edits are
+     * replaced, because the translated resume already holds everything they
+     * did. The template prints its labels in the language where it has them,
+     * and the headings were translated otherwise.
+     */
+    const document = asRunDocument(translated, run.result);
+    const presentation: ResumePresentation = {
+      ...(run.presentation ?? { template_id: DEFAULT_TEMPLATE_ID }),
+      edits: document.edits,
+      language: hasTemplateCatalog(target)
+        ? (target as ResumePresentation['language'])
+        : 'en',
+      updated_at: now,
+    };
+    // Hashed as the main will SHOW it, so the next switch sees it unchanged.
+    const main = mainOf({ ...run, result: document.result, presentation });
+
+    /*
+     * Versions FIRST, the main resume last. A failure part-way then leaves the
+     * resume as it was, with at most a version saved early — never a switched
+     * resume whose own version was lost, which is what makes the others read as
+     * outdated and a switch back cost a second translation.
      */
     const from = current ?? source;
     if (from && from !== target && leaving?.content_hash !== hash) {
+      // The version being left, so coming back to it is free.
       await versions.put({
         run_id: run.run_id,
         owner_id: owner,
@@ -210,30 +232,6 @@ export function translationRoutes(deps: RunsDeps): Hono {
         updated_at: now,
       });
     }
-
-    /*
-     * The target becomes the main resume. Template, style, formats and spacing
-     * stay; the edits are replaced, because the translated resume already
-     * holds everything they did. The template prints its labels in the
-     * language where it has them, and the headings were translated otherwise.
-     */
-    const document = asRunDocument(translated, run.result);
-    const presentation: ResumePresentation = {
-      ...(run.presentation ?? { template_id: DEFAULT_TEMPLATE_ID }),
-      edits: document.edits,
-      language: hasTemplateCatalog(target)
-        ? (target as ResumePresentation['language'])
-        : 'en',
-      updated_at: now,
-    };
-    const next = await deps.runStore.update(run.run_id, owner, {
-      result: document.result,
-      presentation,
-      content_language: target,
-    });
-
-    // Hashed as the main now SHOWS it, so the next switch sees it unchanged.
-    const main = mainOf({ ...next, result: document.result });
     await versions.put({
       run_id: run.run_id,
       owner_id: owner,
@@ -243,6 +241,11 @@ export function translationRoutes(deps: RunsDeps): Hono {
       lineage,
       ...(memory && { memory }),
       updated_at: now,
+    });
+    const next = await deps.runStore.update(run.run_id, owner, {
+      result: document.result,
+      presentation,
+      content_language: target,
     });
 
     return c.json(await statesFor({ ...next, result: document.result }, owner));

@@ -122,9 +122,19 @@ export function createFirestoreRunStore(): RunStore {
       if (!snap.exists || (snap.data() as RunRecord).owner_id !== owner_id) {
         throw new Error(`run ${run_id} not found for owner`);
       }
+      /*
+       * Each field in the patch is REPLACED whole, not merged into.
+       *
+       * `merge: true` merges nested maps, so a field that disappeared from a new
+       * `result` or `presentation` kept its old value in storage — while the
+       * in-memory stores the tests run on replace, so every test passed. A
+       * translation replacing the whole resume is exactly that case. Naming the
+       * fields keeps every OTHER field of the run untouched, which is all the
+       * merge was ever for.
+       */
       await ref.set(
         { ...withDeletes(patch), updated_at: new Date().toISOString() },
-        { merge: true },
+        { mergeFields: [...Object.keys(patch), 'updated_at'] },
       );
       const after = await ref.get();
       const { summary: stored, ...record } = after.data() as StoredRun;

@@ -197,3 +197,23 @@ describe('switching a resume’s language', () => {
     expect(t.resumeVersionStore.all()).toHaveLength(0);
   });
 });
+
+describe('what storage accepts', () => {
+  it('refuses a version Firestore could not store, as Firestore would', async () => {
+    const store = createInMemoryResumeVersionStore();
+    const version = {
+      run_id: 'r1',
+      owner_id: 'owner-1',
+      language: 'es' as const,
+      resume: shownResume(sampleTailored),
+      content_hash: 'h',
+      lineage: 'g',
+      updated_at: 'now',
+      // The shape that failed every save in production: pairs as arrays.
+      memory: { from: 'en', pairs: [['Hello', 'Hola']] },
+    };
+    await expect(
+      store.put(version as unknown as Parameters<typeof store.put>[0]),
+    ).rejects.toThrow(/array inside an array/);
+  });
+});

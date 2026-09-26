@@ -156,6 +156,13 @@
             "npx jiti apps/api/src/dev/seed-run.ts"
           ]
         }
+      },
+      "test-firestore": {
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "{workspaceRoot}",
+          "command": "firebase emulators:exec --only firestore --project demo-cvgs \"pnpm nx test api --skip-nx-cache -- firestore.spec\""
+        }
       }
     },
     "tags": [

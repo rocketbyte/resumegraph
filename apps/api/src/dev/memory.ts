@@ -612,6 +612,7 @@ export function createInMemoryResumeVersionStore(): ResumeVersionStore & {
       return ofRun(runId, ownerId).map((v) => structuredClone(v));
     },
     async put(version) {
+      assertFirestoreStorable(version);
       store.set(
         key(version.run_id, version.language),
         structuredClone(version),
@@ -628,4 +629,21 @@ export function createInMemoryResumeVersionStore(): ResumeVersionStore & {
     },
     all: () => [...store.values()],
   };
+}
+
+/**
+ * Refuse what Firestore refuses, so a shape only production would reject fails
+ * in the in-memory suite too. Firestore stores no array directly inside another
+ * array — a version once stored its translation memory that way, and every
+ * test passed while every save in production failed.
+ */
+function assertFirestoreStorable(value: unknown, inArray = false): void {
+  if (Array.isArray(value)) {
+    if (inArray) {
+      throw new Error('Firestore cannot store an array inside an array');
+    }
+    for (const item of value) assertFirestoreStorable(item, true);
+  } else if (value !== null && typeof value === 'object') {
+    for (const item of Object.values(value)) assertFirestoreStorable(item);
+  }
 }

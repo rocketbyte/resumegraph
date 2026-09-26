@@ -183,6 +183,11 @@ the preview, editor and export show — keeping template, style and spacing.
   the tailoring one or credits; refunded when the call fails. `402` with
   `allowance: "translations"` when spent; `503 model_busy` when the provider is at capacity.
 - **Deleted** with the run and the account; included in `GET /me/export`.
+- **Tested on Firestore itself** as well as in memory: `pnpm nx run api:test-firestore` runs
+  `*.firestore.spec.ts` against the emulator (needs Java 21+). The in-memory stores forgive what
+  Firestore refuses — an array inside an array, deep-merged updates — and once hid a bug that
+  failed every version save in production; the in-memory version store now refuses that shape
+  too.
 
 ## Capacity
 
