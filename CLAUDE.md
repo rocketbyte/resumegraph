@@ -86,6 +86,61 @@ index is `openspec/ROADMAP.md`. Read both before working on this repo.
 - **Metering gate.** No billable LLM endpoint is publicly reachable before
   `usage-metering-billing` is applied.
 
+## Errors, reporting and retries
+
+Full reference: `apps/api/README.md` ("Errors and Sentry", "Failed processes and retry").
+
+- **Every failure reaches Sentry.** A route that handles a failure instead of throwing it — an
+  error response, an SSE `error` event, a refund — calls
+  `deps.reportFailure(error, { process, step?, subjectId?, ownerId?, retry? })`
+  (`apps/api/src/failures.ts`). Never `console.error` alone, never `.catch(() => undefined)`: a
+  failed follow-up write is reported too.
+- **Expected outcomes are an allowlist** (`EXPECTED_OUTCOMES` in `failures.ts`). A new error class
+  is a failure until someone deliberately adds it there. Do not silence an error by making it
+  extend `DomainError`.
+- **`onError` in `app.ts` owns every thrown error's status.** A new error class gets an explicit
+  branch; error responses include `reference` when a report was made.
+- **A retryable process passes `retry`** (`server` | `resend` | `provider`) so the failure is also
+  recorded in `process_failures`. A new retryable process is added to `FailureProcessSchema`
+  (`libs/core/src/lib/failure.ts`) and gets a row in the README's retry table.
+- **Failure records never hold content** — ids, codes, counts, timestamps only; never an error
+  message, a request body, an answer or model output.
+- **A process that can be retried by the server resolves its failures on success**
+  (`deps.resolveFailure(owner, subjectId, process)`), as `run.analyze`, `run.write` and
+  `export.pdf` do.
+
+## API protection
+
+- **Bodies are bounded before they are read** (`app.ts`): 1 MB by default. A new route that
+  accepts a file joins `UPLOAD_ROUTES`; nothing else raises the limit.
+- **Costly work that draws no allowance is rate limited per account**
+  (`await deps.rateLimit(owner, work)` right after the owner resolves; `metering/rate-limit.ts`).
+  A new route that extracts, renders, or re-runs a model call on an allowance already spent
+  needs a limit. Billable LLM work still goes through the allowance (metering gate).
+- **Never trust an identity from a header outside dev.** The dev resolver and the memory store
+  are refused in a deployed runtime (`deployedMisconfiguration` in `composition.ts`); do not add
+  another path around it.
+
+## Model calls
+
+- **One adapter** (`apps/api/src/adapters/anthropic-llm.ts`). It uses native structured outputs
+  (`method: 'jsonSchema'`), parses the raw response itself, and **sets `thinking` explicitly** — a
+  model's default must never decide whether a node pays for reasoning tokens.
+- **Truncated or refused responses are not repaired** (`LlmIncompleteOutputError`).
+- **Cache breakpoints: system block, declared stable boundary (the résumé), last block.** Keep
+  prompts' system text and schemas byte-stable — no dates, ids or per-user text above the
+  résumé — or every user's cache entry misses. Verify cache changes with `count_tokens` and a
+  live read of `cache_read_input_tokens`, not by reading code.
+- Tier, effort or thinking changes trade quality for cost: measure them against the gated smoke
+  test and the writer's quality signals before changing a default.
+
+## Checking your work
+
+- `pnpm nx run-many -t test,typecheck,lint -p core agents api web` and `pnpm nx format:check`.
+- **`nx typecheck web` does not cover spec files.** After changing a type the web tests use
+  (e.g. `TailorClient`), also run `pnpm exec tsc -b apps/web/tsconfig.spec.json`.
+- Anything that calls the real model spends money — get approval first.
+
 ## Resume templates
 
 - **Building or changing a resume template goes through the `template-author` agent**

@@ -1669,6 +1669,26 @@ single owning change so features never overlap:
   user's call warms the cache for the next: ~40% off a run with the cache warm, nothing extra
   with it cold. The shared entry holds no personal data; the 5-minute TTL stays.
 
+| #   | Change                  | Capabilities                                 | Status |
+| --- | ----------------------- | -------------------------------------------- | ------ |
+| 94  | `api-protection`        | `api-protection` (modifies `authentication`) | ✅     |
+| 95  | `error-reporting`       | (modifies `observability`)                   | ✅     |
+| 96  | `process-failure-audit` | `failure-audit` (modifies `runs-api` view)   | ✅     |
+
+- `api-protection`: bodies bounded before they are read (7 MB uploads, 1 MB elsewhere);
+  per-account hourly limits on uploads, source additions, exports and rewrites, counted in
+  Firestore; a max-instances ceiling; security headers; dev auth and the memory store refused
+  in a deployed runtime. **No PII** — counters hold a uid and counts.
+- `error-reporting`: expected outcomes become an explicit short list and everything else is
+  reported, including failures a route handles itself (45 local catch sites reported nothing)
+  and swallowed follow-up writes. Every domain error gets a deliberate status; error responses
+  carry the report's reference.
+- `process-failure-audit`: every failure leaves a `process_failures` record — process, step,
+  subject, error class, attempt, Sentry reference and how to retry it — written by the same seam
+  that reports it. `POST /runs/:id/retry` resumes a failed run from its failed step; the app
+  offers "Try again" everywhere a process can fail. Records hold ids and codes only, expire in 30
+  days, and are deleted with the account.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

@@ -194,7 +194,16 @@ export function GlobalResume({
       )}
 
       {p.ingestError === 'failed' && (
-        <Alert tone="danger">{m.career_add_failed()}</Alert>
+        <Alert tone="danger">
+          {m.career_add_failed()}{' '}
+          <button
+            type="button"
+            className="linklike"
+            onClick={() => void p.retryAddSource()}
+          >
+            {m.common_try_again()}
+          </button>
+        </Alert>
       )}
 
       {p.save === 'conflict' && (

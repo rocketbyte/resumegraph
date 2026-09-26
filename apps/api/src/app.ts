@@ -1,12 +1,24 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { bodyLimit } from 'hono/body-limit';
+import { secureHeaders } from 'hono/secure-headers';
 import { sentry } from '@sentry/hono/node';
+import { HTTPException } from 'hono/http-exception';
 import {
-  DomainError,
+  LlmIncompleteOutputError,
+  LlmValidationExhaustedError,
+  MisconfiguredError,
   PaymentDeclinedError,
   PaymentUnavailableError,
+  PriceMismatchError,
+  RateLimitedError,
   UnauthorizedError,
+  UnsupportedMediaTypeError,
 } from '@cvgs/core';
+import {
+  InvalidMergePlanError,
+  SemanticRepairExhaustedError,
+} from '@cvgs/agents';
 import { Sentry } from './telemetry.js';
 import { runsRoutes } from './routes/runs.js';
 import { exportRoutes } from './routes/export.js';
@@ -128,22 +140,29 @@ function corsMatcher(): (origin: string) => string {
  * source: local `serve` (`main.ts`), the Firebase emulator, and the deployed
  * Cloud Functions v2 entry. Tests build it with fake deps.
  */
+const MB = 1024 * 1024;
+
 /**
- * Whether a thrown error is a real failure rather than a designed outcome.
- *
- * The SDK's default suppresses errors that carry a 3xx/4xx `status` property.
- * This app's domain errors carry no `status` — they are translated to codes in
- * `onError` — so without this every rejected credential would arrive as a
- * reported failure. An error stream dominated by working authentication is an
- * error stream nobody reads.
- *
- * `DomainError` subclasses are the vocabulary of expected outcomes:
- * unauthorized, invalid input, unsupported upload, model output that failed
- * validation past its repair cap. Everything else is unexpected by definition.
+ * The two routes that take a file, as base64 JSON: a 5 MB file is ~6.7 MB on
+ * the wire. Everything else is a form or an edit.
  */
-function isUnexpected(error: unknown): boolean {
-  return !(error instanceof DomainError);
-}
+const UPLOAD_ROUTES = new Set(['/intake/resume', '/career-profile/sources']);
+
+/**
+ * Bodies are bounded BEFORE a handler reads them. The upload routes compare
+ * the decoded file with 5 MB, but only after buffering and decoding the whole
+ * request — a 400 MB body would be held in a 512 MiB instance first.
+ * `bodyLimit` checks `Content-Length` and also counts a streamed body, so a
+ * missing or understated header does not get past it.
+ */
+const uploadLimit = bodyLimit({
+  maxSize: 7 * MB,
+  onError: (c) => c.json({ error: 'payload_too_large' }, 413),
+});
+const defaultLimit = bodyLimit({
+  maxSize: 1 * MB,
+  onError: (c) => c.json({ error: 'payload_too_large' }, 413),
+});
 
 export function createApp(deps: RunsDeps): Hono {
   const app = new Hono();
@@ -153,21 +172,19 @@ export function createApp(deps: RunsDeps): Hono {
    * transaction is named for the matched route (`POST /runs/:id/answers`)
    * rather than the concrete path — without which every run id is its own
    * transaction name and nothing aggregates. The patch walks sub-apps at
-   * registration time, and this app mounts five of them below, so registering
-   * it after `app.route(...)` would only reach them retroactively.
+   * registration time, and this app mounts several below, so registering it
+   * after `app.route(...)` would only reach them retroactively.
    *
    * Registered only when a client exists. The middleware is harmless without
    * one, but it warns to the console every time it is constructed — and "no DSN
-   * configured" is the normal state in tests and local dev, where a per-request
-   * warning about an absent optional dependency is just noise that trains people
-   * to ignore stderr.
+   * configured" is the normal state in tests and local dev.
    *
-   * This middleware — not `onError` — owns error capture, because it is the
-   * layer holding the request context. `onError` still maps errors to status
-   * codes; it must NOT also capture, or every genuine failure arrives twice.
+   * It does NOT capture errors: `onError` does, through `reportFailure`, so the
+   * response can carry the report's reference. `onError` runs inside this
+   * middleware's request scope, so the report still has the request context.
    */
   if (Sentry.getClient()) {
-    app.use('*', sentry(app, { shouldHandleError: isUnexpected }));
+    app.use('*', sentry(app, { shouldHandleError: () => false }));
   }
 
   // Bearer-token auth means no cookies, so origin policy is about who may call
@@ -190,6 +207,32 @@ export function createApp(deps: RunsDeps): Hono {
       ],
       origin: corsMatcher(),
     }),
+  );
+
+  /*
+   * The API serves JSON and event streams, never a document, so there is no
+   * page for a CSP to protect. Cross-origin resource policy stays off: the SPA
+   * is another origin by design, and CORS above is what decides who may read.
+   */
+  app.use(
+    '*',
+    secureHeaders({
+      xFrameOptions: 'DENY',
+      referrerPolicy: 'no-referrer',
+      crossOriginResourcePolicy: false,
+      crossOriginOpenerPolicy: false,
+    }),
+  );
+  app.use('*', async (c, next) => {
+    await next();
+    if (!c.res.headers.has('Cache-Control')) {
+      c.header('Cache-Control', 'no-store');
+    }
+  });
+  app.use('*', (c, next) =>
+    UPLOAD_ROUTES.has(c.req.path)
+      ? uploadLimit(c, next)
+      : defaultLimit(c, next),
   );
 
   app.get('/health', (c) => c.json({ status: 'ok', service: 'cvgs-api' }));
@@ -216,12 +259,21 @@ export function createApp(deps: RunsDeps): Hono {
   app.route('/', coverLetterRoutes(deps));
   app.route('/', billingRoutes(deps));
 
-  // Map thrown domain errors to HTTP status codes in one place.
-  app.onError((err, c) => {
+  /*
+   * Every thrown error gets a deliberate status, in one place. Expected
+   * outcomes are answered and not reported; everything else is reported and
+   * the response carries the report's reference, so a candidate can quote it.
+   */
+  app.onError(async (err, c) => {
+    if (err instanceof HTTPException && err.status < 500) {
+      return err.getResponse();
+    }
     if (err instanceof UnauthorizedError) {
-      // Expected, handled, and frequent — a rejected credential is the system
-      // working. Reporting it would bury the failures that are not.
       return c.json({ error: 'unauthorized' }, 401);
+    }
+    if (err instanceof RateLimitedError) {
+      c.header('Retry-After', String(err.retryAfterSeconds));
+      return c.json({ error: 'rate_limited' }, 429);
     }
     if (err instanceof PaymentUnavailableError) {
       // Not configured is a state, not a fault: every other route still works,
@@ -233,12 +285,31 @@ export function createApp(deps: RunsDeps): Hono {
       // page asks for another payment method.
       return c.json({ error: 'payment_declined' }, 402);
     }
-    /*
-     * NOT captured here — the Sentry middleware above already reports anything
-     * `isUnexpected` accepts, with the request context attached. Capturing again
-     * would double every genuine failure.
-     */
-    return c.json({ error: 'internal_error' }, 500);
+    if (err instanceof UnsupportedMediaTypeError) {
+      return c.json({ error: 'unsupported_media_type' }, 415);
+    }
+    const reference = await deps.reportFailure(err, {
+      process: 'request',
+      step: `${c.req.method} ${c.req.routePath}`,
+    });
+    const refer = reference ? { reference } : {};
+    if (err instanceof MisconfiguredError) {
+      // The caller learns only that the service is not serving, never which
+      // setting is wrong.
+      return c.json({ error: 'service_unavailable', ...refer }, 503);
+    }
+    if (
+      err instanceof LlmValidationExhaustedError ||
+      err instanceof LlmIncompleteOutputError ||
+      err instanceof SemanticRepairExhaustedError ||
+      err instanceof InvalidMergePlanError
+    ) {
+      return c.json({ error: 'model_output_failed', ...refer }, 502);
+    }
+    if (err instanceof PriceMismatchError) {
+      return c.json({ error: 'price_changed', ...refer }, 409);
+    }
+    return c.json({ error: 'internal_error', ...refer }, 500);
   });
 
   return app;

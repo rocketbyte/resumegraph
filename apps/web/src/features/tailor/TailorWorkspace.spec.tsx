@@ -91,6 +91,12 @@ function mockClient({
       return tailored;
     },
     getRun: async () => ({ run_id: 'run-1', status: 'done' }),
+    retryAnalysis: async () => {
+      throw new Error('not used');
+    },
+    retryWrite: async () => {
+      throw new Error('not used');
+    },
   };
 }
 

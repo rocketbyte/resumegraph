@@ -15,6 +15,7 @@ export function intakeRoutes(deps: RunsDeps): Hono {
 
   r.post('/intake/resume', async (c) => {
     const owner = await deps.owner(c);
+    await deps.rateLimit(owner, 'extract');
     const parsed = ResumeIntakeRequestSchema.safeParse(
       await c.req.json().catch(() => null),
     );
@@ -50,7 +51,17 @@ export function intakeRoutes(deps: RunsDeps): Hono {
       if (err instanceof UnsupportedMediaTypeError) {
         return c.json({ error: 'unsupported_media_type' }, 415);
       }
-      throw err;
+      /* The file is stored under `key`, so the failure names it. */
+      const reference = await deps.reportFailure(err, {
+        process: 'intake.extract',
+        subjectId: key,
+        ownerId: owner,
+        retry: 'resend',
+      });
+      return c.json(
+        { error: 'extraction_failed', ...(reference && { reference }) },
+        502,
+      );
     }
   });
 

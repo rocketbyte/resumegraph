@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { CoverLetterSummary, RunSummary } from '@cvgs/core';
 import { Icon } from '../ui/index.js';
 import { TailorToJobDialog } from './TailorToJobDialog.js';
+import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { m } from '../i18n/index.js';
 
 export interface DocumentQuickActionProps {
@@ -25,7 +26,24 @@ export function DocumentQuickAction({
   coverLetter,
 }: DocumentQuickActionProps) {
   const [tailoring, setTailoring] = useState(false);
+  const interviewLink = useInterviewLink();
   const finished = run.status === 'done';
+
+  /* The one action a failed run has: resume it from the step that failed. */
+  if (run.status === 'failed') {
+    const link = interviewLink(run.run_id);
+    return (
+      <Link
+        to={link.to}
+        onClick={link.onClick}
+        className="doc-card__cover"
+        aria-label={m.card_retry_for({ title })}
+      >
+        <Icon name="arrow_forward" size={16} />
+        {m.common_try_again()}
+      </Link>
+    );
+  }
   const fromScratch = run.origin === 'scratch';
 
   if (finished && !fromScratch) {

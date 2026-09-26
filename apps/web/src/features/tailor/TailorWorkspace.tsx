@@ -258,7 +258,14 @@ export function TailorWorkspace({
             </GlassPanel>
           )}
 
-          {run.phase === 'error' && <Alert tone="danger">{run.error}</Alert>}
+          {run.phase === 'error' && (
+            <>
+              <Alert tone="danger">{run.error}</Alert>
+              {run.canRetry && (
+                <Button onClick={run.retry}>{m.common_try_again()}</Button>
+              )}
+            </>
+          )}
         </>
       )}
     </div>

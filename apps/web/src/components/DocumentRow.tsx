@@ -40,8 +40,11 @@ export function DocumentRow({
 }: DocumentRowProps) {
   const Thumb = TEMPLATE_THUMBS[run.template_id ?? DEFAULT_TEMPLATE_ID];
   const pending = run.status === 'awaiting_answers';
+  /* Same as the card: a failed run resumes from the step that failed. */
+  const failed = run.status === 'failed';
+  const resumable = pending || failed;
   const interviewLink = useInterviewLink();
-  const to = pending
+  const to = resumable
     ? `/resumes/${run.run_id}/interview`
     : `/resumes/${run.run_id}`;
   const title = titleOf(run);
@@ -60,10 +63,14 @@ export function DocumentRow({
       <div className="library-row__main">
         <Link
           to={to}
-          onClick={pending ? interviewLink(run.run_id).onClick : undefined}
+          onClick={resumable ? interviewLink(run.run_id).onClick : undefined}
           className="library-row__open"
           aria-label={
-            pending ? m.card_continue_for({ title }) : m.card_open({ title })
+            failed
+              ? m.card_retry_for({ title })
+              : pending
+                ? m.card_continue_for({ title })
+                : m.card_open({ title })
           }
         >
           {title}

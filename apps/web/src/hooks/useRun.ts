@@ -5,9 +5,14 @@ import {
   type JobSummary,
   type Question,
   type ResumeIntakeRequest,
+  type RunView,
   type TailoredResume,
 } from '@cvgs/core';
-import type { TailorClient } from '../api.js';
+import {
+  RunFailedError,
+  TooManyAttemptsError,
+  type TailorClient,
+} from '../api.js';
 import { m } from '../i18n/index.js';
 
 /** A reason the run cannot go on, worded for the candidate. */
@@ -70,6 +75,10 @@ export interface UseRun {
    * allowance already spent is not spent again.
    */
   resume(runId: string): Promise<void>;
+  /** After a failure on a run that exists: resume it from the failed step. */
+  retry(): void;
+  /** Whether `retry` has a run to resume. */
+  canRetry: boolean;
   answer(text: string, attribution?: AnswerAttribution): void;
   /**
    * Return to the previous question. Its answer is kept in `given`, so the
@@ -102,11 +111,20 @@ export function useRun(client: TailorClient): UseRun {
    */
   const [answers, setAnswers] = useState<Record<string, GivenAnswer>>({});
 
-  const fail = useCallback((e: unknown) => {
+  const fail = useCallback((e: unknown, reference?: string) => {
     if (e instanceof UnauthorizedError) setSignedOut(true);
     // Transport failures carry developer text ("stream failed: 502"); only a
     // refusal this hook words itself is fit to show as it is.
-    setError(e instanceof RunRefusal ? e.message : m.run_err_generic());
+    const message =
+      e instanceof RunRefusal
+        ? e.message
+        : e instanceof TooManyAttemptsError
+          ? m.run_err_too_many_attempts()
+          : m.run_err_generic();
+    // The report's reference, when there is one, is what support asks for.
+    setError(
+      reference ? `${message} ${m.error_reference({ reference })}` : message,
+    );
     setPhase('error');
   }, []);
 
@@ -174,7 +192,60 @@ export function useRun(client: TailorClient): UseRun {
           setPhase('interview');
         }
       } catch (e) {
+        // The run was created before its analysis failed: keep it, so the
+        // candidate can retry it rather than start over.
+        if (e instanceof RunFailedError) {
+          runId.current = e.runId;
+          setRunIdValue(e.runId);
+          fail(e, e.reference);
+          return;
+        }
         fail(e);
+      }
+    },
+    [client, fail, submit],
+  );
+
+  /*
+   * A failed run, resumed from the step that failed — with nothing asked of
+   * the candidate again. The server holds the résumé, the posting and every
+   * answer; the app only says "go". If the retry fails too, the run's new
+   * failure is read back so its reference can be shown.
+   */
+  const retryFailed = useCallback(
+    async (id: string, view: RunView) => {
+      runId.current = id;
+      setRunIdValue(id);
+      setAnswers({});
+      setCursor(0);
+      setMatchScore(view.match_score ?? null);
+      setMatchScoreAfter(null);
+      setJob(view.job ?? null);
+      try {
+        if (view.failure?.step === 'write') {
+          setPhase('writing');
+          setProgress('');
+          const tailored = await client.retryWrite(
+            id,
+            (delta) => setProgress((p) => p + delta),
+            setMatchScoreAfter,
+          );
+          setResult(tailored);
+          setPhase('review');
+          return;
+        }
+        const run = await client.retryAnalysis(id);
+        setMatchScore(run.match_score);
+        setJob(run.job ?? null);
+        setQuestions(run.questions);
+        if (run.questions.length === 0) {
+          await submit({});
+        } else {
+          setPhase('interview');
+        }
+      } catch (e) {
+        const after = await client.getRun(id).catch(() => null);
+        fail(e, after?.failure?.reference);
       }
     },
     [client, fail, submit],
@@ -187,6 +258,10 @@ export function useRun(client: TailorClient): UseRun {
       setSignedOut(false);
       try {
         const view = await client.getRun(id);
+        if (view.status === 'failed') {
+          await retryFailed(id, view);
+          return;
+        }
         /*
          * QUESTIONS decide this, not status.
          *
@@ -196,9 +271,10 @@ export function useRun(client: TailorClient): UseRun {
          * about — and they are answered through this same step, because it is
          * the same act: telling the product something it could not find.
          *
-         * A run with no questions is still refused. Failed, still analyzing, or
-         * finished with nothing left to ask all land here, and pretending
-         * otherwise would strand the candidate on an empty step.
+         * A run with no questions is still refused. Still analyzing, or
+         * finished with nothing left to ask, land here, and pretending
+         * otherwise would strand the candidate on an empty step. A FAILED run
+         * is not refused: it is retried, above.
          */
         if (!view.questions?.length) {
           throw new RunRefusal(m.run_err_no_questions());
@@ -219,7 +295,7 @@ export function useRun(client: TailorClient): UseRun {
         fail(e);
       }
     },
-    [client, fail],
+    [client, fail, retryFailed],
   );
 
   const answer = useCallback(
@@ -256,6 +332,10 @@ export function useRun(client: TailorClient): UseRun {
     [questions, cursor, answers],
   );
 
+  const retry = useCallback(() => {
+    if (runId.current) void resume(runId.current);
+  }, [resume]);
+
   return {
     phase,
     questions,
@@ -272,6 +352,8 @@ export function useRun(client: TailorClient): UseRun {
     signedOut,
     start,
     resume,
+    retry,
+    canRetry: phase === 'error' && !signedOut && runIdValue !== null,
     answer,
     back,
     given: answers,

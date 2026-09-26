@@ -448,7 +448,19 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
         <Button onClick={() => setLeaving(false)}>{m.coach_keep()}</Button>
       </>
     ) : view === 'error' ? (
-      <Button onClick={onClose}>{m.common_close()}</Button>
+      <>
+        <Button
+          variant={run.canRetry ? 'secondary' : 'primary'}
+          onClick={onClose}
+        >
+          {m.common_close()}
+        </Button>
+        {/* The run is kept: the server resumes it from the step that failed,
+            asking nothing again. */}
+        {run.canRetry && (
+          <Button onClick={run.retry}>{m.common_try_again()}</Button>
+        )}
+      </>
     ) : undefined;
 
   const width = view === 'ask' ? 'ask' : view === 'brief' ? 'brief' : 'narrow';

@@ -50,9 +50,19 @@ export function paymentsWebhookRoutes(deps: RunsDeps): Hono {
          */
         return c.body(null, 401);
       }
-      // A genuine fault — provider outage, our bug. Let it 500 so the provider
-      // retries and the middleware reports it once.
-      throw error;
+      /*
+       * A genuine fault — provider outage, our bug. Answered 500 so the
+       * provider redelivers, and audited as such: the event is the provider's
+       * to resend, and the record says it failed here and how often.
+       */
+      const reference = await deps.reportFailure(error, {
+        process: 'payment.webhook',
+        retry: 'provider',
+      });
+      return c.json(
+        { error: 'internal_error', ...(reference && { reference }) },
+        500,
+      );
     }
   });
 

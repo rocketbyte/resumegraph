@@ -64,6 +64,11 @@ export interface CareerProfileState {
   proposal: MergeProposal | null;
   ingestError: 'quota_exceeded' | 'failed' | null;
   addSource: (input: AddSourceRequest) => Promise<void>;
+  /**
+   * Send the last source again after it failed. The app is the only place
+   * that input still exists — the server keeps nothing for a failed addition.
+   */
+  retryAddSource: () => Promise<void>;
   applyMerge: (resolutions: ConflictResolution[]) => Promise<void>;
   discardMerge: () => Promise<void>;
 }
@@ -321,8 +326,10 @@ export function useCareerProfile(
    * is carried as its own state rather than a generic failure, because the two
    * need different sentences and only one of them is worth a retry.
    */
+  const lastSource = useRef<AddSourceRequest | null>(null);
   const addSource = useCallback(
     async (input: AddSourceRequest) => {
+      lastSource.current = input;
       setIngest('adding');
       setIngestError(null);
       try {
@@ -355,6 +362,10 @@ export function useCareerProfile(
     },
     [api],
   );
+
+  const retryAddSource = useCallback(async () => {
+    if (lastSource.current) await addSource(lastSource.current);
+  }, [addSource]);
 
   const applyMerge = useCallback(
     async (resolutions: ConflictResolution[]) => {
@@ -423,6 +434,7 @@ export function useCareerProfile(
     proposal,
     ingestError,
     addSource,
+    retryAddSource,
     applyMerge,
     discardMerge,
   };

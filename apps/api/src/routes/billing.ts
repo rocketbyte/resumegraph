@@ -6,6 +6,7 @@ import {
   CREDITS,
   PaymentUnavailableError,
   PlanIdSchema,
+  PriceMismatchError,
 } from '@cvgs/core';
 import type { RunsDeps } from '../composition.js';
 import {
@@ -80,7 +81,26 @@ const MESSAGE: Partial<Record<BillingFailure['error'], string>> = {
   unknown_term: 'this plan does not offer that term',
 };
 
-function refuse(c: Context, result: { ok: false } & BillingFailure) {
+async function refuse(
+  c: Context,
+  deps: RunsDeps,
+  result: { ok: false } & BillingFailure,
+) {
+  /*
+   * A price drift is not the buyer's doing: the catalog and the provider
+   * disagree, and only an operator can fix that — so it is reported, with the
+   * two figures on the error for whoever reads it.
+   */
+  if (result.error === 'price_mismatch') {
+    await deps.reportFailure(
+      new PriceMismatchError(
+        result.catalog_cents,
+        result.provider_cents,
+        result.currency,
+      ),
+      { process: 'billing.price' },
+    );
+  }
   const body: Record<string, unknown> = { ...result };
   delete body['ok'];
   const message = MESSAGE[result.error];
@@ -118,7 +138,7 @@ export function billingRoutes(deps: RunsDeps): Hono {
     if (!parsed.success) return invalid(c, parsed.error);
 
     const result = await service.checkout(uid, parsed.data.item);
-    return result.ok ? c.json(result.checkout) : refuse(c, result);
+    return result.ok ? c.json(result.checkout) : refuse(c, deps, result);
   });
 
   r.post('/billing/switch', async (c) => {
@@ -128,7 +148,7 @@ export function billingRoutes(deps: RunsDeps): Hono {
     if (!parsed.success) return invalid(c, parsed.error);
 
     const result = await service.switchTerm(uid, parsed.data.term);
-    if (!result.ok) return refuse(c, result);
+    if (!result.ok) return refuse(c, deps, result);
     return c.json(
       'approval_url' in result
         ? { approval_url: result.approval_url }
@@ -144,7 +164,7 @@ export function billingRoutes(deps: RunsDeps): Hono {
 
     const { reference, change } = parsed.data;
     const result = await service.confirmReturn(uid, reference, change);
-    if (!result.ok) return refuse(c, result);
+    if (!result.ok) return refuse(c, deps, result);
     return c.json({ applied: result.applied, usage: result.usage });
   });
 
@@ -153,7 +173,9 @@ export function billingRoutes(deps: RunsDeps): Hono {
     const uid = await deps.owner(c);
 
     const result = await service.cancel(uid);
-    return result.ok ? c.json({ usage: result.usage }) : refuse(c, result);
+    return result.ok
+      ? c.json({ usage: result.usage })
+      : refuse(c, deps, result);
   });
 
   r.get('/billing/purchases', async (c) => {

@@ -51,6 +51,7 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
 
   r.post('/career-profile/sources', async (c) => {
     const owner = await deps.owner(c);
+    await deps.rateLimit(owner, 'source_add');
     const parsed = AddSourceRequestSchema.safeParse(
       await c.req.json().catch(() => null),
     );
@@ -125,7 +126,17 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
         if (err instanceof UnsupportedMediaTypeError) {
           return c.json({ error: 'unsupported_media_type' }, 415);
         }
-        throw err;
+        const reference = await deps.reportFailure(err, {
+          process: 'profile.source_add',
+          step: 'extract',
+          subjectId: key,
+          ownerId: owner,
+          retry: 'resend',
+        });
+        return c.json(
+          { error: 'extraction_failed', ...(reference && { reference }) },
+          502,
+        );
       }
       source = {
         id: randomUUID(),
@@ -206,15 +217,28 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
       // Proposed, not applied. The record is unchanged until the candidate says so.
       return c.json(toProposal(merge));
     } catch (err) {
-      await deps.meter.release(reservation);
-      if (err instanceof InvalidMergePlanError) {
-        // The model named an identifier it was not given. Reported as a failed
-        // merge without repeating what it said.
-        console.error('[profile-sources] merge plan rejected:', err.message);
-        return c.json({ error: 'merge_failed' }, 500);
-      }
-      console.error('[profile-sources] add source failed:', err);
-      return c.json({ error: 'merge_failed' }, 500);
+      /*
+       * Reported with the step, never with what the model said: an
+       * `InvalidMergePlanError` names an identifier it was not given.
+       */
+      const reference = await deps.reportFailure(err, {
+        process: 'profile.source_add',
+        step: err instanceof InvalidMergePlanError ? 'merge' : 'structure',
+        ...(source.ref && { subjectId: source.ref }),
+        ownerId: owner,
+        retry: 'resend',
+      });
+      await deps.meter.release(reservation).catch(
+        (error: unknown) =>
+          void deps.reportFailure(error, {
+            process: 'meter.release',
+            ownerId: owner,
+          }),
+      );
+      return c.json(
+        { error: 'merge_failed', ...(reference && { reference }) },
+        500,
+      );
     }
   });
 

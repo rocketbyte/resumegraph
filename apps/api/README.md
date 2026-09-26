@@ -73,6 +73,115 @@ The 60–120s writer streams over SSE. The SPA calls that endpoint on this funct
 Hosting caps proxied requests at 60s. `firebase.json` deliberately has no rewrite
 proxying the API through Hosting.
 
+## Protection
+
+What stands between the internet and a bill (`api-protection`, #94):
+
+| Guard                                                                                                                                                                        | Where                    | Answer                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------------------------------- |
+| Request body limit, checked **before** the body is read: 7 MB on `POST /intake/resume` and `POST /career-profile/sources` (a 5 MB file as base64 JSON), 1 MB everywhere else | `app.ts`                 | `413 payload_too_large`             |
+| Per-account hourly limits on costly work that draws no allowance, counted in Firestore (`rate_limits`) so every instance agrees                                              | `metering/rate-limit.ts` | `429 rate_limited` + `Retry-After`  |
+| Dev auth (`CVGS_AUTH=dev`) or the memory store (`CVGS_STORE=memory`) in a deployed runtime (`K_SERVICE`/`FUNCTION_TARGET` set)                                               | `composition.ts`         | `503 service_unavailable`, reported |
+| At most 20 instances (× concurrency 8)                                                                                                                                       | `main.ts`                | a hard ceiling on spend             |
+| `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, HSTS, `Cache-Control: no-store`                                                                          | `app.ts`                 | on every response                   |
+
+Default limits, per account per hour, each overridable per environment:
+
+| Work                                                                    | Default | Variable                         |
+| ----------------------------------------------------------------------- | ------: | -------------------------------- |
+| Upload and text extraction                                              |      30 | `CVGS_LIMIT_EXTRACT_PER_HOUR`    |
+| Career profile source addition                                          |      20 | `CVGS_LIMIT_SOURCE_ADD_PER_HOUR` |
+| PDF export                                                              |     120 | `CVGS_LIMIT_EXPORT_PER_HOUR`     |
+| Rewrite (`POST /runs/:id/answers`, `POST /runs/:id/retry` of a rewrite) |      20 | `CVGS_LIMIT_REWRITE_PER_HOUR`    |
+
+LLM work that starts a run is gated by the **allowance** (`usage-metering-billing`), not by these
+limits. A rewrite is limited here because the allowance is drawn once, at analysis, and the rewrite
+is the most expensive model call. The limiter **fails open**: if Firestore cannot be reached the
+request is served and the outage is reported — a counter must not become an outage.
+
+## Errors and Sentry
+
+Every failure reaches Sentry, including the ones a route handles itself (`error-reporting`, #95).
+
+- **Expected outcomes are an allowlist** in `failures.ts`: a rejected credential, a declined
+  payment, payments switched off, an unsupported upload, a rate limit — plus refusals the routes
+  answer directly (invalid body `400`, quota `402`). They are answered and **not** reported.
+  Everything else is a failure, including any `DomainError` not on the list.
+- **`onError` (`app.ts`) owns the status of every thrown error:** model output still invalid after
+  repair `502 model_output_failed`, misconfiguration `503`, rate limit `429`, unsupported media
+  `415`, price drift `409 price_changed`, anything else `500 internal_error`. It reports through
+  `reportFailure`; the Sentry middleware only names transactions and scopes the request.
+- **A failure a route handles** — an error response, an SSE `error` event, a refund — is reported
+  with `deps.reportFailure(error, { process, step?, subjectId?, ownerId?, retry? })`. Tags are
+  bounded scalars; never a body, an answer or model output.
+- **Error responses carry `reference`**, the Sentry event id, which a candidate can quote.
+- **No swallowed errors.** A follow-up write that fails (marking a run failed, a refund, a degraded
+  read) is reported, never `.catch(() => undefined)`.
+
+Without a DSN, `reportFailure` logs to the console and returns no reference; nothing else changes.
+
+## Failed processes and retry
+
+Every reported failure of a retryable process is also **recorded** in Firestore
+(`process_failures`, `process-failure-audit`, #96), by the same `reportFailure` call — a failure
+cannot be reported without being audited, or the reverse.
+
+| Process                 | Subject                   | Retry                                    |
+| ----------------------- | ------------------------- | ---------------------------------------- |
+| `run.analyze`           | run id                    | `server` — `POST /runs/:id/retry`        |
+| `run.write`             | run id                    | `server` — `POST /runs/:id/retry`        |
+| `run.import`            | —                         | `resend` — the app sends the text again  |
+| `cover_letter.generate` | run id, when there is one | `resend`                                 |
+| `profile.source_add`    | stored upload             | `resend`                                 |
+| `intake.extract`        | stored upload             | `resend`                                 |
+| `export.pdf`            | run or letter id          | `resend`                                 |
+| `payment.webhook`       | —                         | `provider` — PayPal redelivers a non-2xx |
+
+A record holds the account uid, process, step, subject, error class and code, attempt number,
+Sentry event id, and timestamps. **Never the error message** (third-party messages can quote a
+résumé) and never any input. Records expire after **30 days** (`expires_ttl`, Firestore TTL; reads
+ignore expired ones too), and are keyed by uid for account deletion.
+
+`POST /runs/:id/retry` resumes a `failed` run from the step that failed, using only what the run
+stores:
+
+- **Analysis failed** → analyzed again. Draws the allowance again; the failed attempt's was
+  refunded, so a success costs exactly one. Answered like `POST /runs`.
+- **Rewrite failed** → rewritten from every stored answer, streamed like `POST /runs/:id/answers`.
+  Draws nothing (the allowance was spent at analysis); counts against the rewrite limit.
+- Any other status → `409 not_failed`.
+
+On success the run's open records for that step are marked `resolved_at`. `GET /runs/:id` of a
+failed run carries `failure: { step, reference }`, and a failed analysis answers with its `run_id`
+so the app can retry it. In the app, a failed run's "Try again" (library card, list row, error
+screens) goes through `useRun.resume`, which retries instead of refusing.
+
+To investigate a failure: find the run's records in `process_failures`, then open the Sentry event
+named by `sentry_event_id` for the stack.
+
+## Model calls
+
+All model calls go through one adapter, `adapters/anthropic-llm.ts` (`LlmPort`). Rules it keeps
+(`llm-call-hygiene` #92, `shared-prompt-cache` #93):
+
+- **Native structured outputs** (`withStructuredOutput(schema, { method: 'jsonSchema' })`), so a
+  malformed shape is prevented, not repaired at full price. Constraints JSON schema cannot carry
+  reach the model as field descriptions and are still enforced by Zod.
+- **The adapter parses the raw response itself.** LangChain replaces a value that fails Zod with
+  `null`, which would hand the repair loop nothing to show the model.
+- **Thinking is always set explicitly** (`disabled`). Sonnet 5 thinks when it is omitted, so a
+  tier swap through env must never silently add reasoning tokens. Turning it on per node is an
+  eval-gated decision.
+- **A response stopped at `max_tokens` or refused** raises `LlmIncompleteOutputError` and is not
+  repaired: a retry at the same cap pays for the same truncation.
+- **Three cache breakpoints:** the system block (system prompt + output schema — the same for every
+  user, so one user's call warms the next), the résumé, and the last block (for repairs). 5-minute
+  TTL throughout. Sonnet 5 caches from 1,024 tokens; Haiku 4.5 from 4,096, so the Haiku nodes do
+  not cache.
+
+Measured with `count_tokens`, the shared system + schema head is most of each request (5.0k of
+~5.7k tokens on the writer), so a warm cache takes roughly 40% off a run.
+
 ## Deploying to Firebase
 
 **First deploy only** — store the credentials in Secret Manager and write the non-secret config:
@@ -94,6 +203,11 @@ pnpm nx run api:package     # prune + workspace_modules + .env  (the predeploy h
 pnpm nx build web
 firebase deploy
 ```
+
+`firebase deploy` also applies `firestore.indexes.json`, which declares the **TTL policies** for
+`rate_limits` (`expires_at`) and `process_failures` (`expires_ttl`). Until they exist nothing in
+those collections is deleted and the 30-day retention of failure records is not enforced. To apply
+them alone: `firebase deploy --only firestore:indexes`.
 
 `CVGS_CORS_ORIGIN` is required outside dev. Without it the API refuses to serve a wildcard
 origin and the SPA cannot reach it; the error names the variable in the function logs.

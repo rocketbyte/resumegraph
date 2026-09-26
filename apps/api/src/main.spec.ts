@@ -13,3 +13,12 @@ describe('cvgs-api', () => {
     expect(typeof api).toBe('function');
   });
 });
+
+describe('deploy options', () => {
+  it('declares a maximum instance count', () => {
+    const endpoint = (
+      api as unknown as { __endpoint: { maxInstances?: number } }
+    ).__endpoint;
+    expect(endpoint.maxInstances).toBeGreaterThan(0);
+  });
+});
