@@ -354,6 +354,7 @@ for ROLE in \
   roles/firebaserules.admin \
   roles/serviceusage.serviceUsageConsumer \
   roles/iam.serviceAccountUser \
+  roles/cloudscheduler.admin \
   roles/secretmanager.admin ; do
   gcloud projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:${SA}" --role "$ROLE"
 done
@@ -362,7 +363,9 @@ gcloud iam service-accounts keys create key.json --iam-account "$SA"   # paste k
 
 The `iam.serviceAccountUser` role lets the deployer act as the Functions runtime service account;
 `secretmanager.admin` lets `firebase deploy` grant that runtime account access to the bound
-secrets. (For a keyless setup, use Workload Identity Federation with
+secrets; `cloudscheduler.admin` lets it create the job behind `accountDeletionSweep` (#28). The
+deployer cannot enable APIs, so a project owner enables Cloud Scheduler once:
+`gcloud services enable cloudscheduler.googleapis.com --project "$PROJECT"`. (For a keyless setup, use Workload Identity Federation with
 `google-github-actions/auth` instead of a JSON key — same roles.)
 
 **Pull-request previews.** The `preview` job deploys the SPA to an ephemeral Firebase Hosting
