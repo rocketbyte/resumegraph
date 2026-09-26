@@ -42,6 +42,8 @@ import {
   type TailoredResume,
   blankTailoredResume,
   ModelBusyError,
+  carryFromRecord,
+  presentationFromRecord,
 } from '@cvgs/core';
 import {
   deriveQuestions,
@@ -506,6 +508,9 @@ export function runsRoutes(deps: RunsDeps): Hono {
       owner_id: owner,
       resume_text: resumeText,
       job_text: parsed.data.job_text,
+      ...(parsed.data.resume_text === undefined && {
+        resume_source: 'career_profile' as const,
+      }),
     });
     return analyze(
       c,
@@ -743,7 +748,8 @@ export function runsRoutes(deps: RunsDeps): Hono {
         });
       };
       try {
-        let tailored;
+        let tailored: TailoredResume | undefined;
+        let carriedPresentation: ResumePresentation | undefined;
         for await (const ev of deps.pipeline.write({
           resume_text: run.resume_text,
           job_spec: jobSpec,
@@ -763,9 +769,29 @@ export function runsRoutes(deps: RunsDeps): Hono {
         }
 
         if (tailored) {
+          /*
+           * A resume written FROM the career record keeps what the writer
+           * cannot express of it: the person's contact details and links, and
+           * the sections they wrote themselves. Deterministic, after the model,
+           * and composing nothing — see `carryFromRecord`. The sections arrive
+           * as the editor's own additions, so they are editable like any other,
+           * and are only seeded when the candidate has not designed this
+           * document yet.
+           */
+          if (run.resume_source === 'career_profile' && groundingResume) {
+            const carried = carryFromRecord(groundingResume, tailored);
+            tailored = carried.result;
+            if (!run.presentation && carried.edits.length > 0) {
+              carriedPresentation = presentationFromRecord(
+                carried.edits,
+                new Date(),
+              );
+            }
+          }
           await deps.runStore.update(run.run_id, owner, {
             status: 'done',
             result: tailored,
+            ...(carriedPresentation && { presentation: carriedPresentation }),
           });
           await deps.resolveFailure(owner, run.run_id, 'run.write');
 

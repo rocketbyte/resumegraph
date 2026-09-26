@@ -394,13 +394,188 @@ describe('the summary', () => {
       plan,
       incoming,
       findConflicts(plan, existing, incoming),
+      existing,
     );
     expect(summary).toEqual({
       new_entries: 1,
       matched_entries: 1,
       duplicate_bullets: 1,
       new_bullets: 2,
+      new_details: 0,
       conflicts: 0,
     });
+  });
+});
+
+describe('everything else a source knows about the person', () => {
+  const merge = (
+    existing: ResumeObject,
+    incoming: ResumeObject,
+    resolutions: Parameters<typeof applyMergePlan>[3] = [],
+  ) => {
+    const { plan } = matchDeterministically(existing, incoming);
+    return applyMergePlan(existing, incoming, plan, resolutions);
+  };
+
+  it('adds contact details the record lacks, and counts them', () => {
+    const existing = resume({ contact: {} });
+    const incoming = resume({
+      contact: {
+        email: 'ada@new.dev',
+        phone: '+1 555 0100',
+        location: 'London',
+      },
+    });
+
+    const { resume: merged, added, touched } = merge(existing, incoming);
+
+    expect(merged.contact).toEqual({
+      email: 'ada@new.dev',
+      phone: '+1 555 0100',
+      location: 'London',
+    });
+    expect(added).toEqual([
+      'contact.email',
+      'contact.phone',
+      'contact.location',
+    ]);
+    expect(touched).toContain('contact.email');
+    const { plan } = matchDeterministically(existing, incoming);
+    expect(
+      summarizeMerge(
+        plan,
+        incoming,
+        findConflicts(plan, existing, incoming),
+        existing,
+      ).new_details,
+    ).toBe(3);
+  });
+
+  it('asks about a detail both sources state differently, and keeps the record’s until told', () => {
+    const existing = resume({ contact: { email: 'ada@old.dev' } });
+    const incoming = resume({ contact: { email: 'ada@new.dev' } });
+    const { plan } = matchDeterministically(existing, incoming);
+
+    expect(findConflicts(plan, existing, incoming)).toEqual([
+      {
+        existing: 'profile',
+        incoming: 'profile',
+        field: 'email',
+        existing_value: 'ada@old.dev',
+        incoming_value: 'ada@new.dev',
+      },
+    ]);
+    expect(merge(existing, incoming).resume.contact.email).toBe('ada@old.dev');
+    expect(
+      merge(existing, incoming, [
+        { existing: 'profile', field: 'email', keep: 'incoming' },
+      ]).resume.contact.email,
+    ).toBe('ada@new.dev');
+  });
+
+  it('does not call a difference in case or formatting a conflict', () => {
+    const existing = resume({
+      contact: { email: 'Ada@Example.com', phone: '+1 (555) 0100' },
+    });
+    const incoming = resume({
+      contact: { email: 'ada@example.com', phone: '+15550100' },
+    });
+    const { plan } = matchDeterministically(existing, incoming);
+    expect(findConflicts(plan, existing, incoming)).toEqual([]);
+    expect(merge(existing, incoming).added).toEqual([]);
+  });
+
+  it('adds links, languages, achievements, courses and passions it does not hold', () => {
+    const existing = resume({
+      links: [{ label: 'GitHub', url: 'https://github.com/ada' }],
+      languages: [{ name: 'English', level: 'native' }],
+    });
+    const incoming = resume({
+      links: [
+        { label: 'GitHub', url: 'github.com/ada/' },
+        { label: 'Site', url: 'https://ada.dev' },
+      ],
+      languages: [
+        { name: 'english', level: 'fluent' },
+        { name: 'Spanish', level: 'intermediate' },
+      ],
+      achievements: [{ title: 'Turing Award', description: 'For engines.' }],
+      courses: [{ title: 'Distributed Systems', description: 'MIT 6.824.' }],
+      passions: [{ title: 'Chess', description: 'Club player.' }],
+    });
+
+    const { resume: merged } = merge(existing, incoming);
+
+    expect(merged.links.map((l) => l.url)).toEqual([
+      'https://github.com/ada',
+      'https://ada.dev',
+    ]);
+    // The record's own level stands; only a language it lacks is added.
+    expect(merged.languages).toEqual([
+      { name: 'English', level: 'native' },
+      { name: 'Spanish', level: 'intermediate' },
+    ]);
+    expect(merged.achievements).toHaveLength(1);
+    expect(merged.courses).toHaveLength(1);
+    expect(merged.passions).toHaveLength(1);
+  });
+
+  it('merges custom sections by heading, and never reuses an id', () => {
+    const existing = resume({
+      custom_sections: [
+        {
+          id: 's1',
+          heading: 'Volunteering',
+          author: 'candidate',
+          entries: [{ title: 'Code Club', bullets: [] }],
+        },
+      ],
+    });
+    const incoming = resume({
+      custom_sections: [
+        {
+          id: 's9',
+          heading: 'volunteering',
+          author: 'candidate',
+          entries: [
+            { title: 'code club', bullets: [] },
+            { title: 'Hospice', bullets: ['Weekends'] },
+          ],
+        },
+        { id: 's1', heading: 'Publications', author: 'candidate', entries: [] },
+      ],
+    });
+
+    const { resume: merged } = merge(existing, incoming);
+
+    expect(merged.custom_sections.map((s) => [s.id, s.heading])).toEqual([
+      ['s1', 'Volunteering'],
+      ['s1-2', 'Publications'],
+    ]);
+    expect(merged.custom_sections[0]?.entries.map((e) => e.title)).toEqual([
+      'Code Club',
+      'Hospice',
+    ]);
+  });
+
+  it('fills a missing headline, summary and role location, and leaves present ones', () => {
+    const existing = resume({
+      summary: '',
+      experience: [role({ location: undefined })],
+    });
+    const incoming = resume({
+      headline: 'Site Reliability Engineer',
+      summary: 'Keeps systems up.',
+      experience: [role({ location: 'Berlin' })],
+    });
+
+    const { resume: merged } = merge(existing, incoming);
+
+    expect(merged.headline).toBe('Site Reliability Engineer');
+    expect(merged.summary).toBe('Keeps systems up.');
+    expect(merged.experience[0]?.location).toBe('Berlin');
+
+    const kept = merge(resume({ summary: 'Mine.' }), incoming).resume;
+    expect(kept.summary).toBe('Mine.');
   });
 });

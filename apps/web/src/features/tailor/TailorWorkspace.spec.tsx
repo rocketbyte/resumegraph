@@ -111,6 +111,7 @@ function mockProfileClient(
         matched_entries: 0,
         duplicate_bullets: 0,
         new_bullets: 2,
+        new_details: 0,
         conflicts: 0,
       },
       conflicts: [],

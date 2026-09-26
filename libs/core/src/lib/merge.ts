@@ -104,8 +104,26 @@ export type MergePlan = z.infer<typeof MergePlanSchema>;
 
 /** The fields two sources can disagree about for a role they both describe. */
 export const CONFLICT_FIELDS = ['company', 'title', 'start', 'end'] as const;
-export type ConflictField = (typeof CONFLICT_FIELDS)[number];
-export const ConflictFieldSchema = z.enum(CONFLICT_FIELDS);
+
+/**
+ * The details about the PERSON two sources can disagree about.
+ *
+ * One value each, so a second source cannot be appended the way a bullet can:
+ * two emails is a disagreement, and the candidate says which is theirs now.
+ */
+export const DETAIL_FIELDS = ['name', 'email', 'phone', 'location'] as const;
+export type DetailField = (typeof DETAIL_FIELDS)[number];
+
+export type ConflictField =
+  (typeof CONFLICT_FIELDS)[number] | (typeof DETAIL_FIELDS)[number];
+export const ConflictFieldSchema = z.enum([
+  ...CONFLICT_FIELDS,
+  ...DETAIL_FIELDS,
+]);
+
+/** Where a detail conflict lives: the resume's own header, not an entry. */
+export const PROFILE_REF = 'profile';
+const ConflictScopeSchema = z.union([EntryRefSchema, z.literal(PROFILE_REF)]);
 
 /**
  * A disagreement between two sources about a role they both describe.
@@ -115,8 +133,8 @@ export const ConflictFieldSchema = z.enum(CONFLICT_FIELDS);
  * matching, not an instruction to the model.
  */
 export const MergeConflictSchema = z.object({
-  existing: EntryRefSchema,
-  incoming: EntryRefSchema,
+  existing: ConflictScopeSchema,
+  incoming: ConflictScopeSchema,
   field: ConflictFieldSchema,
   existing_value: z.string(),
   incoming_value: z.string(),
@@ -125,7 +143,7 @@ export type MergeConflict = z.infer<typeof MergeConflictSchema>;
 
 /** How the candidate resolved one conflict: which side's value to keep. */
 export const ConflictResolutionSchema = z.object({
-  existing: EntryRefSchema,
+  existing: ConflictScopeSchema,
   field: ConflictFieldSchema,
   keep: z.enum(['existing', 'incoming']),
 });
@@ -168,6 +186,23 @@ export function normalizeTitle(value: string): string {
 
 /** A bullet, flattened. Two bullets equal after this say the same thing. */
 export function normalizeBullet(value: string): string {
+  return flatten(value);
+}
+
+/** A link, as an address: scheme, `www.` and a trailing slash distinguish nothing. */
+export function normalizeUrl(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .replace(/\/+$/, '');
+}
+
+/** How two values of one person detail are compared. */
+function normalizeDetail(field: DetailField, value: string): string {
+  if (field === 'email') return value.trim().toLowerCase();
+  if (field === 'phone') return value.replace(/[^\d+]/g, '');
   return flatten(value);
 }
 
@@ -321,7 +356,7 @@ export function findConflicts(
   existing: ResumeObject,
   incoming: ResumeObject,
 ): MergeConflict[] {
-  const conflicts: MergeConflict[] = [];
+  const conflicts: MergeConflict[] = detailConflicts(existing, incoming);
   for (const d of plan.entries) {
     if (!d.same_as) continue;
     const ei = Number(d.same_as.split('.')[1]);
@@ -344,14 +379,71 @@ export function findConflicts(
   return conflicts;
 }
 
+/** The value of one person detail, wherever the schema keeps it. */
+function detailOf(resume: ResumeObject, field: DetailField): string {
+  return (field === 'name' ? resume.name : resume.contact[field]) ?? '';
+}
+
+/**
+ * Where both sources state a person detail and state it differently.
+ *
+ * A detail only one source states is not a disagreement — it is information the
+ * other lacks, and it is added (see {@link applyMergePlan}).
+ */
+function detailConflicts(
+  existing: ResumeObject,
+  incoming: ResumeObject,
+): MergeConflict[] {
+  const conflicts: MergeConflict[] = [];
+  for (const field of DETAIL_FIELDS) {
+    const ex = detailOf(existing, field).trim();
+    const inc = detailOf(incoming, field).trim();
+    if (!ex || !inc) continue;
+    if (normalizeDetail(field, ex) === normalizeDetail(field, inc)) continue;
+    conflicts.push({
+      existing: PROFILE_REF,
+      incoming: PROFILE_REF,
+      field,
+      existing_value: ex,
+      incoming_value: inc,
+    });
+  }
+  return conflicts;
+}
+
 /* ------------------------------------------------------------------ *
  * Application
  * ------------------------------------------------------------------ */
 
 export interface ApplyMergeResult {
   resume: ResumeObject;
-  /** Entry refs, in the RESULT, that the incoming source now also supports. */
+  /**
+   * Paths, in the RESULT, that the incoming source now also supports: an entry
+   * ref such as `experience.2`, or a section such as `links` or `contact.email`.
+   */
   touched: string[];
+  /**
+   * The details the incoming source ADDED outside experience — a filled email,
+   * a new link, a new language. One per addition, so it can be counted.
+   */
+  added: string[];
+}
+
+/** Items of `incoming` whose key `existing` does not already hold, in order. */
+function newItems<T>(
+  existing: readonly T[],
+  incoming: readonly T[],
+  key: (item: T) => string,
+): T[] {
+  const seen = new Set(existing.map(key));
+  const fresh: T[] = [];
+  for (const item of incoming) {
+    const k = key(item);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    fresh.push(item);
+  }
+  return fresh;
 }
 
 /**
@@ -409,6 +501,10 @@ export function applyMergePlan(
       // No resolution ⇒ the existing value stands. Never a heuristic.
       if (resolution?.keep === 'incoming') target[field] = inc[field];
     }
+    // A detail only the incoming source states is added, not asked about.
+    if (!target.location?.trim() && inc.location?.trim()) {
+      target.location = inc.location;
+    }
 
     for (const [bi, bullet] of inc.bullets.entries()) {
       if (!duplicates.has(bulletRef(ii, bi))) target.bullets.push(bullet);
@@ -439,6 +535,23 @@ export function applyMergePlan(
     skills[found] = { ...skills[found], items: merged };
   }
 
+  const added: string[] = [];
+
+  /*
+   * Skills, education and certifications were always merged here; they are
+   * counted now too, so a source that adds only those is not summarised as
+   * adding nothing.
+   */
+  existing.skills.forEach((group, i) => {
+    const merged = skills[i];
+    for (let n = group.items.length; n < merged.items.length; n++) {
+      added.push(`skills.${i}`);
+    }
+  });
+  for (let i = existing.skills.length; i < skills.length; i++) {
+    added.push(`skills.${i}`);
+  }
+
   const education = [...existing.education];
   for (const entry of incoming.education) {
     const already = education.some(
@@ -446,15 +559,120 @@ export function applyMergePlan(
         normalizeEmployer(e.school) === normalizeEmployer(entry.school) &&
         normalizeTitle(e.degree ?? '') === normalizeTitle(entry.degree ?? ''),
     );
-    if (!already) education.push({ ...entry });
+    if (!already) {
+      education.push({ ...entry });
+      added.push(`education.${education.length - 1}`);
+    }
   }
 
   const certifications = [...existing.certifications];
   for (const cert of incoming.certifications) {
     if (
       !certifications.some((c) => normalizeBullet(c) === normalizeBullet(cert))
-    )
+    ) {
       certifications.push(cert);
+      added.push('certifications');
+    }
+  }
+
+  /*
+   * The person: a detail only the incoming source states is added; one both
+   * state differently is a conflict the candidate resolved (or did not, and the
+   * existing value stands).
+   */
+  const contact = { ...existing.contact };
+  let name = existing.name;
+  for (const field of DETAIL_FIELDS) {
+    const ex = detailOf(existing, field).trim();
+    const inc = detailOf(incoming, field).trim();
+    if (!inc) continue;
+    const take =
+      !ex ||
+      resolutions.some(
+        (r) =>
+          r.existing === PROFILE_REF &&
+          r.field === field &&
+          r.keep === 'incoming',
+      );
+    if (!take || normalizeDetail(field, ex) === normalizeDetail(field, inc)) {
+      continue;
+    }
+    if (field === 'name') name = detailOf(incoming, field);
+    else contact[field] = detailOf(incoming, field);
+    const path = field === 'name' ? 'name' : `contact.${field}`;
+    added.push(path);
+    touched.push(path);
+  }
+
+  /* A headline or summary the record lacks is taken; one it has stands. */
+  let headline = existing.headline;
+  if (!headline?.trim() && incoming.headline?.trim()) {
+    headline = incoming.headline;
+    added.push('headline');
+    touched.push('headline');
+  }
+  let summary = existing.summary;
+  if (!summary.trim() && incoming.summary.trim()) {
+    summary = incoming.summary;
+    added.push('summary');
+    touched.push('summary');
+  }
+
+  /* The lists: whatever the record does not already hold, in the source's order. */
+  const union = <K extends ListField>(
+    field: K,
+    key: (item: ResumeObject[K][number]) => string,
+  ) => {
+    const fresh = newItems(
+      existing[field] as ResumeObject[K][number][],
+      incoming[field] as ResumeObject[K][number][],
+      key,
+    );
+    added.push(...fresh.map(() => field));
+    if (fresh.length > 0) touched.push(field);
+    return [...existing[field], ...fresh] as ResumeObject[K];
+  };
+  const links = union('links', (l) => normalizeUrl(l.url));
+  const achievements = union('achievements', (a) => normalizeBullet(a.title));
+  const courses = union('courses', (c) => normalizeBullet(c.title));
+  const passions = union('passions', (p) => normalizeBullet(p.title));
+  const languages = union('languages', (l) => normalizeBullet(l.name));
+
+  /* Custom sections, matched by heading; entries matched by title within one. */
+  const custom_sections = existing.custom_sections.map((section) => ({
+    ...section,
+    entries: [...section.entries],
+  }));
+  const ids = new Set(custom_sections.map((s) => s.id));
+  for (const section of incoming.custom_sections) {
+    const match = custom_sections.find(
+      (s) => normalizeBullet(s.heading) === normalizeBullet(section.heading),
+    );
+    if (match) {
+      const fresh = newItems(match.entries, section.entries, (e) =>
+        normalizeBullet(e.title),
+      );
+      match.entries.push(...fresh);
+      added.push(...fresh.map(() => 'custom_sections'));
+      if (fresh.length > 0) touched.push('custom_sections');
+      continue;
+    }
+    let id = section.id;
+    for (let n = 2; ids.has(id); n++) id = `${section.id}-${n}`;
+    ids.add(id);
+    custom_sections.push({ ...section, id, entries: [...section.entries] });
+    added.push('custom_sections');
+    touched.push('custom_sections');
+  }
+
+  /* A section the candidate renamed in the source keeps its name, unless the
+     record already renamed it. */
+  const section_headings = { ...existing.section_headings };
+  for (const [id, heading] of Object.entries(incoming.section_headings)) {
+    if (section_headings[id]?.trim() || !heading.trim()) continue;
+    section_headings[id] = heading;
+    added.push(`section_headings.${id}`);
+    touched.push(`section_headings.${id}`);
   }
 
   return {
@@ -463,14 +681,30 @@ export function applyMergePlan(
     // overlay by applying it.
     resume: ResumeObjectSchema.parse({
       ...existing,
+      name,
+      contact,
+      headline,
+      summary,
+      links,
       experience,
       skills,
       education,
       certifications,
+      achievements,
+      courses,
+      passions,
+      languages,
+      custom_sections,
+      section_headings,
     }),
-    touched,
+    touched: [...new Set(touched)],
+    added,
   };
 }
+
+/** The list fields merged as a union of items the record does not hold. */
+type ListField =
+  'links' | 'achievements' | 'courses' | 'passions' | 'languages';
 
 /** What a merge would do, as counts — the only thing an API needs to return. */
 export interface MergeSummary {
@@ -478,6 +712,8 @@ export interface MergeSummary {
   matched_entries: number;
   duplicate_bullets: number;
   new_bullets: number;
+  /** Everything else the source adds: contact details, links, languages, … */
+  new_details: number;
   conflicts: number;
 }
 
@@ -485,6 +721,7 @@ export function summarizeMerge(
   plan: MergePlan,
   incoming: ResumeObject,
   conflicts: readonly MergeConflict[],
+  existing?: ResumeObject,
 ): MergeSummary {
   const duplicates = plan.bullets.filter((b) => b.duplicate_of).length;
   /*
@@ -502,6 +739,14 @@ export function summarizeMerge(
     matched_entries: plan.entries.filter((e) => e.same_as).length,
     duplicate_bullets: duplicates,
     new_bullets: Math.max(0, arriving - duplicates),
+    /*
+     * Counted by applying: the one definition of "what this merge adds" is the
+     * function that adds it, so the summary cannot promise what the apply does
+     * not do. Unresolved conflicts count as keeping the record's value.
+     */
+    new_details: existing
+      ? applyMergePlan(existing, incoming, plan).added.length
+      : 0,
     conflicts: conflicts.length,
   };
 }

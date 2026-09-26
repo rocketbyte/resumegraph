@@ -483,11 +483,25 @@
   "merge_conflicts_title": "These two documents disagree",
   "merge_discard": "Discard",
   "merge_duplicates": "{shown} already on your record",
+  "merge_field_email": "Email",
   "merge_field_company": "Employer",
   "merge_field_end": "End date",
+  "merge_field_location": "Location",
+  "merge_field_name": "Name",
+  "merge_field_phone": "Phone",
   "merge_field_start": "Start date",
   "merge_field_title": "Job title",
   "merge_matched": "{shown} matched to roles you already have",
+  "merge_new_details": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{shown} new detail (contact, links, sections)",
+        "countPlural=other": "{shown} new details (contact, links, sections)"
+      }
+    }
+  ],
   "merge_new_lines": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

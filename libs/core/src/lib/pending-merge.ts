@@ -55,6 +55,7 @@ export const MergeSummarySchema = z.object({
   matched_entries: z.int().min(0),
   duplicate_bullets: z.int().min(0),
   new_bullets: z.int().min(0),
+  new_details: z.int().min(0).default(0),
   conflicts: z.int().min(0),
 });
 

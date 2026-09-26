@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 import { randomUUID } from 'node:crypto';
 import {
-  asResumeObject,
   AddSourceRequestSchema,
+  shownResume,
   ApplyMergeRequestSchema,
   UnsupportedMediaTypeError,
   applyMergePlan,
@@ -26,7 +26,12 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB, as resume intake
 function toProposal(merge: PendingMerge): MergeProposal {
   return {
     merge_id: merge.id,
-    summary: summarizeMerge(merge.plan, merge.incoming, merge.conflicts),
+    summary: summarizeMerge(
+      merge.plan,
+      merge.incoming,
+      merge.conflicts,
+      merge.existing,
+    ),
     conflicts: merge.conflicts,
     source_label: merge.source.label,
     expires_at: merge.expires_at,
@@ -89,9 +94,19 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
       const run = await deps.runStore.get(parsed.data.run_id, owner);
       // Same response for a missing run, another owner's, and an unfinished one.
       if (!run?.result) return c.json({ error: 'not_found' }, 404);
-      // Already structured — this path makes NO structuring call, which is why
-      // folding in work the candidate did here is nearly free.
-      incoming = asResumeObject(run.result.resume_object);
+      /*
+       * The resume as its owner SEES it — every edit applied, unfinished
+       * entries left out — not the writer's draft underneath. An email typed
+       * into the editor, a language added, a section written: all of it is
+       * what "add this resume" means. Already structured, so this path makes
+       * NO structuring call.
+       */
+      try {
+        incoming = shownResume(run.result, run.presentation);
+      } catch {
+        // What remains is not a resume (no name): nothing to add.
+        return c.json({ error: 'invalid_resume' }, 400);
+      }
       source = {
         id: randomUUID(),
         kind: 'run',

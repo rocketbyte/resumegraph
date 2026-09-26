@@ -483,11 +483,25 @@
   "merge_conflicts_title": "Estos dos documentos no coinciden",
   "merge_discard": "Descartar",
   "merge_duplicates": "{shown} ya están en tu historial",
+  "merge_field_email": "Correo electrónico",
   "merge_field_company": "Empleador",
   "merge_field_end": "Fecha de fin",
+  "merge_field_location": "Ubicación",
+  "merge_field_name": "Nombre",
+  "merge_field_phone": "Teléfono",
   "merge_field_start": "Fecha de inicio",
   "merge_field_title": "Cargo",
   "merge_matched": "{shown} coinciden con puestos que ya tienes",
+  "merge_new_details": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{shown} dato nuevo (contacto, enlaces, secciones)",
+        "countPlural=other": "{shown} datos nuevos (contacto, enlaces, secciones)"
+      }
+    }
+  ],
   "merge_new_lines": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
