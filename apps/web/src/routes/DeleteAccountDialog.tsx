@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { AccountDeletionResponse } from '@cvgs/core';
-import { Button, Dialog, Field, Input } from '../ui/index.js';
+import { Button, Dialog, Field, Icon, Input } from '../ui/index.js';
+import './delete-account.css';
 import { m } from '../i18n/index.js';
 import { ReauthenticationFailedError, type SignInMethod } from '../auth.js';
 import { ReauthenticationRequiredError } from '../api.js';
@@ -87,11 +88,13 @@ export function DeleteAccountDialog({
       open={open}
       onClose={deleting ? () => undefined : onClose}
       closable={!deleting}
+      size="reading"
+      className="delete-account-dialog"
       title={m.delete_title()}
       footer={
         <div className="dialog-actions">
           <Button variant="secondary" disabled={deleting} onClick={onClose}>
-            {m.common_cancel()}
+            {m.delete_keep()}
           </Button>
           <Button
             variant="danger"
@@ -105,57 +108,80 @@ export function DeleteAccountDialog({
       }
     >
       <div className="delete-account">
-        <p>
-          <strong>{m.delete_lede()}</strong>
-        </p>
-        <dl className="delete-account__facts">
-          <dt>{m.delete_erased_label()}</dt>
-          <dd>{m.delete_erased()}</dd>
-          <dt>{m.delete_kept_label()}</dt>
-          <dd>{m.delete_kept()}</dd>
+        <p className="delete-account__lede">{m.delete_lede()}</p>
+
+        <dl className="delete-account__summary">
+          <div className="delete-account__row">
+            <dt>{m.delete_erased_label()}</dt>
+            <dd>{m.delete_erased()}</dd>
+          </div>
+          <div className="delete-account__row">
+            <dt>{m.delete_kept_label()}</dt>
+            <dd>{m.delete_kept()}</dd>
+          </div>
+          <div className="delete-account__row">
+            <dt>{m.delete_forfeit_label()}</dt>
+            <dd>{m.delete_forfeit()}</dd>
+          </div>
         </dl>
-        <p>{m.delete_forfeit()}</p>
+
         {onExport && (
-          <p>
-            {m.delete_export_first()}{' '}
-            <Button variant="ghost" size="sm" onClick={onExport}>
+          <div className="delete-account__export">
+            <div className="delete-account__export-text">
+              <strong>{m.delete_export_first()}</strong>
+              <span>{m.delete_export_detail()}</span>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              iconLeft={<Icon name="download" size={16} />}
+              onClick={onExport}
+            >
               {m.settings_export_data()}
             </Button>
-          </p>
+          </div>
         )}
-        <Field label={m.delete_confirm_label({ email })}>
-          {({ id }) => (
-            <Input
-              id={id}
-              value={typed}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(e) => setTyped(e.target.value)}
-            />
-          )}
-        </Field>
-        {signInMethod === 'password' ? (
-          <Field label={m.delete_password_label()}>
-            {({ id }) => (
+
+        <div className="delete-account__confirm">
+          <Field
+            label={m.delete_confirm_label()}
+            hint={
+              signInMethod === 'google' ? m.delete_google_hint() : undefined
+            }
+          >
+            {({ id, describedBy }) => (
               <Input
                 id={id}
-                type="password"
-                value={password}
-                autoComplete="current-password"
-                onChange={(e) => setPassword(e.target.value)}
+                aria-describedby={describedBy}
+                value={typed}
+                placeholder={email}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(e) => setTyped(e.target.value)}
               />
             )}
           </Field>
-        ) : (
-          <p className="muted">{m.delete_google_hint()}</p>
-        )}
-        {phase.kind === 'confirm' && phase.error && (
-          <p className="settings__note settings__note--error" role="alert">
-            {phase.error === 'reauth'
-              ? m.delete_reauth_failed()
-              : m.delete_failed()}
-          </p>
-        )}
+          {signInMethod === 'password' && (
+            <Field label={m.delete_password_label()}>
+              {({ id }) => (
+                <Input
+                  id={id}
+                  type="password"
+                  value={password}
+                  autoComplete="current-password"
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              )}
+            </Field>
+          )}
+          {phase.kind === 'confirm' && phase.error && (
+            <p className="delete-account__error" role="alert">
+              {phase.error === 'reauth'
+                ? m.delete_reauth_failed()
+                : m.delete_failed()}
+            </p>
+          )}
+        </div>
       </div>
     </Dialog>
   );

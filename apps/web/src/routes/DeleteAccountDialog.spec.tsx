@@ -30,7 +30,9 @@ function renderDialog(
 }
 
 const deleteButton = () =>
-  screen.getByRole('button', { name: /delete account/i }) as HTMLButtonElement;
+  screen.getByRole('button', {
+    name: /^delete account$/i,
+  }) as HTMLButtonElement;
 
 const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -40,18 +42,18 @@ describe('DeleteAccountDialog', () => {
     renderDialog();
     expect(deleteButton().disabled).toBe(true);
 
-    type(/type .* to confirm/i, 'someone@else.com');
+    type(/to confirm/i, 'someone@else.com');
     type(/password/i, 'secret');
     expect(deleteButton().disabled).toBe(true);
 
-    type(/type .* to confirm/i, ` ${EMAIL.toUpperCase()} `);
+    type(/to confirm/i, ` ${EMAIL.toUpperCase()} `);
     expect(deleteButton().disabled).toBe(false);
   });
 
   it('asks a Google account for no password', () => {
     renderDialog({ signInMethod: 'google' });
     expect(screen.queryByLabelText(/password/i)).toBeNull();
-    type(/type .* to confirm/i, EMAIL);
+    type(/to confirm/i, EMAIL);
     expect(deleteButton().disabled).toBe(false);
   });
 
@@ -63,7 +65,7 @@ describe('DeleteAccountDialog', () => {
 
   it('deletes with the password and signs out once the person has read the result', async () => {
     const { onDelete, onFinished } = renderDialog();
-    type(/type .* to confirm/i, EMAIL);
+    type(/to confirm/i, EMAIL);
     type(/password/i, 'secret');
     fireEvent.click(deleteButton());
 
@@ -72,7 +74,7 @@ describe('DeleteAccountDialog', () => {
     );
     expect(onDelete).toHaveBeenCalledWith('secret');
     expect(onFinished).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /finish/i }));
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
     expect(onFinished).toHaveBeenCalledTimes(1);
   });
 
@@ -81,10 +83,10 @@ describe('DeleteAccountDialog', () => {
       signInMethod: 'google',
       onDelete: async () => ({ status: 'scheduled', reference: 'r' }),
     });
-    type(/type .* to confirm/i, EMAIL);
+    type(/to confirm/i, EMAIL);
     fireEvent.click(deleteButton());
     await waitFor(() =>
-      expect(screen.getByText(/finish removing everything/i)).toBeTruthy(),
+      expect(screen.getByText(/complete automatically/i)).toBeTruthy(),
     );
   });
 
@@ -94,12 +96,12 @@ describe('DeleteAccountDialog', () => {
         throw new ReauthenticationFailedError();
       },
     });
-    type(/type .* to confirm/i, EMAIL);
+    type(/to confirm/i, EMAIL);
     type(/password/i, 'wrong');
     fireEvent.click(deleteButton());
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toMatch(
-        /couldn’t confirm it’s you/i,
+        /couldn’t verify your identity/i,
       ),
     );
     expect(deleteButton()).toBeTruthy();
