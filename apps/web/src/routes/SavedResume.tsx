@@ -24,10 +24,7 @@ import {
   type TranslationClient,
 } from '../api.js';
 import { TranslateMenu } from '../features/translation/TranslateMenu.js';
-import {
-  useResumeTranslation,
-  type ResumeTranslation,
-} from '../features/translation/useResumeTranslation.js';
+import { useResumeTranslation } from '../features/translation/useResumeTranslation.js';
 import { useExportPdf } from '../features/template/useExportPdf.js';
 import {
   Alert,
@@ -90,9 +87,7 @@ export function SavedResume({
   const interviewLink = useInterviewLink();
   /*
    * Set by the interview when it finishes and opens this page: the document is
-   * reloaded (it may be the page that was already underneath), and the offer to
-   * keep the experience is announced once. Router state, so a reload or a
-   * shared link does not announce it again.
+   * reloaded, since it may be the page that was already underneath.
    */
   const { state } = useLocation();
   const tailoredAt = (state as { tailoredAt?: number } | null)?.tailoredAt;
@@ -148,6 +143,10 @@ export function SavedResume({
       .catch(() => undefined);
   }, [id, client, account]);
   const translation = useResumeTranslation(id, translations, reload);
+  const recordClient = useMemo(
+    () => profileClient ?? createCareerProfileClient(),
+    [profileClient],
+  );
 
   if (error) {
     return (
@@ -245,16 +244,7 @@ export function SavedResume({
 
   return (
     <div className={cx('section', 'preview', scratch && 'preview--solo')}>
-      <PreviewHeader
-        run={run}
-        id={id}
-        canExport={canExport}
-        client={client}
-        profileClient={profileClient}
-        announceProfile={tailoredAt !== undefined}
-        translation={translation}
-        translationsLeft={usage?.translations_remaining}
-      />
+      <PreviewHeader run={run} id={id} canExport={canExport} client={client} />
 
       {/* A page on its own ground, the way the editor presents the same
           document — one resume should not look like two objects. */}
@@ -263,6 +253,26 @@ export function SavedResume({
         aria-label={m.saved_preview_label()}
         aria-busy={translation.switching !== null}
       >
+        {/*
+         * Settings of the document being LOOKED AT, above it — apart from the
+         * header's actions on it. The language is a property of this page, the
+         * way a viewer's zoom is, and reads that way here.
+         */}
+        <div className="preview__toolbar">
+          <span className="preview__toolbar-label" id="preview-language">
+            {m.saved_language()}
+          </span>
+          <TranslateMenu
+            languages={translation.languages}
+            switching={translation.switching}
+            failure={translation.failure}
+            remaining={usage?.translations_remaining}
+            onOpen={translation.refresh}
+            onSelect={(language) => void translation.switchTo(language)}
+            triggerClassName="ui-btn preview__language"
+            labelledBy="preview-language"
+          />
+        </div>
         <div
           className={cx(
             'preview__page',
@@ -427,6 +437,16 @@ export function SavedResume({
               )}
             </SidePanelCard>
           )}
+          {/*
+           * Keeping what the interview learned: last, after the tailoring it
+           * keeps, and a card rather than a header button so it can say what
+           * it does.
+           */}
+          {id && (
+            <SidePanelCard>
+              <AddToProfileAction runId={id} client={recordClient} />
+            </SidePanelCard>
+          )}
         </SidePanelColumn>
       )}
     </div>
@@ -446,25 +466,12 @@ function PreviewHeader({
   id,
   canExport,
   client,
-  profileClient,
-  announceProfile = false,
-  translation,
-  translationsLeft,
 }: {
   run: RunView;
   id?: string;
   canExport: boolean;
   client?: ResumeClient;
-  profileClient?: CareerProfileClient;
-  announceProfile?: boolean;
-  /** Absent where there is no finished resume to translate. */
-  translation?: ResumeTranslation;
-  translationsLeft?: number;
 }) {
-  const recordClient = useMemo(
-    () => profileClient ?? createCareerProfileClient(),
-    [profileClient],
-  );
   const resumeClient = useMemo(() => client ?? createResumeClient(), [client]);
   const { status: exportStatus, exportPdf } = useExportPdf(resumeClient);
   /*
@@ -548,7 +555,28 @@ function PreviewHeader({
             </span>
           )}
         </div>
-        {provenance && <p className="preview__provenance">{provenance}</p>}
+        {(provenance || !scratch) && (
+          <p className="preview__provenance">
+            {provenance}
+            {/*
+             * The posting is REFERENCE, not an action: it says which job this
+             * resume is for, so it sits in the sentence that names that job
+             * rather than competing with Download and Edit for a button.
+             */}
+            {!scratch && (
+              <>
+                {provenance && <span aria-hidden="true"> · </span>}
+                <button
+                  type="button"
+                  className="preview__posting-link"
+                  onClick={() => setJobOpen(true)}
+                >
+                  {m.saved_view_posting()}
+                </button>
+              </>
+            )}
+          </p>
+        )}
       </div>
 
       {/*
@@ -561,7 +589,7 @@ function PreviewHeader({
        * posting, and the candidate deciding what else to tell us is the one who
        * most needs to read it — that header offered nothing at all before.
        */}
-      {(!scratch || run.result) && (
+      {run.result && (
         <div className="preview__actions">
           {/*
            * The posting. Reference before action, so it leads the group.
@@ -586,34 +614,8 @@ function PreviewHeader({
            * the posting to have been ANALYZED, so a run still in `analyzing`
            * hid the one thing it had to show.
            */}
-          {!scratch && (
-            <button
-              type="button"
-              className="ui-btn ui-btn--md preview__job"
-              onClick={() => setJobOpen(true)}
-            >
-              <Icon name="work" size={16} />
-              {m.saved_job_posting()}
-            </button>
-          )}
-          {/*
-           * The editor's own export menu, not a second one: the format list,
-           * the file naming and the entitlement copy all live there, and a
-           * second copy on this page is how the two start offering different
-           * formats.
-           */}
           {run.result && (
             <>
-              {translation && (
-                <TranslateMenu
-                  languages={translation.languages}
-                  switching={translation.switching}
-                  failure={translation.failure}
-                  remaining={translationsLeft}
-                  onOpen={translation.refresh}
-                  onSelect={(language) => void translation.switchTo(language)}
-                />
-              )}
               <DownloadMenu
                 canExport={canExport}
                 exporting={exportStatus.state === 'running'}
@@ -628,13 +630,6 @@ function PreviewHeader({
                   )
                 }
               />
-              {!scratch && id && (
-                <AddToProfileAction
-                  runId={id}
-                  client={recordClient}
-                  announce={announceProfile}
-                />
-              )}
               <Link
                 to={`/resumes/${id}/editor`}
                 className="ui-btn ui-btn--primary ui-btn--md"

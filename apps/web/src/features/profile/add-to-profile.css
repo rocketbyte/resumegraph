@@ -1,92 +1,12 @@
 /*
- * "Add to profile" on a saved resume (review-on-saved-resume, #87). A button in
- * the page's action row, with a small callout anchored under it.
+ * "Keep this experience" on a saved resume (review-on-saved-resume, #87): a
+ * card in the preview's side column.
  */
 
 .add-profile {
-  position: relative;
-}
-
-/* Matches its neighbours in the row: a soft fill, no border. */
-.add-profile__trigger {
-  position: relative;
-  gap: 8px;
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  border-color: transparent;
-}
-.add-profile__trigger:hover {
-  background: color-mix(in oklch, var(--color-surface-2), var(--color-text) 6%);
-}
-.add-profile__trigger--done {
-  background: var(--color-success-weak, var(--color-surface-2));
-  color: var(--color-success-ink, var(--color-text));
-}
-
-/* The attention dot: says "there is something here for you" without words. */
-.add-profile__dot {
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--color-surface);
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
-}
-.add-profile__dot::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  background: var(--color-accent);
-  animation: add-profile-ping 1.8s var(--ease-out) infinite;
-}
-@keyframes add-profile-ping {
-  from {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(2.4);
-  }
-}
-
-.add-profile__panel {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  z-index: 30;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  width: min(21rem, calc(100vw - 2rem));
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-lg);
-  animation: add-profile-in 200ms var(--ease-out) both;
-}
-/* The pointer, aimed at the button. */
-.add-profile__panel::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  right: 1.5rem;
-  width: 10px;
-  height: 10px;
-  border-top: 1px solid var(--color-border);
-  border-left: 1px solid var(--color-border);
-  background: var(--color-surface);
-  transform: rotate(45deg);
-}
-@keyframes add-profile-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
 }
 
 .add-profile__title {
@@ -134,25 +54,6 @@
 }
 .add-profile__actions {
   display: flex;
-  justify-content: flex-end;
   gap: var(--space-2);
   margin-top: var(--space-1);
-}
-
-@media (max-width: 40rem) {
-  .add-profile__panel {
-    right: auto;
-    left: 0;
-  }
-  .add-profile__panel::before {
-    right: auto;
-    left: 1.5rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .add-profile__dot::after,
-  .add-profile__panel {
-    animation: none;
-  }
 }

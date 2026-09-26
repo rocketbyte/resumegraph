@@ -35,7 +35,6 @@ function renderCard(usage: UsageView) {
         <AddToProfileAction
           runId="run-1"
           client={{ addSource } as unknown as CareerProfileClient}
-          announce
         />
       </BillingProvider>
     </MemoryRouter>,

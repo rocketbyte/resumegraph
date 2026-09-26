@@ -1,7 +1,7 @@
-import { useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CareerProfileClient } from '../../api.js';
-import { Button, Icon, Spinner, cx, useDismiss } from '../../ui/index.js';
+import { Button, Icon, Spinner } from '../../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -12,36 +12,24 @@ import { m } from '../../i18n/index.js';
 export interface AddToProfileActionProps {
   runId: string;
   client: CareerProfileClient;
-  /** Opened on arrival, when the candidate has just finished the interview. */
-  announce?: boolean;
 }
 
 type State = 'offered' | 'adding' | 'proposed' | 'created' | 'quota' | 'failed';
 
 /**
- * "Keep this experience on your career profile", as one of the resume's
- * actions.
+ * "Keep this experience on your career profile", as a card in the preview's
+ * side column: always in view beside the tailoring it keeps, so it needs no
+ * trigger to find, and a secondary button so it never competes with Edit.
  *
  * Offered, never automatic: ingestion is metered on its own allowance and
  * proposes a merge the candidate reviews on the career profile, so nothing here
  * writes the record itself.
  */
-export function AddToProfileAction({
-  runId,
-  client,
-  announce = false,
-}: AddToProfileActionProps) {
-  const [open, setOpen] = useState(announce);
-  const [seen, setSeen] = useState(announce);
+export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
   const [state, setState] = useState<State>('offered');
-  const root = useRef<HTMLDivElement>(null);
-  const panelId = useId();
   const available = useAvailability('source_addition');
   const refreshUsage = useRefreshUsage();
   const spent = available?.allowed === false || state === 'quota';
-  const done = state === 'proposed' || state === 'created';
-
-  useDismiss(open && state !== 'adding', root, () => setOpen(false));
 
   async function add() {
     setState('adding');
@@ -57,114 +45,78 @@ export function AddToProfileAction({
   }
 
   return (
-    <div className="add-profile" ref={root}>
-      <button
-        type="button"
-        className={cx(
-          'ui-btn ui-btn--md add-profile__trigger',
-          done && 'add-profile__trigger--done',
-        )}
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => {
-          setOpen((o) => !o);
-          setSeen(true);
-        }}
-      >
-        <Icon name={done ? 'check' : 'person'} size={16} />
-        {done ? m.atp_added() : m.atp_add()}
-        {announce && !seen && (
-          <span className="add-profile__dot" aria-hidden="true" />
-        )}
-      </button>
-
-      {open && (
-        <div
-          id={panelId}
-          className="add-profile__panel"
-          role="dialog"
-          aria-label={m.atp_dialog()}
-        >
-          {state === 'created' ? (
-            <>
-              <p className="add-profile__title">
-                <Icon name="check" size={16} />
-                {m.atp_created_title()}
-              </p>
-              <p className="add-profile__text">{m.atp_created_text()}</p>
-              <div className="add-profile__actions">
-                <Link
-                  className="ui-btn ui-btn--primary ui-btn--sm"
-                  to="/global-resume"
-                >
-                  {m.atp_open_profile()}
-                  <Icon name="arrow_forward" size={14} />
-                </Link>
-              </div>
-            </>
-          ) : state === 'proposed' ? (
-            <>
-              <p className="add-profile__title">
-                <Icon name="check" size={16} />
-                {m.atp_proposed_title()}
-              </p>
-              <p className="add-profile__text">{m.atp_proposed_text()}</p>
-              <div className="add-profile__actions">
-                <Link
-                  className="ui-btn ui-btn--primary ui-btn--sm"
-                  to="/global-resume"
-                >
-                  {m.atp_review()}
-                  <Icon name="arrow_forward" size={14} />
-                </Link>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="add-profile__title">
-                <span className="add-profile__spark" aria-hidden="true">
-                  <Icon name="sparkle" size={14} />
-                </span>
-                {m.atp_offer_title()}
-              </p>
-              <p className="add-profile__text">{m.atp_offer_text()}</p>
-              {spent && (
-                <p className="add-profile__note add-profile__note--warn">
-                  {m.atp_spent()}
-                </p>
-              )}
-              {state === 'failed' && (
-                <p className="add-profile__note add-profile__note--danger">
-                  {m.atp_failed()}
-                </p>
-              )}
-              <div className="add-profile__actions">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={state === 'adding'}
-                  onClick={() => setOpen(false)}
-                >
-                  {m.atp_not_now()}
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={state === 'adding' || spent}
-                  onClick={() => void add()}
-                >
-                  {state === 'adding' ? (
-                    <>
-                      <Spinner size="0.875rem" /> {m.atp_working()}
-                    </>
-                  ) : (
-                    m.atp_confirm()
-                  )}
-                </Button>
-              </div>
-            </>
+    <section className="add-profile" aria-label={m.atp_dialog()}>
+      {state === 'created' ? (
+        <>
+          <p className="add-profile__title">
+            <Icon name="check" size={16} />
+            {m.atp_created_title()}
+          </p>
+          <p className="add-profile__text">{m.atp_created_text()}</p>
+          <div className="add-profile__actions">
+            <Link
+              className="ui-btn ui-btn--primary ui-btn--sm"
+              to="/global-resume"
+            >
+              {m.atp_open_profile()}
+              <Icon name="arrow_forward" size={14} />
+            </Link>
+          </div>
+        </>
+      ) : state === 'proposed' ? (
+        <>
+          <p className="add-profile__title">
+            <Icon name="check" size={16} />
+            {m.atp_proposed_title()}
+          </p>
+          <p className="add-profile__text">{m.atp_proposed_text()}</p>
+          <div className="add-profile__actions">
+            <Link
+              className="ui-btn ui-btn--primary ui-btn--sm"
+              to="/global-resume"
+            >
+              {m.atp_review()}
+              <Icon name="arrow_forward" size={14} />
+            </Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="add-profile__title">
+            <span className="add-profile__spark" aria-hidden="true">
+              <Icon name="sparkle" size={14} />
+            </span>
+            {m.atp_offer_title()}
+          </p>
+          <p className="add-profile__text">{m.atp_offer_text()}</p>
+          {spent && (
+            <p className="add-profile__note add-profile__note--warn">
+              {m.atp_spent()}
+            </p>
           )}
-        </div>
+          {state === 'failed' && (
+            <p className="add-profile__note add-profile__note--danger">
+              {m.atp_failed()}
+            </p>
+          )}
+          <div className="add-profile__actions">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={state === 'adding' || spent}
+              onClick={() => void add()}
+            >
+              {state === 'adding' ? (
+                <>
+                  <Spinner size="0.875rem" /> {m.atp_working()}
+                </>
+              ) : (
+                m.atp_confirm()
+              )}
+            </Button>
+          </div>
+        </>
       )}
-    </div>
+    </section>
   );
 }
