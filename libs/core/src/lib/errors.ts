@@ -45,6 +45,24 @@ export class LlmIncompleteOutputError extends DomainError {
   }
 }
 
+/** The account made more requests of this kind than its window allows. */
+export class RateLimitedError extends DomainError {
+  constructor(readonly retryAfterSeconds: number) {
+    super('rate limit exceeded', 'rate_limited');
+  }
+}
+
+/**
+ * The service is configured in a way it must not run with — a development
+ * setting in a deployed runtime. Refusing is the point: the alternative is to
+ * serve requests on the wrong terms.
+ */
+export class MisconfiguredError extends DomainError {
+  constructor(message: string) {
+    super(message, 'misconfigured');
+  }
+}
+
 /** The caller is not authenticated (missing or invalid credentials). */
 export class UnauthorizedError extends DomainError {
   constructor(message = 'unauthorized') {

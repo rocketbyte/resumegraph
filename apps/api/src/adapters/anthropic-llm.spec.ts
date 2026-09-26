@@ -105,16 +105,16 @@ describe('request shape', () => {
   });
 });
 
-describe('prompt cache breakpoint', () => {
-  it('marks the LAST user content block, not the system block', async () => {
+describe('prompt cache breakpoints', () => {
+  it('marks the system block, shared by every user, and the last block', async () => {
     await call();
 
     const sent = sentMessages();
 
-    // A system-block breakpoint would cache only tools+system (~1.4k tokens on
-    // the writer); the marker must span the whole request prefix.
+    // The system block carries the system prompt and the schema — the same for
+    // every candidate — so it is its own entry; the last block serves repairs.
     expect(sent[0].role).toBe('system');
-    expect(sent[0].content[0].cache_control).toBeUndefined();
+    expect(sent[0].content[0].cache_control).toEqual({ type: 'ephemeral' });
     expect(sent.at(-1)?.content.at(-1)?.cache_control).toEqual({
       type: 'ephemeral',
     });
@@ -133,12 +133,13 @@ describe('prompt cache breakpoint', () => {
       { model: 'claude-sonnet-5' },
     );
 
-    const sent = sentMessages();
-    // Two breakpoints: the stable prefix (reused across postings) and the tail
-    // (reused by a repair attempt seconds later).
-    expect(sent[1].content[0].cache_control).toEqual({ type: 'ephemeral' });
-    expect(sent[2].content[0].cache_control).toEqual({ type: 'ephemeral' });
-    expect(sent[0].content[0].cache_control).toBeUndefined();
+    const marked = sentMessages().map((m) => m.content[0].cache_control);
+    // Three of the four allowed: shared head, this candidate's resume, the tail.
+    expect(marked).toEqual([
+      { type: 'ephemeral' },
+      { type: 'ephemeral' },
+      { type: 'ephemeral' },
+    ]);
   });
 
   it('does not request an extended TTL for a prefix holding resume text', async () => {

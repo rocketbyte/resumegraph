@@ -26,7 +26,7 @@ export function templateRoutes(deps: RunsDeps): Hono {
     const configs = await deps.templateConfigStore
       .list()
       .catch((err: unknown) => {
-        console.warn('[templates] config unreadable, using the catalog:', err);
+        void deps.reportFailure(err, { process: 'templates.config' });
         return [];
       });
     return c.json({ templates: resolveTemplates(configs) });

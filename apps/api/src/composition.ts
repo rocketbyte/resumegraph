@@ -5,6 +5,8 @@ import {
   type ModelRouting,
   type Pipeline,
 } from '@cvgs/agents';
+import type { Context } from 'hono';
+import { MisconfiguredError } from '@cvgs/core';
 import type {
   CareerProfileStore,
   CoverLetterStore,
@@ -15,6 +17,8 @@ import type {
   ProfileStore,
   TemplateConfigStore,
   PurchaseStore,
+  RateLimiter,
+  FailureLog,
   ResumeExtractor,
   ResumeFileStore,
   RunStore,
@@ -73,8 +77,19 @@ import {
   createInMemoryRunStore,
   createInMemorySubscriptionStore,
   createInMemoryUsageCounters,
+  createInMemoryRateLimiter,
+  createInMemoryFailureLog,
 } from './dev/memory.js';
-import { sentryTracer, setOwner, traceStore } from './telemetry.js';
+import { createFirestoreRateLimiter } from './adapters/firestore-rate-limiter.js';
+import { createFirestoreFailureLog } from './adapters/firestore-failure-log.js';
+import {
+  makeReportFailure,
+  makeResolveFailure,
+  type ReportFailure,
+  type ResolveFailure,
+} from './failures.js';
+import { makeRateLimit, type RateLimit } from './metering/rate-limit.js';
+import { Sentry, sentryTracer, setOwner, traceStore } from './telemetry.js';
 
 /**
  * Per-node model routing from env (concrete ids resolved here, not in the graph).
@@ -131,6 +146,14 @@ export interface RunsDeps {
   purchaseStore: PurchaseStore;
   payments?: PaymentStack;
   owner: OwnerResolver;
+  /** Refuses an account's request over its hourly limit for costly unmetered work. */
+  rateLimit: RateLimit;
+  /** Failed processes, audited so they can be retried. */
+  failureLog: FailureLog;
+  /** Reports a failure a route handled itself, and audits it when it is retryable. */
+  reportFailure: ReportFailure;
+  /** Marks a process's open failures on a subject resolved once it succeeds. */
+  resolveFailure: ResolveFailure;
   /** Owner id plus the token's email — used only by `/me`. */
   identity: IdentityResolver;
   /**
@@ -167,6 +190,8 @@ export interface DepOverrides {
   payments?: PaymentStack;
   owner?: OwnerResolver;
   identity?: IdentityResolver;
+  rateLimiter?: RateLimiter;
+  failureLog?: FailureLog;
   routing?: ModelRouting;
   documentRenderer?: DocumentRenderer;
   rendererVersion?: string;
@@ -184,30 +209,74 @@ function buildDocumentRenderer():
   { renderer: DocumentRenderer; version: string } | undefined {
   const config = readGotenbergConfig();
   if (!config) {
-    console.error(
+    const message =
       '[export] CVGS_RENDER_URL is not set; PDF export will report itself ' +
-        'unavailable. See apps/api/.env.deploy.example.',
-    );
+      'unavailable. See apps/api/.env.deploy.example.';
+    console.error(message);
+    Sentry.captureMessage(message, 'error');
     return undefined;
   }
   const assets = loadExportAssets();
-  if (!assets) return undefined;
+  if (!assets) {
+    // `loadExportAssets` logged which file; the operator hears it here too.
+    Sentry.captureMessage(
+      '[export] the document bundle could not be read; PDF export is unavailable',
+      'error',
+    );
+    return undefined;
+  }
 
   const renderer = createGotenbergRenderer(config, assets);
   return { renderer, version: renderer.version };
 }
 
+/**
+ * Why this deployment must not serve requests, or null.
+ *
+ * Dev auth takes the caller's identity from a request header, and the memory
+ * store keeps every account's data in one process that forgets it on restart.
+ * Either in a deployed runtime would serve real people on those terms. Checked
+ * per request rather than at load: deploy-time discovery loads this module
+ * without `K_SERVICE`/`FUNCTION_TARGET`, and throwing there breaks the deploy.
+ */
+export function deployedMisconfiguration(
+  env: NodeJS.ProcessEnv = process.env,
+): string | null {
+  const deployed = Boolean(env['K_SERVICE'] ?? env['FUNCTION_TARGET']);
+  if (!deployed) return null;
+  if (env['CVGS_AUTH'] === 'dev') return 'CVGS_AUTH=dev in a deployed runtime';
+  if (env['CVGS_STORE'] === 'memory') {
+    return 'CVGS_STORE=memory in a deployed runtime';
+  }
+  return null;
+}
+
 /** The production owner resolver: Firebase token verification unless dev-auth. */
 function defaultOwnerResolver(): OwnerResolver {
-  return process.env['CVGS_AUTH'] === 'dev'
-    ? devOwnerResolver
-    : createFirebaseOwnerResolver();
+  return refusingWhenMisconfigured(
+    process.env['CVGS_AUTH'] === 'dev'
+      ? devOwnerResolver
+      : createFirebaseOwnerResolver(),
+  );
 }
 
 function defaultIdentityResolver(): IdentityResolver {
-  return process.env['CVGS_AUTH'] === 'dev'
-    ? devIdentityResolver
-    : createFirebaseIdentityResolver();
+  return refusingWhenMisconfigured(
+    process.env['CVGS_AUTH'] === 'dev'
+      ? devIdentityResolver
+      : createFirebaseIdentityResolver(),
+  );
+}
+
+/** No request resolves an identity while the deployment is misconfigured. */
+function refusingWhenMisconfigured<R extends (c: Context) => unknown>(
+  resolver: R,
+): R {
+  return ((c: Context) => {
+    const misconfigured = deployedMisconfiguration();
+    if (misconfigured) throw new MisconfiguredError(misconfigured);
+    return resolver(c);
+  }) as R;
 }
 
 /**
@@ -246,10 +315,11 @@ function buildPayments(
 
   const appUrl = (process.env['CVGS_APP_URL'] ?? '').replace(/\/$/, '');
   if (!appUrl) {
-    console.error(
+    const message =
       '[payments] CVGS_APP_URL is not set; checkout has nowhere to return the ' +
-        'buyer. Payment routes will report themselves unavailable.',
-    );
+      'buyer. Payment routes will report themselves unavailable.';
+    console.error(message);
+    Sentry.captureMessage(message, 'error');
     return undefined;
   }
 
@@ -263,6 +333,23 @@ function buildPayments(
     returnUrl: `${appUrl}/billing/return`,
     cancelUrl: `${appUrl}/settings?checkout=cancelled`,
   };
+}
+
+/**
+ * The same async function, reporting what it throws before re-throwing it — for
+ * a dependency whose caller deliberately degrades on failure (the usage view
+ * keeps the stored subscription when the provider is down), so the degradation
+ * is visible instead of silent.
+ */
+function reportingFailures<A extends unknown[], R>(
+  fn: (...args: A) => Promise<R>,
+  report: (error: unknown) => void,
+): (...args: A) => Promise<R> {
+  return (...args) =>
+    fn(...args).catch((error: unknown) => {
+      report(error);
+      throw error;
+    });
 }
 
 /**
@@ -312,6 +399,13 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
    * initialized. The in-memory dev stores are wrapped by the same code, so a
    * trace has the same shape locally as in production.
    */
+  const failureLog = traceStore(
+    'process_failures',
+    overrides.failureLog ??
+      (memory ? createInMemoryFailureLog() : createFirestoreFailureLog()),
+  );
+  const reportFailure = makeReportFailure(failureLog);
+
   const profileDeps = {
     llm,
     routing: overrides.routing ?? routingFromEnv(),
@@ -402,12 +496,30 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
         counters,
         subscriptionStore,
         payments &&
-          createReconciler(payments.port, payments.apply, subscriptionStore),
+          reportingFailures(
+            createReconciler(payments.port, payments.apply, subscriptionStore),
+            (error) =>
+              void reportFailure(error, {
+                process: 'store.read',
+                step: 'subscription_reconcile',
+              }),
+          ),
       ),
     subscriptionStore: traceStore('subscriptions', subscriptionStore),
     purchaseStore: traceStore('purchases', purchaseStore),
     payments,
     owner: withOwnerReporting(overrides.owner ?? defaultOwnerResolver()),
+    rateLimit: makeRateLimit(
+      traceStore(
+        'rate_limits',
+        overrides.rateLimiter ??
+          (memory ? createInMemoryRateLimiter() : createFirestoreRateLimiter()),
+      ),
+      (error) => void reportFailure(error, { process: 'rate_limit' }),
+    ),
+    failureLog,
+    reportFailure,
+    resolveFailure: makeResolveFailure(failureLog, reportFailure),
     /*
      * An `owner` override alone (the common case in tests) also decides the
      * identity, so overriding auth still short-circuits token verification —

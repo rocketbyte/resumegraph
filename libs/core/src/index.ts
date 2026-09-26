@@ -91,3 +91,6 @@ export * from './lib/billing/availability.js';
 
 // Entries of the career profile a resume does not carry yet (pure).
 export * from './lib/library.js';
+
+// Failed processes, audited for retry (process-failure-audit, #96).
+export * from './lib/failure.js';

@@ -14,6 +14,10 @@ import {
   type ProfileStore,
   type Purchase,
   type PurchaseStore,
+  type RateLimiter,
+  type FailureLog,
+  type FailureRecord,
+  failureExpiry,
   type ResumeFileStore,
   type RunRecord,
   type RunStore,
@@ -24,6 +28,7 @@ import {
 } from '@cvgs/core';
 import type { UsageCounters } from '../metering/counters.js';
 import type { PaymentState } from '../payments/state.js';
+import { windowOf } from '../metering/rate-limit.js';
 
 /**
  * In-memory adapters for a **no-Firebase dev run** (`CVGS_STORE=memory`). State
@@ -176,6 +181,76 @@ export function createInMemoryFileStore(): ResumeFileStore {
     },
     async delete(key) {
       store.delete(key);
+    },
+  };
+}
+
+/** The in-process `FailureLog`, with the Firestore adapter's rules. */
+export function createInMemoryFailureLog(
+  now: () => Date = () => new Date(),
+): FailureLog & { all(): FailureRecord[] } {
+  const records: FailureRecord[] = [];
+  const open = (ownerId: string, subjectId: string) =>
+    records.filter(
+      (r) =>
+        r.owner_id === ownerId &&
+        r.subject_id === subjectId &&
+        !r.resolved_at &&
+        Date.parse(r.expires_at) > now().getTime(),
+    );
+  return {
+    async record(failure) {
+      const created = now();
+      const earlier =
+        failure.owner_id && failure.subject_id
+          ? open(failure.owner_id, failure.subject_id).filter(
+              (r) => r.process === failure.process,
+            ).length
+          : 0;
+      const record: FailureRecord = {
+        ...failure,
+        failure_id: randomUUID(),
+        attempt: earlier + 1,
+        created_at: created.toISOString(),
+        expires_at: failureExpiry(created),
+      };
+      records.push(record);
+      return record;
+    },
+    async latestOpen(ownerId, subjectId, processes) {
+      const found = open(ownerId, subjectId)
+        .filter((r) => processes.includes(r.process))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return found[0] ?? null;
+    },
+    async resolve(ownerId, subjectId, process) {
+      const resolved_at = now().toISOString();
+      for (const r of open(ownerId, subjectId)) {
+        if (r.process === process) r.resolved_at = resolved_at;
+      }
+    },
+    all: () => records,
+  };
+}
+
+/** The in-process `RateLimiter`: the same fixed windows, for one instance. */
+export function createInMemoryRateLimiter(
+  now: () => Date = () => new Date(),
+): RateLimiter {
+  const counts = new Map<string, number>();
+  return {
+    async hit(key, limit, windowSeconds) {
+      const { start, resetsInSeconds } = windowOf(
+        now().getTime(),
+        windowSeconds,
+      );
+      const slot = `${key}:${start}`;
+      const count = counts.get(slot) ?? 0;
+      if (count >= limit) {
+        return { allowed: false, retryAfterSeconds: resetsInSeconds };
+      }
+      counts.set(slot, count + 1);
+      return { allowed: true };
     },
   };
 }

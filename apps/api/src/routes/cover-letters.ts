@@ -65,8 +65,31 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
     prepare: () => Promise<{ input: CoverLetterInput; run_id?: string }>,
   ) {
     return streamSSE(c, async (stream) => {
+      let subjectId: string | undefined;
+      /*
+       * Reported and audited, the allowance refunded, then told. The app holds
+       * the request (a posting's text is deliberately not stored), so a retry
+       * is the app sending it again.
+       */
+      const fail = async (err: unknown, code: string) => {
+        await deps.reportFailure(err, {
+          process: 'cover_letter.generate',
+          ownerId: owner,
+          ...(subjectId && { subjectId }),
+          retry: 'resend',
+        });
+        await deps.meter.release(reservation).catch(
+          (error: unknown) =>
+            void deps.reportFailure(error, {
+              process: 'meter.release',
+              ownerId: owner,
+            }),
+        );
+        await stream.writeSSE({ event: 'error', data: devDetail(err) ?? code });
+      };
       try {
         const { input, run_id } = await prepare();
+        subjectId = run_id;
         let letter;
         for await (const ev of deps.pipeline.coverLetter(input)) {
           if (ev.type === 'delta') {
@@ -89,16 +112,10 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
             data: JSON.stringify(saved),
           });
         } else {
-          await deps.meter.release(reservation);
-          await stream.writeSSE({ event: 'error', data: 'no_result' });
+          await fail(new Error('the writer produced no letter'), 'no_result');
         }
       } catch (err) {
-        console.error('[cover-letters] generate failed:', err);
-        await deps.meter.release(reservation);
-        await stream.writeSSE({
-          event: 'error',
-          data: devDetail(err) ?? 'generate_failed',
-        });
+        await fail(err, 'generate_failed');
       }
     });
   }

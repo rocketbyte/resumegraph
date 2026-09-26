@@ -76,6 +76,12 @@ export const api = onRequest(
     memory: '512MiB',
     region: 'us-central1',
     concurrency: 8,
+    /*
+     * The ceiling on spend: with `concurrency: 8`, at most 160 requests in
+     * flight whatever the traffic. Per-account limits keep one account from
+     * reaching it; this keeps everyone together from going past it.
+     */
+    maxInstances: 20,
     secrets: [
       ANTHROPIC_API_KEY,
       PAYPAL_CLIENT_ID,

@@ -48,6 +48,7 @@ export function exportRoutes(deps: RunsDeps): Hono {
     if (!renderer) return c.json({ error: 'export_unavailable' }, 503);
 
     const owner = await deps.owner(c);
+    await deps.rateLimit(owner, 'export');
     const run = await deps.runStore.get(c.req.param('id'), owner);
     // Missing, another owner's, and unfinished are one response on purpose.
     if (!run?.result) return c.json({ error: 'not_found' }, 404);
@@ -67,6 +68,7 @@ export function exportRoutes(deps: RunsDeps): Hono {
       request: { resume, presentation },
       key,
       fileName: `resume-${run.run_id}.pdf`,
+      subjectId: run.run_id,
     });
   });
 
@@ -80,6 +82,7 @@ export function exportRoutes(deps: RunsDeps): Hono {
     if (!renderer) return c.json({ error: 'export_unavailable' }, 503);
 
     const owner = await deps.owner(c);
+    await deps.rateLimit(owner, 'export');
     const view = await deps.coverLetterStore.getById(owner, c.req.param('id'));
     if (!view) return c.json({ error: 'not_found' }, 404);
 
@@ -99,6 +102,7 @@ export function exportRoutes(deps: RunsDeps): Hono {
       request,
       key,
       fileName: `cover-letter-${view.id}.pdf`,
+      subjectId: view.id,
     });
   });
 
@@ -131,7 +135,13 @@ async function deliver(
   deps: RunsDeps,
   renderer: DocumentRenderer,
   owner: string,
-  job: { request: RenderDocumentRequest; key: string; fileName: string },
+  job: {
+    request: RenderDocumentRequest;
+    key: string;
+    fileName: string;
+    /** The run or letter exported, named on a failure. */
+    subjectId: string;
+  },
 ) {
   const object = exportObjectKey(owner, job.key);
 
@@ -158,11 +168,22 @@ async function deliver(
      */
     try {
       rendered = await renderer.render(job.request);
-    } catch {
-      // No detail: the renderer's own message can quote the document.
-      return c.json({ error: 'render_failed' }, 502);
+    } catch (err) {
+      // No detail in the response: the renderer's message can quote the document.
+      const reference = await deps.reportFailure(err, {
+        process: 'export.pdf',
+        step: 'render',
+        subjectId: job.subjectId,
+        ownerId: owner,
+        retry: 'resend',
+      });
+      return c.json(
+        { error: 'render_failed', ...(reference && { reference }) },
+        502,
+      );
     }
   }
+  await deps.resolveFailure(owner, job.subjectId, 'export.pdf');
 
   /*
    * Stored AFTER a successful render, never before — a failed export must

@@ -245,9 +245,24 @@ export const RunStatusSchema = z.enum([
  * client that predates it. It sits BESIDE `result`, never over it: the tailored
  * resume stays exactly what the writer produced.
  */
+/**
+ * Where a failed run stopped, and the error report's reference.
+ *
+ * `step` decides what "Try again" does: `analyze` analyzes again, `write`
+ * rewrites from the answers the run holds. `reference` is what a candidate
+ * quotes to support.
+ */
+export const RunFailureSchema = z.object({
+  step: z.enum(['analyze', 'write']),
+  reference: z.string().optional(),
+});
+export type RunFailure = z.infer<typeof RunFailureSchema>;
+
 export const RunViewSchema = z.object({
   run_id: z.string(),
   status: RunStatusSchema,
+  /** Present only while `status` is `failed`. */
+  failure: RunFailureSchema.optional(),
   match_score: z.number().optional(),
   match_score_after: z.number().optional(),
   result: TailoredResumeSchema.optional(),

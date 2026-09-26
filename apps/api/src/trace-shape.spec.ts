@@ -7,7 +7,11 @@ import { buildDeps, type RunsDeps } from './composition.js';
 import { sentryTracer, traceStore } from './telemetry.js';
 import { createInMemoryRunStore } from './testing/in-memory-run-store.js';
 import { createTestMetering } from './testing/in-memory-meter.js';
-import { createInMemoryCareerProfileStore } from './dev/memory.js';
+import {
+  createInMemoryCareerProfileStore,
+  createInMemoryFailureLog,
+} from './dev/memory.js';
+import { makeReportFailure } from './failures.js';
 import { FakeLlm, sampleTailored } from './testing/fake-llm.js';
 
 /**
@@ -223,8 +227,10 @@ describe('the trace actually contains the work', () => {
 
     // A rejected credential is the system working as designed. Reporting it
     // would bury the failures that are not.
+    const reportFailure = makeReportFailure(createInMemoryFailureLog());
     const unauthorized = await createApp({
       owner: failing(new UnauthorizedError()),
+      reportFailure,
     } as unknown as RunsDeps).request('/usage');
     await Sentry.flush(2000);
     expect(unauthorized.status).toBe(401);
@@ -234,10 +240,14 @@ describe('the trace actually contains the work', () => {
     // all for the operator. Both deploys that broke in production looked like this.
     const broken = await createApp({
       owner: failing(new Error('firestore unavailable')),
+      reportFailure,
     } as unknown as RunsDeps).request('/usage');
     await Sentry.flush(2000);
     expect(broken.status).toBe(500);
     expect(errors).toContain('firestore unavailable');
+    // The caller can quote the report.
+    const body = (await broken.json()) as { reference?: string };
+    expect(body.reference).toEqual(expect.any(String));
   });
 
   /*

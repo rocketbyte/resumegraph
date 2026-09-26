@@ -88,8 +88,12 @@ export function DocumentCard({
    * land.
    */
   const pending = run.status === 'awaiting_answers';
+  /* A failed run goes back into the same flow, which resumes it from the step
+     that failed; the saved-resume page would show a document that is not there. */
+  const failed = run.status === 'failed';
+  const resumable = pending || failed;
   const interviewLink = useInterviewLink();
-  const to = pending
+  const to = resumable
     ? `/resumes/${run.run_id}/interview`
     : `/resumes/${run.run_id}`;
   /*
@@ -142,10 +146,14 @@ export function DocumentCard({
            */}
           <Link
             to={to}
-            onClick={pending ? interviewLink(run.run_id).onClick : undefined}
+            onClick={resumable ? interviewLink(run.run_id).onClick : undefined}
             className="doc-card__open"
             aria-label={
-              pending ? m.card_continue_for({ title }) : m.card_open({ title })
+              failed
+                ? m.card_retry_for({ title })
+                : pending
+                  ? m.card_continue_for({ title })
+                  : m.card_open({ title })
             }
           >
             {title}

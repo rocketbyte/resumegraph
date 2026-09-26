@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { randomUUID } from 'node:crypto';
 import {
@@ -25,11 +25,16 @@ import {
   summarizeJob,
   unclosedGaps,
   type AnswerAttribution,
+  type Reservation,
+  type GapReport,
+  type JobSpec,
+  type SubmitAnswersRequest,
   type InterviewAnswer,
   type Question,
   type ResumeObject,
   type ResumePresentation,
   type RoleOption,
+  type RunFailure,
   type RunRecord,
   type RunJobView,
   type RunView,
@@ -118,6 +123,30 @@ function logUsage(runId: string, usage: readonly NodeUsage[]): void {
 export function runsRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
 
+  /*
+   * A run that failed is marked so, and if even that write fails it is
+   * reported: a run left `writing` or `analyzing` never settles, and nobody
+   * would know why.
+   */
+  const markFailed = (runId: string, owner: string): Promise<void> =>
+    deps.runStore.update(runId, owner, { status: 'failed' }).then(
+      () => undefined,
+      (error: unknown) =>
+        void deps.reportFailure(error, {
+          process: 'run.mark_failed',
+          subjectId: runId,
+          ownerId: owner,
+        }),
+    );
+
+  /* A read the route can do without, degraded to nothing — and reported. */
+  const degraded =
+    (step: string) =>
+    (error: unknown): null => {
+      void deps.reportFailure(error, { process: 'store.read', step });
+      return null;
+    };
+
   /**
    * The structured record an interview can attribute answers to.
    *
@@ -131,7 +160,9 @@ export function runsRoutes(deps: RunsDeps): Hono {
    * a broken one — placement is what having a record buys.
    */
   async function grounding(owner: string): Promise<ResumeObject | undefined> {
-    const profile = await deps.careerProfileStore.get(owner).catch(() => null);
+    const profile = await deps.careerProfileStore
+      .get(owner)
+      .catch(degraded('career_profile'));
     if (!profile || !careerProfileHasContent(profile)) return undefined;
     return profile.resume;
   }
@@ -162,7 +193,9 @@ export function runsRoutes(deps: RunsDeps): Hono {
      * scratch should not begin by asking for something already on file.
      */
     const record = await grounding(owner);
-    const profile = await deps.profileStore.get(owner).catch(() => null);
+    const profile = await deps.profileStore
+      .get(owner)
+      .catch(degraded('profile'));
     const accountName = [profile?.first_name, profile?.last_name]
       .filter(Boolean)
       .join(' ')
@@ -238,10 +271,20 @@ export function runsRoutes(deps: RunsDeps): Hono {
     let structured;
     try {
       structured = await deps.profileStructurer(parsed.data.resume_text);
-    } catch {
-      /* Nothing was produced, so nothing is owed. */
+    } catch (err) {
+      /* Nothing was produced, so nothing is owed. The app still holds the
+         text, so a retry is the app sending it again. */
+      const reference = await deps.reportFailure(err, {
+        process: 'run.import',
+        step: 'structure',
+        ownerId: owner,
+        retry: 'resend',
+      });
       await deps.meter.release(reservation);
-      return c.json({ error: 'extraction_failed' }, 502);
+      return c.json(
+        { error: 'extraction_failed', ...(reference && { reference }) },
+        502,
+      );
     }
 
     /*
@@ -256,7 +299,9 @@ export function runsRoutes(deps: RunsDeps): Hono {
     let resume = structured.resume;
     if (!resume.name.trim()) {
       const record = await grounding(owner);
-      const profile = await deps.profileStore.get(owner).catch(() => null);
+      const profile = await deps.profileStore
+        .get(owner)
+        .catch(degraded('profile'));
       const fallback =
         record?.name?.trim() ||
         [profile?.first_name, profile?.last_name]
@@ -321,6 +366,89 @@ export function runsRoutes(deps: RunsDeps): Hono {
     return c.body(null, 204);
   });
 
+  /**
+   * The analysis of a run that exists, answered with the batched form. The
+   * allowance was reserved by the caller and is refunded here on failure, so a
+   * run that was not analyzed costs nothing — and a retry reserves again.
+   */
+  async function analyze(
+    c: Context,
+    owner: string,
+    run: RunRecord,
+    resumeText: string,
+    jobText: string,
+    reservation: Reservation,
+  ): Promise<Response> {
+    try {
+      const { job_spec, gap_report, usage } = await deps.pipeline.analyze(
+        resumeText,
+        jobText,
+      );
+      logUsage(run.run_id, usage);
+      await deps.runStore.update(run.run_id, owner, {
+        job_spec,
+        gap_report,
+        status: 'awaiting_answers',
+      });
+      await deps.resolveFailure(owner, run.run_id, 'run.analyze');
+      return c.json({
+        run_id: run.run_id,
+        match_score: gap_report.match_score,
+        questions: deriveQuestions(
+          gap_report,
+          job_spec,
+          await grounding(owner),
+        ),
+        // Projection of the spec analyze already produced — no extra LLM call.
+        job: summarizeJob(job_spec),
+      });
+    } catch (err) {
+      const reference = await deps.reportFailure(err, {
+        process: 'run.analyze',
+        subjectId: run.run_id,
+        ownerId: owner,
+        retry: 'server',
+      });
+      await deps.meter.release(reservation).catch(
+        (error: unknown) =>
+          void deps.reportFailure(error, {
+            process: 'meter.release',
+            subjectId: run.run_id,
+            ownerId: owner,
+          }),
+      );
+      await markFailed(run.run_id, owner);
+      return c.json(
+        {
+          error: 'analyze_failed',
+          // The run exists, failed, and can be retried: the app needs its id.
+          run_id: run.run_id,
+          ...(reference && { reference }),
+          ...devDetail(err),
+        },
+        500,
+      );
+    }
+  }
+
+  /**
+   * Where a failed run stopped. The step is read from the run itself — a run
+   * with a gap report got past analysis — so it holds even when the audit
+   * record is missing or expired; the record only adds the report's reference.
+   */
+  async function failureOf(owner: string, run: RunRecord): Promise<RunFailure> {
+    const step = run.gap_report ? 'write' : 'analyze';
+    const record = await deps.failureLog
+      .latestOpen(owner, run.run_id, [
+        step === 'write' ? 'run.write' : 'run.analyze',
+      ])
+      .catch(degraded('failure_log'));
+    return {
+      step,
+      ...(record?.sentry_event_id && { reference: record.sentry_event_id }),
+    };
+  }
+
   // POST /runs — analyze; returns the batched form. Metering gate lives here.
   r.post('/runs', async (c) => {
     const owner = await deps.owner(c);
@@ -359,37 +487,14 @@ export function runsRoutes(deps: RunsDeps): Hono {
       resume_text: resumeText,
       job_text: parsed.data.job_text,
     });
-
-    try {
-      const { job_spec, gap_report, usage } = await deps.pipeline.analyze(
-        resumeText,
-        parsed.data.job_text,
-      );
-      logUsage(run.run_id, usage);
-      await deps.runStore.update(run.run_id, owner, {
-        job_spec,
-        gap_report,
-        status: 'awaiting_answers',
-      });
-      return c.json({
-        run_id: run.run_id,
-        match_score: gap_report.match_score,
-        questions: deriveQuestions(
-          gap_report,
-          job_spec,
-          await grounding(owner),
-        ),
-        // Projection of the spec analyze already produced — no extra LLM call.
-        job: summarizeJob(job_spec),
-      });
-    } catch (err) {
-      console.error('[runs] analyze failed:', err);
-      await deps.meter.release(reservation);
-      await deps.runStore
-        .update(run.run_id, owner, { status: 'failed' })
-        .catch(() => undefined);
-      return c.json({ error: 'analyze_failed', ...devDetail(err) }, 500);
-    }
+    return analyze(
+      c,
+      owner,
+      run,
+      resumeText,
+      parsed.data.job_text,
+      reservation,
+    );
   });
 
   /**
@@ -488,30 +593,32 @@ export function runsRoutes(deps: RunsDeps): Hono {
         conflict: !written.ok,
       });
     } catch (err) {
-      console.error('[enrich] record not updated for run', runId, err);
+      await deps.reportFailure(err, {
+        process: 'run.enrich',
+        subjectId: runId,
+        ownerId: owner,
+      });
     }
   }
 
-  // POST /runs/:id/answers — write; streams the writer over SSE.
-  r.post('/runs/:id/answers', async (c) => {
-    const owner = await deps.owner(c);
-    const run = await deps.runStore.get(c.req.param('id'), owner);
-    if (!run || !run.job_spec || !run.gap_report) {
-      return c.json({ error: 'not_found' }, 404);
-    }
-
-    const parsed = SubmitAnswersRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
-
-    const jobSpec = run.job_spec;
-    const gapReport = run.gap_report;
+  /**
+   * The rewrite, streamed over SSE, from a run that has been analyzed.
+   *
+   * `requested` is what this request adds; everything the run already holds is
+   * merged under it, so an empty list rewrites from the stored answers alone —
+   * which is what a retry is. `enrichAll` hands the career record every answer
+   * rather than only this request's: a retry's answers never reached it, and
+   * enrichment skips the ones it already has.
+   */
+  async function rewrite(
+    c: Context,
+    owner: string,
+    run: RunRecord,
+    jobSpec: JobSpec,
+    gapReport: GapReport,
+    requested: SubmitAnswersRequest['answers'],
+    enrichAll: boolean,
+  ): Promise<Response> {
     /*
      * Re-read rather than trusted from the client. An attribution names a role,
      * and a role key the record does not hold must not survive the trip — a
@@ -526,7 +633,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
     const roles = questions[0]?.role_options ?? [];
 
     const byKey = new Map(roles.map((role) => [role.role_key, role]));
-    const writerAnswers: WriterAnswer[] = parsed.data.answers.map((a) => {
+    const writerAnswers: WriterAnswer[] = requested.map((a) => {
       const attribution =
         a.attribution && groundingResume
           ? reconcileAttribution(a.attribution, groundingResume)
@@ -598,6 +705,20 @@ export function runsRoutes(deps: RunsDeps): Hono {
     });
 
     return streamSSE(c, async (stream) => {
+      /* Reported, audited for retry, and the run marked failed — then told. */
+      const fail = async (err: unknown, code: string) => {
+        await deps.reportFailure(err, {
+          process: 'run.write',
+          subjectId: run.run_id,
+          ownerId: owner,
+          retry: 'server',
+        });
+        await markFailed(run.run_id, owner);
+        await stream.writeSSE({
+          event: 'error',
+          data: devDetail(err).detail ?? code,
+        });
+      };
       try {
         let tailored;
         for await (const ev of deps.pipeline.write({
@@ -623,13 +744,20 @@ export function runsRoutes(deps: RunsDeps): Hono {
             status: 'done',
             result: tailored,
           });
+          await deps.resolveFailure(owner, run.run_id, 'run.write');
 
           // The record hears what the interview learned. After the result is
           // stored, so a failure here costs the candidate nothing.
-          await enrichRecord(owner, run.run_id, tailored, writerAnswers, {
-            grounding: groundingResume,
-            label: run.job_spec?.title,
-          });
+          await enrichRecord(
+            owner,
+            run.run_id,
+            tailored,
+            enrichAll ? mergedWriterAnswers : writerAnswers,
+            {
+              grounding: groundingResume,
+              label: run.job_spec?.title,
+            },
+          );
           await stream.writeSSE({
             event: 'result',
             data: JSON.stringify(tailored),
@@ -659,19 +787,71 @@ export function runsRoutes(deps: RunsDeps): Hono {
             ),
           });
         } else {
-          await stream.writeSSE({ event: 'error', data: 'no_result' });
+          // Left as `writing`, this run would never settle.
+          await fail(new Error('the writer produced no result'), 'no_result');
         }
       } catch (err) {
-        console.error('[runs] write failed:', err);
-        await deps.runStore
-          .update(run.run_id, owner, { status: 'failed' })
-          .catch(() => undefined);
-        await stream.writeSSE({
-          event: 'error',
-          data: devDetail(err).detail ?? 'write_failed',
-        });
+        await fail(err, 'write_failed');
       }
     });
+  }
+
+  /*
+   * POST /runs/:id/retry — resume a failed run from the step that failed,
+   * from what the run stores and nothing the client sends.
+   *
+   * A failed analysis is analyzed again and draws the allowance again: the
+   * failed attempt's was refunded, so a success costs exactly one. A failed
+   * rewrite streams the rewrite from every stored answer and draws nothing —
+   * the allowance was spent at analysis — so it counts against the rewrite
+   * limit instead.
+   */
+  r.post('/runs/:id/retry', async (c) => {
+    const owner = await deps.owner(c);
+    const run = await deps.runStore.get(c.req.param('id'), owner);
+    if (!run) return c.json({ error: 'not_found' }, 404);
+    if (run.status !== 'failed' || run.job_text === undefined) {
+      return c.json({ error: 'not_failed' }, 409);
+    }
+
+    if (run.job_spec && run.gap_report) {
+      await deps.rateLimit(owner, 'rewrite');
+      return rewrite(c, owner, run, run.job_spec, run.gap_report, [], true);
+    }
+
+    const reservation = await deps.meter.reserve(owner);
+    if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
+    await deps.runStore.update(run.run_id, owner, { status: 'analyzing' });
+    return analyze(c, owner, run, run.resume_text, run.job_text, reservation);
+  });
+
+  // POST /runs/:id/answers — write; streams the writer over SSE.
+  r.post('/runs/:id/answers', async (c) => {
+    const owner = await deps.owner(c);
+    await deps.rateLimit(owner, 'rewrite');
+    const run = await deps.runStore.get(c.req.param('id'), owner);
+    if (!run || !run.job_spec || !run.gap_report) {
+      return c.json({ error: 'not_found' }, 404);
+    }
+
+    const parsed = SubmitAnswersRequestSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
+    }
+    return rewrite(
+      c,
+      owner,
+      run,
+      run.job_spec,
+      run.gap_report,
+      parsed.data.answers,
+      false,
+    );
   });
 
   // GET /runs — owner-scoped list of the caller's runs, summaries only.
@@ -692,9 +872,12 @@ export function runsRoutes(deps: RunsDeps): Hono {
      * asserting it away.
      */
     const openQuestions = await questionsStillOpen(run, () => grounding(owner));
+    const failure =
+      run.status === 'failed' ? await failureOf(owner, run) : undefined;
     const view: RunView = {
       run_id: run.run_id,
       status: run.status,
+      ...(failure && { failure }),
       // The original resume's match, and — once there is a tailored resume —
       // the tailored one's. Derived on read, so a run finished before #27
       // existed carries it too, with no migration and no backfill.

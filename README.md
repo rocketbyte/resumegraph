@@ -1,3 +1,30 @@
+# cv-graph-stack
+
+Tailors a candidate's résumé to a job posting — without inventing experience — and exports it
+through ATS-safe templates. Product, stack and the build order live in `openspec/config.yaml` and
+`openspec/ROADMAP.md`; the API is documented in [`apps/api/README.md`](apps/api/README.md).
+
+## How the API protects itself, reports errors, and retries
+
+- **Protection** (#94): request bodies capped before they are read (7 MB uploads, 1 MB elsewhere);
+  per-account hourly limits on uploads, source additions, exports and rewrites (`429` +
+  `Retry-After`); at most 20 function instances; security headers; dev auth and the memory store
+  refused in a deployed runtime.
+- **Errors** (#95): every failure is reported to Sentry — including ones a route handles itself —
+  except an explicit short list of expected outcomes. Every error maps to a deliberate status, and
+  error responses carry a `reference` (the Sentry event id) a user can quote.
+- **Retry** (#96): every failed process leaves a `process_failures` record (process, step,
+  subject, error class, attempt, Sentry id, how to retry it; no personal content; 30-day TTL).
+  `POST /runs/:id/retry` resumes a failed run from the step that failed; the app offers
+  "Try again" wherever a process can fail.
+- **Model calls** (#92, #93): schema-constrained output, reasoning set explicitly, truncated
+  responses never repaired, and the system prompt + schema cached for every user.
+
+Details, limits, variables and deploy steps: [`apps/api/README.md`](apps/api/README.md) —
+"Protection", "Errors and Sentry", "Failed processes and retry", "Model calls".
+
+---
+
 # New Nx Repository
 
 <a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
