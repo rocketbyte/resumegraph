@@ -83,7 +83,7 @@ describe('translation memory', () => {
     const known = reusableTranslations(
       'en',
       'es',
-      { from: 'en', pairs: [['Hello', 'Hola']] },
+      { from: 'en', pairs: [{ source: 'Hello', target: 'Hola' }] },
       undefined,
     );
     expect(known.get('Hello')).toBe('Hola');
@@ -93,7 +93,7 @@ describe('translation memory', () => {
     // Spanish → English earlier; now the English is going back to Spanish.
     const known = reusableTranslations('en', 'es', undefined, {
       from: 'es',
-      pairs: [['Hola', 'Hello']],
+      pairs: [{ source: 'Hola', target: 'Hello' }],
     });
     expect(known.get('Hello')).toBe('Hola');
   });
@@ -112,7 +112,7 @@ describe('translation memory', () => {
     const known = reusableTranslations(
       'en',
       'es',
-      { from: 'fr', pairs: [['Bonjour', 'Hola']] },
+      { from: 'fr', pairs: [{ source: 'Bonjour', target: 'Hola' }] },
       undefined,
     );
     expect(known.size).toBe(0);

@@ -196,10 +196,19 @@ export function withTranslations(
  * Translation memory
  * ------------------------------------------------------------------ */
 
-/** The pairs a version was produced with: source text → its translation. */
+/**
+ * The pairs a version was produced with: source text → its translation.
+ *
+ * Objects, not `[source, target]` tuples: Firestore cannot store an array of
+ * arrays, and a version that cannot be saved is a translation paid for twice.
+ */
+export const TranslationPairSchema = z.object({
+  source: z.string(),
+  target: z.string(),
+});
 export const TranslationMemorySchema = z.object({
   from: LanguageCodeSchema,
-  pairs: z.array(z.tuple([z.string(), z.string()])),
+  pairs: z.array(TranslationPairSchema),
 });
 export type TranslationMemory = z.infer<typeof TranslationMemorySchema>;
 
@@ -219,12 +228,14 @@ export function reusableTranslations(
 ): Map<string, string> {
   const known = new Map<string, string>();
   if (sourceMemory?.from === to) {
-    for (const [source, target] of sourceMemory.pairs)
+    for (const { source, target } of sourceMemory.pairs) {
       known.set(target, source);
+    }
   }
   if (targetMemory?.from === from) {
-    for (const [source, target] of targetMemory.pairs)
+    for (const { source, target } of targetMemory.pairs) {
       known.set(source, target);
+    }
   }
   return known;
 }
