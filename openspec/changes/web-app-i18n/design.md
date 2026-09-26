@@ -61,24 +61,28 @@ Each target keeps its inferred `dependsOn` alongside `i18n-compile`.
 Strategy order: `globalVariable` (this session), `custom-device`, `preferredLanguage`,
 `baseLocale`.
 
-- `custom-device` is a guarded `localStorage` read/write under `rg.locale`. Paraglide's
+- `custom-device` is a guarded `localStorage` read under `rg.locale`; only a switch or an
+  adopted account language writes it. Paraglide's first `getLocale()` writes its resolved
+  guess back through every strategy, which would mark a first-visit device as already
+  knowing the account's language and paint the guess before the profile answers. Paraglide's
   built-in `localStorage` strategy touches storage unguarded, and storage throws in some
   private windows and with site data blocked — which would crash the app while choosing a
   language. A refusal here means nothing is remembered; the session still holds.
 - `main.tsx` sets `<html lang>` before the first render, so screen readers and
   hyphenation are right from the first paint.
 - **Switching** calls `setLocale(..., { reload: false })`, updates `<html lang>`, and
-  notifies a tiny external store (`useSyncExternalStore`). `LocaleBoundary`, a Fragment
-  keyed on the locale inside the router, remounts the signed-in app — the one guarantee
-  that memoised components re-render too. The router and query cache sit above it.
-- **The sign-in page** reads the locale with `useLocale()` and re-renders in place instead,
-  so a half-typed email survives the switch.
+  notifies a tiny external store (`useSyncExternalStore`). `AppRoot` reads it, so the whole
+  tree re-renders in place: no remount, so no screen loses its state or refetches its data.
+  The one memoised component, the résumé editor, takes its words through
+  `TemplateLocaleProvider`, whose context change reaches it.
+- **The sign-in page** reads the locale with `useLocale()` too, so a half-typed email
+  survives the switch.
 - **The account.** When the profile loads, its `locale` is adopted once, unless the
   candidate chose a language this session — otherwise a profile read racing the save could
   flip the app back. A choice made before signing in is written to the account then.
 - **A failed save** leaves the language applied on the device and records it in the same
   store; Settings says the account did not keep it. The flag lives outside React because
-  the switch remounts the screen that asked before the save answers.
+  the screen that asked can be gone before the save answers.
 
 ### 5. Messages that are not plain strings
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { TemplateLocaleProvider } from '@cvgs/resume-templates';
-import { LocaleBoundary, m, useLocale } from '../i18n/index.js';
+import { m, useLocale } from '../i18n/index.js';
 import { onAuthChange, signOut } from '../auth.js';
 import { AuthPage } from '../features/auth/AuthPage.js';
 import { AppShell } from '../shell/AppShell.js';
@@ -91,18 +91,20 @@ export function AppRoot({
 
   return (
     <BrowserRouter>
-      {/* Inside the router, so a language switch keeps the address. */}
-      <LocaleBoundary>
-        {/* The résumé editor's own words follow the app's language. */}
-        <TemplateLocaleProvider locale={locale}>
-          <AppShell
-            accountClient={accountClient}
-            signOut={auth.signOut}
-            onUnauthorized={() => void auth.signOut()}
-            initialDestination={requested.current}
-          />
-        </TemplateLocaleProvider>
-      </LocaleBoundary>
+      {/*
+        A language switch re-renders this tree in place, from `useLocale` above:
+        messages read the locale when called, so every screen speaks the new
+        one without losing its state or refetching what it loaded. The résumé
+        editor's own words follow through the provider.
+      */}
+      <TemplateLocaleProvider locale={locale}>
+        <AppShell
+          accountClient={accountClient}
+          signOut={auth.signOut}
+          onUnauthorized={() => void auth.signOut()}
+          initialDestination={requested.current}
+        />
+      </TemplateLocaleProvider>
     </BrowserRouter>
   );
 }

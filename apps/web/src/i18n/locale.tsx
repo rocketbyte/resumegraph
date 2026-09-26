@@ -1,4 +1,4 @@
-import { Fragment, useSyncExternalStore, type ReactNode } from 'react';
+import { useSyncExternalStore } from 'react';
 import {
   defineCustomClientStrategy,
   getLocale,
@@ -38,9 +38,15 @@ function rememberOnDevice(locale: string): void {
   }
 }
 
+/*
+ * Read-only as far as Paraglide is concerned. Its first `getLocale()` writes the
+ * locale it just resolved back through every strategy, which would store the
+ * browser's guess on a first visit and make this device look like it already
+ * knew the account's language. Only `switchTo` and `adoptAccountLocale` write.
+ */
 defineCustomClientStrategy('custom-device', {
   getLocale: readDeviceLocale,
-  setLocale: rememberOnDevice,
+  setLocale: () => undefined,
 });
 
 /**
@@ -68,8 +74,7 @@ const notify = () => listeners.forEach((listener) => listener());
 
 /*
  * A language chosen here that the account did not accept. Kept outside React
- * because the switch remounts the screen that asked, and the answer arrives
- * after it has gone; the screen that replaces it reads it from here.
+ * because the answer can arrive after the screen that asked has gone.
  */
 let unsavedLocale: Locale | null = null;
 const readUnsaved = () => unsavedLocale;
@@ -135,20 +140,7 @@ export function adoptAccountLocale(locale: string | undefined): Locale | null {
 function switchTo(next: string): void {
   if (!isLocale(next) || next === getLocale()) return;
   setLocale(next, { reload: false });
+  rememberOnDevice(next);
   applyDocumentLanguage(next);
   notify();
-}
-
-/**
- * Re-renders everything under it in the new language.
- *
- * Messages are plain functions that read the locale when called, so a subtree
- * speaks the new language as soon as it renders again. Keying on the locale is
- * the one guarantee that EVERY component does — memoised ones included —
- * rather than only those that happen to re-render. The router and the query
- * cache sit above it, so the address and the loaded data survive the switch.
- */
-export function LocaleBoundary({ children }: { children: ReactNode }) {
-  const locale = useLocale();
-  return <Fragment key={locale}>{children}</Fragment>;
 }
