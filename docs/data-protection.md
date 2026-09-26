@@ -71,6 +71,7 @@ restates it.
 | `runs`                                         | résumé text, posting, answers, result, design, name | until the owner deletes it            | owner delete / account deletion                 | erased              |
 | `cover_letters`                                | letters                                             | until deleted; deleted with their run | owner delete / cascade                          | erased              |
 | `career_profiles`                              | the career record                                   | until deleted                         | owner delete (self-service)                     | erased              |
+| `resume_versions`                              | each resume in every language it was translated to  | until the owner deletes the resume    | owner delete (cascade) / account deletion       | erased              |
 | `pending_merges`                               | two résumés, briefly                                | 24 h                                  | Firestore TTL `expires_ttl`                     | erased              |
 | `storage:exports/`                             | rendered PDFs                                       | 30 days; deleted with their document  | bucket lifecycle + cascade                      | erased              |
 | `storage:resumes/`                             | uploaded files                                      | **not retained**                      | not written; 1-day lifecycle sweeps old objects | erased              |

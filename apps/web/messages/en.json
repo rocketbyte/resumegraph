@@ -370,6 +370,7 @@
   "gate_renews_run": "Your allowance renews next month, or you can {more}.",
   "gate_spent_import": "You’ve used all your imports this month.",
   "gate_spent_run": "You’ve used all your tailored resumes this month.",
+  "gate_spent_translation": "You’ve used all your translations this month.",
   "gate_suspended": "Your subscription is on hold after failed payments. {resolve} to continue.",
   "import_err_failed": "Something went wrong reading that file. Please try again.",
   "import_err_quota": "You’ve used all your imports this month. Your allowance renews next month.",
@@ -1136,5 +1137,27 @@
   "verify_email_resend": "Resend email",
   "verify_email_sent": "Sent. Check your inbox and spam folder.",
   "verify_email_check": "I’ve verified",
-  "verify_email_not_yet": "Not verified yet. Open the link in the email, then try again."
+  "verify_email_not_yet": "Not verified yet. Open the link in the email, then try again.",
+  "tr_translate": "Translate",
+  "tr_menu_label": "Translate resume",
+  "tr_hint": "Saved languages open instantly. A new language uses one translation.",
+  "tr_hint_remaining": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Saved languages open instantly. A new language uses one translation — {count} left this month.",
+        "countPlural=other": "Saved languages open instantly. A new language uses one translation — {count} left this month."
+      }
+    }
+  ],
+  "tr_state_current": "Current",
+  "tr_state_saved": "Saved",
+  "tr_state_outdated": "Outdated",
+  "tr_group_resume": "On this resume",
+  "tr_group_other": "Other languages",
+  "tr_err_quota": "You’ve used this month’s translations. Saved languages still open.",
+  "tr_err_busy": "We’re very busy right now. Nothing was used — try again in a minute.",
+  "tr_err_failed": "The resume couldn’t be translated. Nothing was used — try again.",
+  "tr_translating": "Translating to {language}…"
 }

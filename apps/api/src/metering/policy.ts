@@ -5,6 +5,7 @@ import {
   MANUAL_PROVIDER,
   planLimit,
   planSourceAdditions,
+  planTranslations,
   type MeteredOperation,
   type Reservation,
   type Subscription,
@@ -61,10 +62,12 @@ export function createMeter(
               ? { ...usage, credit_balance: usage.credit_balance - 1 }
               : operation === 'run'
                 ? { ...usage, count: usage.count + 1 }
-                : {
-                    ...usage,
-                    source_additions: (usage.source_additions ?? 0) + 1,
-                  },
+                : operation === 'translation'
+                  ? { ...usage, translations: (usage.translations ?? 0) + 1 }
+                  : {
+                      ...usage,
+                      source_additions: (usage.source_additions ?? 0) + 1,
+                    },
           value: {
             id: randomUUID(),
             owner_id: uid,
@@ -80,15 +83,20 @@ export function createMeter(
         next:
           reservation.source === 'credit'
             ? { ...current, credit_balance: current.credit_balance + 1 }
-            : reservation.operation === 'source_addition'
+            : reservation.operation === 'translation'
               ? {
                   ...current,
-                  source_additions: Math.max(
-                    0,
-                    (current.source_additions ?? 0) - 1,
-                  ),
+                  translations: Math.max(0, (current.translations ?? 0) - 1),
                 }
-              : { ...current, count: Math.max(0, current.count - 1) },
+              : reservation.operation === 'source_addition'
+                ? {
+                    ...current,
+                    source_additions: Math.max(
+                      0,
+                      (current.source_additions ?? 0) - 1,
+                    ),
+                  }
+                : { ...current, count: Math.max(0, current.count - 1) },
         value: undefined,
       }));
     },
@@ -147,6 +155,8 @@ export function makeUsageView(
     const limit = planLimit(plan);
     const sourceLimit = planSourceAdditions(plan);
     const sourcesUsed = usage.source_additions ?? 0;
+    const translationLimit = planTranslations(plan);
+    const translationsUsed = usage.translations ?? 0;
     return {
       plan,
       limit,
@@ -155,6 +165,9 @@ export function makeUsageView(
       source_additions_limit: sourceLimit,
       source_additions_used: sourcesUsed,
       source_additions_remaining: Math.max(0, sourceLimit - sourcesUsed),
+      translations_limit: translationLimit,
+      translations_used: translationsUsed,
+      translations_remaining: Math.max(0, translationLimit - translationsUsed),
       period: usage.period,
       credits: usage.credit_balance,
       subscription: toView(subscription),

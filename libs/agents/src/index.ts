@@ -27,3 +27,10 @@ export {
   type MergeDecisionOutput,
   type ProfileUsage,
 } from './lib/profile.js';
+export {
+  makeResumeTranslator,
+  resumeTranslatorMessages,
+  RESUME_TRANSLATOR_SYSTEM,
+  type TranslateInput,
+  type TranslateOutput,
+} from './lib/translator.js';

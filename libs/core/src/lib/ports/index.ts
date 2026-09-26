@@ -18,3 +18,4 @@ export * from './document-renderer.js';
 export * from './rate-limiter.js';
 export * from './failure-log.js';
 export * from './account-deletion.js';
+export * from './resume-version-store.js';

@@ -16,6 +16,7 @@ type ExportDeps = Pick<
   | 'careerProfileStore'
   | 'subscriptionStore'
   | 'purchaseStore'
+  | 'resumeVersionStore'
 > & { readUsage: (uid: string) => Promise<PersonalDataExport['usage']> };
 
 function kept(store: DataStore): string {
@@ -54,10 +55,13 @@ export async function buildPersonalDataExport(
       deps.subscriptionStore.get(uid),
       deps.purchaseStore.listByOwner(uid),
     ]);
-  const [runs, letters] = await Promise.all([
+  const [runs, letters, versions] = await Promise.all([
     Promise.all(summaries.map((s) => deps.runStore.get(s.run_id, uid))),
     Promise.all(
       letterSummaries.map((s) => deps.coverLetterStore.getById(uid, s.id)),
+    ),
+    Promise.all(
+      summaries.map((s) => deps.resumeVersionStore.listFull(s.run_id, uid)),
     ),
   ]);
 
@@ -70,6 +74,12 @@ export async function buildPersonalDataExport(
       .map((r) => ({ ...r }) as PersonalDataExport['runs'][number]),
     cover_letters: letters.filter((l): l is CoverLetterView => l !== null),
     career_profile: career,
+    resume_versions: versions.flat().map((v) => ({
+      run_id: v.run_id,
+      language: v.language,
+      resume: v.resume,
+      updated_at: v.updated_at,
+    })),
     usage: await deps.readUsage(uid),
     subscription: subscription && {
       plan: subscription.plan,

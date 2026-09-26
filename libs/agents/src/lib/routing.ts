@@ -21,4 +21,6 @@ export interface ModelRouting {
   analystModel: string;
   /** model id for the `job_analyst` node (structured extraction) */
   extractorModel: string;
+  /** Resume translation (#100). Absent: the extractor tier. */
+  translatorModel?: string;
 }

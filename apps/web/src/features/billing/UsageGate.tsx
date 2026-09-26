@@ -8,6 +8,7 @@ import { m, rich } from '../../i18n/index.js';
 const SPENT: Record<MeteredOperation, () => string> = {
   run: m.gate_spent_run,
   source_addition: m.gate_spent_import,
+  translation: m.gate_spent_translation,
 };
 
 /**

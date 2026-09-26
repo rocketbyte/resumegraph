@@ -2,6 +2,7 @@ import {
   createPipeline,
   makeProfileMerger,
   makeProfileStructurer,
+  makeResumeTranslator,
   type ModelRouting,
   type Pipeline,
 } from '@cvgs/agents';
@@ -13,6 +14,7 @@ import type {
   FinancialRecordHold,
   IdentityDirectory,
   PersonalDataExport,
+  ResumeVersionStore,
   CoverLetterStore,
   DocumentRenderer,
   PendingMergeStore,
@@ -85,11 +87,13 @@ import {
   createInMemoryDeletionLedger,
   createInMemoryFinancialHold,
   createInMemoryIdentityDirectory,
+  createInMemoryResumeVersionStore,
 } from './dev/memory.js';
 import { createFirestoreRateLimiter } from './adapters/firestore-rate-limiter.js';
 import { createFirebaseIdentityDirectory } from './adapters/firebase-identity-directory.js';
 import { createFirestoreDeletionLedger } from './adapters/firestore-deletion-ledger.js';
 import { createFirestoreFinancialHold } from './adapters/firestore-financial-hold.js';
+import { createFirestoreResumeVersionStore } from './adapters/firestore-resume-version-store.js';
 import {
   makeAccountDeletion,
   type AccountDeletion,
@@ -122,6 +126,8 @@ export function routingFromEnv(): ModelRouting {
     writerModel: process.env['CVGS_WRITER_MODEL'] ?? 'claude-sonnet-5',
     analystModel: process.env['CVGS_ANALYST_MODEL'] ?? 'claude-sonnet-5',
     extractorModel: process.env['CVGS_EXTRACTOR_MODEL'] ?? 'claude-haiku-4-5',
+    // Translation is transcription into another language: the cheapest tier.
+    translatorModel: process.env['CVGS_TRANSLATOR_MODEL'] ?? 'claude-haiku-4-5',
   };
 }
 
@@ -194,6 +200,10 @@ export interface RunsDeps {
   personalDataExport: (uid: string) => Promise<PersonalDataExport>;
   /** Whether requests must carry an App Check token, and how to verify one (#98). */
   appCheck: AppCheckConfig;
+  /** Every language each resume has been in (#100). */
+  resumeVersionStore: ResumeVersionStore;
+  /** Translates a batch of resume strings. Costs a model call. */
+  translator: ReturnType<typeof makeResumeTranslator>;
 }
 
 export interface DepOverrides {
@@ -222,6 +232,7 @@ export interface DepOverrides {
   deletionLedger?: DeletionLedger;
   financialHold?: FinancialRecordHold;
   appCheck?: AppCheckConfig;
+  resumeVersionStore?: ResumeVersionStore;
 }
 
 /**
@@ -513,6 +524,13 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     overrides.fileStore ??
       (memory ? createInMemoryFileStore() : createCloudStorageFileStore()),
   );
+  const resumeVersionStore = traceStore(
+    'resume_versions',
+    overrides.resumeVersionStore ??
+      (memory
+        ? createInMemoryResumeVersionStore()
+        : createFirestoreResumeVersionStore()),
+  );
   const rateLimiter = traceStore(
     'rate_limits',
     overrides.rateLimiter ??
@@ -534,6 +552,7 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
       return existed ? 1 : 0;
     },
     pending_merges: (uid) => pendingMergeStore.removeAllForOwner(uid),
+    resume_versions: (uid) => resumeVersionStore.removeAllForOwner(uid),
     'storage:exports/': (uid) => fileStore.deletePrefix(`exports/${uid}/`),
     'storage:resumes/': (uid) => fileStore.deletePrefix(`resumes/${uid}/`),
     process_failures: (uid) => failureLog.removeAllForOwner(uid),
@@ -615,6 +634,8 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
      */
     profileStructurer: makeProfileStructurer(profileDeps),
     profileMerger: makeProfileMerger(profileDeps),
+    translator: makeResumeTranslator(profileDeps),
+    resumeVersionStore,
     /*
      * Product configuration, not user data. In memory it is simply empty, which
      * is the same thing an unseeded collection means: no overrides, catalog
@@ -692,6 +713,7 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
           careerProfileStore,
           subscriptionStore,
           purchaseStore,
+          resumeVersionStore,
           readUsage: (owner) => counters.read(owner),
         },
         uid,

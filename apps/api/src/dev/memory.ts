@@ -10,6 +10,8 @@ import {
   type DeletionRecord,
   type FinancialRecordHold,
   type IdentityDirectory,
+  type ResumeVersion,
+  type ResumeVersionStore,
   type PendingMerge,
   type PendingMergeStore,
   type CoverLetterStore,
@@ -324,6 +326,7 @@ export function createInMemoryUsageCounters(
           period,
           count: 0,
           source_additions: 0,
+          translations: 0,
           credit_balance,
         };
   };
@@ -576,5 +579,53 @@ export function createInMemoryFinancialHold(): FinancialRecordHold & {
       held.set(uid, until);
       return { subscriptions: 0, purchases: 0, payment_events: 0 };
     },
+  };
+}
+
+/** In-memory `ResumeVersionStore` with the Firestore adapter's rules. */
+export function createInMemoryResumeVersionStore(): ResumeVersionStore & {
+  all(): ResumeVersion[];
+} {
+  const store = new Map<string, ResumeVersion>();
+  const key = (runId: string, language: string) => `${runId}__${language}`;
+  const ofRun = (runId: string, ownerId: string) =>
+    [...store.values()].filter(
+      (v) => v.run_id === runId && v.owner_id === ownerId,
+    );
+  return {
+    async get(runId, ownerId, language) {
+      const found = store.get(key(runId, language));
+      return found && found.owner_id === ownerId
+        ? structuredClone(found)
+        : null;
+    },
+    async list(runId, ownerId) {
+      return ofRun(runId, ownerId).map(
+        ({ language, lineage, content_hash }) => ({
+          language,
+          lineage,
+          content_hash,
+        }),
+      );
+    },
+    async listFull(runId, ownerId) {
+      return ofRun(runId, ownerId).map((v) => structuredClone(v));
+    },
+    async put(version) {
+      store.set(
+        key(version.run_id, version.language),
+        structuredClone(version),
+      );
+    },
+    async removeByRun(runId, ownerId) {
+      return removeWhere(
+        store,
+        (v) => v.run_id === runId && v.owner_id === ownerId,
+      );
+    },
+    async removeAllForOwner(ownerId) {
+      return removeWhere(store, (v) => v.owner_id === ownerId);
+    },
+    all: () => [...store.values()],
   };
 }

@@ -86,6 +86,7 @@ export const PLANS = {
     cadence: 'month',
     limit: 1,
     source_additions: 5,
+    translations: 5,
     grants: [] as readonly Entitlement[],
     includes: [
       /*
@@ -124,6 +125,7 @@ export const PLANS = {
     cadence: 'month',
     limit: 30,
     source_additions: 30,
+    translations: 50,
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
       '30 matched resumes or cover letters each month',
@@ -161,6 +163,7 @@ export const PLANS = {
     default_term: 'quarterly' as BillingTerm,
     limit: 150,
     source_additions: 150,
+    translations: 200,
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
       '150 matched resumes or cover letters each month',
@@ -280,8 +283,24 @@ export function planSourceAdditions(plan: PlanId): number {
   return PLANS[plan].source_additions;
 }
 
+/**
+ * Resume translations a plan includes each month (#100).
+ *
+ * Its own allowance for the same reason `source_additions` is one: a plan that
+ * advertises a number of tailored resumes must deliver that number however many
+ * languages the candidate reads them in. Only a translation that calls the
+ * model draws on it — switching to a saved language is free.
+ */
+export function planTranslations(plan: PlanId): number {
+  return PLANS[plan].translations;
+}
+
 /** Which metered operation a reservation is for. */
-export const METERED_OPERATIONS = ['run', 'source_addition'] as const;
+export const METERED_OPERATIONS = [
+  'run',
+  'source_addition',
+  'translation',
+] as const;
 export type MeteredOperation = (typeof METERED_OPERATIONS)[number];
 export const MeteredOperationSchema = z.enum(METERED_OPERATIONS);
 
@@ -290,7 +309,9 @@ export function planAllowance(
   plan: PlanId,
   operation: MeteredOperation,
 ): number {
-  return operation === 'run' ? planLimit(plan) : planSourceAdditions(plan);
+  if (operation === 'run') return planLimit(plan);
+  if (operation === 'translation') return planTranslations(plan);
+  return planSourceAdditions(plan);
 }
 
 export function planDetails(plan: PlanId): PlanDetails {
@@ -548,6 +569,8 @@ export const UsageSchema = z.object({
    * reads as zero and needs no migration.
    */
   source_additions: z.int().min(0).default(0),
+  /** Model translations this period (#100). Defaulted, like the counter above. */
+  translations: z.int().min(0).default(0),
   credit_balance: z.int().min(0).default(0),
 });
 export type Usage = z.infer<typeof UsageSchema>;
@@ -623,6 +646,10 @@ export const UsageViewSchema = z.object({
   source_additions_limit: z.int().optional(),
   source_additions_used: z.int().optional(),
   source_additions_remaining: z.int().optional(),
+  /** The translation allowance (#100). */
+  translations_limit: z.int().optional(),
+  translations_used: z.int().optional(),
+  translations_remaining: z.int().optional(),
   period: z.string(),
   credits: z.int().min(0),
   subscription: SubscriptionViewSchema.nullable(),

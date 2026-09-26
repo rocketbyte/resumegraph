@@ -8,6 +8,7 @@ import {
 } from './plans.js';
 import { PurchaseViewSchema } from './purchase.js';
 import { UserProfileSchema } from './user.js';
+import { ResumeObjectSchema } from './resume.js';
 
 /**
  * Where a deletion stands. `pending` has not yet erased everything or removed
@@ -88,6 +89,17 @@ export const PersonalDataExportSchema = z.object({
   runs: z.array(ExportedRunSchema),
   cover_letters: z.array(CoverLetterViewSchema),
   career_profile: CareerProfileSchema.nullable(),
+  /** Every language each resume was translated to (#100). */
+  resume_versions: z
+    .array(
+      z.object({
+        run_id: z.string(),
+        language: z.string(),
+        resume: ResumeObjectSchema,
+        updated_at: z.string(),
+      }),
+    )
+    .default([]),
   usage: UsageSchema,
   subscription: ExportedSubscriptionSchema.nullable(),
   purchases: z.array(PurchaseViewSchema),

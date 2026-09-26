@@ -85,6 +85,7 @@ export function normalizeUsage(
     period,
     count: 0,
     source_additions: 0,
+    translations: 0,
     credit_balance,
   };
 }
