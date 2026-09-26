@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Link,
   useLocation,
@@ -8,6 +8,7 @@ import {
 import {
   asResumeObject,
   DEFAULT_TEMPLATE_ID,
+  languageName,
   planHasGrant,
   type RunView,
   type UsageView,
@@ -16,10 +17,17 @@ import {
   createAccountClient,
   createCareerProfileClient,
   createResumeClient,
+  createTranslationClient,
   type AccountClient,
   type CareerProfileClient,
   type ResumeClient,
+  type TranslationClient,
 } from '../api.js';
+import { TranslateMenu } from '../features/translation/TranslateMenu.js';
+import {
+  useResumeTranslation,
+  type ResumeTranslation,
+} from '../features/translation/useResumeTranslation.js';
 import { useExportPdf } from '../features/template/useExportPdf.js';
 import {
   Alert,
@@ -27,6 +35,7 @@ import {
   Icon,
   LoadingState,
   SidePanelCard,
+  Spinner,
   SidePanelColumn,
   cx,
 } from '../ui/index.js';
@@ -47,6 +56,7 @@ export interface SavedResumeProps {
   client?: ResumeClient;
   accountClient?: AccountClient;
   profileClient?: CareerProfileClient;
+  translationClient?: TranslationClient;
 }
 
 /**
@@ -71,6 +81,7 @@ export function SavedResume({
   client,
   accountClient,
   profileClient,
+  translationClient,
 }: SavedResumeProps) {
   const { id } = useParams<{ id: string }>();
   const [run, setRun] = useState<RunView | null>(null);
@@ -118,6 +129,25 @@ export function SavedResume({
     };
   }, [account]);
   const canExport = usage ? planHasGrant(usage.plan, 'template_export') : false;
+
+  /*
+   * Translation (#100). A switch replaces the resume this page shows, so after
+   * one the run is read again — and the usage, whose translation count moved.
+   */
+  const translations = useMemo(
+    () => translationClient ?? createTranslationClient(),
+    [translationClient],
+  );
+  const reload = useCallback(async () => {
+    if (!id) return;
+    const c = client ?? createResumeClient();
+    setRun(await c.getRun(id));
+    account
+      .getUsage()
+      .then(setUsage)
+      .catch(() => undefined);
+  }, [id, client, account]);
+  const translation = useResumeTranslation(id, translations, reload);
 
   if (error) {
     return (
@@ -222,16 +252,35 @@ export function SavedResume({
         client={client}
         profileClient={profileClient}
         announceProfile={tailoredAt !== undefined}
+        translation={translation}
+        translationsLeft={usage?.translations_remaining}
       />
 
       {/* A page on its own ground, the way the editor presents the same
           document — one resume should not look like two objects. */}
-      <section className="preview__stage" aria-label={m.saved_preview_label()}>
-        <div className="preview__page">
+      <section
+        className="preview__stage"
+        aria-label={m.saved_preview_label()}
+        aria-busy={translation.switching !== null}
+      >
+        <div
+          className={cx(
+            'preview__page',
+            translation.switching && 'preview__page--translating',
+          )}
+        >
           <TemplateDocument
             resume={asResumeObject(run.result.resume_object)}
             presentation={run.presentation}
           />
+          {translation.switching && (
+            <div className="preview__translating" role="status">
+              <Spinner size="1.25rem" />
+              {m.tr_translating({
+                language: languageName(translation.switching),
+              })}
+            </div>
+          )}
         </div>
       </section>
 
@@ -399,6 +448,8 @@ function PreviewHeader({
   client,
   profileClient,
   announceProfile = false,
+  translation,
+  translationsLeft,
 }: {
   run: RunView;
   id?: string;
@@ -406,6 +457,9 @@ function PreviewHeader({
   client?: ResumeClient;
   profileClient?: CareerProfileClient;
   announceProfile?: boolean;
+  /** Absent where there is no finished resume to translate. */
+  translation?: ResumeTranslation;
+  translationsLeft?: number;
 }) {
   const recordClient = useMemo(
     () => profileClient ?? createCareerProfileClient(),
@@ -550,6 +604,16 @@ function PreviewHeader({
            */}
           {run.result && (
             <>
+              {translation && (
+                <TranslateMenu
+                  languages={translation.languages}
+                  switching={translation.switching}
+                  failure={translation.failure}
+                  remaining={translationsLeft}
+                  onOpen={translation.refresh}
+                  onSelect={(language) => void translation.switchTo(language)}
+                />
+              )}
               <DownloadMenu
                 canExport={canExport}
                 exporting={exportStatus.state === 'running'}

@@ -379,6 +379,8 @@ export function runsRoutes(deps: RunsDeps): Hono {
         deps.fileStore.deletePrefix(exportSubjectPrefix(owner, subject)),
       ),
     );
+    // Every language it was translated to is the same resume, and goes with it.
+    await deps.resumeVersionStore.removeByRun(id, owner);
     await deps.runStore.remove(id, owner);
     return c.body(null, 204);
   });

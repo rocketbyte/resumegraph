@@ -104,3 +104,6 @@ export * from './lib/finished-resume.js';
 
 // What a resume written from the career record keeps of it.
 export * from './lib/from-record.js';
+
+// Translating a resume, and keeping every language as a version (#100).
+export * from './lib/translation.js';

@@ -111,6 +111,16 @@ export const DATA_INVENTORY = [
     on_account_deletion: 'erase',
   },
   {
+    store: 'resume_versions',
+    medium: 'firestore',
+    holds:
+      'Each resume in every language it has been translated to (#100), and the translations it was made with.',
+    category: 'content',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
     store: 'pending_merges',
     medium: 'firestore',
     holds: 'A proposed change to the career record, holding two résumés.',

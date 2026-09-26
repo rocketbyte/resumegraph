@@ -47,7 +47,8 @@ export type IconName =
   | 'archive'
   | 'unarchive'
   | 'view_grid'
-  | 'view_list';
+  | 'view_list'
+  | 'translate';
 
 const PATHS: Record<IconName, string> = {
   description:
@@ -151,6 +152,8 @@ const PATHS: Record<IconName, string> = {
   save: 'M5 4h11l3 3v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M8 4v5h7V4M8 14h8v7H8z',
   download:
     'M12 4v10m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+  // Two scripts, one glyph: the resume in another language (#100).
+  translate: 'm5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1m14 20-5-10-5 10m2-4h6',
   lock: 'M8 10V7a4 4 0 0 1 8 0v3M6.5 10h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5v-7A1.5 1.5 0 0 1 6.5 10',
   // The password reveal pair. Drawn as one path each because `Icon` renders a
   // single `d` — the struck-through variant carries its slash as a subpath.

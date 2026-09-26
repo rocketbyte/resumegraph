@@ -127,17 +127,18 @@ Every reported failure of a retryable process is also **recorded** in Firestore
 (`process_failures`, `process-failure-audit`, #96), by the same `reportFailure` call — a failure
 cannot be reported without being audited, or the reverse.
 
-| Process                 | Subject                   | Retry                                     |
-| ----------------------- | ------------------------- | ----------------------------------------- |
-| `run.analyze`           | run id                    | `server` — `POST /runs/:id/retry`         |
-| `run.write`             | run id                    | `server` — `POST /runs/:id/retry`         |
-| `run.import`            | —                         | `resend` — the app sends the text again   |
-| `cover_letter.generate` | run id, when there is one | `resend`                                  |
-| `profile.source_add`    | stored upload             | `resend`                                  |
-| `intake.extract`        | stored upload             | `resend`                                  |
-| `export.pdf`            | run or letter id          | `resend`                                  |
-| `payment.webhook`       | —                         | `provider` — PayPal redelivers a non-2xx  |
-| `account.delete`        | — (owner is the account)  | `server` — `accountDeletionSweep`, hourly |
+| Process                 | Subject                   | Retry                                        |
+| ----------------------- | ------------------------- | -------------------------------------------- |
+| `run.analyze`           | run id                    | `server` — `POST /runs/:id/retry`            |
+| `run.write`             | run id                    | `server` — `POST /runs/:id/retry`            |
+| `run.import`            | —                         | `resend` — the app sends the text again      |
+| `cover_letter.generate` | run id, when there is one | `resend`                                     |
+| `profile.source_add`    | stored upload             | `resend`                                     |
+| `intake.extract`        | stored upload             | `resend`                                     |
+| `export.pdf`            | run or letter id          | `resend`                                     |
+| `payment.webhook`       | —                         | `provider` — PayPal redelivers a non-2xx     |
+| `account.delete`        | — (owner is the account)  | `server` — `accountDeletionSweep`, hourly    |
+| `run.translate`         | run id                    | `resend` — the app offers the language again |
 
 A record holds the account uid, process, step, subject, error class and code, attempt number,
 Sentry event id, and timestamps. **Never the error message** (third-party messages can quote a
@@ -160,6 +161,28 @@ screens) goes through `useRun.resume`, which retries instead of refusing.
 
 To investigate a failure: find the run's records in `process_failures`, then open the Sentry event
 named by `sentry_event_id` for the stack.
+
+## Translation
+
+A finished resume can be switched to another language from its preview (`resume-translation`,
+#100). `GET /runs/:id/languages` reports each language's standing (`current`, `saved`,
+`outdated`); `POST /runs/:id/language { language }` makes that language the main resume — what
+the preview, editor and export show — keeping template, style and spacing.
+
+- **Versions.** Every language a resume has been in is kept in `resume_versions`
+  (`{run}__{language}`) with a content hash and a **lineage** — the content state it translates.
+  Switching to a version of the current lineage is free: no model call, no allowance. An edit
+  in any language starts a new lineage, so the others show `outdated` and are regenerated when
+  chosen.
+- **Cost.** Only translatable text is sent — never names, contact details, URLs, employers,
+  schools, dates or technologies — deduplicated, as a flat list; the output is the translations
+  alone. Translation memory reuses every earlier string in either direction, so after one edited
+  bullet only that bullet is sent. `resume_translator` runs on `CVGS_TRANSLATOR_MODEL`
+  (default `claude-haiku-4-5`).
+- **Metered** on its own allowance, `translation` (Free 5, Starter 50, Pro 200 a month), never
+  the tailoring one or credits; refunded when the call fails. `402` with
+  `allowance: "translations"` when spent; `503 model_busy` when the provider is at capacity.
+- **Deleted** with the run and the account; included in `GET /me/export`.
 
 ## Capacity
 

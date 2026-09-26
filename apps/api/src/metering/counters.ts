@@ -45,6 +45,7 @@ function normalize(
     count: 0,
     // Per-period, like `count`: the career-record allowance resets on the roll.
     source_additions: 0,
+    translations: 0,
     credit_balance,
   };
 }

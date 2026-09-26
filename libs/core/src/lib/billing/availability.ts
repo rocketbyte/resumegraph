@@ -20,11 +20,18 @@ import {
  */
 export function decideReservation(
   plan: PlanId,
-  usage: Pick<Usage, 'count' | 'source_additions' | 'credit_balance'>,
+  usage: Pick<
+    Usage,
+    'count' | 'source_additions' | 'translations' | 'credit_balance'
+  >,
   operation: MeteredOperation,
 ): { source: ReservationSource } | null {
   const used =
-    operation === 'run' ? usage.count : (usage.source_additions ?? 0);
+    operation === 'run'
+      ? usage.count
+      : operation === 'translation'
+        ? (usage.translations ?? 0)
+        : (usage.source_additions ?? 0);
   if (used < planAllowance(plan, operation)) return { source: 'allowance' };
   if (operation === 'run' && usage.credit_balance > 0) {
     return { source: 'credit' };
@@ -53,6 +60,7 @@ export function availability(
     {
       count: view.used,
       source_additions: view.source_additions_used ?? 0,
+      translations: view.translations_used ?? 0,
       credit_balance: view.credits,
     },
     operation,

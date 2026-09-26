@@ -24,13 +24,13 @@ export const EXPORT_TTL_SECONDS = EXPORT_RETENTION_DAYS * 24 * 60 * 60;
  * differently would hash differently, and every export would miss. Sorting makes
  * the key a function of the VALUE, which is what it claims to be.
  */
-function stable(value: unknown): string {
+export function stableJson(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
   const entries = Object.entries(value as Record<string, unknown>)
     .filter(([, v]) => v !== undefined)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stable(v)}`).join(',')}}`;
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableJson(v)}`).join(',')}}`;
 }
 
 /**
@@ -53,7 +53,7 @@ export function exportCacheKey(input: {
   const p = input.presentation;
   return createHash('sha256')
     .update(
-      stable({
+      stableJson({
         resume: input.resume,
         template_id: p?.template_id,
         edits: p?.edits,
@@ -78,7 +78,7 @@ export function letterExportCacheKey(input: {
 }): string {
   return createHash('sha256')
     .update(
-      stable({
+      stableJson({
         kind: 'letter',
         letter: input.letter,
         date: input.date,

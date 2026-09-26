@@ -4,6 +4,7 @@ import type { TailoredResume } from '../tailoring.js';
 import type { InterviewAnswer, PersonalData } from '../pii.js';
 import type { RunSummary, RunSummaryPage } from '../runs-contract.js';
 import type { ResumePresentation } from '../template.js';
+import type { LanguageCode } from '../translation.js';
 
 export type RunStatus =
   'analyzing' | 'awaiting_answers' | 'writing' | 'done' | 'failed';
@@ -46,6 +47,11 @@ export interface RunRecord {
    * candidate-only sections (`carryFromRecord`). Absent: a supplied document.
    */
   resume_source?: 'career_profile';
+  /**
+   * The language the resume is in, once known (#100). Set when the resume is
+   * translated, or when a translation names the language it came from.
+   */
+  content_language?: LanguageCode;
   /**
    * When its owner put it away. Hides it from the library's default view and
    * changes nothing else; absent means it is not archived.

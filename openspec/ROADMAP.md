@@ -1745,6 +1745,20 @@ single owning change so features never overlap:
   details and links, and its languages, achievements, courses, passions and custom sections
   arrive as editable additions. **Zero LLM spend; no new PII.**
 
+## Phase 42 — One resume, every language
+
+| #   | Change               | Capabilities                                     | Status |
+| --- | -------------------- | ------------------------------------------------ | ------ |
+| 100 | `resume-translation` | `resume-translation` (modifies `usage-metering`) | ✅     |
+
+- `resume-translation`: a **Translate** menu on the resume preview switches the resume to one of
+  18 languages; the chosen language becomes the main resume. Every language is kept as an
+  internal version tagged with a content hash and a lineage, so switching back is free until the
+  resume is edited, which outdates the others. Only translatable text is sent, deduplicated,
+  with translation memory in both directions, on the cheapest tier, metered on its own
+  allowance (Free 5 / Starter 50 / Pro 200). Versions are declared in the data inventory,
+  deleted with the resume and the account, and exported.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

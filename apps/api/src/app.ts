@@ -30,6 +30,7 @@ import { exportRoutes } from './routes/export.js';
 import { coverLetterRoutes } from './routes/cover-letters.js';
 import { meRoutes } from './routes/me.js';
 import { accountRoutes } from './routes/account.js';
+import { translationRoutes } from './routes/translation.js';
 import { careerProfileRoutes } from './routes/career-profile.js';
 import { profileSourceRoutes } from './routes/profile-sources.js';
 import { templateRoutes } from './routes/templates.js';
@@ -273,6 +274,7 @@ export function createApp(deps: RunsDeps): Hono {
   app.route('/', usageRoutes(deps));
   app.route('/', templateRoutes(deps));
   app.route('/', intakeRoutes(deps));
+  app.route('/', translationRoutes(deps));
   app.route('/', runsRoutes(deps));
   app.route('/', exportRoutes(deps));
   app.route('/', coverLetterRoutes(deps));

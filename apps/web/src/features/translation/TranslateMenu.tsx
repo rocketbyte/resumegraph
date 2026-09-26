@@ -1,0 +1,174 @@
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import {
+  TRANSLATION_LANGUAGES,
+  type LanguageCode,
+  type LanguageState,
+  type ResumeLanguages,
+} from '@cvgs/core';
+import { Alert, Icon, Spinner, cx, useDismiss } from '../../ui/index.js';
+import { m, useLocale } from '../../i18n/index.js';
+import type { TranslationFailure } from './useResumeTranslation.js';
+// The export menu's frame (`.dl`), imported here rather than assumed loaded.
+import '../template/controls.css';
+import './translate-menu.css';
+
+export interface TranslateMenuProps {
+  languages: ResumeLanguages | null;
+  switching: LanguageCode | null;
+  failure: TranslationFailure | null;
+  /** Translations left this month; absent while unknown. */
+  remaining?: number;
+  onOpen?: () => void;
+  onSelect: (language: LanguageCode) => void;
+}
+
+const STATE_LABEL: Record<LanguageState, () => string> = {
+  current: m.tr_state_current,
+  saved: m.tr_state_saved,
+  outdated: m.tr_state_outdated,
+};
+
+/**
+ * Switch the resume to another language (#100).
+ *
+ * Languages the resume has already been in come first, each saying what
+ * choosing it costs — current, saved (instant, free) or outdated (translated
+ * again because the resume changed) — and every other language follows, which
+ * costs one translation. Names are shown in their own language, with the app's
+ * name for them beneath, so a reader finds theirs either way.
+ */
+export function TranslateMenu({
+  languages,
+  switching,
+  failure,
+  remaining,
+  onOpen,
+  onSelect,
+}: TranslateMenuProps) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const locale = useLocale();
+  useDismiss(
+    open && !switching,
+    root,
+    useCallback(() => setOpen(false), []),
+  );
+
+  const displayName = useMemo(() => {
+    try {
+      const names = new Intl.DisplayNames([locale], { type: 'language' });
+      return (code: string) => names.of(code) ?? code;
+    } catch {
+      return (code: string) => code;
+    }
+  }, [locale]);
+
+  const states = new Map(
+    (languages?.versions ?? []).map((v) => [v.language, v.state]),
+  );
+  const current = languages?.current ?? null;
+  const onResume = TRANSLATION_LANGUAGES.filter((l) => states.has(l.code));
+  const others = TRANSLATION_LANGUAGES.filter((l) => !states.has(l.code));
+  const currentName = TRANSLATION_LANGUAGES.find(
+    (l) => l.code === current,
+  )?.name;
+
+  const item = (language: (typeof TRANSLATION_LANGUAGES)[number]) => {
+    const state = states.get(language.code);
+    const busy = switching === language.code;
+    return (
+      <button
+        key={language.code}
+        type="button"
+        role="menuitemradio"
+        aria-checked={state === 'current'}
+        className={cx('tr__item', state && `tr__item--${state}`)}
+        disabled={switching !== null || state === 'current'}
+        onClick={() => onSelect(language.code)}
+        lang={language.code}
+      >
+        <span className="tr__names">
+          <span className="tr__native">{language.name}</span>
+          <span className="tr__local" lang={locale}>
+            {displayName(language.code)}
+          </span>
+        </span>
+        {busy ? (
+          <Spinner size="0.875rem" />
+        ) : state ? (
+          <span className={`tr__state tr__state--${state}`} lang={locale}>
+            {state === 'current' && <Icon name="check" size={14} />}
+            {STATE_LABEL[state]()}
+          </span>
+        ) : null}
+      </button>
+    );
+  };
+
+  return (
+    <div className="dl tr" ref={root}>
+      <button
+        type="button"
+        className="dl__trigger ui-btn ui-btn--md"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => {
+          if (!open) onOpen?.();
+          setOpen((o) => !o);
+        }}
+      >
+        {switching ? (
+          <Spinner size="1rem" />
+        ) : (
+          <Icon name="translate" size={16} />
+        )}
+        {currentName ?? m.tr_translate()}
+        <span className="dl__caret" aria-hidden="true" />
+      </button>
+
+      {open && (
+        <div
+          id={menuId}
+          className="dl__menu tr__menu"
+          role="menu"
+          aria-label={m.tr_menu_label()}
+        >
+          <div className="tr__head">
+            <p className="tr__title">{m.tr_menu_label()}</p>
+            <p className="tr__hint">
+              {remaining === undefined
+                ? m.tr_hint()
+                : m.tr_hint_remaining({ count: remaining })}
+            </p>
+          </div>
+
+          {failure && (
+            <Alert
+              tone={failure === 'quota' ? 'warning' : 'danger'}
+              className="tr__alert"
+            >
+              {failure === 'quota'
+                ? m.tr_err_quota()
+                : failure === 'busy'
+                  ? m.tr_err_busy()
+                  : m.tr_err_failed()}
+            </Alert>
+          )}
+
+          <div className="tr__list">
+            {onResume.length > 0 && (
+              <>
+                <p className="tr__group">{m.tr_group_resume()}</p>
+                {onResume.map(item)}
+                <p className="tr__group">{m.tr_group_other()}</p>
+              </>
+            )}
+            {others.map(item)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

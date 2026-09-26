@@ -370,6 +370,7 @@
   "gate_renews_run": "Tu asignación se renueva el próximo mes, o puedes {more}.",
   "gate_spent_import": "Ya usaste todas tus importaciones de este mes.",
   "gate_spent_run": "Ya usaste todos tus currículums adaptados de este mes.",
+  "gate_spent_translation": "Ya usaste todas tus traducciones de este mes.",
   "gate_suspended": "Tu suscripción está en pausa por pagos fallidos. {resolve} para continuar.",
   "import_err_failed": "Algo salió mal al leer ese archivo. Vuelve a intentarlo.",
   "import_err_quota": "Ya usaste todas tus importaciones de este mes. Tu asignación se renueva el próximo mes.",
@@ -1136,5 +1137,27 @@
   "verify_email_resend": "Reenviar correo",
   "verify_email_sent": "Enviado. Revisa tu bandeja de entrada y la carpeta de spam.",
   "verify_email_check": "Ya lo verifiqué",
-  "verify_email_not_yet": "Aún no está verificado. Abre el enlace del correo y vuelve a intentarlo."
+  "verify_email_not_yet": "Aún no está verificado. Abre el enlace del correo y vuelve a intentarlo.",
+  "tr_translate": "Traducir",
+  "tr_menu_label": "Traducir currículum",
+  "tr_hint": "Los idiomas guardados se abren al instante. Un idioma nuevo usa una traducción.",
+  "tr_hint_remaining": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Los idiomas guardados se abren al instante. Un idioma nuevo usa una traducción — te queda {count} este mes.",
+        "countPlural=other": "Los idiomas guardados se abren al instante. Un idioma nuevo usa una traducción — te quedan {count} este mes."
+      }
+    }
+  ],
+  "tr_state_current": "Actual",
+  "tr_state_saved": "Guardado",
+  "tr_state_outdated": "Desactualizado",
+  "tr_group_resume": "En este currículum",
+  "tr_group_other": "Otros idiomas",
+  "tr_err_quota": "Ya usaste las traducciones de este mes. Los idiomas guardados siguen disponibles.",
+  "tr_err_busy": "Ahora mismo hay mucha demanda. No se ha usado nada: inténtalo en un minuto.",
+  "tr_err_failed": "No se pudo traducir el currículum. No se ha usado nada: inténtalo de nuevo.",
+  "tr_translating": "Traduciendo a {language}…"
 }

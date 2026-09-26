@@ -57,11 +57,37 @@ export function carryFromRecord(
     ...record.links.filter((l) => !known.has(normalizeUrl(l.url))),
   ];
 
+  const edits = candidateOnlyEdits(record);
+
+  return {
+    result: {
+      ...written,
+      resume_object: {
+        ...resume,
+        name: record.name.trim() ? record.name : resume.name,
+        contact,
+        links,
+      },
+    },
+    edits,
+  };
+}
+
+/**
+ * A resume's candidate-only sections and renamed headings, as the editor's own
+ * additions: `append` for achievements, courses, passions and languages,
+ * `section` for custom sections, `set` for a renamed heading.
+ *
+ * The one place a full resume is expressed as a writer resume plus an overlay,
+ * so carrying from the record and making a translation the main resume cannot
+ * express the same sections two different ways.
+ */
+export function candidateOnlyEdits(resume: ResumeObject): ResumeEdits {
   const edits: ResumeEdits = [];
   const append = (
     section: 'achievements' | 'courses' | 'passions' | 'languages',
   ) =>
-    record[section].forEach((entry, i) =>
+    resume[section].forEach((entry, i) =>
       edits.push({
         kind: 'append',
         ref: `record-${section}-${i}`,
@@ -74,7 +100,7 @@ export function carryFromRecord(
   append('courses');
   append('passions');
   append('languages');
-  record.custom_sections.forEach((section, i) =>
+  resume.custom_sections.forEach((section, i) =>
     edits.push({
       kind: 'section',
       ref: `record-section-${i}`,
@@ -83,7 +109,7 @@ export function carryFromRecord(
       author: 'candidate',
     }),
   );
-  for (const [id, heading] of Object.entries(record.section_headings)) {
+  for (const [id, heading] of Object.entries(resume.section_headings)) {
     if (heading.trim()) {
       edits.push({
         kind: 'set',
@@ -92,18 +118,29 @@ export function carryFromRecord(
       });
     }
   }
+  return ResumeEditsSchema.parse(edits);
+}
 
+/**
+ * A full resume as a run stores it: the writer's fields as the result, and
+ * everything the writer cannot express as the presentation's edits.
+ */
+export function asRunDocument(
+  resume: ResumeObject,
+  written: TailoredResume,
+): { result: TailoredResume; edits: ResumeEdits } {
+  const {
+    achievements: _a,
+    courses: _c,
+    passions: _p,
+    languages: _l,
+    custom_sections: _s,
+    section_headings: _h,
+    ...writerFields
+  } = resume;
   return {
-    result: {
-      ...written,
-      resume_object: {
-        ...resume,
-        name: record.name.trim() ? record.name : resume.name,
-        contact,
-        links,
-      },
-    },
-    edits: ResumeEditsSchema.parse(edits),
+    result: { ...written, resume_object: writerFields },
+    edits: candidateOnlyEdits(resume),
   };
 }
 

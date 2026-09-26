@@ -8,7 +8,8 @@ export type NodeName =
   | 'writer'
   | 'cover_letter_writer'
   | 'profile_structurer'
-  | 'profile_merger';
+  | 'profile_merger'
+  | 'resume_translator';
 
 /**
  * Run a pipeline node inside a reported unit of work.
