@@ -258,6 +258,7 @@ describe('folding a resume into the record', () => {
       matched_entries: 1,
       duplicate_bullets: 2,
       new_bullets: 3,
+      new_details: 0,
       conflicts: 1,
     },
     conflicts: [

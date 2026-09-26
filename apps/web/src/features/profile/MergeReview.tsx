@@ -12,6 +12,10 @@ const FIELD_LABEL: Record<MergeConflict['field'], () => string> = {
   title: m.merge_field_title,
   start: m.merge_field_start,
   end: m.merge_field_end,
+  name: m.merge_field_name,
+  email: m.merge_field_email,
+  phone: m.merge_field_phone,
+  location: m.merge_field_location,
 };
 
 const key = (c: MergeConflict) => `${c.existing}:${c.field}`;
@@ -74,6 +78,14 @@ export function MergeReview({
             },
           )}
         </li>
+        {summary.new_details > 0 && (
+          <li>
+            {rich(
+              (s) => m.merge_new_details({ count: summary.new_details, ...s }),
+              { shown: <strong>{summary.new_details}</strong> },
+            )}
+          </li>
+        )}
         <li>
           {rich((s) => m.merge_duplicates(s), {
             shown: <strong>{summary.duplicate_bullets}</strong>,

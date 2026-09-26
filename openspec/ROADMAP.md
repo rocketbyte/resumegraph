@@ -1731,6 +1731,20 @@ single owning change so features never overlap:
   uptime checks, alerts and a budget. Documented in `docs/production-capacity.md`. **Zero LLM
   spend; no PII added.**
 
+## Phase 41 — One record, kept in step
+
+| #   | Change               | Capabilities                               | Status |
+| --- | -------------------- | ------------------------------------------ | ------ |
+| 99  | `global-resume-sync` | (modifies `profile-ingestion`, `runs-api`) | ✅     |
+
+- `global-resume-sync`: adding a resume to the global resume merges the resume **as its owner
+  sees it** (edits applied, unfinished entries left out). The merge now covers every field:
+  details the record lacks are added, lists are combined without duplicates, and a name,
+  email, phone or location both sides state differently is put to the person. The review
+  counts new details. A resume written **from** the global resume keeps the record's contact
+  details and links, and its languages, achievements, courses, passions and custom sections
+  arrive as editable additions. **Zero LLM spend; no new PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

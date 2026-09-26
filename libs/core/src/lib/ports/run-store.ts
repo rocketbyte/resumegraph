@@ -40,6 +40,13 @@ export interface RunRecord {
    */
   name?: string;
   /**
+   * What the resume was tailored FROM, when it was the career record rather
+   * than a document the candidate supplied. After the writer, a run written
+   * from the record keeps the record's contact details, links and
+   * candidate-only sections (`carryFromRecord`). Absent: a supplied document.
+   */
+  resume_source?: 'career_profile';
+  /**
    * When its owner put it away. Hides it from the library's default view and
    * changes nothing else; absent means it is not archived.
    */
@@ -58,6 +65,8 @@ export interface RunRecord {
 export interface CreateRunInput {
   owner_id: string;
   resume_text: PersonalData<string>;
+  /** Set when the text is the career record rendered, not a supplied document. */
+  resume_source?: 'career_profile';
   /** Absent for a document started from scratch — see {@link RunRecord}. */
   job_text?: string;
 }

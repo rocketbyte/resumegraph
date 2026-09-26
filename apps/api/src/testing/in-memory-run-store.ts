@@ -22,6 +22,7 @@ export function createInMemoryRunStore(): RunStore {
            scratch has no posting, and Firestore refuses `undefined` as a
            value rather than treating it as absent. */
         ...(input.job_text === undefined ? {} : { job_text: input.job_text }),
+        ...(input.resume_source && { resume_source: input.resume_source }),
         status: 'analyzing',
         created_at: now,
         updated_at: now,
