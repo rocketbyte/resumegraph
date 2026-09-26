@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { z } from 'zod';
-import { ValidationError } from '@cvgs/core';
+import { LlmIncompleteOutputError, ValidationError } from '@cvgs/core';
 
 /**
  * Stub `@langchain/anthropic` so these assertions cover the adapter's own
@@ -13,15 +13,19 @@ type SentMessage = {
   content: { text: string; cache_control?: Record<string, unknown> }[];
 };
 
-const { invokeSpy, setResponse } = vi.hoisted(() => {
-  let response: unknown = null;
-  return {
-    invokeSpy: vi.fn(async (_input: unknown) => response),
-    setResponse: (r: unknown) => {
-      response = r;
-    },
-  };
-});
+const { invokeSpy, setResponse, constructed, structuredOptions } = vi.hoisted(
+  () => {
+    let response: unknown = null;
+    return {
+      invokeSpy: vi.fn(async (_input: unknown) => response),
+      setResponse: (r: unknown) => {
+        response = r;
+      },
+      constructed: [] as Record<string, unknown>[],
+      structuredOptions: [] as Record<string, unknown>[],
+    };
+  },
+);
 
 /** The messages captured by the nth `invoke` call. */
 const sentMessages = (n = 0): SentMessage[] =>
@@ -29,7 +33,11 @@ const sentMessages = (n = 0): SentMessage[] =>
 
 vi.mock('@langchain/anthropic', () => ({
   ChatAnthropic: class {
-    withStructuredOutput() {
+    constructor(fields: Record<string, unknown>) {
+      constructed.push(fields);
+    }
+    withStructuredOutput(_schema: unknown, options: Record<string, unknown>) {
+      structuredOptions.push(options);
       return { invoke: invokeSpy };
     }
   },
@@ -45,8 +53,26 @@ const usageMetadata = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const call = async (raw: unknown, parsed: unknown = { ok: true }) => {
-  setResponse({ raw, parsed });
+/**
+ * The provider's message as `includeRaw` returns it: the JSON document as text.
+ * LangChain's own `parsed` is `null` whenever its Zod check fails, which is why
+ * the adapter reads the text instead — so the stub sets `parsed: null` too.
+ */
+const message = (
+  value: unknown,
+  meta: Record<string, unknown> = {},
+  stopReason = 'end_turn',
+) => ({
+  raw: {
+    content: [{ type: 'text', text: JSON.stringify(value) }],
+    response_metadata: { stop_reason: stopReason },
+    usage_metadata: usageMetadata(meta),
+  },
+  parsed: null,
+});
+
+const call = async (response: unknown = message({ ok: true })) => {
+  setResponse(response);
   const { createAnthropicLlm } = await import('./anthropic-llm.js');
   return createAnthropicLlm('test-key').structured(
     Schema,
@@ -58,17 +84,35 @@ const call = async (raw: unknown, parsed: unknown = { ok: true }) => {
   );
 };
 
-beforeEach(() => invokeSpy.mockClear());
+beforeEach(() => {
+  invokeSpy.mockClear();
+  constructed.length = 0;
+  structuredOptions.length = 0;
+});
+
+describe('request shape', () => {
+  it('asks for schema-constrained output rather than a forced tool call', async () => {
+    await call();
+    expect(structuredOptions[0]).toMatchObject({
+      method: 'jsonSchema',
+      includeRaw: true,
+    });
+  });
+
+  it('states whether the model reasons instead of inheriting its default', async () => {
+    await call();
+    expect(constructed[0]['thinking']).toEqual({ type: 'disabled' });
+  });
+});
 
 describe('prompt cache breakpoint', () => {
   it('marks the LAST user content block, not the system block', async () => {
-    await call({ usage_metadata: usageMetadata() });
+    await call();
 
     const sent = sentMessages();
 
     // A system-block breakpoint would cache only tools+system (~1.4k tokens on
-    // the writer), below Opus 4.8's 4,096-token minimum — it would silently
-    // cache nothing. The marker must span the whole request prefix.
+    // the writer); the marker must span the whole request prefix.
     expect(sent[0].role).toBe('system');
     expect(sent[0].content[0].cache_control).toBeUndefined();
     expect(sent.at(-1)?.content.at(-1)?.cache_control).toEqual({
@@ -77,7 +121,7 @@ describe('prompt cache breakpoint', () => {
   });
 
   it('also marks a caller-declared stable-prefix boundary', async () => {
-    setResponse({ raw: { usage_metadata: usageMetadata() }, parsed: { ok: true } });
+    setResponse(message({ ok: true }));
     const { createAnthropicLlm } = await import('./anthropic-llm.js');
     await createAnthropicLlm('test-key').structured(
       Schema,
@@ -98,19 +142,22 @@ describe('prompt cache breakpoint', () => {
   });
 
   it('does not request an extended TTL for a prefix holding resume text', async () => {
-    await call({ usage_metadata: usageMetadata() });
+    await call();
     const sent = sentMessages();
-    expect(sent.at(-1)?.content.at(-1)?.cache_control).not.toHaveProperty('ttl');
+    expect(sent.at(-1)?.content.at(-1)?.cache_control).not.toHaveProperty(
+      'ttl',
+    );
   });
 });
 
 describe('usage reporting', () => {
   it('reports full-price input separately from cached tokens', async () => {
-    const { usage } = await call({
-      usage_metadata: usageMetadata({
-        input_token_details: { cache_read: 4200, cache_creation: 0 },
-      }),
-    });
+    const { usage } = await call(
+      message(
+        { ok: true },
+        { input_token_details: { cache_read: 4200, cache_creation: 0 } },
+      ),
+    );
 
     // Reading LangChain's input_tokens as-is would report 5000 full-price
     // tokens on a call that actually paid for 800 — a cache hit would be
@@ -121,32 +168,52 @@ describe('usage reporting', () => {
   });
 
   it('never reports negative input tokens', async () => {
-    const { usage } = await call({
-      usage_metadata: usageMetadata({
-        input_tokens: 100,
-        input_token_details: { cache_read: 4200, cache_creation: 0 },
-      }),
-    });
+    const { usage } = await call(
+      message(
+        { ok: true },
+        {
+          input_tokens: 100,
+          input_token_details: { cache_read: 4200, cache_creation: 0 },
+        },
+      ),
+    );
     expect(usage.inputTokens).toBe(0);
   });
 });
 
 describe('validation failures feed the repair loop', () => {
-  it('carries the rejected output on the error', async () => {
+  it("carries the rejected output on the error, not LangChain's null", async () => {
     const rejected = { ok: 'yes' };
-    await expect(
-      call({ usage_metadata: usageMetadata() }, rejected),
-    ).rejects.toMatchObject({ output: rejected });
-
-    setResponse({ raw: { usage_metadata: usageMetadata() }, parsed: rejected });
-    const { createAnthropicLlm } = await import('./anthropic-llm.js');
-    await createAnthropicLlm('test-key')
-      .structured(Schema, [{ role: 'user', content: 'U' }], {
-        model: 'claude-opus-4-8',
-      })
-      .catch((e: unknown) => {
-        expect(e).toBeInstanceOf(ValidationError);
-        expect((e as ValidationError).issues.length).toBeGreaterThan(0);
-      });
+    const error = await call(message(rejected)).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ValidationError);
+    expect((error as ValidationError).output).toEqual(rejected);
+    expect((error as ValidationError).issues.length).toBeGreaterThan(0);
   });
+
+  it('carries text that is not JSON as-is', async () => {
+    const error = await call({
+      raw: {
+        content: 'not json',
+        response_metadata: { stop_reason: 'end_turn' },
+        usage_metadata: usageMetadata(),
+      },
+      parsed: null,
+    }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ValidationError);
+    expect((error as ValidationError).output).toBe('not json');
+  });
+});
+
+describe('an incomplete response is not a repair candidate', () => {
+  it.each(['max_tokens', 'refusal'] as const)(
+    'raises a typed error when the provider stopped for %s',
+    async (stopReason) => {
+      const error = await call(message({ ok: true }, {}, stopReason)).catch(
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(LlmIncompleteOutputError);
+      expect(error).not.toBeInstanceOf(ValidationError);
+      expect((error as LlmIncompleteOutputError).stopReason).toBe(stopReason);
+    },
+  );
 });

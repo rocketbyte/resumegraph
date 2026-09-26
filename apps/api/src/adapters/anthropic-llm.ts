@@ -1,5 +1,6 @@
 import { ChatAnthropic } from '@langchain/anthropic';
 import {
+  LlmIncompleteOutputError,
   ValidationError,
   type LlmCallOptions,
   type LlmMessage,
@@ -27,13 +28,12 @@ interface BlockMessage {
  * block.
  *
  * The breakpoint deliberately does NOT go on the system block. Render order is
- * `tools → system → messages`, so a system breakpoint caches only tools+system —
- * roughly 1.4k tokens on the writer, below Opus 4.8's 4,096-token minimum
- * cacheable prefix, which caches nothing at all and reports it as success.
- * Marking the final block covers the whole request prefix (~4.1k on the writer,
- * ~3.4k on the gap analyst) and clears the minimum. `job_analyst` at ~1.6k stays
- * under Sonnet's 2,048 minimum and simply will not cache — an uncached prefix is
- * not charged a write premium, so the marker is set unconditionally rather than
+ * `tools → system → messages`, so a system breakpoint caches only tools+system;
+ * marking the final block covers the whole request prefix (~4.1k tokens on the
+ * writer, ~3.4k on the gap analyst). Sonnet 5 and Opus 4.8 cache from 1,024
+ * tokens, so both clear it. `job_analyst` (~1.6k) runs on Haiku 4.5, whose
+ * minimum is 4,096, and simply will not cache — an uncached prefix is not
+ * charged a write premium, so the marker is set unconditionally rather than
  * special-cased per node.
  *
  * TTL is left at the ephemeral default (5 minutes), not `1h`: the reuse this
@@ -52,7 +52,11 @@ function toBlockMessages(messages: LlmMessage[]): BlockMessage[] {
     if (m.cacheBreakpoint) block.cache_control = { type: 'ephemeral' };
     return {
       role:
-        m.role === 'system' ? 'system' : m.role === 'assistant' ? 'ai' : 'human',
+        m.role === 'system'
+          ? 'system'
+          : m.role === 'assistant'
+            ? 'ai'
+            : 'human',
       content: [block],
     };
   });
@@ -66,6 +70,36 @@ interface UsageMetadata {
   input_tokens?: number;
   output_tokens?: number;
   input_token_details?: { cache_read?: number; cache_creation?: number };
+}
+
+/** The provider's message, as `includeRaw` hands it back. */
+interface RawMessage {
+  content?: string | { type?: string; text?: string }[];
+  response_metadata?: { stop_reason?: string | null };
+  usage_metadata?: UsageMetadata;
+}
+
+function textOf(raw: RawMessage): string {
+  const { content } = raw;
+  if (typeof content === 'string') return content;
+  return (content ?? [])
+    .map((block) => (block.type === 'text' ? (block.text ?? '') : ''))
+    .join('');
+}
+
+/**
+ * The model's value, parsed here rather than taken from LangChain's `parsed`.
+ * LangChain validates with Zod first and replaces a rejected value with `null`,
+ * which would hand the repair loop nothing to show the model. Text that is not
+ * JSON is returned as-is, so it fails validation and is still what gets echoed.
+ */
+function parseOutput(raw: RawMessage): unknown {
+  const text = textOf(raw);
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
 }
 
 /**
@@ -83,9 +117,8 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
       messages: LlmMessage[],
       opts: LlmCallOptions,
     ): Promise<LlmResult<T>> {
-      // NOTE: structured output is NOT streamed. Token streaming with
-      // `withStructuredOutput` yields an unreliable `parsed` (fails schema
-      // validation), so we run the structured call normally and emit a coarse
+      // NOTE: structured output is NOT streamed. A partial JSON document cannot
+      // be validated, so we run the structured call normally and emit a coarse
       // progress ping (below) to keep the writer UX moving.
       // Resolved HERE, not in a default parameter. `buildDeps()` runs at module
       // load, and Cloud Functions v2 loads the module during deploy-time
@@ -96,6 +129,14 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
         model: opts.model,
         apiKey: apiKey ?? process.env['ANTHROPIC_API_KEY'],
         maxTokens: opts.maxTokens ?? 8000,
+        /*
+         * Set, never left to the model's default: Sonnet 5 thinks unless told
+         * otherwise and Haiku 4.5 does not, so a tier swapped through env would
+         * decide on its own whether a node pays for reasoning tokens. Off is what
+         * these calls ran with while structured output was a forced tool call,
+         * which cannot be combined with thinking.
+         */
+        thinking: { type: 'disabled' },
         // Only send temperature when explicitly requested — newer Claude models
         // reject it ("`temperature` is deprecated for this model.").
         ...(opts.temperature !== undefined
@@ -105,7 +146,15 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
 
       if (opts.stream) opts.onDelta?.('Generating…');
 
+      /*
+       * Native structured outputs (`output_config.format`): the response is
+       * constrained to the schema, so a malformed shape is prevented instead of
+       * repaired at full price. What JSON schema cannot express (`minLength`,
+       * `.refine()`) still reaches the model as description text and is still
+       * enforced by the Zod check below.
+       */
       const structured = model.withStructuredOutput(schema, {
+        method: 'jsonSchema',
         includeRaw: true,
       });
 
@@ -121,16 +170,18 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
       const input = toBlockMessages(messages) as unknown as Parameters<
         typeof structured.invoke
       >[0];
-      const out = (await structured.invoke(input)) as {
-        raw: { usage_metadata?: UsageMetadata };
-        parsed: unknown;
-      };
-      const meta = out.raw.usage_metadata;
+      const { raw } = (await structured.invoke(input)) as { raw: RawMessage };
+      const stopReason = raw.response_metadata?.stop_reason;
+      if (stopReason === 'max_tokens' || stopReason === 'refusal') {
+        throw new LlmIncompleteOutputError(stopReason);
+      }
+      const output = parseOutput(raw);
+      const meta = raw.usage_metadata;
       const cacheRead = meta?.input_token_details?.cache_read ?? 0;
       const cacheWrite = meta?.input_token_details?.cache_creation ?? 0;
 
       // Only a genuine schema mismatch is a ValidationError (repair candidate).
-      const result = schema.safeParse(out.parsed);
+      const result = schema.safeParse(output);
       if (!result.success) {
         if (
           process.env['CVGS_STORE'] === 'memory' ||
@@ -146,7 +197,7 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
         throw new ValidationError(
           'LLM output failed schema validation',
           result.error.issues,
-          out.parsed,
+          output,
         );
       }
 

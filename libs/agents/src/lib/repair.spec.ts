@@ -1,5 +1,11 @@
-import { LlmValidationExhaustedError } from '@cvgs/core';
+import {
+  JobSpecSchema,
+  LlmIncompleteOutputError,
+  LlmValidationExhaustedError,
+  type LlmPort,
+} from '@cvgs/core';
 import { createPipeline } from './graph.js';
+import { callWithRepair } from './structured.js';
 import type { ModelRouting } from './routing.js';
 import { FakeLlm, sampleGapReport, sampleJobSpec } from './testing/fake-llm.js';
 
@@ -59,5 +65,18 @@ describe('bounded structured-output repair', () => {
     );
     // 2 attempts (initial + 1 repair) then typed failure — no further calls
     expect(llm.calls).toHaveLength(2);
+  });
+
+  it('does not repair a response the provider cut off', async () => {
+    const structured = vi.fn(async () => {
+      throw new LlmIncompleteOutputError('max_tokens');
+    });
+    const llm = { structured } as unknown as LlmPort;
+
+    await expect(
+      callWithRepair(llm, JobSpecSchema, [], { model: 'm' }),
+    ).rejects.toBeInstanceOf(LlmIncompleteOutputError);
+    // A retry at the same cap pays for the same truncation.
+    expect(structured).toHaveBeenCalledTimes(1);
   });
 });
