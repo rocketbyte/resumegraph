@@ -1714,6 +1714,23 @@ single owning change so features never overlap:
   product does not have yet — that is why #28 states "until you delete it" instead. The inventory's
   `until_deleted` entries gain the inactivity bound, and the privacy policy the period.
 
+## Phase 40 — Carrying real traffic
+
+| #   | Change                | Capabilities                                                  | Status |
+| --- | --------------------- | ------------------------------------------------------------- | ------ |
+| 98  | `production-capacity` | `production-capacity` (modifies `api-protection`, `runs-api`) | ✅     |
+
+- `production-capacity`: two functions, one app — `api` (quick, concurrency 80, one warm
+  instance) and `apiWork` (model calls, extraction, rendering; 1 GiB, concurrency 8) — with
+  instance bounds as deploy params and the web routing long work to `VITE_API_WORK_URL`. A
+  provider at capacity is `503 model_busy` with `Retry-After`, never a generic failure. Runs
+  store their own summary so a listing never reads résumé text; `GET /runs` pages by cursor.
+  App Check and verified email are staged switches, off by default. A canned model plus an
+  unrefusing meter (`CVGS_LLM=fake` + `CVGS_LOAD_TEST=1`, refused in production) make a staging
+  load test free; `tools/load-test/run.mjs` drives it. `tools/setup-monitoring.sh` creates
+  uptime checks, alerts and a budget. Documented in `docs/production-capacity.md`. **Zero LLM
+  spend; no PII added.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

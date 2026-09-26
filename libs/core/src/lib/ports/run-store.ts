@@ -2,7 +2,7 @@ import type { JobSpec } from '../job.js';
 import type { GapReport } from '../gap.js';
 import type { TailoredResume } from '../tailoring.js';
 import type { InterviewAnswer, PersonalData } from '../pii.js';
-import type { RunSummary } from '../runs-contract.js';
+import type { RunSummary, RunSummaryPage } from '../runs-contract.js';
 import type { ResumePresentation } from '../template.js';
 
 export type RunStatus =
@@ -82,6 +82,15 @@ export interface RunStore {
    * widen PII exposure. The projection helper is `toRunSummary` in `@cvgs/core`.
    */
   listByOwner(owner_id: string): Promise<RunSummary[]>;
+
+  /**
+   * One page of the same listing, newest first. `cursor` is the `next_cursor`
+   * of the previous page; it is opaque to callers.
+   */
+  listPageByOwner(
+    owner_id: string,
+    page: { limit: number; cursor?: string },
+  ): Promise<RunSummaryPage>;
 
   /**
    * Hard-delete one run. Owner-scoped like every other read here, and a no-op

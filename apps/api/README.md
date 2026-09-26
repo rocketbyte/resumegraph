@@ -161,6 +161,27 @@ screens) goes through `useRun.resume`, which retries instead of refusing.
 To investigate a failure: find the run's records in `process_failures`, then open the Sentry event
 named by `sentry_event_id` for the stack.
 
+## Capacity
+
+The API deploys as **two functions serving the same app** (`production-capacity`, #98): `api`
+for quick requests (concurrency 80, one warm instance) and `apiWork` for model calls,
+extraction and rendering (1 GiB, concurrency 8). The web sends long work to
+`VITE_API_WORK_URL`. Instance bounds are deploy params (`API_MIN_INSTANCES`,
+`API_MAX_INSTANCES`, `WORK_MAX_INSTANCES`); the CLI refuses a non-interactive deploy without
+them, so CI always writes them.
+
+- A provider still at capacity after the SDK's two retries is `ModelBusyError` →
+  `503 { error: "model_busy" }` with `Retry-After: 30`; a rewrite stream ends with
+  `event: error / data: model_busy`. The app says "busy", not "failed".
+- `GET /runs` reads each run's stored `summary`, never the document; `?limit=&cursor=` pages.
+- `CVGS_LLM=fake` + `CVGS_LOAD_TEST=1` turn a **staging** deployment into a load-test target
+  (canned model, allowances never refuse); either alone refuses to serve in a deployed runtime.
+- App Check (`CVGS_APP_CHECK`) and verified email (`CVGS_REQUIRE_VERIFIED_EMAIL`) are off until
+  switched on.
+
+Sizing, load testing (`tools/load-test/run.mjs`), monitoring (`tools/setup-monitoring.sh`) and
+the pre-launch checklist: [`docs/production-capacity.md`](../../docs/production-capacity.md).
+
 ## Retention, deletion and the data export
 
 What is kept, for how long and why is declared once, in `DATA_INVENTORY`
@@ -281,15 +302,19 @@ require a manual approval or restrict them to `main` in repo settings.
 
 **One-time setup** — in **Settings → Secrets and variables → Actions**:
 
-| Kind     | Name                        | Value                                                                                       |
-| -------- | --------------------------- | ------------------------------------------------------------------------------------------- |
-| Secret   | `FIREBASE_SERVICE_ACCOUNT`  | JSON key of a deploy service account (below)                                                |
-| Variable | `VITE_API_BASE_URL`         | the function's direct URL (e.g. the Cloud Run URL)                                          |
-| Variable | `VITE_FIREBASE_API_KEY`     | Firebase web API key (public client value)                                                  |
-| Variable | `VITE_FIREBASE_AUTH_DOMAIN` | the host serving the SPA, e.g. `app.resumegraph.io` (see below)                             |
-| Variable | `VITE_FIREBASE_PROJECT_ID`  | `resume-graph-stack`                                                                        |
-| Variable | `CVGS_CORS_ORIGIN`          | comma-separated origins, e.g. `https://app.resumegraph.io,https://resume-graph-app.web.app` |
-| Variable | `MARKETING_APP_URL`         | optional — where the marketing CTAs point (default `https://app.resumegraph.io`)            |
+| Kind     | Name                                                             | Value                                                                                         |
+| -------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Secret   | `FIREBASE_SERVICE_ACCOUNT`                                       | JSON key of a deploy service account (below)                                                  |
+| Variable | `VITE_API_BASE_URL`                                              | the function's direct URL (e.g. the Cloud Run URL)                                            |
+| Variable | `VITE_FIREBASE_API_KEY`                                          | Firebase web API key (public client value)                                                    |
+| Variable | `VITE_FIREBASE_AUTH_DOMAIN`                                      | the host serving the SPA, e.g. `app.resumegraph.io` (see below)                               |
+| Variable | `VITE_FIREBASE_PROJECT_ID`                                       | `resume-graph-stack`                                                                          |
+| Variable | `CVGS_CORS_ORIGIN`                                               | comma-separated origins, e.g. `https://app.resumegraph.io,https://resume-graph-app.web.app`   |
+| Variable | `MARKETING_APP_URL`                                              | optional — where the marketing CTAs point (default `https://app.resumegraph.io`)              |
+| Variable | `VITE_API_WORK_URL`                                              | optional — `apiWork`'s direct URL; set after its first deploy (#98). Unset sends all to `api` |
+| Variable | `API_MIN_INSTANCES` / `API_MAX_INSTANCES` / `WORK_MAX_INSTANCES` | optional — capacity (defaults 1 / 20 / 40); see `docs/production-capacity.md`                 |
+| Variable | `CVGS_APP_CHECK`, `VITE_APP_CHECK_SITE_KEY`                      | optional — App Check (`off` by default); rollout in `docs/production-capacity.md` §7          |
+| Variable | `CVGS_REQUIRE_VERIFIED_EMAIL`, `VITE_REQUIRE_VERIFIED_EMAIL`     | optional — `1` requires password accounts to verify their email before writing                |
 
 **`VITE_FIREBASE_AUTH_DOMAIN`** is the domain Google shows during sign-in, so it is user-facing,
 not just plumbing. Point it at the host that serves the SPA (`app.resumegraph.io`) rather than

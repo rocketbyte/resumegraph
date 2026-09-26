@@ -10,6 +10,7 @@ import {
   type CoverLetterSummary,
   type CoverLetterView,
   type Reservation,
+  ModelBusyError,
 } from '@cvgs/core';
 import type { CoverLetterInput, WriterAnswer } from '@cvgs/agents';
 import type { RunsDeps } from '../composition.js';
@@ -86,7 +87,13 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
               ownerId: owner,
             }),
         );
-        await stream.writeSSE({ event: 'error', data: devDetail(err) ?? code });
+        await stream.writeSSE({
+          event: 'error',
+          data:
+            err instanceof ModelBusyError
+              ? 'model_busy'
+              : (devDetail(err) ?? code),
+        });
       };
       try {
         const { input, run_id } = await prepare();

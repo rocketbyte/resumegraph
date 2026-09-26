@@ -19,6 +19,7 @@ import {
   reconcileAttribution,
   ArchiveRequestSchema,
   RenameRunRequestSchema,
+  RUN_PAGE_MAX,
   resumeObjectToText,
   scoreAfterTailoring,
   SubmitAnswersRequestSchema,
@@ -40,6 +41,7 @@ import {
   type RunView,
   type TailoredResume,
   blankTailoredResume,
+  ModelBusyError,
 } from '@cvgs/core';
 import {
   deriveQuestions,
@@ -47,6 +49,7 @@ import {
   type WriterAnswer,
 } from '@cvgs/agents';
 import type { RunsDeps } from '../composition.js';
+import { modelBusyResponse } from './model-busy.js';
 import { exportSubjectPrefix } from '../export/cache.js';
 
 /**
@@ -282,9 +285,12 @@ export function runsRoutes(deps: RunsDeps): Hono {
         retry: 'resend',
       });
       await deps.meter.release(reservation);
-      return c.json(
-        { error: 'extraction_failed', ...(reference && { reference }) },
-        502,
+      return (
+        modelBusyResponse(c, err, reference ? { reference } : {}) ??
+        c.json(
+          { error: 'extraction_failed', ...(reference && { reference }) },
+          502,
+        )
       );
     }
 
@@ -427,6 +433,11 @@ export function runsRoutes(deps: RunsDeps): Hono {
           }),
       );
       await markFailed(run.run_id, owner);
+      const busy = modelBusyResponse(c, err, {
+        run_id: run.run_id,
+        ...(reference && { reference }),
+      });
+      if (busy) return busy;
       return c.json(
         {
           error: 'analyze_failed',
@@ -725,7 +736,10 @@ export function runsRoutes(deps: RunsDeps): Hono {
         await markFailed(run.run_id, owner);
         await stream.writeSSE({
           event: 'error',
-          data: devDetail(err).detail ?? code,
+          data:
+            err instanceof ModelBusyError
+              ? 'model_busy'
+              : (devDetail(err).detail ?? code),
         });
       };
       try {
@@ -864,9 +878,27 @@ export function runsRoutes(deps: RunsDeps): Hono {
   });
 
   // GET /runs — owner-scoped list of the caller's runs, summaries only.
+  /*
+   * GET /runs — the owner's summaries, newest first. With `?limit=` it answers
+   * one page, `{ items, next_cursor }`; without, the whole array, as it always
+   * has. Either way it reads stored summaries, never the documents.
+   */
   r.get('/runs', async (c) => {
     const owner = await deps.owner(c);
-    return c.json(await deps.runStore.listByOwner(owner));
+    const limit = c.req.query('limit');
+    if (limit === undefined) {
+      return c.json(await deps.runStore.listByOwner(owner));
+    }
+    const size = Number(limit);
+    if (!Number.isInteger(size) || size < 1 || size > RUN_PAGE_MAX) {
+      return c.json({ error: 'invalid_request' }, 400);
+    }
+    return c.json(
+      await deps.runStore.listPageByOwner(owner, {
+        limit: size,
+        cursor: c.req.query('cursor'),
+      }),
+    );
   });
 
   // GET /runs/:id — owner-scoped status + result, never resume text.

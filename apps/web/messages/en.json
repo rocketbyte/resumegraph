@@ -828,6 +828,7 @@
   "run_err_generic": "The resume couldn’t be finished. Nothing was lost — please try again.",
   "run_err_no_questions": "That resume has no questions waiting.",
   "run_err_too_many_attempts": "You’ve tried this several times in the last hour. Please try again later.",
+  "run_err_busy": "We’re very busy right now. Your allowance wasn’t used — try again in a minute.",
   "save_all_saved": "All changes saved",
   "save_changes": "Save changes",
   "save_conflict": "This record changed elsewhere",
@@ -1113,5 +1114,10 @@
   "views_archived": "Archived",
   "views_library": "Library views",
   "views_more": "More views",
-  "workbench_skip": "Skip to document controls"
+  "workbench_skip": "Skip to document controls",
+  "verify_email_banner": "Check your inbox to verify {email}. You can look around, but you’ll need to verify before creating anything.",
+  "verify_email_resend": "Resend email",
+  "verify_email_sent": "Sent. Check your inbox and spam folder.",
+  "verify_email_check": "I’ve verified",
+  "verify_email_not_yet": "Not verified yet. Open the link in the email, then try again."
 }

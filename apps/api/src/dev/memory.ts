@@ -33,6 +33,7 @@ import {
 import type { UsageCounters } from '../metering/counters.js';
 import type { PaymentState } from '../payments/state.js';
 import { windowOf } from '../metering/rate-limit.js';
+import { byNewest, pageOf } from '../adapters/run-page.js';
 
 /**
  * In-memory adapters for a **no-Firebase dev run** (`CVGS_STORE=memory`). State
@@ -93,8 +94,11 @@ export function createInMemoryRunStore(): RunStore {
     async listByOwner(owner_id) {
       return [...store.values()]
         .filter((r) => r.owner_id === owner_id)
-        .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .map(toRunSummary);
+        .map(toRunSummary)
+        .sort(byNewest);
+    },
+    async listPageByOwner(owner_id, { limit, cursor }) {
+      return pageOf(await this.listByOwner(owner_id), limit, cursor);
     },
     async remove(run_id, owner_id) {
       const record = store.get(run_id);

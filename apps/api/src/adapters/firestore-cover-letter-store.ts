@@ -27,7 +27,7 @@ const toSummary = (d: StoredCoverLetter): CoverLetterSummary => ({
 /**
  * `CoverLetterStore` backed by Firestore (`cover_letters/{id}`). Owner-scoped:
  * reads require the `owner_id` and yield nothing for a mismatch. The letter body
- * is PII; retention/deletion of this collection is owned by #19.
+ * is PII; retention/deletion of this collection is owned by #28.
  */
 export function createFirestoreCoverLetterStore(): CoverLetterStore {
   const collection = () => getDb().collection(COLLECTION);
@@ -86,7 +86,11 @@ export function createFirestoreCoverLetterStore(): CoverLetterStore {
     },
 
     async listByOwner(owner_id) {
-      const snap = await collection().where('owner_id', '==', owner_id).get();
+      /* The summary fields only: a listing never needs the letter body. */
+      const snap = await collection()
+        .where('owner_id', '==', owner_id)
+        .select('id', 'run_id', 'created_at', 'target_role', 'archived_at')
+        .get();
       return snap.docs
         .map((d) => d.data() as StoredCoverLetter)
         .sort((a, b) => b.created_at.localeCompare(a.created_at))

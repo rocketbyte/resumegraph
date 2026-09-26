@@ -1,4 +1,4 @@
-import { app, api } from './main.js';
+import { app, api, apiWork } from './main.js';
 
 describe('cvgs-api', () => {
   it('GET /health returns ok with wired deps', async () => {
@@ -15,10 +15,29 @@ describe('cvgs-api', () => {
 });
 
 describe('deploy options', () => {
-  it('declares a maximum instance count', () => {
-    const endpoint = (
-      api as unknown as { __endpoint: { maxInstances?: number } }
-    ).__endpoint;
-    expect(endpoint.maxInstances).toBeGreaterThan(0);
+  type Endpoint = {
+    maxInstances?: unknown;
+    minInstances?: unknown;
+    concurrency?: number;
+    availableMemoryMb?: number;
+  };
+  const endpointOf = (fn: unknown) =>
+    (fn as { __endpoint: Endpoint }).__endpoint;
+
+  it('bounds both functions by a deploy-time ceiling', () => {
+    expect(String(endpointOf(api).maxInstances)).toContain('API_MAX_INSTANCES');
+    expect(String(endpointOf(apiWork).maxInstances)).toContain(
+      'WORK_MAX_INSTANCES',
+    );
+  });
+
+  it('gives quick requests high concurrency and a warm instance', () => {
+    expect(endpointOf(api).concurrency).toBe(80);
+    expect(String(endpointOf(api).minInstances)).toContain('API_MIN_INSTANCES');
+  });
+
+  it('gives long work room: 8 per instance in 1 GiB', () => {
+    expect(endpointOf(apiWork).concurrency).toBe(8);
+    expect(endpointOf(apiWork).availableMemoryMb).toBe(1024);
   });
 });

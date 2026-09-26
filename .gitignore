@@ -81,3 +81,6 @@ creds
 
 # The template gallery serves the reference PNGs from a copy.
 libs/resume-templates/gallery/public/
+
+# Load-test users (tools/load-test/run.mjs): synthetic credentials, staging only.
+tools/load-test/.users.json

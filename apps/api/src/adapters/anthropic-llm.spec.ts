@@ -1,6 +1,10 @@
 import { vi } from 'vitest';
 import { z } from 'zod';
-import { LlmIncompleteOutputError, ValidationError } from '@cvgs/core';
+import {
+  LlmIncompleteOutputError,
+  ModelBusyError,
+  ValidationError,
+} from '@cvgs/core';
 
 /**
  * Stub `@langchain/anthropic` so these assertions cover the adapter's own
@@ -217,4 +221,29 @@ describe('an incomplete response is not a repair candidate', () => {
       expect((error as LlmIncompleteOutputError).stopReason).toBe(stopReason);
     },
   );
+});
+
+describe('a provider at capacity is busy, not broken', () => {
+  it('sets its retry count rather than inheriting one', async () => {
+    await call();
+    expect(constructed[0]?.['maxRetries']).toBe(2);
+  });
+
+  it.each([429, 503, 529])(
+    'raises ModelBusyError when the provider still answers %s',
+    async (status) => {
+      invokeSpy.mockRejectedValueOnce(
+        Object.assign(new Error('overloaded'), { status }),
+      );
+      const error = await call().catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ModelBusyError);
+      expect((error as ModelBusyError).providerStatus).toBe(status);
+    },
+  );
+
+  it('passes any other failure through unchanged', async () => {
+    const auth = Object.assign(new Error('bad key'), { status: 401 });
+    invokeSpy.mockRejectedValueOnce(auth);
+    await expect(call()).rejects.toBe(auth);
+  });
 });

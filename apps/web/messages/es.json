@@ -828,6 +828,7 @@
   "run_err_generic": "No se pudo terminar el currículum. No se perdió nada; inténtalo de nuevo.",
   "run_err_no_questions": "Ese currículum no tiene preguntas pendientes.",
   "run_err_too_many_attempts": "Lo has intentado varias veces en la última hora. Vuelve a intentarlo más tarde.",
+  "run_err_busy": "Ahora mismo hay mucha demanda. No se ha usado tu límite: inténtalo de nuevo en un minuto.",
   "save_all_saved": "Todos los cambios guardados",
   "save_changes": "Guardar cambios",
   "save_conflict": "Este registro cambió en otro lugar",
@@ -1113,5 +1114,10 @@
   "views_archived": "Archivados",
   "views_library": "Vistas de la biblioteca",
   "views_more": "Más vistas",
-  "workbench_skip": "Ir a los controles del documento"
+  "workbench_skip": "Ir a los controles del documento",
+  "verify_email_banner": "Revisa tu correo para verificar {email}. Puedes explorar, pero tendrás que verificarlo antes de crear nada.",
+  "verify_email_resend": "Reenviar correo",
+  "verify_email_sent": "Enviado. Revisa tu bandeja de entrada y la carpeta de spam.",
+  "verify_email_check": "Ya lo verifiqué",
+  "verify_email_not_yet": "Aún no está verificado. Abre el enlace del correo y vuelve a intentarlo."
 }
