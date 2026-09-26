@@ -70,6 +70,10 @@ Beyond the kit:
 - **Fields are `EditableText` / `EditableBulletList` / `EditableInlineList`**, with the item's
   own `path` and its guidance from `useEditorText().placeholder('<key>')` — the key is core's
   `PLACEHOLDERS` key.
+- **Two fields on one line are joined by `Separator`** (`kit/Separator.tsx`) — `text=", "` for
+  punctuation, `word="degreeField"` for a word, which prints in the document's language. It is
+  always drawn while authoring, so two empty fields' guidance never runs together, and printed
+  only when both sides have a value. `blank-document.spec.tsx` fails when two empty fields touch.
 - **A template writes no literal text** (`template-i18n`). Section titles come from
   `useDocumentText().t.sections` and print in the document's language (`presentation.language`);
   the root takes `aria-label={doc.t.resume}` and `lang={doc.locale}`. Guidance, accessible names

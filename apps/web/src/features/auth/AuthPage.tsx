@@ -36,7 +36,7 @@ export function AuthPage({
 }: AuthPageProps) {
   const [view, setView] = useState<'signin' | 'reset'>('signin');
   // Re-renders the page in place on a language switch, so a half-typed email
-  // survives it — the signed-in app remounts instead, having nothing to lose.
+  // survives it.
   const locale = useLocale();
 
   return (

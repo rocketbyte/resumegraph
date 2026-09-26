@@ -15,7 +15,7 @@
 - [x] 1.5 `apps/api`: `PATCH /me` saves `locale`; specs for saving it and rejecting an unsupported
       code.
 - [x] 1.6 `apps/web/src/i18n`: guarded `custom-device` strategy, `useLocale`, `changeLocale`,
-      `adoptAccountLocale`, `LocaleBoundary`, `<html lang>` before first render; the unsaved-locale
+      `adoptAccountLocale`, in-place re-render from `AppRoot`, `<html lang>` before first render; the unsaved-locale
       store.
 - [x] 1.7 `apps/web/src/i18n`: cached `Intl` formatters (`formatDate`, `formatNumber`,
       `formatCurrency`) and relative time; the `rich` helper for markup inside sentences.
