@@ -100,6 +100,7 @@ jobs:
   #   Repo → Settings → Secrets and variables → Actions
   #     Secret   FIREBASE_SERVICE_ACCOUNT   JSON key of a deploy service account
   #     Variable VITE_API_BASE_URL          deployed function's direct URL
+  #     Variable VITE_API_WORK_URL          optional: `apiWork`'s direct URL (#98)
   #     Variable VITE_FIREBASE_API_KEY      Firebase web API key (public)
   #     Variable VITE_FIREBASE_AUTH_DOMAIN  the host serving the SPA, e.g.
   #                                         app.resumegraph.io — NOT
@@ -244,6 +245,10 @@ jobs:
       - name: Write web build-time env
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          # Optional (#98): apiWork's direct URL. Unset sends long work to the base URL.
+          VITE_API_WORK_URL: ${{ vars.VITE_API_WORK_URL }}
+          VITE_APP_CHECK_SITE_KEY: ${{ vars.VITE_APP_CHECK_SITE_KEY }}
+          VITE_REQUIRE_VERIFIED_EMAIL: ${{ vars.VITE_REQUIRE_VERIFIED_EMAIL }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
@@ -253,6 +258,9 @@ jobs:
         run: |
           {
             echo "VITE_API_BASE_URL=${VITE_API_BASE_URL}"
+            echo "VITE_API_WORK_URL=${VITE_API_WORK_URL}"
+            echo "VITE_APP_CHECK_SITE_KEY=${VITE_APP_CHECK_SITE_KEY}"
+            echo "VITE_REQUIRE_VERIFIED_EMAIL=${VITE_REQUIRE_VERIFIED_EMAIL}"
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
             echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"
@@ -305,6 +313,15 @@ jobs:
           # does not break rendering, it makes cached PDFs outlive the engine
           # that produced them.
           CVGS_RENDER_IMAGE_DIGEST: ${{ vars.CVGS_RENDER_IMAGE_DIGEST || 'sha256:391291ae749867bca156fbf4be491faa85bac2339d9504029db848785b8b2161' }}
+          # Capacity (production-capacity, #98). The Firebase CLI refuses a
+          # non-interactive deploy with an unset param, even one with a default,
+          # so every param is written here. Sizing: docs/production-capacity.md.
+          API_MIN_INSTANCES: ${{ vars.API_MIN_INSTANCES || '1' }}
+          API_MAX_INSTANCES: ${{ vars.API_MAX_INSTANCES || '20' }}
+          WORK_MAX_INSTANCES: ${{ vars.WORK_MAX_INSTANCES || '40' }}
+          # Abuse controls, off until switched on here (docs/production-capacity.md).
+          CVGS_APP_CHECK: ${{ vars.CVGS_APP_CHECK || 'off' }}
+          CVGS_REQUIRE_VERIFIED_EMAIL: ${{ vars.CVGS_REQUIRE_VERIFIED_EMAIL || '0' }}
         run: |
           set -euo pipefail
           {
@@ -322,6 +339,11 @@ jobs:
             echo "CVGS_APP_URL=${CVGS_APP_URL}"
             echo "CVGS_RENDER_URL=${CVGS_RENDER_URL}"
             echo "CVGS_RENDER_IMAGE_DIGEST=${CVGS_RENDER_IMAGE_DIGEST}"
+            echo "API_MIN_INSTANCES=${API_MIN_INSTANCES}"
+            echo "API_MAX_INSTANCES=${API_MAX_INSTANCES}"
+            echo "WORK_MAX_INSTANCES=${WORK_MAX_INSTANCES}"
+            echo "CVGS_APP_CHECK=${CVGS_APP_CHECK}"
+            echo "CVGS_REQUIRE_VERIFIED_EMAIL=${CVGS_REQUIRE_VERIFIED_EMAIL}"
           } > apps/api/.env.deploy
           for key in CVGS_CORS_ORIGIN CVGS_RESUME_BUCKET; do
             if ! grep -q "^${key}=." apps/api/.env.deploy; then
@@ -559,6 +581,10 @@ jobs:
       - name: Write web build-time env
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          # Optional (#98): apiWork's direct URL. Unset sends long work to the base URL.
+          VITE_API_WORK_URL: ${{ vars.VITE_API_WORK_URL }}
+          VITE_APP_CHECK_SITE_KEY: ${{ vars.VITE_APP_CHECK_SITE_KEY }}
+          VITE_REQUIRE_VERIFIED_EMAIL: ${{ vars.VITE_REQUIRE_VERIFIED_EMAIL }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
@@ -567,6 +593,9 @@ jobs:
         run: |
           {
             echo "VITE_API_BASE_URL=${VITE_API_BASE_URL}"
+            echo "VITE_API_WORK_URL=${VITE_API_WORK_URL}"
+            echo "VITE_APP_CHECK_SITE_KEY=${VITE_APP_CHECK_SITE_KEY}"
+            echo "VITE_REQUIRE_VERIFIED_EMAIL=${VITE_REQUIRE_VERIFIED_EMAIL}"
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
             echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"

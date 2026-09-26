@@ -7,6 +7,7 @@ import {
   GoogleAuthProvider,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
+  sendEmailVerification,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -56,12 +57,55 @@ export async function signInWithEmail(
   await signInWithEmailAndPassword(getAuthClient(), email, password);
 }
 
-/** Create an account with email/password. Signs the new user in on success. */
+/**
+ * Create an account with email/password. Signs the new user in on success, and
+ * sends the address its verification link — best effort: an account whose email
+ * could not be sent can ask again from the banner (`production-capacity`, #98).
+ */
 export async function createAccount(
   email: string,
   password: string,
 ): Promise<void> {
-  await createUserWithEmailAndPassword(getAuthClient(), email, password);
+  const { user } = await createUserWithEmailAndPassword(
+    getAuthClient(),
+    email,
+    password,
+  );
+  await sendEmailVerification(user).catch(() => undefined);
+}
+
+/** A password account whose address is not verified yet. */
+export function emailVerificationPending(): boolean {
+  try {
+    const user = getAuthClient().currentUser;
+    return Boolean(
+      user &&
+      !user.emailVerified &&
+      user.providerData.some((p) => p.providerId === 'password'),
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Send the verification link again. */
+export async function resendVerification(): Promise<void> {
+  const user = getAuthClient().currentUser;
+  if (user) await sendEmailVerification(user);
+}
+
+/**
+ * Whether the address is verified now. Reloads the user and forces a fresh ID
+ * token, because the API reads `email_verified` from the token, and the one in
+ * hand was issued before the link was opened.
+ */
+export async function recheckVerification(): Promise<boolean> {
+  const user = getAuthClient().currentUser;
+  if (!user) return false;
+  await user.reload();
+  if (!user.emailVerified) return false;
+  await user.getIdToken(true);
+  return true;
 }
 
 /** Send a password-reset email. Does not reveal whether the address exists. */

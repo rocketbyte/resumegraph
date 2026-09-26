@@ -2,6 +2,7 @@ import { type App, getApps, initializeApp } from 'firebase-admin/app';
 import { type Firestore, getFirestore } from 'firebase-admin/firestore';
 import { type Auth, getAuth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
+import { getAppCheck, type AppCheck } from 'firebase-admin/app-check';
 import type { Bucket } from '@google-cloud/storage';
 
 /**
@@ -34,4 +35,8 @@ export function getAuthAdmin(): Auth {
 
 export function getBucket(name = process.env['CVGS_RESUME_BUCKET']): Bucket {
   return getStorage(getFirebaseApp()).bucket(name);
+}
+
+export function getAppCheckAdmin(): AppCheck {
+  return getAppCheck(getFirebaseApp());
 }

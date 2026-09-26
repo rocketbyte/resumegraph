@@ -8,6 +8,10 @@ import {
   LlmIncompleteOutputError,
   LlmValidationExhaustedError,
   MisconfiguredError,
+  ModelBusyError,
+  MODEL_BUSY_RETRY_AFTER_SECONDS,
+  EmailUnverifiedError,
+  AppCheckFailedError,
   PaymentDeclinedError,
   PaymentUnavailableError,
   PriceMismatchError,
@@ -34,6 +38,7 @@ import { intakeRoutes } from './routes/intake.js';
 import { billingRoutes } from './routes/billing.js';
 import { paymentsWebhookRoutes } from './routes/payments-webhook.js';
 import type { RunsDeps } from './composition.js';
+import { APP_CHECK_HEADER, appCheck } from './app-check.js';
 
 /**
  * The CORS origin to serve.
@@ -204,6 +209,7 @@ export function createApp(deps: RunsDeps): Hono {
         'content-type',
         'authorization',
         'x-owner-id',
+        APP_CHECK_HEADER,
         'sentry-trace',
         'baggage',
       ],
@@ -237,7 +243,17 @@ export function createApp(deps: RunsDeps): Hono {
       : defaultLimit(c, next),
   );
 
-  app.get('/health', (c) => c.json({ status: 'ok', service: 'cvgs-api' }));
+  app.use('*', appCheck(deps.appCheck));
+
+  /* `mode` lets the load-test driver refuse any target that is not a load-test
+     deployment — production never says it. */
+  app.get('/health', (c) =>
+    c.json({
+      status: 'ok',
+      service: 'cvgs-api',
+      ...(process.env['CVGS_LOAD_TEST'] === '1' && { mode: 'load-test' }),
+    }),
+  );
 
   /*
    * The provider's callback, mounted on its own and BEFORE the owner-scoped
@@ -274,6 +290,15 @@ export function createApp(deps: RunsDeps): Hono {
     if (err instanceof UnauthorizedError) {
       return c.json({ error: 'unauthorized' }, 401);
     }
+    if (err instanceof AppCheckFailedError) {
+      // Not from the app. Counted in logs by the check itself, not reported:
+      // under enforcement every scripted request would page someone.
+      return c.json({ error: 'app_check_failed' }, 401);
+    }
+    if (err instanceof EmailUnverifiedError) {
+      // Verifying is one click in the app; the account is otherwise fine.
+      return c.json({ error: 'email_unverified' }, 403);
+    }
     if (err instanceof ReauthenticationRequiredError) {
       // Nothing was touched; the app signs the person in again and retries.
       return c.json({ error: 'reauthentication_required' }, 403);
@@ -300,6 +325,12 @@ export function createApp(deps: RunsDeps): Hono {
       step: `${c.req.method} ${c.req.routePath}`,
     });
     const refer = reference ? { reference } : {};
+    if (err instanceof ModelBusyError) {
+      // Reported — sustained, it means capacity must grow — but answered as busy.
+      c.header('Retry-After', String(MODEL_BUSY_RETRY_AFTER_SECONDS));
+      return c.json({ error: 'model_busy', ...refer }, 503);
+    }
+
     if (err instanceof MisconfiguredError) {
       // The caller learns only that the service is not serving, never which
       // setting is wrong.

@@ -10,6 +10,7 @@ import {
 } from '@cvgs/core';
 import {
   RunFailedError,
+  ServiceBusyError,
   TooManyAttemptsError,
   type TailorClient,
 } from '../api.js';
@@ -120,7 +121,10 @@ export function useRun(client: TailorClient): UseRun {
         ? e.message
         : e instanceof TooManyAttemptsError
           ? m.run_err_too_many_attempts()
-          : m.run_err_generic();
+          : e instanceof ServiceBusyError ||
+              (e instanceof RunFailedError && e.busy)
+            ? m.run_err_busy()
+            : m.run_err_generic();
     // The report's reference, when there is one, is what support asks for.
     setError(
       reference ? `${message} ${m.error_reference({ reference })}` : message,

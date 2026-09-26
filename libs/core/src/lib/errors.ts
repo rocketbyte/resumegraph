@@ -53,6 +53,37 @@ export class RateLimitedError extends DomainError {
 }
 
 /**
+ * The model provider is at capacity — rate limited or overloaded — after the
+ * adapter's own retries. Not the request's fault and not a broken system: the
+ * answer is "busy, try again shortly" (`production-capacity`, #98).
+ */
+export class ModelBusyError extends DomainError {
+  constructor(readonly providerStatus?: number) {
+    super('the model provider is at capacity', 'model_busy');
+  }
+}
+
+/** Seconds a client is asked to wait before retrying work the provider refused. */
+export const MODEL_BUSY_RETRY_AFTER_SECONDS = 30;
+
+/**
+ * A password account whose email is not verified asked for something only a
+ * verified account may do (`CVGS_REQUIRE_VERIFIED_EMAIL`).
+ */
+export class EmailUnverifiedError extends DomainError {
+  constructor() {
+    super('the account email is not verified', 'email_unverified');
+  }
+}
+
+/** The request did not carry a valid App Check token while it is enforced. */
+export class AppCheckFailedError extends DomainError {
+  constructor() {
+    super('app check failed', 'app_check_failed');
+  }
+}
+
+/**
  * The action is irreversible and the caller's sign-in is not recent enough to
  * be sure it is them — the app signs them in again and retries.
  */

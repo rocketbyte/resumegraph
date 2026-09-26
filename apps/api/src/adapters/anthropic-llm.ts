@@ -1,6 +1,7 @@
 import { ChatAnthropic } from '@langchain/anthropic';
 import {
   LlmIncompleteOutputError,
+  ModelBusyError,
   ValidationError,
   type LlmCallOptions,
   type LlmMessage,
@@ -70,6 +71,33 @@ function toBlockMessages(messages: LlmMessage[]): BlockMessage[] {
   return out;
 }
 
+/**
+ * How many times the SDK retries a rate-limited, overloaded or dropped call,
+ * with its own backoff, before the failure is ours to report. Set rather than
+ * inherited, like `thinking`: a retry is a full-price call when it succeeds and
+ * seconds of a held request slot when it does not.
+ */
+const PROVIDER_MAX_RETRIES = 2;
+
+/** Provider statuses that mean "at capacity", not "your request is wrong". */
+const BUSY_STATUSES = new Set([429, 503, 529]);
+
+/**
+ * The provider's HTTP status, wherever the SDK or LangChain put it. LangChain
+ * also tags a rate limit with its own code when it rewraps the error.
+ */
+function busyStatus(error: unknown): number | null {
+  const e = error as {
+    status?: unknown;
+    response?: { status?: unknown };
+    lc_error_code?: unknown;
+  } | null;
+  const status = e?.status ?? e?.response?.status;
+  if (typeof status === 'number' && BUSY_STATUSES.has(status)) return status;
+  if (e?.lc_error_code === 'MODEL_RATE_LIMIT') return 429;
+  return null;
+}
+
 /** LangChain reports `input_tokens` as the TOTAL prompt; cached tokens are inside it. */
 interface UsageMetadata {
   input_tokens?: number;
@@ -134,6 +162,7 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
         model: opts.model,
         apiKey: apiKey ?? process.env['ANTHROPIC_API_KEY'],
         maxTokens: opts.maxTokens ?? 8000,
+        maxRetries: PROVIDER_MAX_RETRIES,
         /*
          * Set, never left to the model's default: Sonnet 5 thinks unless told
          * otherwise and Haiku 4.5 does not, so a tier swapped through env would
@@ -175,7 +204,16 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
       const input = toBlockMessages(messages) as unknown as Parameters<
         typeof structured.invoke
       >[0];
-      const { raw } = (await structured.invoke(input)) as { raw: RawMessage };
+      let raw: RawMessage;
+      try {
+        ({ raw } = (await structured.invoke(input)) as { raw: RawMessage });
+      } catch (error) {
+        /* Still at capacity after the SDK's retries: say busy, so the caller
+           answers "try again shortly" instead of "failed". */
+        const status = busyStatus(error);
+        if (status !== null) throw new ModelBusyError(status);
+        throw error;
+      }
       const stopReason = raw.response_metadata?.stop_reason;
       if (stopReason === 'max_tokens' || stopReason === 'refusal') {
         throw new LlmIncompleteOutputError(stopReason);

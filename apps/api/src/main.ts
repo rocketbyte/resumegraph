@@ -4,7 +4,7 @@ import './instrument.js';
 import { getRequestListener, serve } from '@hono/node-server';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { defineSecret } from 'firebase-functions/params';
+import { defineInt, defineSecret } from 'firebase-functions/params';
 import { flush } from '@sentry/hono/node';
 import { createApp } from './app.js';
 import { buildDeps, deployedMisconfiguration } from './composition.js';
@@ -43,6 +43,15 @@ const PAYPAL_CLIENT_ID = defineSecret('PAYPAL_CLIENT_ID');
 const PAYPAL_CLIENT_SECRET = defineSecret('PAYPAL_CLIENT_SECRET');
 const PAYPAL_WEBHOOK_ID = defineSecret('PAYPAL_WEBHOOK_ID');
 
+/*
+ * Capacity, tuned per environment in `.env.deploy` rather than in code
+ * (`production-capacity`, #98). See docs/production-capacity.md for how to size
+ * them against the model provider's limits.
+ */
+const API_MIN_INSTANCES = defineInt('API_MIN_INSTANCES', { default: 1 });
+const API_MAX_INSTANCES = defineInt('API_MAX_INSTANCES', { default: 20 });
+const WORK_MAX_INSTANCES = defineInt('WORK_MAX_INSTANCES', { default: 40 });
+
 // Load a local `.env` for development (no-op in the Functions runtime / tests).
 if (!process.env['VITEST']) {
   try {
@@ -57,59 +66,86 @@ const deps = buildDeps();
 export const app = createApp(deps);
 
 /**
- * Cloud Functions v2 entry (Firebase reads this `api` export). `getRequestListener`
- * turns the Hono Web `fetch` handler into a Node listener `onRequest` accepts, so
- * ONE function serves the whole app. The SPA calls the streaming endpoint on this
- * function's DIRECT url, never through a Hosting rewrite (Hosting caps proxied
- * requests at 60s).
+ * Cloud Functions v2 entries. `getRequestListener` turns the Hono Web `fetch`
+ * handler into a Node listener `onRequest` accepts.
  *
- * `timeoutSeconds: 600` — 10 minutes, ~5x the 60–120s writer. Deliberately NOT
- * the 3600s ceiling: the instance bills for the whole time a request is in
- * flight, so a wedged stream or a stuck provider call would cost ~$1.50 of
- * compute before being reaped. 600s is ample headroom for the real workload and
- * caps the damage from a hung one.
+ * TWO functions serve the SAME app (`production-capacity`, #98). They differ in
+ * instance class, not in code: `api` takes quick requests at high concurrency
+ * with a warm instance; `apiWork` takes model calls, extraction and rendering,
+ * which hold a slot for up to two minutes and a parsed PDF in memory. Kept
+ * apart, a queue of rewrites cannot starve the reads that paint the app. The
+ * web decides which to call; a request that reaches the other one still works.
+ *
+ * The SPA calls both on their DIRECT urls, never through a Hosting rewrite
+ * (Hosting caps proxied requests at 60s).
  */
 const listener = getRequestListener(app.fetch);
 
+const SECRETS = [
+  ANTHROPIC_API_KEY,
+  PAYPAL_CLIENT_ID,
+  PAYPAL_CLIENT_SECRET,
+  PAYPAL_WEBHOOK_ID,
+];
+
+/**
+ * Flush after the response, so an instance reclaimed by the platform cannot
+ * drop the event that explains the failure that caused it. `res.once` rather
+ * than `await`: the handler must not delay the response, and a failing flush
+ * must never surface as a failed request.
+ */
+const handle = (
+  req: Parameters<typeof listener>[0],
+  res: Parameters<typeof listener>[1],
+) => {
+  res.once('close', () => {
+    void flush(2000).catch(() => undefined);
+  });
+  return listener(req, res);
+};
+
+/**
+ * Quick requests. Concurrency 80 is Cloud Run's default and right for I/O-bound
+ * reads; a warm instance removes the cold start from the first screen. 60s: a
+ * quick request that takes longer is hung, and should fail rather than hold
+ * the slot.
+ */
 export const api = onRequest(
   {
-    timeoutSeconds: 600,
+    timeoutSeconds: 60,
     memory: '512MiB',
+    cpu: 1,
+    region: 'us-central1',
+    concurrency: 80,
+    minInstances: API_MIN_INSTANCES,
+    maxInstances: API_MAX_INSTANCES,
+    secrets: SECRETS,
+  },
+  handle,
+);
+
+/**
+ * Long work. `timeoutSeconds: 600` — ~5x the 60–120s writer, not the 3600s
+ * ceiling: the instance bills while a request is in flight, so a wedged stream
+ * is reaped at a bounded cost.
+ *
+ * 8 per instance: each slot may hold a 5 MB upload's parse or a stream and a
+ * model response, and 8 × ~100 MB fits 1 GiB. `WORK_MAX_INSTANCES × 8` is the
+ * global cap on concurrent model calls — the ceiling on spend, and the number
+ * to keep under the provider's rate limits. Past it the platform answers 429,
+ * which the app reads as "busy".
+ */
+export const apiWork = onRequest(
+  {
+    timeoutSeconds: 600,
+    memory: '1GiB',
+    cpu: 1,
     region: 'us-central1',
     concurrency: 8,
-    /*
-     * The ceiling on spend: with `concurrency: 8`, at most 160 requests in
-     * flight whatever the traffic. Per-account limits keep one account from
-     * reaching it; this keeps everyone together from going past it.
-     */
-    maxInstances: 20,
-    secrets: [
-      ANTHROPIC_API_KEY,
-      PAYPAL_CLIENT_ID,
-      PAYPAL_CLIENT_SECRET,
-      PAYPAL_WEBHOOK_ID,
-    ],
+    maxInstances: WORK_MAX_INSTANCES,
+    secrets: SECRETS,
   },
-  (req, res) => {
-    /*
-     * Flush after the response, so an instance reclaimed by the platform cannot
-     * drop the event that explains the failure that caused it.
-     *
-     * Functions v2 runs on Cloud Run — a long-lived container, not a
-     * freeze-after-response sandbox — so this is cheap insurance rather than a
-     * hard requirement, which is why it is four lines here instead of a second
-     * SDK package (`@sentry/google-cloud-serverless`, whose `wrapHttpFunction`
-     * does the same thing but warns on every cold start when the client was
-     * initialized by a different Sentry package, as it is here).
-     *
-     * `res.once` rather than `await`: the handler must not delay the response,
-     * and a failing flush must never surface as a failed request.
-     */
-    res.once('close', () => {
-      void flush(2000).catch(() => undefined);
-    });
-    return listener(req, res);
-  },
+  handle,
 );
 
 /**

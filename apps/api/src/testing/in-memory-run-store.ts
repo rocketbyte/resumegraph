@@ -4,6 +4,7 @@ import {
   type RunRecord,
   type RunStore,
 } from '@cvgs/core';
+import { byNewest, pageOf } from '../adapters/run-page.js';
 
 /** In-memory owner-scoped `RunStore` for offline tests (no Firestore/emulator). */
 export function createInMemoryRunStore(): RunStore {
@@ -64,8 +65,12 @@ export function createInMemoryRunStore(): RunStore {
     async listByOwner(owner_id) {
       return [...store.values()]
         .filter((r) => r.owner_id === owner_id)
-        .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .map(toRunSummary);
+        .map(toRunSummary)
+        .sort(byNewest);
+    },
+
+    async listPageByOwner(owner_id, { limit, cursor }) {
+      return pageOf(await this.listByOwner(owner_id), limit, cursor);
     },
 
     async remove(run_id, owner_id) {

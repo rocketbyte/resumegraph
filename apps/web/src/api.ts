@@ -35,6 +35,7 @@ import {
   type AccountDeletionResponse,
 } from '@cvgs/core';
 import { getIdToken } from './auth.js';
+import { appCheckHeader } from './app-check.js';
 import { parseSse } from './sse.js';
 
 /** The web-side contract the flow depends on (injectable for tests). */
@@ -83,6 +84,8 @@ export class RunFailedError extends Error {
   constructor(
     readonly runId: string,
     readonly reference?: string,
+    /** The analysis was refused for capacity, not broken: retry shortly. */
+    readonly busy = false,
   ) {
     super('analysis failed');
     this.name = 'RunFailedError';
@@ -98,23 +101,66 @@ export class TooManyAttemptsError extends Error {
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
+/**
+ * Where long work goes: model calls, extraction, rendering
+ * (`production-capacity`, #98). A separate function with its own instances, so
+ * a queue of rewrites cannot slow the reads that paint the app. Unset — or set
+ * empty by CI — means the one API serves everything, which it can.
+ */
+const WORK = import.meta.env.VITE_API_WORK_URL || BASE;
+
+/**
+ * The service is at capacity: the model provider (`503 model_busy`) or every
+ * instance (a platform `429`, which carries no error of ours). Not a failure of
+ * the request — the screen says "busy, try again shortly".
+ */
+export class ServiceBusyError extends Error {
+  constructor() {
+    super('the service is busy');
+    this.name = 'ServiceBusyError';
+  }
+}
+
+/**
+ * Whether a refusal means busy. Our own 429s carry an `error` (a rate limit, a
+ * spent allowance); the platform's, when every instance is full, do not.
+ * Reads a clone, so the caller can still read the body.
+ */
+async function isBusy(res: Response): Promise<boolean> {
+  if (res.status !== 429 && res.status !== 503) return false;
+  const body = (await res
+    .clone()
+    .json()
+    .catch(() => null)) as { error?: string } | null;
+  return res.status === 503 ? body?.error === 'model_busy' : !body?.error;
+}
+
 async function authHeaders(): Promise<Record<string, string>> {
+  const appCheck = await appCheckHeader();
   try {
     const token = await getIdToken();
-    if (token) return { authorization: `Bearer ${token}` };
+    if (token) return { authorization: `Bearer ${token}`, ...appCheck };
   } catch {
     /* fall through to dev owner */
   }
-  return { 'x-owner-id': import.meta.env.VITE_DEV_OWNER ?? 'dev-user' };
+  return {
+    'x-owner-id': import.meta.env.VITE_DEV_OWNER ?? 'dev-user',
+    ...appCheck,
+  };
 }
 
-async function jsonRequest<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
+async function jsonRequest<T>(
+  path: string,
+  body: unknown,
+  base = BASE,
+): Promise<T> {
+  const res = await fetch(`${base}${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(body),
   });
   if (res.status === 401) throw new UnauthorizedError();
+  if (await isBusy(res)) throw new ServiceBusyError();
   if (res.status === 429) throw new TooManyAttemptsError();
   if (!res.ok) throw new Error(`request failed: ${res.status}`);
   return (await res.json()) as T;
@@ -363,7 +409,7 @@ export class ExportError extends Error {
  * else is a failure the caller must not present as a file.
  */
 async function exportedPdf(path: string): Promise<Blob> {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(`${WORK}${path}`, {
     method: 'POST',
     headers: await authHeaders(),
   });
@@ -519,7 +565,7 @@ export function createCareerProfileClient(): CareerProfileClient {
     },
 
     addSource: async (input) => {
-      const res = await fetch(`${BASE}/career-profile/sources`, {
+      const res = await fetch(`${WORK}/career-profile/sources`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -636,7 +682,7 @@ export function createBlankRunClient(): BlankRunClient {
         throw new ImportError(`unsupported type: ${file.type}`, 'unsupported');
       }
 
-      const intake = await fetch(`${BASE}/intake/resume`, {
+      const intake = await fetch(`${WORK}/intake/resume`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -662,7 +708,7 @@ export function createBlankRunClient(): BlankRunClient {
         throw new ImportError('too little text to read', 'unreadable');
       }
 
-      const res = await fetch(`${BASE}/runs/import`, {
+      const res = await fetch(`${WORK}/runs/import`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -732,7 +778,7 @@ async function streamLetter(
   body: unknown,
   onDelta: (text: string) => void,
 ): Promise<CoverLetterView> {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(`${WORK}${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify(body),
@@ -798,12 +844,15 @@ async function readRewrite(
   onScore?: (score: number) => void,
 ): Promise<TailoredResume> {
   if (res.status === 401) throw new UnauthorizedError();
+  if (await isBusy(res)) throw new ServiceBusyError();
   if (res.status === 429) throw new TooManyAttemptsError();
   if (!res.ok || !res.body) throw new Error(`stream failed: ${res.status}`);
   let result: TailoredResume | undefined;
   for await (const frame of parseSse(res.body)) {
     if (frame.event === 'delta') onDelta(frame.data);
-    else if (frame.event === 'result') {
+    else if (frame.event === 'error' && frame.data === 'model_busy') {
+      throw new ServiceBusyError();
+    } else if (frame.event === 'result') {
       result = JSON.parse(frame.data) as TailoredResume;
     } else if (frame.event === 'score') {
       // The tailored resume's match (#27), sent after the result. An
@@ -820,10 +869,10 @@ async function readRewrite(
 /** The real client backed by `fetch`. */
 export function createTailorClient(): TailorClient {
   return {
-    intakeResume: (input) => jsonRequest('/intake/resume', input),
+    intakeResume: (input) => jsonRequest('/intake/resume', input, WORK),
     intakeJob: (input) => jsonRequest('/intake/job', input),
     createRun: async (req) => {
-      const res = await fetch(`${BASE}/runs`, {
+      const res = await fetch(`${WORK}/runs`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -832,13 +881,25 @@ export function createTailorClient(): TailorClient {
         body: JSON.stringify(req),
       });
       if (res.status === 401) throw new UnauthorizedError();
-      if (res.status === 429) throw new TooManyAttemptsError();
+      if (!(await isBusy(res)) && res.status === 429) {
+        throw new TooManyAttemptsError();
+      }
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as {
+          error?: string;
           run_id?: string;
           reference?: string;
         } | null;
-        if (body?.run_id) throw new RunFailedError(body.run_id, body.reference);
+        if (body?.run_id) {
+          throw new RunFailedError(
+            body.run_id,
+            body.reference,
+            body.error === 'model_busy',
+          );
+        }
+        if (res.status === 429 || res.status === 503) {
+          throw new ServiceBusyError();
+        }
         throw new Error(`request failed: ${res.status}`);
       }
       return (await res.json()) as CreateRunResponse;
@@ -853,7 +914,7 @@ export function createTailorClient(): TailorClient {
     },
     submitAnswers: async (runId, req, onDelta, onScore) =>
       readRewrite(
-        await fetch(`${BASE}/runs/${runId}/answers`, {
+        await fetch(`${WORK}/runs/${runId}/answers`, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -864,10 +925,10 @@ export function createTailorClient(): TailorClient {
         onDelta,
         onScore,
       ),
-    retryAnalysis: (runId) => jsonRequest(`/runs/${runId}/retry`, {}),
+    retryAnalysis: (runId) => jsonRequest(`/runs/${runId}/retry`, {}, WORK),
     retryWrite: async (runId, onDelta, onScore) =>
       readRewrite(
-        await fetch(`${BASE}/runs/${runId}/retry`, {
+        await fetch(`${WORK}/runs/${runId}/retry`, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',

@@ -18,6 +18,7 @@ import {
 } from '@cvgs/core';
 import { InvalidMergePlanError } from '@cvgs/agents';
 import type { RunsDeps } from '../composition.js';
+import { modelBusyResponse } from './model-busy.js';
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB, as resume intake
 
@@ -230,9 +231,9 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
             ownerId: owner,
           }),
       );
-      return c.json(
-        { error: 'merge_failed', ...(reference && { reference }) },
-        500,
+      return (
+        modelBusyResponse(c, err, reference ? { reference } : {}) ??
+        c.json({ error: 'merge_failed', ...(reference && { reference }) }, 500)
       );
     }
   });

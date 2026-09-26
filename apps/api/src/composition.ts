@@ -31,6 +31,7 @@ import type {
   UsageView,
 } from '@cvgs/core';
 import { createAnthropicLlm } from './adapters/anthropic-llm.js';
+import { createLoadTestLlm, readLoadTestLatency } from './dev/load-test-llm.js';
 import { createFirestoreRunStore } from './adapters/firestore-run-store.js';
 import { createFirestoreCoverLetterStore } from './adapters/firestore-cover-letter-store.js';
 import { createFirestoreProfileStore } from './adapters/firestore-profile-store.js';
@@ -44,10 +45,7 @@ import {
 } from './adapters/gotenberg-renderer.js';
 import { loadExportAssets } from './export/assets.js';
 import { createResumeExtractor } from './adapters/resume-extractor.js';
-import {
-  createFirebaseIdentityResolver,
-  createFirebaseOwnerResolver,
-} from './adapters/firebase-auth.js';
+import { createFirebaseIdentityResolver } from './adapters/firebase-auth.js';
 import { createFirestoreUsageCounters } from './metering/counters.js';
 import { createMeter, makeUsageView } from './metering/policy.js';
 import { createFirestoreSubscriptionStore } from './adapters/firestore-subscription-store.js';
@@ -67,6 +65,7 @@ import {
 import {
   devIdentityResolver,
   devOwnerResolver,
+  requiringVerifiedEmail,
   type IdentityResolver,
   type OwnerResolver,
 } from './auth.js';
@@ -97,6 +96,8 @@ import {
   type Erasers,
 } from './account/deletion.js';
 import { buildPersonalDataExport } from './account/export.js';
+import { readAppCheckMode, type AppCheckConfig } from './app-check.js';
+import { getAppCheckAdmin } from './firebase.js';
 import { createFirestoreFailureLog } from './adapters/firestore-failure-log.js';
 import {
   makeReportFailure,
@@ -191,6 +192,8 @@ export interface RunsDeps {
   accountDeletion: AccountDeletion;
   /** Everything held about the caller, as their copy (#28). */
   personalDataExport: (uid: string) => Promise<PersonalDataExport>;
+  /** Whether requests must carry an App Check token, and how to verify one (#98). */
+  appCheck: AppCheckConfig;
 }
 
 export interface DepOverrides {
@@ -218,6 +221,7 @@ export interface DepOverrides {
   identityDirectory?: IdentityDirectory;
   deletionLedger?: DeletionLedger;
   financialHold?: FinancialRecordHold;
+  appCheck?: AppCheckConfig;
 }
 
 /**
@@ -271,23 +275,32 @@ export function deployedMisconfiguration(
   if (env['CVGS_STORE'] === 'memory') {
     return 'CVGS_STORE=memory in a deployed runtime';
   }
+  // A canned model serving real users would hand them sample résumés.
+  if (env['CVGS_LLM'] === 'fake' && env['CVGS_LOAD_TEST'] !== '1') {
+    return 'CVGS_LLM=fake in a deployed runtime without CVGS_LOAD_TEST=1';
+  }
+  // The load-test meter never refuses; in front of the real model it would
+  // hand out unlimited billable runs.
+  if (env['CVGS_LOAD_TEST'] === '1' && env['CVGS_LLM'] !== 'fake') {
+    return 'CVGS_LOAD_TEST=1 in a deployed runtime without CVGS_LLM=fake';
+  }
   return null;
 }
 
 /** The production owner resolver: Firebase token verification unless dev-auth. */
 function defaultOwnerResolver(): OwnerResolver {
-  return refusingWhenMisconfigured(
-    process.env['CVGS_AUTH'] === 'dev'
-      ? devOwnerResolver
-      : createFirebaseOwnerResolver(),
-  );
+  if (process.env['CVGS_AUTH'] === 'dev') {
+    return refusingWhenMisconfigured(devOwnerResolver);
+  }
+  const identity = defaultIdentityResolver();
+  return async (c) => (await identity(c)).uid;
 }
 
 function defaultIdentityResolver(): IdentityResolver {
   return refusingWhenMisconfigured(
     process.env['CVGS_AUTH'] === 'dev'
       ? devIdentityResolver
-      : createFirebaseIdentityResolver(),
+      : requiringVerifiedEmail(createFirebaseIdentityResolver()),
   );
 }
 
@@ -376,13 +389,42 @@ function reportingFailures<A extends unknown[], R>(
 }
 
 /**
+ * The real meter, which a load test still exercises — the same transaction per
+ * reservation — but which never refuses, so one synthetic account can run more
+ * than its plan's allowance. Only with `CVGS_LOAD_TEST=1`, which
+ * `deployedMisconfiguration` allows only alongside the fake model: an
+ * unrefusing meter in front of a real model would be the costly failure.
+ */
+function neverRefusing(meter: UsageMeter): UsageMeter {
+  return {
+    async reserve(owner_id, operation = 'run') {
+      return (
+        (await meter.reserve(owner_id, operation)) ?? {
+          id: 'load-test',
+          owner_id,
+          operation,
+          source: 'allowance',
+        }
+      );
+    },
+    async release(reservation) {
+      if (reservation.id !== 'load-test') await meter.release(reservation);
+    },
+  };
+}
+
+/**
  * Composition root. Production wiring uses the Anthropic adapter + Firestore
  * store + allow-all meter (real metering lands in #8) + dev owner (real auth in
  * #7). Tests pass overrides (fake LLM + in-memory store) so the whole flow runs
  * offline. Adapters are constructed lazily; no network/key access happens here.
  */
 export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
-  const llm = overrides.llm ?? createAnthropicLlm();
+  const llm =
+    overrides.llm ??
+    (process.env['CVGS_LLM'] === 'fake'
+      ? createLoadTestLlm({ latencyMs: readLoadTestLatency() })
+      : createAnthropicLlm());
   /*
    * Built once per instance, not per request: reading the bundle off disk and
    * hashing 1.4MB is startup work, and doing it per export would add it to every
@@ -590,7 +632,10 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     // The reservation gates a billable call, so its latency is worth its own span.
     meter: traceStore(
       'usage',
-      overrides.meter ?? createMeter(counters, subscriptionStore),
+      overrides.meter ??
+        (process.env['CVGS_LOAD_TEST'] === '1'
+          ? neverRefusing(createMeter(counters, subscriptionStore))
+          : createMeter(counters, subscriptionStore)),
     ),
     usageView:
       overrides.usageView ??
@@ -631,6 +676,13 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     documentRenderer: overrides.documentRenderer ?? rendering?.renderer,
     rendererVersion: overrides.rendererVersion ?? rendering?.version,
     accountDeletion,
+    appCheck: overrides.appCheck ?? {
+      mode: readAppCheckMode(),
+      verify: async (token) => {
+        await getAppCheckAdmin().verifyToken(token);
+        return true;
+      },
+    },
     personalDataExport: (uid) =>
       buildPersonalDataExport(
         {

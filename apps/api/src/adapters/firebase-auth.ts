@@ -26,6 +26,8 @@ export function createFirebaseIdentityResolver(): IdentityResolver {
         uid: decoded.uid,
         email: decoded.email,
         auth_time: decoded.auth_time,
+        email_verified: decoded.email_verified,
+        sign_in_provider: decoded.firebase.sign_in_provider,
       };
     } catch {
       throw new UnauthorizedError('invalid token');

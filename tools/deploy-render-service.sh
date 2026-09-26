@@ -6,7 +6,7 @@
 # project's Artifact Registry, deploys, and locks the service to the API's
 # service account. It prints the two values `apps/api/.env.deploy` needs.
 #
-# Usage:  tools/deploy-render-service.sh <project-id> [region]
+# Usage:  [RENDER_MAX_INSTANCES=20] tools/deploy-render-service.sh <project-id> [region]
 set -euo pipefail
 
 PROJECT="${1:?usage: deploy-render-service.sh <project-id> [region]}"
@@ -14,6 +14,9 @@ PROJECT="${1:?usage: deploy-render-service.sh <project-id> [region]}"
 # another region adds a cross-region round trip to every cold export and egress
 # charges to every one of them, to save nothing.
 REGION="${2:-us-central1}"
+# Concurrent renders (one per instance). Override for a smaller or larger fleet:
+#   RENDER_MAX_INSTANCES=40 tools/deploy-render-service.sh <project-id>
+RENDER_MAX_INSTANCES="${RENDER_MAX_INSTANCES:-20}"
 
 SERVICE="cvgs-render"
 REPO="render"
@@ -86,7 +89,8 @@ gcloud run deploy "${SERVICE}" \
   `# against the instance. 1Gi is where "Target closed" crashes come from.` \
   --memory=2Gi \
   `# The cost ceiling and the blast radius, set explicitly. The default is 100.` \
-  --max-instances=5 \
+  `# One instance is one concurrent render; see docs/production-capacity.md.` \
+  --max-instances="${RENDER_MAX_INSTANCES}" \
   `# Nothing warm. Cloud Run bills CPU only while a request is in flight, so an` \
   `# idle renderer costs nothing; the cache and a warm instance absorb the rest.` \
   --min-instances=0 \

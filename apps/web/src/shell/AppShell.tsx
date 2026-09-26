@@ -31,9 +31,13 @@ import {
 import {
   currentSignInMethod,
   currentUserEmail,
+  emailVerificationPending,
   reauthenticate as realReauthenticate,
+  recheckVerification,
+  resendVerification,
   type SignInMethod,
 } from '../auth.js';
+import { VerifyEmailBanner } from '../features/account/VerifyEmailBanner.js';
 import { saveFile } from '../features/account/saveFile.js';
 import { BrandMark, LoadingState, cx } from '../ui/index.js';
 import { ScreenActionSlotProvider } from './ScreenActions.js';
@@ -101,6 +105,16 @@ export interface AppShellProps {
   reauthenticate?: (password?: string) => Promise<void>;
   /** Injectable for tests: what re-authentication asks for. */
   signInMethod?: () => SignInMethod | null;
+  /**
+   * Asking a password account to verify its address (#98). Absent unless the
+   * build turns it on (`VITE_REQUIRE_VERIFIED_EMAIL=1`), together with the
+   * API's `CVGS_REQUIRE_VERIFIED_EMAIL`.
+   */
+  emailVerification?: {
+    pending: () => boolean;
+    resend: () => Promise<void>;
+    recheck: () => Promise<boolean>;
+  } | null;
   /** Injectable for tests; the local session's email, used when the profile has none. */
   sessionEmail?: () => string | undefined;
   /**
@@ -161,6 +175,13 @@ function ShellLayout({
   signOut,
   reauthenticate = realReauthenticate,
   signInMethod = currentSignInMethod,
+  emailVerification = import.meta.env.VITE_REQUIRE_VERIFIED_EMAIL === '1'
+    ? {
+        pending: emailVerificationPending,
+        resend: resendVerification,
+        recheck: recheckVerification,
+      }
+    : null,
   sessionEmail = currentUserEmail,
   initialDestination,
 }: AppShellProps & { client: AccountClient }) {
@@ -397,6 +418,13 @@ function ShellLayout({
             */}
             <div className="shell__screen-actions" ref={setActionSlot} />
             <main className="shell__main">
+              {emailVerification?.pending() && (
+                <VerifyEmailBanner
+                  email={profile?.email ?? sessionEmail() ?? ''}
+                  resend={emailVerification.resend}
+                  recheck={emailVerification.recheck}
+                />
+              )}
               <BillingNotices />
               <Suspense fallback={<RouteFallback />}>
                 <Routes>

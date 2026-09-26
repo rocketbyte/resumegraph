@@ -453,3 +453,13 @@ export const RunSummarySchema = z.object({
   status: RunStatusSchema,
 });
 export type RunSummary = z.infer<typeof RunSummarySchema>;
+
+/** Largest page `GET /runs?limit=` serves. */
+export const RUN_PAGE_MAX = 100;
+
+/** `GET /runs?limit=&cursor=`: newest first; no `next_cursor` on the last page. */
+export const RunSummaryPageSchema = z.object({
+  items: z.array(RunSummarySchema),
+  next_cursor: z.string().optional(),
+});
+export type RunSummaryPage = z.infer<typeof RunSummaryPageSchema>;

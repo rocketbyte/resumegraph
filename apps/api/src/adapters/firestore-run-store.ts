@@ -1,13 +1,25 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import {
   toRunSummary,
   type CreateRunInput,
   type RunRecord,
   type RunStore,
+  type RunSummary,
 } from '@cvgs/core';
-import { FieldValue } from 'firebase-admin/firestore';
+import {
+  FieldPath,
+  FieldValue,
+  type QueryDocumentSnapshot,
+} from 'firebase-admin/firestore';
 import { getDb } from '../firebase.js';
 import { deleteMatching } from './firestore-erase.js';
+import {
+  byNewest,
+  decodeCursor,
+  encodeCursor,
+  storedSummary,
+} from './run-page.js';
 
 const COLLECTION = 'runs';
 
@@ -37,6 +49,35 @@ function withDeletes(patch: object): Record<string, unknown> {
   );
 }
 
+/** A run as stored: the record, and the summary a listing reads instead of it. */
+type StoredRun = RunRecord & { summary?: RunSummary };
+
+/**
+ * The summaries of listed runs, read from each run's stored `summary`.
+ *
+ * A run written before summaries were stored has none. It is read in full once,
+ * summarized, and given one, so the next listing does not read it again.
+ */
+async function summariesOf(
+  docs: QueryDocumentSnapshot[],
+): Promise<RunSummary[]> {
+  const missing = docs.filter((d) => !d.get('summary'));
+  const backfilled = new Map<string, RunSummary>();
+  if (missing.length > 0) {
+    const full = await getDb().getAll(...missing.map((d) => d.ref));
+    await Promise.all(
+      full.map(async (snap) => {
+        const summary = storedSummary(toRunSummary(snap.data() as RunRecord));
+        backfilled.set(snap.id, summary);
+        await snap.ref.update({ summary });
+      }),
+    );
+  }
+  return docs.map(
+    (d) => backfilled.get(d.id) ?? (d.get('summary') as RunSummary),
+  );
+}
+
 /**
  * `RunStore` backed by Firestore (`runs/{run_id}`). Owner-scoped: `get`/`update`
  * require the `owner_id` and yield nothing for a mismatch — defense in depth atop
@@ -61,14 +102,16 @@ export function createFirestoreRunStore(): RunStore {
         created_at: now,
         updated_at: now,
       };
-      await collection().doc(record.run_id).set(record);
+      await collection()
+        .doc(record.run_id)
+        .set({ ...record, summary: storedSummary(toRunSummary(record)) });
       return record;
     },
 
     async get(run_id, owner_id): Promise<RunRecord | null> {
       const snap = await collection().doc(run_id).get();
       if (!snap.exists) return null;
-      const data = snap.data() as RunRecord;
+      const { summary: _summary, ...data } = snap.data() as StoredRun;
       return data.owner_id === owner_id ? data : null;
     },
 
@@ -83,16 +126,37 @@ export function createFirestoreRunStore(): RunStore {
         { merge: true },
       );
       const after = await ref.get();
-      return after.data() as RunRecord;
+      const { summary: stored, ...record } = after.data() as StoredRun;
+      /* Only when it changed: an editor autosave changes nothing a listing
+         shows, and should not pay a second write for it. */
+      const summary = storedSummary(toRunSummary(record));
+      if (!isDeepStrictEqual(stored, summary)) await ref.update({ summary });
+      return record;
     },
 
     async listByOwner(owner_id) {
-      // Filter by owner in the query; sort in memory to avoid a composite index.
-      const snap = await collection().where('owner_id', '==', owner_id).get();
-      return snap.docs
-        .map((d) => d.data() as RunRecord)
-        .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .map(toRunSummary);
+      const snap = await collection()
+        .where('owner_id', '==', owner_id)
+        .select('summary')
+        .get();
+      return (await summariesOf(snap.docs)).sort(byNewest);
+    },
+
+    async listPageByOwner(owner_id, { limit, cursor }) {
+      let query = collection()
+        .where('owner_id', '==', owner_id)
+        .orderBy('created_at', 'desc')
+        .orderBy(FieldPath.documentId(), 'desc')
+        .select('summary');
+      const after = cursor ? decodeCursor(cursor) : null;
+      if (after) query = query.startAfter(after.created_at, after.run_id);
+      // One more than asked, to know whether there is a next page.
+      const snap = await query.limit(limit + 1).get();
+      const items = await summariesOf(snap.docs.slice(0, limit));
+      const last = items.at(-1);
+      return snap.size > limit && last
+        ? { items, next_cursor: encodeCursor(last) }
+        : { items };
     },
 
     async remove(run_id, owner_id) {
