@@ -470,7 +470,7 @@ describe('AppShell', () => {
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Delete account' }),
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
 
     await waitFor(() =>
       expect(order).toEqual(['reauthenticate', 'delete', 'signOut']),
