@@ -418,6 +418,55 @@ Two things previews still need, per preview URL:
 > delete path** until `pii-retention-deletion` (#19) ships. The metering gate (#8) is what stands
 > between the deployed billable endpoints and unbounded spend.
 
+### Staging (load testing)
+
+A second project, **`resume-graph-stack-staging`**, runs the same API with the canned model
+(`CVGS_LLM=fake`, `CVGS_LOAD_TEST=1`): no Anthropic calls, allowances that never refuse, and
+`/health` reporting `mode: "load-test"`. It exists to load-test and to try deploy changes before
+production. CI does **not** deploy to it; it is updated by hand.
+
+|                                                  |                                                                                |
+| ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `api`                                            | `https://api-7yeus72tqa-uc.a.run.app`                                          |
+| `apiWork`                                        | `https://apiwork-7yeus72tqa-uc.a.run.app`                                      |
+| Web API key (public; for the load-test sign-ups) | `AIzaSyDeo7IwU_rtMbLoPo9NJtJa03Nz3otwvro`                                      |
+| Firestore / bucket                               | `nam5` / `resume-graph-stack-staging-files`                                    |
+| Secrets                                          | placeholders — the fake model never reads them, and payments stay unconfigured |
+
+Idle it costs next to nothing (`API_MIN_INSTANCES=0`; the hourly deletion sweep is the only
+scheduled work). **Deploy to it** with Node 22, putting these values in `apps/api/.env.deploy`
+for the deploy only and restoring the production file afterwards:
+
+```sh
+nvm use 22
+cp -p apps/api/.env.deploy /tmp/env.deploy.prod
+cat > apps/api/.env.deploy <<'ENV'
+CVGS_CORS_ORIGIN=https://resume-graph-stack-staging.web.app
+CVGS_RESUME_BUCKET=resume-graph-stack-staging-files
+CVGS_LLM=fake
+CVGS_LOAD_TEST=1
+CVGS_FAKE_LLM_LATENCY_MS=8000
+API_MIN_INSTANCES=0
+API_MAX_INSTANCES=20
+WORK_MAX_INSTANCES=40
+CVGS_LIMIT_REWRITE_PER_HOUR=100000
+ENV
+FUNCTIONS_DISCOVERY_TIMEOUT=60 pnpm exec firebase deploy --only functions,firestore \
+  --project resume-graph-stack-staging --non-interactive --force
+cp -p /tmp/env.deploy.prod apps/api/.env.deploy
+```
+
+Then load-test and clean up (`docs/production-capacity.md` §5 has the method, the targets, and
+the results measured on 2026-09-26):
+
+```sh
+node tools/load-test/run.mjs --api https://api-7yeus72tqa-uc.a.run.app \
+  --work https://apiwork-7yeus72tqa-uc.a.run.app \
+  --firebase-key AIzaSyDeo7IwU_rtMbLoPo9NJtJa03Nz3otwvro --users 50 --vus 200 --ramp 60 --duration 300
+node tools/load-test/run.mjs --api https://api-7yeus72tqa-uc.a.run.app \
+  --firebase-key AIzaSyDeo7IwU_rtMbLoPo9NJtJa03Nz3otwvro --users 50 --cleanup
+```
+
 ### Emulator and Java
 
 `firebase-tools` 15.x requires **JDK 21+**. If `java -version` reports older, point the emulator

@@ -144,11 +144,12 @@ policy "${PREFIX}: apiWork near its instance ceiling" \
 # ── Budget ───────────────────────────────────────────────────────────────────
 if [ -n "${BILLING_ACCOUNT}" ]; then
   BUDGET_NAME="${PREFIX}: ${PROJECT} monthly"
+  # Before listing: the list call itself needs the API.
+  gcloud services enable billingbudgets.googleapis.com --project "${PROJECT}" --quiet
   if gcloud billing budgets list --billing-account="${BILLING_ACCOUNT}" \
     --filter="displayName=\"${BUDGET_NAME}\"" --format='value(name)' | grep -q .; then
     echo "==> budget exists: ${BUDGET_NAME}"
   else
-    gcloud services enable billingbudgets.googleapis.com --project "${PROJECT}" --quiet
     gcloud billing budgets create --billing-account="${BILLING_ACCOUNT}" \
       --display-name="${BUDGET_NAME}" \
       --budget-amount="${BUDGET_USD}USD" \

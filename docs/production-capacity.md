@@ -99,8 +99,9 @@ default. CI therefore always writes all three, falling back to 1, 20 and 40.
 `mode: "load-test"`, and production cannot report it: `CVGS_LOAD_TEST=1` without
 `CVGS_LLM=fake` makes a deployed API refuse to serve.
 
-1. **A staging Firebase project** (`firebase projects:create`), with Auth (email/password),
-   Firestore and Storage enabled.
+1. **A staging Firebase project.** One exists: `resume-graph-stack-staging`, with
+   email/password Auth, Firestore (`nam5`), the bucket `resume-graph-stack-staging-files`, and
+   placeholder secrets that the fake model never reads.
 2. **Deploy the API to it** with, in its `.env.deploy`:
    ```
    CVGS_LLM=fake              # canned model output, no provider calls or spend
@@ -109,8 +110,17 @@ default. CI therefore always writes all three, falling back to 1, 20 and 40.
    API_MIN_INSTANCES=0
    API_MAX_INSTANCES=20
    WORK_MAX_INSTANCES=40      # match what production will run
+   CVGS_LIMIT_REWRITE_PER_HOUR=100000   # a few synthetic accounts stand in for many people
    ```
-   Keep `CVGS_REQUIRE_VERIFIED_EMAIL` off in staging: load-test accounts are never verified.
+   - Keep `CVGS_REQUIRE_VERIFIED_EMAIL` off in staging: load-test accounts are never verified.
+   - **Deploy with Node 22** (`nvm use 22`). Under Node 20, npm silently skips
+     `@google-cloud/firestore` (an optional dependency that requires Node 22), and the deploy
+     fails with "Cannot find module".
+   - Set `FUNCTIONS_DISCOVERY_TIMEOUT=60` if the CLI times out loading the code.
+   - The first deploy to a new project can race Artifact Registry. Re-deploy the function that
+     failed.
+   - Swap the staging values into `apps/api/.env.deploy` only for the deploy, and restore the
+     production file afterwards.
 3. **Run it:**
    ```sh
    node tools/load-test/run.mjs \
@@ -137,6 +147,26 @@ default. CI therefore always writes all three, falling back to 1, 20 and 40.
    ```
    This deletes every test account through `DELETE /me`, which exercises account deletion
    under load too.
+
+**Measured on 2026-09-26** (staging, default ceilings, fake writer at 8 s):
+
+| Run     | Load                                       | Result                                                                                                                                                                                       |
+| ------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1       | 50 VUs, 5 min                              | 956 runs. Streams 99.1% ok; the 9 refusals were the per-account rewrite limit. 45 `GET /me` answered 401 during the first ~20 s of scale-out, and none after.                                |
+| 2       | 50 VUs from cold, after the auth fix below | Reads 100% ok. Rewrites mostly 429: the same accounts had used their 20 rewrites for the hour. Raise the limit in staging, as above.                                                         |
+| 3       | **200 VUs**, 5 min, rewrite limit raised   | **3,799 runs, 100% ok on every endpoint.** Reads p95 ≤ 243 ms. `POST /runs` p95 6.7 s. Stream first byte p95 1.5 s; whole stream p95 10.3 s. Peak **`apiWork` 34 of 40 instances**, `api` 1. |
+| cleanup | 50 × `DELETE /me`                          | 100% `erased`, p50 2.7 s, each account holding about 100 documents.                                                                                                                          |
+
+What this means:
+
+- **In practice the default ceiling carries about 200–250 concurrent long requests,** not the
+  theoretical 40 × 8 = 320, because scale-out lags demand.
+- At real model speed a person holds a slot for 60–120 s, not 8 s. The same ceiling therefore
+  serves about 80–100 complete runs a minute, and the Anthropic limits (§3) bind well before it.
+- **The run-1 401s led to a fix.** The token verifier used to answer every verification error
+  with 401, and a 401 signs the person out of the app. Now only token refusals (`auth/*`) are 401. A server-side failure, such as a cold instance failing to fetch the signing keys, is
+  reported and answered 5xx, and the person stays signed in. The 401s did not recur, so their
+  cause is unconfirmed; if it was server-side, it will now appear in Sentry.
 
 The fake model exercises everything except the provider. Provider behaviour at scale (latency
 spread, rate limits) is covered by §3's sizing and by the `model_busy` path, which is tested in
@@ -208,9 +238,11 @@ thousands of documents.
 
 ## 9. Not covered, deliberately
 
-- **Multi-region.** One region gives roughly 99.5–99.9% availability. Going multi-region needs
-  Firestore multi-region and a global load balancer in front of both functions: a separate
-  decision, with its own cost.
+- **Multi-region compute.** Firestore is already multi-region (`nam5`, US), so the data survives
+  a regional outage. The functions and the renderer run in one region (`us-central1`), which
+  gives roughly 99.5–99.9% availability. Serving from a second region needs the functions and
+  renderer deployed there, plus a global load balancer in front: a separate decision, with its
+  own cost.
 - **A queue for model work.** Busy requests are refused fast with `Retry-After`. Add Cloud Tasks
   only if measured demand exceeds provider capacity for long periods.
 
