@@ -24,21 +24,27 @@ interface BlockMessage {
 }
 
 /**
- * Render the conversation, marking a prompt-cache breakpoint on the LAST content
- * block.
+ * Render the conversation with up to three prompt-cache breakpoints.
  *
- * The breakpoint deliberately does NOT go on the system block. Render order is
- * `tools → system → messages`, so a system breakpoint caches only tools+system;
- * marking the final block covers the whole request prefix (~4.1k tokens on the
- * writer, ~3.4k on the gap analyst). Sonnet 5 and Opus 4.8 cache from 1,024
- * tokens, so both clear it. `job_analyst` (~1.6k) runs on Haiku 4.5, whose
- * minimum is 4,096, and simply will not cache — an uncached prefix is not
- * charged a write premium, so the marker is set unconditionally rather than
- * special-cased per node.
+ * - **The system block.** Render order is `tools → system → messages`, and the
+ *   structured-output schema is part of that stable head, so this entry is the
+ *   system prompt plus the schema — identical for every user of a node. It is
+ *   most of the request (5.0k of ~5.7k tokens on the writer, 1.7k of ~2.3k on
+ *   the gap analyst), and marking it lets one candidate's call read what
+ *   another's wrote. Sonnet 5 caches from 1,024 tokens, which every Sonnet
+ *   node's head clears; the Haiku 4.5 nodes stay under its 4,096 minimum and
+ *   simply do not cache — an uncached prefix is not charged a write premium, so
+ *   the marker is set unconditionally rather than special-cased per node.
+ * - **A caller-declared stable boundary** (`cacheBreakpoint`, after the resume).
+ * - **The last block,** so a repair re-sending the same request reads it all.
  *
- * TTL is left at the ephemeral default (5 minutes), not `1h`: the reuse this
- * targets is repair attempts seconds apart, and the prefix contains resume text
- * (PII) that should not sit provider-side longer than the mechanism needs.
+ * A write at a breakpoint charges only the tokens after the previous cached
+ * one, so an earlier breakpoint never makes a request dearer.
+ *
+ * TTL is left at the ephemeral default (5 minutes), not `1h`: the later entries
+ * contain resume text (PII) that should not sit provider-side longer than the
+ * mechanism needs, and the shared head only repays a 1h write (2×) with several
+ * calls per node per hour.
  */
 function toBlockMessages(messages: LlmMessage[]): BlockMessage[] {
   const out: BlockMessage[] = messages.map((m) => {
@@ -46,10 +52,9 @@ function toBlockMessages(messages: LlmMessage[]): BlockMessage[] {
       type: 'text',
       text: m.content,
     };
-    // A caller-declared stable-prefix boundary (e.g. after the resume, which one
-    // candidate reuses across postings) gets its own breakpoint, so a later run
-    // reads that prefix instead of re-paying for it.
-    if (m.cacheBreakpoint) block.cache_control = { type: 'ephemeral' };
+    if (m.role === 'system' || m.cacheBreakpoint) {
+      block.cache_control = { type: 'ephemeral' };
+    }
     return {
       role:
         m.role === 'system'

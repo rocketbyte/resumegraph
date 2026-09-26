@@ -1659,6 +1659,16 @@ single owning change so features never overlap:
   `null`), sets reasoning explicitly instead of inheriting each model's default, and does not
   repair a response that hit `max_tokens` or was refused. Fewer full-price repairs; **no PII**.
 
+| #   | Change                | Capabilities          | Status |
+| --- | --------------------- | --------------------- | ------ |
+| 93  | `shared-prompt-cache` | (modifies `runs-api`) | ✅     |
+
+- `shared-prompt-cache`: the system prompt plus the output schema is most of every request
+  (5.0k of ~5.7k tokens on the writer) and identical for every user, but it was only cached
+  together with one candidate's résumé. The adapter now marks the system block too, so one
+  user's call warms the cache for the next: ~40% off a run with the cache warm, nothing extra
+  with it cold. The shared entry holds no personal data; the 5-minute TTL stays.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
@@ -1683,8 +1693,9 @@ single owning change so features never overlap:
   attributes, no Session Replay, and the account uid as the only identifier transmitted.
 - **Cost discipline** — model routing, three tiers, one per node (`extractorModel` Haiku /
   `analystModel` Sonnet / `writerModel` Sonnet, all env-overridable), per-run cost
-  attribution, rate limiting, and prompt caching with the breakpoint on the **last user
-  block** (`llm-cost-optimization`, #11). The earlier "no caching — shared prefix below
+  attribution, rate limiting, and prompt caching with breakpoints on the **system block**
+  (system prompt + schema, shared by every user — `shared-prompt-cache`, #93), the résumé, and
+  the **last user block** (`llm-cost-optimization`, #11). The earlier "no caching — shared prefix below
   Opus's 4,096-token minimum" note was measured wrong: it holds for a _system-block_
   breakpoint (~1.4k tokens) but not for the full request prefix (~4.1k on the writer).
   Constraints the provider cannot enforce belong in field descriptions, not only in Zod —

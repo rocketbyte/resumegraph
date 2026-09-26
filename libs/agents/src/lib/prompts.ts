@@ -72,10 +72,7 @@ export const WRITER_SYSTEM = withGuide(
     'NEVER invent an employer, title, date, degree, or metric; use only figures ' +
     'the resume or the answers state, exactly — never round, derive or estimate ' +
     'one.\n\n' +
-    'Output a STRUCTURED resume object (name, contact, links, headline, summary, ' +
-    'skills grouped by category, experience entries with company/title/start/end/' +
-    'bullets/tech, education, certifications) — not a text blob. Keep changes to ' +
-    'at most 8 short entries.\n\n' +
+    'Keep changes to at most 8 short entries.\n\n' +
     'WHERE AN ANSWER GOES IS NOT YOURS TO DECIDE. Each answer states the role ' +
     'the candidate says the experience happened at. An answer may become a ' +
     'bullet ONLY under a role it names. An answer marked "not tied to one role" ' +
