@@ -6,6 +6,10 @@ import {
   type CareerProfile,
   type CareerProfileStore,
   type CareerProfileWrite,
+  type DeletionLedger,
+  type DeletionRecord,
+  type FinancialRecordHold,
+  type IdentityDirectory,
   type PendingMerge,
   type PendingMergeStore,
   type CoverLetterStore,
@@ -35,6 +39,21 @@ import { windowOf } from '../metering/rate-limit.js';
  * lives in the process and resets on restart — never for production. Lets the
  * whole stack run with only an Anthropic key (no emulator/Java, no Firestore).
  */
+
+/** Delete every entry `matches` accepts; yields how many. */
+function removeWhere<K, V>(
+  map: Map<K, V>,
+  matches: (value: V, key: K) => boolean,
+): number {
+  let removed = 0;
+  for (const [key, value] of map) {
+    if (matches(value, key)) {
+      map.delete(key);
+      removed += 1;
+    }
+  }
+  return removed;
+}
 
 export function createInMemoryRunStore(): RunStore {
   const store = new Map<string, RunRecord>();
@@ -80,6 +99,9 @@ export function createInMemoryRunStore(): RunStore {
     async remove(run_id, owner_id) {
       const record = store.get(run_id);
       if (record?.owner_id === owner_id) store.delete(run_id);
+    },
+    async removeAllForOwner(owner_id) {
+      return removeWhere(store, (r) => r.owner_id === owner_id);
     },
   };
 }
@@ -145,12 +167,18 @@ export function createInMemoryCoverLetterStore(): CoverLetterStore {
       return true;
     },
     async removeByRun(owner_id, run_id) {
+      const removed: string[] = [];
       for (const [id, e] of store) {
         if (e.owner_id === owner_id && e.view.run_id === run_id) {
           store.delete(id);
           archivedAt.delete(id);
+          removed.push(id);
         }
       }
+      return removed;
+    },
+    async removeAllForOwner(owner_id) {
+      return removeWhere(store, (e) => e.owner_id === owner_id);
     },
   };
 }
@@ -165,6 +193,9 @@ export function createInMemoryProfileStore(): ProfileStore {
       // Stored as given — see the port: a field left out is a field cleared.
       store.set(profile.uid, { ...profile });
       return { ...profile };
+    },
+    async remove(uid) {
+      return store.delete(uid);
     },
   };
 }
@@ -181,6 +212,9 @@ export function createInMemoryFileStore(): ResumeFileStore {
     },
     async delete(key) {
       store.delete(key);
+    },
+    async deletePrefix(prefix) {
+      return removeWhere(store, (_, key) => key.startsWith(prefix));
     },
   };
 }
@@ -229,6 +263,15 @@ export function createInMemoryFailureLog(
         if (r.process === process) r.resolved_at = resolved_at;
       }
     },
+    async removeAllForOwner(ownerId) {
+      const before = records.length;
+      records.splice(
+        0,
+        records.length,
+        ...records.filter((r) => r.owner_id !== ownerId),
+      );
+      return before - records.length;
+    },
     all: () => records,
   };
 }
@@ -251,6 +294,9 @@ export function createInMemoryRateLimiter(
       }
       counts.set(slot, count + 1);
       return { allowed: true };
+    },
+    async forget(keyPrefix) {
+      return removeWhere(counts, (_, key) => key.startsWith(keyPrefix));
     },
   };
 }
@@ -284,6 +330,9 @@ export function createInMemoryUsageCounters(
     },
     async read(uid) {
       return normalize(uid);
+    },
+    async remove(uid) {
+      return store.delete(uid);
     },
   };
 }
@@ -447,6 +496,80 @@ export function createInMemoryPendingMergeStore(
     async remove(id, owner_id) {
       const found = store.get(id);
       if (found?.owner_id === owner_id) store.delete(id);
+    },
+    async removeAllForOwner(owner_id) {
+      return removeWhere(store, (m) => m.owner_id === owner_id);
+    },
+  };
+}
+
+/** In-memory `IdentityDirectory`: records what was done, for dev and tests. */
+export function createInMemoryIdentityDirectory(): IdentityDirectory & {
+  suspended: Set<string>;
+  removed: Set<string>;
+} {
+  const suspended = new Set<string>();
+  const removed = new Set<string>();
+  return {
+    suspended,
+    removed,
+    async suspend(uid) {
+      suspended.add(uid);
+    },
+    async remove(uid) {
+      removed.add(uid);
+    },
+  };
+}
+
+/** In-memory `DeletionLedger` with the Firestore adapter's rules. */
+export function createInMemoryDeletionLedger(): DeletionLedger & {
+  all(): DeletionRecord[];
+} {
+  const store = new Map<string, DeletionRecord>();
+  return {
+    async get(uid) {
+      const found = store.get(uid);
+      return found ? structuredClone(found) : null;
+    },
+    async begin(uid, now) {
+      const found = store.get(uid);
+      if (found) return structuredClone(found);
+      const record: DeletionRecord = {
+        uid,
+        status: 'pending',
+        requested_at: now.toISOString(),
+        due_at: new Date(now.getTime() + 15 * 60 * 1000).toISOString(),
+        attempts: 0,
+        erased: {},
+      };
+      store.set(uid, record);
+      return structuredClone(record);
+    },
+    async save(record) {
+      store.set(record.uid, structuredClone(record));
+    },
+    async due(now, limit) {
+      return [...store.values()]
+        .filter((r) => r.due_at !== undefined && r.due_at <= now.toISOString())
+        .sort((a, b) => (a.due_at ?? '').localeCompare(b.due_at ?? ''))
+        .slice(0, limit)
+        .map((r) => structuredClone(r));
+    },
+    all: () => [...store.values()],
+  };
+}
+
+/** In-memory `FinancialRecordHold`: remembers the expiry stamped per account. */
+export function createInMemoryFinancialHold(): FinancialRecordHold & {
+  held: Map<string, Date>;
+} {
+  const held = new Map<string, Date>();
+  return {
+    held,
+    async hold(uid, until) {
+      held.set(uid, until);
+      return { subscriptions: 0, purchases: 0, payment_events: 0 };
     },
   };
 }

@@ -53,6 +53,16 @@ export class RateLimitedError extends DomainError {
 }
 
 /**
+ * The action is irreversible and the caller's sign-in is not recent enough to
+ * be sure it is them — the app signs them in again and retries.
+ */
+export class ReauthenticationRequiredError extends DomainError {
+  constructor() {
+    super('a recent sign-in is required', 'reauthentication_required');
+  }
+}
+
+/**
  * The service is configured in a way it must not run with — a development
  * setting in a deployed runtime. Refusing is the point: the alternative is to
  * serve requests on the wrong terms.

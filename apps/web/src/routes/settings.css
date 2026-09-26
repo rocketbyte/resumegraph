@@ -283,3 +283,25 @@
     font-size: var(--text-xs);
   }
 }
+
+/* Account deletion (#28): what goes and what stays, before the confirmation. */
+.delete-account {
+  display: grid;
+  gap: var(--space-3);
+}
+.delete-account p {
+  margin: 0;
+}
+.delete-account__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+.delete-account__facts dt {
+  font-weight: 600;
+}
+.delete-account__facts dd {
+  margin: 0;
+  color: var(--color-text-muted);
+}

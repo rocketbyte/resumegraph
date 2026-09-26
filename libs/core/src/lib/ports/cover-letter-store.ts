@@ -45,8 +45,10 @@ export interface CoverLetterStore {
    * and leaving the letter would keep that content under a job the candidate
    * can no longer see, and would leave the letters screen offering a letter for
    * a résumé that is gone.
+   *
+   * Yields the ids removed, so what was rendered from them can go too.
    */
-  removeByRun(owner_id: string, run_id: string): Promise<void>;
+  removeByRun(owner_id: string, run_id: string): Promise<string[]>;
   /**
    * Archive (keeping the first date if already archived) or restore one of the
    * owner's letters. Null when it is missing or not theirs.
@@ -59,4 +61,6 @@ export interface CoverLetterStore {
   ): Promise<CoverLetterSummary | null>;
   /** Delete one of the owner's letters. False when it is missing or not theirs. */
   remove(owner_id: string, id: string): Promise<boolean>;
+  /** Hard-delete every letter the owner has; yields how many. Account deletion only. */
+  removeAllForOwner(owner_id: string): Promise<number>;
 }

@@ -143,7 +143,7 @@ async function deliver(
     subjectId: string;
   },
 ) {
-  const object = exportObjectKey(owner, job.key);
+  const object = exportObjectKey(owner, job.subjectId, job.key);
 
   /*
    * The cache is the export's reliability story as much as its cost story: a

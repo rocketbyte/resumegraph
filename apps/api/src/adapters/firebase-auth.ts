@@ -22,7 +22,11 @@ export function createFirebaseIdentityResolver(): IdentityResolver {
     if (!match) throw new UnauthorizedError('missing bearer token');
     try {
       const decoded = await getAuthAdmin().verifyIdToken(match[1]);
-      return { uid: decoded.uid, email: decoded.email };
+      return {
+        uid: decoded.uid,
+        email: decoded.email,
+        auth_time: decoded.auth_time,
+      };
     } catch {
       throw new UnauthorizedError('invalid token');
     }

@@ -6,9 +6,13 @@ import {
   type Pipeline,
 } from '@cvgs/agents';
 import type { Context } from 'hono';
-import { MisconfiguredError } from '@cvgs/core';
+import { MANUAL_PROVIDER, MisconfiguredError } from '@cvgs/core';
 import type {
   CareerProfileStore,
+  DeletionLedger,
+  FinancialRecordHold,
+  IdentityDirectory,
+  PersonalDataExport,
   CoverLetterStore,
   DocumentRenderer,
   PendingMergeStore,
@@ -79,8 +83,20 @@ import {
   createInMemoryUsageCounters,
   createInMemoryRateLimiter,
   createInMemoryFailureLog,
+  createInMemoryDeletionLedger,
+  createInMemoryFinancialHold,
+  createInMemoryIdentityDirectory,
 } from './dev/memory.js';
 import { createFirestoreRateLimiter } from './adapters/firestore-rate-limiter.js';
+import { createFirebaseIdentityDirectory } from './adapters/firebase-identity-directory.js';
+import { createFirestoreDeletionLedger } from './adapters/firestore-deletion-ledger.js';
+import { createFirestoreFinancialHold } from './adapters/firestore-financial-hold.js';
+import {
+  makeAccountDeletion,
+  type AccountDeletion,
+  type Erasers,
+} from './account/deletion.js';
+import { buildPersonalDataExport } from './account/export.js';
 import { createFirestoreFailureLog } from './adapters/firestore-failure-log.js';
 import {
   makeReportFailure,
@@ -171,6 +187,10 @@ export interface RunsDeps {
    * exists to avoid.
    */
   rendererVersion?: string;
+  /** Deleting the caller's account, and finishing deletions that failed (#28). */
+  accountDeletion: AccountDeletion;
+  /** Everything held about the caller, as their copy (#28). */
+  personalDataExport: (uid: string) => Promise<PersonalDataExport>;
 }
 
 export interface DepOverrides {
@@ -195,6 +215,9 @@ export interface DepOverrides {
   routing?: ModelRouting;
   documentRenderer?: DocumentRenderer;
   rendererVersion?: string;
+  identityDirectory?: IdentityDirectory;
+  deletionLedger?: DeletionLedger;
+  financialHold?: FinancialRecordHold;
 }
 
 /**
@@ -406,6 +429,121 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
   );
   const reportFailure = makeReportFailure(failureLog);
 
+  const runStore = traceStore(
+    'runs',
+    overrides.runStore ??
+      (memory ? createInMemoryRunStore() : createFirestoreRunStore()),
+  );
+  const coverLetterStore = traceStore(
+    'cover_letters',
+    overrides.coverLetterStore ??
+      (memory
+        ? createInMemoryCoverLetterStore()
+        : createFirestoreCoverLetterStore()),
+  );
+  const profileStore = traceStore(
+    'profiles',
+    overrides.profileStore ??
+      (memory ? createInMemoryProfileStore() : createFirestoreProfileStore()),
+  );
+  /*
+   * The career record. In memory in dev exactly like the others — but note
+   * this is the one store whose contents a candidate expects to survive
+   * indefinitely, so `CVGS_STORE=memory` losing it on restart is a dev-only
+   * property worth remembering when testing the surface.
+   */
+  const careerProfileStore = traceStore(
+    'career_profiles',
+    overrides.careerProfileStore ??
+      (memory
+        ? createInMemoryCareerProfileStore()
+        : createFirestoreCareerProfileStore()),
+  );
+  const pendingMergeStore = traceStore(
+    'pending_merges',
+    overrides.pendingMergeStore ??
+      (memory
+        ? createInMemoryPendingMergeStore()
+        : createFirestorePendingMergeStore()),
+  );
+  const fileStore = traceStore(
+    'resume_files',
+    overrides.fileStore ??
+      (memory ? createInMemoryFileStore() : createCloudStorageFileStore()),
+  );
+  const rateLimiter = traceStore(
+    'rate_limits',
+    overrides.rateLimiter ??
+      (memory ? createInMemoryRateLimiter() : createFirestoreRateLimiter()),
+  );
+
+  /*
+   * Account deletion erases through the same stores every route uses, so what
+   * it deletes is what the product wrote — there is no second map of where
+   * data lives to drift from the first. The inventory in `libs/core` names the
+   * stores; this table says how to erase each, and must name every one.
+   */
+  const erasers: Erasers = {
+    runs: (uid) => runStore.removeAllForOwner(uid),
+    cover_letters: (uid) => coverLetterStore.removeAllForOwner(uid),
+    career_profiles: async (uid) => {
+      const existed = (await careerProfileStore.get(uid)) !== null;
+      await careerProfileStore.remove(uid);
+      return existed ? 1 : 0;
+    },
+    pending_merges: (uid) => pendingMergeStore.removeAllForOwner(uid),
+    'storage:exports/': (uid) => fileStore.deletePrefix(`exports/${uid}/`),
+    'storage:resumes/': (uid) => fileStore.deletePrefix(`resumes/${uid}/`),
+    process_failures: (uid) => failureLog.removeAllForOwner(uid),
+    rate_limits: (uid) => rateLimiter.forget(`${uid}:`),
+    usage: async (uid) => ((await counters.remove(uid)) ? 1 : 0),
+    users: async (uid) => ((await profileStore.remove(uid)) ? 1 : 0),
+  };
+
+  const accountDeletion = makeAccountDeletion({
+    ledger: traceStore(
+      'account_deletions',
+      overrides.deletionLedger ??
+        (memory
+          ? createInMemoryDeletionLedger()
+          : createFirestoreDeletionLedger()),
+    ),
+    identity:
+      overrides.identityDirectory ??
+      (memory
+        ? createInMemoryIdentityDirectory()
+        : createFirebaseIdentityDirectory()),
+    erasers,
+    financialHold:
+      overrides.financialHold ??
+      (memory ? createInMemoryFinancialHold() : createFirestoreFinancialHold()),
+    cancelSubscription: async (uid) => {
+      const subscription = await subscriptionStore.get(uid);
+      /* Nothing to stop: none, over, already ending, or granted by hand. */
+      if (
+        !subscription ||
+        subscription.status === 'ended' ||
+        subscription.cancel_at_period_end ||
+        subscription.provider === MANUAL_PROVIDER
+      ) {
+        return;
+      }
+      /* A live billing agreement with no provider configured cannot be
+         stopped here — so the deletion waits rather than erasing an account
+         that would go on being charged. */
+      if (!payments) {
+        throw new MisconfiguredError(
+          'a live subscription cannot be cancelled: payments are not configured',
+        );
+      }
+      const event = await payments.port.cancelSubscription(
+        subscription.provider_subscription_id,
+      );
+      if (event) await payments.apply(event);
+    },
+    reportFailure,
+  });
+
   const profileDeps = {
     llm,
     routing: overrides.routing ?? routingFromEnv(),
@@ -422,43 +560,11 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
       // stream — so the nodes report themselves.
       tracer: sentryTracer,
     }),
-    runStore: traceStore(
-      'runs',
-      overrides.runStore ??
-        (memory ? createInMemoryRunStore() : createFirestoreRunStore()),
-    ),
-    coverLetterStore: traceStore(
-      'cover_letters',
-      overrides.coverLetterStore ??
-        (memory
-          ? createInMemoryCoverLetterStore()
-          : createFirestoreCoverLetterStore()),
-    ),
-    profileStore: traceStore(
-      'profiles',
-      overrides.profileStore ??
-        (memory ? createInMemoryProfileStore() : createFirestoreProfileStore()),
-    ),
-    /*
-     * The career record. In memory in dev exactly like the others — but note
-     * this is the one store whose contents a candidate expects to survive
-     * indefinitely, so `CVGS_STORE=memory` losing it on restart is a dev-only
-     * property worth remembering when testing the surface.
-     */
-    careerProfileStore: traceStore(
-      'career_profiles',
-      overrides.careerProfileStore ??
-        (memory
-          ? createInMemoryCareerProfileStore()
-          : createFirestoreCareerProfileStore()),
-    ),
-    pendingMergeStore: traceStore(
-      'pending_merges',
-      overrides.pendingMergeStore ??
-        (memory
-          ? createInMemoryPendingMergeStore()
-          : createFirestorePendingMergeStore()),
-    ),
+    runStore,
+    coverLetterStore,
+    profileStore,
+    careerProfileStore,
+    pendingMergeStore,
     /*
      * The two ingestion steps, built from the same injected LLM and routing the
      * pipeline uses — so a test that supplies a fake LLM gets a fake here too,
@@ -479,11 +585,7 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
           ? { list: async () => [] }
           : createFirestoreTemplateConfigStore()),
     ),
-    fileStore: traceStore(
-      'resume_files',
-      overrides.fileStore ??
-        (memory ? createInMemoryFileStore() : createCloudStorageFileStore()),
-    ),
+    fileStore,
     extractor: overrides.extractor ?? createResumeExtractor(),
     // The reservation gates a billable call, so its latency is worth its own span.
     meter: traceStore(
@@ -510,11 +612,7 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     payments,
     owner: withOwnerReporting(overrides.owner ?? defaultOwnerResolver()),
     rateLimit: makeRateLimit(
-      traceStore(
-        'rate_limits',
-        overrides.rateLimiter ??
-          (memory ? createInMemoryRateLimiter() : createFirestoreRateLimiter()),
-      ),
+      rateLimiter,
       (error) => void reportFailure(error, { process: 'rate_limit' }),
     ),
     failureLog,
@@ -532,5 +630,19 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
         : defaultIdentityResolver()),
     documentRenderer: overrides.documentRenderer ?? rendering?.renderer,
     rendererVersion: overrides.rendererVersion ?? rendering?.version,
+    accountDeletion,
+    personalDataExport: (uid) =>
+      buildPersonalDataExport(
+        {
+          profileStore,
+          runStore,
+          coverLetterStore,
+          careerProfileStore,
+          subscriptionStore,
+          purchaseStore,
+          readUsage: (owner) => counters.read(owner),
+        },
+        uid,
+      ),
   };
 }

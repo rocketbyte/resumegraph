@@ -13,6 +13,8 @@ export interface UsageCounters {
     mutate: (current: Usage) => { next: Usage; value: T },
   ): Promise<T>;
   read(uid: string): Promise<Usage>;
+  /** Delete the counter; yields whether there was one. Account deletion only. */
+  remove(uid: string): Promise<boolean>;
 }
 
 const COLLECTION = 'usage';
@@ -73,6 +75,11 @@ export function createFirestoreUsageCounters(
         snap.exists ? (snap.data() as Usage) : undefined,
         currentPeriod(now()),
       );
+    },
+    async remove(uid) {
+      const existed = (await ref(uid).get()).exists;
+      await ref(uid).delete();
+      return existed;
     },
   };
 }

@@ -13,6 +13,7 @@ export const FailureProcessSchema = z.enum([
   'intake.extract',
   'export.pdf',
   'payment.webhook',
+  'account.delete',
 ]);
 export type FailureProcess = z.infer<typeof FailureProcessSchema>;
 

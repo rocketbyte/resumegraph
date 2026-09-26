@@ -1,5 +1,6 @@
 import type { RateLimitDecision, RateLimiter } from '@cvgs/core';
 import { getDb } from '../firebase.js';
+import { deleteMatching } from './firestore-erase.js';
 import { windowOf } from '../metering/rate-limit.js';
 
 const COLLECTION = 'rate_limits';
@@ -40,6 +41,15 @@ export function createFirestoreRateLimiter(
         });
         return { allowed: true };
       });
+    },
+
+    async forget(keyPrefix) {
+      return deleteMatching(
+        getDb()
+          .collection(COLLECTION)
+          .where('key', '>=', keyPrefix)
+          .where('key', '<', `${keyPrefix}\uf8ff`),
+      );
     },
   };
 }

@@ -47,6 +47,7 @@ import {
   type WriterAnswer,
 } from '@cvgs/agents';
 import type { RunsDeps } from '../composition.js';
+import { exportSubjectPrefix } from '../export/cache.js';
 
 /**
  * The questions this run still has for its owner, if any.
@@ -361,7 +362,15 @@ export function runsRoutes(deps: RunsDeps): Hono {
   r.delete('/runs/:id', async (c) => {
     const owner = await deps.owner(c);
     const id = c.req.param('id');
-    await deps.coverLetterStore.removeByRun(owner, id);
+    const letters = await deps.coverLetterStore.removeByRun(owner, id);
+    /* Rendered PDFs are derived personal data: they go with what they were
+       rendered from (`data-retention`, #28). Before the run, for the same reason
+       the letters are: a failure leaves the run, and delete can be pressed again. */
+    await Promise.all(
+      [...letters, id].map((subject) =>
+        deps.fileStore.deletePrefix(exportSubjectPrefix(owner, subject)),
+      ),
+    );
     await deps.runStore.remove(id, owner);
     return c.body(null, 204);
   });

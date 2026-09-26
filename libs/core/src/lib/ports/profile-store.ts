@@ -11,4 +11,6 @@ export interface ProfileStore {
    * to reason about.
    */
   upsert(profile: UserProfile): Promise<UserProfile>;
+  /** Delete the profile; yields whether there was one. Account deletion only. */
+  remove(uid: string): Promise<boolean>;
 }

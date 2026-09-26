@@ -7,6 +7,7 @@ import {
 } from '@cvgs/core';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getDb } from '../firebase.js';
+import { deleteMatching } from './firestore-erase.js';
 
 const COLLECTION = 'runs';
 
@@ -106,6 +107,10 @@ export function createFirestoreRunStore(): RunStore {
       const record = snap.data() as RunRecord | undefined;
       if (!record || record.owner_id !== owner_id) return;
       await ref.delete();
+    },
+
+    async removeAllForOwner(owner_id) {
+      return deleteMatching(collection().where('owner_id', '==', owner_id));
     },
   };
 }

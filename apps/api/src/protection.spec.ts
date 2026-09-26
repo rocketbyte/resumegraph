@@ -97,7 +97,10 @@ describe('costly unmetered work is rate limited per account', () => {
   it('fails open, and reports, when the counter cannot be reached', async () => {
     const reported: unknown[] = [];
     const limit = makeRateLimit(
-      { hit: () => Promise.reject(new Error('unavailable')) },
+      {
+        hit: () => Promise.reject(new Error('unavailable')),
+        forget: async () => 0,
+      },
       (error) => reported.push(error),
     );
     await expect(limit('user-1', 'export')).resolves.toBeUndefined();

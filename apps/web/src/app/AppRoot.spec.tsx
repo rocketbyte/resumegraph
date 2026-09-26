@@ -45,6 +45,8 @@ function stubAccount(overrides: Partial<AccountClient> = {}): AccountClient {
     getMe: async () => profile,
     updateMe: async (input) => ({ ...profile, ...input }),
     getUsage: async () => usage,
+    deleteAccount: async () => ({ status: 'erased' }),
+    exportData: async () => ({ blob: new Blob(['{}']), filename: 'data.json' }),
     ...overrides,
   };
 }

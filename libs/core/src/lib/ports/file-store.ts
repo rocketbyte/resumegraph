@@ -11,10 +11,10 @@ export interface StoredFileRef {
 }
 
 /**
- * Blob storage for original uploaded resumes and rendered artifacts. Rendered
- * artifacts support a TTL so temporary outputs expire.
+ * Blob storage for rendered artifacts, which support a TTL so they expire.
+ * Uploaded originals are not stored (`data-retention`, #28).
  *
- * @pii Stored resume bytes are personal data.
+ * @pii Rendered documents are personal data.
  */
 export interface ResumeFileStore {
   put(
@@ -24,4 +24,6 @@ export interface ResumeFileStore {
   ): Promise<StoredFileRef>;
   get(key: string): Promise<Uint8Array | null>;
   delete(key: string): Promise<void>;
+  /** Delete every object whose key starts with `prefix`; yields how many. */
+  deletePrefix(prefix: string): Promise<number>;
 }

@@ -20,4 +20,6 @@ export interface FailureLog {
     subjectId: string,
     process: FailureProcess,
   ): Promise<void>;
+  /** Delete every record about the owner; yields how many. Account deletion only. */
+  removeAllForOwner(ownerId: string): Promise<number>;
 }

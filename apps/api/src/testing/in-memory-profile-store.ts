@@ -12,5 +12,8 @@ export function createInMemoryProfileStore(): ProfileStore {
       store.set(profile.uid, { ...profile });
       return { ...profile };
     },
+    async remove(uid): Promise<boolean> {
+      return store.delete(uid);
+    },
   };
 }

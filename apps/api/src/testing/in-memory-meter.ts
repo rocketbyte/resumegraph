@@ -38,6 +38,9 @@ export function createInMemoryUsageCounters(
     async read(uid) {
       return normalize(uid);
     },
+    async remove(uid) {
+      return store.delete(uid);
+    },
   };
 }
 

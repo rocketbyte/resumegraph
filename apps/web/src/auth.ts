@@ -2,8 +2,11 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   connectAuthEmulator,
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   getAuth,
   GoogleAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -64,6 +67,55 @@ export async function createAccount(
 /** Send a password-reset email. Does not reveal whether the address exists. */
 export async function sendPasswordReset(email: string): Promise<void> {
   await sendPasswordResetEmail(getAuthClient(), email);
+}
+
+/** How the signed-in user proves who they are — what re-authentication asks for. */
+export type SignInMethod = 'google' | 'password';
+
+/** The signed-in user's sign-in method, or null when signed out. */
+export function currentSignInMethod(): SignInMethod | null {
+  try {
+    const user = getAuthClient().currentUser;
+    if (!user) return null;
+    return user.providerData.some((p) => p.providerId === 'google.com')
+      ? 'google'
+      : 'password';
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Prove it is still the account's owner, immediately before an irreversible
+ * action: the Google popup again, or the password. The fresh token is what the
+ * server checks (`auth_time`), so it is fetched here rather than left to expire
+ * into use.
+ */
+export async function reauthenticate(password?: string): Promise<void> {
+  const user = getAuthClient().currentUser;
+  if (!user) throw new ReauthenticationFailedError();
+  try {
+    if (currentSignInMethod() === 'google') {
+      await reauthenticateWithPopup(user, new GoogleAuthProvider());
+    } else {
+      await reauthenticateWithCredential(
+        user,
+        EmailAuthProvider.credential(user.email ?? '', password ?? ''),
+      );
+    }
+  } catch {
+    // A wrong password and a closed popup mean the same thing here: not confirmed.
+    throw new ReauthenticationFailedError();
+  }
+  await user.getIdToken(true);
+}
+
+/** The person could not confirm it was them (wrong password, popup closed). */
+export class ReauthenticationFailedError extends Error {
+  constructor() {
+    super('reauthentication failed');
+    this.name = 'ReauthenticationFailedError';
+  }
 }
 
 export async function signOut(): Promise<void> {

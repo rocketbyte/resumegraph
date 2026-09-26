@@ -143,6 +143,8 @@ function clients(run: Partial<RunView>, opts: Opts = {}) {
     getMe: async () => ({ uid: 'u1' }) as never,
     updateMe: async () => ({ uid: 'u1' }) as never,
     getUsage: async () => usage(opts.plan ?? 'pro'),
+    deleteAccount: async () => ({ status: 'erased' }),
+    exportData: async () => ({ blob: new Blob(['{}']), filename: 'data.json' }),
   };
   /** Let the oldest held write complete. */
   const release = async () => {

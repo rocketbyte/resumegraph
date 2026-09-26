@@ -4,6 +4,7 @@ import {
   PaymentDeclinedError,
   PaymentUnavailableError,
   RateLimitedError,
+  ReauthenticationRequiredError,
   SPAN_ATTRIBUTE_MAX_LENGTH,
   UnauthorizedError,
   UnsupportedMediaTypeError,
@@ -25,6 +26,7 @@ const EXPECTED_OUTCOMES = [
   PaymentUnavailableError,
   UnsupportedMediaTypeError,
   RateLimitedError,
+  ReauthenticationRequiredError,
 ] as const;
 
 export function isExpectedOutcome(error: unknown): boolean {

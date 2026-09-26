@@ -16,4 +16,6 @@ export interface PendingMergeStore {
   /** Null when it does not exist, belongs to another owner, or has expired. */
   get(id: string, owner_id: string): Promise<PendingMerge | null>;
   remove(id: string, owner_id: string): Promise<void>;
+  /** Delete every proposal the owner has, expired or not; yields how many. */
+  removeAllForOwner(owner_id: string): Promise<number>;
 }

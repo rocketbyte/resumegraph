@@ -28,7 +28,13 @@ import {
   type CoverLetterClient,
   type ResumeClient,
 } from '../api.js';
-import { currentUserEmail } from '../auth.js';
+import {
+  currentSignInMethod,
+  currentUserEmail,
+  reauthenticate as realReauthenticate,
+  type SignInMethod,
+} from '../auth.js';
+import { saveFile } from '../features/account/saveFile.js';
 import { BrandMark, LoadingState, cx } from '../ui/index.js';
 import { ScreenActionSlotProvider } from './ScreenActions.js';
 import { DrawerToggle, RailToggle } from './ShellControls.js';
@@ -91,6 +97,10 @@ export interface AppShellProps {
   onUnauthorized?: () => void;
   /** Injectable sign-out for the account menu / preferences (defaults to real). */
   signOut?: () => Promise<void>;
+  /** Injectable for tests: confirming it is the owner before deletion (#28). */
+  reauthenticate?: (password?: string) => Promise<void>;
+  /** Injectable for tests: what re-authentication asks for. */
+  signInMethod?: () => SignInMethod | null;
   /** Injectable for tests; the local session's email, used when the profile has none. */
   sessionEmail?: () => string | undefined;
   /**
@@ -149,6 +159,8 @@ function ShellLayout({
   coverClient,
   onUnauthorized,
   signOut,
+  reauthenticate = realReauthenticate,
+  signInMethod = currentSignInMethod,
   sessionEmail = currentUserEmail,
   initialDestination,
 }: AppShellProps & { client: AccountClient }) {
@@ -227,6 +239,21 @@ function ShellLayout({
       return updated;
     },
     [client],
+  );
+
+  const exportData = useCallback(async () => {
+    const { blob, filename } = await client.exportData();
+    saveFile(blob, filename);
+  }, [client]);
+
+  /* Always a fresh sign-in first: the server refuses a stale one anyway, and
+     asking up front saves the person a failed attempt. */
+  const deleteAccount = useCallback(
+    async (password?: string) => {
+      await reauthenticate(password);
+      return client.deleteAccount();
+    },
+    [client, reauthenticate],
   );
 
   /*
@@ -430,6 +457,9 @@ function ShellLayout({
                         purchases={billing.purchases}
                         onCancelSubscription={billing.cancel}
                         signOut={signOut}
+                        onExportData={exportData}
+                        onDeleteAccount={deleteAccount}
+                        signInMethod={signInMethod() ?? 'password'}
                       />
                     }
                   />

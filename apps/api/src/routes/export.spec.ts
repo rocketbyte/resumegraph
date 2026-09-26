@@ -8,6 +8,7 @@ import {
   createInMemoryFileStore,
 } from '../dev/memory.js';
 import { FakeLlm, sampleTailored } from '../testing/fake-llm.js';
+import { createInMemoryFileStore as createTestFileStore } from '../testing/in-memory-file-store.js';
 import {
   DEFAULT_TEMPLATE_ID,
   letterDate,
@@ -251,7 +252,7 @@ describe('POST /runs/:id/export', () => {
 
   it('fails visibly and stores nothing when a render cannot be produced', async () => {
     const store = createInMemoryRunStore();
-    const files = createInMemoryFileStore();
+    const files = createTestFileStore();
     const render = vi
       .fn<DocumentRenderer['render']>()
       .mockRejectedValue(new Error('boom'));
@@ -268,8 +269,7 @@ describe('POST /runs/:id/export', () => {
     expect(res.status).toBe(502);
     expect(render).toHaveBeenCalledTimes(2);
     // Nothing partial left behind for a later request to mistake for a result.
-    const stored = await files.get(`exports/user-1/anything.pdf`);
-    expect(stored).toBeNull();
+    expect(files.keys()).toHaveLength(0);
     // And the run itself is untouched.
     expect((await store.get(runId, 'user-1'))?.result).toEqual(sampleTailored);
   });

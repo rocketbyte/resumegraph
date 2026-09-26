@@ -12,6 +12,36 @@
       "fieldPath": "expires_ttl",
       "ttl": true,
       "indexes": []
+    },
+    {
+      "collectionGroup": "pending_merges",
+      "fieldPath": "expires_ttl",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "subscriptions",
+      "fieldPath": "expires_ttl",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "purchases",
+      "fieldPath": "expires_ttl",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "payment_events",
+      "fieldPath": "expires_ttl",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "account_deletions",
+      "fieldPath": "expires_ttl",
+      "ttl": true,
+      "indexes": []
     }
   ]
 }

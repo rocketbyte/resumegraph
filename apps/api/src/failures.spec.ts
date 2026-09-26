@@ -82,6 +82,7 @@ describe('a reported failure is audited for retry', () => {
       record: () => Promise.reject(new Error('firestore down')),
       latestOpen: async () => null,
       resolve: async () => undefined,
+      removeAllForOwner: async () => 0,
     };
     await expect(
       makeReportFailure(broken)(new Error('original'), {

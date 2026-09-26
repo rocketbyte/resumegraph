@@ -12,6 +12,7 @@ import {
   PaymentUnavailableError,
   PriceMismatchError,
   RateLimitedError,
+  ReauthenticationRequiredError,
   UnauthorizedError,
   UnsupportedMediaTypeError,
 } from '@cvgs/core';
@@ -24,6 +25,7 @@ import { runsRoutes } from './routes/runs.js';
 import { exportRoutes } from './routes/export.js';
 import { coverLetterRoutes } from './routes/cover-letters.js';
 import { meRoutes } from './routes/me.js';
+import { accountRoutes } from './routes/account.js';
 import { careerProfileRoutes } from './routes/career-profile.js';
 import { profileSourceRoutes } from './routes/profile-sources.js';
 import { templateRoutes } from './routes/templates.js';
@@ -249,6 +251,7 @@ export function createApp(deps: RunsDeps): Hono {
   app.route('/', paymentsWebhookRoutes(deps));
 
   app.route('/', meRoutes(deps));
+  app.route('/', accountRoutes(deps));
   app.route('/', careerProfileRoutes(deps));
   app.route('/', profileSourceRoutes(deps));
   app.route('/', usageRoutes(deps));
@@ -270,6 +273,10 @@ export function createApp(deps: RunsDeps): Hono {
     }
     if (err instanceof UnauthorizedError) {
       return c.json({ error: 'unauthorized' }, 401);
+    }
+    if (err instanceof ReauthenticationRequiredError) {
+      // Nothing was touched; the app signs the person in again and retries.
+      return c.json({ error: 'reauthentication_required' }, 403);
     }
     if (err instanceof RateLimitedError) {
       c.header('Retry-After', String(err.retryAfterSeconds));

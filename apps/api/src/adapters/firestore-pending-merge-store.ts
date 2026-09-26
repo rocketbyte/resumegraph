@@ -1,5 +1,6 @@
 import type { PendingMerge, PendingMergeStore } from '@cvgs/core';
 import { getDb } from '../firebase.js';
+import { deleteMatching } from './firestore-erase.js';
 
 const COLLECTION = 'pending_merges';
 
@@ -9,10 +10,10 @@ const COLLECTION = 'pending_merges';
  * Owner-scoped on read, like `RunStore`: a mismatch yields nothing, so another
  * account's proposal answers exactly as one that does not exist.
  *
- * **Expiry is enforced on read as well as by the bucket policy.** A TTL is a
+ * **Expiry is enforced on read as well as by the TTL policy.** A TTL is a
  * background process with no latency guarantee, so a record past `expires_at` is
  * refused here rather than trusted to be gone — and the deployment's TTL policy
- * on `expires_at` is what actually deletes it, because a proposal that is merely
+ * on `expires_ttl` is what actually deletes it, because a proposal that is merely
  * hidden still holds two resumes.
  */
 export function createFirestorePendingMergeStore(
@@ -22,7 +23,13 @@ export function createFirestorePendingMergeStore(
 
   return {
     async create(merge: PendingMerge): Promise<PendingMerge> {
-      await collection().doc(merge.id).set(merge);
+      await collection()
+        .doc(merge.id)
+        .set({
+          ...merge,
+          // Firestore TTL deletes only on a Timestamp; `expires_at` is a string.
+          expires_ttl: new Date(merge.expires_at),
+        });
       return merge;
     },
 
@@ -40,6 +47,10 @@ export function createFirestorePendingMergeStore(
       if (!snap.exists) return;
       if ((snap.data() as PendingMerge).owner_id !== owner_id) return;
       await collection().doc(id).delete();
+    },
+
+    async removeAllForOwner(owner_id) {
+      return deleteMatching(collection().where('owner_id', '==', owner_id));
     },
   };
 }
