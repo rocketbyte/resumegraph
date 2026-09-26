@@ -262,10 +262,10 @@ describe('what can be done with it', () => {
    * template and editing are free, exporting is not — and the gate falls closed,
    * so a usage read that fails cannot silently unlock a paid format.
    */
-  it('offers export beside the editor, in the formats the editor offers', async () => {
+  it('offers the download beside the editor, in the formats the editor offers', async () => {
     mount(run(), 'starter');
     await ready();
-    fireEvent.click(screen.getByRole('button', { name: /export/i }));
+    fireEvent.click(screen.getByRole('button', { name: /download/i }));
     // Waited for, because the entitlement arrives on its own request.
     await waitFor(() =>
       expect(screen.getByRole('menuitem', { name: /PDF/ })).toBeTruthy(),
@@ -276,7 +276,7 @@ describe('what can be done with it', () => {
   it('offers neither for a run that produced no resume', async () => {
     mount(run({ result: undefined, status: 'failed' }), 'starter');
     await ready();
-    expect(screen.queryByRole('button', { name: /export/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /download/i })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
   });
 
@@ -288,7 +288,7 @@ describe('what can be done with it', () => {
   it('names what unlocks export rather than hiding it', async () => {
     mount(run(), 'free');
     await ready();
-    fireEvent.click(screen.getByRole('button', { name: /export/i }));
+    fireEvent.click(screen.getByRole('button', { name: /download/i }));
     /*
      * Named from the CATALOG, not written into the test. Asserting the literal
      * "Starter" is what let the paywall go on advertising a retired plan: the
@@ -609,7 +609,8 @@ describe('the job posting this resume was written for', () => {
   }
   const address = () => screen.getByTestId('address').textContent ?? '';
 
-  const openControl = () => screen.getByRole('button', { name: 'Job posting' });
+  const openControl = () =>
+    screen.getByRole('button', { name: 'View job posting' });
 
   it('offers the posting on a tailored resume', async () => {
     mountJob(run({ job: JOB }));
@@ -646,7 +647,9 @@ describe('the job posting this resume was written for', () => {
     mountJob(run({ job: undefined, origin: 'scratch' }));
     // A document from a blank page is titled `Resume`, not `Tailored resume`.
     await screen.findByRole('heading', { name: 'Resume' });
-    expect(screen.queryByRole('button', { name: 'Job posting' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'View job posting' }),
+    ).toBeNull();
   });
 
   it('does not fetch the posting until it is opened', async () => {
@@ -797,19 +800,16 @@ describe('adding the experience to the career profile', () => {
     );
   }
 
-  it('announces the offer on arrival from an interview, and lets it go', async () => {
-    mountWith(vi.fn());
-    await ready();
-    expect(screen.queryByText('Keep this experience')).toBeNull();
-
-    cleanup();
+  /*
+   * A card in the side column, after the tailoring it keeps: always there, so
+   * nothing has to be dismissed, and never a second primary beside Edit.
+   */
+  it('offers keeping the experience in the side column', async () => {
     const addSource = vi.fn();
-    mountWith(addSource, { justTailored: true });
+    mountWith(addSource);
     await ready();
     expect(screen.getByText('Keep this experience')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
-    expect(screen.queryByText('Keep this experience')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
     expect(addSource).not.toHaveBeenCalled();
   });
 
@@ -818,7 +818,6 @@ describe('adding the experience to the career profile', () => {
     mountWith(addSource);
     await ready();
 
-    fireEvent.click(screen.getByRole('button', { name: /add to profile/i }));
     fireEvent.click(
       screen.getByRole('button', { name: /add to career profile/i }),
     );
@@ -836,7 +835,7 @@ describe('adding the experience to the career profile', () => {
       ok: true,
       created: { owner_id: 'u1', version: 1 },
     } as unknown as AddSourceResult;
-    mountWith(async () => created, { justTailored: true });
+    mountWith(async () => created);
     await ready();
 
     fireEvent.click(

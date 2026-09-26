@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from './cx.js';
 
 export interface SidePanelProps {
@@ -75,7 +75,45 @@ export function SidePanelCard({
   return (
     <div className={cx('side-card', grow && 'side-card--grow', className)}>
       {header && <div className="side-card__head">{header}</div>}
-      {grow ? <div className="side-card__body">{children}</div> : children}
+      {grow ? <ScrollingBody>{children}</ScrollingBody> : children}
+    </div>
+  );
+}
+
+/**
+ * A card body that says when there is more below. An item cut off at the edge
+ * reads as a rendering fault, and macOS hides the scrollbar that would have
+ * said otherwise — so the last lines fade while anything is out of view.
+ */
+function ScrollingBody({ children }: { children: ReactNode }) {
+  const body = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+
+  useEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    const measure = () =>
+      setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 1);
+    measure();
+    el.addEventListener('scroll', measure, { passive: true });
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(measure);
+    observer?.observe(el);
+    for (const child of Array.from(el.children)) observer?.observe(child);
+    return () => {
+      el.removeEventListener('scroll', measure);
+      observer?.disconnect();
+    };
+  }, [children]);
+
+  return (
+    <div
+      ref={body}
+      className={cx('side-card__body', more && 'side-card__body--more')}
+    >
+      {children}
     </div>
   );
 }

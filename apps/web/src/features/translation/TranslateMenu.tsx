@@ -20,6 +20,10 @@ export interface TranslateMenuProps {
   remaining?: number;
   onOpen?: () => void;
   onSelect: (language: LanguageCode) => void;
+  /** The host's button classes, so the trigger matches its neighbours. */
+  triggerClassName?: string;
+  /** A visible label naming the control ("Language"), when the host shows one. */
+  labelledBy?: string;
 }
 
 const STATE_LABEL: Record<LanguageState, () => string> = {
@@ -44,6 +48,8 @@ export function TranslateMenu({
   remaining,
   onOpen,
   onSelect,
+  triggerClassName = 'ui-btn ui-btn--md',
+  labelledBy,
 }: TranslateMenuProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -110,8 +116,9 @@ export function TranslateMenu({
     <div className="dl tr" ref={root}>
       <button
         type="button"
-        className="dl__trigger ui-btn ui-btn--md"
+        className={cx('dl__trigger', triggerClassName)}
         aria-haspopup="menu"
+        aria-describedby={labelledBy}
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => {

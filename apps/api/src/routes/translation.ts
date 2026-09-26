@@ -10,10 +10,14 @@ import {
   shownResume,
   SwitchLanguageRequestSchema,
   textsToTranslate,
+  translatableNotes,
   translatableText,
+  withPresentIn,
+  withTranslatedNotes,
   withTranslations,
   type LanguageCode,
   type ResumeLanguages,
+  type ResumeNotes,
   type ResumeObject,
   type ResumePresentation,
   type ResumeVersion,
@@ -106,16 +110,31 @@ export function translationRoutes(deps: RunsDeps): Hono {
     const lineage = currentLineage(hash, leaving);
     const existing = await versions.get(run.run_id, owner, target);
     const now = new Date().toISOString();
+    const shownNotes: ResumeNotes = {
+      changes: run.result.changes,
+      still_missing: run.result.still_missing,
+    };
+    const noteFields = translatableNotes(shownNotes);
 
     let translated: ResumeObject;
+    let notes: ResumeNotes;
     let memory: ResumeVersion['memory'];
     let source: LanguageCode | undefined = current;
 
-    if (existing && existing.lineage === lineage) {
+    if (
+      existing &&
+      existing.lineage === lineage &&
+      (existing.notes || noteFields.length === 0)
+    ) {
       // Saved for this very content: nothing to pay for.
-      translated = existing.resume;
+      translated = withPresentIn(existing.resume, target);
+      notes = existing.notes ?? shownNotes;
       memory = existing.memory;
     } else {
+      /*
+       * A version saved before its notes were translated reaches here too: its
+       * memory still holds the resume, so only the notes are sent.
+       */
       const fields = translatableText(shown, {
         defaultHeadings: !hasTemplateCatalog(target),
       });
@@ -127,7 +146,7 @@ export function translationRoutes(deps: RunsDeps): Hono {
             leaving?.memory,
           )
         : new Map<string, string>();
-      const pending = textsToTranslate(fields, known);
+      const pending = textsToTranslate([...fields, ...noteFields], known);
 
       if (pending.length > 0) {
         const reservation = await deps.meter.reserve(owner, 'translation');
@@ -173,9 +192,16 @@ export function translationRoutes(deps: RunsDeps): Hono {
         }
       }
 
-      translated = withTranslations(
-        shown,
-        new Map(fields.map((f) => [f.path, known.get(f.text) ?? f.text])),
+      translated = withPresentIn(
+        withTranslations(
+          shown,
+          new Map(fields.map((f) => [f.path, known.get(f.text) ?? f.text])),
+        ),
+        target,
+      );
+      notes = withTranslatedNotes(
+        shownNotes,
+        new Map(noteFields.map((f) => [f.path, known.get(f.text) ?? f.text])),
       );
       /*
        * The pairs this version was made from, and nothing older: memory is one
@@ -186,7 +212,10 @@ export function translationRoutes(deps: RunsDeps): Hono {
             from: source,
             pairs: [
               ...new Map(
-                fields.map((f) => [f.text, known.get(f.text) ?? f.text]),
+                [...fields, ...noteFields].map((f) => [
+                  f.text,
+                  known.get(f.text) ?? f.text,
+                ]),
               ),
             ].map(([text, target]) => ({ source: text, target })),
           }
@@ -200,7 +229,7 @@ export function translationRoutes(deps: RunsDeps): Hono {
      * did. The template prints its labels in the language where it has them,
      * and the headings were translated otherwise.
      */
-    const document = asRunDocument(translated, run.result);
+    const document = asRunDocument(translated, { ...run.result, ...notes });
     const presentation: ResumePresentation = {
       ...(run.presentation ?? { template_id: DEFAULT_TEMPLATE_ID }),
       edits: document.edits,
@@ -219,7 +248,11 @@ export function translationRoutes(deps: RunsDeps): Hono {
      * outdated and a switch back cost a second translation.
      */
     const from = current ?? source;
-    if (from && from !== target && leaving?.content_hash !== hash) {
+    if (
+      from &&
+      from !== target &&
+      (leaving?.content_hash !== hash || !leaving.notes)
+    ) {
       // The version being left, so coming back to it is free.
       await versions.put({
         run_id: run.run_id,
@@ -229,6 +262,7 @@ export function translationRoutes(deps: RunsDeps): Hono {
         content_hash: hash,
         lineage,
         ...(leaving?.memory && { memory: leaving.memory }),
+        notes: shownNotes,
         updated_at: now,
       });
     }
@@ -240,6 +274,7 @@ export function translationRoutes(deps: RunsDeps): Hono {
       content_hash: main.hash,
       lineage,
       ...(memory && { memory }),
+      notes,
       updated_at: now,
     });
     const next = await deps.runStore.update(run.run_id, owner, {

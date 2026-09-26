@@ -43,27 +43,31 @@ export function MatchScoreCard({ before, after }: MatchScoreCardProps) {
   return (
     <GlassPanel className="aside-card aside-card--score">
       {/*
-       * The ring and the figures are one row; the caption sits BELOW it at full
-       * width. Keeping the caption inside the row made it a third column in a
-       * space already holding two, so in a narrow rail it wrapped to a ribbon
-       * three words wide and pushed the title onto two lines.
+       * The title above, at full width: beside the ring it had a third of the
+       * card and wrapped in any language longer than English.
        */}
+      <p className="aside-card__role">{title}</p>
       <div className="aside-card__score-row">
         <ScoreRing value={headline} label={title} />
-        <div className="aside-card__score-figures">
-          <p className="aside-card__role">{title}</p>
-
-          {showMovement && (
-            <p className="aside-card__movement">
-              <span className="aside-card__was">{before}%</span>
-              <Icon name="arrow_forward" size={14} />
-              <strong>{after}%</strong>
-              {delta > 0 && (
-                <span className="aside-card__delta">+{delta} points</span>
-              )}
-            </p>
-          )}
-        </div>
+        {showMovement && (
+          <div className="aside-card__score-figures">
+            {/* Struck through only when there is something it changed from. */}
+            {delta === 0 ? (
+              <p className="aside-card__same">{m.score_unchanged()}</p>
+            ) : (
+              <p className="aside-card__movement">
+                <span className="aside-card__was">{before}%</span>
+                <Icon name="arrow_forward" size={14} />
+                <strong>{after}%</strong>
+                {delta > 0 && (
+                  <span className="aside-card__delta">
+                    {m.score_delta({ delta })}
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <p className="aside-card__note">

@@ -5,8 +5,10 @@ import {
   reusableTranslations,
   textsToTranslate,
   translatableText,
+  withPresentIn,
   withTranslations,
 } from './translation.js';
+import { dateOrder } from './resume-dates.js';
 import { asRunDocument } from './from-record.js';
 import { shownResume } from './finished-resume.js';
 import { ResumeObjectSchema } from './resume.js';
@@ -75,6 +77,13 @@ describe('what is translated', () => {
     expect(out.experience[0]?.company).toBe('Acme');
     expect(out.contact.email).toBe('ada@example.com');
     expect(out.experience[0]?.end).toBe('Present');
+  });
+  it('says "Present" in the target language, and still reads it as ongoing', () => {
+    const spanish = withPresentIn(resume, 'es');
+    expect(spanish.experience[0]?.end).toBe('Actualidad');
+    expect(dateOrder(spanish.experience[0]?.end)).toBe(Infinity);
+    expect(withPresentIn(spanish, 'en').experience[0]?.end).toBe('Present');
+    expect(withPresentIn(spanish, 'ja').experience[0]?.start).toBe('2020-01');
   });
 });
 
