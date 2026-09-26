@@ -113,10 +113,6 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
       if (bytes.byteLength > MAX_UPLOAD_BYTES) {
         return c.json({ error: 'payload_too_large' }, 413);
       }
-      const key = `resumes/${owner}/${randomUUID()}`;
-      await deps.fileStore.put(key, bytes, {
-        contentType: parsed.data.content_type,
-      });
       try {
         incomingText = await deps.extractor.extractText(
           bytes,
@@ -129,7 +125,7 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
         const reference = await deps.reportFailure(err, {
           process: 'profile.source_add',
           step: 'extract',
-          subjectId: key,
+          subjectId: `upload:${randomUUID()}`,
           ownerId: owner,
           retry: 'resend',
         });
@@ -142,7 +138,6 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
         id: randomUUID(),
         kind: 'upload',
         label: parsed.data.filename ?? 'Uploaded resume',
-        ref: key,
         added_at: new Date().toISOString(),
       };
     }

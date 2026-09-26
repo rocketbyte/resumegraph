@@ -9,7 +9,11 @@ import type { RunsDeps } from '../composition.js';
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 
-/** Resume + job intake routes. Stores the original upload owner-scoped. */
+/**
+ * Resume + job intake routes. The upload is read in memory and never stored:
+ * nothing reads an original back, so keeping one would be holding a résumé for
+ * no purpose (`data-retention`, #28).
+ */
 export function intakeRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
 
@@ -26,35 +30,28 @@ export function intakeRoutes(deps: RunsDeps): Hono {
       );
     }
 
-    const key = `resumes/${owner}/${randomUUID()}`;
-
     if ('resume_text' in parsed.data) {
-      const bytes = new TextEncoder().encode(parsed.data.resume_text);
-      await deps.fileStore.put(key, bytes, { contentType: 'text/plain' });
-      return c.json({ resume_ref: key, resume_text: parsed.data.resume_text });
+      return c.json({ resume_text: parsed.data.resume_text });
     }
 
     const bytes = new Uint8Array(Buffer.from(parsed.data.data, 'base64'));
     if (bytes.byteLength > MAX_UPLOAD_BYTES) {
       return c.json({ error: 'payload_too_large' }, 413);
     }
-    await deps.fileStore.put(key, bytes, {
-      contentType: parsed.data.content_type,
-    });
     try {
       const resume_text = await deps.extractor.extractText(
         bytes,
         parsed.data.content_type,
       );
-      return c.json({ resume_ref: key, resume_text });
+      return c.json({ resume_text });
     } catch (err) {
       if (err instanceof UnsupportedMediaTypeError) {
         return c.json({ error: 'unsupported_media_type' }, 415);
       }
-      /* The file is stored under `key`, so the failure names it. */
+      /* Names the attempt, not a file: the bytes were never kept. */
       const reference = await deps.reportFailure(err, {
         process: 'intake.extract',
-        subjectId: key,
+        subjectId: `upload:${randomUUID()}`,
         ownerId: owner,
         retry: 'resend',
       });

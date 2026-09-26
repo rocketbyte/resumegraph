@@ -18,7 +18,8 @@ export function windowOf(
  * are billed compute, and a rewrite re-runs the most expensive model call on an
  * allowance spent once, at analysis.
  */
-export type RateLimitedWork = 'extract' | 'source_add' | 'export' | 'rewrite';
+export type RateLimitedWork =
+  'extract' | 'source_add' | 'export' | 'rewrite' | 'data_export';
 
 const HOUR = 3600;
 
@@ -31,6 +32,8 @@ const DEFAULT_LIMITS: Record<RateLimitedWork, number> = {
   source_add: 20,
   export: 120,
   rewrite: 20,
+  // Reads every document the account has; a person needs one, not dozens.
+  data_export: 5,
 };
 
 const ENV: Record<RateLimitedWork, string> = {
@@ -38,6 +41,7 @@ const ENV: Record<RateLimitedWork, string> = {
   source_add: 'CVGS_LIMIT_SOURCE_ADD_PER_HOUR',
   export: 'CVGS_LIMIT_EXPORT_PER_HOUR',
   rewrite: 'CVGS_LIMIT_REWRITE_PER_HOUR',
+  data_export: 'CVGS_LIMIT_DATA_EXPORT_PER_HOUR',
 };
 
 function limitFor(work: RateLimitedWork): number {

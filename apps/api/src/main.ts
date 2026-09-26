@@ -3,10 +3,11 @@
 import './instrument.js';
 import { getRequestListener, serve } from '@hono/node-server';
 import { onRequest } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { defineSecret } from 'firebase-functions/params';
 import { flush } from '@sentry/hono/node';
 import { createApp } from './app.js';
-import { buildDeps } from './composition.js';
+import { buildDeps, deployedMisconfiguration } from './composition.js';
 
 /**
  * Runtime credentials, delivered from Secret Manager.
@@ -108,6 +109,43 @@ export const api = onRequest(
       void flush(2000).catch(() => undefined);
     });
     return listener(req, res);
+  },
+);
+
+/**
+ * Finishes account deletions (`account-deletion`, #28): the ones a failed step
+ * left pending, and the final pass each deletion owes once the ID tokens issued
+ * before it have expired. Hourly, because the final pass is due 65 minutes
+ * after the identity is removed and a retry's shortest backoff is an hour.
+ *
+ * Bound to the PayPal secrets because a pending deletion may still have a
+ * subscription to cancel. Refuses to run on a misconfigured deployment for the
+ * same reason the API refuses requests there.
+ */
+export const accountDeletionSweep = onSchedule(
+  {
+    schedule: 'every 60 minutes',
+    region: 'us-central1',
+    timeoutSeconds: 540,
+    memory: '256MiB',
+    maxInstances: 1,
+    secrets: [PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID],
+  },
+  async () => {
+    const misconfigured = deployedMisconfiguration();
+    if (misconfigured) throw new Error(misconfigured);
+    try {
+      await deps.accountDeletion.sweep();
+    } catch (error) {
+      // Each deletion reports its own failure; this is the sweep itself failing.
+      await deps.reportFailure(error, {
+        process: 'account.delete',
+        step: 'sweep',
+      });
+      throw error;
+    } finally {
+      await flush(2000).catch(() => undefined);
+    }
   },
 );
 

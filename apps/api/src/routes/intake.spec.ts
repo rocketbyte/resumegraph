@@ -37,18 +37,17 @@ const post = (
   });
 
 describe('POST /intake/resume', () => {
-  it('accepts pasted text and stores the original under the owner key', async () => {
+  it('returns pasted text and stores nothing', async () => {
     const { app, fileStore } = makeApp('user-1');
     const res = await post(app, '/intake/resume', { resume_text: 'MY RESUME' });
     expect(res.status).toBe(200);
     const body = await jsonOf<ResumeIntakeResponse>(res);
-    expect(body.resume_text).toBe('MY RESUME');
-    expect(body.resume_ref.startsWith('resumes/user-1/')).toBe(true);
-    expect(fileStore.keys()).toEqual([body.resume_ref]);
+    expect(body).toEqual({ resume_text: 'MY RESUME' });
+    expect(fileStore.keys()).toHaveLength(0);
   });
 
-  it('extracts text from a PDF upload', async () => {
-    const { app } = makeApp();
+  it('extracts text from a PDF upload without keeping the file', async () => {
+    const { app, fileStore } = makeApp();
     const data = Buffer.from('%PDF-1.4 fake bytes').toString('base64');
     const res = await post(app, '/intake/resume', {
       content_type: 'application/pdf',
@@ -58,7 +57,7 @@ describe('POST /intake/resume', () => {
     expect(res.status).toBe(200);
     const body = await jsonOf<ResumeIntakeResponse>(res);
     expect(body.resume_text).toBe('EXTRACTED PDF TEXT');
-    expect(body.resume_ref).toBeTruthy();
+    expect(fileStore.keys()).toHaveLength(0);
   });
 
   it('rejects an unsupported content type', async () => {
@@ -69,23 +68,6 @@ describe('POST /intake/resume', () => {
     });
     expect(res.status).toBe(400);
     expect(fileStore.keys()).toHaveLength(0);
-  });
-
-  it('scopes storage keys per owner', async () => {
-    const a = makeApp('user-A');
-    const b = makeApp('user-B');
-    const refA = (
-      await jsonOf<ResumeIntakeResponse>(
-        await post(a.app, '/intake/resume', { resume_text: 'A' }),
-      )
-    ).resume_ref;
-    const refB = (
-      await jsonOf<ResumeIntakeResponse>(
-        await post(b.app, '/intake/resume', { resume_text: 'B' }),
-      )
-    ).resume_ref;
-    expect(refA.startsWith('resumes/user-A/')).toBe(true);
-    expect(refB.startsWith('resumes/user-B/')).toBe(true);
   });
 });
 

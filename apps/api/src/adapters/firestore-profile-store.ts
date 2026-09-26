@@ -19,5 +19,11 @@ export function createFirestoreProfileStore(): ProfileStore {
       await collection().doc(profile.uid).set(profile);
       return profile;
     },
+    async remove(uid): Promise<boolean> {
+      const ref = collection().doc(uid);
+      const existed = (await ref.get()).exists;
+      await ref.delete();
+      return existed;
+    },
   };
 }

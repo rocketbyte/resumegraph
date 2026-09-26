@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { failureExpiry, type FailureLog, type FailureRecord } from '@cvgs/core';
 import { getDb } from '../firebase.js';
+import { deleteMatching } from './firestore-erase.js';
 
 const COLLECTION = 'process_failures';
 
@@ -76,6 +77,10 @@ export function createFirestoreFailureLog(
       await Promise.all(
         open.map(({ id }) => collection().doc(id).update({ resolved_at })),
       );
+    },
+
+    async removeAllForOwner(ownerId) {
+      return deleteMatching(collection().where('owner_id', '==', ownerId));
     },
   };
 }

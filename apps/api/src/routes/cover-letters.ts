@@ -13,6 +13,7 @@ import {
 } from '@cvgs/core';
 import type { CoverLetterInput, WriterAnswer } from '@cvgs/agents';
 import type { RunsDeps } from '../composition.js';
+import { exportSubjectPrefix } from '../export/cache.js';
 
 /** In dev, include the error message in the response to aid debugging. */
 function devDetail(err: unknown): string | undefined {
@@ -272,14 +273,13 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
     return c.json({ archived_at: summary.archived_at ?? null });
   });
 
-  // DELETE /cover-letters/:id — the letter only; its résumé is untouched.
+  // DELETE /cover-letters/:id — the letter and its PDFs; its résumé is untouched.
   r.delete('/cover-letters/:id', async (c) => {
     const owner = await deps.owner(c);
-    const removed = await deps.coverLetterStore.remove(
-      owner,
-      c.req.param('id'),
-    );
+    const id = c.req.param('id');
+    const removed = await deps.coverLetterStore.remove(owner, id);
     if (!removed) return c.json({ error: 'not_found' }, 404);
+    await deps.fileStore.deletePrefix(exportSubjectPrefix(owner, id));
     return c.body(null, 204);
   });
 

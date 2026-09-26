@@ -25,9 +25,11 @@ export const ResumeIntakeRequestSchema = z.union([
 ]);
 export type ResumeIntakeRequest = z.infer<typeof ResumeIntakeRequestSchema>;
 
-/** @pii resume_text is personal data; resume_ref points at the stored original. */
+/**
+ * @pii resume_text is personal data. The uploaded bytes are not stored, so
+ * there is no reference to return (`data-retention`, #28).
+ */
 export const ResumeIntakeResponseSchema = z.object({
-  resume_ref: z.string(),
   resume_text: z.string(),
 });
 export type ResumeIntakeResponse = z.infer<typeof ResumeIntakeResponseSchema>;

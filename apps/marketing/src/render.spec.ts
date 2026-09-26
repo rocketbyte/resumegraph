@@ -10,6 +10,7 @@ import {
   orderedTerms,
   PLANS,
   planTerms,
+  PROCESSORS,
   termSaving,
   type PlanId,
   KNOWLEDGE_BASE,
@@ -691,11 +692,6 @@ describe('the legal documents', () => {
   });
 
   /*
-   * `pii-retention-deletion` (#28) is not applied: there is no automated
-   * retention window and no self-serve delete control. The policy has to say so
-   * rather than describe a button a reader would go looking for and not find.
-   */
-  /*
    * The policy claims the site makes no third-party requests. That is a claim
    * about the CODE, so it is asserted against the code — it was true only after
    * the typeface stopped coming from Google Fonts, and it would quietly become a
@@ -724,10 +720,45 @@ describe('the legal documents', () => {
     }
   });
 
-  it('describes deletion as it exists today, not as intended', () => {
-    const html = pageHtml('privacy');
-    expect(html).toContain('privacy@resumegraph.io');
-    expect(html).toMatch(/not yet an automated retention window/);
+  /*
+   * The processors come from the data inventory in `libs/core` (#28), so a new
+   * one added there fails here until the policy names it — in every language.
+   */
+  it('names every processor the inventory lists', () => {
+    for (const page of ['privacy', 'es/privacidad']) {
+      const html = pageHtml(page);
+      for (const processor of PROCESSORS) {
+        expect(html, `${page}: ${processor.name}`).toContain(processor.name);
+      }
+    }
+  });
+
+  it('states the retention periods and the rights, in both languages', () => {
+    const en = pageHtml('privacy');
+    expect(en).toContain('privacy@resumegraph.io');
+    expect(en).toMatch(/We do not keep the file you upload/);
+    expect(en).toMatch(/deleted automatically after 30\s+days/);
+    expect(en).toMatch(/and then 10 years/);
+    expect(en).toMatch(/Download your data/);
+    expect(en).toMatch(/data protection authority/);
+
+    const es = pageHtml('es/privacidad');
+    expect(es).toMatch(/No guardamos el archivo que subes/);
+    expect(es).toMatch(/a los 30\s+días/);
+    expect(es).toMatch(/después 10 años/);
+    expect(es).toMatch(/Descargar tus datos/);
+  });
+
+  it('states what deleting an account does, in both languages', () => {
+    const en = pageHtml('terms');
+    expect(en).toMatch(/cancels any subscription/);
+    expect(en).toMatch(/forfeits unused\s+credits/);
+    expect(en).toMatch(/at least 16/);
+
+    const es = pageHtml('es/terminos');
+    expect(es).toMatch(/cancela cualquier suscripción/);
+    expect(es).toMatch(/créditos sin usar/);
+    expect(es).toMatch(/al menos 16/);
   });
 
   it('states the guarantee and promises no outcome', () => {

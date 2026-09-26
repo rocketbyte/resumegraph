@@ -36,8 +36,12 @@ service cloud.firestore {
      *
      * `pending_merges/{id}` likewise, and with a further reason: it holds TWO
      * full resumes for as long as a decision is outstanding, so it is the one
-     * collection here carrying a TTL on `expires_at`. Reachable only through the
-     * owner-scoped API. See `profile-ingestion` (#41).
+     * collection here carrying a TTL on `expires_ttl`. Reachable only through
+     * the owner-scoped API. See `profile-ingestion` (#41).
+     *
+     * `account_deletions/{uid}` likewise: the deletion ledger is written and
+     * read only by the API and its scheduled sweep, and it outlives the account
+     * it describes. See `pii-retention-deletion` (#28).
      */
 
     // Default deny — later changes add per-collection allow rules using isOwner().

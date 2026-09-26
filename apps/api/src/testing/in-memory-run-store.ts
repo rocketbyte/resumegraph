@@ -72,5 +72,11 @@ export function createInMemoryRunStore(): RunStore {
       const record = store.get(run_id);
       if (record?.owner_id === owner_id) store.delete(run_id);
     },
+
+    async removeAllForOwner(owner_id) {
+      const owned = [...store.values()].filter((r) => r.owner_id === owner_id);
+      for (const r of owned) store.delete(r.run_id);
+      return owned.length;
+    },
   };
 }

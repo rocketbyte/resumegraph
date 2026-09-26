@@ -6,6 +6,7 @@ import type {
   CoverLetterView,
 } from '@cvgs/core';
 import { getDb } from '../firebase.js';
+import { deleteMatching } from './firestore-erase.js';
 
 const COLLECTION = 'cover_letters';
 
@@ -128,6 +129,11 @@ export function createFirestoreCoverLetterStore(): CoverLetterStore {
         .where('run_id', '==', run_id)
         .get();
       await Promise.all(snap.docs.map((d) => d.ref.delete()));
+      return snap.docs.map((d) => d.id);
+    },
+
+    async removeAllForOwner(owner_id) {
+      return deleteMatching(collection().where('owner_id', '==', owner_id));
     },
   };
 }

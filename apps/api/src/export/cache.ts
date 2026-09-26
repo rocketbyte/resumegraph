@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto';
-import type { CoverLetter, ResumeObject, ResumePresentation } from '@cvgs/core';
+import {
+  EXPORT_RETENTION_DAYS,
+  type CoverLetter,
+  type ResumeObject,
+  type ResumePresentation,
+} from '@cvgs/core';
 
 /**
  * How long a rendered artifact survives.
@@ -9,7 +14,7 @@ import type { CoverLetter, ResumeObject, ResumePresentation } from '@cvgs/core';
  * over a week of applications never waits for a re-render; short enough that an
  * abandoned export does not sit in a bucket indefinitely.
  */
-export const EXPORT_TTL_SECONDS = 30 * 24 * 60 * 60;
+export const EXPORT_TTL_SECONDS = EXPORT_RETENTION_DAYS * 24 * 60 * 60;
 
 /**
  * JSON with its keys in a fixed order.
@@ -84,13 +89,24 @@ export function letterExportCacheKey(input: {
 }
 
 /**
- * Where an artifact lives: scoped to its owner, under a prefix of its own.
+ * Everything rendered from one run or letter.
  *
  * The owner segment is what makes the storage rules expressible — an object is
- * reachable only under the account that produced it — and the `exports/` prefix
- * is what the bucket's lifecycle rule expires, so retention does not depend on
+ * reachable only under the account that produced it. The subject segment is
+ * what lets deleting a document delete what was rendered from it, without
+ * tracking every hash it was ever rendered at. And the `exports/` prefix is
+ * what the bucket's lifecycle rule expires, so retention does not depend on
  * anything running.
  */
-export function exportObjectKey(owner: string, key: string): string {
-  return `exports/${owner}/${key}.pdf`;
+export function exportSubjectPrefix(owner: string, subjectId: string): string {
+  return `exports/${owner}/${subjectId}/`;
+}
+
+/** Where one artifact lives: under its subject, named by its content hash. */
+export function exportObjectKey(
+  owner: string,
+  subjectId: string,
+  key: string,
+): string {
+  return `${exportSubjectPrefix(owner, subjectId)}${key}.pdf`;
 }

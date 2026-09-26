@@ -34,9 +34,10 @@ export const ProfileSourceKindSchema = z.enum(PROFILE_SOURCE_KINDS);
  * `kind` is a closed enum on purpose: an unknown source kind is a source nobody
  * can explain, and the provenance panel's whole job is being explainable.
  *
- * `ref` points at the source where one exists — a storage key for an upload, a
- * run id for a previous tailoring — and is absent for `manual`, which refers to
- * nothing but the candidate's own typing.
+ * `ref` points at the source where one still exists — the run id of a previous
+ * tailoring. It is absent for an upload, whose file is not kept (#28), and for
+ * `manual`, which refers to nothing but the candidate's own typing. Records
+ * written earlier may still name an upload's storage key; it resolves to nothing.
  */
 export const ProfileSourceSchema = z.object({
   id: z.string().min(1),

@@ -1,10 +1,15 @@
-import type { PutFileOptions, ResumeFileStore, StoredFileRef } from '@cvgs/core';
+import type {
+  PutFileOptions,
+  ResumeFileStore,
+  StoredFileRef,
+} from '@cvgs/core';
 import { getBucket } from '../firebase.js';
 
 /**
- * `ResumeFileStore` over the Admin Cloud Storage bucket. Originals and rendered
- * artifacts are private (Storage rules default-deny; server-mediated only).
- * Rendered artifacts carry a TTL via object metadata for the retention sweep (#11).
+ * `ResumeFileStore` over the Admin Cloud Storage bucket. Objects are private
+ * (Storage rules default-deny; server-mediated only). Rendered artifacts record
+ * their expiry in metadata; the bucket lifecycle (`storage.lifecycle.json`) is
+ * what deletes them.
  */
 export function createCloudStorageFileStore(): ResumeFileStore {
   return {
@@ -13,7 +18,9 @@ export function createCloudStorageFileStore(): ResumeFileStore {
       let expires_at: string | undefined;
       const metadata: Record<string, string> = {};
       if (opts?.ttlSeconds) {
-        expires_at = new Date(Date.now() + opts.ttlSeconds * 1000).toISOString();
+        expires_at = new Date(
+          Date.now() + opts.ttlSeconds * 1000,
+        ).toISOString();
         metadata['cvgs_expires_at'] = expires_at;
       }
       await file.save(Buffer.from(data), {
@@ -31,6 +38,13 @@ export function createCloudStorageFileStore(): ResumeFileStore {
     },
     async delete(key): Promise<void> {
       await getBucket().file(key).delete({ ignoreNotFound: true });
+    },
+    async deletePrefix(prefix): Promise<number> {
+      const [files] = await getBucket().getFiles({ prefix });
+      await Promise.all(
+        files.map((file) => file.delete({ ignoreNotFound: true })),
+      );
+      return files.length;
     },
   };
 }

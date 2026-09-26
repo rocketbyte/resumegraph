@@ -15,4 +15,6 @@ export interface RateLimiter {
     limit: number,
     windowSeconds: number,
   ): Promise<RateLimitDecision>;
+  /** Drop every counter whose key starts with `keyPrefix`; yields how many. */
+  forget(keyPrefix: string): Promise<number>;
 }

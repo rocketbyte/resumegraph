@@ -24,6 +24,8 @@ export interface CallerIdentity {
   uid: string;
   /** @pii — absent for providers that supply no address (anonymous, phone). */
   email?: string;
+  /** When the person last actually signed in (epoch seconds), not when the token was refreshed. */
+  auth_time?: number;
 }
 
 export type IdentityResolver = (
@@ -34,4 +36,5 @@ export type IdentityResolver = (
 export const devIdentityResolver: IdentityResolver = (c) => ({
   uid: devOwnerResolver(c) as string,
   email: c.req.header('x-owner-email'),
+  auth_time: Math.floor(Date.now() / 1000),
 });

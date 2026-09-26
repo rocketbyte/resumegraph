@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  type AccountDeletionResponse,
   type PurchaseView,
   type UpdateProfileRequest,
   type UsageView,
@@ -9,14 +10,15 @@ import { BillingSection } from './BillingSection.js';
 import { SettingsRow, SettingsSection } from './SettingsSection.js';
 import {
   Button,
-  Dialog,
   Field,
   Input,
   SegmentedControl,
   ThemeToggle,
 } from '../ui/index.js';
 import './settings.css';
-import { signOut as realSignOut } from '../auth.js';
+import { signOut as realSignOut, type SignInMethod } from '../auth.js';
+import { TooManyAttemptsError } from '../api.js';
+import { DeleteAccountDialog } from './DeleteAccountDialog.js';
 import {
   LOCALE_NAMES,
   changeLocale,
@@ -41,9 +43,16 @@ export interface PreferencesProps {
   purchases?: PurchaseView[];
   onCancelSubscription?: () => Promise<void>;
   signOut?: () => Promise<void>;
+  /** Saves a copy of everything held about the account (#28). */
+  onExportData?: () => Promise<void>;
+  /** Re-authenticates, then deletes the account (#28). Absent hides deletion. */
+  onDeleteAccount?: (password?: string) => Promise<AccountDeletionResponse>;
+  /** What re-authentication will ask for. */
+  signInMethod?: SignInMethod;
 }
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+type ExportState = 'idle' | 'working' | 'error' | 'limited';
 
 /** Account settings: personal details, plan, appearance, session, deletion. */
 export function Preferences({
@@ -55,8 +64,23 @@ export function Preferences({
   purchases,
   onCancelSubscription,
   signOut = realSignOut,
+  onExportData,
+  onDeleteAccount,
+  signInMethod = 'password',
 }: PreferencesProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [exporting, setExporting] = useState<ExportState>('idle');
+
+  async function exportData() {
+    if (!onExportData) return;
+    setExporting('working');
+    try {
+      await onExportData();
+      setExporting('idle');
+    } catch (error) {
+      setExporting(error instanceof TooManyAttemptsError ? 'limited' : 'error');
+    }
+  }
   const [first, setFirst] = useState(profile?.first_name ?? '');
   const [last, setLast] = useState(profile?.last_name ?? '');
   const [save, setSave] = useState<SaveState>('idle');
@@ -256,6 +280,32 @@ export function Preferences({
 
       <SettingsSection title={m.settings_danger_zone()} tone="danger">
         <div className="settings__card settings__card--danger">
+          {onExportData && (
+            <SettingsRow
+              label={m.settings_export_data()}
+              detail={m.settings_export_data_detail()}
+            >
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={exporting === 'working'}
+                disabled={exporting === 'working'}
+                onClick={() => void exportData()}
+              >
+                {m.settings_export_download()}
+              </Button>
+            </SettingsRow>
+          )}
+          {exporting === 'error' && (
+            <p className="settings__note settings__note--error" role="alert">
+              {m.settings_export_error()}
+            </p>
+          )}
+          {exporting === 'limited' && (
+            <p className="settings__note settings__note--error" role="alert">
+              {m.settings_export_limited()}
+            </p>
+          )}
           <SettingsRow
             label={m.settings_delete_account()}
             detail={m.settings_delete_account_detail()}
@@ -263,6 +313,7 @@ export function Preferences({
             <Button
               variant="danger"
               size="sm"
+              disabled={!onDeleteAccount}
               onClick={() => setConfirmDelete(true)}
             >
               {m.settings_delete_account()}
@@ -271,22 +322,17 @@ export function Preferences({
         </div>
       </SettingsSection>
 
-      <Dialog
-        open={confirmDelete}
-        title={m.settings_delete_account()}
-        onClose={() => setConfirmDelete(false)}
-        footer={
-          <div className="dialog-actions">
-            <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
-              {m.common_cancel()}
-            </Button>
-          </div>
-        }
-      >
-        {/* The deletion flow is owned by pii-retention-deletion (#23). Until it
-            lands this affordance never deletes — it explains it's not yet available. */}
-        <p>{m.settings_delete_unavailable()}</p>
-      </Dialog>
+      {onDeleteAccount && (
+        <DeleteAccountDialog
+          open={confirmDelete}
+          onClose={() => setConfirmDelete(false)}
+          email={profile?.email ?? ''}
+          signInMethod={signInMethod}
+          onDelete={onDeleteAccount}
+          onExport={onExportData && (() => void exportData())}
+          onFinished={() => void signOut()}
+        />
+      )}
     </div>
   );
 }

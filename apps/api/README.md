@@ -87,12 +87,13 @@ What stands between the internet and a bill (`api-protection`, #94):
 
 Default limits, per account per hour, each overridable per environment:
 
-| Work                                                                    | Default | Variable                         |
-| ----------------------------------------------------------------------- | ------: | -------------------------------- |
-| Upload and text extraction                                              |      30 | `CVGS_LIMIT_EXTRACT_PER_HOUR`    |
-| Career profile source addition                                          |      20 | `CVGS_LIMIT_SOURCE_ADD_PER_HOUR` |
-| PDF export                                                              |     120 | `CVGS_LIMIT_EXPORT_PER_HOUR`     |
-| Rewrite (`POST /runs/:id/answers`, `POST /runs/:id/retry` of a rewrite) |      20 | `CVGS_LIMIT_REWRITE_PER_HOUR`    |
+| Work                                                                    | Default | Variable                          |
+| ----------------------------------------------------------------------- | ------: | --------------------------------- |
+| Upload and text extraction                                              |      30 | `CVGS_LIMIT_EXTRACT_PER_HOUR`     |
+| Career profile source addition                                          |      20 | `CVGS_LIMIT_SOURCE_ADD_PER_HOUR`  |
+| PDF export                                                              |     120 | `CVGS_LIMIT_EXPORT_PER_HOUR`      |
+| Rewrite (`POST /runs/:id/answers`, `POST /runs/:id/retry` of a rewrite) |      20 | `CVGS_LIMIT_REWRITE_PER_HOUR`     |
+| Personal data export (`GET /me/export`)                                 |       5 | `CVGS_LIMIT_DATA_EXPORT_PER_HOUR` |
 
 LLM work that starts a run is gated by the **allowance** (`usage-metering-billing`), not by these
 limits. A rewrite is limited here because the allowance is drawn once, at analysis, and the rewrite
@@ -126,16 +127,17 @@ Every reported failure of a retryable process is also **recorded** in Firestore
 (`process_failures`, `process-failure-audit`, #96), by the same `reportFailure` call — a failure
 cannot be reported without being audited, or the reverse.
 
-| Process                 | Subject                   | Retry                                    |
-| ----------------------- | ------------------------- | ---------------------------------------- |
-| `run.analyze`           | run id                    | `server` — `POST /runs/:id/retry`        |
-| `run.write`             | run id                    | `server` — `POST /runs/:id/retry`        |
-| `run.import`            | —                         | `resend` — the app sends the text again  |
-| `cover_letter.generate` | run id, when there is one | `resend`                                 |
-| `profile.source_add`    | stored upload             | `resend`                                 |
-| `intake.extract`        | stored upload             | `resend`                                 |
-| `export.pdf`            | run or letter id          | `resend`                                 |
-| `payment.webhook`       | —                         | `provider` — PayPal redelivers a non-2xx |
+| Process                 | Subject                   | Retry                                     |
+| ----------------------- | ------------------------- | ----------------------------------------- |
+| `run.analyze`           | run id                    | `server` — `POST /runs/:id/retry`         |
+| `run.write`             | run id                    | `server` — `POST /runs/:id/retry`         |
+| `run.import`            | —                         | `resend` — the app sends the text again   |
+| `cover_letter.generate` | run id, when there is one | `resend`                                  |
+| `profile.source_add`    | stored upload             | `resend`                                  |
+| `intake.extract`        | stored upload             | `resend`                                  |
+| `export.pdf`            | run or letter id          | `resend`                                  |
+| `payment.webhook`       | —                         | `provider` — PayPal redelivers a non-2xx  |
+| `account.delete`        | — (owner is the account)  | `server` — `accountDeletionSweep`, hourly |
 
 A record holds the account uid, process, step, subject, error class and code, attempt number,
 Sentry event id, and timestamps. **Never the error message** (third-party messages can quote a
@@ -158,6 +160,30 @@ screens) goes through `useRun.resume`, which retries instead of refusing.
 
 To investigate a failure: find the run's records in `process_failures`, then open the Sentry event
 named by `sentry_event_id` for the stack.
+
+## Retention, deletion and the data export
+
+What is kept, for how long and why is declared once, in `DATA_INVENTORY`
+(`libs/core/src/lib/retention.ts`), and explained in [`docs/data-protection.md`](../../docs/data-protection.md).
+`retention.spec.ts` fails for a Firestore collection or storage prefix the inventory does not
+declare, and for a TTL policy in `firestore.indexes.json` that does not match it.
+
+- **Uploads are not stored.** `/intake/resume` and `/career-profile/sources` read the bytes in
+  memory; an extraction failure is audited as `upload:<id>`.
+- **Rendered PDFs** live under `exports/{owner}/{run or letter id}/`, expire after 30 days by
+  bucket lifecycle, and are deleted with the document they came from.
+- **`GET /me/export`** — everything held about the caller, as one JSON attachment
+  (`PersonalDataExportSchema`), never stored or cached.
+- **`DELETE /me`** — requires a sign-in under 5 minutes old (`403 reauthentication_required`
+  otherwise). Suspends the identity, cancels a live subscription, erases every store the
+  inventory marks `erase`, stamps a 10-year TTL on the financial records it keeps, and deletes the
+  identity: `200 { status: "erased" }`. A failed step answers `202 { status: "scheduled",
+reference }` and is retried by **`accountDeletionSweep`** (a second, scheduled function), which
+  also makes the final pass 65 minutes later, once every earlier ID token has expired. Progress is
+  in `account_deletions/{uid}` — ids, timestamps and counts only.
+
+A new store that holds account data is added to the inventory first; the eraser table in
+`composition.ts` then refuses to compile until it says how to erase it.
 
 ## Model calls
 
@@ -187,6 +213,7 @@ Measured with `count_tokens`, the shared system + schema head is most of each re
 **First deploy only** — store the credentials in Secret Manager and write the non-secret config:
 
 ```sh
+tools/apply-data-retention.sh <project-id> <bucket>   # bucket lifecycle + Firestore PITR (#28)
 firebase functions:secrets:set ANTHROPIC_API_KEY
 firebase functions:secrets:set STRIPE_SECRET_KEY        # only if billing is enabled
 cp apps/api/.env.deploy.example apps/api/.env.deploy    # then set CVGS_CORS_ORIGIN

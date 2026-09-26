@@ -16,6 +16,11 @@ export function createInMemoryFileStore(): ResumeFileStore & {
     async delete(key) {
       store.delete(key);
     },
+    async deletePrefix(prefix) {
+      const matching = [...store.keys()].filter((k) => k.startsWith(prefix));
+      for (const key of matching) store.delete(key);
+      return matching.length;
+    },
     keys() {
       return [...store.keys()];
     },
@@ -23,7 +28,9 @@ export function createInMemoryFileStore(): ResumeFileStore & {
 }
 
 /** Fake extractor: passthrough for text, a fixed string for anything else. */
-export function createFakeExtractor(pdfText = 'EXTRACTED PDF TEXT'): ResumeExtractor {
+export function createFakeExtractor(
+  pdfText = 'EXTRACTED PDF TEXT',
+): ResumeExtractor {
   return {
     async extractText(data, contentType) {
       return contentType === 'text/plain'

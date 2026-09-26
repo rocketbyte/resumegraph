@@ -17,3 +17,4 @@ export * from './template-config-store.js';
 export * from './document-renderer.js';
 export * from './rate-limiter.js';
 export * from './failure-log.js';
+export * from './account-deletion.js';

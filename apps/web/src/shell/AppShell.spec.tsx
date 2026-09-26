@@ -36,6 +36,8 @@ function stubAccount(overrides: Partial<AccountClient> = {}): AccountClient {
     getMe: async () => profile,
     updateMe: async (input) => ({ ...profile, ...input }),
     getUsage: async () => usage,
+    deleteAccount: async () => ({ status: 'erased' }),
+    exportData: async () => ({ blob: new Blob(['{}']), filename: 'data.json' }),
     ...overrides,
   };
 }
@@ -124,6 +126,7 @@ function renderShell(
     sessionEmail?: () => string | undefined;
     initialDestination?: string;
     billingClient?: BillingClient;
+    reauthenticate?: (password?: string) => Promise<void>;
   } = {},
 ) {
   return render(
@@ -136,6 +139,8 @@ function renderShell(
         signOut={opts.signOut ?? vi.fn(async () => undefined)}
         sessionEmail={opts.sessionEmail ?? (() => undefined)}
         initialDestination={opts.initialDestination}
+        reauthenticate={opts.reauthenticate ?? vi.fn(async () => undefined)}
+        signInMethod={() => 'google'}
       />
     </MemoryRouter>,
   );
@@ -435,14 +440,41 @@ describe('AppShell', () => {
     expect(signOut).toHaveBeenCalled();
   });
 
-  it('Preferences: delete-account affordance never deletes on its own', async () => {
-    renderShell({ path: '/preferences' });
+  it('Preferences: deletes only after a fresh sign-in, then signs out', async () => {
+    const order: string[] = [];
+    const signOut = vi.fn(async () => {
+      order.push('signOut');
+    });
+    const client = stubAccount({
+      deleteAccount: async () => {
+        order.push('delete');
+        return { status: 'erased' };
+      },
+    });
+    renderShell({
+      path: '/preferences',
+      client,
+      signOut,
+      reauthenticate: async () => {
+        order.push('reauthenticate');
+      },
+    });
+
     fireEvent.click(
       await screen.findByRole('button', { name: 'Delete account' }),
     );
-    // A dialog appears explaining it is not yet available — no deletion happens.
-    expect(await screen.findByRole('dialog')).toBeTruthy();
-    expect(screen.getByText(/isn’t available just yet/i)).toBeTruthy();
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/to confirm/i), {
+      target: { value: profile.email },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Delete account' }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+
+    await waitFor(() =>
+      expect(order).toEqual(['reauthenticate', 'delete', 'signOut']),
+    );
   });
 
   it('adopts a saved name so the sidebar updates without a reload', async () => {

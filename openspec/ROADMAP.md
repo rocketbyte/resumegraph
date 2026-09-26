@@ -317,9 +317,9 @@ depend on retention (#28) or templates (#29-38).
 
 ## Phase 4 — Retention & safety gate
 
-| #   | Change                   | Capabilities                         | Status |
-| --- | ------------------------ | ------------------------------------ | ------ |
-| 28  | `pii-retention-deletion` | `data-retention`, `account-deletion` | ⬜     |
+| #   | Change                   | Capabilities                                                                                              | Status |
+| --- | ------------------------ | --------------------------------------------------------------------------------------------------------- | ------ |
+| 28  | `pii-retention-deletion` | `data-retention`, `account-deletion`, `personal-data-export` (modifies `resume-intake`, `marketing-site`) | ✅     |
 
 - `pii-retention-deletion`: retention TTL + hard-delete path across Firestore (runs, **resume
   library**, **`cover_letters`**), Cloud Storage — including the `resumes/{owner}/…` originals —
@@ -343,6 +343,16 @@ depend on retention (#28) or templates (#29-38).
   captured as evidence are retained on the record's terms, not the run's** — the one place in the
   product where personal data's lifetime is deliberately extended, which the proposal must name
   rather than inherit.
+- **As built:** one `DATA_INVENTORY` in `libs/core` states every store's retention, legal basis and
+  fate on account deletion, and tests hold the adapters, the TTL policies and the privacy policy to
+  it. The standard is GDPR / UK GDPR applied to **every user globally**, with LGPD's 15-day answer.
+  Uploaded originals are **no longer stored** (nothing read them). PDFs are keyed under their
+  document and deleted with it. `DELETE /me` (recent sign-in) suspends the identity, cancels a live
+  subscription, erases everything, holds financial records 10 years with no contact data, and
+  deletes the identity last; an hourly sweep retries failures and makes a final pass once every
+  earlier token has expired. `GET /me/export` is the owner's full JSON copy. The policy lives in
+  `docs/data-protection.md`, and both language versions of the privacy policy and terms describe
+  the new state. Inactive-account expiry is deferred to #97 (needs email).
 
 ## Phase 5 — Templates & export
 
@@ -1016,28 +1026,32 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 Ports live once in `libs/core` (`domain-ports`, #2). Each adapter and shared helper has a
 single owning change so features never overlap:
 
-| Port / helper                                          | Owner (change #)               | Consumers                                                                                                     |
-| ------------------------------------------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `GUIDE` digest + `KnowledgeBase` rules                 | `resume-knowledge-base` (3)    | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (29)               |
-| `LlmPort` → Anthropic adapter + model-routing config   | `runs-api` (6)                 | injects into `agent-pipeline` (5), reused by `cover-letter-generation` (18)                                   |
-| model tiers (`writerModel`/`analystModel`)             | `agent-pipeline` (5)           | resolved by `runs-api` (6)                                                                                    |
-| `deriveQuestions(gap_report)` helper (no LLM)          | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
-| Firebase Admin init + emulators                        | `firebase-platform` (4)        | all server adapters                                                                                           |
-| `RunStore` → Firestore adapter (`+ listByOwner`)       | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
-| `ResumeFileStore` → Cloud Storage adapter              | `resume-ingestion` (9)         | render/export (38, 39)                                                                                        |
-| `libs/resume-templates` (documents, CSS, paginator)    | `resume-pdf-export` (38)       | `apps/web` and `apps/render` render from one source; geometry defined by `editor-performance` (34)            |
-| `DocumentRenderer` → Cloud Run headless-Chromium       | `resume-pdf-export` (38)       | port in `libs/core`; called by `apps/api`; artifacts' deletion added to (28)                                  |
-| `CoverLetterStore` → Firestore adapter                 | `cover-letter-generation` (18) | port in `libs/core`; retention added to (28)                                                                  |
-| `libs/ui-billing` (priced-selection components)        | `checkout-page` (51)           | `OrderSummary` here; the plan **card** added by `billing-components-lib` (52)                                 |
-| `design-system` tokens (`libs/ui-tokens`) + primitives | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
-| `UsageMeter` → Firestore counters + credit balance     | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18); credit fallback added by (25)                |
-| `PaymentPort` → PayPal adapter + plan-id mapping       | `payments-checkout` (25)       | account settings (16/21); the mapping is config, never catalog data                                           |
-| `SubscriptionStore` / `PurchaseStore` → Firestore      | `payments-checkout` (25)       | read by the meter (8) for the enforced plan; deletion added to (28)                                           |
-| `CareerProfileStore` → Firestore `career_profiles`     | `career-profile-core` (39)     | written by (40), (41), (43); read for grounding by (42); deletion added to (28)                               |
-| `resumeToText` (pure, over `ResumeObject`)             | `career-profile-core` (39)     | moved from `apps/web`; used by the review copy path and by (42)'s grounding text                              |
-| `PendingMergeStore` → Firestore, TTL from the start    | `profile-ingestion` (41)       | port in `libs/core`; called by `apps/api`; deletion added to (28)                                             |
-| `profile_structurer` / `profile_merger` nodes          | `profile-ingestion` (41)       | routing reused from (6); the merger's output vocabulary is identifiers, never prose                           |
-| `roleKey` + answer attribution / placement check       | `answer-attribution` (42)      | captured by the interview (42), enforced on the writer (5), read by the merge path (41) and evidence (44)     |
+| Port / helper                                               | Owner (change #)               | Consumers                                                                                                     |
+| ----------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `GUIDE` digest + `KnowledgeBase` rules                      | `resume-knowledge-base` (3)    | `agent-pipeline` (5), `web-tailoring-flow` (10), `cover-letter-generation` (18), templates (29)               |
+| `LlmPort` → Anthropic adapter + model-routing config        | `runs-api` (6)                 | injects into `agent-pipeline` (5), reused by `cover-letter-generation` (18)                                   |
+| model tiers (`writerModel`/`analystModel`)                  | `agent-pipeline` (5)           | resolved by `runs-api` (6)                                                                                    |
+| `deriveQuestions(gap_report)` helper (no LLM)               | `agent-pipeline` (5)           | `runs-api` (6) builds the batched form                                                                        |
+| Firebase Admin init + emulators                             | `firebase-platform` (4)        | all server adapters                                                                                           |
+| `RunStore` → Firestore adapter (`+ listByOwner`)            | `runs-api` (6)                 | `listByOwner` added by `web-resume-workspace` (17)                                                            |
+| `ResumeFileStore` → Cloud Storage adapter                   | `resume-ingestion` (9)         | render/export (38, 39)                                                                                        |
+| `libs/resume-templates` (documents, CSS, paginator)         | `resume-pdf-export` (38)       | `apps/web` and `apps/render` render from one source; geometry defined by `editor-performance` (34)            |
+| `DocumentRenderer` → Cloud Run headless-Chromium            | `resume-pdf-export` (38)       | port in `libs/core`; called by `apps/api`; artifacts' deletion added to (28)                                  |
+| `CoverLetterStore` → Firestore adapter                      | `cover-letter-generation` (18) | port in `libs/core`; retention added to (28)                                                                  |
+| `libs/ui-billing` (priced-selection components)             | `checkout-page` (51)           | `OrderSummary` here; the plan **card** added by `billing-components-lib` (52)                                 |
+| `design-system` tokens (`libs/ui-tokens`) + primitives      | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
+| `UsageMeter` → Firestore counters + credit balance          | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18); credit fallback added by (25)                |
+| `PaymentPort` → PayPal adapter + plan-id mapping            | `payments-checkout` (25)       | account settings (16/21); the mapping is config, never catalog data                                           |
+| `SubscriptionStore` / `PurchaseStore` → Firestore           | `payments-checkout` (25)       | read by the meter (8) for the enforced plan; deletion added to (28)                                           |
+| `CareerProfileStore` → Firestore `career_profiles`          | `career-profile-core` (39)     | written by (40), (41), (43); read for grounding by (42); deletion added to (28)                               |
+| `resumeToText` (pure, over `ResumeObject`)                  | `career-profile-core` (39)     | moved from `apps/web`; used by the review copy path and by (42)'s grounding text                              |
+| `PendingMergeStore` → Firestore, TTL from the start         | `profile-ingestion` (41)       | port in `libs/core`; called by `apps/api`; deletion added to (28)                                             |
+| `profile_structurer` / `profile_merger` nodes               | `profile-ingestion` (41)       | routing reused from (6); the merger's output vocabulary is identifiers, never prose                           |
+| `DATA_INVENTORY` / `PROCESSORS` (retention source of truth) | `pii-retention-deletion` (28)  | tested against the API adapters, `firestore.indexes.json` and the privacy policy                              |
+| `IdentityDirectory` → Firebase Auth Admin                   | `pii-retention-deletion` (28)  | account deletion only (suspend, remove)                                                                       |
+| `DeletionLedger` → Firestore `account_deletions`            | `pii-retention-deletion` (28)  | `DELETE /me` and `accountDeletionSweep`                                                                       |
+| `FinancialRecordHold` → Firestore (legal-hold TTL)          | `pii-retention-deletion` (28)  | stamps `subscriptions`, `purchases`, `payment_events` at deletion                                             |
+| `roleKey` + answer attribution / placement check            | `answer-attribution` (42)      | captured by the interview (42), enforced on the writer (5), read by the merge path (41) and evidence (44)     |
 
 ## Phase 12 — The front page, sold
 
@@ -1689,6 +1703,17 @@ single owning change so features never overlap:
   offers "Try again" everywhere a process can fail. Records hold ids and codes only, expire in 30
   days, and are deleted with the account.
 
+## Phase 39 — Accounts nobody uses
+
+| #   | Change                    | Capabilities                  | Status |
+| --- | ------------------------- | ----------------------------- | ------ |
+| 97  | `inactive-account-expiry` | (modifies `account-deletion`) | ⬜     |
+
+- `inactive-account-expiry`: delete an account after 24 months without a sign-in, through #28's
+  deletion machinery, after a notice sent 30 and 7 days before. Needs transactional email, which the
+  product does not have yet — that is why #28 states "until you delete it" instead. The inventory's
+  `until_deleted` entries gain the inactivity bound, and the privacy policy the period.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
@@ -1697,7 +1722,9 @@ single owning change so features never overlap:
   return ids/roles/dates/status, never resume text, answers, or letter bodies — so a list never
   widens exposure; full text is fetched only when the owner opens one item. Retention/hard-delete
   for the saved resumes and the `cover_letters` collection is owned by `pii-retention-deletion`
-  (#28).
+  (#28). **A new store of account data is declared in `DATA_INVENTORY` first** — its retention,
+  legal basis and fate on account deletion — or the API's tests and the deletion's eraser table
+  refuse it.
 - **Money** — the product charges for prepaid allowances and one-time credits, never for metered
   usage, so the cap is enforced _before_ the spend and there is no post-hoc event stream to report
   (`payments-checkout`, #25). The provider sits behind `PaymentPort` and reaches the domain only as

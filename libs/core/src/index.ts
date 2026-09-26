@@ -94,3 +94,7 @@ export * from './lib/library.js';
 
 // Failed processes, audited for retry (process-failure-audit, #96).
 export * from './lib/failure.js';
+
+// What is kept, for how long, and why; account deletion and the data export (#28).
+export * from './lib/retention.js';
+export * from './lib/account-deletion.js';

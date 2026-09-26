@@ -96,4 +96,7 @@ export interface RunStore {
    * gone, so here there is nothing to preserve.
    */
   remove(run_id: string, owner_id: string): Promise<void>;
+
+  /** Hard-delete every run the owner has; yields how many. Account deletion only. */
+  removeAllForOwner(owner_id: string): Promise<number>;
 }
