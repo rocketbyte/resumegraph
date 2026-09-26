@@ -87,9 +87,9 @@ arrive:
 
 ## Non-goals
 
-- **Multi-region.** One region (`us-central1`) serves roughly 99.5–99.9 % availability. Going
-  multi-region needs Firestore multi-region and a global load balancer, which is a separate
-  decision.
+- **Multi-region compute.** Firestore is already multi-region (`nam5`); the functions run in
+  one region (`us-central1`), roughly 99.5–99.9 % availability. A second compute region and a
+  global load balancer are a separate decision.
 - **A queue for model work.** Requests are refused fast with `Retry-After` rather than queued.
   A durable queue (Cloud Tasks) is warranted only if measured demand exceeds provider
   capacity for sustained periods.

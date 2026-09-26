@@ -20,19 +20,33 @@ export function createFirebaseIdentityResolver(): IdentityResolver {
     const header = c.req.header('authorization') ?? '';
     const match = /^Bearer (.+)$/i.exec(header);
     if (!match) throw new UnauthorizedError('missing bearer token');
+    let decoded;
     try {
-      const decoded = await getAuthAdmin().verifyIdToken(match[1]);
-      return {
-        uid: decoded.uid,
-        email: decoded.email,
-        auth_time: decoded.auth_time,
-        email_verified: decoded.email_verified,
-        sign_in_provider: decoded.firebase.sign_in_provider,
-      };
-    } catch {
-      throw new UnauthorizedError('invalid token');
+      decoded = await getAuthAdmin().verifyIdToken(match[1]);
+    } catch (error) {
+      if (isTokenRejection(error)) throw new UnauthorizedError('invalid token');
+      /*
+       * Anything else — the signing keys could not be fetched on a cold
+       * instance, the network blinked — is OUR failure, not the caller's. A 401
+       * here makes the app sign a person out for a server fault; thrown as-is it
+       * is reported and answered 5xx, and the person stays signed in.
+       */
+      throw error;
     }
+    return {
+      uid: decoded.uid,
+      email: decoded.email,
+      auth_time: decoded.auth_time,
+      email_verified: decoded.email_verified,
+      sign_in_provider: decoded.firebase.sign_in_provider,
+    };
   };
+}
+
+/** The token itself was refused (expired, malformed, revoked, wrong project). */
+function isTokenRejection(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && code.startsWith('auth/');
 }
 
 /** The same verification, for routes that only need the owner id. */
