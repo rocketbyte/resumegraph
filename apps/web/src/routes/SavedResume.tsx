@@ -254,43 +254,45 @@ export function SavedResume({
         aria-busy={translation.switching !== null}
       >
         {/*
-         * Settings of the document being LOOKED AT, above it — apart from the
-         * header's actions on it. The language is a property of this page, the
-         * way a viewer's zoom is, and reads that way here.
+         * The document's own settings, on a bar attached to the page — apart
+         * from the header's actions on it. The language is a property of the
+         * resume, and reads that way here.
          */}
-        <div className="preview__toolbar">
-          <span className="preview__toolbar-label" id="preview-language">
-            {m.saved_language()}
-          </span>
-          <TranslateMenu
-            languages={translation.languages}
-            switching={translation.switching}
-            failure={translation.failure}
-            remaining={usage?.translations_remaining}
-            onOpen={translation.refresh}
-            onSelect={(language) => void translation.switchTo(language)}
-            triggerClassName="ui-btn preview__language"
-            labelledBy="preview-language"
-          />
-        </div>
-        <div
-          className={cx(
-            'preview__page',
-            translation.switching && 'preview__page--translating',
-          )}
-        >
-          <TemplateDocument
-            resume={asResumeObject(run.result.resume_object)}
-            presentation={run.presentation}
-          />
-          {translation.switching && (
-            <div className="preview__translating" role="status">
-              <Spinner size="1.25rem" />
-              {m.tr_translating({
-                language: languageName(translation.switching),
-              })}
-            </div>
-          )}
+        <div className="preview__sheet">
+          <div className="preview__toolbar">
+            <span className="preview__toolbar-label" id="preview-language">
+              {m.saved_language()}
+            </span>
+            <TranslateMenu
+              languages={translation.languages}
+              switching={translation.switching}
+              failure={translation.failure}
+              remaining={usage?.translations_remaining}
+              onOpen={translation.refresh}
+              onSelect={(language) => void translation.switchTo(language)}
+              triggerClassName="ui-btn preview__language"
+              labelledBy="preview-language"
+            />
+          </div>
+          <div
+            className={cx(
+              'preview__page',
+              translation.switching && 'preview__page--translating',
+            )}
+          >
+            <TemplateDocument
+              resume={asResumeObject(run.result.resume_object)}
+              presentation={run.presentation}
+            />
+            {translation.switching && (
+              <div className="preview__translating" role="status">
+                <Spinner size="1.25rem" />
+                {m.tr_translating({
+                  language: languageName(translation.switching),
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
@@ -620,7 +622,7 @@ function PreviewHeader({
                 canExport={canExport}
                 exporting={exportStatus.state === 'running'}
                 label={m.saved_export()}
-                triggerClassName="ui-btn ui-btn--md preview__export"
+                triggerClassName="ui-btn ui-btn--secondary ui-btn--md preview__export"
                 onExportPdf={() => exportPdf(run)}
                 onExportText={() =>
                   downloadResumeText(

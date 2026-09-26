@@ -96,38 +96,14 @@
 }
 
 /*
- * The quiet half of the row: the posting and Export, beside Edit.
- *
- * Same size and radius as the primary, a tinted fill instead of the accent one.
- * A bordered secondary button next to a filled primary reads as two different
- * kinds of control rather than as a pair.
- *
- * ONE rule for both, not a copy each. The posting button shipped with a class
- * that had no declarations at all, so it fell through to bare `.ui-btn` — a
- * transparent border over no background — and rendered as a dark shape beside
- * Export's tinted one. Two controls doing the same kind of job in the same row
- * must not be able to drift apart, and the way to guarantee that is for them to
- * read the same declarations rather than matching ones.
+ * Download is the secondary action beside Edit: outlined on the surface, the
+ * app's standard secondary button. A pale tinted fill beside the accent one
+ * read as disabled rather than as the other thing you can do.
  */
-.preview__export,
-.preview__job {
+.preview__export {
   gap: 8px;
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  border-color: transparent;
 }
-.preview__export:hover:not(:disabled),
-.preview__job:hover:not(:disabled) {
-  background: color-mix(in oklch, var(--color-surface-2), var(--color-text) 6%);
-}
-/*
- * The icon is the whole label, so it carries the text colour rather than the
- * muted one an icon beside a word can afford.
- */
-.preview__job {
-  color: var(--color-text);
-}
-/* The menu's own caret; the button already says "Export". */
+/* The menu's own caret; the button already says what it does. */
 .preview__export .dl__caret {
   display: none;
 }
@@ -192,8 +168,6 @@
  * a resume nobody could print.
  */
 .preview__page {
-  width: 100%;
-  max-width: 790px;
   background: #fff;
   border-radius: var(--radius-xl);
   box-shadow:
@@ -301,6 +275,11 @@
   color: var(--color-text);
   text-wrap: pretty;
 }
+/* A note can hold a path like "NestJS/MongoDB/Vue-adjacent" with no space in it. */
+.preview__change > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .preview__change-tick {
   flex: 0 0 auto;
   display: grid;
@@ -388,13 +367,32 @@
   text-decoration-thickness: 2px;
 }
 
-/* --- The document toolbar: settings of the page being looked at ---------- */
+/*
+ * The document bar: the resume's own settings, attached to the top of the page
+ * they change, so it reads as part of the document and not as page chrome.
+ */
+/*
+ * The bar and the page as one sheet, as wide as the template's page (Letter or
+ * A4), so the bar is exactly the page's width and the page is never narrower
+ * than the paper drawn on it.
+ */
+.preview__sheet {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+}
 .preview__toolbar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  width: min(100%, 790px);
-  margin: 0 auto var(--space-3);
+  padding: 8px 12px;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.preview__toolbar + .preview__page {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 .preview__toolbar-label {
   font-size: 12.5px;

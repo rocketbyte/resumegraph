@@ -121,6 +121,24 @@ describe('switching a resume’s language', () => {
     expect(await t.shown()).toEqual(original);
   });
 
+  it('translates the account of the tailoring with it, in the same call', async () => {
+    const t = await setup();
+
+    await t.switchTo('es');
+
+    const run = await t.runStore.get(t.runId, 'owner-1');
+    expect(run?.result?.changes).toEqual(['ES:surfaced Kubernetes keyword']);
+    expect(run?.result?.still_missing).toEqual(['ES:terraform']);
+    expect((await t.shown()).experience[0]?.end).toBe('Actualidad');
+    expect(t.batches).toHaveLength(1);
+
+    await t.switchTo('en');
+    const back = await t.runStore.get(t.runId, 'owner-1');
+    expect(back?.result?.changes).toEqual(['surfaced Kubernetes keyword']);
+    expect((await t.shown()).experience[0]?.end).toBe('Present');
+    expect(t.batches).toHaveLength(1);
+  });
+
   it('outdates the other languages after an edit, and sends only what changed', async () => {
     const t = await setup();
     await t.switchTo('es');

@@ -215,6 +215,9 @@
   flex-direction: column;
   gap: 9px;
 }
+.side-card__body--more {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+}
 
 /*
  * Narrow viewports stack. A column pinned over a phone covers the document it

@@ -52,6 +52,11 @@
   gap: var(--space-2);
   margin: var(--space-1) 0;
 }
+.aside-card__same {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
 .aside-card__was {
   color: var(--color-text-subtle);
   text-decoration: line-through;

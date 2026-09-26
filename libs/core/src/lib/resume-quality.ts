@@ -1,5 +1,6 @@
 import type { JobSpec } from './job.js';
 import type { ResumeObject } from './resume.js';
+import { isPresentDate } from './resume-dates.js';
 import type { TailoredResume } from './tailoring.js';
 
 /*
@@ -47,7 +48,7 @@ export function bulletBudget(
   now: Date = new Date(),
 ): number {
   if (index === 0) return BULLET_BUDGET.mostRecent;
-  const ended = /present/i.test(end) ? null : monthIndex(end);
+  const ended = isPresentDate(end) ? null : monthIndex(end);
   const nowMonth = now.getFullYear() * 12 + now.getMonth();
   if (ended !== null && nowMonth - ended > BULLET_BUDGET.olderAfterYears * 12) {
     return BULLET_BUDGET.older;

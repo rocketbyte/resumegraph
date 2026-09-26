@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { LocaleSchema } from './user.js';
 import { ResumeObjectSchema, type ResumeObject } from './resume.js';
 import { RESUME_SECTIONS } from './template.js';
+import { isPresentDate, PRESENT_WORDS } from './resume-dates.js';
 
 /**
  * Translating a resume (`resume-translation`, #100).
@@ -192,6 +193,55 @@ export function withTranslations(
   return ResumeObjectSchema.parse(draft);
 }
 
+/**
+ * The writer's account of its work, which the preview shows beside the resume
+ * and so should read in the resume's language.
+ */
+export const ResumeNotesSchema = z.object({
+  changes: z.array(z.string()),
+  still_missing: z.array(z.string()),
+});
+export type ResumeNotes = z.infer<typeof ResumeNotesSchema>;
+
+/** The notes as text to translate, with their paths. */
+export function translatableNotes(notes: ResumeNotes): TextField[] {
+  const fields: TextField[] = [];
+  for (const key of ['changes', 'still_missing'] as const) {
+    notes[key].forEach((text, i) => {
+      if (text.trim()) fields.push({ path: `${key}.${i}`, text });
+    });
+  }
+  return fields;
+}
+
+/** The notes with each translation written in; untranslated text is kept. */
+export function withTranslatedNotes(
+  notes: ResumeNotes,
+  translated: ReadonlyMap<string, string>,
+): ResumeNotes {
+  const pick = (key: keyof ResumeNotes) =>
+    notes[key].map((text, i) => translated.get(`${key}.${i}`) ?? text);
+  return { changes: pick('changes'), still_missing: pick('still_missing') };
+}
+
+/**
+ * The resume with every ongoing role's end date in the target language's word.
+ * A date is a fact the model never sees, but "Present" is a word.
+ */
+export function withPresentIn(
+  resume: ResumeObject,
+  language: LanguageCode,
+): ResumeObject {
+  const word = PRESENT_WORDS[language];
+  const localize = <T extends { end?: string }>(entry: T): T =>
+    isPresentDate(entry.end) ? { ...entry, end: word } : entry;
+  return {
+    ...resume,
+    experience: resume.experience.map(localize),
+    education: resume.education.map(localize),
+  };
+}
+
 /* ------------------------------------------------------------------ *
  * Translation memory
  * ------------------------------------------------------------------ */
@@ -271,6 +321,8 @@ export const ResumeVersionSchema = z.object({
   content_hash: z.string().min(1),
   lineage: z.string().min(1),
   memory: TranslationMemorySchema.optional(),
+  /** Absent on versions saved before the notes were translated. */
+  notes: ResumeNotesSchema.optional(),
   updated_at: z.string().min(1),
 });
 export type ResumeVersion = z.infer<typeof ResumeVersionSchema>;
