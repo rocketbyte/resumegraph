@@ -34,6 +34,17 @@ export class LlmValidationExhaustedError extends DomainError {
   }
 }
 
+/**
+ * The provider stopped before the response was complete: it hit the output-token
+ * cap, or it refused. Not a `ValidationError`, so the repair loop does not retry
+ * it — a retry at the same cap, or of the same refusal, pays for the same outcome.
+ */
+export class LlmIncompleteOutputError extends DomainError {
+  constructor(readonly stopReason: 'max_tokens' | 'refusal') {
+    super(`LLM response incomplete (${stopReason})`, 'llm_incomplete_output');
+  }
+}
+
 /** The caller is not authenticated (missing or invalid credentials). */
 export class UnauthorizedError extends DomainError {
   constructor(message = 'unauthorized') {

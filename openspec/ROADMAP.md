@@ -1650,6 +1650,15 @@ single owning change so features never overlap:
   `presentation.language`, stored and honoured by the PDF export, English when absent. Nouns carry
   their grammatical forms so no sentence is assembled from English. **Zero LLM spend**; **no PII**.
 
+| #   | Change             | Capabilities                    | Status |
+| --- | ------------------ | ------------------------------- | ------ |
+| 92  | `llm-call-hygiene` | (modifies `tailoring-pipeline`) | ✅     |
+
+- `llm-call-hygiene`: the model adapter asks for schema-constrained output instead of a forced
+  tool call, hands the repair loop the response the model actually produced (it was receiving
+  `null`), sets reasoning explicitly instead of inheriting each model's default, and does not
+  repair a response that hit `max_tokens` or was refused. Fewer full-price repairs; **no PII**.
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
