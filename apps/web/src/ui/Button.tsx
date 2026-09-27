@@ -1,6 +1,6 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { cx } from './cx.js';
-import { Spinner } from './Spinner.js';
+import { Loader } from './Loader.js';
 import { m } from '../i18n/index.js';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -14,7 +14,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   iconRight?: ReactNode;
 }
 
-/** Token-styled button. `loading` shows a spinner and disables interaction. */
+/** Token-styled button. `loading` shows the pulse loader and disables interaction. */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   function Button(
     {
@@ -45,7 +45,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={loading || undefined}
         {...rest}
       >
-        {loading ? <Spinner label={m.common_loading()} /> : iconLeft}
+        {loading ? (
+          <Loader variant="pulse" size="xs" label={m.common_loading()} />
+        ) : (
+          iconLeft
+        )}
         {children}
         {!loading && iconRight}
       </button>

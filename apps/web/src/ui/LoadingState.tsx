@@ -1,5 +1,5 @@
 import { cx } from './cx.js';
-import { DocumentLoader } from './DocumentLoader.js';
+import { Loader } from './Loader.js';
 import { m } from '../i18n/index.js';
 
 export interface LoadingStateProps {
@@ -23,17 +23,15 @@ export interface LoadingStateProps {
  * stranded in the top-left of an otherwise blank screen reads as a fragment of a
  * page that failed rather than as a page on its way.
  *
- * It draws a resume rather than spinning a circle, because every surface that
- * uses it is waiting for a document. A `Spinner` is still the right thing
- * INSIDE a button or mid-sentence, where a picture of a page would be absurd —
- * that is the line between the two, not "old" and "new".
+ * It shows the loader's writing variant at its largest: every surface that
+ * uses it is waiting for a document, and the lines writing onto the sheet say
+ * so. Inside a button or mid-sentence the small pulse variant is the right one.
  *
- * The word "Loading…" is deliberately not drawn. The spinner already says it,
- * and a page that spells it out puts a line of text on screen that will be gone
- * in a moment and replaced by something laid out differently — a flash of
- * furniture. `Spinner` keeps the label in its own visually-hidden `role=status`,
- * so a screen reader is told exactly what the animation conveys and nothing is
- * lost by leaving it undrawn. `DocumentLoader` keeps the same contract.
+ * The word "Loading…" is deliberately not drawn. A page that spells it out puts
+ * a line of text on screen that will be gone in a moment and replaced by
+ * something laid out differently — a flash of furniture. `Loader` keeps the
+ * label in its own visually-hidden `role=status`, so a screen reader is told
+ * exactly what the animation conveys and nothing is lost by leaving it undrawn.
  */
 export function LoadingState({
   label = m.common_loading(),
@@ -41,7 +39,7 @@ export function LoadingState({
 }: LoadingStateProps) {
   return (
     <div className={cx('ui-loading', className)}>
-      <DocumentLoader label={label} size="6.5rem" />
+      <Loader variant="writing" size="xl" label={label} />
     </div>
   );
 }

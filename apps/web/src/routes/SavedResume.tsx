@@ -29,12 +29,12 @@ import { useExportPdf } from '../features/template/useExportPdf.js';
 import {
   Alert,
   Card,
+  cx,
   Icon,
+  Loader,
   LoadingState,
   SidePanelCard,
-  Spinner,
   SidePanelColumn,
-  cx,
 } from '../ui/index.js';
 import { TemplateDocument } from '@cvgs/resume-templates';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
@@ -287,7 +287,7 @@ export function SavedResume({
             />
             {translation.switching && (
               <div className="preview__translating" role="status">
-                <Spinner size="1.25rem" />
+                <Loader variant="thinking" size="md" />
                 {m.tr_translating({
                   language: languageName(translation.switching),
                 })}
