@@ -84,64 +84,34 @@ Per organisation, per minute, for the Default workspace:
 | Claude Sonnet 5  | analysis, rewrite       | 10M                              | 2M            | 10K      |
 | Claude Haiku 4.5 | extraction, translation | not recorded yet                 | —             | —        |
 
-**Measured cost of a run (2026-09-26).** Two real tailorings of a ~600-word resume against a
-~250-word posting, each with two interview answers, then one translation to Spanish, through the
-production adapter:
-
-| Call                     | Model     | Input (full / cache write / cache read) | Output |
-| ------------------------ | --------- | --------------------------------------- | ------ |
-| `job_analyst`            | Haiku 4.5 | 1.6k / 0 / 0                            | 0.5k   |
-| `gap_analyst`, cold      | Sonnet 5  | 0 / 3.5k / 0                            | 1.2k   |
-| `writer`, cold           | Sonnet 5  | 0 / 7.3k / 0                            | 2.0k   |
-| `gap_analyst`, warm      | Sonnet 5  | 0 / 0.8k / 2.7k                         | 1.1k   |
-| `writer`, warm           | Sonnet 5  | 0 / 1.4k / 5.9k                         | 2.1k   |
-| `resume_translator` (es) | Haiku 4.5 | 1.1k / 0 / 0                            | 0.9k   |
-
-Priced at $3 / $15 per million input / output for Sonnet 5 (an assumption to confirm against
-the console's Cost page), $1 / $5 for Haiku 4.5, cache writes at 1.25× input and reads at 0.1×:
-
-| Work                                 | Cost     |
-| ------------------------------------ | -------- |
-| Tailoring, cold cache                | ≈ $0.09  |
-| Tailoring, warm cache (steady state) | ≈ $0.06  |
-| Translation                          | ≈ $0.006 |
-
-Output is about 75% of a run's cost, so output length, not input, is the lever. A run produces
-about **3.2k Sonnet output tokens**, half the 6k §3 assumed. Not yet measured: resume import,
-career-profile additions and cover letters; a longer resume or a repair attempt costs more.
-
-What the limits mean at 3.2k Sonnet output tokens per run:
+What the limits mean at ~4.8k Sonnet output tokens per tailoring (measured below, long resume):
 
 | Constraint                      | Runs per minute it allows                       | Binds when                          |
 | ------------------------------- | ----------------------------------------------- | ----------------------------------- |
-| Credit balance                  | spends (runs/min × ~$0.07) a minute             | always, eventually (below)          |
+| Credit balance                  | spends (runs/min × $0.11–0.15) a minute         | always, eventually (§3.2)           |
 | `apiWork` slots (40 × 8)        | ≈ 80–100 (§5: ~200–250 concurrent, 150 s a run) | **first**, at today's settings      |
-| Sonnet 5 output tokens (2M/min) | ≈ 600                                           | only if `WORK_MAX_INSTANCES` ≥ ~250 |
+| Sonnet 5 output tokens (2M/min) | ≈ 400                                           | only if `WORK_MAX_INSTANCES` ≥ ~170 |
 | Sonnet 5 requests (10K/min)     | ≈ 5,000 (two Sonnet calls a run)                | not in practice                     |
 | Sonnet 5 input (10M/min)        | far above the others                            | not in practice                     |
 
 So Anthropic 429s are not the constraint: our own `apiWork` ceiling refuses first, fast and
 politely.
 
-**What a plan costs us at its full allowance** (warm-cache prices, before payment fees):
+### 3.2 Cost per run
 
-| Plan             | Price        | Full use                          | Model cost |
-| ---------------- | ------------ | --------------------------------- | ---------- |
-| Free             | $0           | 1 tailoring + 5 translations      | ≈ $0.12    |
-| Pro              | $20.95–29.95 | 150 tailorings + 200 translations | ≈ $10.50   |
-| On-demand credit | $0.39        | 1 tailoring                       | ≈ $0.06    |
-
-Pro stays profitable even at full use, before the unmeasured career-profile additions (150 on
-Haiku). Most accounts use a fraction of their allowance.
+A tailoring costs **$0.15 cold and $0.11 warm** to serve (model and infrastructure, long
+resume), measured 2026-09-26. The full breakdown, every plan's profit and the pricing
+recommendations are in `docs/unit-economics.md`.
 
 **The credit balance is the real risk.** It is prepaid: $750 bought, $728.58 left on
-2026-09-26, which is roughly 10,000 tailorings. At the `apiWork` ceiling the platform spends
-about $5–7 a minute, so under sustained peak the balance lasts hours, not days. Before launch:
+2026-09-26, which is roughly 5,000–6,700 tailorings at $0.11–0.15 of model cost. At the `apiWork` ceiling the
+platform spends about $9–15 a minute, so under sustained peak the balance lasts about an hour.
+Before launch:
 
 - Turn on **auto-reload** in the console, so the balance cannot reach zero.
 - Set a **monthly spend limit** and **usage alerts** (also in §6).
-- Re-measure when a prompt, a model, or the output schema changes, and re-read this table
-  whenever the tier or `WORK_MAX_INSTANCES` changes.
+- Re-measure when a prompt, a model, or the output schema changes, and re-read these tables
+  whenever the tier, a price or `WORK_MAX_INSTANCES` changes.
 
 **Cost per instance** (us-central1, approximate): an `apiWork` instance bills only while a
 request is in flight, so its cost follows usage. The warm `api` instance

@@ -1759,6 +1759,20 @@ single owning change so features never overlap:
   allowance (Free 5 / Starter 50 / Pro 200). Versions are declared in the data inventory,
   deleted with the resume and the account, and exported.
 
+## Phase 43 — Prices that cover their cost
+
+| #   | Change             | Capabilities                                                                     | Status |
+| --- | ------------------ | -------------------------------------------------------------------------------- | ------ |
+| 101 | `pricing-revision` | (modifies `billing-plans`, `plan-selection`, `usage-metering`, `marketing-site`) | ⬜     |
+
+- `pricing-revision`: prices reset against measured costs (`docs/unit-economics.md`). Pro keeps
+  $29.95 a month with 100 tailorings or letters and 100 translations (was 150 and 200);
+  quarterly $23.95 and annual $19.95 a month (were $22.95 and $20.95), so no term loses money
+  even at full use. Credits priced by volume on the same slider (70¢ from 10, 60¢ from 25, 50¢
+  from 60), never charging more for fewer. Allowance figures in copy come from the catalog in
+  every locale. Affiliate terms rated by purchase (30% monthly, 20% longer terms, 25% credits)
+  for 12 months, 60-day window. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
