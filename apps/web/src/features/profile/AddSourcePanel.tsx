@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AddSourceRequest, RunSummary } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../../api.js';
-import { Button, Dropzone, GlassPanel, Icon, Spinner } from '../../ui/index.js';
+import { Button, Dropzone, GlassPanel, Icon, Loader } from '../../ui/index.js';
 import { formatDate, m } from '../../i18n/index.js';
 
 async function fileToBase64(file: File): Promise<string> {
@@ -122,7 +122,7 @@ export function AddSourcePanel({
 
       {busy && (
         <p className="add-source__working" aria-live="polite">
-          <Spinner /> {m.source_working()}
+          <Loader variant="thinking" size="xs" /> {m.source_working()}
         </p>
       )}
 

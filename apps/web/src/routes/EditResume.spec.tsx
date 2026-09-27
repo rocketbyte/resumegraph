@@ -1082,7 +1082,7 @@ describe('the editor route', () => {
     const status = container.querySelector('.fmt__status') as HTMLElement;
     await waitFor(() => expect(status.dataset['state']).toBe('dirty'));
     expect(status.getAttribute('title')).toBe('Not saved yet');
-    expect(status.querySelector('.ui-spinner')).toBeNull();
+    expect(status.querySelector('.ui-loader')).toBeNull();
   });
 
   it('writes again for typing that landed while a save was in flight', async () => {

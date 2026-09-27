@@ -12,7 +12,7 @@ import type {
   ResumeClient,
   TemplateClient,
 } from '../api.js';
-import { Alert, Card, Icon, LoadingState, Spinner } from '../ui/index.js';
+import { Alert, Card, Icon, Loader, LoadingState } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { useSidebarClaim } from '../shell/SidebarCollapse.js';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
@@ -345,18 +345,18 @@ export function EditResume({
                   aria-hidden="true"
                 >
                   {/*
-                   * A spinner ONLY while a write is actually in flight.
+                   * A loader ONLY while a write is actually in flight.
                    *
                    * `dirty` used to spin too, and it made the indicator look
                    * broken: a candidate is dirty for as long as they are
-                   * typing, so the spinner ran for the whole sentence and the
+                   * typing, so the loader ran for the whole sentence and the
                    * settle delay after it, and the honest report "a write is
                    * coming" read as "this has been loading for a minute".
                    * Motion is for the part that is genuinely under way;
                    * not-yet-written is a state, and states are drawn still.
                    */}
                   {status === 'saving' ? (
-                    <Spinner />
+                    <Loader variant="pulse" size="xs" />
                   ) : (
                     <Icon
                       name={status === 'dirty' ? 'save' : 'check'}

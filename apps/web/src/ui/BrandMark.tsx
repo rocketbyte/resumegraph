@@ -1,9 +1,13 @@
 import { useId } from 'react';
+import {
+  BARS,
+  BAR_GRADIENT,
+  BRAND_VIEWBOX,
+  DOT,
+  SHEET_PATH,
+  SHEET_TRANSFORM,
+} from './brand-geometry.js';
 import { cx } from './cx.js';
-
-/** The sheet's outline: a gently bowed, rounded square, before its tilt. */
-const SHEET =
-  'M-78,-160 Q0,-164 78,-160 C115.5564,-160 146,-129.5564 146,-92 Q150,0 146,92 C146,129.5564 115.5564,160 78,160 Q0,164 -78,160 C-115.5564,160 -146,129.5564 -146,92 Q-150,0 -146,-92 C-146,-129.5564 -115.5564,-160 -78,-160Z';
 
 /**
  * The product's logo (6a, "Refined") — the same one the landing page shows.
@@ -35,12 +39,24 @@ export function BrandMark({ label, className }: BrandMarkProps) {
   const id = `brand-${useId().replace(/[^\w-]/g, '')}`;
   return (
     <svg
-      viewBox="-6 8 352 352"
+      viewBox={BRAND_VIEWBOX}
       className={cx('brand-mark', className)}
       {...(label
         ? { role: 'img', 'aria-label': label }
         : { 'aria-hidden': true, focusable: false })}
     >
+      <BrandMarkArt id={id} />
+    </svg>
+  );
+}
+
+/**
+ * The drawing itself, for a host that brings its own `<svg>`. Class names on
+ * each part are what the loader animates.
+ */
+export function BrandMarkArt({ id }: { id: string }) {
+  return (
+    <>
       <defs>
         <linearGradient id={`${id}-sheet`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" className="brand-mark__sheet-from" />
@@ -49,14 +65,18 @@ export function BrandMark({ label, className }: BrandMarkProps) {
         <linearGradient
           id={`${id}-bar`}
           gradientUnits="userSpaceOnUse"
-          x1="76"
-          y1="104"
-          x2="200"
-          y2="250"
+          x1={BAR_GRADIENT.x1}
+          y1={BAR_GRADIENT.y1}
+          x2={BAR_GRADIENT.x2}
+          y2={BAR_GRADIENT.y2}
         >
-          <stop offset="0" stopColor="#7190ff" />
-          <stop offset=".68" stopColor="#3446e0" />
-          <stop offset="1" stopColor="#3446e0" />
+          {BAR_GRADIENT.stops.map((stop) => (
+            <stop
+              key={stop.offset}
+              offset={stop.offset}
+              stopColor={stop.color}
+            />
+          ))}
         </linearGradient>
         <filter id={`${id}-blur`} x="-1" y="-1" width="3" height="3">
           <feGaussianBlur stdDeviation="9" />
@@ -64,24 +84,32 @@ export function BrandMark({ label, className }: BrandMarkProps) {
       </defs>
       <path
         className="brand-mark__sheet"
-        transform="translate(170 184) rotate(-6)"
+        transform={SHEET_TRANSFORM}
         fill={`url(#${id}-sheet)`}
         strokeWidth="2.5"
-        d={SHEET}
+        d={SHEET_PATH}
       />
       <g fill={`url(#${id}-bar)`}>
-        <rect x="76" y="104" width="188" height="33" rx="16.5" />
-        <rect x="76" y="165" width="145" height="33" rx="16.5" />
-        <rect x="76" y="226" width="78" height="33" rx="16.5" />
+        {BARS.map((bar, i) => (
+          <rect
+            key={i}
+            className={`brand-mark__bar brand-mark__bar--${i + 1}`}
+            x={bar.x}
+            y={bar.y}
+            width={bar.width}
+            height={bar.height}
+            rx={bar.height / 2}
+          />
+        ))}
       </g>
       <circle
         className="brand-mark__halo"
-        cx="197"
-        cy="242.5"
-        r="24"
+        cx={DOT.cx}
+        cy={DOT.cy}
+        r={DOT.halo}
         filter={`url(#${id}-blur)`}
       />
-      <circle className="brand-mark__dot" cx="197" cy="242.5" r="17" />
-    </svg>
+      <circle className="brand-mark__dot" cx={DOT.cx} cy={DOT.cy} r={DOT.r} />
+    </>
   );
 }

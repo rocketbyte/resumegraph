@@ -9,7 +9,7 @@ import {
   NoPostingError,
   type ResumeClient,
 } from '../api.js';
-import { Alert, Button, Dialog, Spinner } from '../ui/index.js';
+import { Alert, Button, Dialog, Loader } from '../ui/index.js';
 import './job-posting.css';
 import { m } from '../i18n/index.js';
 
@@ -123,7 +123,11 @@ export function JobPostingDialog({
         <Alert tone="danger">{m.posting_failed()}</Alert>
       ) : !job ? (
         <p className="posting__loading">
-          <Spinner label={m.posting_loading_label()} />
+          <Loader
+            variant="writing"
+            size="md"
+            label={m.posting_loading_label()}
+          />
           {m.posting_loading()}
         </p>
       ) : (

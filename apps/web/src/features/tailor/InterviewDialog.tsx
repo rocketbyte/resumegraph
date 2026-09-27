@@ -18,11 +18,11 @@ import type { UseRun } from '../../hooks/useRun.js';
 import {
   Badge,
   Button,
-  Dialog,
-  DocumentLoader,
-  Icon,
-  Textarea,
   cx,
+  Dialog,
+  Icon,
+  Loader,
+  Textarea,
 } from '../../ui/index.js';
 import { ruleStatement } from '../../i18n/core-text.js';
 import './interview.css';
@@ -492,7 +492,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
         >
           {view === 'loading' && (
             <div className="coach-center" aria-live="polite">
-              <DocumentLoader decorative size="3rem" />
+              <Loader variant="thinking" size="lg" decorative />
               <p>{m.coach_loading()}</p>
             </div>
           )}

@@ -11,8 +11,8 @@ import {
   Dialog,
   EmptyState,
   Icon,
+  Loader,
   LoadingState,
-  Spinner,
 } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { AddSourcePanel } from '../features/profile/AddSourcePanel.js';
@@ -147,7 +147,7 @@ export function GlobalResume({
               onClick={() => void p.commit()}
             >
               {p.save === 'saving' ? (
-                <Spinner />
+                <Loader variant="pulse" size="xs" />
               ) : (
                 <Icon name="save" size={16} />
               )}

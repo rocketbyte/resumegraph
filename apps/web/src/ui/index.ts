@@ -14,8 +14,12 @@ export {
   type ButtonVariant,
   type ButtonSize,
 } from './Button.js';
-export { Spinner, type SpinnerProps } from './Spinner.js';
-export { DocumentLoader, type DocumentLoaderProps } from './DocumentLoader.js';
+export {
+  Loader,
+  type LoaderProps,
+  type LoaderSize,
+  type LoaderVariant,
+} from './Loader.js';
 export {
   Field,
   Input,

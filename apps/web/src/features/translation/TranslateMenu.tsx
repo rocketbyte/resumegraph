@@ -5,7 +5,7 @@ import {
   type LanguageState,
   type ResumeLanguages,
 } from '@cvgs/core';
-import { Alert, Icon, Spinner, cx, useDismiss } from '../../ui/index.js';
+import { Alert, cx, Icon, Loader, useDismiss } from '../../ui/index.js';
 import { m, useLocale } from '../../i18n/index.js';
 import type { TranslationFailure } from './useResumeTranslation.js';
 // The export menu's frame (`.dl`), imported here rather than assumed loaded.
@@ -101,7 +101,7 @@ export function TranslateMenu({
           </span>
         </span>
         {busy ? (
-          <Spinner size="0.875rem" />
+          <Loader variant="thinking" size="xs" />
         ) : state ? (
           <span className={`tr__state tr__state--${state}`} lang={locale}>
             {state === 'current' && <Icon name="check" size={14} />}
@@ -127,7 +127,7 @@ export function TranslateMenu({
         }}
       >
         {switching ? (
-          <Spinner size="1rem" />
+          <Loader variant="thinking" size="xs" />
         ) : (
           <Icon name="translate" size={16} />
         )}

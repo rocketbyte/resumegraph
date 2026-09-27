@@ -4,7 +4,7 @@ import type {
   MergeConflict,
   MergeProposal,
 } from '@cvgs/core';
-import { Alert, Button, GlassPanel, Icon, Spinner } from '../../ui/index.js';
+import { Alert, Button, GlassPanel, Icon, Loader } from '../../ui/index.js';
 import { m, rich } from '../../i18n/index.js';
 
 const FIELD_LABEL: Record<MergeConflict['field'], () => string> = {
@@ -178,7 +178,11 @@ export function MergeReview({
             )
           }
         >
-          {busy ? <Spinner /> : <Icon name="check" size={16} />}
+          {busy ? (
+            <Loader variant="pulse" size="xs" />
+          ) : (
+            <Icon name="check" size={16} />
+          )}
           {m.merge_apply()}
         </Button>
       </div>
