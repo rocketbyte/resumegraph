@@ -283,6 +283,7 @@ export function SavedResume({
             <TemplateDocument
               resume={asResumeObject(run.result.resume_object)}
               presentation={run.presentation}
+              shrinkToFit
             />
             {translation.switching && (
               <div className="preview__translating" role="status">

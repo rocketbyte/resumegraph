@@ -379,7 +379,8 @@
 .preview__sheet {
   display: flex;
   flex-direction: column;
-  max-width: 100%;
+  /* A definite width for the page to fit: the paper's, or less on a phone. */
+  width: min(100%, 8.5in);
 }
 .preview__toolbar {
   display: flex;
