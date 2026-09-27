@@ -187,6 +187,10 @@ export interface SiteCopy {
     everythingIn: (plan: string) => string;
     startOn: (plan: string) => string;
     creditsBilled: (min: number) => string;
+    /** The cheaper unit prices for buying more, already listed. */
+    creditsVolume: (tiers: string) => string;
+    /** One cheaper band: its unit price and the quantity it starts at. */
+    volumeTier: (price: string, from: number) => string;
     creditsCta: string;
     perResume: string;
     month: string;
@@ -208,14 +212,31 @@ export interface SiteCopy {
     heroTrust: string;
   };
   affiliate: {
-    /* Written as functions of the tier, so repricing or adding one needs no
-       copy edit — the same rule the pricing catalog follows. */
-    tierTitle: (days: number) => string;
-    tierBody: (percent: number) => string;
-    afterTitle: (days: number) => string;
-    afterBody: string;
-    example: (amount: string, every: string, plan: string) => string;
-    note: (plan: string, price: string, every: string) => string;
+    /* Written as functions of the terms, so repricing a rate or changing a
+       condition needs no copy edit — the same rule the pricing catalog follows. */
+    rateTitle: (purchase: 'monthly' | 'longer' | 'credits') => string;
+    rateBody: (percent: number, months: number) => string;
+    exampleMonthly: (
+      each: string,
+      total: string,
+      months: number,
+      plan: string,
+    ) => string;
+    exampleLonger: (
+      amount: string,
+      price: string,
+      months: number,
+      plan: string,
+    ) => string;
+    exampleCredits: (amount: string, count: number, price: string) => string;
+    note: (plan: string) => string;
+    terms: {
+      window: (days: number) => string;
+      duration: (months: number) => string;
+      paidOnly: string;
+      kept: (days: number) => string;
+      payout: (minimum: string) => string;
+    };
   };
 }
 
@@ -281,6 +302,8 @@ const EN_COPY: SiteCopy = {
     startOn: (plan) => `Start on ${plan}`,
     creditsBilled: (min) =>
       `Buy as many as you need, from ${min} up. You pay once.`,
+    creditsVolume: (tiers) => `Less per resume when you buy more: ${tiers}.`,
+    volumeTier: (price, from) => `${price} from ${from}`,
     creditsCta: 'Choose how many',
     perResume: 'per resume',
     month: 'month',
@@ -289,16 +312,33 @@ const EN_COPY: SiteCopy = {
     heroTrust: 'Start free · no credit card · ready in about 10 minutes',
   },
   affiliate: {
-    tierTitle: (days) => `They subscribe within ${days} days`,
-    tierBody: (percent) =>
-      `You earn ${percent}% of everything they pay, for as long as they stay subscribed. The rate is locked in when they subscribe and never steps down.`,
-    afterTitle: (days) => `They subscribe after day ${days}`,
-    afterBody:
-      'The referral still counts — at the standard rate, and for as long as they stay subscribed.',
-    example: (amount, every, plan) =>
-      `${amount} every ${every}, while they stay on ${plan}`,
-    note: (plan, price, every) =>
-      `Worked against ${plan} at ${price} every ${every} — the plan and price on the`,
+    rateTitle: (purchase) =>
+      purchase === 'monthly'
+        ? 'They subscribe, paying monthly'
+        : purchase === 'longer'
+          ? 'They pay for a quarter or a year'
+          : 'They buy resume credits',
+    rateBody: (percent, months) =>
+      `You earn ${percent}% of each of these payments in their first ${months} months.`,
+    exampleMonthly: (each, total, months, plan) =>
+      `${each} a month on ${plan}: ${total} over ${months} months`,
+    exampleLonger: (amount, price, months, plan) =>
+      `${amount} on ${months} months of ${plan} at ${price}`,
+    exampleCredits: (amount, count, price) =>
+      `${amount} on ${count} credits at ${price}`,
+    note: (plan) => `Worked against ${plan} and the prices on the`,
+    terms: {
+      window: (days) =>
+        `A purchase counts when it is made within ${days} days of first following your link. After that, nothing is earned.`,
+      duration: (months) =>
+        `You earn on their purchases for ${months} months from the first one, not for life.`,
+      paidOnly:
+        'Only paid purchases earn commission. A free account earns nothing.',
+      kept: (days) =>
+        `Commission is earned on money we keep: a refunded or charged-back payment earns nothing, so each payment is held ${days} days before it is payable.`,
+      payout: (minimum) =>
+        `Paid monthly by PayPal once your balance reaches ${minimum}, calculated on what they paid, excluding tax.`,
+    },
   },
 };
 

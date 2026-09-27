@@ -5,6 +5,8 @@ import { defineConfig } from 'vite';
 import {
   renderAffiliateExample,
   renderAffiliateHeadline,
+  renderAffiliateTerms,
+  renderAffiliateDescription,
   renderDocumentMock,
   renderFaq,
   renderFooterColumns,
@@ -298,6 +300,14 @@ export default defineConfig(() => ({
             renderAffiliateExample(catalog, copy),
           )
           .replace('<!--AFFILIATE_H1-->', renderAffiliateHeadline(locale))
+          .replace(
+            '<!--AFFILIATE_TERMS-->',
+            renderAffiliateTerms(catalog, copy),
+          )
+          .replaceAll(
+            '__AFFILIATE_DESCRIPTION__',
+            renderAffiliateDescription(locale),
+          )
           .replace('<!--HREFLANG-->', renderHreflang(page, locale))
           .replace(
             '<!--BREADCRUMBS-->',

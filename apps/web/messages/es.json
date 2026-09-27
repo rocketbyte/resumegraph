@@ -613,10 +613,19 @@
   "plan_credits_include_2": "Se usan solo cuando se agota tu asignación mensual",
   "plan_credits_include_3": "No vencen nunca",
   "plan_credits_tagline": "Una oferta a la que postular, no un compromiso mensual.",
-  "plan_free_include_1": "1 currículum adaptado a una oferta, o una carta de presentación, para probar",
+  "plan_free_include_1": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} currículum adaptado a una oferta, o una carta de presentación, para probar",
+        "countPlural=other": "{count} currículums adaptados a ofertas, o cartas de presentación, para probar"
+      }
+    }
+  ],
   "plan_free_include_2": "Tu propio coach, para encontrar la experiencia que pide la oferta",
   "plan_free_include_3": "Ediciones y cambios de plantilla ilimitados en todo lo que crees",
-  "plan_free_include_4": "5 currículums añadidos a tu perfil profesional al mes",
+  "plan_free_include_4": "{count} currículums añadidos a tu perfil profesional al mes",
   "plan_free_include_5": "Plantillas de currículum editables que siguen siendo compatibles con ATS",
   "plan_free_include_6": "Copia tu currículum como texto plano compatible con ATS",
   "plan_free_tagline": "Descubre lo que hace antes de pagar nada.",
@@ -625,10 +634,10 @@
   "plan_left_of": "Quedan {remaining} de {limit}",
   "plan_left_sentence": "Quedan {remaining} de {limit} currículums este periodo",
   "plan_name": "Plan {plan}",
-  "plan_pro_include_1": "150 currículums adaptados o cartas de presentación al mes",
+  "plan_pro_include_1": "{count} currículums adaptados o cartas de presentación al mes",
   "plan_pro_include_2": "Tu propio coach, para encontrar la experiencia que pide la oferta",
   "plan_pro_include_3": "Ediciones y cambios de plantilla ilimitados en todo lo que crees",
-  "plan_pro_include_4": "150 currículums añadidos a tu perfil profesional al mes",
+  "plan_pro_include_4": "{count} currículums añadidos a tu perfil profesional al mes",
   "plan_pro_include_5": "Plantillas de currículum editables que siguen siendo compatibles con ATS",
   "plan_pro_include_6": "Exporta tu currículum diseñado, listo para imprimir",
   "plan_pro_include_7": "Copia tu currículum como texto plano compatible con ATS",
@@ -636,10 +645,10 @@
   "plan_refresh_monthly": "Tus currículums se renuevan cada mes.",
   "plan_returns_next_month": "Tus currículums vuelven a estar disponibles a inicios del próximo mes.",
   "plan_see_plans": "Ver planes",
-  "plan_starter_include_1": "30 currículums adaptados o cartas de presentación al mes",
+  "plan_starter_include_1": "{count} currículums adaptados o cartas de presentación al mes",
   "plan_starter_include_2": "Tu propio coach, para encontrar la experiencia que pide la oferta",
   "plan_starter_include_3": "Ediciones y cambios de plantilla ilimitados en todo lo que crees",
-  "plan_starter_include_4": "30 currículums añadidos a tu perfil profesional al mes",
+  "plan_starter_include_4": "{count} currículums añadidos a tu perfil profesional al mes",
   "plan_starter_include_5": "Plantillas de currículum editables que siguen siendo compatibles con ATS",
   "plan_starter_include_6": "Exporta tu currículum diseñado, listo para imprimir",
   "plan_starter_include_7": "Copia tu currículum como texto plano compatible con ATS",
@@ -1160,5 +1169,9 @@
   "tr_err_busy": "Ahora mismo hay mucha demanda. No se ha usado nada: inténtalo en un minuto.",
   "tr_err_failed": "No se pudo traducir el currículum. No se ha usado nada: inténtalo de nuevo.",
   "tr_translating": "Traduciendo a {language}…",
-  "saved_view_posting": "Ver oferta de empleo"
+  "saved_view_posting": "Ver oferta de empleo",
+  "plans_volume_band": "{price} desde {from}",
+  "plans_volume_bands": "Menos por currículum si compras más: {bands}",
+  "plans_more_for_same": "{count} currículums cuestan lo mismo: {total}.",
+  "plans_take_more": "Llevar {count}"
 }

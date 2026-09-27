@@ -148,7 +148,7 @@ describe('a scheduled term switch', () => {
       },
     });
 
-    const renewed = next(scheduled, ev.paid(6885));
+    const renewed = next(scheduled, ev.paid(7185));
     expect(renewed?.term).toBe('quarterly');
     expect(renewed?.pending_term).toBeUndefined();
     expect(renewed?.current_period_end).toBe('2026-11-01T00:00:00Z');
@@ -215,7 +215,7 @@ describe('entitlement', () => {
 
 describe('termForAmount', () => {
   it('names the term billed at an amount, or none', () => {
-    expect(termForAmount('pro', 6885)).toBe('quarterly');
+    expect(termForAmount('pro', 7185)).toBe('quarterly');
     expect(termForAmount('pro', 1)).toBeNull();
   });
 });

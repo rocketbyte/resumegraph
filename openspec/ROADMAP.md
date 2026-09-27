@@ -1763,7 +1763,7 @@ single owning change so features never overlap:
 
 | #   | Change             | Capabilities                                                                     | Status |
 | --- | ------------------ | -------------------------------------------------------------------------------- | ------ |
-| 101 | `pricing-revision` | (modifies `billing-plans`, `plan-selection`, `usage-metering`, `marketing-site`) | ⬜     |
+| 101 | `pricing-revision` | (modifies `billing-plans`, `plan-selection`, `usage-metering`, `marketing-site`) | 🚧     |
 
 - `pricing-revision`: prices reset against measured costs (`docs/unit-economics.md`). Pro keeps
   $29.95 a month with 100 tailorings or letters and 100 translations (was 150 and 200);

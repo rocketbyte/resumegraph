@@ -75,6 +75,25 @@ export interface PlanTerm {
   months: number;
 }
 
+/*
+ * The allowance sentences, built from the numbers the meter enforces. Typed
+ * figures are how an allowance change leaves a page advertising the old one;
+ * a sentence built from the number cannot disagree with it.
+ */
+const matchedPerMonth = (n: number) =>
+  `${n} matched resumes or cover letters each month`;
+const addedPerMonth = (n: number) =>
+  `${n} resumes added to your global resume per month`;
+const toTry = (n: number) =>
+  n === 1
+    ? '1 resume matched to a job posting, or a cover letter, to try'
+    : `${n} resumes matched to job postings, or cover letters, to try`;
+
+/** Each plan's monthly allowances, stated once for the meter and the copy. */
+const FREE = { limit: 1, source_additions: 5, translations: 5 } as const;
+const STARTER = { limit: 30, source_additions: 30, translations: 50 } as const;
+const PRO = { limit: 100, source_additions: 150, translations: 100 } as const;
+
 export const PLANS = {
   free: {
     name: 'Free',
@@ -84,9 +103,7 @@ export const PLANS = {
     price_cents: 0,
     currency: 'USD',
     cadence: 'month',
-    limit: 1,
-    source_additions: 5,
-    translations: 5,
+    ...FREE,
     grants: [] as readonly Entitlement[],
     includes: [
       /*
@@ -95,14 +112,14 @@ export const PLANS = {
        * operation — so at a limit of one, a free account can produce one or the
        * other. Advertising both would be a promise the meter refuses to keep.
        */
-      '1 resume matched to a job posting, or a cover letter, to try',
+      toTry(FREE.limit),
       'Your own coach, to find the experience the posting is asking for',
       /*
        * True, and worth saying loudly: editing is not metered. `PUT
        * /runs/:id/presentation` re-presents work the run already paid for.
        */
       'Unlimited edits and template changes on everything you make',
-      '5 resumes added to your global resume per month',
+      addedPerMonth(FREE.source_additions),
       'Editable resume templates that stay ATS-safe',
       'Copy your resume out as ATS-safe plain text',
     ],
@@ -123,15 +140,13 @@ export const PLANS = {
     price_cents: 2000,
     currency: 'USD',
     cadence: 'month',
-    limit: 30,
-    source_additions: 30,
-    translations: 50,
+    ...STARTER,
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
-      '30 matched resumes or cover letters each month',
+      matchedPerMonth(STARTER.limit),
       'Your own coach, to find the experience the posting is asking for',
       'Unlimited edits and template changes on everything you make',
-      '30 resumes added to your global resume per month',
+      addedPerMonth(STARTER.source_additions),
       'Editable resume templates that stay ATS-safe',
       'Export your designed resume, ready to print',
       'Copy your resume out as ATS-safe plain text',
@@ -147,7 +162,7 @@ export const PLANS = {
      * this, so selecting a different term on a surface cannot reorder the
      * catalog underneath the buyer.
      */
-    price_cents: 2295,
+    price_cents: 2395,
     currency: 'USD',
     cadence: 'month',
     /*
@@ -157,19 +172,17 @@ export const PLANS = {
      */
     terms: {
       monthly: { per_month_cents: 2995, billed_cents: 2995, months: 1 },
-      quarterly: { per_month_cents: 2295, billed_cents: 6885, months: 3 },
-      annual: { per_month_cents: 2095, billed_cents: 25140, months: 12 },
+      quarterly: { per_month_cents: 2395, billed_cents: 7185, months: 3 },
+      annual: { per_month_cents: 1995, billed_cents: 23940, months: 12 },
     } as Record<BillingTerm, PlanTerm>,
     default_term: 'quarterly' as BillingTerm,
-    limit: 150,
-    source_additions: 150,
-    translations: 200,
+    ...PRO,
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
-      '150 matched resumes or cover letters each month',
+      matchedPerMonth(PRO.limit),
       'Your own coach, to find the experience the posting is asking for',
       'Unlimited edits and template changes on everything you make',
-      '150 resumes added to your global resume per month',
+      addedPerMonth(PRO.source_additions),
       'Editable resume templates that stay ATS-safe',
       'Export your designed resume, ready to print',
       'Copy your resume out as ATS-safe plain text',
@@ -213,12 +226,22 @@ export const CREDITS = {
    * describe itself two ways.
    */
   tagline: 'One job to apply for, not a habit to commit to.',
-  unit_price_cents: 39,
+  /**
+   * The unit price by quantity, cheaper the more is bought (`pricing-revision`,
+   * #101). A buyer still names a number rather than picking a bundle; the band
+   * only decides what each credit costs. Ascending by `from`, the first band
+   * starting at `min_quantity`.
+   */
+  bands: [
+    { from: 10, unit_price_cents: 70 },
+    { from: 25, unit_price_cents: 60 },
+    { from: 60, unit_price_cents: 50 },
+  ],
   currency: 'USD',
   /**
    * A buyer names a number; they do not pick from bundles we guessed at. So this
-   * is a unit price and a range, not a table — a slider cannot select from a
-   * table without inventing entries for the values it can already express.
+   * is a range, not a table — a slider cannot select from a table without
+   * inventing entries for the values it can already express.
    */
   min_quantity: 10,
   max_quantity: 500,
@@ -235,15 +258,58 @@ export const CREDITS = {
  * The smallest purchase that clears payment processing.
  *
  * A provider takes roughly $0.49 plus a percentage per transaction, so a single
- * $0.39 credit sells at a loss. This is catalog data rather than a floor in the
+ * credit sells at a loss. This is catalog data rather than a floor in the
  * slider so that every surface, the intent parser and the server enforce one
  * number — and so moving it is one line.
  */
 export const MIN_CREDIT_QUANTITY = CREDITS.min_quantity;
 
-/** What a quantity of credits costs. The only place this arithmetic lives. */
+/** The band a quantity falls in: the last one it has reached. */
+function creditBand(quantity: number): (typeof CREDITS.bands)[number] {
+  const bands = CREDITS.bands;
+  let band: (typeof CREDITS.bands)[number] = bands[0];
+  for (const b of bands) if (quantity >= b.from) band = b;
+  return band;
+}
+
+/** What one credit costs when this many are bought. */
+export function creditUnitPriceCents(quantity: number): number {
+  return creditBand(quantity).unit_price_cents;
+}
+
+/**
+ * What a quantity of credits costs. The only place this arithmetic lives.
+ *
+ * The band's unit price times the quantity, but never more than a larger
+ * quantity costs: 22 credits at the first band's price would cost more than
+ * the 25 the next band starts at, so they cost what the 25 cost.
+ */
 export function creditsAmountCents(quantity: number): number {
-  return CREDITS.unit_price_cents * quantity;
+  let amount = quantity * creditUnitPriceCents(quantity);
+  for (const b of CREDITS.bands) {
+    if (b.from > quantity)
+      amount = Math.min(amount, b.from * b.unit_price_cents);
+  }
+  return amount;
+}
+
+/**
+ * The most credits the same money buys, when that is more than `quantity`:
+ * the start of a later band that costs no more. `null` when none does.
+ */
+export function moreCreditsForTheSame(quantity: number): number | null {
+  const amount = creditsAmountCents(quantity);
+  let best: number | null = null;
+  for (const b of CREDITS.bands) {
+    if (
+      b.from > quantity &&
+      b.from <= CREDITS.max_quantity &&
+      creditsAmountCents(b.from) <= amount
+    ) {
+      best = b.from;
+    }
+  }
+  return best;
 }
 
 /** Whether a quantity may be bought. Integer, and inside the catalog's range. */
@@ -432,7 +498,10 @@ export function creditBreakEvenQuantity(
 ): number | null {
   const chosen = planTerms(plan)?.[term];
   if (!chosen) return null;
-  return Math.ceil(chosen.per_month_cents / CREDITS.unit_price_cents);
+  for (let q = CREDITS.min_quantity; q <= CREDITS.max_quantity; q++) {
+    if (creditsAmountCents(q) >= chosen.per_month_cents) return q;
+  }
+  return null;
 }
 
 /** The plan a surface emphasizes, or `undefined` when none is marked. */

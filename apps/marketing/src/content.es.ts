@@ -533,6 +533,8 @@ export const ES: SiteCopy = {
     startOn: (plan) => `Empezar con ${plan}`,
     creditsBilled: (min) =>
       `Compra los que necesites, desde ${min}. Pagas una sola vez.`,
+    creditsVolume: (tiers) => `Menos por currículum si compras más: ${tiers}.`,
+    volumeTier: (price, from) => `${price} desde ${from}`,
     creditsCta: 'Elegir cuántos',
     perResume: 'por currículum',
     month: 'mes',
@@ -541,15 +543,32 @@ export const ES: SiteCopy = {
     heroTrust: 'Empieza gratis · sin tarjeta · listo en unos 10 minutos',
   },
   affiliate: {
-    tierTitle: (days) => `Se suscriben en los primeros ${days} días`,
-    tierBody: (percent) =>
-      `Ganas el ${percent} % de todo lo que paguen, mientras sigan suscritos. La tarifa se fija cuando se suscriben y nunca baja.`,
-    afterTitle: (days) => `Se suscriben después del día ${days}`,
-    afterBody:
-      'La referencia sigue contando, con la tarifa estándar y mientras sigan suscritos.',
-    example: (amount, every, plan) =>
-      `${amount} cada ${every}, mientras sigan en ${plan}`,
-    note: (plan, price, every) =>
-      `Calculado sobre ${plan} a ${price} cada ${every} — el plan y el precio de la`,
+    rateTitle: (purchase) =>
+      purchase === 'monthly'
+        ? 'Se suscriben con pago mensual'
+        : purchase === 'longer'
+          ? 'Pagan un trimestre o un año'
+          : 'Compran créditos de currículum',
+    rateBody: (percent, months) =>
+      `Ganas el ${percent} % de cada uno de estos pagos durante sus primeros ${months} meses.`,
+    exampleMonthly: (each, total, months, plan) =>
+      `${each} al mes con ${plan}: ${total} en ${months} meses`,
+    exampleLonger: (amount, price, months, plan) =>
+      `${amount} por ${months} meses de ${plan} a ${price}`,
+    exampleCredits: (amount, count, price) =>
+      `${amount} por ${count} créditos a ${price}`,
+    note: (plan) => `Calculado sobre ${plan} y los precios de la`,
+    terms: {
+      window: (days) =>
+        `Una compra cuenta si se hace en los ${days} días siguientes a la primera visita desde tu enlace. Después, no se gana nada.`,
+      duration: (months) =>
+        `Ganas sobre sus compras durante ${months} meses desde la primera, no de por vida.`,
+      paidOnly:
+        'Solo las compras pagadas generan comisión. Una cuenta gratuita no genera nada.',
+      kept: (days) =>
+        `La comisión se gana sobre el dinero que conservamos: un pago reembolsado o con contracargo no genera nada, así que cada pago se retiene ${days} días antes de poder pagarse.`,
+      payout: (minimum) =>
+        `Se paga mensualmente por PayPal cuando tu saldo llega a ${minimum}, calculado sobre lo que pagaron, sin impuestos.`,
+    },
   },
 };

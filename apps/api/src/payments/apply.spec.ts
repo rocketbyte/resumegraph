@@ -171,13 +171,13 @@ describe('a scheduled term switch', () => {
     expect(view.limit).toBe(PLAN_LIMITS.pro);
     expect(await s.purchases.listByOwner('uid-1')).toHaveLength(0);
 
-    await s.apply(payment('S-2', 6885, { term: 'quarterly' }));
+    await s.apply(payment('S-2', 7185, { term: 'quarterly' }));
     view = await s.view('uid-1');
     expect(view.subscription?.term).toBe('quarterly');
     expect(view.subscription?.pending_term).toBeUndefined();
     const [row] = await s.purchases.listByOwner('uid-1');
     expect(row).toMatchObject({
-      amount_cents: 6885,
+      amount_cents: 7185,
       item: { kind: 'subscription', plan: 'pro', term: 'quarterly' },
     });
   });

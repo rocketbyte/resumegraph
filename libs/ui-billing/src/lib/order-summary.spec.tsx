@@ -5,6 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import {
   CREDITS,
   creditsAmountCents,
+  creditUnitPriceCents,
   formatPrice,
   orderedTerms,
 } from '@cvgs/core';
@@ -73,7 +74,7 @@ describe('an on-demand purchase shows its arithmetic', () => {
       '25',
     );
     expect(
-      screen.getByText(formatPrice(CREDITS.unit_price_cents)),
+      screen.getByText(formatPrice(creditUnitPriceCents(25))),
     ).toBeTruthy();
     expect(screen.getByText(formatPrice(creditsAmountCents(25)))).toBeTruthy();
   });
@@ -196,5 +197,20 @@ describe('the library stays presentation', () => {
     for (const spec of imports) {
       expect(spec).toMatch(/^(react|@cvgs\/core|\.\/)/);
     }
+  });
+});
+
+describe('a quantity that costs as much as a larger one', () => {
+  it('offers the larger quantity for the same money', () => {
+    const onQuantity = vi.fn();
+    render(
+      <OrderSummary
+        item={{ kind: 'credits', quantity: 22 }}
+        onQuantity={onQuantity}
+      />,
+    );
+    expect(screen.getByText(/25 resumes cost the same/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Get 25 instead' }));
+    expect(onQuantity).toHaveBeenCalledWith(25);
   });
 });
