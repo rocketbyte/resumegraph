@@ -98,9 +98,8 @@
 /*
  * The logo, at the rail's mark size.
  *
- * No chip, no gradient, no glow: the mark carries its own shape and colour —
- * the blob IS the silhouette — so a filled square behind it would draw a
- * second, competing shape. This is the landing page's `.brand__mark` treatment,
+ * No chip, no glow: the mark is its own rounded tile, so a filled square
+ * behind it would draw a second, competing shape. This is the landing page's `.brand__mark` treatment,
  * because it is the landing page's logo.
  */
 .shell__brand-mark {
