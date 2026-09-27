@@ -2,7 +2,9 @@ import { type ReactNode } from 'react';
 import {
   CREDITS,
   creditsAmountCents,
+  creditUnitPriceCents,
   formatPrice,
+  moreCreditsForTheSame,
   isValidCreditQuantity,
   orderedTerms,
   planDetails,
@@ -46,6 +48,9 @@ export interface OrderSummaryLabels {
   unavailable: (plan: string) => string;
   quantityRange: (min: number, max: number) => string;
   creditsNote: (grants: string) => string;
+  /** A larger quantity costs the same as the one chosen. */
+  moreForSame: (count: number, price: string) => string;
+  takeMore: (count: number) => string;
   price: (cents: number) => string;
 }
 
@@ -68,6 +73,8 @@ export const ORDER_SUMMARY_LABELS: OrderSummaryLabels = {
   quantityRange: (min, max) => `Choose between ${min} and ${max} resumes.`,
   creditsNote: (grants) =>
     `${grants}. Credits are used only after your monthly allowance runs out, and they never expire.`,
+  moreForSame: (count, price) => `${count} resumes cost the same: ${price}.`,
+  takeMore: (count) => `Get ${count} instead`,
   price: (cents) => formatPrice(cents),
 };
 
@@ -200,6 +207,7 @@ function CreditLines({
   // Derived from the catalog on every render, so a quantity change cannot leave
   // a stale total on screen for even one frame.
   const total = creditsAmountCents(quantity);
+  const more = valid ? moreCreditsForTheSame(quantity) : null;
 
   function change(next: number) {
     onQuantity?.(next);
@@ -228,7 +236,12 @@ function CreditLines({
         />
       </div>
 
-      <Row label={t.unitPrice} value={t.price(CREDITS.unit_price_cents)} />
+      <Row
+        label={t.unitPrice}
+        value={t.price(
+          creditUnitPriceCents(valid ? quantity : CREDITS.min_quantity),
+        )}
+      />
 
       {valid ? (
         <Row label={t.total} value={t.price(total)} emphasis />
@@ -239,6 +252,21 @@ function CreditLines({
          */
         <p id="order-qty-error" className="order-summary__error" role="status">
           {t.quantityRange(CREDITS.min_quantity, CREDITS.max_quantity)}
+        </p>
+      )}
+
+      {more !== null && (
+        <p className="order-summary__note" role="status">
+          {t.moreForSame(more, t.price(total))}{' '}
+          {onQuantity && (
+            <button
+              type="button"
+              className="order-summary__more"
+              onClick={() => change(more)}
+            >
+              {t.takeMore(more)}
+            </button>
+          )}
         </p>
       )}
 

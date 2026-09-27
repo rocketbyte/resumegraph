@@ -613,10 +613,19 @@
   "plan_credits_include_2": "Used only after your monthly allowance runs out",
   "plan_credits_include_3": "Never expires",
   "plan_credits_tagline": "One job to apply for, not a habit to commit to.",
-  "plan_free_include_1": "1 resume matched to a job posting, or a cover letter, to try",
+  "plan_free_include_1": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} resume matched to a job posting, or a cover letter, to try",
+        "countPlural=other": "{count} resumes matched to job postings, or cover letters, to try"
+      }
+    }
+  ],
   "plan_free_include_2": "Your own coach, to find the experience the posting is asking for",
   "plan_free_include_3": "Unlimited edits and template changes on everything you make",
-  "plan_free_include_4": "5 resumes added to your global resume per month",
+  "plan_free_include_4": "{count} resumes added to your global resume per month",
   "plan_free_include_5": "Editable resume templates that stay ATS-safe",
   "plan_free_include_6": "Copy your resume out as ATS-safe plain text",
   "plan_free_tagline": "See what it does before you pay anything.",
@@ -625,10 +634,10 @@
   "plan_left_of": "{remaining} of {limit} left",
   "plan_left_sentence": "{remaining} of {limit} resumes left this period",
   "plan_name": "{plan} plan",
-  "plan_pro_include_1": "150 matched resumes or cover letters each month",
+  "plan_pro_include_1": "{count} matched resumes or cover letters each month",
   "plan_pro_include_2": "Your own coach, to find the experience the posting is asking for",
   "plan_pro_include_3": "Unlimited edits and template changes on everything you make",
-  "plan_pro_include_4": "150 resumes added to your global resume per month",
+  "plan_pro_include_4": "{count} resumes added to your global resume per month",
   "plan_pro_include_5": "Editable resume templates that stay ATS-safe",
   "plan_pro_include_6": "Export your designed resume, ready to print",
   "plan_pro_include_7": "Copy your resume out as ATS-safe plain text",
@@ -636,10 +645,10 @@
   "plan_refresh_monthly": "Your resumes refresh each month.",
   "plan_returns_next_month": "Your resumes return at the start of next month.",
   "plan_see_plans": "See plans",
-  "plan_starter_include_1": "30 matched resumes or cover letters each month",
+  "plan_starter_include_1": "{count} matched resumes or cover letters each month",
   "plan_starter_include_2": "Your own coach, to find the experience the posting is asking for",
   "plan_starter_include_3": "Unlimited edits and template changes on everything you make",
-  "plan_starter_include_4": "30 resumes added to your global resume per month",
+  "plan_starter_include_4": "{count} resumes added to your global resume per month",
   "plan_starter_include_5": "Editable resume templates that stay ATS-safe",
   "plan_starter_include_6": "Export your designed resume, ready to print",
   "plan_starter_include_7": "Copy your resume out as ATS-safe plain text",
@@ -1160,5 +1169,9 @@
   "tr_err_busy": "We’re very busy right now. Nothing was used — try again in a minute.",
   "tr_err_failed": "The resume couldn’t be translated. Nothing was used — try again.",
   "tr_translating": "Translating to {language}…",
-  "saved_view_posting": "View job posting"
+  "saved_view_posting": "View job posting",
+  "plans_volume_band": "{price} from {from}",
+  "plans_volume_bands": "Less per resume when you buy more: {bands}",
+  "plans_more_for_same": "{count} resumes cost the same: {total}.",
+  "plans_take_more": "Get {count} instead"
 }

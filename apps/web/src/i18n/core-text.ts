@@ -27,29 +27,33 @@ import { getLocale } from '../paraglide/runtime.js';
 type Line = () => string;
 type Catalog = PlanId | 'credits';
 
+/*
+ * Allowance lines take their number from the catalog, so the figure the meter
+ * enforces is the figure every locale prints.
+ */
 const INCLUDES: Record<Catalog, readonly Line[]> = {
   free: [
-    m.plan_free_include_1,
+    () => m.plan_free_include_1({ count: PLANS.free.limit }),
     m.plan_free_include_2,
     m.plan_free_include_3,
-    m.plan_free_include_4,
+    () => m.plan_free_include_4({ count: PLANS.free.source_additions }),
     m.plan_free_include_5,
     m.plan_free_include_6,
   ],
   starter: [
-    m.plan_starter_include_1,
+    () => m.plan_starter_include_1({ count: PLANS.starter.limit }),
     m.plan_starter_include_2,
     m.plan_starter_include_3,
-    m.plan_starter_include_4,
+    () => m.plan_starter_include_4({ count: PLANS.starter.source_additions }),
     m.plan_starter_include_5,
     m.plan_starter_include_6,
     m.plan_starter_include_7,
   ],
   pro: [
-    m.plan_pro_include_1,
+    () => m.plan_pro_include_1({ count: PLANS.pro.limit }),
     m.plan_pro_include_2,
     m.plan_pro_include_3,
-    m.plan_pro_include_4,
+    () => m.plan_pro_include_4({ count: PLANS.pro.source_additions }),
     m.plan_pro_include_5,
     m.plan_pro_include_6,
     m.plan_pro_include_7,

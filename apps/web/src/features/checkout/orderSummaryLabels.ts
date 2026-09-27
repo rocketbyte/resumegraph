@@ -34,6 +34,9 @@ export function orderSummaryLabels(): OrderSummaryLabels {
     unavailable: (plan) => m.order_unavailable({ plan }),
     quantityRange: (min, max) => m.order_quantity_range({ min, max }),
     creditsNote: (grants) => m.order_credits_note({ grants }),
+    moreForSame: (count, price) =>
+      m.plans_more_for_same({ count, total: price }),
+    takeMore: (count) => m.plans_take_more({ count }),
     price: (cents) => formatMoney(cents),
   };
 }

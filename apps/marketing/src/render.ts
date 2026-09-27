@@ -47,10 +47,10 @@ import {
  */
 export interface PricingCatalog {
   PLANS: Record<PlanId, PlanDetails>;
-  /** One price for one credit, plus the minimum a purchase may name. */
+  /** The price of a credit by quantity band, plus the minimum a purchase may name. */
   CREDITS: {
     name: string;
-    unit_price_cents: number;
+    bands: readonly { from: number; unit_price_cents: number }[];
     currency: string;
     min_quantity: number;
     grants: string;
@@ -326,14 +326,24 @@ function creditsCard(
   copy: SiteCopy,
 ): string {
   const { CREDITS, formatPrice } = catalog;
+  const [first, ...cheaper] = CREDITS.bands;
+  const volume = cheaper
+    .map((b) =>
+      copy.ui.volumeTier(
+        formatPrice(b.unit_price_cents, CREDITS.currency),
+        b.from,
+      ),
+    )
+    .join(', ');
   return `<article class="plan plan--oneoff" data-credits="unit">
           <span class="plan__flag plan__flag--oneoff">${esc(copy.ui.noSubscription)}</span>
           <h3 class="plan__name">${esc(CREDITS.name)}</h3>
           <p class="plan__price">
-            <span class="plan__amount">${esc(formatPrice(CREDITS.unit_price_cents, CREDITS.currency))}</span>
+            <span class="plan__amount">${esc(formatPrice(first!.unit_price_cents, CREDITS.currency))}</span>
             <span class="plan__cadence">${esc(copy.ui.perResume)}</span>
           </p>
           <p class="plan__billed">${esc(copy.ui.creditsBilled(CREDITS.min_quantity))}</p>
+          ${volume ? `<p class="plan__billed" data-credits="volume">${esc(copy.ui.creditsVolume(volume))}</p>` : ''}
           <ul class="plan__includes">
             ${includes(CREDITS.includes)}
           </ul>
@@ -680,145 +690,161 @@ export function renderShowcase(copy: SiteCopy = EN): string {
 
 /* -------------------------------------------------------- affiliate ------ */
 
-/** The programme's terms, in one place so the page and the tests agree. */
 /**
- * The programme, as tiers.
+ * The programme's terms, in one place so the page and the tests agree
+ * (`pricing-revision`, #101).
  *
- * The rate is set by how quickly a referral subscribes after following the
- * link, and then holds for the life of that subscription. Sooner is worth more;
- * nothing decays afterwards.
- *
- * A LIST rather than three named fields, so the page renders whatever tiers
- * exist. Adding or repricing one is a change here and nowhere else — the
- * headline, the cards and the worked examples all read this.
+ * The rate depends on what the referral buys, and is paid on their purchases in
+ * a limited number of months — not for life, because a lifetime share of a
+ * subscription on a heavily used plan costs more than it earns. The headline,
+ * the rate cards, the worked examples and the terms list all read this, so a
+ * rate or a condition changes here and nowhere else.
  */
 export const AFFILIATE = {
-  tiers: [
-    { withinDays: 30, percent: 30 },
-    { withinDays: 60, percent: 20 },
+  rates: [
+    { purchase: 'monthly', percent: 30 },
+    { purchase: 'longer', percent: 20 },
+    { purchase: 'credits', percent: 25 },
   ] as const,
-  /** After the last tier's window closes. */
-  afterPercent: 5,
+  /** Commission is paid on purchases in this many months from the first one. */
+  months: 12,
+  /** A purchase counts when made within this many days of following the link. */
+  withinDays: 60,
+  /** Held this long, the refund window, before it is payable. */
+  holdDays: 30,
+  /** Paid once the balance reaches this. */
+  minimumPayoutCents: 5000,
   email: 'affiliates@resumegraph.io',
 };
 
+export type AffiliatePurchase = (typeof AFFILIATE.rates)[number]['purchase'];
+
 /** The best rate on offer — what the headline promises. */
-export const TOP_RATE = Math.max(...AFFILIATE.tiers.map((t) => t.percent));
-/** The last window to close, in days. */
-export const LAST_WINDOW = Math.max(
-  ...AFFILIATE.tiers.map((t) => t.withinDays),
-);
+export const TOP_RATE = Math.max(...AFFILIATE.rates.map((r) => r.percent));
+
+/**
+ * The affiliate headline.
+ *
+ * Built from `AFFILIATE` rather than typing "30%" into the page. It is the
+ * single most prominent number on the site that is not a price, and a headline
+ * promising a rate the cards below contradict is the worst place for that drift.
+ */
+export function renderAffiliateHeadline(locale: Locale): string {
+  return locale === 'es'
+    ? `Recomienda una vez. Gana hasta un ${TOP_RATE} % de lo que paguen tus referidos en sus primeros ${AFFILIATE.months} meses.`
+    : `Refer once. Earn up to ${TOP_RATE}% of what your referrals pay in their first ${AFFILIATE.months} months.`;
+}
+
+/** The page's meta description, from the same terms as the page. */
+export function renderAffiliateDescription(locale: Locale): string {
+  const [monthly, longer, credits] = AFFILIATE.rates;
+  return locale === 'es'
+    ? `Gana hasta un ${TOP_RATE} % de lo que paguen tus referidos en sus primeros ${AFFILIATE.months} meses: ${monthly.percent} % en planes mensuales, ${longer.percent} % en trimestrales y anuales, ${credits.percent} % en créditos.`
+    : `Earn up to ${TOP_RATE}% of what your referrals pay in their first ${AFFILIATE.months} months: ${monthly.percent}% on monthly plans, ${longer.percent}% on quarterly and annual, ${credits.percent}% on credits.`;
+}
 
 /**
  * What a referral is actually worth, computed from the catalog.
  *
- * DERIVED, not typed. The pricing grid already generates every figure it shows
- * from `PLANS`; an affiliate page that hardcodes "you earn $13.77" is a second
- * source for the same money, and the day a price moves the two pages disagree —
- * in front of the one audience that will do the arithmetic.
+ * DERIVED, not typed. Every amount comes from `PLANS` and `CREDITS`, so a price
+ * change moves the examples with it and this page can never quote different
+ * money from the pricing page — in front of the one audience that will do the
+ * arithmetic.
  *
- * The featured plan at its default term is the example, because that is the
- * entry the pricing page emphasises and therefore the one a referral most often
- * lands on.
+ * One card per rate, each worked against the purchase it rates: the featured
+ * plan's monthly term, its longest term, and a purchase at the start of the
+ * second credit band.
  */
-/**
- * The affiliate headline.
- *
- * Built from `AFFILIATE.inWindowPercent` rather than typing "20%" into the
- * page. It is the single most prominent number on the site that is not a price,
- * and a headline promising a rate the rate cards below it contradict is the
- * worst possible place for that drift to appear.
- *
- * Structured as a promise in two beats — do it once, get paid indefinitely —
- * because that contrast is the offer. And it names the referrals explicitly:
- * "for as long as they stay" leaves a reader working out who "they" are, in the
- * one sentence that has to land immediately.
- */
-export function renderAffiliateHeadline(locale: Locale): string {
-  return locale === 'es'
-    ? `Recomienda una vez. Gana hasta un ${TOP_RATE} % cada mes que tus referidos sigan suscritos.`
-    : `Refer once. Earn up to ${TOP_RATE}% every month your referrals stay subscribed.`;
-}
-
 export function renderAffiliateExample(
   catalog: PricingCatalog,
   copy: SiteCopy = EN,
 ): string {
-  const { formatPrice } = catalog;
+  const { formatPrice, CREDITS } = catalog;
   const offered = catalog.offeredPlans();
   const entry =
     offered.find(({ details }) => details.featured) ??
     offered[offered.length - 1];
   if (!entry) return '';
 
-  /*
-   * The MONTHLY term, found by `months === 1` rather than by the key 'monthly'.
-   *
-   * Not the plan's default term, which is whichever one the catalog wants to
-   * sell: a commission worked against a quarterly charge reads as a bigger
-   * number for a longer wait, and an affiliate deciding whether this is worth
-   * writing about wants the per-month figure. Derived from the shape of the term
-   * so renaming the key cannot silently send this back to the default.
-   */
-  const terms = catalog.orderedTerms(entry.id);
-  const monthly = terms.find((t) => t.details.months === 1);
-  const fallbackTerm = catalog.defaultTerm(entry.id);
-  const billed =
-    monthly?.details ??
-    (fallbackTerm
-      ? terms.find((t) => t.term === fallbackTerm)?.details
-      : undefined);
-  const amount = billed?.billed_cents ?? entry.details.price_cents;
   const currency = entry.details.currency;
-  const every = billed
-    ? billed.months === 1
-      ? copy.ui.month
-      : copy.ui.months(billed.months)
-    : entry.details.cadence;
+  const money = (cents: number) => formatPrice(cents, currency);
+  const cut = (cents: number, percent: number) =>
+    Math.round((cents * percent) / 100);
+  const terms = catalog.orderedTerms(entry.id);
+  const monthly = terms.find((t) => t.details.months === 1)?.details;
+  const longest = terms.reduce<(typeof terms)[number] | undefined>(
+    (best, t) => (!best || t.details.months > best.details.months ? t : best),
+    undefined,
+  )?.details;
+  const band = CREDITS.bands[1] ?? CREDITS.bands[0]!;
+  const creditsAmount = band.from * band.unit_price_cents;
 
-  const cut = (percent: number) =>
-    formatPrice(Math.round((amount * percent) / 100), currency);
+  const example = (purchase: AffiliatePurchase, percent: number): string => {
+    if (purchase === 'monthly' && monthly) {
+      const each = cut(monthly.billed_cents, percent);
+      return copy.affiliate.exampleMonthly(
+        money(each),
+        money(each * AFFILIATE.months),
+        AFFILIATE.months,
+        entry.details.name,
+      );
+    }
+    if (purchase === 'longer' && longest) {
+      return copy.affiliate.exampleLonger(
+        money(cut(longest.billed_cents, percent)),
+        money(longest.billed_cents),
+        longest.months,
+        entry.details.name,
+      );
+    }
+    return copy.affiliate.exampleCredits(
+      money(cut(creditsAmount, percent)),
+      band.from,
+      money(creditsAmount),
+    );
+  };
 
-  const card = (
-    percent: number,
-    title: string,
-    body: string,
-    lead: boolean,
-  ) => `<article class="rate${lead ? ' rate--lead' : ''}">
-            <p class="rate__figure">${percent}%</p>
-            <h3>${esc(title)}</h3>
-            <p>${esc(body)}</p>
-            <p class="rate__example">
-              ${esc(copy.affiliate.example(cut(percent), every, entry.details.name))}
-            </p>
-          </article>`;
-
-  const cards = [
-    ...AFFILIATE.tiers.map((tier, i) =>
-      card(
-        tier.percent,
-        copy.affiliate.tierTitle(tier.withinDays),
-        copy.affiliate.tierBody(tier.percent),
-        i === 0,
-      ),
-    ),
-    card(
-      AFFILIATE.afterPercent,
-      copy.affiliate.afterTitle(LAST_WINDOW),
-      copy.affiliate.afterBody,
-      false,
-    ),
-  ].join('\n          ');
+  const cards = AFFILIATE.rates
+    .map(
+      (rate, i) => `<article class="rate${i === 0 ? ' rate--lead' : ''}">
+            <p class="rate__figure">${rate.percent}%</p>
+            <h3>${esc(copy.affiliate.rateTitle(rate.purchase))}</h3>
+            <p>${esc(copy.affiliate.rateBody(rate.percent, AFFILIATE.months))}</p>
+            <p class="rate__example">${esc(example(rate.purchase, rate.percent))}</p>
+          </article>`,
+    )
+    .join('\n          ');
 
   return `<div class="rates">
           ${cards}
         </div>
         <p class="rates__note">
-          ${esc(copy.affiliate.note(entry.details.name, formatPrice(amount, currency), every))}
+          ${esc(copy.affiliate.note(entry.details.name))}
           <a href="${copy.lang === 'es' ? '/es/#precios' : '/#pricing'}"
             >${copy.lang === 'es' ? 'página de precios' : 'pricing page'}</a
           >.
         </p>`;
+}
+
+/**
+ * The conditions, as a list read from `AFFILIATE`: the window, the duration,
+ * what earns, and how and when it is paid.
+ */
+export function renderAffiliateTerms(
+  catalog: PricingCatalog,
+  copy: SiteCopy = EN,
+): string {
+  const t = copy.affiliate.terms;
+  const items = [
+    t.window(AFFILIATE.withinDays),
+    t.duration(AFFILIATE.months),
+    t.paidOnly,
+    t.kept(AFFILIATE.holdDays),
+    t.payout(catalog.formatPrice(AFFILIATE.minimumPayoutCents)),
+  ];
+  return `<ul>
+          ${items.map((item) => `<li>${esc(item)}</li>`).join('\n          ')}
+        </ul>`;
 }
 
 /* ----------------------------------------------------------- footer ------ */
@@ -1535,7 +1561,7 @@ export function renderStructuredData(
     {
       '@type': 'Offer',
       name: catalog.CREDITS.name,
-      price: (catalog.CREDITS.unit_price_cents / 100).toFixed(2),
+      price: (catalog.CREDITS.bands[0]!.unit_price_cents / 100).toFixed(2),
       priceCurrency: catalog.CREDITS.currency,
       category: 'credits',
       url: creditsUrl(appUrl, catalog.CREDITS.min_quantity),

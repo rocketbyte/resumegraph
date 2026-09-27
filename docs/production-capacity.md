@@ -42,6 +42,11 @@ reaches the other function still works; it only runs on the wrong instance class
 | 4   | **Renderer** = `RENDER_MAX_INSTANCES` concurrent first renders                             | `tools/deploy-render-service.sh`      | Renders queue, then time out (45 s service, 25 s API). Cached PDFs are unaffected.                                                                                                                    |
 | 5   | **Per-account rate limits**                                                                | `CVGS_LIMIT_*` (`apps/api/README.md`) | 429 `rate_limited` for that account only.                                                                                                                                                             |
 | 6   | **Firestore**                                                                              | Google-managed                        | No practical ceiling here. Every hot path is per-account documents, and no document is shared across accounts.                                                                                        |
+| 7   | **Anthropic credit balance** (prepaid)                                                     | Anthropic console → Credits           | NOT a rate limit: at zero the provider refuses every request with a billing error. That is not a busy status, so every model call **fails** (reported to Sentry) until credit is added. See §3.1.     |
+
+The numbers are the order a row is checked in, not the order it binds in. With today's limits
+(§3.1) the order it binds in is: **credit balance, then `apiWork` slots, then Anthropic rate
+limits.**
 
 ## 3. Sizing `WORK_MAX_INSTANCES`
 
@@ -60,14 +65,53 @@ runs per minute the provider allows ≈ L / T
 ```
 
 Choose `WORK_MAX_INSTANCES ≈ min(R × S / 60, L / T × S / 60) / 8`, rounded up, with 20–30%
-headroom. Check input tokens per minute the same way; prompt caching (#11, #93) cuts billed
-input a great deal, but the rate limit counts cached tokens too.
+headroom. Check input tokens per minute the same way. **Cache reads do not count** toward the
+input-token limit (the console labels it "Input tokens (excl. cache reads)"), so prompt caching
+(#11, #93) raises the input ceiling as well as cutting the bill.
 
 **Worked example (assumed numbers, to replace with measured ones):** 30 runs per minute at peak,
 150 s per run → 75 concurrent → `WORK_MAX_INSTANCES = 10`. If `[usage]` shows about 6k output
 tokens per run, 30 runs per minute needs about 180k OTPM, so the Anthropic tier must allow it.
 If it doesn't, the tier is the constraint and raising instances only moves where requests are
 refused.
+
+### 3.1 Measured limits (Anthropic console → Rate limits, 2026-09-26)
+
+Per organisation, per minute, for the Default workspace:
+
+| Model            | Used for                | Input tokens (excl. cache reads) | Output tokens | Requests |
+| ---------------- | ----------------------- | -------------------------------- | ------------- | -------- |
+| Claude Sonnet 5  | analysis, rewrite       | 10M                              | 2M            | 10K      |
+| Claude Haiku 4.5 | extraction, translation | not recorded yet                 | —             | —        |
+
+What the limits mean at ~4.8k Sonnet output tokens per tailoring (measured below, long resume):
+
+| Constraint                      | Runs per minute it allows                       | Binds when                          |
+| ------------------------------- | ----------------------------------------------- | ----------------------------------- |
+| Credit balance                  | spends (runs/min × $0.11–0.15) a minute         | always, eventually (§3.2)           |
+| `apiWork` slots (40 × 8)        | ≈ 80–100 (§5: ~200–250 concurrent, 150 s a run) | **first**, at today's settings      |
+| Sonnet 5 output tokens (2M/min) | ≈ 400                                           | only if `WORK_MAX_INSTANCES` ≥ ~170 |
+| Sonnet 5 requests (10K/min)     | ≈ 5,000 (two Sonnet calls a run)                | not in practice                     |
+| Sonnet 5 input (10M/min)        | far above the others                            | not in practice                     |
+
+So Anthropic 429s are not the constraint: our own `apiWork` ceiling refuses first, fast and
+politely.
+
+### 3.2 Cost per run
+
+A tailoring costs **$0.15 cold and $0.11 warm** to serve (model and infrastructure, long
+resume), measured 2026-09-26. The full breakdown, every plan's profit and the pricing
+recommendations are in `docs/unit-economics.md`.
+
+**The credit balance is the real risk.** It is prepaid: $750 bought, $728.58 left on
+2026-09-26, which is roughly 5,000–6,700 tailorings at $0.11–0.15 of model cost. At the `apiWork` ceiling the
+platform spends about $9–15 a minute, so under sustained peak the balance lasts about an hour.
+Before launch:
+
+- Turn on **auto-reload** in the console, so the balance cannot reach zero.
+- Set a **monthly spend limit** and **usage alerts** (also in §6).
+- Re-measure when a prompt, a model, or the output schema changes, and re-read these tables
+  whenever the tier, a price or `WORK_MAX_INSTANCES` changes.
 
 **Cost per instance** (us-central1, approximate): an `apiWork` instance bills only while a
 request is in flight, so its cost follows usage. The warm `api` instance
@@ -162,7 +206,8 @@ What this means:
 - **In practice the default ceiling carries about 200–250 concurrent long requests,** not the
   theoretical 40 × 8 = 320, because scale-out lags demand.
 - At real model speed a person holds a slot for 60–120 s, not 8 s. The same ceiling therefore
-  serves about 80–100 complete runs a minute, and the Anthropic limits (§3) bind well before it.
+  serves about 80–100 complete runs a minute. With the limits measured in §3.1, this ceiling binds
+  before Anthropic's.
 - **The run-1 401s led to a fix.** The token verifier used to answer every verification error
   with 401, and a 401 signs the person out of the app. Now only token refusals (`auth/*`) are 401. A server-side failure, such as a cold instance failing to fetch the signing keys, is
   reported and answered 5xx, and the person stays signed in. The 401s did not recur, so their
@@ -248,7 +293,7 @@ thousands of documents.
 
 ## 10. Pre-launch checklist
 
-- [ ] Anthropic usage tier sized for peak (§3); spend limit and alerts set.
+- [ ] Anthropic usage tier sized for peak (§3.1); **auto-reload on**; spend limit and alerts set.
 - [ ] `WORK_MAX_INSTANCES` set from §3; `VITE_API_WORK_URL` set after the first deploy (§4).
 - [ ] Renderer redeployed with `RENDER_MAX_INSTANCES` sized to expected first renders.
 - [ ] Composite index deployed (`firebase deploy --only firestore:indexes`).

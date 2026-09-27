@@ -8,6 +8,8 @@ import {
   offeredPlans,
   CREDITS,
   creditsAmountCents,
+  creditUnitPriceCents,
+  moreCreditsForTheSame,
   isValidCreditQuantity,
   termSaving,
   planTerms,
@@ -324,15 +326,15 @@ describe('billing terms', () => {
   it('prices Pro on three terms, cheapest per month on the longest', () => {
     const terms = planTerms('pro');
     expect(terms?.monthly.per_month_cents).toBe(2995);
-    expect(terms?.quarterly.per_month_cents).toBe(2295);
-    expect(terms?.annual.per_month_cents).toBe(2095);
+    expect(terms?.quarterly.per_month_cents).toBe(2395);
+    expect(terms?.annual.per_month_cents).toBe(1995);
   });
 
   it('bills each term for its own span', () => {
     const terms = planTerms('pro');
     expect(terms?.monthly.billed_cents).toBe(2995);
-    expect(terms?.quarterly.billed_cents).toBe(6885);
-    expect(terms?.annual.billed_cents).toBe(25140);
+    expect(terms?.quarterly.billed_cents).toBe(7185);
+    expect(terms?.annual.billed_cents).toBe(23940);
   });
 
   it('bills exactly the per-month rate times the months', () => {
@@ -351,7 +353,7 @@ describe('billing terms', () => {
   it('does not vary the enforced allowance by term', () => {
     // A longer term is a cheaper way to pay for the same plan, not a bigger one.
     // This is what keeps the meter's monthly period out of this entirely.
-    expect(planLimit('pro')).toBe(150);
+    expect(planLimit('pro')).toBe(100);
     expect(Object.keys(planTerms('pro') ?? {})).toHaveLength(3);
   });
 });
@@ -360,16 +362,16 @@ describe('term savings are derived', () => {
   it('computes the quarterly saving rather than storing it', () => {
     const saving = termSaving('pro', 'quarterly');
     // 3 x $29.95 = $89.85 against $68.85 billed.
-    expect(saving?.saved_cents).toBe(2100);
-    expect(saving?.saved_percent).toBeCloseTo(23.37, 2);
-    expect(saving?.billed_cents).toBe(6885);
+    expect(saving?.saved_cents).toBe(1800);
+    expect(saving?.saved_percent).toBeCloseTo(20.03, 2);
+    expect(saving?.billed_cents).toBe(7185);
   });
 
   it('computes the annual saving', () => {
     const saving = termSaving('pro', 'annual');
     // 12 x $29.95 = $359.40 against $251.40 billed.
-    expect(saving?.saved_cents).toBe(10800);
-    expect(saving?.saved_percent).toBeCloseTo(30.05, 2);
+    expect(saving?.saved_cents).toBe(12000);
+    expect(saving?.saved_percent).toBeCloseTo(33.39, 2);
   });
 
   it('claims no saving on the monthly term', () => {
@@ -397,23 +399,47 @@ describe('term savings are derived', () => {
 });
 
 describe('on-demand credits', () => {
-  it('prices one credit at 39 cents', () => {
-    expect(CREDITS.unit_price_cents).toBe(39);
+  it('prices a credit by quantity band, cheaper the more is bought', () => {
+    expect(creditUnitPriceCents(10)).toBe(70);
+    expect(creditUnitPriceCents(24)).toBe(70);
+    expect(creditUnitPriceCents(25)).toBe(60);
+    expect(creditUnitPriceCents(60)).toBe(50);
+    expect(creditUnitPriceCents(500)).toBe(50);
   });
 
-  it('computes an amount as unit price times quantity', () => {
-    expect(creditsAmountCents(10)).toBe(390);
-    expect(creditsAmountCents(50)).toBe(1950);
+  it('computes an amount as the band price times the quantity', () => {
+    expect(creditsAmountCents(10)).toBe(700);
+    expect(creditsAmountCents(25)).toBe(1500);
+    expect(creditsAmountCents(60)).toBe(3000);
+    expect(creditsAmountCents(100)).toBe(5000);
+  });
+
+  it('never charges more for fewer credits', () => {
+    // 22 at 70¢ would be $15.40, more than the $15.00 that 25 cost.
+    expect(creditsAmountCents(22)).toBe(1500);
+    expect(creditsAmountCents(59)).toBe(3000);
+    for (let q = CREDITS.min_quantity + 1; q <= CREDITS.max_quantity; q++) {
+      expect(creditsAmountCents(q)).toBeGreaterThanOrEqual(
+        creditsAmountCents(q - 1),
+      );
+    }
+  });
+
+  it('offers the larger quantity that costs the same', () => {
+    expect(moreCreditsForTheSame(22)).toBe(25);
+    expect(moreCreditsForTheSame(55)).toBe(60);
+    expect(moreCreditsForTheSame(10)).toBeNull();
+    expect(moreCreditsForTheSame(30)).toBeNull();
   });
 
   it('sets a minimum that clears payment processing', () => {
     /*
      * A provider takes roughly $0.49 plus a percentage per transaction, so a
-     * single 39-cent credit sells at a loss. Catalog data, so every surface and
+     * single credit sells at a loss. Catalog data, so every surface and
      * the server enforce one number.
      */
     expect(CREDITS.min_quantity).toBe(10);
-    expect(creditsAmountCents(CREDITS.min_quantity)).toBeGreaterThan(300);
+    expect(creditsAmountCents(CREDITS.min_quantity)).toBeGreaterThan(500);
   });
 
   it('refuses a quantity outside the range or not whole', () => {

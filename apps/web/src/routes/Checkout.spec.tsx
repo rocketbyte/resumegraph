@@ -3,7 +3,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { CREDITS, formatPrice, orderedTerms, planDetails } from '@cvgs/core';
+import {
+  creditsAmountCents,
+  formatPrice,
+  orderedTerms,
+  planDetails,
+} from '@cvgs/core';
 import { Checkout } from './Checkout.js';
 
 /*
@@ -150,9 +155,7 @@ describe('no amount is taken from the client', () => {
   it('ignores a price named in the address', () => {
     renderCheckout('/checkout?credits=25&amount_cents=1&total=0&price=0');
     // Priced from the catalog, not from the link.
-    expect(
-      screen.getByText(formatPrice(CREDITS.unit_price_cents * 25)),
-    ).toBeTruthy();
+    expect(screen.getByText(formatPrice(creditsAmountCents(25)))).toBeTruthy();
   });
 
   it('reprices entirely when the link names a different plan', () => {
@@ -175,9 +178,7 @@ describe('no amount is taken from the client', () => {
     fireEvent.change(screen.getByLabelText(/how many resumes/i), {
       target: { value: '40' },
     });
-    expect(
-      screen.getByText(formatPrice(CREDITS.unit_price_cents * 40)),
-    ).toBeTruthy();
+    expect(screen.getByText(formatPrice(creditsAmountCents(40)))).toBeTruthy();
   });
 });
 

@@ -33,8 +33,10 @@ import {
   renderFooterColumns,
   AFFILIATE,
   TOP_RATE,
+  renderAffiliateDescription,
   renderAffiliateExample,
   renderAffiliateHeadline,
+  renderAffiliateTerms,
   renderPricing,
   renderProblem,
   renderShowcase,
@@ -277,9 +279,14 @@ describe('pricing section', () => {
     }
   });
 
-  it('states the unit price and what one credit grants', () => {
+  it('states the unit price, the cheaper volume prices, and what one credit grants', () => {
     expect(html).toContain(CREDITS.name);
-    expect(html).toContain(formatPrice(CREDITS.unit_price_cents));
+    for (const band of CREDITS.bands) {
+      expect(html).toContain(formatPrice(band.unit_price_cents));
+    }
+    for (const band of CREDITS.bands.slice(1)) {
+      expect(html).toContain(`from ${band.from}`);
+    }
     for (const item of CREDITS.includes) expect(html).toContain(item);
     // The minimum is stated where a buyer meets it, not enforced in silence.
     expect(html).toContain(`from ${CREDITS.min_quantity} up`);
@@ -440,7 +447,9 @@ describe('structured data', () => {
     const credits = app.offers.find(
       (o: { name: string }) => o.name === CREDITS.name,
     );
-    expect(credits.price).toBe((CREDITS.unit_price_cents / 100).toFixed(2));
+    expect(credits.price).toBe(
+      (CREDITS.bands[0].unit_price_cents / 100).toFixed(2),
+    );
   });
 
   it('lists no plan a visitor could no longer buy', () => {
@@ -892,20 +901,15 @@ describe('the sitemap lists every page that is served', () => {
 
 describe('the affiliate programme', () => {
   const html = renderAffiliateExample(catalog, EN);
+  const terms = renderAffiliateTerms(catalog, EN);
   const page = pageHtml('affiliates');
 
-  /* Every tier plus the standard rate, each with its own figure and example. */
-  it('renders a card for every tier and for the standard rate', () => {
+  /* One card per kind of purchase, each with its own rate. */
+  it('renders a card for every rate', () => {
     const figures = [...html.matchAll(/rate__figure">(\d+)%/g)].map((m) =>
       Number(m[1]),
     );
-    expect(figures).toEqual([
-      ...AFFILIATE.tiers.map((t) => t.percent),
-      AFFILIATE.afterPercent,
-    ]);
-    for (const tier of AFFILIATE.tiers) {
-      expect(html).toContain(`${tier.withinDays} days`);
-    }
+    expect(figures).toEqual(AFFILIATE.rates.map((r) => r.percent));
   });
 
   /*
@@ -917,20 +921,47 @@ describe('the affiliate programme', () => {
     const entry =
       offered.find(({ details }) => details.featured) ??
       offered[offered.length - 1];
-    const terms = orderedTerms(entry.id);
-    const billed = terms.find((t) => t.details.months === 1)?.details;
-    const amount = billed?.billed_cents ?? entry.details.price_cents;
-    expect(billed?.months).toBe(1);
+    const byMonths = orderedTerms(entry.id).map((t) => t.details);
+    const monthly = byMonths.find((d) => d.months === 1)!;
+    const longest = byMonths.reduce((a, b) => (b.months > a.months ? b : a));
+    const pct = (cents: number, p: number) =>
+      formatPrice(Math.round((cents * p) / 100), entry.details.currency);
+    const [m, l, c] = AFFILIATE.rates;
 
-    for (const pct of [
-      ...AFFILIATE.tiers.map((t) => t.percent),
-      AFFILIATE.afterPercent,
-    ]) {
-      expect(html).toContain(
-        formatPrice(Math.round((amount * pct) / 100), entry.details.currency),
+    expect(html).toContain(pct(monthly.billed_cents, m.percent));
+    // A year of monthly commissions, each paid on its own payment.
+    const each = Math.round((monthly.billed_cents * m.percent) / 100);
+    expect(html).toContain(
+      formatPrice(each * AFFILIATE.months, entry.details.currency),
+    );
+    expect(html).toContain(pct(longest.billed_cents, l.percent));
+    const band = CREDITS.bands[1]!;
+    expect(html).toContain(pct(band.from * band.unit_price_cents, c.percent));
+    expect(html).toContain(entry.details.name);
+  });
+
+  it('states the window, the duration and the payout conditions', () => {
+    expect(terms).toContain(`${AFFILIATE.withinDays} days`);
+    expect(terms).toContain(`${AFFILIATE.months} months`);
+    expect(terms).toContain(`${AFFILIATE.holdDays} days`);
+    expect(terms).toContain(formatPrice(AFFILIATE.minimumPayoutCents));
+    expect(terms).toMatch(/free account earns nothing/);
+    expect(terms).toMatch(/not for life/);
+  });
+
+  /* 12 months, never for life, in any copy the page can print. */
+  it('never promises commission for life', () => {
+    for (const name of ['affiliates', 'es/afiliados']) {
+      expect(pageHtml(name)).not.toMatch(
+        /as long as they stay|for life|mientras sigan/,
       );
     }
-    expect(html).toContain(entry.details.name);
+    for (const copy of [EN, LOCALES.es]) {
+      const all =
+        renderAffiliateExample(catalog, copy) +
+        renderAffiliateTerms(catalog, copy);
+      expect(all).not.toMatch(/as long as they stay|mientras sigan/);
+    }
   });
 
   /*
@@ -939,13 +970,15 @@ describe('the affiliate programme', () => {
    * price, and a headline contradicting the cards beneath it is the worst place
    * for that drift to land.
    */
-  it('promises the top rate, and names who has to stay subscribed', () => {
+  it('promises the top rate for a stated number of months', () => {
     for (const locale of LOCALE_KEYS) {
       const h1 = renderAffiliateHeadline(locale);
       expect(h1).toContain(String(TOP_RATE));
+      expect(h1).toContain(String(AFFILIATE.months));
       expect(h1).toMatch(locale === 'es' ? /referidos/ : /referrals/);
+      expect(renderAffiliateDescription(locale)).toContain(String(TOP_RATE));
     }
-    expect(TOP_RATE).toBe(Math.max(...AFFILIATE.tiers.map((t) => t.percent)));
+    expect(TOP_RATE).toBe(Math.max(...AFFILIATE.rates.map((r) => r.percent)));
   });
 
   it('applies by email and promises no dashboard', () => {
@@ -961,15 +994,17 @@ describe('the affiliate programme', () => {
     expect(page).toMatch(/[Bb]illing is not switched on yet/);
   });
 
-  /* The worked examples on the page must agree with the tiers in the model. */
+  /* Every figure on the page is rendered, none typed into the template. */
   it.each(['affiliates', 'es/afiliados'])(
-    '%s prose states every tier rate',
+    '%s takes its rates and terms from the renderers',
     (name) => {
       const p = pageHtml(name);
-      for (const tier of AFFILIATE.tiers) {
-        expect(p).toMatch(new RegExp(`${tier.percent}\\s?%`));
+      expect(p).toContain('<!--AFFILIATE_EXAMPLE-->');
+      expect(p).toContain('<!--AFFILIATE_TERMS-->');
+      expect(p).toContain('__AFFILIATE_DESCRIPTION__');
+      for (const rate of AFFILIATE.rates) {
+        expect(p).not.toMatch(new RegExp(`\\b${rate.percent}\\s?%`));
       }
-      expect(p).toMatch(new RegExp(`${AFFILIATE.afterPercent}\\s?%`));
     },
   );
 });

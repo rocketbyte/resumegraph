@@ -81,12 +81,12 @@ const refusal = (path: string, issue: string) =>
   );
 
 /** A plan priced to match the catalog's Starter ($20 USD). */
-/** Pro quarterly bills $68.85 for the quarter — the TERM's amount, not a rate. */
+/** Pro quarterly bills $71.85 for the quarter — the TERM's amount, not a rate. */
 const matchingProQuarterly = {
   billing_cycles: [
     {
       tenure_type: 'REGULAR',
-      pricing_scheme: { fixed_price: { value: '68.85', currency_code: 'USD' } },
+      pricing_scheme: { fixed_price: { value: '71.85', currency_code: 'USD' } },
     },
   ],
 };
@@ -161,7 +161,7 @@ describe('checkout', () => {
           {
             tenure_type: 'REGULAR',
             pricing_scheme: {
-              fixed_price: { value: '68.85', currency_code: 'EUR' },
+              fixed_price: { value: '71.85', currency_code: 'EUR' },
             },
           },
         ],
@@ -188,7 +188,7 @@ describe('checkout', () => {
           {
             tenure_type: 'REGULAR',
             pricing_scheme: {
-              fixed_price: { value: '251.40', currency_code: 'USD' },
+              fixed_price: { value: '239.40', currency_code: 'USD' },
             },
           },
         ],
@@ -241,8 +241,8 @@ describe('checkout', () => {
      * silently change every past purchase the day the unit price moves.
      */
     expect(unit.custom_id).toBe('uid-1:50');
-    // 50 x $0.39, computed from the catalog — never sent by the client.
-    expect(unit.amount.value).toBe('19.50');
+    // 50 credits at the band price, computed from the catalog — never sent by the client.
+    expect(unit.amount.value).toBe('30.00');
   });
 });
 
@@ -481,7 +481,7 @@ describe('webhook translation', () => {
       resource: {
         id: 'SALE-1',
         billing_agreement_id: 'I-ABC',
-        amount: { total: '68.85', currency: 'USD' },
+        amount: { total: '71.85', currency: 'USD' },
       },
     });
     const event = await port({
@@ -501,7 +501,7 @@ describe('webhook translation', () => {
       provider_subscription_id: 'I-ABC',
       plan: 'pro',
       term: 'quarterly',
-      amount_cents: 6885,
+      amount_cents: 7185,
       currency: 'USD',
       provider_reference: 'SALE-1',
       current_period_end: '2026-12-18T10:00:00Z',
@@ -649,7 +649,7 @@ describe('confirm', () => {
             id: 'SALE-1',
             status: 'COMPLETED',
             amount_with_breakdown: {
-              gross_amount: { value: '68.85', currency_code: 'USD' },
+              gross_amount: { value: '71.85', currency_code: 'USD' },
             },
           },
           { id: 'SALE-0', status: 'DECLINED' },
@@ -1050,7 +1050,7 @@ describe('the provider is told who the buyer is paying', () => {
                 {
                   tenure_type: 'REGULAR',
                   pricing_scheme: {
-                    fixed_price: { value: '68.85', currency_code: 'USD' },
+                    fixed_price: { value: '71.85', currency_code: 'USD' },
                   },
                 },
               ],

@@ -2,6 +2,8 @@ import {
   CREDITS,
   creditBreakEvenQuantity,
   creditsAmountCents,
+  creditUnitPriceCents,
+  moreCreditsForTheSame,
   orderedTerms,
   planDetails,
   type BillingTerm,
@@ -40,6 +42,7 @@ export function OnDemand({
   onChooseSubscription,
 }: OnDemandProps) {
   const total = creditsAmountCents(quantity);
+  const more = moreCreditsForTheSame(quantity);
   const breakEven = creditBreakEvenQuantity(plan, term) ?? Infinity;
   const perMonth = orderedTerms(plan).find((t) => t.term === term)?.details
     .per_month_cents;
@@ -58,9 +61,22 @@ export function OnDemand({
     <div className="plan__ondemand">
       <p className="plan__price">
         <span className="plan__amount">
-          {formatMoney(CREDITS.unit_price_cents)}
+          {formatMoney(creditUnitPriceCents(quantity))}
         </span>
         <span className="plan__cadence">{m.plans_per_resume()}</span>
+      </p>
+      {/* Every band up front, so the cheaper price is known before it is reached. */}
+      <p className="muted plan__qty-min">
+        {m.plans_volume_bands({
+          bands: CREDITS.bands
+            .map((b) =>
+              m.plans_volume_band({
+                price: formatMoney(b.unit_price_cents),
+                from: b.from,
+              }),
+            )
+            .join(' · '),
+        })}
       </p>
 
       {/*
@@ -144,6 +160,21 @@ export function OnDemand({
       <p className="muted plan__qty-min">
         {m.plans_qty_min({ min: CREDITS.min_quantity, grants: creditGrants() })}
       </p>
+
+      {more !== null && (
+        <div className="plan__breakeven" role="status">
+          <p>
+            {m.plans_more_for_same({ count: more, total: formatMoney(total) })}
+          </p>
+          <button
+            type="button"
+            className="ui-btn ui-btn--secondary ui-btn--sm"
+            onClick={() => onQuantity(more)}
+          >
+            {m.plans_take_more({ count: more })}
+          </button>
+        </div>
+      )}
 
       {subscriptionIsCheaper && (
         <div className="plan__breakeven" role="status">
