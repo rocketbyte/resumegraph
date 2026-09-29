@@ -4,6 +4,9 @@ import { UnauthorizedError, type TailoredResume } from '@cvgs/core';
 import App, { type AuthControls } from './app';
 import type { TailorClient } from '../api';
 
+const POSTING =
+  'Senior SRE at Globex. Requirements: 5+ years running Kubernetes in production, Terraform, on-call ownership, incident reviews, and observability with Prometheus and Grafana. Nice to have: Go, AWS, and calm during outages.';
+
 /**
  * Stub auth so tests never initialize Firebase. `emit` lets a test drive auth
  * state changes; by default the subscription reports signed-out immediately,
@@ -110,7 +113,7 @@ function uploadResume(name = 'cv.txt') {
 function fillIntake() {
   uploadResume();
   fireEvent.change(screen.getByLabelText('Job description'), {
-    target: { value: 'senior SRE' },
+    target: { value: POSTING },
   });
 }
 

@@ -114,6 +114,7 @@ export function GlobalResume({
 
   return (
     <div className="section">
+      <h1 className="sr-only">{m.nav_career_profile()}</h1>
       <DocumentWorkbench
         actions={
           <>

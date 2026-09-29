@@ -16,6 +16,10 @@ export type CoverLetterItemProps = Omit<CoverLetterMenuProps, 'title'> & {
 export const letterTitle = (letter: CoverLetterSummary): string =>
   letter.target_role ?? m.letter_cover_letter();
 
+/** "From X" says nothing when X is already the letter's own title. */
+const sourceOf = (title: string, resumeTitle?: string): string | undefined =>
+  resumeTitle && resumeTitle !== title ? resumeTitle : undefined;
+
 /** A page with a salutation, three paragraphs and a sign-off. */
 function LetterThumb() {
   return (
@@ -39,8 +43,9 @@ function LetterThumb() {
 
 /** A letter as a card of the grid — the button opens it, the menu does the rest. */
 export function CoverLetterCard(props: CoverLetterItemProps) {
-  const { letter, resumeTitle, onOpen } = props;
+  const { letter, onOpen } = props;
   const title = letterTitle(letter);
+  const resumeTitle = sourceOf(title, props.resumeTitle);
   return (
     <Card interactive className="doc-card">
       <div className="doc-card__preview">
@@ -76,8 +81,9 @@ export function CoverLetterCard(props: CoverLetterItemProps) {
 
 /** A letter as one line of the list view, aligned with the documents' rows. */
 export function CoverLetterRow(props: CoverLetterItemProps) {
-  const { letter, resumeTitle, onOpen } = props;
+  const { letter, onOpen } = props;
   const title = letterTitle(letter);
+  const resumeTitle = sourceOf(title, props.resumeTitle);
   return (
     <div className="library-row">
       <span className="library-row__thumb" aria-hidden="true">

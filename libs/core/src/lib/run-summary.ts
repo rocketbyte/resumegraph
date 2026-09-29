@@ -5,6 +5,7 @@ import {
   type RequirementCoverage,
   type RequirementOutcome,
 } from './match-score.js';
+import { postedTitle } from './job.js';
 import type { RunRecord } from './ports/run-store.js';
 import type { RunSummary } from './runs-contract.js';
 
@@ -93,7 +94,7 @@ export function toRunSummary(record: RunRecord): RunSummary {
   return {
     run_id: record.run_id,
     created_at: record.created_at,
-    target_role: record.job_spec?.title,
+    target_role: postedTitle(record.job_spec?.title),
     match_score: record.gap_report?.match_score,
     match_score_after: deriveMatchScoreAfter(record),
     template_id: record.presentation?.template_id,

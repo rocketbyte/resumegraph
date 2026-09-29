@@ -1,4 +1,4 @@
-import type { RunSummary, RunView } from '@cvgs/core';
+import { postedTitle, type RunSummary, type RunView } from '@cvgs/core';
 import { m, formatDate } from './i18n/index.js';
 
 /**
@@ -29,7 +29,16 @@ export function titleOf(
   if (run.name) return run.name;
   if (run.target_role) return run.target_role;
   return run.origin === 'scratch'
-    ? m.doc_title_scratch({ date: documentDate(run.created_at) })
+    ? m.doc_title_scratch({
+        /* With the time: the card already shows the day, and three blank
+           resumes started the same day would otherwise share one name. */
+        date: formatDate(run.created_at, {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
+      })
     : m.doc_title_tailored();
 }
 
@@ -40,7 +49,7 @@ export function titleOf(
 export function titleOfView(run: RunView): string {
   return titleOf({
     name: run.name,
-    target_role: run.job?.title,
+    target_role: postedTitle(run.job?.title),
     origin: run.origin,
     /* `updated_at` only as a last resort, for a server that predates
        `created_at` on this projection. It is the wrong date — it moves every

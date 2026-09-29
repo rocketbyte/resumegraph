@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
-import type {
-  CoverLetterStore,
-  CoverLetterSummary,
-  CoverLetterView,
+import {
+  postedTitle,
+  type CoverLetterStore,
+  type CoverLetterSummary,
+  type CoverLetterView,
 } from '@cvgs/core';
 import { getDb } from '../firebase.js';
 import { deleteMatching } from './firestore-erase.js';
@@ -20,7 +21,7 @@ const toSummary = (d: StoredCoverLetter): CoverLetterSummary => ({
   id: d.id,
   run_id: d.run_id,
   created_at: d.created_at,
-  target_role: d.target_role,
+  target_role: postedTitle(d.target_role),
   ...(d.archived_at && { archived_at: d.archived_at }),
 });
 
@@ -36,7 +37,7 @@ export function createFirestoreCoverLetterStore(): CoverLetterStore {
     run_id: d.run_id,
     created_at: d.created_at,
     ...(d.date && { date: d.date }),
-    target_role: d.target_role,
+    target_role: postedTitle(d.target_role),
     letter: d.letter,
   });
 

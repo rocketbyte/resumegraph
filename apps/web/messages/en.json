@@ -112,8 +112,8 @@
       "declarations": ["input months", "local monthsPlural = months: plural"],
       "selectors": ["monthsPlural"],
       "match": {
-        "monthsPlural=one": "Renews at the next renewal on {term} billing — {amount} every month.",
-        "monthsPlural=other": "Renews at the next renewal on {term} billing — {amount} every {months} months."
+        "monthsPlural=one": "Switches to {term} billing at your next renewal — {amount} every month. Nothing changes until then.",
+        "monthsPlural=other": "Switches to {term} billing at your next renewal — {amount} every {months} months. Nothing changes until then."
       }
     }
   ],
@@ -122,8 +122,8 @@
       "declarations": ["input months", "local monthsPlural = months: plural"],
       "selectors": ["monthsPlural"],
       "match": {
-        "monthsPlural=one": "Renews on {date} on {term} billing — {amount} every month.",
-        "monthsPlural=other": "Renews on {date} on {term} billing — {amount} every {months} months."
+        "monthsPlural=one": "Switches to {term} billing on {date} — {amount} every month. Nothing changes until then.",
+        "monthsPlural=other": "Switches to {term} billing on {date} — {amount} every {months} months. Nothing changes until then."
       }
     }
   ],
@@ -186,7 +186,7 @@
   "career_empty_title": "No career profile yet",
   "career_load_failed": "Couldn’t load your career profile.",
   "career_loading": "Loading your career profile",
-  "career_quota": "You have used this month’s allowance for adding resumes to your global resume. This does not affect tailoring — you can still make tailored resumes.",
+  "career_quota": "You have used this month’s allowance for adding resumes to your career profile. This does not affect tailoring — you can still make tailored resumes.",
   "career_reload_latest": "Reload the latest version",
   "career_save_failed": "Couldn’t save your career profile. Your edits are still here — try saving again.",
   "checkout_assure_cancel_body": "Your plan runs until the period you’ve paid for ends. No notice, no retention call.",
@@ -399,6 +399,7 @@
   "intake_job_description": "Job description",
   "intake_job_hint": "The full posting works best — requirements are extracted from it.",
   "intake_job_placeholder": "Paste the job description…",
+  "intake_job_too_short": "That looks too short to be a job posting. Paste the whole description, with its requirements.",
   "intake_region": "Resume and job intake",
   "intake_tailored_to_job": "tailored to this job",
   "intake_target_job": "Target job",
@@ -625,7 +626,7 @@
   ],
   "plan_free_include_2": "Your own coach, to find the experience the posting is asking for",
   "plan_free_include_3": "Unlimited edits and template changes on everything you make",
-  "plan_free_include_4": "{count} resumes added to your global resume per month",
+  "plan_free_include_4": "{count} resumes added to your career profile per month",
   "plan_free_include_5": "Editable resume templates that stay ATS-safe",
   "plan_free_include_6": "Copy your resume out as ATS-safe plain text",
   "plan_free_tagline": "See what it does before you pay anything.",
@@ -637,7 +638,7 @@
   "plan_pro_include_1": "{count} matched resumes or cover letters each month",
   "plan_pro_include_2": "Your own coach, to find the experience the posting is asking for",
   "plan_pro_include_3": "Unlimited edits and template changes on everything you make",
-  "plan_pro_include_4": "{count} resumes added to your global resume per month",
+  "plan_pro_include_4": "{count} resumes added to your career profile per month",
   "plan_pro_include_5": "Editable resume templates that stay ATS-safe",
   "plan_pro_include_6": "Export your designed resume, ready to print",
   "plan_pro_include_7": "Copy your resume out as ATS-safe plain text",
@@ -648,7 +649,7 @@
   "plan_starter_include_1": "{count} matched resumes or cover letters each month",
   "plan_starter_include_2": "Your own coach, to find the experience the posting is asking for",
   "plan_starter_include_3": "Unlimited edits and template changes on everything you make",
-  "plan_starter_include_4": "{count} resumes added to your global resume per month",
+  "plan_starter_include_4": "{count} resumes added to your career profile per month",
   "plan_starter_include_5": "Editable resume templates that stay ATS-safe",
   "plan_starter_include_6": "Export your designed resume, ready to print",
   "plan_starter_include_7": "Copy your resume out as ATS-safe plain text",
@@ -712,8 +713,8 @@
   "plans_save": "Save {amount} ({percent}%)",
   "plans_starts_next_renewal": "Starts at your next renewal. Nothing is charged today.",
   "plans_starts_next_renewal_on": "Starts at your next renewal on {date}. Nothing is charged today.",
-  "plans_starts_on": "Starts {date}",
-  "plans_starts_renewal": "Starts at renewal",
+  "plans_starts_on": "Yours from {date}",
+  "plans_starts_renewal": "Yours at renewal",
   "plans_subscribe_label": "Subscribe to {plan}, billed {term}",
   "plans_switch_error": "Couldn’t start the switch. Your billing is unchanged — try again.",
   "plans_switch_to": "Switch to {term} billing",
@@ -878,7 +879,9 @@
   "saved_whats_missing": "What’s missing",
   "saved_working": "We’re still working on this one — it’ll appear here when it’s ready.",
   "saving_vs_monthly": "Save {percent}% vs monthly",
+  "score_before": "{score}% before tailoring",
   "score_label": "{label}: {pct}%",
+  "score_match": "{score}% match",
   "score_note_original": "Measured against the posting before tailoring.",
   "score_note_tailored": "Measured against this posting, after the interview coach answers were folded in.",
   "score_original": "Original match score",

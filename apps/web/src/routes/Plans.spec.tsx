@@ -184,7 +184,7 @@ describe('Plans — a subscriber can change how the plan is paid for', () => {
       onSwitchTerm: vi.fn(),
     });
     fireEvent.click(screen.getByRole('tab', { name: /monthly/i }));
-    expect(screen.getByText(/^starts /i)).toBeTruthy();
+    expect(screen.getByText(/^yours from /i)).toBeTruthy();
     expect(screen.getByText(/switching to monthly billing on/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /switch to/i })).toBeNull();
   });

@@ -83,7 +83,7 @@ export interface PlanTerm {
 const matchedPerMonth = (n: number) =>
   `${n} matched resumes or cover letters each month`;
 const addedPerMonth = (n: number) =>
-  `${n} resumes added to your global resume per month`;
+  `${n} resumes added to your career profile per month`;
 const toTry = (n: number) =>
   n === 1
     ? '1 resume matched to a job posting, or a cover letter, to try'

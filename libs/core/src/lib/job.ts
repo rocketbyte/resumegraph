@@ -73,7 +73,13 @@ export type RoleProfile = z.infer<typeof RoleProfileSchema>;
 
 /** The structured job specification produced by `job_analyst`. */
 export const JobSpecSchema = z.object({
-  title: z.string().min(1).describe('The job title as posted.'),
+  title: z
+    .string()
+    .min(1)
+    .describe(
+      'The job title as posted. If the posting names none, the role it ' +
+        'describes in a few words. Never a placeholder such as "Unknown".',
+    ),
   company: z
     .string()
     .default('')
@@ -96,3 +102,16 @@ export const JobSpecSchema = z.object({
   ),
 });
 export type JobSpec = z.infer<typeof JobSpecSchema>;
+
+const PLACEHOLDER_TITLE =
+  /^[<[(]?\s*(unknown|n\/?a|none|null|untitled|not specified)\s*[>\])]?$/i;
+
+/**
+ * The posted title fit to name a document, or undefined. `title` is required,
+ * so a posting without one has come back as "<UNKNOWN>" — a stored placeholder
+ * that would otherwise become the document's name in every list.
+ */
+export function postedTitle(title: string | undefined): string | undefined {
+  const t = title?.trim();
+  return t && !PLACEHOLDER_TITLE.test(t) ? t : undefined;
+}
