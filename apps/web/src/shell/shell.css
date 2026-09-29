@@ -1544,6 +1544,16 @@
   }
 }
 
+/* Where the drawer toggle appears (the shell's 900px breakpoint), sit beside it
+   on its row: at the frame's edge this sat under the toggle, and a tap meant
+   for "back" opened the menu. */
+@media (max-width: 900px) {
+  .float-back {
+    top: var(--space-4);
+    left: calc(var(--space-4) + 2.5rem + var(--space-2));
+  }
+}
+
 /* The document is the only thing on the page when it prints. */
 @media print {
   .float-back {

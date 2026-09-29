@@ -742,6 +742,25 @@
 .ui-stepper__step--todo {
   opacity: 0.55;
 }
+/*
+ * On a phone three uppercase labels and two rails do not fit one row; the last
+ * label ran off the screen. Every marker stays, the current step keeps its
+ * label, and the others are still announced — only hidden from sight.
+ */
+@media (max-width: 30rem) {
+  .ui-stepper__step + .ui-stepper__step::before {
+    width: clamp(1rem, 6vw, 2rem);
+    margin: 0 var(--space-2);
+  }
+  .ui-stepper__step:not(.ui-stepper__step--current) .ui-stepper__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 
 /* ---------- ScoreRing ---------- */
 .ui-score-ring {

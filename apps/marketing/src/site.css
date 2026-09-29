@@ -272,6 +272,24 @@ svg {
   font-size: var(--text-base);
   letter-spacing: -0.02em;
 }
+/*
+ * On a phone the mark alone carries the brand. The wordmark, the language pill
+ * and the primary action do not fit one row below ~400px — the action was
+ * pushed off-screen, worst in Spanish, whose label is longer. The name stays in
+ * the accessibility tree, so the link keeps its accessible name.
+ */
+@media (max-width: 25rem) {
+  .masthead__inner {
+    gap: var(--space-3);
+  }
+  .brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 .masthead__nav {
   display: none;
   gap: var(--space-5);
@@ -280,11 +298,14 @@ svg {
 }
 .masthead__nav a {
   text-decoration: none;
+  white-space: nowrap;
 }
 .masthead__nav a:hover {
   color: var(--m-ink);
 }
-@media (min-width: 56rem) {
+/* From where six links fit on one line beside the brand and the actions — in
+   Spanish too. Narrower, they wrapped to two lines and crowded the brand. */
+@media (min-width: 70rem) {
   .masthead__nav {
     display: flex;
     /* Centred between the brand and the action, not merely floated left. */
@@ -350,8 +371,12 @@ svg {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   letter-spacing: -0.01em;
+  max-width: 100%;
+  text-align: center;
   text-decoration: none;
-  white-space: nowrap;
+  /* A label that cannot wrap sets its button's minimum width, and a long one
+     ("Adaptar mi currículum — gratis") widened the whole page at 320px. */
+  text-wrap: balance;
   transition:
     background var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
@@ -361,6 +386,7 @@ svg {
 }
 .btn--sm {
   padding: 0.5rem var(--space-4);
+  white-space: nowrap;
 }
 .btn--lg {
   padding: 0.95rem var(--space-6);
@@ -467,6 +493,16 @@ svg {
   flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: var(--space-2);
+}
+/* Stacked and full-width on a phone: one thumb-sized target per row, rather
+   than a full primary beside a half-width secondary. */
+@media (max-width: 30rem) {
+  .actions {
+    width: 100%;
+  }
+  .actions > .btn {
+    flex: 1 1 100%;
+  }
 }
 
 /* Trust line: three plain facts on one quiet line. */
@@ -644,14 +680,16 @@ svg {
   background: var(--m-page);
   color: var(--m-muted);
 }
-/* Below this the three columns cannot each hold their content; the verdict
-   drops under the requirement rather than squeezing it to one word a line. */
+/* Below this the three columns cannot each hold their content. The tag moves
+   above the requirement, so the requirement gets the full width beside its
+   verdict instead of breaking two words a line. */
 @media (max-width: 26rem) {
   .req {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: 1fr auto;
+    row-gap: var(--space-2);
   }
-  .req__state {
-    grid-column: 2;
+  .req__kind {
+    grid-column: 1 / -1;
     justify-self: start;
   }
 }
