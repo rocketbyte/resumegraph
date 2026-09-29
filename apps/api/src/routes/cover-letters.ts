@@ -4,6 +4,7 @@ import {
   CoverLetterEditSchema,
   ArchiveRequestSchema,
   careerProfileHasContent,
+  postedTitle,
   GenerateLetterRequestSchema,
   LetterFromPostingRequestSchema,
   resumeObjectToText,
@@ -112,7 +113,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
           const saved = await deps.coverLetterStore.save({
             owner_id: owner,
             ...(run_id && { run_id }),
-            target_role: input.job_spec.title,
+            target_role: postedTitle(input.job_spec.title),
             letter,
           });
           await stream.writeSSE({

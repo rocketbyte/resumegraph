@@ -342,7 +342,7 @@ describe('DocumentCard — the action that suits the document', () => {
     expect(tailoredCard.querySelector('a.doc-card__cover')).toBeTruthy();
   });
 
-  it('will not start without a posting', () => {
+  it('will not start without a whole posting', () => {
     renderCard(blank());
     fireEvent.click(screen.getByRole('button', { name: /Tailor .* to a job/ }));
 
@@ -353,6 +353,11 @@ describe('DocumentCard — the action that suits the document', () => {
 
     fireEvent.change(screen.getByLabelText('Job posting'), {
       target: { value: 'Senior Backend Engineer at Globex.' },
+    });
+    expect(start.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText('Job posting'), {
+      target: { value: 'Senior Backend Engineer at Globex. '.repeat(6) },
     });
     expect(start.disabled).toBe(false);
   });

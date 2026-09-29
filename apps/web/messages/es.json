@@ -112,8 +112,8 @@
       "declarations": ["input months", "local monthsPlural = months: plural"],
       "selectors": ["monthsPlural"],
       "match": {
-        "monthsPlural=one": "En la próxima renovación pasa a facturación {term}: {amount} cada mes.",
-        "monthsPlural=other": "En la próxima renovación pasa a facturación {term}: {amount} cada {months} meses."
+        "monthsPlural=one": "En la próxima renovación pasa a facturación {term}: {amount} cada mes. Hasta entonces no cambia nada.",
+        "monthsPlural=other": "En la próxima renovación pasa a facturación {term}: {amount} cada {months} meses. Hasta entonces no cambia nada."
       }
     }
   ],
@@ -122,8 +122,8 @@
       "declarations": ["input months", "local monthsPlural = months: plural"],
       "selectors": ["monthsPlural"],
       "match": {
-        "monthsPlural=one": "Se renueva el {date} con facturación {term}: {amount} cada mes.",
-        "monthsPlural=other": "Se renueva el {date} con facturación {term}: {amount} cada {months} meses."
+        "monthsPlural=one": "El {date} pasa a facturación {term}: {amount} cada mes. Hasta entonces no cambia nada.",
+        "monthsPlural=other": "El {date} pasa a facturación {term}: {amount} cada {months} meses. Hasta entonces no cambia nada."
       }
     }
   ],
@@ -399,6 +399,7 @@
   "intake_job_description": "Descripción del puesto",
   "intake_job_hint": "La oferta completa funciona mejor: de ahí se extraen los requisitos.",
   "intake_job_placeholder": "Pega la descripción del puesto…",
+  "intake_job_too_short": "Parece demasiado corto para ser una oferta. Pega la descripción completa, con sus requisitos.",
   "intake_region": "Currículum y oferta",
   "intake_tailored_to_job": "adaptar a esta oferta",
   "intake_target_job": "Oferta objetivo",
@@ -712,8 +713,8 @@
   "plans_save": "Ahorra {amount} ({percent} %)",
   "plans_starts_next_renewal": "Empieza en tu próxima renovación. Hoy no se cobra nada.",
   "plans_starts_next_renewal_on": "Empieza en tu próxima renovación, el {date}. Hoy no se cobra nada.",
-  "plans_starts_on": "Empieza el {date}",
-  "plans_starts_renewal": "Empieza al renovar",
+  "plans_starts_on": "Tuyo desde el {date}",
+  "plans_starts_renewal": "Tuyo al renovar",
   "plans_subscribe_label": "Suscribirse a {plan}, con cobro {term}",
   "plans_switch_error": "No se pudo iniciar el cambio. Tu facturación sigue igual; inténtalo de nuevo.",
   "plans_switch_to": "Cambiar a facturación {term}",
@@ -878,7 +879,9 @@
   "saved_whats_missing": "Lo que falta",
   "saved_working": "Seguimos trabajando en este; aparecerá aquí cuando esté listo.",
   "saving_vs_monthly": "Ahorra {percent} % frente al mensual",
+  "score_before": "{score}% antes de adaptar",
   "score_label": "{label}: {pct} %",
+  "score_match": "{score}% de coincidencia",
   "score_note_original": "Medida frente a la oferta antes de adaptar.",
   "score_note_tailored": "Medida frente a esta oferta, después de incorporar tus respuestas del coach de entrevista.",
   "score_original": "Coincidencia original",

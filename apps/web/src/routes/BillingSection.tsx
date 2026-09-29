@@ -159,7 +159,12 @@ export function BillingSection({
                 {m.billing_usage({
                   used: usage.used,
                   limit: usage.limit,
-                  period: usage.period,
+                  period: /^\d{4}-\d{2}$/.test(usage.period)
+                    ? formatDay(`${usage.period}-15`, {
+                        month: 'long',
+                        year: 'numeric',
+                      })
+                    : usage.period,
                 })}
               </p>
               <div

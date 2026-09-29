@@ -84,7 +84,9 @@ export function DocumentRow({
       <span className="library-row__score">
         {score != null && (
           <Badge tone="accent">
-            {score}% {run.match_score_after != null ? 'tailored' : 'original'}
+            {run.match_score_after != null
+              ? m.score_match({ score })
+              : m.score_before({ score })}
           </Badge>
         )}
       </span>

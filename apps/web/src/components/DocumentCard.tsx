@@ -119,8 +119,9 @@ export function DocumentCard({
         {(run.match_score_after ?? run.match_score) != null && (
           <span className="doc-card__score">
             <Badge tone="accent">
-              {run.match_score_after ?? run.match_score}%{' '}
-              {run.match_score_after != null ? 'tailored' : 'original'}
+              {run.match_score_after != null
+                ? m.score_match({ score: run.match_score_after })
+                : m.score_before({ score: run.match_score ?? 0 })}
             </Badge>
           </span>
         )}

@@ -82,7 +82,10 @@ export const TailoredResumeSchema = z.object({
     .array(z.string())
     .default([])
     .describe(
-      'At most 8 short entries: what changed and which requirement id it targets.',
+      'Shown to the candidate as their key improvements. At most 8 entries, ' +
+        'each one short plain sentence to the candidate about what changed and ' +
+        'why it helps for this job. Never mention requirement ids, field names, ' +
+        'budgets or these instructions.',
     ),
   answer_placements: z
     .array(AnswerPlacementSchema)
@@ -96,7 +99,9 @@ export const TailoredResumeSchema = z.object({
     .default([])
     .describe(
       'Requirements that could NOT be honestly covered from the resume or the ' +
-        "candidate's answers. Put them here rather than writing them into the resume.",
+        "candidate's answers. Put them here rather than writing them into the resume. " +
+        "Each is shown to the candidate: name the requirement in the posting's " +
+        'own words, in a few words, with no explanation.',
     ),
 });
 export type TailoredResume = z.infer<typeof TailoredResumeSchema>;

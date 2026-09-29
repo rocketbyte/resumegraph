@@ -111,10 +111,10 @@ describe('Resumes library', () => {
     expect(screen.getByText('Platform Engineer')).toBeTruthy();
     // A finished run shows the TAILORED resume's match, not the uploaded
     // resume's (#27) — and says which, so the two are not read as one.
-    expect(screen.getByText('91% tailored')).toBeTruthy();
+    expect(screen.getByText('91% match')).toBeTruthy();
     expect(screen.queryByText(/72%/)).toBeNull();
     // An in-flight run has no tailored resume yet, so it shows the original's.
-    expect(screen.getByText('40% original')).toBeTruthy();
+    expect(screen.getByText('40% before tailoring')).toBeTruthy();
     /* Named from the candidate's side: "awaiting answers" is the server
        waiting, "Needs answers" is the one card in the grid asking for them. */
     expect(screen.getByText('Needs answers')).toBeTruthy();

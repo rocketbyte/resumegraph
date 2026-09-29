@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Dialog, Field, Textarea } from '../ui/index.js';
 import { m, rich } from '../i18n/index.js';
+import { MIN_POSTING_CHARS } from './IntakePanel.js';
 
 export interface TailorToJobDialogProps {
   open: boolean;
@@ -47,7 +48,8 @@ export function TailorToJobDialog({
 }: TailorToJobDialogProps) {
   const navigate = useNavigate();
   const [jobText, setJobText] = useState('');
-  const ready = jobText.trim().length > 0;
+  const jobLength = jobText.trim().length;
+  const ready = jobLength >= MIN_POSTING_CHARS;
 
   function start() {
     if (!ready) return;
@@ -104,7 +106,14 @@ export function TailorToJobDialog({
        */}
       <p>{rich(m.tailor_job_intro, { title: <strong>{title}</strong> })}</p>
 
-      <Field label={m.tailor_job_field()} hint={m.tailor_job_hint()}>
+      <Field
+        label={m.tailor_job_field()}
+        hint={
+          jobLength > 0 && !ready
+            ? m.intake_job_too_short()
+            : m.tailor_job_hint()
+        }
+      >
         {({ id }) => (
           <Textarea
             id={id}

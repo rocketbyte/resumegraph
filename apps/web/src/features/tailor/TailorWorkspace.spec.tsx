@@ -10,6 +10,9 @@ import type {
 import { TailorWorkspace } from './TailorWorkspace';
 import type { CareerProfileClient, TailorClient } from '../../api';
 
+const POSTING =
+  'Senior SRE at Globex. Requirements: 5+ years running Kubernetes in production, Terraform, on-call ownership, incident reviews, and observability with Prometheus and Grafana. Nice to have: Go, AWS, and calm during outages.';
+
 const tailored: TailoredResume = {
   resume_object: {
     name: 'Ada Lovelace',
@@ -182,7 +185,7 @@ function uploadResume(name = 'cv.txt') {
 async function startRun() {
   uploadResume();
   fireEvent.change(screen.getByLabelText('Job description'), {
-    target: { value: 'senior SRE' },
+    target: { value: POSTING },
   });
   fireEvent.click(
     screen.getByRole('button', { name: /continue to interview/i }),
@@ -246,7 +249,7 @@ describe('TailorWorkspace', () => {
     renderWorkspace();
     uploadResume();
     fireEvent.change(screen.getByLabelText('Job description'), {
-      target: { value: 'senior SRE' },
+      target: { value: POSTING },
     });
     fireEvent.click(
       screen.getByRole('button', { name: /continue to interview/i }),
@@ -584,7 +587,7 @@ describe('tailoring a document from the library', () => {
         initialEntries={[
           {
             pathname: '/resumes/new',
-            state: { sourceRunId: 'blank-1', jobText: 'SRE at Globex.' },
+            state: { sourceRunId: 'blank-1', jobText: POSTING },
           },
         ]}
       >
@@ -611,7 +614,7 @@ describe('tailoring a document from the library', () => {
     await beginInterview();
     expect(await screen.findByText('Have you used Terraform?')).toBeTruthy();
 
-    expect(seen.jobText).toBe('SRE at Globex.');
+    expect(seen.jobText).toBe(POSTING);
     /* The candidate's OWN words, serialized from the saved document — not
        `undefined`, which the server reads as "tailor from my career record". */
     expect(seen.resumeText).toContain('Wrote this one myself.');

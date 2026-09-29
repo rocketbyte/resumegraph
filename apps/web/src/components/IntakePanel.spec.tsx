@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ResumeIntakeRequest } from '@cvgs/core';
 import { IntakePanel } from './IntakePanel';
 
+const POSTING =
+  'Senior SRE at Globex. Requirements: 5+ years running Kubernetes in production, Terraform, on-call ownership, incident reviews, and observability with Prometheus and Grafana. Nice to have: Go, AWS, and calm during outages.';
+
 function uploadFile(name = 'cv.txt') {
   const input = document.querySelector(
     'input[type="file"]',
@@ -14,7 +17,7 @@ function uploadFile(name = 'cv.txt') {
 
 function fillJob() {
   fireEvent.change(screen.getByLabelText('Job description'), {
-    target: { value: 'senior SRE' },
+    target: { value: POSTING },
   });
 }
 
@@ -120,7 +123,7 @@ describe('IntakePanel — create a resume', () => {
     fireEvent.click(screen.getByRole('button', { name: /use this resume/i }));
 
     fireEvent.change(screen.getByLabelText('Job description'), {
-      target: { value: 'senior SRE' },
+      target: { value: POSTING },
     });
     fireEvent.click(
       screen.getByRole('button', { name: /continue to interview/i }),
@@ -148,7 +151,7 @@ describe('IntakePanel — create a resume', () => {
     fireEvent.click(screen.getByRole('button', { name: /use this resume/i }));
 
     fireEvent.change(screen.getByLabelText('Job description'), {
-      target: { value: 'senior SRE' },
+      target: { value: POSTING },
     });
     fireEvent.click(
       screen.getByRole('button', { name: /continue to interview/i }),
@@ -341,7 +344,7 @@ describe('IntakePanel — tailoring from the record', () => {
     await screen.findByText(/we’ll use/i);
 
     fireEvent.change(screen.getByLabelText('Job description'), {
-      target: { value: 'senior SRE' },
+      target: { value: POSTING },
     });
     fireEvent.click(
       screen.getByRole('button', { name: /continue to interview/i }),
@@ -379,7 +382,7 @@ describe('IntakePanel — tailoring from the record', () => {
     fireEvent.click(screen.getByLabelText(/upload a different resume/i));
 
     fireEvent.change(screen.getByLabelText('Job description'), {
-      target: { value: 'senior SRE' },
+      target: { value: POSTING },
     });
     fireEvent.click(
       screen.getByRole('button', { name: /continue to interview/i }),

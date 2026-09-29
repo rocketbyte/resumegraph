@@ -110,8 +110,8 @@ const PLAN = [
   },
 ];
 
-/** The three things every answer needs, as the briefing and the page both say them. */
-export function CoachPlan() {
+/** The three things every answer needs, said once, in the briefing. */
+function CoachPlan() {
   return (
     <ol className="coach-plan">
       {PLAN.map((step, i) => (
@@ -157,10 +157,12 @@ function Brief({
           <strong>{questions.length}</strong>
           <span>{m.coach_fact_questions({ count: questions.length })}</span>
         </li>
-        <li>
-          <strong>{mustHave}</strong>
-          <span>{m.coach_fact_must({ count: mustHave })}</span>
-        </li>
+        {mustHave > 0 && (
+          <li>
+            <strong>{mustHave}</strong>
+            <span>{m.coach_fact_must({ count: mustHave })}</span>
+          </li>
+        )}
         {matchScore != null && (
           <li>
             <strong>{matchScore}%</strong>

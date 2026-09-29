@@ -9,6 +9,12 @@ import { Button, Dropzone, GlassPanel, Icon, Textarea } from '../ui/index.js';
 import { ResumeBuilder } from './ResumeBuilder.js';
 import { m, rich } from '../i18n/index.js';
 
+/**
+ * Below this a paste is a title or a fragment, not a posting: there are no
+ * requirements to extract, and the run would still spend an allowance.
+ */
+export const MIN_POSTING_CHARS = 200;
+
 async function fileToBase64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let binary = '';
@@ -61,7 +67,9 @@ export function IntakePanel({
   }
 
   const hasResume = usingRecord || file !== null || built !== null;
-  const canContinue = hasResume && jobText.trim().length > 0 && !disabled;
+  const jobLength = jobText.trim().length;
+  const postingTooShort = jobLength > 0 && jobLength < MIN_POSTING_CHARS;
+  const canContinue = hasResume && jobLength >= MIN_POSTING_CHARS && !disabled;
 
   async function submit() {
     // Nothing to send: the server reads the record it already holds.
@@ -281,7 +289,9 @@ export function IntakePanel({
             onChange={(e) => setJobText(e.target.value)}
             placeholder={m.intake_job_placeholder()}
           />
-          <p className="intake__hint">{m.intake_job_hint()}</p>
+          <p className="intake__hint" aria-live="polite">
+            {postingTooShort ? m.intake_job_too_short() : m.intake_job_hint()}
+          </p>
         </GlassPanel>
       </div>
 

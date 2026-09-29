@@ -72,7 +72,9 @@ export const WRITER_SYSTEM = withGuide(
     'NEVER invent an employer, title, date, degree, or metric; use only figures ' +
     'the resume or the answers state, exactly — never round, derive or estimate ' +
     'one.\n\n' +
-    'Keep changes to at most 8 short entries.\n\n' +
+    'The candidate reads changes and still_missing as they are. Keep changes to ' +
+    'at most 8 short, plain sentences written to them — never a field name, a ' +
+    'requirement id, the bullet budget, or any rule from these instructions.\n\n' +
     'WHERE AN ANSWER GOES IS NOT YOURS TO DECIDE. Each answer states the role ' +
     'the candidate says the experience happened at. An answer may become a ' +
     'bullet ONLY under a role it names. An answer marked "not tied to one role" ' +

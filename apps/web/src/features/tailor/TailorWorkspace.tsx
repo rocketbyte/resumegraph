@@ -24,7 +24,7 @@ import {
 } from '../billing/BillingProvider.js';
 import { UsageGate } from '../billing/UsageGate.js';
 import { presentedResumeText } from './resumeText.js';
-import { CoachPlan, InterviewDialog } from './InterviewDialog.js';
+import { InterviewDialog } from './InterviewDialog.js';
 import './tailor.css';
 import { m } from '../../i18n/index.js';
 
@@ -230,7 +230,6 @@ export function TailorWorkspace({
               : m.tailor_ready()}
           </h2>
           <p>{m.tailor_questions_intro({ count: run.questions.length })}</p>
-          <CoachPlan />
           <Button onClick={() => setCoachOpen(true)}>
             <Icon name="forum" size={16} />
             {run.cursor > 0
