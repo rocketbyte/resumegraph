@@ -80,6 +80,110 @@
             next(e);
         });
       })();
+      /* The template gallery: an endless, slow scroll that stops under the
+         pointer or keyboard focus and yields to the visitor's own scrolling.
+         The repeated panels are hidden from assistive technology and Tab.
+         Without this, or with reduced motion, it is an ordinary row. */
+      !(function () {
+        function init() {
+          var row = document.querySelector('.tpls');
+          if (!row || matchMedia('(prefers-reduced-motion: reduce)').matches)
+            return;
+          var cards = [].slice.call(row.children);
+          if (cards.length < 2) return;
+          cards.forEach(function (c) {
+            var d = c.cloneNode(true);
+            d.setAttribute('aria-hidden', 'true');
+            [].forEach.call(d.querySelectorAll('a'), function (a) {
+              a.tabIndex = -1;
+            });
+            row.appendChild(d);
+          });
+          row.classList.add('is-looping');
+          var span = 0,
+            pos = 0,
+            last = 0,
+            hold = 0,
+            over = false,
+            focus = false,
+            seen = true;
+          function measure() {
+            span = row.children[cards.length].offsetLeft - cards[0].offsetLeft;
+          }
+          function manual() {
+            hold = Date.now() + 1500;
+          }
+          measure();
+          addEventListener('resize', measure);
+          row.addEventListener('pointerenter', function () {
+            over = true;
+          });
+          row.addEventListener('pointerleave', function () {
+            over = false;
+          });
+          row.addEventListener('focusin', function () {
+            focus = true;
+          });
+          row.addEventListener('focusout', function (e) {
+            focus = row.contains(e.relatedTarget);
+          });
+          ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(
+            function (t) {
+              row.addEventListener(t, manual, { passive: true });
+            },
+          );
+          row.addEventListener('scroll', function () {
+            if (Date.now() > hold) return;
+            pos = row.scrollLeft;
+            if (pos >= span) row.scrollLeft = pos -= span;
+            else if (pos <= 0) row.scrollLeft = pos += span;
+          });
+          if ('IntersectionObserver' in window)
+            new IntersectionObserver(function (es) {
+              seen = es[0].isIntersecting;
+            }).observe(row);
+          var nav = document.createElement('div');
+          nav.className = 'tpls__nav';
+          [
+            ['prev', -1, '\u2039'],
+            ['next', 1, '\u203a'],
+          ].forEach(function (b) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tpls__btn';
+            btn.setAttribute('aria-label', row.dataset[b[0]] || b[0]);
+            btn.textContent = b[2];
+            btn.addEventListener('click', function () {
+              hold = Date.now() + 2500;
+              var step = cards[1].offsetLeft - cards[0].offsetLeft;
+              if (b[1] < 0 && row.scrollLeft < step) row.scrollLeft += span;
+              row.scrollBy({ left: b[1] * step, behavior: 'smooth' });
+            });
+            nav.appendChild(btn);
+          });
+          row.parentNode.insertBefore(nav, row.nextSibling);
+          function tick(t) {
+            var dt = last ? Math.min(t - last, 50) : 0;
+            last = t;
+            if (
+              !over &&
+              !focus &&
+              seen &&
+              !document.hidden &&
+              Date.now() > hold
+            ) {
+              pos += dt * 0.035;
+              if (pos >= span) pos -= span;
+              row.scrollLeft = pos;
+            }
+            requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        }
+        if (document.readyState === 'loading')
+          document.addEventListener('DOMContentLoaded', init);
+        else init();
+      })();
     </script>
 
     <title>Affiliate Programme — Resume Graph</title>

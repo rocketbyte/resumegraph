@@ -3067,6 +3067,53 @@ svg {
 .tpl {
   flex: 0 0 min(19rem, 76vw);
   scroll-snap-align: start;
+  /* Off-screen panels skip layout and paint until they are about to show. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto min(19rem, 76vw) auto 28rem;
+}
+/*
+ * The carousel, once the page script has made the row endless. Snapping and
+ * smooth scrolling fight a row that moves a fraction of a pixel each frame,
+ * so both go; the scrollbar goes too, because the row now has no end and the
+ * buttons below it scroll it faster.
+ */
+.tpls.is-looping {
+  justify-content: flex-start;
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  scrollbar-width: none;
+}
+.tpls.is-looping::-webkit-scrollbar {
+  display: none;
+}
+.tpls__nav {
+  display: flex;
+  justify-self: stretch;
+  justify-content: center;
+  gap: var(--space-3);
+}
+.tpls__btn {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--m-line);
+  border-radius: 50%;
+  background: var(--m-page);
+  color: var(--m-ink);
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--m-shadow);
+}
+.tpls__btn:hover {
+  border-color: var(--m-brand);
+  color: var(--m-brand);
+}
+.tpls__btn:focus-visible {
+  outline: 2px solid var(--m-brand);
+  outline-offset: 2px;
 }
 
 /*
@@ -3365,6 +3412,398 @@ svg {
   text-transform: none;
   letter-spacing: 0;
   color: #26406b;
+}
+
+/*
+ * --- Shared frames for the templates below. -------------------------------
+ *
+ * Each template names its colours as `--tp-*` on its own class, read from its
+ * stylesheet in `libs/resume-templates` (not eyeballed); these rules only
+ * place things. A rail or sidebar on a dark ground sets its own foreground.
+ */
+.tp__identity {
+  display: grid;
+  gap: 0.06rem;
+}
+.tp__identity .tp__contact {
+  margin: 0;
+}
+.tp__headline {
+  display: block;
+  margin: 0;
+  font-size: 0.55rem;
+  font-weight: 700;
+  color: var(--tp-accent, #5f6b7a);
+}
+.tp__cols {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 0.7rem;
+  padding: 0.55rem 0.85rem 0.85rem;
+}
+.tp__cols--rail-left {
+  grid-template-columns: 1fr 1.6fr;
+}
+.tp__cols--sidebar {
+  height: 100%;
+  padding: 0;
+  gap: 0;
+}
+.tp__cols--sidebar .tp__main {
+  padding: 0.85rem 0.8rem;
+}
+.tp__cols--sidebar .tp__rail {
+  padding: 0.85rem 0.65rem;
+  background: var(--tp-rail);
+  color: #e6ecf2;
+}
+.tp__cols--sidebar .tp__rail .tp__heading,
+.tp__cols--sidebar .tp__rail .tp__org,
+.tp__cols--sidebar .tp__rail .tp__name {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.tp__cols--sidebar .tp__rail .tp__role,
+.tp__cols--sidebar .tp__rail .tp__disc {
+  color: #e6ecf2;
+  border-color: rgba(255, 255, 255, 0.6);
+}
+.tp__disc {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 1px solid #cfd5dd;
+  border-radius: 50%;
+  font-size: 0.55rem;
+  font-weight: 700;
+  color: var(--tp-ink, #2c3e50);
+}
+.tp__meta {
+  margin: 0;
+  color: #6c7787;
+}
+.tp__at {
+  margin: 0;
+  font-weight: 700;
+  color: var(--tp-accent, #5f6b7a);
+}
+.tp__entry--logo {
+  display: flex;
+  gap: 0.35rem;
+}
+.tp__logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid #cdd2d9;
+  border-radius: 2px;
+  font-size: 0.3rem;
+  font-weight: 700;
+  color: #6c7787;
+}
+/* A dot on a line, the dates in the gutter to its left. */
+.tp__entry--tl {
+  display: grid;
+  grid-template-columns: 2.7rem 1fr;
+  gap: 0.45rem;
+}
+.tp__entry--tl + .tp__entry--tl {
+  margin-top: 0;
+}
+.tp__entry--tl > .tp__when {
+  font-weight: 700;
+  color: var(--tp-ink, #22303f);
+}
+.tp__entry--tl > div {
+  position: relative;
+  padding: 0 0 0.3rem 0.45rem;
+  border-left: 1px solid var(--tp-line, #c9d0d8);
+}
+.tp__entry--tl > div::before {
+  content: '';
+  position: absolute;
+  left: -0.12rem;
+  top: 0.2rem;
+  width: 0.22rem;
+  height: 0.22rem;
+  border-radius: 50%;
+  background: var(--tp-ink, #22303f);
+}
+.tp__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  margin: 0;
+}
+.tp__chips span {
+  padding: 0.02rem 0.22rem;
+  border: 1px solid #cdd2d9;
+  border-radius: 2px;
+}
+.tp__list--ruled li {
+  padding: 0.08rem 0;
+  border-bottom: 1px solid #d3d8e0;
+}
+.tp__list--ruled li::before {
+  content: none;
+}
+.tp__pill {
+  display: inline-block;
+  margin-top: 0.2rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--tp-tint);
+  color: var(--tp-accent);
+  font-weight: 700;
+}
+
+/* --- Ivy: Harvard's single column, everything centred, black rules. ------ */
+.tp--ivy,
+.tp--classic,
+.tp--timeline {
+  padding: 0 0.9rem 0.9rem;
+}
+.tp--ivy .tp__head,
+.tp--classic .tp__head,
+.tp--timeline .tp__head {
+  padding: 0.9rem 0 0.2rem;
+}
+.tp--ivy {
+  color: #000;
+}
+.tp--ivy .tp__head,
+.tp--ivy .tp__heading {
+  text-align: center;
+}
+.tp--ivy .tp__name {
+  color: #000;
+  font-size: 0.95rem;
+}
+.tp--ivy .tp__headline {
+  color: #4a4a4a;
+  font-weight: 400;
+}
+.tp--ivy .tp__heading {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.5rem;
+  color: #000;
+  border-color: #111;
+}
+
+/* --- Classic: sentence-case name, quiet unruled headings, green company. -- */
+.tp--classic {
+  --tp-accent: #2fa36a;
+  color: #1f1f1f;
+}
+.tp--classic .tp__name {
+  color: #1f1f1f;
+  letter-spacing: 0;
+}
+.tp--classic .tp__headline {
+  color: #5c5c5c;
+  font-weight: 400;
+}
+.tp--classic .tp__heading {
+  border: 0;
+  color: #767676;
+}
+
+/* --- Compact: blue headline and company, a narrow right rail. ----------- */
+.tp--compact {
+  --tp-accent: #2f6df6;
+  color: #1c1c1c;
+}
+.tp--compact .tp__name {
+  color: #1c1c1c;
+  letter-spacing: 0;
+}
+.tp--compact .tp__heading {
+  border: 0;
+  color: #565656;
+}
+.tp--compact .tp__cols {
+  padding-top: 0.3rem;
+}
+
+/* --- Timeline: amber accent, jobs hung off a vertical line. ------------- */
+.tp--timeline {
+  --tp-accent: #d99328;
+  --tp-ink: #22303f;
+  --tp-line: #c9d0d8;
+  color: #22303f;
+}
+.tp--timeline .tp__name {
+  color: #22303f;
+  text-transform: uppercase;
+}
+.tp--timeline .tp__heading {
+  border: 0;
+  color: #22303f;
+}
+
+/* --- Modern, Stylish, Double Column: identity and disc over two columns. -- */
+.tp--modern,
+.tp--stylish,
+.tp--double-column,
+.tp--double-column-logos {
+  color: #34404f;
+}
+.tp--modern .tp__head,
+.tp--stylish .tp__head,
+.tp--double-column .tp__head,
+.tp--double-column-logos .tp__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.85rem 0.85rem 0;
+}
+.tp--modern .tp__name,
+.tp--stylish .tp__name,
+.tp--double-column .tp__name,
+.tp--double-column-logos .tp__name {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  font-size: 0.85rem;
+}
+.tp--modern {
+  --tp-accent: #f2682a;
+  --tp-ink: #1b2a52;
+}
+.tp--modern .tp__name {
+  color: #1b2a52;
+}
+.tp--stylish {
+  --tp-accent: #2f80f0;
+  --tp-ink: #14181d;
+}
+.tp--stylish .tp__name {
+  color: #14181d;
+}
+.tp--double-column,
+.tp--double-column-logos {
+  --tp-accent: #2f6df6;
+  --tp-ink: #22262b;
+}
+.tp--double-column .tp__name,
+.tp--double-column-logos .tp__name {
+  color: #22262b;
+}
+.tp--double-column .tp__heading,
+.tp--double-column-logos .tp__heading {
+  color: #22262b;
+  border-color: #3a4048;
+}
+.tp--modern .tp__heading,
+.tp--stylish .tp__heading {
+  color: #6c7787;
+  border-color: #d3d8e0;
+}
+
+/* --- Creative: a full-width navy band, then two columns. ---------------- */
+.tp--creative {
+  --tp-accent: #3f7fb5;
+  --tp-ink: #22394f;
+  color: #34404f;
+}
+.tp--creative .tp__band {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem;
+  background: #244059;
+}
+.tp--creative .tp__band .tp__name,
+.tp--creative .tp__band .tp__headline,
+.tp--creative .tp__band .tp__disc {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.7);
+}
+.tp--creative .tp__band .tp__name {
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+.tp--creative .tp__band .tp__contact {
+  color: #d6e0ea;
+}
+.tp--creative .tp__heading {
+  color: #6c7787;
+  border-color: #d3d8e0;
+}
+
+/* --- Contemporary: a left rail with the disc; the name beside a pill. ---- */
+.tp--contemporary {
+  --tp-accent: #2f9e6b;
+  --tp-tint: #e4f2ea;
+  --tp-ink: #1d2b26;
+  color: #34404f;
+}
+.tp--contemporary .tp__cols {
+  padding-top: 0.85rem;
+}
+.tp--contemporary .tp__head {
+  padding: 0 0 0.3rem;
+}
+.tp--contemporary .tp__name {
+  color: #1d2b26;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.tp--contemporary .tp__heading {
+  color: #1d2b26;
+  border: 0;
+  border-bottom: 2px solid #2f9e6b;
+  width: fit-content;
+}
+
+/* --- Elegant, Polished: a full-height coloured sidebar. ----------------- */
+.tp--elegant,
+.tp--elegant-logos {
+  --tp-accent: #2f72c4;
+  --tp-rail: #1f3448;
+  --tp-ink: #1d2733;
+  color: #34404f;
+}
+.tp--elegant .tp__cols,
+.tp--elegant-logos .tp__cols {
+  grid-template-columns: 1.7fr 1fr;
+}
+.tp--polished {
+  --tp-accent: #14746c;
+  --tp-rail: #15514c;
+  --tp-ink: #1d2733;
+  color: #34404f;
+}
+.tp--polished .tp__cols {
+  grid-template-columns: 1fr 1.8fr;
+}
+.tp--elegant .tp__main .tp__name,
+.tp--elegant-logos .tp__main .tp__name,
+.tp--polished .tp__rail .tp__name {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  font-size: 0.8rem;
+}
+.tp--elegant .tp__main .tp__name,
+.tp--elegant-logos .tp__main .tp__name {
+  color: #1d2733;
+}
+.tp--elegant .tp__main .tp__heading,
+.tp--elegant-logos .tp__main .tp__heading,
+.tp--polished .tp__main .tp__heading {
+  color: #6c7787;
+  border-color: #d3d8e0;
+}
+.tp--elegant .tp__disc,
+.tp--elegant-logos .tp__disc {
+  margin: 0 auto 0.4rem;
 }
 
 /*

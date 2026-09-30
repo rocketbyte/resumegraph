@@ -1810,6 +1810,19 @@ single owning change so features never overlap:
   merged from older resumes without invention, on the free plan and kept until deleted (not
   "forever": #97). Depends on #103. **Zero LLM spend; no PII.**
 
+## Phase 47 — Every template, on the page
+
+| #   | Change                        | Capabilities                | Status |
+| --- | ----------------------------- | --------------------------- | ------ |
+| 105 | `marketing-template-carousel` | (modifies `marketing-site`) | 🔨     |
+
+- `marketing-template-carousel`: all 17 templates in the landing gallery, each panel written from
+  a real render through the export bundle, each with its own invented candidate in both
+  languages; an endless carousel in the page script that stops under the pointer or focus and
+  yields to manual scrolling (clones hidden from assistive tech; plain row without the script or
+  with reduced motion). Gallery budget 6 → 12 KB gzipped (measured 9.5). Fixes Executive's rule-grey ink found
+  in the audit. Depends on #104. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

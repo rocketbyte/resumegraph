@@ -17,6 +17,10 @@ import {
   type SiteCopy,
 } from './locale.js';
 import type { TemplatePreview } from './content.js';
+import { esc } from './html.js';
+import { renderTemplatePaper } from './gallery/papers.js';
+
+export { renderTemplatePaper };
 import {
   HERO_DEMO_SCORE,
   HERO_DEMO_TEMPLATE,
@@ -85,13 +89,7 @@ export interface PricingCatalog {
  * rendered into markup — trusting provenance a future contributor may not
  * preserve is how an injection gets in.
  */
-export function esc(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+export { esc };
 
 /* ---------------------------------------------------------------- pricing -- */
 
@@ -1156,183 +1154,6 @@ export interface TemplateCatalog {
  * brings momentum, touch, trackpad and keyboard behaviour that no library
  * reimplements as well.
  */
-/**
- * The four papers, each following its own template's real structure.
- *
- * Not one shared shape with four skins — that is what the first version was,
- * and it is why Meridian came out as two cramped columns of experience when the
- * real template is a wide main column beside a narrow aside, and why Cobalt had
- * a plain rule where the real one carries a hexagonal crest. The structures
- * differ, so these differ.
- */
-/**
- * One preview: the WHOLE document, drawn as that template draws it.
- *
- * A panel that stopped after two roles left half the paper white, and a résumé
- * that stops half way down the page reads as an empty one — which is the
- * opposite of what a section arguing "the output is good" should show. Every
- * section the record carries is drawn.
- */
-export function renderTemplatePaper(
-  id: string,
-  full: TemplatePreview,
-  t: {
-    experience: string;
-    skills: string;
-    education: string;
-    profile: string;
-    links: string;
-    certifications: string;
-  },
-): string {
-  const p = full;
-
-  /*
-   * Plain text, not headings: these papers are illustrations, and as `h4`s
-   * their "Experience" and "Skills" landed in the page outline four times
-   * over — and above the page's own sections in the hero.
-   */
-  const h = (label: string) => `<p class="tp__heading">${esc(label)}</p>`;
-  const bullets = (items: readonly string[]) =>
-    `<ul class="tp__bullets">${items
-      .map((b) => `<li>${esc(b)}</li>`)
-      .join('')}</ul>`;
-
-  /* Company bold, title beneath, dates hard right — as all four PDFs set it. */
-  const entries = p.experience
-    .map(
-      (e) => `<li class="tp__entry">
-                <p class="tp__entry-head"><span class="tp__org">${esc(
-                  e.org,
-                )}</span><span class="tp__when">${esc(e.dates)}</span></p>
-                <p class="tp__role">${esc(e.title)}</p>
-                ${bullets(e.bullets)}</li>`,
-    )
-    .join('');
-  const eduList = p.education
-    .map(
-      (e) => `<li class="tp__entry">
-                <p class="tp__entry-head"><span class="tp__org">${esc(
-                  e.school,
-                )}</span><span class="tp__when">${esc(e.dates)}</span></p>
-                <p class="tp__role">${esc(e.degree)}</p></li>`,
-    )
-    .join('');
-  /* Skills as a bulleted list, which is what every one of the four draws. */
-  const skillList = `<ul class="tp__list">${p.skills
-    .map((g) => `<li>${esc(g.group)}: ${esc(g.items)}</li>`)
-    .join('')}</ul>`;
-  const certList = p.certifications.length
-    ? `<ul class="tp__list">${p.certifications
-        .map((c) => `<li>${esc(c)}</li>`)
-        .join('')}</ul>`
-    : '';
-  const customBlocks = p.custom
-    .map(
-      (sec) =>
-        `${h(sec.heading)}<ul class="tp__entries">${sec.entries
-          .map(
-            (e) => `<li class="tp__entry">
-                <p class="tp__entry-head"><span class="tp__org">${esc(
-                  e.title,
-                )}</span></p>
-                <p class="tp__role">${esc(e.detail)}</p></li>`,
-          )
-          .join('')}</ul>`,
-    )
-    .join('');
-  const linkLine = p.links.length
-    ? `<p class="tp__links">${p.links.map((k) => esc(k.label)).join(' · ')}</p>`
-    : '';
-  const section = (label: string, body: string) =>
-    body ? `${h(label)}${body}` : '';
-  const experience = section(
-    t.experience,
-    entries ? `<ul class="tp__entries">${entries}</ul>` : '',
-  );
-  const education = section(
-    t.education,
-    eduList ? `<ul class="tp__entries">${eduList}</ul>` : '',
-  );
-  const skills = section(t.skills, skillList);
-  const certs = section(t.certifications, certList);
-  const profile = section(
-    t.profile,
-    `<p class="tp__prose">${esc(p.summary)}</p>`,
-  );
-  const ini = esc([...p.name][0] ?? '');
-
-  switch (id) {
-    /*
-     * Harvard. Sans-serif — not the serif the class name suggests. A large
-     * letter-spaced name over a centred headline and a pipe-separated contact
-     * line, then headings underlined edge to edge.
-     */
-    case 'harvard':
-      return `<header class="tp__head">
-                <p class="tp__name">${esc(p.name)}</p>
-                <p class="tp__contact">${esc(p.contact)}</p>
-                <p class="tp__contact">${esc(p.role)}</p>
-                ${linkLine}
-              </header>
-              ${profile}${experience}${education}${skills}${certs}${customBlocks}`;
-
-    /*
-     * Executive. A deep navy band: a single-initial square monogram beside the
-     * name, with location and contact stacked under it in the band itself.
-     */
-    case 'executive':
-      return `<header class="tp__band">
-                <span class="tp__monogram">${ini}</span>
-                <span class="tp__identity">
-                  <span class="tp__name">${esc(p.name)}</span>
-                  <span class="tp__where">${esc(p.role)}</span>
-                  <span class="tp__where">${esc(p.contact)}</span>
-                </span>
-              </header>
-              <div class="tp__body">
-                ${linkLine}${profile}${skills}${experience}${education}${certs}${customBlocks}
-              </div>`;
-
-    /*
-     * Meridian. A charcoal crown with a rule-flanked initial over a serif name,
-     * then a NAVY contact strip, then main beside a ruled aside.
-     */
-    case 'meridian':
-      return `<header class="tp__crown">
-                <span class="tp__monogram"><i></i>${ini}<i></i></span>
-                <span class="tp__name">${esc(p.name)}</span>
-              </header>
-              <p class="tp__strip">${esc(p.contact)}</p>
-              <div class="tp__split">
-                <div class="tp__main">${profile}${experience}${education}</div>
-                <aside class="tp__aside">${skills}${certs}${linkLine}${customBlocks}</aside>
-              </div>`;
-
-    /*
-     * Cobalt. A hexagonal crest beside a serif name, contact ranged right, a
-     * rule beneath — then a NARROW left column against a wide experience column.
-     */
-    case 'cobalt':
-      return `<header class="tp__head">
-                <span class="tp__crest">
-                  <svg viewBox="0 0 107 93" aria-hidden="true"><polygon
-                    points="27.18,0.92 79.82,0.92 106.13,46.5 79.82,92.08 27.18,92.08 0.87,46.5"
-                    fill="none" stroke="currentColor" stroke-width="3" /></svg>
-                  <span class="tp__initials">${ini}</span>
-                </span>
-                <span class="tp__name">${esc(p.name)}</span>
-                <span class="tp__contact">${esc(p.contact)}</span>
-              </header>
-              <div class="tp__split">
-                <div class="tp__aside">${profile}${skills}${certs}${linkLine}</div>
-                <div class="tp__main">${experience}${education}${customBlocks}</div>
-              </div>`;
-
-    default:
-      throw new Error(`No preview layout for template ${id}`);
-  }
-}
 
 export function renderTemplateGallery(
   catalog: TemplateCatalog,
@@ -1399,10 +1220,10 @@ export function renderTemplateGallery(
     .join('\n            ');
 
   return `<header class="section__head">
-          <h2>${esc(g.heading)}</h2>
+          <h2>${esc(g.heading(ids.length))}</h2>
           <p class="lede">${esc(g.lede)}</p>
         </header>
-        <ul class="tpls">
+        <ul class="tpls" data-prev="${esc(g.prev)}" data-next="${esc(g.next)}">
             ${panels}
         </ul>`;
 }

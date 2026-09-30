@@ -1,6 +1,6 @@
 ---
 name: add-template-preview
-description: Add a résumé template to the marketing landing page's template gallery, or fix an existing panel. Use whenever the request is to show a template on the landing page, add a template card/preview/panel, update the template carousel, or make a panel match the real template. Covers apps/marketing's TEMPLATE_PREVIEW, renderTemplatePaper and the .tp--<id> styles.
+description: Add a résumé template to the marketing landing page's template gallery, or fix an existing panel. Use whenever the request is to show a template on the landing page, add a template card/preview/panel, update the template carousel, or make a panel match the real template. Covers apps/marketing/src/gallery (previews and papers), the .tp--<id> styles and the gallery carousel.
 ---
 
 # Add a template preview to the landing page
@@ -10,9 +10,10 @@ the full process, the rejected alternatives with their numbers, and the traps.
 This file is the short form: what to do, in order, and what must not be got
 wrong.
 
-## Step 0 — get a rendered PDF of the template. Non-negotiable.
+## Step 0 — get a rendering of the real template. Non-negotiable.
 
-If there is no PDF, **ask for one** before writing markup or CSS.
+Render the real template yourself through the export bundle in headless
+Chromium — the guide's step 1 has the recipe. Ask for a PDF only if that fails.
 
 Do not infer the design from `libs/resume-templates/**/*.css`. That was tried
 and produced four confident, wrong panels: Harvard is sans-serif, Executive's
@@ -33,16 +34,16 @@ targets, not what the page looks like.**
 3. **Both locales, every section.** English and Spanish records, each filled
    with summary, links, experience with bullets, education, grouped skills,
    certifications and a custom section. Floors are asserted.
-4. **≤ 6 KB gzipped** for the whole gallery per locale, asserted. Roughly 1.3 KB
-   of headroom remains.
+4. **≤ 12 KB gzipped** for the whole gallery per locale, asserted (17 panels
+   measured 9.5 KB). Every catalog template must have exactly one panel.
 
 ## Order of work
 
 1. PDF → read header shape, column structure, heading style, entry shape, exact
    colours.
-2. `content.ts` + `content.es.ts` — the record, keyed by catalog id. A **new
+2. `gallery/previews.en.ts` + `gallery/previews.es.ts` — the record, keyed by catalog id. A **new
    career**, invented, never framed as a customer. Spanish is its own person.
-3. `render.ts` → `renderTemplatePaper`, a new `case`. Follow that template's own
+3. `gallery/papers.ts` → a layout in `LAYOUTS`. Follow that template's own
    structure; never reuse another's shape with different colours.
 4. `site.css` → `.tp--<id>`. Type on a dark ground **must set its own
    foreground** or it inherits the ink meant for white paper.

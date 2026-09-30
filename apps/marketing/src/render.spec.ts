@@ -58,6 +58,7 @@ import {
   renderSubscribe,
 } from './render.js';
 import { ARTICLE_COPY, ARTICLES, RULE_ES } from './blog.js';
+import { PAPER_IDS } from './gallery/papers.js';
 import {
   EN,
   LOCALES,
@@ -1923,6 +1924,9 @@ describe('no internal URL points at a redirect', () => {
 
 /* ------------------------------------------------- template gallery ------ */
 
+/* A skill group's items, one by one: chips draw them apart, lists together. */
+const skillItems = (g: { items: string }) => g.items.split(/\s*[·,]\s*/);
+
 describe('the template gallery', () => {
   const TEMPLATE_CATALOG = { TEMPLATES };
   const catalogIds = Object.keys(TEMPLATES);
@@ -1989,7 +1993,9 @@ describe('the template gallery', () => {
         expect(e.dates).toMatch(/\d{4}-\d{2}/);
         expect(html).toContain(esc(e.bullets[0]));
       }
-      expect(html).toContain(esc(p.skills[0].items));
+      for (const item of skillItems(p.skills[0])) {
+        expect(html).toContain(esc(item));
+      }
     }
   });
 
@@ -2004,7 +2010,8 @@ describe('the template gallery', () => {
       const p = previews[id];
       for (const e of p.experience) expect(html).toContain(esc(e.org));
       for (const ed of p.education) expect(html).toContain(esc(ed.school));
-      for (const g of p.skills) expect(html).toContain(esc(g.items));
+      for (const g of p.skills)
+        for (const item of skillItems(g)) expect(html).toContain(esc(item));
       expect(html).toContain(esc(p.certifications[0]));
       expect(html).toContain(esc(p.custom[0].heading));
       expect(html).toContain(esc(p.links[0].label));
@@ -2047,7 +2054,8 @@ describe('the template gallery', () => {
       expect(full).toContain(esc(p.custom[0].heading));
       expect(full).toContain(esc(p.custom[0].entries[0].title));
       expect(full).toContain(esc(p.education[0].school));
-      for (const g of p.skills) expect(full).toContain(esc(g.items));
+      for (const g of p.skills)
+        for (const item of skillItems(g)) expect(full).toContain(esc(item));
     }
   });
 
@@ -2275,12 +2283,55 @@ describe('the template gallery', () => {
    * Budgeted, not hoped for. This markup is inline on the most important page
    * on the site, so it is paid for on every view and never cached separately —
    * and the home page is the one whose Core Web Vitals Search Console reports.
+   *
+   * 12 KB since every template got a panel (#105): 17 panels measured 9.5 KB,
+   * with room for a few more lines, not for another template. The carousel's
+   * repeated panels are cloned in the browser, so they cost nothing here; a
+   * new template means revisiting this number on purpose.
    */
   it.each(locales)('stays inside its weight budget (%s)', (l) => {
     const bytes = gzipSync(Buffer.from(galleryFor(l), 'utf8'), {
       level: 9,
     }).length;
-    expect(bytes).toBeLessThanOrEqual(6 * 1024);
+    expect(bytes).toBeLessThanOrEqual(12 * 1024);
+  });
+
+  /* Every template the app offers is on the page, and nothing else is. */
+  it.each(locales)('has one panel per catalog template (%s)', (l) => {
+    const shown = Object.keys(LOCALES[l].templateGallery.previews).sort();
+    expect(shown).toEqual(Object.keys(TEMPLATES).sort());
+    expect([...PAPER_IDS].sort()).toEqual(Object.keys(TEMPLATES).sort());
+  });
+
+  /* The heading says every template is ATS-safe; the catalog must agree. */
+  it('claims ATS-safe only because every template declares it', () => {
+    for (const t of Object.values(TEMPLATES)) {
+      expect(t.ats.length).toBeGreaterThan(0);
+    }
+  });
+
+  /*
+   * One assertion per structure that sets a template apart, so "one shape,
+   * many skins" cannot come back unnoticed.
+   */
+  it.each([
+    ['timeline', /tp__entry--tl/],
+    ['creative', /tp__band[\s\S]*?tp__disc/],
+    ['contemporary', /tp__cols--rail-left[\s\S]*?tp__disc[\s\S]*?tp__pill/],
+    ['double-column-logos', /tp__entry--logo/],
+    ['elegant-logos', /tp__cols--sidebar[\s\S]*?tp__entry--logo/],
+    ['elegant', /tp__cols--sidebar(?![\s\S]*tp__cols--rail-left)/],
+    ['polished', /tp__cols--sidebar tp__cols--rail-left/],
+    ['stylish', /tp__cols--rail-left[\s\S]*?tp__chips/],
+    ['modern', /tp__cols"[\s\S]*?tp__list--ruled/],
+    ['compact', /tp__list--ruled/],
+  ] as const)('draws %s in its own structure', (id, shape) => {
+    const html = renderTemplatePaper(
+      id,
+      EN.templateGallery.previews[id],
+      EN.templateGallery.sections,
+    );
+    expect(html).toMatch(shape);
   });
 });
 

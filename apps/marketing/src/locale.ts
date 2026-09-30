@@ -218,9 +218,13 @@ export interface SiteCopy {
    * existing on the site.
    */
   templateGallery: {
-    heading: string;
+    /* The count is the catalog's, so the heading cannot fall behind it. */
+    heading: (templates: number) => string;
     lede: string;
     selectLabel: string;
+    /* The carousel's buttons, which only the page script creates. */
+    prev: string;
+    next: string;
     /** Reads "Select Template — Harvard" to a screen reader. */
     selectFor: (template: string) => string;
     /*
@@ -335,9 +339,11 @@ const EN_COPY: SiteCopy = {
   showcase: SHOWCASE,
   included: INCLUDED,
   templateGallery: {
-    heading: 'Four templates. Every one of them ATS-safe.',
-    lede: 'Single-column ATS, two-column modern, professional executive and serif creative resume templates. Example resumes, not customers — pick one and start on it.',
+    heading: (n) => `${n} templates. Every one of them ATS-safe.`,
+    lede: 'Single-column and two-column, classic to executive and creative — every template in the app, every one ATS-safe. Example resumes, not customers: pick one and start on it.',
     selectLabel: 'Select Template',
+    prev: 'Previous templates',
+    next: 'More templates',
     selectFor: (template) => `Select the ${template} template`,
     atsBadge: 'ATS-safe',
     /*
