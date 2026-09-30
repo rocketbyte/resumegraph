@@ -1966,6 +1966,15 @@ svg {
   font-weight: var(--weight-medium);
   color: var(--m-muted);
 }
+.beat__more {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--m-brand);
+  text-decoration: none;
+}
+.beat__more:hover {
+  text-decoration: underline;
+}
 .beat__fix span {
   padding: 0.1rem 0.5rem;
   border-radius: var(--radius-full);
@@ -2767,6 +2776,32 @@ svg {
 }
 .sources span {
   color: var(--m-muted);
+}
+/* Where to go next from an article. */
+.related {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.related a,
+.related__cta a {
+  font-weight: var(--weight-semibold);
+  color: var(--m-brand);
+  text-decoration: none;
+}
+.related a:hover,
+.related__cta a:hover {
+  text-decoration: underline;
+}
+.related p {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--m-muted);
+}
+.related__cta {
+  margin-top: var(--space-6);
 }
 
 .rules__count,

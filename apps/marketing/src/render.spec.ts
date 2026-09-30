@@ -608,6 +608,16 @@ describe('the demonstrated features', () => {
     },
   );
 
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'links each problem to its guide (%s)',
+    (l) => {
+      const html = renderProblem(LOCALES[l]);
+      for (const item of LOCALES[l].problem) {
+        if (item.read) expect(html).toContain(articlePath(item.read, l));
+      }
+    },
+  );
+
   it('ends on a template the catalog calls ATS-safe', () => {
     expect(TEMPLATES[HERO_DEMO_TEMPLATE]?.ats.length).toBeGreaterThan(0);
     expect(renderHeroDemo()).toContain(`tp--${HERO_DEMO_TEMPLATE}`);
@@ -1797,6 +1807,17 @@ describe('external evidence is cited', () => {
     expect(
       html.indexOf(esc(ARTICLE_COPY.en['ats-format'].sections[0].heading)),
     ).toBeLessThan(html.indexOf('class="rules"'));
+  });
+
+  /* No article is a dead end: two other articles, in its own language. */
+  it.each(LOCALE_KEYS)('links every article onward (%s)', (locale) => {
+    for (const a of ARTICLES) {
+      const html = renderArticle(kb, a.key, locale);
+      expect(a.related).not.toContain(a.key);
+      for (const k of a.related) {
+        expect(html).toContain(`href="${articlePath(k, locale)}"`);
+      }
+    }
   });
 
   /* Outbound citations are `nofollow` — they are references, not endorsements,

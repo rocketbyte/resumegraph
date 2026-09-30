@@ -127,17 +127,20 @@ export const PROBLEM = [
     title: 'Every posting screens on its own words',
     body: 'Say “month-end reporting” where it says “month-end close” and you read as a gap — with the same experience behind you.',
     fix: [1],
+    read: 'keywords' as const,
   },
   {
     title: 'Your best work never makes the page',
     body: 'The scope you owned, the numbers you moved. Written once for everyone, all of it stays implied.',
     fix: [2, 3],
     example: true,
+    read: 'impact' as const,
   },
   {
     title: 'Parsers drop what they can’t read',
     body: 'Columns, tables, icons. The system loses them quietly, and everything inside them.',
     fix: [4],
+    read: 'ats-format' as const,
   },
 ];
 

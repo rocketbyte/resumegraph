@@ -35,6 +35,12 @@ export interface Article {
   /** The rulebook dimension this article renders. */
   dimension: string;
   slug: Record<Locale, string>;
+  /*
+   * The two articles a reader of this one should go to next. Chosen by topic,
+   * so an article is never a dead end: before this, each linked only back to
+   * the index.
+   */
+  related: readonly [ArticleKey, ArticleKey];
 }
 
 /**
@@ -45,6 +51,7 @@ export interface Article {
 export const ARTICLES: readonly Article[] = [
   {
     key: 'ats-format',
+    related: ['sections', 'six-seconds'],
     dimension: 'format-ats',
     slug: {
       en: 'ats-safe-resume-format',
@@ -53,6 +60,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     key: 'impact',
+    related: ['keywords', 'six-seconds'],
     dimension: 'impact-quantification',
     slug: {
       en: 'quantified-resume-bullets',
@@ -61,6 +69,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     key: 'keywords',
+    related: ['impact', 'ats-format'],
     dimension: 'skills-keywords',
     slug: {
       en: 'resume-keywords-from-the-job-posting',
@@ -69,6 +78,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     key: 'six-seconds',
+    related: ['impact', 'length'],
     dimension: 'recruiter-attractiveness',
     slug: {
       en: 'six-second-resume-scan',
@@ -77,11 +87,13 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     key: 'sections',
+    related: ['ats-format', 'dates-voice'],
     dimension: 'content-sections',
     slug: { en: 'resume-sections-and-order', es: 'secciones-del-curriculum' },
   },
   {
     key: 'dates-voice',
+    related: ['sections', 'impact'],
     dimension: 'dates-tense-voice',
     slug: {
       en: 'resume-dates-tense-and-voice',
@@ -90,6 +102,7 @@ export const ARTICLES: readonly Article[] = [
   },
   {
     key: 'length',
+    related: ['six-seconds', 'sections'],
     dimension: 'length-language',
     slug: {
       en: 'how-long-should-a-resume-be',
@@ -159,6 +172,8 @@ export const BLOG_COPY: Record<
     description: string;
     lede: string;
     rulesLabel: (n: number) => string;
+    keepReading: string;
+    cta: string;
   }
 > = {
   en: {
@@ -167,6 +182,8 @@ export const BLOG_COPY: Record<
       'Practical guides to writing a resume that works in 2026 — formatting, keywords, impact, length, and what recruiters actually look at.',
     lede: 'Short, practical guides to the things that decide whether your resume gets read — written from the standards we apply to every resume we produce.',
     rulesLabel: (n) => (n === 1 ? '1 rule' : `${n} rules`),
+    keepReading: 'Keep reading',
+    cta: 'See how Resume Graph tailors your resume to a job description',
   },
   es: {
     title: 'Blog',
@@ -174,6 +191,8 @@ export const BLOG_COPY: Record<
       'Guías prácticas para escribir un currículum que funcione en 2026: formato, palabras clave, logros, extensión y qué mira de verdad quien recluta.',
     lede: 'Guías breves y prácticas sobre lo que decide si tu currículum se lee — escritas a partir de los estándares que aplicamos a cada currículum que producimos.',
     rulesLabel: (n) => (n === 1 ? '1 regla' : `${n} reglas`),
+    keepReading: 'Sigue leyendo',
+    cta: 'Mira cómo Resume Graph adapta tu currículum a cada oferta',
   },
 };
 

@@ -18,6 +18,9 @@
 - [x] 3.4 `?from=` on every generic app link (24 pages, footer columns)
 - [x] 3.5 Social cards regenerated in both locales
 
+- [x] 3.6 Articles link to two related articles and the home steps; problems link to their guides
+- [x] 3.7 `/es/#precios` → `/es#precios`; a crawl of the build finds no broken or non-canonical links
+
 ## 4. Verify
 
 - [x] 3.1 `render.spec.ts`: page order includes the band; every problem names demo steps that exist

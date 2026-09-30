@@ -43,6 +43,11 @@ languages read from the catalog. Every generic link from the site into the appli
 carry the position it was followed from (masthead, hero, closing, footer), so each call to action
 can be counted.
 
+No article SHALL be a dead end: each SHALL link to two other articles in its own language and to
+the home page's explanation of how the product works. Each problem in the problem section SHALL
+link to the article that explains it. Internal links SHALL use the canonical form of the URL they
+point at, with no trailing slash.
+
 #### Scenario: An anonymous visitor sees the product explained
 
 - **WHEN** a visitor with no session opens the public page
@@ -99,3 +104,8 @@ can be counted.
 
 - **WHEN** a visitor follows the hero's primary call to action
 - **THEN** the application is opened with a parameter naming the hero as the origin
+
+#### Scenario: A reader finishing an article has somewhere to go
+
+- **WHEN** a reader reaches the end of any article
+- **THEN** it links to two related articles in the same language and to how the product works
