@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import {
+  GapReportSchema,
+  JobSpecSchema,
+  ResumePresentationSchema,
+  TailoredResumeSchema,
   toRunSummary,
   type CreateRunInput,
   type RunRecord,
@@ -53,6 +57,29 @@ function withDeletes(patch: object): Record<string, unknown> {
 type StoredRun = RunRecord & { summary?: RunSummary };
 
 /**
+ * A stored run as the record, its schema-backed fields read through their
+ * schemas.
+ *
+ * A run is written once and read for as long as it is kept, so a field one of
+ * those schemas gained since is absent from every older run, and only parsing
+ * applies its default. A cast hands the route a `result` or `job_spec` shaped
+ * like the day it was written.
+ */
+function fromStored({ summary: _summary, ...data }: StoredRun): RunRecord {
+  return {
+    ...data,
+    ...(data.job_spec && { job_spec: JobSpecSchema.parse(data.job_spec) }),
+    ...(data.gap_report && {
+      gap_report: GapReportSchema.parse(data.gap_report),
+    }),
+    ...(data.result && { result: TailoredResumeSchema.parse(data.result) }),
+    ...(data.presentation && {
+      presentation: ResumePresentationSchema.parse(data.presentation),
+    }),
+  };
+}
+
+/**
  * The summaries of listed runs, read from each run's stored `summary`.
  *
  * A run written before summaries were stored has none. It is read in full once,
@@ -67,7 +94,9 @@ async function summariesOf(
     const full = await getDb().getAll(...missing.map((d) => d.ref));
     await Promise.all(
       full.map(async (snap) => {
-        const summary = storedSummary(toRunSummary(snap.data() as RunRecord));
+        const summary = storedSummary(
+          toRunSummary(fromStored(snap.data() as StoredRun)),
+        );
         backfilled.set(snap.id, summary);
         await snap.ref.update({ summary });
       }),
@@ -112,8 +141,8 @@ export function createFirestoreRunStore(): RunStore {
     async get(run_id, owner_id): Promise<RunRecord | null> {
       const snap = await collection().doc(run_id).get();
       if (!snap.exists) return null;
-      const { summary: _summary, ...data } = snap.data() as StoredRun;
-      return data.owner_id === owner_id ? data : null;
+      const data = snap.data() as StoredRun;
+      return data.owner_id === owner_id ? fromStored(data) : null;
     },
 
     async update(run_id, owner_id, patch): Promise<RunRecord> {
@@ -137,7 +166,8 @@ export function createFirestoreRunStore(): RunStore {
         { mergeFields: [...Object.keys(patch), 'updated_at'] },
       );
       const after = await ref.get();
-      const { summary: stored, ...record } = after.data() as StoredRun;
+      const stored = after.get('summary') as RunSummary | undefined;
+      const record = fromStored(after.data() as StoredRun);
       /* Only when it changed: an editor autosave changes nothing a listing
          shows, and should not pay a second write for it. */
       const summary = storedSummary(toRunSummary(record));

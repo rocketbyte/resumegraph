@@ -1,4 +1,8 @@
-import type { PendingMerge, PendingMergeStore } from '@cvgs/core';
+import {
+  PendingMergeSchema,
+  type PendingMerge,
+  type PendingMergeStore,
+} from '@cvgs/core';
 import { getDb } from '../firebase.js';
 import { deleteMatching } from './firestore-erase.js';
 
@@ -15,6 +19,9 @@ const COLLECTION = 'pending_merges';
  * refused here rather than trusted to be gone — and the deployment's TTL policy
  * on `expires_ttl` is what actually deletes it, because a proposal that is merely
  * hidden still holds two resumes.
+ *
+ * Read through the schema, like the career record it holds two resumes of: a
+ * proposal written before a resume field existed has none of it.
  */
 export function createFirestorePendingMergeStore(
   now: () => Date = () => new Date(),
@@ -39,7 +46,7 @@ export function createFirestorePendingMergeStore(
       const data = snap.data() as PendingMerge;
       if (data.owner_id !== owner_id) return null;
       if (Date.parse(data.expires_at) <= now().getTime()) return null;
-      return data;
+      return PendingMergeSchema.parse(data);
     },
 
     async remove(id, owner_id): Promise<void> {

@@ -1,7 +1,8 @@
-import type {
-  CareerProfile,
-  CareerProfileStore,
-  CareerProfileWrite,
+import {
+  CareerProfileSchema,
+  type CareerProfile,
+  type CareerProfileStore,
+  type CareerProfileWrite,
 } from '@cvgs/core';
 import { getDb } from '../firebase.js';
 
@@ -22,6 +23,12 @@ const COLLECTION = 'career_profiles';
  * `set` without `{ merge: true }`: the record is replaced wholesale. Merge
  * deep-merges maps and would resurrect a provenance entry or an evidence item
  * the owner deleted — see the note on `ProvenanceSchema`.
+ *
+ * **Read through the schema, never cast.** A record is written once and read
+ * for as long as the account lives, so a field the resume schema gained since —
+ * languages, courses, section headings — is absent from every older record, and
+ * only parsing applies its default. A cast handed `carryFromRecord` a record
+ * with no `achievements`, and every resume written from it failed.
  */
 export function createFirestoreCareerProfileStore(): CareerProfileStore {
   const collection = () => getDb().collection(COLLECTION);
@@ -29,7 +36,7 @@ export function createFirestoreCareerProfileStore(): CareerProfileStore {
   return {
     async get(owner_id): Promise<CareerProfile | null> {
       const snap = await collection().doc(owner_id).get();
-      return snap.exists ? (snap.data() as CareerProfile) : null;
+      return snap.exists ? CareerProfileSchema.parse(snap.data()) : null;
     },
 
     async put(profile, base_version): Promise<CareerProfileWrite> {
@@ -38,7 +45,7 @@ export function createFirestoreCareerProfileStore(): CareerProfileStore {
       return db.runTransaction(async (tx): Promise<CareerProfileWrite> => {
         const snap = await tx.get(ref);
         const current = snap.exists
-          ? (snap.data() as CareerProfile)
+          ? CareerProfileSchema.parse(snap.data())
           : undefined;
         const expected = current?.version ?? 0;
         if (expected !== base_version) {
