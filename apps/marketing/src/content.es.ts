@@ -131,18 +131,129 @@ export const ES: SiteCopy = {
     ],
     foot: 'Te lo informamos para que sepas en qué trabajar.',
   },
-  documentMock: {
-    name: 'S. G.',
-    role: 'Ingeniero Backend Senior · Remoto',
-    pills: ['Una columna', 'Apto para ATS', 'Adaptado a este puesto'],
-    bullets: [
-      'Bajé la latencia p99 del checkout de 840 ms a 210 ms; disponibilidad de 99,2 % a 99,95 %',
-      'Lideré un equipo de 6 personas en pagos durante un aumento de volumen de 3×',
-    ],
-    receipt: '4 requisitos evidenciados · 1 por reforzar',
+  heroDemo: {
     label:
-      'Ejemplo de un currículum adaptado terminado: un documento de una sola columna con dos logros cuantificados y una nota que informa cuatro requisitos evidenciados y uno por reforzar',
+      'Ejemplo en cinco pasos: se lee una oferta de contador sénior y se resaltan los términos que filtra; sus cinco requisitos se comparan con el currículum como fuerte, parcial o brecha, con una coincidencia del 58 %; se responde una pregunta sobre la automatización del cierre —pasó de 10 días a 6—; dos logros vagos se reescriben en concreto y con los términos de la oferta; y el currículum terminado se muestra en la plantilla Executive, con la coincidencia en 89 %, cuatro requisitos evidenciados y uno por reforzar.',
+    window: 'Resume Graph',
+    steps: ['Oferta', 'Brechas', 'Respuesta', 'Reescrito', 'Adaptado'],
+    posting: {
+      title: 'Contador sénior',
+      company: 'Alder Foods · Híbrido',
+      lines: [
+        'Liderar el <mark>cierre mensual</mark> de un <mark>grupo multientidad</mark>',
+        'Preparar <mark>conciliaciones de balance</mark> bajo <mark>US GAAP</mark>',
+        'Uso diario de <mark>NetSuite</mark>; <mark>CPA</mark> deseable',
+        'Impulsar la <mark>automatización del cierre</mark> y la mejora de procesos',
+      ],
+      source: 'Comparada con tu currículum',
+      status: 'Leyéndola como la lee un equipo de contratación…',
+    },
+    requirements: {
+      title: 'Lo que filtra este puesto',
+      scoreLabel: 'Coincidencia',
+      rows: [
+        {
+          kind: 'Imprescindible',
+          text: 'Cierre mensual multientidad',
+          coverage: 'strong',
+        },
+        {
+          kind: 'Imprescindible',
+          text: 'Conciliaciones bajo US GAAP',
+          coverage: 'strong',
+        },
+        {
+          kind: 'Imprescindible',
+          text: 'NetSuite u otro ERP similar',
+          coverage: 'partial',
+        },
+        {
+          kind: 'Imprescindible',
+          text: 'Automatización del cierre',
+          coverage: 'none',
+        },
+        {
+          kind: 'Deseable',
+          text: 'CPA, o en camino de obtenerlo',
+          coverage: 'partial',
+        },
+      ],
+    },
+    question: {
+      progress: 'Pregunta 1 de 2',
+      text: 'Tu currículum dice que “mejoraste el cierre”. ¿Qué cambió, y cuánto?',
+      answerLabel: 'Tu respuesta',
+      answer:
+        'Automaticé las conciliaciones bancarias en NetSuite. El cierre pasó de 10 días a 6.',
+      note: 'Con eso basta: esto entra directo en tu currículum.',
+    },
+    rewrite: {
+      title: 'Tus logros, reescritos para este puesto',
+      before: 'Antes',
+      after: 'Después',
+      fresh: 'de tu respuesta',
+      pairs: [
+        {
+          before: 'Responsable del cierre mensual y las conciliaciones.',
+          after:
+            'Reduje el <mark>cierre mensual</mark> de 10 a 6 días <mark>automatizando las conciliaciones bancarias</mark> en <mark>NetSuite</mark>',
+        },
+        {
+          before: 'Apoyé en la auditoría anual.',
+          after:
+            'Preparé la documentación de auditoría de <mark>3 entidades</mark> bajo <mark>US GAAP</mark>; cerré 2025 sin ajustes materiales',
+        },
+      ],
+    },
+    result: {
+      template: 'Plantilla Executive · apta para ATS',
+      scoreLabel: 'Coincidencia con esta oferta',
+      receipt: '4 de 5 requisitos evidenciados · 1 por reforzar',
+      resume: {
+        name: 'Martín Robles',
+        role: 'Contador sénior · Ciudad de México',
+        contact: 'martin.robles@example.com · +52 55 5555 0192',
+        links: [],
+        summary:
+          'Siete años en cierres multientidad, conciliaciones y auditoría.',
+        experience: [
+          {
+            title: 'Contador sénior',
+            org: 'Grupo Alameda',
+            dates: '2021-04 — Actual',
+            bullets: [
+              'Reduje el cierre mensual de 10 a 6 días automatizando las conciliaciones bancarias en NetSuite',
+              'Preparé la documentación de auditoría de 3 entidades bajo US GAAP; cerré 2025 sin ajustes materiales',
+              'Concilié más de 40 cuentas de balance al mes en 3 entidades',
+            ],
+          },
+          {
+            title: 'Contador',
+            org: 'Ferrer & Soto Auditores',
+            dates: '2018-06 — 2021-03',
+            bullets: [
+              'Preparé pólizas y provisiones para 12 clientes de auditoría',
+              'Armé el reporte de antigüedad de saldos en Power Query; la revisión tomó la mitad',
+            ],
+          },
+        ],
+        education: [
+          {
+            degree: 'Licenciatura en Contaduría',
+            school: 'Universidad Nacional Autónoma de México',
+            dates: '2014 — 2018',
+          },
+        ],
+        skills: [
+          { group: 'ERP', items: 'NetSuite, SAP B1' },
+          { group: 'Reportes', items: 'US GAAP, consolidación' },
+        ],
+        certifications: ['CPA: secciones FAR y AUD aprobadas'],
+        custom: [],
+      },
+    },
   },
+
   showcase: [
     {
       figure: 'requirements',

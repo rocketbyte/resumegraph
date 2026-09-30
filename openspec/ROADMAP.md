@@ -1773,6 +1773,20 @@ single owning change so features never overlap:
   every locale. Affiliate terms rated by purchase (30% monthly, 20% longer terms, 25% credits)
   for 12 months, 60-day window. **Zero LLM spend; no PII.**
 
+## Phase 44 — A hero that shows the product
+
+| #   | Change                | Capabilities                | Status |
+| --- | --------------------- | --------------------------- | ------ |
+| 102 | `marketing-hero-demo` | (modifies `marketing-site`) | 🔨     |
+
+- `marketing-hero-demo`: the hero becomes a light split band (brand pill, headline and rule,
+  one primary action, three checked facts) with a 30-second looping demo on a slanted light-blue
+  panel, in markup and CSS only: an accounting posting read, its requirements tagged Strong /
+  Partial / Gap, one question answered, two bullets rewritten before and after, and the finished
+  resume rendered in the Executive template with the match rising from 58% to 89%. Still for
+  reduced motion, pauses on hover, no script, image or video. The H1 carries "resume". **Zero LLM
+  spend; no PII** (every line is invented).
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

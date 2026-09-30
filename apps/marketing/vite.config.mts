@@ -7,9 +7,9 @@ import {
   renderAffiliateHeadline,
   renderAffiliateTerms,
   renderAffiliateDescription,
-  renderDocumentMock,
   renderFaq,
   renderFooterColumns,
+  renderHeroDemo,
   articleDate,
   renderArticle,
   renderArticleLd,
@@ -285,7 +285,7 @@ export default defineConfig(() => ({
           .replace('<!--PROOF-->', renderProof(copy))
           .replace('<!--SUBSCRIBE-->', renderSubscribe(SUBSCRIBE_URL, copy))
           .replace('<!--SHOWCASE-->', renderShowcase(copy))
-          .replace('<!--DOCUMENT-->', renderDocumentMock(copy))
+          .replace('<!--HERO_DEMO-->', renderHeroDemo(copy))
           .replace(
             '<!--TEMPLATE_GALLERY-->',
             renderTemplateGallery(

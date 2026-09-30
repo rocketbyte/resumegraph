@@ -17,7 +17,12 @@ import {
   type SiteCopy,
 } from './locale.js';
 import type { TemplatePreview } from './content.js';
-import { PRODUCT_NAME, SITE_URL } from './content.js';
+import {
+  HERO_DEMO_SCORE,
+  HERO_DEMO_TEMPLATE,
+  PRODUCT_NAME,
+  SITE_URL,
+} from './content.js';
 import {
   ARTICLE_COPY,
   ARTICLES,
@@ -438,7 +443,10 @@ export function renderFaq(
  * was the only copy that was wrong.
  */
 export function renderHeroTrust(copy: SiteCopy = EN): string {
-  return esc(copy.ui.heroTrust);
+  return copy.ui.heroTrust
+    .split(' · ')
+    .map((fact) => `<li>${esc(fact)}</li>`)
+    .join('');
 }
 
 /* ---------------------------------------------------------- problem ------ */
@@ -622,34 +630,144 @@ function auditMock(label: string, copy: SiteCopy): string {
           </figure>`;
 }
 
-/** The hero's illustration: the finished document, with its receipt. */
-export function renderDocumentMock(copy: SiteCopy = EN): string {
-  const m = copy.documentMock;
-  const pills = m.pills
-    .map((p) => `<span class="doc__pill">${esc(p)}</span>`)
+const CHECK =
+  '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>';
+
+/**
+ * The hero's demo: the posting read, its gaps found, one question answered, two
+ * bullets rewritten, and the finished resume rendered in a real template — five
+ * scenes stacked in one grid cell and looped by the stylesheet, so the product
+ * is seen working before a word below the fold is read. No script: every scene
+ * is in the markup, and with reduced motion the stylesheet shows only the last.
+ *
+ * The last scene is the gallery's own panel for that template
+ * (`renderTemplatePaper`), so the hero and the gallery cannot draw it two ways.
+ *
+ * The posting lines and the rewrites carry `<mark>` and are interpolated, not
+ * escaped — safe for the reason `auditMock` gives.
+ */
+export function renderHeroDemo(copy: SiteCopy = EN): string {
+  const m = copy.heroDemo;
+  const { before, after } = HERO_DEMO_SCORE;
+  const steps = m.steps
+    .map(
+      (step, i) => `<li class="demo__step">
+                <span class="demo__fill"></span>
+                <span class="demo__num">${i + 1}</span>
+                <span class="demo__step-label">${esc(step)}</span>
+              </li>`,
+    )
     .join('\n              ');
-  const bullets = m.bullets
-    .map((b) => `<li>${esc(b)}</li>`)
-    .join('\n              ');
-  return `<figure
-          class="mock mock--doc"
-          role="img"
-          aria-label="${esc(m.label)}"
-        >
-          <div class="doc__paper">
-            <p class="doc__name">${esc(m.name)}</p>
-            <p class="doc__role">${esc(m.role)}</p>
-            <div class="doc__pills">
-              ${pills}
+  const lines = m.posting.lines
+    .map((line) => `<li>${line}</li>`)
+    .join('\n                  ');
+  const reqs = m.requirements.rows
+    .map(
+      (row) => `<li class="demo__req" data-coverage="${esc(row.coverage)}">
+                  <span class="demo__kind">${esc(row.kind)}</span>
+                  <span class="demo__req-text">${esc(row.text)}</span>
+                  <span class="demo__tag">${esc(copy.coverageLabel[row.coverage])}</span>
+                </li>`,
+    )
+    .join('\n                ');
+  const pairs = m.rewrite.pairs
+    .map(
+      (pair, i) => `<div class="demo__pair">
+                  <p class="demo__before"><span class="demo__label">${esc(m.rewrite.before)}</span><span class="demo__was">${esc(pair.before)}</span></p>
+                  <p class="demo__after"><span class="demo__label">${esc(
+                    i === 0
+                      ? `${m.rewrite.after} · ${m.rewrite.fresh}`
+                      : m.rewrite.after,
+                  )}</span>${pair.after}</p>
+                </div>`,
+    )
+    .join('\n                ');
+  /*
+   * The paper's section headings become plain text here: inside the hero they
+   * would sit above the page's own sections in the outline a crawler and a
+   * screen reader navigate by.
+   */
+  const paper = renderTemplatePaper(
+    HERO_DEMO_TEMPLATE,
+    m.result.resume,
+    copy.templateGallery.sections,
+  ).replace(/<(\/?)h4\b/g, '<$1p');
+  return `<figure class="demo" role="img" aria-label="${esc(m.label)}">
+          <div class="demo__window">
+            <div class="demo__chrome">
+              <span class="demo__dots"><span></span><span></span><span></span></span>
+              <span class="demo__title">${esc(m.window)}</span>
             </div>
-            <ul class="doc__bullets">
-              ${bullets}
-            </ul>
+            <ol class="demo__rail">
+              ${steps}
+            </ol>
+            <div class="demo__stage">
+              <div class="demo__scene demo__scene--posting">
+                <div class="demo__post">
+                  <p class="demo__post-title">${esc(m.posting.title)}</p>
+                  <p class="demo__post-meta">${esc(m.posting.company)}</p>
+                  <ul class="demo__lines">
+                  ${lines}
+                  </ul>
+                  <p class="demo__source">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5h-10.5z M12 2.5V6h3.5 M8 10h5 M8 13h5" /></svg>
+                    ${esc(m.posting.source)}
+                  </p>
+                </div>
+                <p class="demo__status">
+                  <span class="demo__scan"><span></span></span>
+                  ${esc(m.posting.status)}
+                </p>
+              </div>
+
+              <div class="demo__scene demo__scene--gaps">
+                <div class="demo__head">
+                  <p class="demo__head-title">${esc(m.requirements.title)}</p>
+                  <p class="demo__score">${esc(m.requirements.scoreLabel)} <strong>${before}%</strong></p>
+                </div>
+                <ul class="demo__reqs">
+                ${reqs}
+                </ul>
+              </div>
+
+              <div class="demo__scene demo__scene--answer">
+                <p class="demo__progress">${esc(m.question.progress)}</p>
+                <p class="demo__q">${esc(m.question.text)}</p>
+                <div class="demo__a">
+                  <p class="demo__a-label">${esc(m.question.answerLabel)}</p>
+                  <span class="demo__typing"><span></span><span></span><span></span></span>
+                  <p class="demo__a-text">${esc(m.question.answer)}</p>
+                </div>
+                <p class="demo__note">${CHECK} ${esc(m.question.note)}</p>
+              </div>
+
+              <div class="demo__scene demo__scene--rewrite">
+                <p class="demo__head-title">${esc(m.rewrite.title)}</p>
+                ${pairs}
+              </div>
+
+              <div class="demo__scene demo__scene--matched">
+                <p class="demo__template">${CHECK} ${esc(m.result.template)}</p>
+                <div class="demo__sheet">
+                  <div class="tp tp--${HERO_DEMO_TEMPLATE}">
+${paper}
+                  </div>
+                </div>
+                <div class="demo__match">
+                  <p class="demo__match-head">
+                    <span>${esc(m.result.scoreLabel)}</span>
+                    <span class="demo__match-num"><s>${before}%</s> <strong>${after}%</strong></span>
+                  </p>
+                  <svg class="demo__meter" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
+                    <rect class="demo__meter-track" width="100" height="6" />
+                    <rect class="demo__meter-before" width="${before}" height="6" />
+                    <rect class="demo__meter-gain" x="${before}" width="${after - before}" height="6" />
+                  </svg>
+                  <p class="demo__receipt">${CHECK} ${esc(m.result.receipt)}</p>
+                </div>
+              </div>
+            </div>
           </div>
-          <p class="doc__receipt">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>
-            ${esc(m.receipt)}
-          </p>
         </figure>`;
 }
 

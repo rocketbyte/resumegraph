@@ -38,6 +38,48 @@
           if (v === 'es') location.replace('/es');
         } catch (e) {}
       })();
+      /* The home hero fills the screen: the first scroll down from the top
+         lands on the section below it, then scrolling is the browser's again.
+         Not on touch, and not where the hero is taller than the screen. */
+      !(function () {
+        var busy = 0;
+        function next(e) {
+          var hero = document.querySelector('.hero-band'),
+            rest = document.querySelector('.page-rest');
+          if (!hero || !rest) return;
+          if (busy) return e.preventDefault();
+          if (
+            scrollY > 4 ||
+            hero.getBoundingClientRect().bottom > innerHeight + 1
+          )
+            return;
+          e.preventDefault();
+          busy = 1;
+          setTimeout(function () {
+            busy = 0;
+          }, 900);
+          rest.scrollIntoView({
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+              ? 'auto'
+              : 'smooth',
+          });
+        }
+        addEventListener(
+          'wheel',
+          function (e) {
+            if (e.deltaY > 0) next(e);
+          },
+          { passive: false },
+        );
+        addEventListener('keydown', function (e) {
+          if (
+            /^(PageDown|ArrowDown| )$/.test(e.key) &&
+            !e.shiftKey &&
+            !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)
+          )
+            next(e);
+        });
+      })();
     </script>
 
     <title>Currículums adaptados a cada oferta — Resume Graph</title>
@@ -178,108 +220,117 @@
     </header>
 
     <main id="main">
-      <section class="hero">
-        <div class="hero__copy">
-          <h1>
-            Adaptado al puesto.
-            <em>Con un reclutador de tu lado.</em>
-          </h1>
-          <p class="lede">
-            Lee la oferta como la lee un equipo de contratación, te hace un par
-            de preguntas cortas y escribe un currículum adaptado a ese puesto.
+      <section class="hero-band">
+        <div class="hero">
+          <div class="hero__copy">
+            <p class="hero__eyebrow">Currículums con criterio de reclutador</p>
+            <h1>
+              Un currículum adaptado al puesto.
+              <em>Con un reclutador de tu lado.</em>
+            </h1>
+            <span class="hero__rule" aria-hidden="true"></span>
+            <p class="lede">
+              Lee la oferta como la lee un equipo de contratación, te hace un
+              par de preguntas cortas y escribe un currículum adaptado a ese
+              puesto.
+            </p>
+            <div class="actions">
+              <a class="btn btn--primary btn--lg" href="%APP_URL%"
+                >Adaptar mi currículum — gratis</a
+              >
+              <a class="hero__more" href="/es#como"
+                >Ver cómo funciona <span aria-hidden="true">→</span></a
+              >
+            </div>
+            <ul class="hero__facts">
+              <!--HERO_TRUST-->
+            </ul>
+          </div>
+
+          <div class="hero__figure"><!--HERO_DEMO--></div>
+        </div>
+      </section>
+
+      <div class="page-rest">
+        <section class="section" id="problema">
+          <header class="section__head">
+            <h2>No te están rechazando. Te están filtrando.</h2>
+            <p class="lede">
+              La mayoría de las postulaciones se ordenan antes de que alguien
+              las lea. El currículum que pasa no es el más impresionante: es el
+              que está escrito para esa oferta.
+            </p>
+          </header>
+          <div class="beats">
+            <!--PROBLEM-->
+          </div>
+        </section>
+
+        <section class="section section--panel" id="como">
+          <header class="section__head">
+            <h2>Tres pasos. Unos diez minutos.</h2>
+          </header>
+          <div class="shows">
+            <!--SHOWCASE-->
+          </div>
+        </section>
+
+        <section class="section" id="prueba">
+          <header class="section__head">
+            <h2>No inventará nada sobre ti.</h2>
+            <p class="lede">
+              Cada línea sale de tu currículum o de una respuesta tuya. Los
+              huecos se señalan, no se rellenan.
+            </p>
+          </header>
+          <div class="beats">
+            <!--PROOF-->
+          </div>
+        </section>
+
+        <section class="section" id="plantillas">
+          <!--TEMPLATE_GALLERY-->
+        </section>
+
+        <section class="section" id="precios">
+          <header class="section__head">
+            <h2>Adapta cada solicitud que envíes.</h2>
+            <p class="lede">
+              Crear, editar y exportar están incluidos en todos los planes,
+              también en el gratuito.
+            </p>
+          </header>
+          <!--PRICING-->
+          <p class="fineprint">
+            Precios en USD. El cobro todavía no está activado, así que ahora
+            mismo todas las cuentas funcionan con el plan gratuito: no se cobra
+            nada y no hay nada que cancelar.
           </p>
-          <div class="actions">
-            <a class="btn btn--primary btn--lg" href="%APP_URL%"
+        </section>
+
+        <section class="section" id="faq">
+          <header class="section__head">
+            <h2>Antes de empezar.</h2>
+          </header>
+          <div class="faq">
+            <!--FAQ-->
+          </div>
+        </section>
+
+        <section class="closing">
+          <div class="closing__inner">
+            <h2>Aplica como si tuvieras un reclutador de tu lado.</h2>
+            <a class="btn btn--invert btn--lg" href="%APP_URL%"
               >Adaptar mi currículum — gratis</a
             >
-            <a class="btn btn--secondary btn--lg" href="/es#como">Ver cómo</a>
+            <p class="closing__meta">
+              Plan gratuito · sin tarjeta · nada que cancelar
+            </p>
           </div>
-          <p class="trust">
-            <!--HERO_TRUST-->
-          </p>
-        </div>
+        </section>
 
-        <div class="hero__figure"><!--DOCUMENT--></div>
-      </section>
-
-      <section class="section" id="problema">
-        <header class="section__head">
-          <h2>No te están rechazando. Te están filtrando.</h2>
-          <p class="lede">
-            La mayoría de las postulaciones se ordenan antes de que alguien las
-            lea. El currículum que pasa no es el más impresionante: es el que
-            está escrito para esa oferta.
-          </p>
-        </header>
-        <div class="beats">
-          <!--PROBLEM-->
-        </div>
-      </section>
-
-      <section class="section section--panel" id="como">
-        <header class="section__head">
-          <h2>Tres pasos. Unos diez minutos.</h2>
-        </header>
-        <div class="shows">
-          <!--SHOWCASE-->
-        </div>
-      </section>
-
-      <section class="section" id="prueba">
-        <header class="section__head">
-          <h2>No inventará nada sobre ti.</h2>
-          <p class="lede">
-            Cada línea sale de tu currículum o de una respuesta tuya. Los huecos
-            se señalan, no se rellenan.
-          </p>
-        </header>
-        <div class="beats">
-          <!--PROOF-->
-        </div>
-      </section>
-
-      <section class="section" id="plantillas">
-        <!--TEMPLATE_GALLERY-->
-      </section>
-
-      <section class="section" id="precios">
-        <header class="section__head">
-          <h2>Adapta cada solicitud que envíes.</h2>
-          <p class="lede">
-            Crear, editar y exportar están incluidos en todos los planes,
-            también en el gratuito.
-          </p>
-        </header>
-        <!--PRICING-->
-        <p class="fineprint">
-          Precios en USD. El cobro todavía no está activado, así que ahora mismo
-          todas las cuentas funcionan con el plan gratuito: no se cobra nada y
-          no hay nada que cancelar.
-        </p>
-      </section>
-
-      <section class="section" id="faq">
-        <header class="section__head">
-          <h2>Antes de empezar.</h2>
-        </header>
-        <div class="faq">
-          <!--FAQ-->
-        </div>
-      </section>
-
-      <section class="closing">
-        <div class="closing__inner">
-          <h2>Aplica como si tuvieras un reclutador de tu lado.</h2>
-          <a class="btn btn--invert btn--lg" href="%APP_URL%"
-            >Adaptar mi currículum — gratis</a
-          >
-          <p class="closing__meta">
-            Plan gratuito · sin tarjeta · nada que cancelar
-          </p>
-        </div>
-      </section>
-
-      <!--SUBSCRIBE-->
+        <!--SUBSCRIBE-->
+      </div>
     </main>
 
     <footer class="site-foot">
