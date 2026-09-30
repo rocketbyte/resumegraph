@@ -124,6 +124,10 @@ authoring and omitted while reading.
 - [x] 9.2 `libs/resume-templates` — the three dark-rail templates (`elegant`, `elegant-logos`,
       `polished`) style the new blocks with the SAME declarations their rails already apply to
       note titles, details and prose, rather than a copy of the values.
+- [x] 9.3 `libs/resume-templates` — `executive` inks achievement and course titles, their mark
+      and the language meter in navy, not in the hairline grey its accent defaults to (~1.6:1
+      on the paper). A chosen accent still colours both; `executive.spec.tsx` resolves the
+      stylesheet's variables to hold it.
 
 ## 7. The contract and the close-out
 
