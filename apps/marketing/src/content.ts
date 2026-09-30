@@ -230,7 +230,11 @@ export const HERO_DEMO = {
       'Work daily in <mark>NetSuite</mark>; <mark>CPA</mark> a plus',
       'Lead <mark>close automation</mark> and process improvement',
     ],
-    source: 'Matched against your resume',
+    resume: {
+      label: 'Your resume',
+      file: 'maya-reyes-resume.pdf',
+      meta: '3 roles · 7 years',
+    },
     status: 'Reading it the way a hiring team does…',
   },
   requirements: {
@@ -266,6 +270,7 @@ export const HERO_DEMO = {
   },
   question: {
     progress: 'Question 1 of 2',
+    next: 'Next question',
     text: 'Your resume says you “improved the close.” What changed, and by how much?',
     answerLabel: 'Your answer',
     answer:

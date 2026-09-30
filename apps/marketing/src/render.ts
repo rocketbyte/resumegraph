@@ -670,6 +670,11 @@ export function renderHeroDemo(copy: SiteCopy = EN): string {
                 </li>`,
     )
     .join('\n                ');
+  /* The question closes the posting's gap; the next one is its partial match. */
+  const gap = m.requirements.rows.find((r) => r.coverage === 'none');
+  const next = m.requirements.rows
+    .filter((r) => r.coverage === 'partial')
+    .at(-1);
   const pairs = m.rewrite.pairs
     .map(
       (pair, i) => `<div class="demo__pair">
@@ -709,10 +714,14 @@ export function renderHeroDemo(copy: SiteCopy = EN): string {
                   <ul class="demo__lines">
                   ${lines}
                   </ul>
-                  <p class="demo__source">
-                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5h-10.5z M12 2.5V6h3.5 M8 10h5 M8 13h5" /></svg>
-                    ${esc(m.posting.source)}
+                </div>
+                <div class="demo__cv">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5h-10.5z M12 2.5V6h3.5 M8 10h5 M8 13h5" /></svg>
+                  <p class="demo__cv-name">
+                    <span class="demo__cv-label">${esc(m.posting.resume.label)}</span>
+                    ${esc(m.posting.resume.file)}
                   </p>
+                  <p class="demo__cv-meta">${esc(m.posting.resume.meta)}</p>
                 </div>
                 <p class="demo__status">
                   <span class="demo__scan"><span></span></span>
@@ -732,6 +741,7 @@ export function renderHeroDemo(copy: SiteCopy = EN): string {
 
               <div class="demo__scene demo__scene--answer">
                 <p class="demo__progress">${esc(m.question.progress)}</p>
+                <p class="demo__target">${esc(copy.coverageLabel.none)} · ${esc(gap?.text ?? '')}</p>
                 <p class="demo__q">${esc(m.question.text)}</p>
                 <div class="demo__a">
                   <p class="demo__a-label">${esc(m.question.answerLabel)}</p>
@@ -739,6 +749,7 @@ export function renderHeroDemo(copy: SiteCopy = EN): string {
                   <p class="demo__a-text">${esc(m.question.answer)}</p>
                 </div>
                 <p class="demo__note">${CHECK} ${esc(m.question.note)}</p>
+                <p class="demo__next"><span class="demo__label">${esc(m.question.next)}</span>${esc(next?.text ?? '')}</p>
               </div>
 
               <div class="demo__scene demo__scene--rewrite">

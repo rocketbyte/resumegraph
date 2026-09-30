@@ -120,7 +120,7 @@ export interface SiteCopy {
       title: string;
       company: string;
       lines: readonly string[];
-      source: string;
+      resume: { label: string; file: string; meta: string };
       status: string;
     };
     requirements: {
@@ -130,6 +130,7 @@ export interface SiteCopy {
     };
     question: {
       progress: string;
+      next: string;
       text: string;
       answerLabel: string;
       answer: string;
@@ -334,7 +335,8 @@ const EN_COPY: SiteCopy = {
     month: 'month',
     months: (n) => `${n} months`,
     langSwitchLabel: 'Ver en español',
-    heroTrust: 'Start free · no credit card · ready in about 10 minutes',
+    heroTrust:
+      'No credit card · Ready in about 10 minutes · Your data never trains a model',
   },
   affiliate: {
     rateTitle: (purchase) =>

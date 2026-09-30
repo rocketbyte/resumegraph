@@ -135,7 +135,7 @@ export const ES: SiteCopy = {
     label:
       'Ejemplo en cinco pasos: se lee una oferta de contador sénior y se resaltan los términos que filtra; sus cinco requisitos se comparan con el currículum como fuerte, parcial o brecha, con una coincidencia del 58 %; se responde una pregunta sobre la automatización del cierre —pasó de 10 días a 6—; dos logros vagos se reescriben en concreto y con los términos de la oferta; y el currículum terminado se muestra en la plantilla Executive, con la coincidencia en 89 %, cuatro requisitos evidenciados y uno por reforzar.',
     window: 'Resume Graph',
-    steps: ['Oferta', 'Brechas', 'Respuesta', 'Reescrito', 'Adaptado'],
+    steps: ['Oferta', 'Huecos', 'Respuesta', 'Reescrito', 'Adaptado'],
     posting: {
       title: 'Contador sénior',
       company: 'Alder Foods · Híbrido',
@@ -145,7 +145,11 @@ export const ES: SiteCopy = {
         'Uso diario de <mark>NetSuite</mark>; <mark>CPA</mark> deseable',
         'Impulsar la <mark>automatización del cierre</mark> y la mejora de procesos',
       ],
-      source: 'Comparada con tu currículum',
+      resume: {
+        label: 'Tu currículum',
+        file: 'martin-robles-cv.pdf',
+        meta: '3 puestos · 7 años',
+      },
       status: 'Leyéndola como la lee un equipo de contratación…',
     },
     requirements: {
@@ -181,6 +185,7 @@ export const ES: SiteCopy = {
     },
     question: {
       progress: 'Pregunta 1 de 2',
+      next: 'Siguiente pregunta',
       text: 'Tu currículum dice que “mejoraste el cierre”. ¿Qué cambió, y cuánto?',
       answerLabel: 'Tu respuesta',
       answer:
@@ -651,7 +656,8 @@ export const ES: SiteCopy = {
     month: 'mes',
     months: (n) => `${n} meses`,
     langSwitchLabel: 'View in English',
-    heroTrust: 'Empieza gratis · sin tarjeta · listo en unos 10 minutos',
+    heroTrust:
+      'Sin tarjeta · Listo en unos 10 minutos · Tus datos no entrenan ningún modelo',
   },
   affiliate: {
     rateTitle: (purchase) =>

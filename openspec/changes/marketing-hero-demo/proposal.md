@@ -34,8 +34,11 @@ scans for to confirm they are in the right place.
   upward scrolls back to the top). The script stays byte-identical on every page, its CSP hash in
   `firebase.json` is updated, and it does nothing on touch or where the hero is taller than the
   screen. With reduced motion the jump is instant.
-- The H1 gains the primary keyword: "A resume matched to the role." / "Un currículum adaptado
-  al puesto."
+- The H1 gains the primary keyword: "A resume matched to every job." / "Un currículum adaptado
+  a cada oferta." The paragraph states what the reader gets (what they really did, in the words
+  the role screens for), the secondary link names its destination ("See the 3 steps"), and the
+  facts row drops "Start free" (the button says it) for the privacy promise the FAQ already
+  makes: "Your data never trains a model".
 
 ## Capabilities
 
