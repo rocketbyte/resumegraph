@@ -468,11 +468,18 @@ export function renderProblem(copy: SiteCopy = EN): string {
             )}</span></p>`
           : '';
       const fix = item.fix.map((i) => esc(steps[i] ?? '')).join(' + ');
+      /* The article that goes deeper: the home page's links into the blog. */
+      const guide = item.read
+        ? `<a class="beat__more" href="${esc(articlePath(item.read, copy.lang))}">${esc(
+            ARTICLE_COPY[copy.lang][item.read].title,
+          )} →</a>`
+        : '';
       return `<article class="beat">
           <h3>${esc(item.title)}</h3>
           <p>${esc(item.body)}</p>
           ${example}
           <p class="beat__fix">${esc(copy.problemFix)}: <span>${fix}</span></p>
+          ${guide}
         </article>`;
     })
     .join('\n        ');
@@ -1057,7 +1064,7 @@ export function renderAffiliateExample(
         </div>
         <p class="rates__note">
           ${esc(copy.affiliate.note(entry.details.name))}
-          <a href="${copy.lang === 'es' ? '/es/#precios' : '/#pricing'}"
+          <a href="${copy.lang === 'es' ? '/es#precios' : '/#pricing'}"
             >${copy.lang === 'es' ? 'página de precios' : 'pricing page'}</a
           >.
         </p>`;
@@ -1551,6 +1558,24 @@ export function renderArticle(
     : '';
 
   /*
+   * Where to go next: two related articles, then the home page's steps — the
+   * page that sells, and indexable, unlike the app. Without this every article
+   * was a dead end that linked only back to the index.
+   */
+  const blog = BLOG_COPY[locale];
+  const related = `<h2>${esc(blog.keepReading)}</h2>
+        <ul class="related">
+          ${article.related
+            .map((k) => {
+              const r = ARTICLE_COPY[locale][k];
+              return `<li><a href="${esc(articlePath(k, locale))}">${esc(r.title)}</a>
+            <p>${esc(r.description)}</p></li>`;
+            })
+            .join('\n          ')}
+        </ul>
+        <p class="related__cta"><a href="${locale === 'es' ? '/es#como' : '/#how'}">${esc(blog.cta)} →</a></p>`;
+
+  /*
    * Order matters. The article answers the question first; the verbatim rules
    * follow it as the reference they are. Putting the rule cards on top made the
    * page open like a specification, which is not what somebody arriving from a
@@ -1565,7 +1590,8 @@ export function renderArticle(
         <ul class="rules">
           ${rules.map((r) => ruleCard(r, locale)).join('\n          ')}
         </ul>
-        ${sources}`;
+        ${sources}
+        ${related}`;
 }
 
 /** The index: every article, with the number of rules behind it. */

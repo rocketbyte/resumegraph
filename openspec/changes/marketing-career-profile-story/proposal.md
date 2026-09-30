@@ -39,6 +39,14 @@ job", and it is on the free plan.
     now; attributing sign-ups needs the app to keep the parameter, a separate change.
   - The social cards (`og-en.png`, `og-es.png`) carry the current headline and the demo's match.
   - Spanish pricing heading says "postulación", as the rest of the page does.
+- **Internal links.** A crawl of the built site found no broken links, anchors, canonicals,
+  alternates or sitemap entries, but every article linked only back to the index and the home
+  page reached one article of seven. Each article now ends with two related articles (by topic,
+  `related` in `ARTICLES`) and a link to the home page's steps; each problem links to its guide
+  (keywords · quantified bullets · ATS format); the affiliate page's `/es/#precios` loses its
+  trailing slash (a redirect under `trailingSlash: false`). Citations stay `nofollow`: several are
+  competitors. The language toggle's `?lang=` stays: the page script reads it, and every page's
+  canonical names the clean URL.
 
 ## Capabilities
 

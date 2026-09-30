@@ -104,6 +104,8 @@ export interface SiteCopy {
     body: string;
     fix: readonly number[];
     example?: boolean;
+    /* The blog article that explains this problem in depth. */
+    read?: ArticleKey;
   }[];
   problemFix: string;
   /* The career profile band: its points, and the decorative profile mock. */
