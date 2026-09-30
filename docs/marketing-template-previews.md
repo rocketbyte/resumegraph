@@ -52,6 +52,15 @@ exists.
 
 ---
 
+## Where a panel appears
+
+The same paper is drawn in three places, so a change to a layout shows up in all
+of them: the home page gallery (and its carousel), the hero demo's last scene
+(Executive), and the template's **resume example page** —
+`/resume-examples/<job>` and `/es/ejemplos-de-curriculum/<puesto>`, generated at
+build from `shells/example.*.html` (#106). On an example page the paper is
+enlarged with `zoom` and is the page's main content, so check it there too.
+
 ## Hard constraints
 
 These are not preferences. Each one fails a test or the CSP if broken.

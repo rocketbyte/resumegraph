@@ -523,6 +523,39 @@ export function renderCareerProfile(copy: SiteCopy = EN): string {
  * about them. Answering it there is worth more than answering it in the FAQ,
  * which is below the price.
  */
+/**
+ * The comparison, as a real table: a screen reader announces each cell with
+ * its row and column, and a crawler reads the facts in order. Resume Graph's
+ * column is marked so the eye finds it; on a phone the table stacks by row.
+ */
+export function renderComparison(copy: SiteCopy = EN): string {
+  const c = copy.comparison;
+  const head = c.cols
+    .map(
+      (col, i) =>
+        `<th scope="col"${i === 0 ? ' class="cmp__us"' : ''}>${esc(col)}</th>`,
+    )
+    .join('');
+  const rows = c.rows
+    .map(
+      ([label, ...cells]) =>
+        `<tr><th scope="row">${esc(label)}</th>${cells
+          .map(
+            (cell, i) =>
+              `<td data-col="${esc(c.cols[i])}"${i === 0 ? ' class="cmp__us"' : ''}>${esc(cell)}</td>`,
+          )
+          .join('')}</tr>`,
+    )
+    .join('\n            ');
+  return `<table class="cmp">
+          <caption>${esc(c.caption)}</caption>
+          <thead><tr><td></td>${head}</tr></thead>
+          <tbody>
+            ${rows}
+          </tbody>
+        </table>`;
+}
+
 export function renderProof(copy: SiteCopy = EN): string {
   return copy.proof
     .map(
@@ -1200,7 +1233,9 @@ export function renderTemplateGallery(
                   )}</span></a
                 >
               </div>
-              <h3 class="tpl__label">${esc(tpl.name)}${
+              <h3 class="tpl__label"><a class="tpl__name" href="${esc(
+                PAGE_PATHS[`example:${id}`][copy.lang],
+              )}">${esc(tpl.name)}</a>${
                 /*
                  * Derived, not decided here: a template earns the badge by
                  * declaring format guarantees in the catalog. One that declared

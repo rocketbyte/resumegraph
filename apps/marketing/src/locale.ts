@@ -6,6 +6,7 @@ import {
   faqEntries,
   FOOTER_COLUMNS,
   CAREER_PROFILE,
+  COMPARISON,
   HERO_DEMO,
   INCLUDED,
   INTERVIEW_MOCK,
@@ -21,6 +22,15 @@ import {
 } from './content.js';
 import { ES } from './content.es.js';
 import { ARTICLES, type ArticleKey } from './blog.js';
+import { PREVIEWS_EN } from './gallery/previews.en.js';
+import { PREVIEWS_ES } from './gallery/previews.es.js';
+import { exampleSlug } from './gallery/slugs.js';
+
+/** Where the resume examples live, per language. */
+export const EXAMPLES_BASE: Record<'en' | 'es', string> = {
+  en: '/resume-examples',
+  es: '/es/ejemplos-de-curriculum',
+};
 
 /**
  * Two languages, one set of renderers.
@@ -38,8 +48,18 @@ import { ARTICLES, type ArticleKey } from './blog.js';
 export type Locale = 'en' | 'es';
 
 /** The pages that exist in both languages, and where each one lives. */
+/** A resume example page, one per template: `example:harvard`. */
+export type ExampleKey = `example:${string}`;
+
 export type PageKey =
-  'home' | 'privacy' | 'terms' | 'affiliates' | 'blog' | ArticleKey;
+  | 'home'
+  | 'privacy'
+  | 'terms'
+  | 'affiliates'
+  | 'blog'
+  | 'examples'
+  | ArticleKey
+  | ExampleKey;
 
 /**
  * Every URL, per page, per language.
@@ -69,6 +89,22 @@ export const PAGE_PATHS: Record<PageKey, Record<Locale, string>> = {
       { en: `/blog/${a.slug.en}`, es: `/es/blog/${a.slug.es}` },
     ]),
   ) as Record<ArticleKey, Record<Locale, string>>),
+  examples: { en: EXAMPLES_BASE.en, es: EXAMPLES_BASE.es },
+  /*
+   * One example per template, slugged from its candidate's role in each
+   * language — the role is what someone searches for. Derived, like the
+   * articles, so the canonical, the alternates, the toggle and the sitemap
+   * cannot disagree about a URL.
+   */
+  ...(Object.fromEntries(
+    Object.keys(PREVIEWS_EN).map((id) => [
+      `example:${id}`,
+      {
+        en: `${EXAMPLES_BASE.en}/${exampleSlug(PREVIEWS_EN[id])}`,
+        es: `${EXAMPLES_BASE.es}/${exampleSlug(PREVIEWS_ES[id])}`,
+      },
+    ]),
+  ) as Record<ExampleKey, Record<Locale, string>>),
 };
 
 /** Which language each page is written in, and what to call the other one. */
@@ -108,6 +144,12 @@ export interface SiteCopy {
     read?: ArticleKey;
   }[];
   problemFix: string;
+  /* The comparison table: three columns, one fact per cell. */
+  comparison: {
+    caption: string;
+    cols: readonly string[];
+    rows: readonly (readonly string[])[];
+  };
   /* The career profile band: its points, and the decorative profile mock. */
   careerProfile: {
     points: readonly { title: string; body: string }[];
@@ -321,6 +363,7 @@ const EN_COPY: SiteCopy = {
   faqEntries,
   problem: PROBLEM,
   problemFix: 'Fixed in',
+  comparison: COMPARISON,
   careerProfile: CAREER_PROFILE,
   coverageLabel: COVERAGE_LABEL,
   requirementMock: { ...REQUIREMENT_MOCK, meta: '4 requirements' },
@@ -385,7 +428,7 @@ const EN_COPY: SiteCopy = {
     months: (n) => `${n} months`,
     langSwitchLabel: 'Ver en español',
     heroTrust:
-      'No credit card · Ready in about 10 minutes · Your data never trains a model',
+      'No credit card · Ready in about 10 minutes · Every line from your own experience · Your data never trains a model',
   },
   affiliate: {
     rateTitle: (purchase) =>

@@ -1,5 +1,5 @@
 /// <reference types='vitest' />
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import {
@@ -12,6 +12,7 @@ import {
   renderHeroDemo,
   renderIncluded,
   renderCareerProfile,
+  renderComparison,
   type LanguageCatalog,
   articleDate,
   renderArticle,
@@ -32,8 +33,27 @@ import {
   type TemplateCatalog,
   type Rulebook,
 } from './src/render.js';
-import { LOCALES, type Locale, type PageKey } from './src/locale.js';
+import {
+  LOCALES,
+  PAGE_PATHS,
+  type Locale,
+  type PageKey,
+} from './src/locale.js';
 import { ARTICLE_COPY, type ArticleKey } from './src/blog.js';
+import {
+  EXAMPLES_COPY,
+  exampleMeta,
+  renderExample,
+  renderExampleLd,
+  renderExamplesIndex,
+  type ExampleCatalog,
+} from './src/examples.js';
+import { SITE_URL } from './src/content.js';
+import {
+  renderLlmsTxt,
+  renderSitemap,
+  type SummaryCatalog,
+} from './src/site-files.js';
 import { resolveAppUrl, resolveSubscribeUrl } from './src/app-url.js';
 
 /*
@@ -61,10 +81,16 @@ const SUBSCRIBE_URL = resolveSubscribeUrl(
  * pair resolves to; this owns which file is which — and between them nothing
  * about the locale is inferred from a filename twice.
  */
-const ROUTES: Record<
-  string,
-  { page: PageKey; locale: Locale; crumb?: string; article?: ArticleKey }
-> = {
+interface Route {
+  page: PageKey;
+  locale: Locale;
+  crumb?: string;
+  article?: ArticleKey;
+  /** A resume example page: the template id it shows. */
+  example?: string;
+}
+
+const ROUTES: Record<string, Route> = {
   'index.html': { page: 'home', locale: 'en' },
   'privacy/index.html': {
     page: 'privacy',
@@ -176,7 +202,47 @@ const ROUTES: Record<
     article: 'sections',
   },
   '404.html': { page: 'home', locale: 'en' },
+  'resume-examples/index.html': {
+    page: 'examples',
+    locale: 'en',
+    crumb: EXAMPLES_COPY.en.crumb,
+  },
+  'es/ejemplos-de-curriculum/index.html': {
+    page: 'examples',
+    locale: 'es',
+    crumb: EXAMPLES_COPY.es.crumb,
+  },
 };
+
+/*
+ * The example pages are not files: there is one shell per language, and each
+ * page is rendered from it — at build by `generateBundle`, in development by
+ * the clean-URL middleware. Their routes come from `PAGE_PATHS`, the same
+ * table the canonical, the alternates and the sitemap read.
+ */
+const EXAMPLE_ROUTES: Record<string, Route> = Object.fromEntries(
+  (Object.keys(PAGE_PATHS) as PageKey[])
+    .filter((key) => key.startsWith('example:'))
+    .flatMap((key) =>
+      (['en', 'es'] as const).map((locale) => [
+        PAGE_PATHS[key][locale].replace(/^\//, ''),
+        { page: key, locale, example: key.slice('example:'.length) },
+      ]),
+    ),
+);
+const EXAMPLE_SHELL: Record<Locale, string> = {
+  en: resolve(import.meta.dirname, 'shells/example.en.html'),
+  es: resolve(import.meta.dirname, 'shells/example.es.html'),
+};
+
+/** The route for a page path, whether it is a file or generated. */
+function routeFor(path: string): Route | undefined {
+  const clean = path.replace(/^\/+/, '').split('?')[0];
+  return (
+    ROUTES[clean] ??
+    EXAMPLE_ROUTES[clean.replace(/\/index\.html$/, '').replace(/\/$/, '')]
+  );
+}
 
 export default defineConfig(() => ({
   root: import.meta.dirname,
@@ -252,88 +318,200 @@ export default defineConfig(() => ({
        * throws instead — a missing entry should fail the build, not ship a
        * half-translated page.
        */
-      async transformIndexHtml(html: string, ctx: { path: string }) {
-        const catalog = (await import(CORE)) as unknown as PricingCatalog;
-        const route = ROUTES[ctx.path.replace(/^\/+/, '')];
-        if (!route) throw new Error(`No locale mapping for page: ${ctx.path}`);
-        const { page, locale, crumb, article } = route;
-        const copy = LOCALES[locale];
-        /*
-         * The blog is rendered from `KNOWLEDGE_BASE` — the same 18 rules, with
-         * the same rationales, that `build-guide.ts` renders into the GUIDE the
-         * agent is given. An article cannot recommend something the writer does
-         * not do, because both read this object.
-         */
-        const kb = (catalog as unknown as { KNOWLEDGE_BASE: Rulebook })
-          .KNOWLEDGE_BASE;
-
-        let out = html;
-        if (article) {
-          const ac = ARTICLE_COPY[locale][article];
-          out = out
-            .replaceAll('<!--T-->', `${ac.title} — Resume Graph`)
-            .replaceAll('<!--D-->', ac.description)
-            .replace('<!--H1-->', ac.title)
-            .replace('<!--SUB-->', articleDate(article, locale))
-            .replace('<!--ARTICLE-->', renderArticle(kb, article, locale))
-            .replace('<!--ARTICLE_LD-->', renderArticleLd(kb, article, locale));
+      transformIndexHtml: (html: string, ctx: { path: string }) =>
+        renderPage(html, ctx.path),
+    },
+    {
+      /*
+       * The pages and files that are generated rather than written: the 34
+       * resume example pages, from one shell per language through the same
+       * `renderPage` as every other page; the sitemap, from the route table;
+       * and `/llms.txt`, from the catalog.
+       */
+      name: 'cvgs-generated',
+      /* After Vite's own HTML output, whose stylesheet link it copies. */
+      enforce: 'post' as const,
+      configureServer(server) {
+        server.middlewares.use(async (req, res, next) => {
+          const url = req.url ?? '';
+          const route = routeFor(url);
+          try {
+            if (route?.example) {
+              const shell = readFileSync(EXAMPLE_SHELL[route.locale], 'utf8');
+              const html = await server.transformIndexHtml(url, shell);
+              res.setHeader('Content-Type', 'text/html; charset=utf-8');
+              res.end(html);
+              return;
+            }
+            if (url === '/sitemap.xml' || url === '/llms.txt') {
+              const catalog = (await import(CORE)) as unknown as SummaryCatalog;
+              res.setHeader(
+                'Content-Type',
+                url.endsWith('.xml')
+                  ? 'application/xml'
+                  : 'text/plain; charset=utf-8',
+              );
+              res.end(
+                url.endsWith('.xml') ? renderSitemap() : renderLlmsTxt(catalog),
+              );
+              return;
+            }
+          } catch (error) {
+            next(error);
+            return;
+          }
+          next();
+        });
+      },
+      async generateBundle(_options, bundle) {
+        /* The built stylesheet link, copied from a page Vite built. */
+        const built = Object.values(bundle).find(
+          (f) =>
+            f.type === 'asset' && f.fileName === 'resume-examples/index.html',
+        );
+        const source = built && 'source' in built ? String(built.source) : '';
+        const cssLink = source.match(
+          /<link rel="stylesheet"[^>]*href="\/assets\/[^"]+\.css"[^>]*>/,
+        )?.[0];
+        if (!cssLink)
+          throw new Error(
+            'No built stylesheet link to copy onto the example pages',
+          );
+        for (const [path, route] of Object.entries(EXAMPLE_ROUTES)) {
+          const shell = readFileSync(
+            EXAMPLE_SHELL[route.locale],
+            'utf8',
+          ).replace(
+            /<link rel="stylesheet" href="\/src\/site\.css" \/>/,
+            cssLink,
+          );
+          this.emitFile({
+            type: 'asset',
+            fileName: `${path}/index.html`,
+            source: await renderPage(shell, path),
+          });
         }
-
-        return out
-          .replace('<!--BLOG_INDEX-->', renderBlogIndex(kb, locale))
-          .replace('<!--PRICING-->', renderPricing(catalog, APP_URL, copy))
-          .replace('<!--FAQ-->', renderFaq(catalog, copy))
-          .replace('<!--HERO_TRUST-->', renderHeroTrust(copy))
-          .replace('<!--PROBLEM-->', renderProblem(copy))
-          .replace('<!--PROOF-->', renderProof(copy))
-          .replace('<!--SUBSCRIBE-->', renderSubscribe(SUBSCRIBE_URL, copy))
-          .replace('<!--SHOWCASE-->', renderShowcase(copy))
-          .replace('<!--CAREER_PROFILE-->', renderCareerProfile(copy))
-          .replace(
-            '<!--INCLUDED-->',
-            renderIncluded(catalog as unknown as LanguageCatalog, copy),
-          )
-          .replace('<!--HERO_DEMO-->', renderHeroDemo(copy))
-          .replace(
-            '<!--TEMPLATE_GALLERY-->',
-            renderTemplateGallery(
-              catalog as unknown as TemplateCatalog,
-              APP_URL,
-              copy,
-            ),
-          )
-          .replace('<!--FOOTER_COLUMNS-->', renderFooterColumns(copy))
-          .replace(
-            '<!--AFFILIATE_EXAMPLE-->',
-            renderAffiliateExample(catalog, copy),
-          )
-          .replace('<!--AFFILIATE_H1-->', renderAffiliateHeadline(locale))
-          .replace(
-            '<!--AFFILIATE_TERMS-->',
-            renderAffiliateTerms(catalog, copy),
-          )
-          .replaceAll(
-            '__AFFILIATE_DESCRIPTION__',
-            renderAffiliateDescription(locale),
-          )
-          .replace('<!--HREFLANG-->', renderHreflang(page, locale))
-          .replace(
-            '<!--BREADCRUMBS-->',
-            crumb ? renderBreadcrumbs(page, locale, crumb) : '',
-          )
-          .replace('<!--LANG_TOGGLE-->', renderLangToggle(page, locale))
-          .replace(
-            '<!--STRUCTURED_DATA-->',
-            renderStructuredData(
-              catalog as PricingCatalog & LanguageCatalog,
-              APP_URL,
-              copy,
-            ),
-          )
-          .replaceAll('%APP_URL%', APP_URL);
+        const catalog = (await import(CORE)) as unknown as SummaryCatalog;
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sitemap.xml',
+          source: renderSitemap(),
+        });
+        this.emitFile({
+          type: 'asset',
+          fileName: 'llms.txt',
+          source: renderLlmsTxt(catalog),
+        });
       },
     },
   ],
+  ...REST,
+}));
+
+/*
+ * One page, rendered: the placeholders every shell carries, filled from the
+ * catalog and the copy for that page's route. Used for the pages Vite builds
+ * and for the pages generated from a shell, so the two cannot differ.
+ */
+async function renderPage(html: string, path: string): Promise<string> {
+  const catalog = (await import(CORE)) as unknown as PricingCatalog;
+  const route = routeFor(path);
+  if (!route) throw new Error(`No locale mapping for page: ${path}`);
+  const { page, locale, crumb, article, example } = route;
+  const copy = LOCALES[locale];
+  /*
+   * The blog is rendered from `KNOWLEDGE_BASE` — the same 18 rules, with
+   * the same rationales, that `build-guide.ts` renders into the GUIDE the
+   * agent is given. An article cannot recommend something the writer does
+   * not do, because both read this object.
+   */
+  const kb = (catalog as unknown as { KNOWLEDGE_BASE: Rulebook })
+    .KNOWLEDGE_BASE;
+
+  let out = html;
+  if (article) {
+    const ac = ARTICLE_COPY[locale][article];
+    out = out
+      .replaceAll('<!--T-->', `${ac.title} — Resume Graph`)
+      .replaceAll('<!--D-->', ac.description)
+      .replace('<!--H1-->', ac.title)
+      .replace('<!--SUB-->', articleDate(article, locale))
+      .replace('<!--ARTICLE-->', renderArticle(kb, article, locale))
+      .replace('<!--ARTICLE_LD-->', renderArticleLd(kb, article, locale));
+  }
+  const ex = catalog as unknown as ExampleCatalog;
+  if (example) {
+    const m = exampleMeta(ex, example, locale);
+    out = out
+      .replaceAll('<!--T-->', m.title)
+      .replaceAll('<!--D-->', m.description)
+      .replace('<!--H1-->', m.h1)
+      .replace('<!--SUB-->', m.sub)
+      .replace('<!--ARTICLE-->', renderExample(ex, example, locale, APP_URL))
+      .replace(
+        '<!--ARTICLE_LD-->',
+        renderExampleLd(ex, example, locale, SITE_URL),
+      );
+  }
+  if (page === 'examples') {
+    const c = EXAMPLES_COPY[locale];
+    const n = Object.keys(ex.TEMPLATES).length;
+    out = out
+      .replaceAll('<!--T-->', c.indexTitle)
+      .replaceAll('<!--D-->', c.indexDescription(n))
+      .replace('<!--H1-->', c.indexH1)
+      .replace('<!--SUB-->', '')
+      .replace('<!--EXAMPLES_INDEX-->', renderExamplesIndex(ex, locale));
+  }
+
+  return out
+    .replace('<!--BLOG_INDEX-->', renderBlogIndex(kb, locale))
+    .replace('<!--PRICING-->', renderPricing(catalog, APP_URL, copy))
+    .replace('<!--FAQ-->', renderFaq(catalog, copy))
+    .replace('<!--HERO_TRUST-->', renderHeroTrust(copy))
+    .replace('<!--PROBLEM-->', renderProblem(copy))
+    .replace('<!--PROOF-->', renderProof(copy))
+    .replace('<!--COMPARISON-->', renderComparison(copy))
+    .replace('<!--SUBSCRIBE-->', renderSubscribe(SUBSCRIBE_URL, copy))
+    .replace('<!--SHOWCASE-->', renderShowcase(copy))
+    .replace('<!--CAREER_PROFILE-->', renderCareerProfile(copy))
+    .replace(
+      '<!--INCLUDED-->',
+      renderIncluded(catalog as unknown as LanguageCatalog, copy),
+    )
+    .replace('<!--HERO_DEMO-->', renderHeroDemo(copy))
+    .replace(
+      '<!--TEMPLATE_GALLERY-->',
+      renderTemplateGallery(
+        catalog as unknown as TemplateCatalog,
+        APP_URL,
+        copy,
+      ),
+    )
+    .replace('<!--FOOTER_COLUMNS-->', renderFooterColumns(copy))
+    .replace('<!--AFFILIATE_EXAMPLE-->', renderAffiliateExample(catalog, copy))
+    .replace('<!--AFFILIATE_H1-->', renderAffiliateHeadline(locale))
+    .replace('<!--AFFILIATE_TERMS-->', renderAffiliateTerms(catalog, copy))
+    .replaceAll('__AFFILIATE_DESCRIPTION__', renderAffiliateDescription(locale))
+    .replace('<!--HREFLANG-->', renderHreflang(page, locale))
+    .replace(
+      '<!--BREADCRUMBS-->',
+      crumb ? renderBreadcrumbs(page, locale, crumb) : '',
+    )
+    .replace('<!--LANG_TOGGLE-->', renderLangToggle(page, locale))
+    .replace(
+      '<!--STRUCTURED_DATA-->',
+      renderStructuredData(
+        catalog as PricingCatalog & LanguageCatalog,
+        APP_URL,
+        copy,
+      ),
+    )
+    .replaceAll('%APP_URL%', APP_URL);
+}
+
+/* The build and test settings, spread into the config above. */
+const REST = {
   build: {
     outDir: './dist',
     emptyOutDir: true,
@@ -371,6 +549,11 @@ export default defineConfig(() => ({
         esAfiliados: resolve(import.meta.dirname, 'es/afiliados/index.html'),
         notFound: resolve(import.meta.dirname, '404.html'),
         blogEn: resolve(import.meta.dirname, 'blog/index.html'),
+        examplesEn: resolve(import.meta.dirname, 'resume-examples/index.html'),
+        examplesEs: resolve(
+          import.meta.dirname,
+          'es/ejemplos-de-curriculum/index.html',
+        ),
         blogEs: resolve(import.meta.dirname, 'es/blog/index.html'),
         a0: resolve(
           import.meta.dirname,
@@ -439,4 +622,4 @@ export default defineConfig(() => ({
     include: ['src/**/*.spec.ts'],
     reporters: ['default'],
   },
-}));
+};

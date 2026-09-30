@@ -1779,8 +1779,20 @@ svg {
  * read as a stack of surfaces instead of a stack of rows.
  */
 .section--panel {
-  width: min(var(--page), calc(100% - 2rem));
-  padding-inline: clamp(1.25rem, 4vw, 3rem);
+  /*
+   * Wider than the page column by a rem each side, with the difference added
+   * back to the padding, so the text inside stays on the page's left axis while
+   * the panel itself reads as inset. On a phone the panel is narrower than the
+   * column and keeps a gutter of its own instead.
+   */
+  --panel-w: min(calc(var(--page) + 2rem), calc(100% - 2rem));
+  width: var(--panel-w);
+  padding-inline: max(
+    1rem,
+    calc(
+      clamp(1.25rem, 5vw, 2rem) + (var(--panel-w) - min(var(--page), 100%)) / 2
+    )
+  );
   margin-block: var(--space-4);
   background: var(--m-panel);
   border-radius: var(--m-r-panel);
@@ -1798,9 +1810,14 @@ svg {
   margin-bottom: var(--space-6);
   max-width: var(--measure);
 }
+/*
+ * A step below the hero's H1 at every width, so the page title is always the
+ * largest type on the page — at 44px these matched it, and on a 1366px laptop
+ * they were larger. Wide enough for two lines, not three.
+ */
 .section h2 {
-  max-width: 18ch;
-  font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+  max-width: 24ch;
+  font-size: clamp(1.75rem, 2.6vw, 2.2rem);
   letter-spacing: -0.035em;
 }
 
@@ -2128,6 +2145,87 @@ svg {
   color: var(--m-muted);
 }
 
+/* --- the comparison, under the proof --- */
+
+.cmp {
+  width: 100%;
+  margin-top: var(--space-8);
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+}
+.cmp caption {
+  margin-bottom: var(--space-4);
+  text-align: left;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+}
+.cmp th,
+.cmp td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--m-line);
+  text-align: left;
+  vertical-align: top;
+}
+.cmp thead th {
+  font-weight: var(--weight-semibold);
+  color: var(--m-muted);
+}
+.cmp tbody th {
+  font-weight: var(--weight-medium);
+}
+.cmp td {
+  color: var(--m-muted);
+}
+/* Our column: tinted, so the eye finds it without a louder colour. */
+.cmp .cmp__us {
+  background: var(--m-brand-tint);
+  color: var(--m-brand-ink);
+  font-weight: var(--weight-semibold);
+}
+.cmp thead .cmp__us {
+  border-radius: var(--m-r-btn) var(--m-r-btn) 0 0;
+}
+.cmp tbody tr:last-child .cmp__us {
+  border-radius: 0 0 var(--m-r-btn) var(--m-r-btn);
+}
+/* A phone reads it by row: the requirement, then each answer labelled. */
+@media (max-width: 40rem) {
+  .cmp thead {
+    display: none;
+  }
+  .cmp caption {
+    display: block;
+    width: 100%;
+  }
+  .cmp,
+  .cmp tbody,
+  .cmp tr,
+  .cmp th,
+  .cmp td {
+    display: block;
+  }
+  .cmp tr {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--m-line);
+  }
+  .cmp th,
+  .cmp td {
+    padding: var(--space-1) 0;
+    border: 0;
+  }
+  .cmp td::before {
+    content: attr(data-col) ': ';
+    font-weight: var(--weight-medium);
+    color: var(--m-muted);
+  }
+  .cmp .cmp__us {
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--m-r-btn);
+  }
+}
+
 /* --------------------------------------------------------- showcase ------ */
 
 .shows {
@@ -2184,7 +2282,8 @@ svg {
   background: var(--m-line);
 }
 .show__copy h3 {
-  font-size: clamp(1.4rem, 2.6vw, 1.85rem);
+  /* A clear step below the band's H2, which is itself a step below the H1. */
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
   letter-spacing: -0.03em;
 }
 .show__body {
@@ -2625,17 +2724,22 @@ svg {
   font-size: 1.3rem;
   letter-spacing: -0.02em;
 }
-.legal p,
-.legal li {
+/*
+ * The article's reading rhythm — except inside a resume paper (`.tp`), which
+ * sets its own type. `:where()` adds no specificity, so these rules weigh
+ * exactly what they did before the exclusion.
+ */
+.legal p:not(:where(.tp *)),
+.legal li:not(:where(.tp *)) {
   line-height: 1.7;
   color: var(--m-muted);
 }
 /* A paragraph after a list needs the same air as one after a paragraph. */
-.legal p + p,
-.legal ul + p {
+.legal p:not(:where(.tp *)) + p,
+.legal ul:not(:where(.tp *)) + p {
   margin-top: var(--space-4);
 }
-.legal ul {
+.legal ul:not(:where(.tp *)) {
   display: grid;
   gap: var(--space-3);
   margin: var(--space-4) 0 0;
@@ -2673,6 +2777,66 @@ svg {
  */
 .legal--index {
   max-width: 62rem;
+}
+
+/* --- resume examples --- */
+
+.ex__sheet {
+  margin: var(--space-6) 0;
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-mock);
+  background: #fff;
+  box-shadow: var(--m-shadow-lift);
+}
+/* Drawn for a 19rem thumbnail; `zoom` scales type and spacing together. */
+.ex__sheet .tp {
+  height: auto;
+  zoom: 2.2;
+}
+@media (max-width: 40rem) {
+  .ex__sheet .tp {
+    zoom: 1.15;
+  }
+}
+.ex__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+.legal .ex__actions .ex__match {
+  font-weight: var(--weight-semibold);
+}
+.legal ul.ex__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-6) var(--space-5);
+  margin-top: var(--space-6);
+  padding: 0;
+  list-style: none;
+}
+.legal a.ex__card {
+  display: grid;
+  gap: var(--space-2);
+  text-decoration: none;
+  color: inherit;
+}
+.ex__card .tpl__frame {
+  display: block;
+  transition: border-color 0.15s ease;
+}
+.ex__card:hover .tpl__frame,
+.ex__card:focus-visible .tpl__frame {
+  border-color: var(--m-brand);
+}
+.ex__role {
+  font-weight: var(--weight-semibold);
+  color: var(--m-ink);
+}
+.ex__tpl {
+  font-size: var(--text-sm);
+  color: var(--m-muted);
 }
 
 .posts {
@@ -3053,6 +3217,9 @@ svg {
   display: flex;
   justify-self: stretch;
   width: auto;
+  /* The head's margin plus this row's top padding put the cards 64px down;
+     every other band starts its content 40px below its head. */
+  margin-top: -0.5rem;
   margin-inline: calc(50% - 50vw);
   padding-inline: clamp(1.25rem, 5vw, 2rem);
   justify-content: safe center;
@@ -3834,6 +4001,16 @@ svg {
  * which is the only indexable destination this section offers — the Select
  * Template action goes to an origin that serves `noindex, nofollow`.
  */
+/* The name opens the template's example page — an indexable destination. */
+.tpl__name {
+  color: inherit;
+  text-decoration: none;
+}
+.tpl__name:hover {
+  color: var(--m-brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .tpl__badge {
   display: inline-block;
   text-decoration: none;
