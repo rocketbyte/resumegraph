@@ -39,10 +39,23 @@ export const TAGLINE =
   'Recruiter-grade resume matching, for every job you apply to.';
 
 export const DESCRIPTION =
-  'Resume Graph reads a job posting the way a hiring team does, asks you a few ' +
+  'Resume Graph tailors your resume to a job description. It reads the posting ' +
+  'the way a hiring team does, asks you a few ' +
   'quick questions about the work behind your bullets, and writes a resume ' +
   'matched to that role — applying the conventions recruiters and applicant ' +
   'tracking systems screen on in 2026.';
+
+/** What the product does, for the structured data's `featureList`. */
+export const FEATURES = (languages: number) => [
+  'Tailors your resume to a job description',
+  'Reads each requirement and shows what your resume already covers',
+  'Asks short questions about the work behind your bullets',
+  'ATS-safe resume templates',
+  'Cover letters from your matched resume',
+  `Translation into ${languages} languages`,
+  'A career profile of your whole work history',
+  'PDF export',
+];
 
 export interface FaqEntry {
   q: string;
@@ -112,17 +125,69 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
 export const PROBLEM = [
   {
     title: 'Every posting screens on its own words',
-    body: 'Say “data pipelines” where it says “ETL” and you read as a gap — with the same experience behind you.',
+    body: 'Say “month-end reporting” where it says “month-end close” and you read as a gap — with the same experience behind you.',
+    fix: [1],
   },
   {
     title: 'Your best work never makes the page',
     body: 'The scope you owned, the numbers you moved. Written once for everyone, all of it stays implied.',
+    fix: [2, 3],
+    example: true,
   },
   {
     title: 'Parsers drop what they can’t read',
     body: 'Columns, tables, icons. The system loses them quietly, and everything inside them.',
+    fix: [4],
   },
 ];
+
+/**
+ * The career profile band: why the second application is faster than the
+ * first. Every claim here is checked against the product — the first match
+ * creates the profile, later answers are OFFERED for it and the candidate
+ * decides, adding a resume merges without inventing, and the profile is on the
+ * free plan, kept until deleted (the privacy policy's words). Not "forever":
+ * inactive accounts are due to expire (`inactive-account-expiry`).
+ */
+export const CAREER_PROFILE = {
+  points: [
+    {
+      title: 'It builds itself.',
+      body: 'Your first matched resume becomes your career profile. Add older resumes and they are merged in — without a line being invented.',
+    },
+    {
+      title: 'You decide what stays.',
+      body: 'After each match it offers to keep what you told it about your work — and you pick what stays.',
+    },
+    {
+      title: 'On the free plan, and yours.',
+      body: 'Your career profile is included on the free plan and kept until you delete it — which you can do at any time.',
+    },
+  ],
+  mock: {
+    title: 'Career profile',
+    meta: '3 resumes · 12 answers',
+    roles: [
+      {
+        role: 'Senior Accountant',
+        org: 'Lakeshore Brands',
+        source: 'From your answers',
+      },
+      {
+        role: 'Staff Accountant',
+        org: 'Harlow & Finch LLP',
+        source: 'Resume, 2021',
+      },
+      {
+        role: 'Accounting Assistant',
+        org: 'Cedar & Main',
+        source: 'Resume, 2018',
+      },
+    ],
+    next: 'Next application',
+    start: 'Start from your career profile',
+  },
+};
 
 /* ------------------------------------------------------- illustrations ---- *
  *
@@ -375,7 +440,7 @@ export const SHOWCASE = [
     figure: 'requirements' as const,
     step: '01',
     time: 'A few seconds',
-    title: 'Paste the posting.',
+    title: 'Paste the job description.',
     body: 'It comes back as the list of requirements you are actually scored on — each one matched against the resume you already have.',
     label:
       'Example: a job posting split into four requirements, each tagged must-have or nice-to-have and matched against the resume as strong, partial, or a gap',
@@ -450,8 +515,8 @@ export const FOOTER_COLUMNS = [
   {
     title: 'Get started',
     links: [
-      { text: 'Open the app', href: '%APP_URL%' },
-      { text: 'Match a resume free', href: '%APP_URL%' },
+      { text: 'Open the app', href: '%APP_URL%?from=footer' },
+      { text: 'Match a resume free', href: '%APP_URL%?from=footer' },
       { text: 'Affiliates', href: '/affiliates' },
     ],
   },

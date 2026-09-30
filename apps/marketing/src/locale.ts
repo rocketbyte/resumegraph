@@ -2,8 +2,10 @@ import {
   AUDIT_MOCK,
   COVERAGE_LABEL,
   DESCRIPTION,
+  FEATURES,
   faqEntries,
   FOOTER_COLUMNS,
+  CAREER_PROFILE,
   HERO_DEMO,
   INCLUDED,
   INTERVIEW_MOCK,
@@ -89,8 +91,32 @@ export interface SiteCopy {
   lang: Locale;
   tagline: string;
   description: string;
+  /* The structured data's feature list; the language count is the catalog's. */
+  features: (languages: number) => string[];
   faqEntries: (freeLimit: number) => FaqEntry[];
-  problem: readonly { title: string; body: string }[];
+  /*
+   * `fix` names the hero demo's steps (indexes into `heroDemo.steps`) that
+   * answer each problem, so the band points back at what the visitor just
+   * watched in the same words. `example` shows the demo's first rewrite.
+   */
+  problem: readonly {
+    title: string;
+    body: string;
+    fix: readonly number[];
+    example?: boolean;
+  }[];
+  problemFix: string;
+  /* The career profile band: its points, and the decorative profile mock. */
+  careerProfile: {
+    points: readonly { title: string; body: string }[];
+    mock: {
+      title: string;
+      meta: string;
+      roles: readonly { role: string; org: string; source: string }[];
+      next: string;
+      start: string;
+    };
+  };
   coverageLabel: Record<Coverage, string>;
   requirementMock: {
     posting: string;
@@ -285,8 +311,11 @@ const EN_COPY: SiteCopy = {
   lang: 'en',
   tagline: TAGLINE,
   description: DESCRIPTION,
+  features: FEATURES,
   faqEntries,
   problem: PROBLEM,
+  problemFix: 'Fixed in',
+  careerProfile: CAREER_PROFILE,
   coverageLabel: COVERAGE_LABEL,
   requirementMock: { ...REQUIREMENT_MOCK, meta: '4 requirements' },
   interviewMock: { ...INTERVIEW_MOCK, title: 'Quick questions' },
