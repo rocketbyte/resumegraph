@@ -453,14 +453,60 @@ export function renderHeroTrust(copy: SiteCopy = EN): string {
 
 /** Three beats, as plain type under a hairline — no card, no chip, no icon. */
 export function renderProblem(copy: SiteCopy = EN): string {
+  const steps = copy.heroDemo.steps;
+  const pair = copy.heroDemo.rewrite.pairs[0];
   return copy.problem
-    .map(
-      (item) => `<article class="beat">
+    .map((item) => {
+      /*
+       * The demo's own before and after, so the claim is shown rather than
+       * asserted. Its `<mark>`s are dropped: here it is prose, not a posting.
+       */
+      const example =
+        item.example && pair
+          ? `<p class="beat__eg"><s>${esc(pair.before)}</s><span>${esc(
+              pair.after.replace(/<\/?mark>/g, ''),
+            )}</span></p>`
+          : '';
+      const fix = item.fix.map((i) => esc(steps[i] ?? '')).join(' + ');
+      return `<article class="beat">
           <h3>${esc(item.title)}</h3>
           <p>${esc(item.body)}</p>
-        </article>`,
-    )
+          ${example}
+          <p class="beat__fix">${esc(copy.problemFix)}: <span>${fix}</span></p>
+        </article>`;
+    })
     .join('\n        ');
+}
+
+/**
+ * The career profile band: its three points, beside a decorative profile that
+ * shows roles gathered from different sources and the next application
+ * starting from it. The mock is `aria-hidden`; the points carry the meaning.
+ */
+export function renderCareerProfile(copy: SiteCopy = EN): string {
+  const c = copy.careerProfile;
+  const roles = c.mock.roles
+    .map(
+      (r, i) => `<li${i === 0 ? ' class="cp__new"' : ''}>
+                <span class="cp__role"><strong>${esc(r.role)}</strong> · ${esc(r.org)}</span>
+                <span class="cp__src">${esc(r.source)}</span>
+              </li>`,
+    )
+    .join('');
+  const points = c.points
+    .map(
+      (p) => `<li>
+              <h3>${esc(p.title)}</h3>
+              <p>${esc(p.body)}</p>
+            </li>`,
+    )
+    .join('');
+  return `<figure class="cp" aria-hidden="true">
+            <p class="cp__head"><span>${esc(c.mock.title)}</span><span class="cp__meta">${esc(c.mock.meta)}</span></p>
+            <ul class="cp__roles">${roles}</ul>
+            <p class="cp__next"><span>${esc(c.mock.next)}</span><strong>${esc(c.mock.start)} →</strong></p>
+          </figure>
+          <ul class="profile__points">${points}</ul>`;
 }
 
 /**
@@ -687,16 +733,11 @@ export function renderHeroDemo(copy: SiteCopy = EN): string {
                 </div>`,
     )
     .join('\n                ');
-  /*
-   * The paper's section headings become plain text here: inside the hero they
-   * would sit above the page's own sections in the outline a crawler and a
-   * screen reader navigate by.
-   */
   const paper = renderTemplatePaper(
     HERO_DEMO_TEMPLATE,
     m.result.resume,
     copy.templateGallery.sections,
-  ).replace(/<(\/?)h4\b/g, '<$1p');
+  );
   return `<figure class="demo" role="img" aria-label="${esc(m.label)}">
           <div class="demo__window">
             <div class="demo__chrome">
@@ -1139,7 +1180,12 @@ export function renderTemplatePaper(
 ): string {
   const p = full;
 
-  const h = (label: string) => `<h4 class="tp__heading">${esc(label)}</h4>`;
+  /*
+   * Plain text, not headings: these papers are illustrations, and as `h4`s
+   * their "Experience" and "Skills" landed in the page outline four times
+   * over — and above the page's own sections in the hero.
+   */
+  const h = (label: string) => `<p class="tp__heading">${esc(label)}</p>`;
   const bullets = (items: readonly string[]) =>
     `<ul class="tp__bullets">${items
       .map((b) => `<li>${esc(b)}</li>`)
@@ -1725,7 +1771,7 @@ export function renderBreadcrumbs(
  * the page no longer gives.
  */
 export function renderStructuredData(
-  catalog: PricingCatalog,
+  catalog: PricingCatalog & LanguageCatalog,
   appUrl: string,
   copy: SiteCopy = EN,
 ): string {
@@ -1805,6 +1851,7 @@ export function renderStructuredData(
       url: canonicalFor('home', copy.lang),
       description: copy.description,
       inLanguage: copy.lang,
+      featureList: copy.features(catalog.TRANSLATION_LANGUAGES.length),
       offers,
     },
     {

@@ -11,6 +11,7 @@ import {
   renderFooterColumns,
   renderHeroDemo,
   renderIncluded,
+  renderCareerProfile,
   type LanguageCatalog,
   articleDate,
   renderArticle,
@@ -287,6 +288,7 @@ export default defineConfig(() => ({
           .replace('<!--PROOF-->', renderProof(copy))
           .replace('<!--SUBSCRIBE-->', renderSubscribe(SUBSCRIBE_URL, copy))
           .replace('<!--SHOWCASE-->', renderShowcase(copy))
+          .replace('<!--CAREER_PROFILE-->', renderCareerProfile(copy))
           .replace(
             '<!--INCLUDED-->',
             renderIncluded(catalog as unknown as LanguageCatalog, copy),
@@ -322,7 +324,11 @@ export default defineConfig(() => ({
           .replace('<!--LANG_TOGGLE-->', renderLangToggle(page, locale))
           .replace(
             '<!--STRUCTURED_DATA-->',
-            renderStructuredData(catalog, APP_URL, copy),
+            renderStructuredData(
+              catalog as PricingCatalog & LanguageCatalog,
+              APP_URL,
+              copy,
+            ),
           )
           .replaceAll('%APP_URL%', APP_URL);
       },

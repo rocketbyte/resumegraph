@@ -67,6 +67,7 @@ import {
 } from './locale.js';
 
 const catalog = {
+  TRANSLATION_LANGUAGES,
   PLANS,
   CREDITS,
   formatPrice,
@@ -593,6 +594,17 @@ describe('the demonstrated features', () => {
       expect(html).toContain(
         LOCALES[l].included.translate.body(TRANSLATION_LANGUAGES.length),
       );
+    },
+  );
+
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'points each problem at demo steps that exist (%s)',
+    (l) => {
+      const { problem, heroDemo } = LOCALES[l];
+      for (const item of problem) {
+        expect(item.fix.length).toBeGreaterThan(0);
+        for (const i of item.fix) expect(heroDemo.steps[i]).toBeDefined();
+      }
     },
   );
 
@@ -1125,6 +1137,15 @@ describe('the Spanish site is a site, not a translation layer', () => {
     expect(html).not.toContain('Most popular');
     expect(html).not.toContain('Everything in');
   });
+
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'lists the features, counting languages from the catalog (%s)',
+    (l) => {
+      const ld = renderStructuredData(catalog, APP, LOCALES[l]);
+      expect(ld).toContain('"featureList"');
+      expect(ld).toContain(`${TRANSLATION_LANGUAGES.length}`);
+    },
+  );
 
   it('declares its language in the structured data', () => {
     expect(renderStructuredData(catalog, APP, es)).toContain(
@@ -1901,6 +1922,11 @@ describe('the template gallery', () => {
    * template the app can actually open — a card for a template that does not
    * exist advertises nothing.
    */
+  /* Illustrations, not sections: a panel's "Experience" is not the page's. */
+  it.each(locales)('adds no heading below the gallery label (%s)', (l) => {
+    expect(galleryFor(l)).not.toMatch(/<h[4-6]\b/);
+  });
+
   it.each(locales)('shows the templates it has panels for (%s)', (l) => {
     const previews = Object.keys(LOCALES[l].templateGallery.previews);
     const html = galleryFor(l);
@@ -2321,11 +2347,23 @@ describe('the order of the page', () => {
    * What comes after the match — the letter, translation, the PDF — follows the
    * templates: it is for a reader already sold on matching, and it is what the
    * price below it buys.
+   *
+   * The career profile follows the proof: the same honesty, applied across
+   * every application — and the reason the second one is faster.
    */
   it.each([
     [
       'index',
-      ['problem', 'how', 'proof', 'templates', 'included', 'pricing', 'faq'],
+      [
+        'problem',
+        'how',
+        'proof',
+        'profile',
+        'templates',
+        'included',
+        'pricing',
+        'faq',
+      ],
     ],
     [
       'es/index',
@@ -2333,6 +2371,7 @@ describe('the order of the page', () => {
         'problema',
         'como',
         'prueba',
+        'perfil',
         'plantillas',
         'incluido',
         'precios',

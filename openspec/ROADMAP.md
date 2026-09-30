@@ -1798,6 +1798,18 @@ single owning change so features never overlap:
   editing, templates and PDF export — three cards, each a decorative mock above one sentence.
   Kept out of the hero, which sells one story. Depends on #102. **Zero LLM spend; no PII.**
 
+## Phase 46 — One story, and the second application
+
+| #   | Change                           | Capabilities                | Status |
+| --- | -------------------------------- | --------------------------- | ------ |
+| 104 | `marketing-career-profile-story` | (modifies `marketing-site`) | 🔨     |
+
+- `marketing-career-profile-story`: the problem section points each problem at the demo step that
+  fixes it and shows the demo's before-and-after, then hands on to the steps; a new band explains
+  the career profile — started by the first match, grown by answers the candidate chooses to keep,
+  merged from older resumes without invention, on the free plan and kept until deleted (not
+  "forever": #97). Depends on #103. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

@@ -67,20 +67,74 @@ export const ES: SiteCopy = {
   description:
     'Resume Graph lee la oferta como la lee un equipo de contratación, te hace unas preguntas cortas sobre el trabajo detrás de tus líneas y escribe un currículum adaptado a ese puesto, aplicando las convenciones que revisan los reclutadores y los sistemas ATS en 2026.',
   faqEntries: esFaq,
+  features: (languages) => [
+    'Adapta tu currículum a la descripción de la oferta',
+    'Lee cada requisito y muestra qué cubre ya tu currículum',
+    'Hace preguntas cortas sobre el trabajo detrás de cada logro',
+    'Plantillas de currículum aptas para ATS',
+    'Cartas de presentación a partir de tu currículum adaptado',
+    `Traducción a ${languages} idiomas`,
+    'Un perfil profesional con toda tu trayectoria',
+    'Exportación a PDF',
+  ],
   problem: [
     {
       title: 'Cada oferta evalúa con sus propias palabras',
-      body: 'Escribe “pipelines de datos” donde la oferta dice “ETL” y apareces como un hueco, con la misma experiencia detrás.',
+      body: 'Escribe “reportes de fin de mes” donde la oferta dice “cierre mensual” y apareces como un hueco, con la misma experiencia detrás.',
+      fix: [1],
     },
     {
       title: 'Tu mejor trabajo nunca llega a la página',
       body: 'El alcance que tuviste, los números que moviste. Escrito una vez para todos, todo eso queda implícito.',
+      fix: [2, 3],
+      example: true,
     },
     {
       title: 'Los lectores automáticos descartan lo que no entienden',
       body: 'Columnas, tablas, iconos. El sistema los pierde en silencio, y con ellos todo lo que pusiste dentro.',
+      fix: [4],
     },
   ],
+  problemFix: 'Se resuelve en',
+  careerProfile: {
+    points: [
+      {
+        title: 'Se arma solo.',
+        body: 'Tu primer currículum adaptado se convierte en tu perfil profesional. Suma currículums anteriores y se combinan sin inventar una línea.',
+      },
+      {
+        title: 'Tú decides qué se queda.',
+        body: 'Después de cada adaptación te ofrece guardar lo que contaste de tu trabajo, y tú eliges qué se queda.',
+      },
+      {
+        title: 'En el plan gratuito, y tuyo.',
+        body: 'Tu perfil profesional está incluido en el plan gratuito y se guarda hasta que lo elimines, cuando quieras.',
+      },
+    ],
+    mock: {
+      title: 'Perfil profesional',
+      meta: '3 currículums · 12 respuestas',
+      roles: [
+        {
+          role: 'Contador sénior',
+          org: 'Grupo Alameda',
+          source: 'De tus respuestas',
+        },
+        {
+          role: 'Contador',
+          org: 'Ferrer & Soto Auditores',
+          source: 'Currículum, 2021',
+        },
+        {
+          role: 'Auxiliar contable',
+          org: 'Casa Robles',
+          source: 'Currículum, 2018',
+        },
+      ],
+      next: 'Siguiente postulación',
+      start: 'Empieza desde tu perfil profesional',
+    },
+  },
   coverageLabel: { strong: 'Sólido', partial: 'Parcial', none: 'Hueco' },
   requirementMock: {
     posting: 'Ingeniero Backend Senior · Pagos',
@@ -642,8 +696,8 @@ export const ES: SiteCopy = {
     {
       title: 'Empezar',
       links: [
-        { text: 'Abrir la app', href: '%APP_URL%' },
-        { text: 'Adaptar un currículum gratis', href: '%APP_URL%' },
+        { text: 'Abrir la app', href: '%APP_URL%?from=footer' },
+        { text: 'Adaptar un currículum gratis', href: '%APP_URL%?from=footer' },
         { text: 'Afiliados', href: '/es/afiliados' },
       ],
     },
