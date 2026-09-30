@@ -2,9 +2,9 @@ import {
   AUDIT_MOCK,
   COVERAGE_LABEL,
   DESCRIPTION,
-  DOCUMENT_MOCK,
   faqEntries,
   FOOTER_COLUMNS,
+  HERO_DEMO,
   INTERVIEW_MOCK,
   PROBLEM,
   PROOF,
@@ -112,13 +112,42 @@ export interface SiteCopy {
     rows: readonly { state: 'ok' | 'gap'; text: string }[];
     foot: string;
   };
-  documentMock: {
-    name: string;
-    role: string;
-    pills: readonly string[];
-    bullets: readonly string[];
-    receipt: string;
+  heroDemo: {
     label: string;
+    window: string;
+    steps: readonly string[];
+    posting: {
+      title: string;
+      company: string;
+      lines: readonly string[];
+      source: string;
+      status: string;
+    };
+    requirements: {
+      title: string;
+      scoreLabel: string;
+      rows: readonly { kind: string; text: string; coverage: Coverage }[];
+    };
+    question: {
+      progress: string;
+      text: string;
+      answerLabel: string;
+      answer: string;
+      note: string;
+    };
+    rewrite: {
+      title: string;
+      before: string;
+      after: string;
+      fresh: string;
+      pairs: readonly { before: string; after: string }[];
+    };
+    result: {
+      template: string;
+      scoreLabel: string;
+      receipt: string;
+      resume: TemplatePreview;
+    };
   };
   /*
    * The subscribe band. Rendered only when a destination is configured — see
@@ -250,11 +279,7 @@ const EN_COPY: SiteCopy = {
   requirementMock: { ...REQUIREMENT_MOCK, meta: '4 requirements' },
   interviewMock: { ...INTERVIEW_MOCK, title: 'Quick questions' },
   auditMock: AUDIT_MOCK,
-  documentMock: {
-    ...DOCUMENT_MOCK,
-    label:
-      'Example of a finished matched resume: a single-column document with two quantified bullets, and a footnote reporting four requirements evidenced and one still to strengthen',
-  },
+  heroDemo: HERO_DEMO,
   subscribe: {
     title: 'Know what’s new.',
     body: 'Occasional notes on new templates, new rules in the guide, and what changed.',

@@ -38,6 +38,48 @@
           if (v === 'es') location.replace('/es');
         } catch (e) {}
       })();
+      /* The home hero fills the screen: the first scroll down from the top
+         lands on the section below it, then scrolling is the browser's again.
+         Not on touch, and not where the hero is taller than the screen. */
+      !(function () {
+        var busy = 0;
+        function next(e) {
+          var hero = document.querySelector('.hero-band'),
+            rest = document.querySelector('.page-rest');
+          if (!hero || !rest) return;
+          if (busy) return e.preventDefault();
+          if (
+            scrollY > 4 ||
+            hero.getBoundingClientRect().bottom > innerHeight + 1
+          )
+            return;
+          e.preventDefault();
+          busy = 1;
+          setTimeout(function () {
+            busy = 0;
+          }, 900);
+          rest.scrollIntoView({
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+              ? 'auto'
+              : 'smooth',
+          });
+        }
+        addEventListener(
+          'wheel',
+          function (e) {
+            if (e.deltaY > 0) next(e);
+          },
+          { passive: false },
+        );
+        addEventListener('keydown', function (e) {
+          if (
+            /^(PageDown|ArrowDown| )$/.test(e.key) &&
+            !e.shiftKey &&
+            !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)
+          )
+            next(e);
+        });
+      })();
     </script>
 
     <title>Resume matching for every job you apply to — Resume Graph</title>
@@ -179,81 +221,89 @@
 
     <main id="main">
       <!-- ================================================= hero ==========
-           The promise, and the thing being sold, on one screen. Nothing else:
-           a visitor who has to read three bands before seeing the product has
-           already decided. -->
-      <section class="hero">
-        <div class="hero__copy">
-          <h1>
-            Matched to the role.
-            <em>With a recruiter in your corner.</em>
-          </h1>
-          <p class="lede">
-            It reads the posting the way a hiring team does, asks you a couple
-            of quick questions, then writes a resume matched to that role.
-          </p>
-          <div class="actions">
-            <a class="btn btn--primary btn--lg" href="%APP_URL%"
-              >Match my resume — free</a
-            >
-            <a class="btn btn--secondary btn--lg" href="/#how">See how</a>
+           The promise, and the product working beside it, on one screen. A
+           visitor who has to read three bands before seeing the product has
+           already decided — so the figure is a looping demo of one
+           application, not a still of its result. -->
+      <section class="hero-band">
+        <div class="hero">
+          <div class="hero__copy">
+            <p class="hero__eyebrow">Recruiter-grade resume matching</p>
+            <h1>
+              A resume matched to the role.
+              <em>With a recruiter in your corner.</em>
+            </h1>
+            <span class="hero__rule" aria-hidden="true"></span>
+            <p class="lede">
+              It reads the posting the way a hiring team does, asks you a couple
+              of quick questions, then writes a resume matched to that role.
+            </p>
+            <div class="actions">
+              <a class="btn btn--primary btn--lg" href="%APP_URL%"
+                >Match my resume — free</a
+              >
+              <a class="hero__more" href="/#how"
+                >See how it works <span aria-hidden="true">→</span></a
+              >
+            </div>
+            <ul class="hero__facts">
+              <!--HERO_TRUST-->
+            </ul>
           </div>
-          <p class="trust">
-            <!--HERO_TRUST-->
-          </p>
-        </div>
 
-        <div class="hero__figure"><!--DOCUMENT--></div>
+          <div class="hero__figure"><!--HERO_DEMO--></div>
+        </div>
       </section>
 
-      <!-- ============================================== problem ==========
+      <div class="page-rest">
+        <!-- ============================================== problem ==========
            One line of argument, three short beats, and the proof. The reader
            should be through this band in under twenty seconds. -->
-      <section class="section" id="problem">
-        <header class="section__head">
-          <h2>You’re not being rejected. You’re being filtered.</h2>
-          <p class="lede">
-            Most applications are sorted before a person reads one. The resume
-            that gets through isn’t the most impressive — it’s the one written
-            for that posting.
-          </p>
-        </header>
-        <div class="beats">
-          <!--PROBLEM-->
-        </div>
-      </section>
+        <section class="section" id="problem">
+          <header class="section__head">
+            <h2>You’re not being rejected. You’re being filtered.</h2>
+            <p class="lede">
+              Most applications are sorted before a person reads one. The resume
+              that gets through isn’t the most impressive — it’s the one written
+              for that posting.
+            </p>
+          </header>
+          <div class="beats">
+            <!--PROBLEM-->
+          </div>
+        </section>
 
-      <!-- ================================================== how ==========
+        <!-- ================================================== how ==========
            The spine. Three steps, each one shown rather than described — this
            band replaced a capability grid, a steps rail and a features section
            that between them said the same thing three times. -->
-      <section class="section section--panel" id="how">
-        <header class="section__head">
-          <h2>Three steps. About ten minutes.</h2>
-        </header>
-        <div class="shows">
-          <!--SHOWCASE-->
-        </div>
-      </section>
+        <section class="section section--panel" id="how">
+          <header class="section__head">
+            <h2>Three steps. About ten minutes.</h2>
+          </header>
+          <div class="shows">
+            <!--SHOWCASE-->
+          </div>
+        </section>
 
-      <!-- ================================================== proof ==========
+        <!-- ================================================== proof ==========
            The honesty band. It answers "will it make things up about me?" at
            the point the reader has just understood that an AI does the writing
            — which is above the price, where the FAQ answer sits. -->
-      <section class="section" id="proof">
-        <header class="section__head">
-          <h2>It won’t make anything up about you.</h2>
-          <p class="lede">
-            Every line traces back to your resume or to an answer you gave. The
-            gaps are reported, not filled.
-          </p>
-        </header>
-        <div class="beats">
-          <!--PROOF-->
-        </div>
-      </section>
+        <section class="section" id="proof">
+          <header class="section__head">
+            <h2>It won’t make anything up about you.</h2>
+            <p class="lede">
+              Every line traces back to your resume or to an answer you gave.
+              The gaps are reported, not filled.
+            </p>
+          </header>
+          <div class="beats">
+            <!--PROOF-->
+          </div>
+        </section>
 
-      <!-- ============================================= templates ==========
+        <!-- ============================================= templates ==========
            Every template the product ships, as a filled resume. The row scrolls
            with the browser's own scrolling — a carousel library would be a
            second script element, which the CSP refuses and render.spec.ts
@@ -262,51 +312,52 @@
            comment failed the build once.) Placed below the hero on purpose: it
            must not become the LCP element. The people in these panels are
            invented; see content.ts. -->
-      <section class="section" id="templates">
-        <!--TEMPLATE_GALLERY-->
-      </section>
+        <section class="section" id="templates">
+          <!--TEMPLATE_GALLERY-->
+        </section>
 
-      <!-- ============================================== pricing ========== -->
-      <section class="section" id="pricing">
-        <header class="section__head">
-          <h2>Match every application you send.</h2>
-          <p class="lede">
-            Building, editing and exporting are included on every plan — the
-            free one too.
+        <!-- ============================================== pricing ========== -->
+        <section class="section" id="pricing">
+          <header class="section__head">
+            <h2>Match every application you send.</h2>
+            <p class="lede">
+              Building, editing and exporting are included on every plan — the
+              free one too.
+            </p>
+          </header>
+          <!--PRICING-->
+          <p class="fineprint">
+            Prices in USD. Billing isn’t connected yet, so every account
+            currently runs on the free allowance — nothing is charged, and there
+            is nothing to cancel.
           </p>
-        </header>
-        <!--PRICING-->
-        <p class="fineprint">
-          Prices in USD. Billing isn’t connected yet, so every account currently
-          runs on the free allowance — nothing is charged, and there is nothing
-          to cancel.
-        </p>
-      </section>
+        </section>
 
-      <!-- ================================================== faq ========== -->
-      <section class="section" id="faq">
-        <header class="section__head">
-          <h2>Before you start.</h2>
-        </header>
-        <div class="faq">
-          <!--FAQ-->
-        </div>
-      </section>
+        <!-- ================================================== faq ========== -->
+        <section class="section" id="faq">
+          <header class="section__head">
+            <h2>Before you start.</h2>
+          </header>
+          <div class="faq">
+            <!--FAQ-->
+          </div>
+        </section>
 
-      <!-- ================================================== cta ========== -->
-      <section class="closing">
-        <div class="closing__inner">
-          <h2>Apply like you have a recruiter on your side.</h2>
-          <a class="btn btn--invert btn--lg" href="%APP_URL%"
-            >Match my resume — free</a
-          >
-          <p class="closing__meta">
-            Free plan · no credit card · nothing to cancel
-          </p>
-        </div>
-      </section>
+        <!-- ================================================== cta ========== -->
+        <section class="closing">
+          <div class="closing__inner">
+            <h2>Apply like you have a recruiter on your side.</h2>
+            <a class="btn btn--invert btn--lg" href="%APP_URL%"
+              >Match my resume — free</a
+            >
+            <p class="closing__meta">
+              Free plan · no credit card · nothing to cancel
+            </p>
+          </div>
+        </section>
 
-      <!--SUBSCRIBE-->
+        <!--SUBSCRIBE-->
+      </div>
     </main>
 
     <footer class="site-foot">

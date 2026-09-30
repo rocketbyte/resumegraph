@@ -17,7 +17,13 @@ import {
   TEMPLATES,
   TemplateIdSchema,
 } from '@cvgs/core';
-import { faqEntries, PROBLEM, SHOWCASE, SITE_URL } from './content.js';
+import {
+  faqEntries,
+  HERO_DEMO_TEMPLATE,
+  PROBLEM,
+  SHOWCASE,
+  SITE_URL,
+} from './content.js';
 import { resolveSubscribeUrl } from './app-url.js';
 import {
   articleDate,
@@ -28,7 +34,7 @@ import {
   renderArticleLd,
   renderBlogIndex,
   renderBreadcrumbs,
-  renderDocumentMock,
+  renderHeroDemo,
   renderFaq,
   renderFooterColumns,
   AFFILIATE,
@@ -566,9 +572,37 @@ describe('the demonstrated features', () => {
     }
   });
 
-  it('renders the hero document', () => {
-    expect(renderDocumentMock()).toContain('role="img"');
+  it('renders the hero demo as one labelled image, its steps in order', () => {
+    const demo = renderHeroDemo();
+    expect(demo).toContain(`role="img" aria-label="${EN.heroDemo.label}"`);
+    const scenes = ['posting', 'gaps', 'answer', 'rewrite', 'matched'].map(
+      (s) => demo.indexOf(`demo__scene--${s}`),
+    );
+    expect(scenes).toEqual([...scenes].sort((a, b) => a - b));
+    expect(scenes).not.toContain(-1);
+    /* `style-src 'self'` refuses a style attribute: timing lives in site.css. */
+    expect(demo).not.toContain('style=');
   });
+
+  it('ends on a template the catalog calls ATS-safe', () => {
+    expect(TEMPLATES[HERO_DEMO_TEMPLATE]?.ats.length).toBeGreaterThan(0);
+    expect(renderHeroDemo()).toContain(`tp--${HERO_DEMO_TEMPLATE}`);
+  });
+
+  it('adds no heading to the hero above the page sections', () => {
+    expect(renderHeroDemo()).not.toMatch(/<h[1-6]\b/);
+  });
+
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'puts the rewritten bullets in the finished resume word for word (%s)',
+    (l) => {
+      const { rewrite, result } = LOCALES[l].heroDemo;
+      const written = result.resume.experience[0].bullets;
+      expect(
+        rewrite.pairs.map((p) => p.after.replace(/<\/?mark>/g, '')),
+      ).toEqual(written.slice(0, rewrite.pairs.length));
+    },
+  );
 
   /*
    * The spine used to be three bands — a capability grid, a steps rail and
@@ -1068,13 +1102,14 @@ describe('the Spanish site is a site, not a translation layer', () => {
       renderFaq(catalog, es),
       renderProblem(es),
       renderShowcase(es),
-      renderDocumentMock(es),
+      renderHeroDemo(es),
       renderFooterColumns(es),
       renderAffiliateExample(catalog, es),
     ].join('\n');
     expect(html).toContain(es.ui.mostPopular);
     expect(html).toContain(es.problem[0].title);
     expect(html).toContain(es.showcase[0].title);
+    expect(html).toContain(es.heroDemo.result.receipt);
     expect(html).not.toContain('Most popular');
     expect(html).not.toContain('Everything in');
   });

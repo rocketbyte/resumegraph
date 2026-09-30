@@ -126,7 +126,7 @@ export const PROBLEM = [
 
 /* ------------------------------------------------------- illustrations ---- *
  *
- * The content of the three demonstrated features, and of the hero's document.
+ * The content of the three demonstrated features, and of the hero's demo.
  *
  * INVENTED, all of it. This is a public page with no session behind it, and a
  * resume is dense personal data — so nothing here may come from an account.
@@ -205,17 +205,151 @@ export const AUDIT_MOCK = {
   foot: 'Reported to you, so you know what to work on next.',
 };
 
-/** The finished document, as the hero's illustration. */
-export const DOCUMENT_MOCK = {
-  name: 'S. G.',
-  role: 'Senior Backend Engineer · Remote',
-  pills: ['Single column', 'ATS-safe', 'Matched to this role'],
-  bullets: [
-    'Cut p99 checkout latency 840ms → 210ms; uptime 99.2% → 99.95%',
-    'Led a 6-engineer payments team through a 3× volume increase',
-  ],
-  receipt: '4 requirements evidenced · 1 to strengthen',
+/**
+ * The hero's demo: one application, start to finish, in four scenes.
+ *
+ * An accountant, because it is one of the most common careers there is and its
+ * wins are countable — days off the close, accounts reconciled. The candidate,
+ * the company and every figure are invented, like the mocks above.
+ *
+ * The posting lines carry `<mark>` around the terms a screener looks for, so
+ * they are interpolated rather than escaped — safe for the same reason
+ * `AUDIT_MOCK` is: repo-authored constants, never input.
+ */
+export const HERO_DEMO = {
+  label:
+    'Example, in five steps: a senior accountant posting is read and its screening terms highlighted; its five requirements are matched against the resume as strong, partial or a gap, a 58% match; one question about close automation is answered — the close went from 10 days to 6; two vague bullets are rewritten into specific ones in the posting’s own terms; and the finished resume is rendered in the Executive template, raising the match to 89%, with four requirements evidenced and one to strengthen.',
+  window: 'Resume Graph',
+  steps: ['Posting', 'Gaps', 'Answer', 'Rewrite', 'Matched'],
+  posting: {
+    title: 'Senior Accountant',
+    company: 'Alder Foods · Hybrid',
+    lines: [
+      'Own the <mark>month-end close</mark> for a <mark>multi-entity</mark> group',
+      'Prepare <mark>balance-sheet reconciliations</mark> under <mark>US GAAP</mark>',
+      'Work daily in <mark>NetSuite</mark>; <mark>CPA</mark> a plus',
+      'Lead <mark>close automation</mark> and process improvement',
+    ],
+    source: 'Matched against your resume',
+    status: 'Reading it the way a hiring team does…',
+  },
+  requirements: {
+    title: 'What this role screens on',
+    scoreLabel: 'Match',
+    rows: [
+      {
+        kind: 'Must have',
+        text: 'Month-end close, multi-entity',
+        coverage: 'strong',
+      },
+      {
+        kind: 'Must have',
+        text: 'Reconciliations under US GAAP',
+        coverage: 'strong',
+      },
+      {
+        kind: 'Must have',
+        text: 'NetSuite or a similar ERP',
+        coverage: 'partial',
+      },
+      {
+        kind: 'Must have',
+        text: 'Close automation',
+        coverage: 'none',
+      },
+      {
+        kind: 'Nice to have',
+        text: 'CPA, or working toward it',
+        coverage: 'partial',
+      },
+    ] as RequirementRow[],
+  },
+  question: {
+    progress: 'Question 1 of 2',
+    text: 'Your resume says you “improved the close.” What changed, and by how much?',
+    answerLabel: 'Your answer',
+    answer:
+      'I automated our bank reconciliations in NetSuite. The close went from 10 days to 6.',
+    note: 'That’s all it needs — it goes straight into your resume.',
+  },
+  rewrite: {
+    title: 'Your bullets, rewritten for this role',
+    before: 'Before',
+    after: 'After',
+    fresh: 'from your answer',
+    pairs: [
+      {
+        before: 'Responsible for month-end close and reconciliations.',
+        after:
+          'Cut the <mark>month-end close</mark> from 10 days to 6 by <mark>automating bank reconciliations</mark> in <mark>NetSuite</mark>',
+      },
+      {
+        before: 'Helped with the annual audit.',
+        after:
+          'Prepared audit schedules for <mark>3 entities</mark> under <mark>US GAAP</mark>; closed FY2025 with no material adjustments',
+      },
+    ],
+  },
+  result: {
+    template: 'Executive template · ATS-safe',
+    scoreLabel: 'Match to this posting',
+    receipt: '4 of 5 requirements evidenced · 1 to strengthen',
+    /*
+     * The finished document, drawn by the gallery's own Executive panel. Its
+     * first two bullets are the rewrites above, word for word.
+     */
+    resume: {
+      name: 'Maya Reyes',
+      role: 'Senior Accountant · Chicago, IL',
+      contact: 'maya.reyes@example.com · (312) 555-0192',
+      links: [],
+      summary: 'Seven years in multi-entity close, reconciliation and audit.',
+      experience: [
+        {
+          title: 'Senior Accountant',
+          org: 'Lakeshore Brands',
+          dates: '2021-04 — Present',
+          bullets: [
+            'Cut the month-end close from 10 days to 6 by automating bank reconciliations in NetSuite',
+            'Prepared audit schedules for 3 entities under US GAAP; closed FY2025 with no material adjustments',
+            'Reconciled 40+ balance-sheet accounts monthly across 3 entities',
+          ],
+        },
+        {
+          title: 'Staff Accountant',
+          org: 'Harlow & Finch LLP',
+          dates: '2018-06 — 2021-03',
+          bullets: [
+            'Prepared journal entries and accruals for 12 audit clients',
+            'Built the aging report in Power Query; review time down by half',
+          ],
+        },
+      ],
+      education: [
+        {
+          degree: 'B.S. Accounting',
+          school: 'University of Illinois Chicago',
+          dates: '2014 — 2018',
+        },
+      ],
+      skills: [
+        { group: 'ERP', items: 'NetSuite, SAP B1' },
+        { group: 'Reporting', items: 'US GAAP, consolidations' },
+      ],
+      certifications: ['CPA exam: FAR and AUD passed'],
+      custom: [],
+    } as TemplatePreview,
+  },
 };
+
+/**
+ * The demo's match, before and after. Numbers, so they are not copy: both
+ * locales show the same run.
+ */
+export const HERO_DEMO_SCORE = { before: 58, after: 89 };
+
+/** The template the demo's last scene renders — one the catalog calls ATS-safe. */
+export const HERO_DEMO_TEMPLATE = 'executive';
 
 /**
  * The spine of the page: three steps, each one shown.

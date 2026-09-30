@@ -38,6 +38,48 @@
           if (v === 'es') location.replace('/es');
         } catch (e) {}
       })();
+      /* The home hero fills the screen: the first scroll down from the top
+         lands on the section below it, then scrolling is the browser's again.
+         Not on touch, and not where the hero is taller than the screen. */
+      !(function () {
+        var busy = 0;
+        function next(e) {
+          var hero = document.querySelector('.hero-band'),
+            rest = document.querySelector('.page-rest');
+          if (!hero || !rest) return;
+          if (busy) return e.preventDefault();
+          if (
+            scrollY > 4 ||
+            hero.getBoundingClientRect().bottom > innerHeight + 1
+          )
+            return;
+          e.preventDefault();
+          busy = 1;
+          setTimeout(function () {
+            busy = 0;
+          }, 900);
+          rest.scrollIntoView({
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+              ? 'auto'
+              : 'smooth',
+          });
+        }
+        addEventListener(
+          'wheel',
+          function (e) {
+            if (e.deltaY > 0) next(e);
+          },
+          { passive: false },
+        );
+        addEventListener('keydown', function (e) {
+          if (
+            /^(PageDown|ArrowDown| )$/.test(e.key) &&
+            !e.shiftKey &&
+            !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)
+          )
+            next(e);
+        });
+      })();
     </script>
     <title>Blog — estándares de currículum 2026 — Resume Graph</title>
     <meta
