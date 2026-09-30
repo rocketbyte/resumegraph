@@ -1823,6 +1823,19 @@ single owning change so features never overlap:
   with reduced motion). Gallery budget 6 → 12 KB gzipped (measured 9.5). Fixes Executive's rule-grey ink found
   in the audit. Depends on #104. **Zero LLM spend; no PII.**
 
+## Phase 48 — What the leaders do, where it is true
+
+| #   | Change                              | Capabilities                | Status |
+| --- | ----------------------------------- | --------------------------- | ------ |
+| 106 | `marketing-examples-and-conversion` | (modifies `marketing-site`) | 🔨     |
+
+- `marketing-examples-and-conversion`: the tactics common to eight leading resume products that
+  are true here — a resume example page per template and language (generated at build, labelled
+  invented, with the template's ATS guarantees), a chatbot/by-hand comparison, honesty and an
+  upload way in on the first screen, `/llms.txt`, and a sitemap generated from the route table.
+  Rejects user counts, ratings, logo walls and testimonials until they exist. Depends on #105.
+  **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

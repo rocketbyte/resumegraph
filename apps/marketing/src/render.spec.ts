@@ -37,6 +37,7 @@ import {
   renderBreadcrumbs,
   renderHeroDemo,
   renderIncluded,
+  renderComparison,
   renderFaq,
   renderFooterColumns,
   AFFILIATE,
@@ -59,6 +60,15 @@ import {
 } from './render.js';
 import { ARTICLE_COPY, ARTICLES, RULE_ES } from './blog.js';
 import { PAPER_IDS } from './gallery/papers.js';
+import {
+  EXAMPLES_COPY,
+  exampleMeta,
+  examplePath,
+  renderExample,
+  renderExampleLd,
+  type ExampleCatalog,
+} from './examples.js';
+import { renderLlmsTxt, renderSitemap } from './site-files.js';
 import {
   EN,
   LOCALES,
@@ -956,15 +966,98 @@ describe('no link points at nothing', () => {
 });
 
 describe('the sitemap lists every page that is served', () => {
-  const xml = readFileSync(
-    new URL('../public/sitemap.xml', import.meta.url),
-    'utf8',
-  );
+  const xml = renderSitemap();
 
   it('carries the front page and both legal documents', () => {
     expect(xml).toContain('<loc>https://resumegraph.io/</loc>');
     expect(xml).toContain('<loc>https://resumegraph.io/privacy</loc>');
     expect(xml).toContain('<loc>https://resumegraph.io/terms</loc>');
+  });
+
+  /* Generated from the route table, so no page can ship without an entry. */
+  it('lists every routed page in both languages', () => {
+    for (const paths of Object.values(PAGE_PATHS)) {
+      for (const path of Object.values(paths)) {
+        expect(xml).toContain(
+          `<loc>${new URL(path, 'https://resumegraph.io/').toString()}</loc>`,
+        );
+      }
+    }
+  });
+});
+
+describe('the resume example pages', () => {
+  const ex = { TEMPLATES } as unknown as ExampleCatalog;
+  const ids = Object.keys(TEMPLATES);
+
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'gives every template its own URL (%s)',
+    (l) => {
+      const paths = ids.map((id) => examplePath(id, l));
+      expect(new Set(paths).size).toBe(ids.length);
+      for (const path of paths) expect(path).toMatch(/^\/[a-z0-9/-]+$/);
+    },
+  );
+
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'keeps every title and description in SERP limits (%s)',
+    (l) => {
+      for (const id of ids) {
+        const m = exampleMeta(ex, id, l);
+        expect(m.title.length, `${id} title`).toBeLessThanOrEqual(60);
+        expect(m.description.length, `${id} description`).toBeLessThanOrEqual(
+          160,
+        );
+      }
+      expect(EXAMPLES_COPY[l].indexTitle.length).toBeLessThanOrEqual(60);
+      expect(
+        EXAMPLES_COPY[l].indexDescription(ids.length).length,
+      ).toBeLessThanOrEqual(160);
+    },
+  );
+
+  /* Invented, and said so — on the page, and never as a Person to a crawler. */
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'labels every example invented (%s)',
+    (l) => {
+      for (const id of ids) {
+        expect(exampleMeta(ex, id, l).sub.toLowerCase()).toMatch(
+          /invented|inventado/,
+        );
+        const ld = renderExampleLd(ex, id, l, SITE_URL);
+        expect(ld).not.toContain('"Person"');
+        expect(ld).toContain('BreadcrumbList');
+      }
+    },
+  );
+
+  it('lists the catalog guarantees on the English pages', () => {
+    for (const id of ids) {
+      const html = renderExample(ex, id, 'en', APP);
+      for (const g of ex.TEMPLATES[id].ats) expect(html).toContain(esc(g));
+      expect(html).toContain(`?template=${id}&amp;from=example`);
+    }
+  });
+});
+
+describe('the comparison and the summary for answer engines', () => {
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'compares in a real table (%s)',
+    (l) => {
+      const html = renderComparison(LOCALES[l]);
+      expect(html).toContain('<table');
+      expect(html).toContain('scope="col"');
+      for (const row of LOCALES[l].comparison.rows) {
+        expect(row).toHaveLength(LOCALES[l].comparison.cols.length + 1);
+      }
+    },
+  );
+
+  it('counts templates and languages from the catalog', () => {
+    const txt = renderLlmsTxt({ TEMPLATES, TRANSLATION_LANGUAGES });
+    expect(txt).toContain(`${Object.keys(TEMPLATES).length} resume templates`);
+    expect(txt).toContain(`${TRANSLATION_LANGUAGES.length} languages`);
+    expect(txt).not.toMatch(/\$\d/);
   });
 });
 
@@ -1912,10 +2005,7 @@ describe('no internal URL points at a redirect', () => {
   });
 
   it('keeps the sitemap free of them too', () => {
-    const xml = readFileSync(
-      new URL('../public/sitemap.xml', import.meta.url),
-      'utf8',
-    );
+    const xml = renderSitemap();
     for (const m of xml.matchAll(/https:\/\/resumegraph\.io(\/[^<"]*)/g)) {
       expect(trailing(m[1]), `sitemap has ${m[1]}`).toBe(false);
     }
@@ -2148,7 +2238,12 @@ describe('the template gallery', () => {
     const html = galleryFor(l);
     for (const id of ids) {
       const name = TEMPLATES[id as keyof typeof TEMPLATES].name;
-      expect(html).toContain(`<h3 class="tpl__label">${name}`);
+      /* The name, linking to the template's own example page. */
+      expect(html).toContain(
+        `<h3 class="tpl__label"><a class="tpl__name" href="${
+          PAGE_PATHS[`example:${id}`][l]
+        }">${name}</a>`,
+      );
     }
   });
 

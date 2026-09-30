@@ -100,6 +100,49 @@ export const ES: SiteCopy = {
     },
   ],
   problemFix: 'Se resuelve en',
+  comparison: {
+    caption: 'Cómo se compara',
+    cols: ['Resume Graph', 'Un chatbot', 'A mano'],
+    rows: [
+      [
+        'Lee cada requisito de la oferta',
+        'Sí, uno por uno',
+        'Si se lo pides',
+        'Tú, en cada oferta',
+      ],
+      [
+        'Pregunta por el trabajo detrás de cada logro',
+        'Solo donde hace falta',
+        'No',
+        'Nadie a quien preguntar',
+      ],
+      [
+        'Agrega experiencia que no tienes',
+        'Nunca: cada línea sale de ti',
+        'Puede hacerlo',
+        'No',
+      ],
+      [
+        'Un formato que los sistemas de selección leen',
+        'Todas las plantillas, aptas para ATS',
+        'Solo texto plano',
+        'Depende de tu archivo',
+      ],
+      [
+        'Te dice lo que aún falta',
+        'Sí, en el informe de coincidencia',
+        'No',
+        'Solo si lo revisas',
+      ],
+      ['Tiempo por postulación', 'Unos diez minutos', 'Variable', 'Horas'],
+      [
+        'Guarda tu trayectoria en un solo lugar',
+        'Perfil profesional, en el plan gratuito',
+        'No',
+        'Tus propios archivos',
+      ],
+    ],
+  },
   careerProfile: {
     points: [
       {
@@ -141,50 +184,54 @@ export const ES: SiteCopy = {
   },
   coverageLabel: { strong: 'Sólido', partial: 'Parcial', none: 'Hueco' },
   requirementMock: {
-    posting: 'Ingeniero Backend Senior · Pagos',
+    posting: 'Contador sénior · Alder Foods',
     meta: '4 requisitos',
     rows: [
       {
         kind: 'Imprescindible',
-        text: 'Sistemas distribuidos en producción',
+        text: 'Cierre mensual de un grupo multientidad',
         coverage: 'strong',
       },
       {
         kind: 'Imprescindible',
-        text: 'Experiencia en pagos o contabilidad',
+        text: 'NetSuite u otro ERP similar',
         coverage: 'partial',
       },
       {
         kind: 'Imprescindible',
-        text: '5+ años liderando un equipo distribuido',
+        text: 'Automatización del cierre',
         coverage: 'none',
       },
-      { kind: 'Deseable', text: 'Terraform', coverage: 'none' },
+      {
+        kind: 'Deseable',
+        text: 'CPA, o en camino de obtenerlo',
+        coverage: 'partial',
+      },
     ],
   },
   interviewMock: {
     title: 'Preguntas rápidas',
-    progress: 'Pregunta 2 de 5',
+    progress: 'Pregunta 1 de 2',
     question:
-      'Mencionas que mejoraste la fiabilidad del sistema. ¿Qué cambió exactamente, y cuánto?',
+      'Mencionas que mejoraste el cierre mensual. ¿Qué cambió, y cuánto?',
     answerLabel: 'Tu respuesta',
     answer:
-      'Bajamos la latencia p99 del checkout de 840 ms a 210 ms en dos trimestres, y subimos la disponibilidad de 99,2 % a 99,95 %.',
+      'Automaticé las conciliaciones bancarias en NetSuite. El cierre pasó de 10 días a 6 en dos trimestres.',
     note: 'Con eso basta: esto entra directo en tu currículum.',
   },
   auditMock: {
     rows: [
       {
         state: 'ok',
-        text: 'Reescribimos 4 líneas para <em>“responsable de la fiabilidad en producción”</em>',
+        text: 'Reescribimos 3 líneas para <em>“cierre mensual de un grupo multientidad”</em>',
       },
       {
         state: 'ok',
-        text: 'Evidenciamos <em>Terraform</em>, desde tus respuestas',
+        text: 'Evidenciamos <em>automatización del cierre</em>, desde tus respuestas',
       },
       {
         state: 'gap',
-        text: 'Por reforzar: <em>5+ años liderando un equipo distribuido</em>',
+        text: 'Por reforzar: <em>CPA, o en camino de obtenerlo</em>',
       },
     ],
     foot: 'Te lo informamos para que sepas en qué trabajar.',
@@ -345,7 +392,7 @@ export const ES: SiteCopy = {
       title: 'Pega la oferta.',
       body: 'Vuelve convertida en la lista de requisitos con los que realmente te evalúan, cada uno contrastado con el currículum que ya tienes.',
       label:
-        'Ejemplo: una oferta de empleo dividida en cuatro requisitos, cada uno marcado como imprescindible o deseable y contrastado con el currículum como sólido, parcial o hueco',
+        'Ejemplo: una oferta de contador sénior dividida en cuatro requisitos, cada uno marcado como imprescindible o deseable y contrastado con el currículum como sólido, parcial o hueco',
     },
     {
       figure: 'interview',
@@ -354,7 +401,7 @@ export const ES: SiteCopy = {
       title: 'Responde un par de preguntas.',
       body: 'Solo donde la oferta pide algo que tu currículum todavía no muestra. Lenguaje sencillo, tus propias palabras, nada que preparar.',
       label:
-        'Ejemplo: una pregunta corta sobre una afirmación de fiabilidad, respondida por la persona con cifras concretas de latencia y disponibilidad',
+        'Ejemplo: una pregunta corta sobre la mejora del cierre mensual, respondida con un resultado concreto: de 10 días a 6',
     },
     {
       figure: 'audit',
@@ -422,6 +469,7 @@ export const ES: SiteCopy = {
         { text: 'Cómo funciona', href: '/es#como' },
         { text: 'Precios', href: '/es#precios' },
         { text: 'Preguntas', href: '/es#faq' },
+        { text: 'Ejemplos de currículum', href: '/es/ejemplos-de-curriculum' },
         { text: 'Blog', href: '/es/blog' },
       ],
     },
@@ -463,7 +511,7 @@ export const ES: SiteCopy = {
     months: (n) => `${n} meses`,
     langSwitchLabel: 'View in English',
     heroTrust:
-      'Sin tarjeta · Listo en unos 10 minutos · Tus datos no entrenan ningún modelo',
+      'Sin tarjeta · Listo en unos 10 minutos · Cada línea sale de tu experiencia · Tus datos no entrenan ningún modelo',
   },
   affiliate: {
     rateTitle: (purchase) =>

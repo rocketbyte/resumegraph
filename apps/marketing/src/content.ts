@@ -226,34 +226,34 @@ export const COVERAGE_LABEL: Record<Coverage, string> = {
 };
 
 export const REQUIREMENT_MOCK = {
-  posting: 'Senior Backend Engineer · Payments',
+  posting: 'Senior Accountant · Alder Foods',
   rows: [
     {
       kind: 'Must have',
-      text: 'Distributed systems at production scale',
+      text: 'Month-end close for a multi-entity group',
       coverage: 'strong',
     },
     {
       kind: 'Must have',
-      text: 'Payments or ledger domain experience',
+      text: 'NetSuite or a similar ERP',
       coverage: 'partial',
     },
+    { kind: 'Must have', text: 'Close automation', coverage: 'none' },
     {
-      kind: 'Must have',
-      text: '5+ years managing a distributed team',
-      coverage: 'none',
+      kind: 'Nice to have',
+      text: 'CPA, or working toward it',
+      coverage: 'partial',
     },
-    { kind: 'Nice to have', text: 'Terraform', coverage: 'none' },
   ] as RequirementRow[],
 };
 
 export const INTERVIEW_MOCK = {
-  progress: 'Question 2 of 5',
+  progress: 'Question 1 of 2',
   question:
-    'You mention improving system reliability. Roughly what changed, and by how much?',
+    'You mention improving the month-end close. Roughly what changed, and by how much?',
   answerLabel: 'Your answer',
   answer:
-    'We took p99 checkout latency from 840ms to 210ms over two quarters, and uptime from 99.2% to 99.95%.',
+    'I automated our bank reconciliations in NetSuite. The close went from 10 days to 6 over two quarters.',
   note: 'That’s all it needs — this goes straight into your resume.',
 };
 
@@ -261,15 +261,15 @@ export const AUDIT_MOCK = {
   rows: [
     {
       state: 'ok' as const,
-      text: 'Rewrote 4 bullets against <em>“owns production reliability”</em>',
+      text: 'Rewrote 3 bullets against <em>“month-end close for a multi-entity group”</em>',
     },
     {
       state: 'ok' as const,
-      text: 'Evidenced <em>Terraform</em> — from your answers',
+      text: 'Evidenced <em>close automation</em> — from your answers',
     },
     {
       state: 'gap' as const,
-      text: 'To strengthen: <em>5+ years managing a distributed team</em>',
+      text: 'To strengthen: <em>CPA, or working toward it</em>',
     },
   ],
   foot: 'Reported to you, so you know what to work on next.',
@@ -448,7 +448,7 @@ export const SHOWCASE = [
     title: 'Paste the job description.',
     body: 'It comes back as the list of requirements you are actually scored on — each one matched against the resume you already have.',
     label:
-      'Example: a job posting split into four requirements, each tagged must-have or nice-to-have and matched against the resume as strong, partial, or a gap',
+      'Example: a senior accountant posting split into four requirements, each tagged must-have or nice-to-have and matched against the resume as strong, partial, or a gap',
   },
   {
     figure: 'interview' as const,
@@ -457,7 +457,7 @@ export const SHOWCASE = [
     title: 'Answer a couple of questions.',
     body: 'Only where the posting wants something your resume does not already show. Plain language, your own words, nothing to prepare.',
     label:
-      'Example: a short question about a reliability claim, answered by the candidate with specific latency and uptime figures',
+      'Example: a short question about improving the month-end close, answered by the candidate with a concrete result: from 10 days to 6',
   },
   {
     figure: 'audit' as const,
@@ -514,6 +514,7 @@ export const FOOTER_COLUMNS = [
       { text: 'How it works', href: '/#how' },
       { text: 'Pricing', href: '/#pricing' },
       { text: 'FAQ', href: '/#faq' },
+      { text: 'Resume examples', href: '/resume-examples' },
       { text: 'Blog', href: '/blog' },
     ],
   },
@@ -558,6 +559,55 @@ export { PREVIEWS_EN as TEMPLATE_PREVIEW } from './gallery/previews.en.js';
  * customers to quote yet, and inventing them would be a lie on a page whose
  * promise is that it will not invent a candidate's experience.
  */
+/**
+ * Resume Graph beside the two things a candidate would otherwise do. One fact
+ * per cell, each true of the product today — the comparison the leaders make
+ * against Word and Canva, made against the real alternatives instead.
+ */
+export const COMPARISON = {
+  caption: 'How it compares',
+  cols: ['Resume Graph', 'A chatbot', 'By hand'],
+  rows: [
+    [
+      'Reads every requirement in the posting',
+      'Yes, one by one',
+      'If you ask it to',
+      'You do, for each posting',
+    ],
+    [
+      'Asks about the work behind your bullets',
+      'Only where it is needed',
+      'No',
+      'No one to ask',
+    ],
+    [
+      'Adds experience you do not have',
+      'Never — every line traces to you',
+      'It can',
+      'No',
+    ],
+    [
+      'A layout screening systems can read',
+      'Every template, ATS-safe',
+      'Plain text only',
+      'Depends on your file',
+    ],
+    [
+      'Tells you what is still missing',
+      'Yes, in the match report',
+      'No',
+      'Only if you check',
+    ],
+    ['Time per application', 'About ten minutes', 'Varies', 'Hours'],
+    [
+      'Keeps your career in one place',
+      'Career profile, on the free plan',
+      'No',
+      'Your own files',
+    ],
+  ],
+};
+
 export const PROOF = [
   {
     title: 'It asks instead of inventing',
