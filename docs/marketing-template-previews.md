@@ -65,19 +65,37 @@ These are not preferences. Each one fails a test or the CSP if broken.
 - **`style-src 'self'`** — no `style=` attributes, no inline `<style>`.
 - **`img-src 'self' data:`** — images would load, but the site ships none, and
   the gallery must not start.
-- **Weight budget: ≤ 6 KB gzipped** for the whole gallery, per locale, asserted
-  in `render.spec.ts`. The four templates currently cost ~4.7 KB, so **there is
-  roughly 1.3 KB of headroom**. That is the constraint that bites first.
+- **Weight budget: ≤ 12 KB gzipped** for the whole gallery, per locale, asserted
+  in `render.spec.ts`. All 17 templates measured 9.5 KB (#105), so a new
+  template means revisiting the number on purpose, not squeezing it in.
+- **Every catalog template has exactly one panel**, asserted both ways. A
+  template added to `libs/core` fails the build until it has a panel here.
 - **Both locales.** Every preview needs an English and a Spanish record.
 
 ---
 
 ## Process for adding a template
 
-### 1. Get a rendered PDF of the real template — first, always
+### 1. Get a rendering of the real template — first, always
 
-Export a real résumé from the app on that template and keep the PDF. **Do not
-work from the stylesheet.** An earlier pass inferred all four designs from CSS
+**Do not work from the stylesheet.** Render the real template instead — you do
+not need the app running:
+
+1. `pnpm nx run resume-templates:build-export` and `pnpm nx build core`.
+2. Build the same HTML shell `apps/api/src/export/document.ts` builds:
+   `dist-export/bundle.css` in a `<style>`, a `<div id="cvgs-export-root">`,
+   `window.__CVGS_EXPORT__ = { resume, presentation }`, then `bundle.js`.
+3. Parse the sample resume and presentation through `ResumeObjectSchema` and
+   `ResumePresentationSchema` from `libs/core/dist` first — the app fills
+   defaults the bundle relies on, and a raw object renders `failed`.
+4. Open it in headless Chromium (Playwright), wait for
+   `window.__CVGS_EXPORT_STATE__ === 'ready'`, and screenshot or print it.
+
+That is the same bundle, stylesheet and paginator the app and the PDF export
+use. #105 rendered all 17 this way — and caught a real contrast bug in
+Executive while doing it.
+
+An earlier pass inferred all four designs from CSS
 selectors and produced four confident, wrong panels:
 
 - Harvard is **sans-serif**. Its "classic résumé" description reads as serif.
@@ -88,7 +106,7 @@ selectors and produced four confident, wrong panels:
 
 Class names say what a rule targets. They do not say what the page looks like.
 
-### 2. Read the structure and palette off the PDF
+### 2. Read the structure and palette off the rendering
 
 Record, before writing anything:
 
@@ -106,8 +124,8 @@ Record, before writing anything:
 
 ### 3. Write the record
 
-In `apps/marketing/src/content.ts` (`TEMPLATE_PREVIEW`) and
-`content.es.ts`, keyed by the template's catalog id.
+In `apps/marketing/src/gallery/previews.en.ts` and `previews.es.ts`, keyed by
+the template's catalog id.
 
 **Every section a template can draw must be filled.** The shape mirrors
 `ResumeObject`: summary, links, experience with bullets and `tech`, education,
@@ -120,9 +138,9 @@ bullets, ≥1 certification, ≥1 custom section.**
 
 Rules for the content itself:
 
-- **A new career.** Four renderings of one person show the templates and say
-  nothing about whose résumé they are for. The existing four are a nurse, an
-  operations director, a data analyst and a mechanical engineer.
+- **A new career.** Seventeen renderings of one person would show the
+  templates and say nothing about whose resume they are for. Check the existing
+  records before picking one; every template has its own.
 - **Invented, always.** A site whose promise is that it will not fabricate a
   candidate's experience cannot advertise itself with a real résumé.
 - **Never a customer.** No testimonial framing, no endorsement, no real company
@@ -134,9 +152,11 @@ Rules for the content itself:
 
 ### 4. Write the markup
 
-`renderTemplatePaper` in `render.ts`, a new `case` in the switch. Follow that
-template's real structure — **do not reuse another template's shape with
-different colours.** That is exactly what produced Meridian as two cramped
+A layout in `LAYOUTS` in `apps/marketing/src/gallery/papers.ts`. Sections are
+built once (`buildParts`: entry shapes, skills as list/run/ruled/chips, logos);
+a layout places them. Reuse a shared frame (`twoColumn`, `sidebar`, `columns`)
+only where the real templates share that structure — **do not reuse another
+template's shape with different colours.** That is exactly what produced Meridian as two cramped
 columns of experience when the real template is a wide main column beside a
 narrow aside.
 
@@ -146,7 +166,9 @@ for crawlers**, which is the point.
 
 ### 5. Write the styles
 
-`site.css`, under the template gallery block, scoped to `.tp--<id>`.
+`site.css`, under the template gallery block, scoped to `.tp--<id>`. Name the
+template's colours as `--tp-accent`/`--tp-ink`/`--tp-rail` on its class; the
+shared frames read them.
 
 - Existing design tokens for the page furniture; the template's **own** exact
   colours for the paper.
@@ -211,6 +233,12 @@ were only visible that way.
   creates a scroll container and silently kills the sticky masthead.
 - **`justify-content: safe center`**, never bare `center`. Bare `center` on a
   scroller clips the first card once the row overflows.
+- **The carousel is the page script's, and optional.** It clones the panels
+  (clones `aria-hidden`, their links out of the tab order), scrolls ~35 px/s,
+  stops under the pointer or focus, yields 1.5 s to any manual scroll, wraps,
+  and creates the prev/next buttons itself. Without the script or with reduced
+  motion the row is the plain scroller above. Changing the script changes its
+  CSP hash in `firebase.json` — the test recomputes it.
 
 ---
 
