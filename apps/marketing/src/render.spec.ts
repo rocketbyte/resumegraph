@@ -15,6 +15,7 @@ import {
   type PlanId,
   KNOWLEDGE_BASE,
   TEMPLATES,
+  TRANSLATION_LANGUAGES,
   TemplateIdSchema,
 } from '@cvgs/core';
 import {
@@ -35,6 +36,7 @@ import {
   renderBlogIndex,
   renderBreadcrumbs,
   renderHeroDemo,
+  renderIncluded,
   renderFaq,
   renderFooterColumns,
   AFFILIATE,
@@ -583,6 +585,16 @@ describe('the demonstrated features', () => {
     /* `style-src 'self'` refuses a style attribute: timing lives in site.css. */
     expect(demo).not.toContain('style=');
   });
+
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'counts the translation languages from the catalog (%s)',
+    (l) => {
+      const html = renderIncluded({ TRANSLATION_LANGUAGES }, LOCALES[l]);
+      expect(html).toContain(
+        LOCALES[l].included.translate.body(TRANSLATION_LANGUAGES.length),
+      );
+    },
+  );
 
   it('ends on a template the catalog calls ATS-safe', () => {
     expect(TEMPLATES[HERO_DEMO_TEMPLATE]?.ats.length).toBeGreaterThan(0);
@@ -2305,12 +2317,27 @@ describe('the order of the page', () => {
    * knowing what produced it. Proof sits after "how" because that is where the
    * doubt is — an AI has just been shown rewriting their resume — and it is
    * above the price rather than in the FAQ below it.
+   *
+   * What comes after the match — the letter, translation, the PDF — follows the
+   * templates: it is for a reader already sold on matching, and it is what the
+   * price below it buys.
    */
   it.each([
-    ['index', ['problem', 'how', 'proof', 'templates', 'pricing', 'faq']],
+    [
+      'index',
+      ['problem', 'how', 'proof', 'templates', 'included', 'pricing', 'faq'],
+    ],
     [
       'es/index',
-      ['problema', 'como', 'prueba', 'plantillas', 'precios', 'faq'],
+      [
+        'problema',
+        'como',
+        'prueba',
+        'plantillas',
+        'incluido',
+        'precios',
+        'faq',
+      ],
     ],
   ])('%s puts the argument in order', (name, expected) => {
     const html = pageHtml(name);

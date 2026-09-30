@@ -5,6 +5,7 @@ import {
   faqEntries,
   FOOTER_COLUMNS,
   HERO_DEMO,
+  INCLUDED,
   INTERVIEW_MOCK,
   PROBLEM,
   PROOF,
@@ -145,6 +146,7 @@ export interface SiteCopy {
     };
     result: {
       template: string;
+      actions: readonly string[];
       scoreLabel: string;
       receipt: string;
       resume: TemplatePreview;
@@ -164,6 +166,15 @@ export interface SiteCopy {
   };
   /* The honesty band — see PROOF in content.ts. */
   proof: readonly { title: string; body: string }[];
+  /*
+   * What comes after the match. The language count is a function argument
+   * because it is read from the catalog, never typed into a sentence.
+   */
+  included: {
+    letter: { title: string; body: string; greeting: string; line: string };
+    translate: { title: string; body: (languages: number) => string };
+    export: { title: string; body: string; file: string; action: string };
+  };
   showcase: readonly {
     figure: 'requirements' | 'interview' | 'audit';
     step: string;
@@ -291,6 +302,7 @@ const EN_COPY: SiteCopy = {
   },
   proof: PROOF,
   showcase: SHOWCASE,
+  included: INCLUDED,
   templateGallery: {
     heading: 'Four templates. Every one of them ATS-safe.',
     lede: 'Single-column ATS, two-column modern, professional executive and serif creative resume templates. Example resumes, not customers — pick one and start on it.',

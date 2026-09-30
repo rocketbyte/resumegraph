@@ -297,6 +297,7 @@ export const HERO_DEMO = {
   },
   result: {
     template: 'Executive template · ATS-safe',
+    actions: ['PDF', 'Cover letter', 'Translate'],
     scoreLabel: 'Match to this posting',
     receipt: '4 of 5 requirements evidenced · 1 to strengthen',
     /*
@@ -398,6 +399,33 @@ export const SHOWCASE = [
       'Example match report: two requirements evidenced by the rewrite, one flagged as still worth strengthening',
   },
 ];
+
+/**
+ * What comes after the match: the letter, another language, and the file.
+ *
+ * Below the fold on purpose. The hero sells one thing; this is for a reader
+ * who has bought it and wants to know what else is there. The letter's line is
+ * the same accountant's, so the section reads as the next page of that story.
+ */
+export const INCLUDED = {
+  letter: {
+    title: 'A cover letter that tells the same story.',
+    body: 'Written from your matched resume and the same answers, so the letter and the resume agree about the role.',
+    greeting: 'Dear hiring team,',
+    line: 'At Lakeshore Brands I cut the month-end close from 10 days to 6 by automating our bank reconciliations…',
+  },
+  translate: {
+    title: 'The same resume, in another language.',
+    body: (languages: number) =>
+      `Translate a finished resume into any of ${languages} languages. Switching back to the original costs nothing until you edit it.`,
+  },
+  export: {
+    title: 'Edit it, pick a template, download the PDF.',
+    body: 'Change any line yourself, move between ATS-safe templates, and export a PDF — on every plan, the free one included.',
+    file: 'maya-reyes.pdf',
+    action: 'Download',
+  },
+};
 
 /** The footer's link columns. */
 /**

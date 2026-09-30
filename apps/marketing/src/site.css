@@ -706,9 +706,11 @@ svg {
  * inline — `style-src 'self'` refuses a style attribute.
  *
  * Scene delays are NEGATIVE, which starts each animation part-way through its
- * cycle rather than holding it on its first keyframe until it begins. The
- * 0.8s `--shift` makes the page's first frame a fully drawn posting rather
- * than the start of its fade-in.
+ * cycle rather than holding it on its first keyframe until it begins.
+ *
+ * `--shift` opens the loop on the LAST scene, 0.8s in: the visitor sees the
+ * finished resume being drawn before the story starts, rather than waiting 24
+ * seconds for the payoff. Every timing below is relative to it.
  *
  * Every element's resting style is its FINISHED state; keyframes only hold it
  * back. With the animations removed (reduced motion) a scene is complete, not
@@ -716,7 +718,7 @@ svg {
  */
 .demo {
   --loop: 30s;
-  --shift: -0.8s;
+  --shift: -24.8s;
   position: relative;
   margin: 0;
   font-size: var(--text-sm);
@@ -754,6 +756,32 @@ svg {
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   color: var(--m-muted);
+}
+/*
+ * What comes after the match — shown as the window's own actions, in the last
+ * scene only, so the story stays one story and the breadth is a glance.
+ */
+.demo__actions {
+  --s: calc(var(--shift) - 6s);
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+  animation: demo-act var(--loop) calc(var(--s) + 3.2s) infinite both;
+}
+.demo__actions span {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--m-line);
+  border-radius: var(--radius-full);
+  background: var(--m-page);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--m-brand-ink);
+  white-space: nowrap;
+}
+@container (max-width: 26rem) {
+  .demo__title {
+    display: none;
+  }
 }
 
 /* The story rail: one bar per step, filled in turn, and kept full once done. */
@@ -1356,6 +1384,21 @@ svg {
     opacity: 0;
   }
 }
+@keyframes demo-act {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  2%,
+  7.3% {
+    opacity: 1;
+    transform: none;
+  }
+  8.3%,
+  100% {
+    opacity: 0;
+  }
+}
 @keyframes demo-pop {
   0% {
     opacity: 0;
@@ -1793,6 +1836,125 @@ svg {
   font-size: var(--text-sm);
   color: var(--m-muted);
   line-height: 1.55;
+}
+
+/* --------------------------------------------------------- included ------ */
+
+/* Three cards, each a small mock above its sentence. */
+.inc-list {
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+.inc {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
+  background: var(--m-page);
+}
+.inc h3 {
+  margin-top: var(--space-3);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+}
+.inc > p {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--m-muted);
+}
+.inc__mock {
+  display: grid;
+  align-content: center;
+  gap: var(--space-2);
+  min-height: 8.5rem;
+  padding: var(--space-4);
+  border-radius: var(--m-r-mock);
+  background: var(--m-panel);
+  font-size: var(--text-xs);
+}
+.inc__greet {
+  font-weight: var(--weight-semibold);
+}
+.inc__line {
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.4rem;
+  background: var(--m-brand-tint);
+  color: var(--m-brand-ink);
+  line-height: 1.45;
+}
+.inc__bar {
+  display: block;
+  height: 0.4rem;
+  border-radius: var(--radius-full);
+  background: var(--m-line);
+}
+.inc__bar--short {
+  width: 60%;
+}
+.inc__pair {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.inc__pair span:not(.inc__arrow) {
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-full);
+  background: var(--m-page);
+  border: 1px solid var(--m-line);
+}
+.inc__pair span.inc__on {
+  border-color: transparent;
+  background: var(--m-brand);
+  color: var(--m-on-brand);
+}
+.inc__arrow {
+  color: var(--m-muted);
+}
+.inc__langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  color: var(--m-muted);
+}
+.inc__langs span {
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--m-page);
+}
+.inc__mock--file {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.inc__mock--file svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  stroke: var(--m-brand);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.inc__file {
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.inc__btn {
+  padding: 0.35rem 0.8rem;
+  border-radius: var(--m-r-btn);
+  background: var(--m-brand);
+  color: var(--m-on-brand);
+  font-weight: var(--weight-semibold);
 }
 
 /* --------------------------------------------------------- showcase ------ */

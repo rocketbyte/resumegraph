@@ -212,6 +212,7 @@ export const ES: SiteCopy = {
     },
     result: {
       template: 'Plantilla Executive · apta para ATS',
+      actions: ['PDF', 'Carta', 'Traducir'],
       scoreLabel: 'Coincidencia con esta oferta',
       receipt: '4 de 5 requisitos evidenciados · 1 por reforzar',
       resume: {
@@ -259,6 +260,25 @@ export const ES: SiteCopy = {
     },
   },
 
+  included: {
+    letter: {
+      title: 'Una carta que cuenta la misma historia.',
+      body: 'Escrita a partir de tu currículum adaptado y de las mismas respuestas, para que la carta y el currículum digan lo mismo sobre el puesto.',
+      greeting: 'Estimado equipo de selección:',
+      line: 'En Grupo Alameda reduje el cierre mensual de 10 a 6 días automatizando las conciliaciones bancarias…',
+    },
+    translate: {
+      title: 'El mismo currículum, en otro idioma.',
+      body: (languages) =>
+        `Traduce un currículum terminado a cualquiera de ${languages} idiomas. Volver al original no cuesta nada mientras no lo edites.`,
+    },
+    export: {
+      title: 'Edítalo, elige plantilla y descarga el PDF.',
+      body: 'Cambia cualquier línea tú mismo, pasa entre plantillas aptas para ATS y exporta en PDF, en todos los planes, incluido el gratuito.',
+      file: 'martin-robles.pdf',
+      action: 'Descargar',
+    },
+  },
   showcase: [
     {
       figure: 'requirements',

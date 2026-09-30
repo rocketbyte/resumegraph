@@ -22,6 +22,9 @@ scans for to confirm they are in the right place.
   with a 58% match; one question answered; two vague bullets rewritten, before and after, in
   the posting's terms; and the finished resume **rendered in the Executive template**, the
   rewritten bullets highlighted, the match rising to 89%, with its receipt.
+- The loop **opens on the finished resume** (the last scene) so the payoff is seen first, and
+  that scene shows the window's next actions — PDF, cover letter, translate — as a glance at
+  what comes after, without adding a scene.
 - The demo follows one **accounting** candidate (a senior accountant applying to a month-end
   close role). The career is common, and its wins (days off the close, accounts reconciled)
   are concrete. The candidate and the company are invented; each locale has its own person.

@@ -1787,6 +1787,17 @@ single owning change so features never overlap:
   reduced motion, pauses on hover, no script, image or video. The H1 carries "resume". **Zero LLM
   spend; no PII** (every line is invented).
 
+## Phase 45 — What comes after the match
+
+| #   | Change                    | Capabilities                | Status |
+| --- | ------------------------- | --------------------------- | ------ |
+| 103 | `marketing-also-included` | (modifies `marketing-site`) | 🔨     |
+
+- `marketing-also-included`: a "More than the resume" band between the template gallery and the
+  pricing — cover letter, translation (language count read from `TRANSLATION_LANGUAGES`), and
+  editing, templates and PDF export — three cards, each a decorative mock above one sentence.
+  Kept out of the hero, which sells one story. Depends on #102. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

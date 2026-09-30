@@ -18,3 +18,4 @@
 - [x] 3.1 `render.spec.ts`: the demo renders in both locales, is `role="img"` with a label, carries all five steps in order, ends on an ATS-safe template, and repeats the rewrites word for word in the resume, and adds no script
 - [x] 3.2 `pnpm nx run-many -t test,typecheck,lint -p marketing` and `pnpm nx format:check`
 - [x] 3.3 Look at the built page at desktop and 320px widths
+- [x] 2.5 Open the loop on the finished resume; show PDF / cover letter / translate actions in its window

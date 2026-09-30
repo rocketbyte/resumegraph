@@ -10,6 +10,8 @@ import {
   renderFaq,
   renderFooterColumns,
   renderHeroDemo,
+  renderIncluded,
+  type LanguageCatalog,
   articleDate,
   renderArticle,
   renderArticleLd,
@@ -285,6 +287,10 @@ export default defineConfig(() => ({
           .replace('<!--PROOF-->', renderProof(copy))
           .replace('<!--SUBSCRIBE-->', renderSubscribe(SUBSCRIBE_URL, copy))
           .replace('<!--SHOWCASE-->', renderShowcase(copy))
+          .replace(
+            '<!--INCLUDED-->',
+            renderIncluded(catalog as unknown as LanguageCatalog, copy),
+          )
           .replace('<!--HERO_DEMO-->', renderHeroDemo(copy))
           .replace(
             '<!--TEMPLATE_GALLERY-->',
