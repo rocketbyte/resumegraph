@@ -670,6 +670,11 @@ export function renderHeroDemo(copy: SiteCopy = EN): string {
                 </li>`,
     )
     .join('\n                ');
+  /* The question closes the posting's gap; the next one is its partial match. */
+  const gap = m.requirements.rows.find((r) => r.coverage === 'none');
+  const next = m.requirements.rows
+    .filter((r) => r.coverage === 'partial')
+    .at(-1);
   const pairs = m.rewrite.pairs
     .map(
       (pair, i) => `<div class="demo__pair">
@@ -697,6 +702,9 @@ export function renderHeroDemo(copy: SiteCopy = EN): string {
             <div class="demo__chrome">
               <span class="demo__dots"><span></span><span></span><span></span></span>
               <span class="demo__title">${esc(m.window)}</span>
+              <span class="demo__actions">${m.result.actions
+                .map((a) => `<span>${esc(a)}</span>`)
+                .join('')}</span>
             </div>
             <ol class="demo__rail">
               ${steps}
@@ -709,10 +717,14 @@ export function renderHeroDemo(copy: SiteCopy = EN): string {
                   <ul class="demo__lines">
                   ${lines}
                   </ul>
-                  <p class="demo__source">
-                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5h-10.5z M12 2.5V6h3.5 M8 10h5 M8 13h5" /></svg>
-                    ${esc(m.posting.source)}
+                </div>
+                <div class="demo__cv">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5h-10.5z M12 2.5V6h3.5 M8 10h5 M8 13h5" /></svg>
+                  <p class="demo__cv-name">
+                    <span class="demo__cv-label">${esc(m.posting.resume.label)}</span>
+                    ${esc(m.posting.resume.file)}
                   </p>
+                  <p class="demo__cv-meta">${esc(m.posting.resume.meta)}</p>
                 </div>
                 <p class="demo__status">
                   <span class="demo__scan"><span></span></span>
@@ -732,6 +744,7 @@ export function renderHeroDemo(copy: SiteCopy = EN): string {
 
               <div class="demo__scene demo__scene--answer">
                 <p class="demo__progress">${esc(m.question.progress)}</p>
+                <p class="demo__target">${esc(copy.coverageLabel.none)} · ${esc(gap?.text ?? '')}</p>
                 <p class="demo__q">${esc(m.question.text)}</p>
                 <div class="demo__a">
                   <p class="demo__a-label">${esc(m.question.answerLabel)}</p>
@@ -739,6 +752,7 @@ export function renderHeroDemo(copy: SiteCopy = EN): string {
                   <p class="demo__a-text">${esc(m.question.answer)}</p>
                 </div>
                 <p class="demo__note">${CHECK} ${esc(m.question.note)}</p>
+                <p class="demo__next"><span class="demo__label">${esc(m.question.next)}</span>${esc(next?.text ?? '')}</p>
               </div>
 
               <div class="demo__scene demo__scene--rewrite">
@@ -804,6 +818,70 @@ export function renderShowcase(copy: SiteCopy = EN): string {
       </article>`,
     )
     .join('\n      ');
+}
+
+/* --------------------------------------------------------- included ------ */
+
+/** The slice of `@cvgs/core` the included band reads. */
+export interface LanguageCatalog {
+  TRANSLATION_LANGUAGES: readonly { code: string; name: string }[];
+}
+
+const DOC_ICON =
+  '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5h-10.5z M12 2.5V6h3.5 M8 10h5 M8 13h5" /></svg>';
+
+/**
+ * What comes after the match: the letter, another language, and the file.
+ * Each card is its sentence plus a small decorative mock, so the card reads
+ * the same with the mock hidden.
+ *
+ * The language count and names come from the catalog. The names shown are the
+ * Latin-script ones: the site ships Latin font subsets only.
+ */
+export function renderIncluded(
+  catalog: LanguageCatalog,
+  copy: SiteCopy = EN,
+): string {
+  const c = copy.included;
+  const langs = catalog.TRANSLATION_LANGUAGES;
+  const other: Locale = copy.lang === 'en' ? 'es' : 'en';
+  const nameOf = (code: string) =>
+    langs.find((l) => l.code === code)?.name ?? code;
+  const more = langs.filter(
+    (l) =>
+      l.code !== copy.lang &&
+      l.code !== other &&
+      /^[\p{Script=Latin} ]+$/u.test(l.name),
+  );
+  const shown = more.slice(0, 4);
+  const rest = langs.length - 2 - shown.length;
+  return `<li class="inc">
+          <div class="inc__mock inc__mock--letter" aria-hidden="true">
+            <p class="inc__greet">${esc(c.letter.greeting)}</p>
+            <p class="inc__line">${esc(c.letter.line)}</p>
+            <span class="inc__bar"></span>
+            <span class="inc__bar inc__bar--short"></span>
+          </div>
+          <h3>${esc(c.letter.title)}</h3>
+          <p>${esc(c.letter.body)}</p>
+        </li>
+        <li class="inc">
+          <div class="inc__mock inc__mock--lang" aria-hidden="true">
+            <p class="inc__pair"><span>${esc(nameOf(copy.lang))}</span><span class="inc__arrow">→</span><span class="inc__on">${esc(nameOf(other))}</span></p>
+            <p class="inc__langs">${shown.map((l) => `<span>${esc(l.name)}</span>`).join('')}<span>+${rest}</span></p>
+          </div>
+          <h3>${esc(c.translate.title)}</h3>
+          <p>${esc(c.translate.body(langs.length))}</p>
+        </li>
+        <li class="inc">
+          <div class="inc__mock inc__mock--file" aria-hidden="true">
+            ${DOC_ICON}
+            <p class="inc__file">${esc(c.export.file)}</p>
+            <span class="inc__btn">${esc(c.export.action)}</span>
+          </div>
+          <h3>${esc(c.export.title)}</h3>
+          <p>${esc(c.export.body)}</p>
+        </li>`;
 }
 
 /* -------------------------------------------------------- affiliate ------ */

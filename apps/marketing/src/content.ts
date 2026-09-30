@@ -230,7 +230,11 @@ export const HERO_DEMO = {
       'Work daily in <mark>NetSuite</mark>; <mark>CPA</mark> a plus',
       'Lead <mark>close automation</mark> and process improvement',
     ],
-    source: 'Matched against your resume',
+    resume: {
+      label: 'Your resume',
+      file: 'maya-reyes-resume.pdf',
+      meta: '3 roles · 7 years',
+    },
     status: 'Reading it the way a hiring team does…',
   },
   requirements: {
@@ -266,6 +270,7 @@ export const HERO_DEMO = {
   },
   question: {
     progress: 'Question 1 of 2',
+    next: 'Next question',
     text: 'Your resume says you “improved the close.” What changed, and by how much?',
     answerLabel: 'Your answer',
     answer:
@@ -292,6 +297,7 @@ export const HERO_DEMO = {
   },
   result: {
     template: 'Executive template · ATS-safe',
+    actions: ['PDF', 'Cover letter', 'Translate'],
     scoreLabel: 'Match to this posting',
     receipt: '4 of 5 requirements evidenced · 1 to strengthen',
     /*
@@ -393,6 +399,33 @@ export const SHOWCASE = [
       'Example match report: two requirements evidenced by the rewrite, one flagged as still worth strengthening',
   },
 ];
+
+/**
+ * What comes after the match: the letter, another language, and the file.
+ *
+ * Below the fold on purpose. The hero sells one thing; this is for a reader
+ * who has bought it and wants to know what else is there. The letter's line is
+ * the same accountant's, so the section reads as the next page of that story.
+ */
+export const INCLUDED = {
+  letter: {
+    title: 'A cover letter that tells the same story.',
+    body: 'Written from your matched resume and the same answers, so the letter and the resume agree about the role.',
+    greeting: 'Dear hiring team,',
+    line: 'At Lakeshore Brands I cut the month-end close from 10 days to 6 by automating our bank reconciliations…',
+  },
+  translate: {
+    title: 'The same resume, in another language.',
+    body: (languages: number) =>
+      `Translate a finished resume into any of ${languages} languages. Switching back to the original costs nothing until you edit it.`,
+  },
+  export: {
+    title: 'Edit it, pick a template, download the PDF.',
+    body: 'Change any line yourself, move between ATS-safe templates, and export a PDF — on every plan, the free one included.',
+    file: 'maya-reyes.pdf',
+    action: 'Download',
+  },
+};
 
 /** The footer's link columns. */
 /**

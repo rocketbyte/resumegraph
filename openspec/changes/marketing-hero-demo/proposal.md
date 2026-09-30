@@ -22,6 +22,9 @@ scans for to confirm they are in the right place.
   with a 58% match; one question answered; two vague bullets rewritten, before and after, in
   the posting's terms; and the finished resume **rendered in the Executive template**, the
   rewritten bullets highlighted, the match rising to 89%, with its receipt.
+- The loop **opens on the finished resume** (the last scene) so the payoff is seen first, and
+  that scene shows the window's next actions — PDF, cover letter, translate — as a glance at
+  what comes after, without adding a scene.
 - The demo follows one **accounting** candidate (a senior accountant applying to a month-end
   close role). The career is common, and its wins (days off the close, accounts reconciled)
   are concrete. The candidate and the company are invented; each locale has its own person.
@@ -34,8 +37,11 @@ scans for to confirm they are in the right place.
   upward scrolls back to the top). The script stays byte-identical on every page, its CSP hash in
   `firebase.json` is updated, and it does nothing on touch or where the hero is taller than the
   screen. With reduced motion the jump is instant.
-- The H1 gains the primary keyword: "A resume matched to the role." / "Un currículum adaptado
-  al puesto."
+- The H1 gains the primary keyword: "A resume matched to every job." / "Un currículum adaptado
+  a cada oferta." The paragraph states what the reader gets (what they really did, in the words
+  the role screens for), the secondary link names its destination ("See the 3 steps"), and the
+  facts row drops "Start free" (the button says it) for the privacy promise the FAQ already
+  makes: "Your data never trains a model".
 
 ## Capabilities
 

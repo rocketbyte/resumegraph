@@ -11,7 +11,8 @@ personal data to view.
 
 The page's first screen SHALL pair the headline and primary call to action with a demonstration
 of the product: a looping sequence that shows a posting being read, its requirements assessed
-against a resume, a question answered, and the matched resume produced. The demonstration SHALL
+against a resume, a question answered, and the matched resume produced. It SHALL open on the
+finished resume, so the result is seen before the sequence that produces it. The demonstration SHALL
 be built from markup and stylesheet only, with every line invented; it SHALL add no image, video
 or second script. It SHALL NOT animate for a visitor who prefers reduced motion, and SHALL show
 the finished result instead.
@@ -34,8 +35,9 @@ page SHALL scroll normally.
 #### Scenario: The first screen shows the product working
 
 - **WHEN** a visitor opens the public page
-- **THEN** beside the headline they see the posting, the requirement assessment, a question and
-  the matched resume in sequence, each labelled with its step
+- **THEN** beside the headline they first see the finished, matched resume, and then the posting,
+  the requirement assessment, a question and the matched resume in sequence, each labelled with
+  its step
 
 #### Scenario: A visitor who prefers reduced motion sees the result, still
 

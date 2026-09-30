@@ -135,7 +135,7 @@ export const ES: SiteCopy = {
     label:
       'Ejemplo en cinco pasos: se lee una oferta de contador sénior y se resaltan los términos que filtra; sus cinco requisitos se comparan con el currículum como fuerte, parcial o brecha, con una coincidencia del 58 %; se responde una pregunta sobre la automatización del cierre —pasó de 10 días a 6—; dos logros vagos se reescriben en concreto y con los términos de la oferta; y el currículum terminado se muestra en la plantilla Executive, con la coincidencia en 89 %, cuatro requisitos evidenciados y uno por reforzar.',
     window: 'Resume Graph',
-    steps: ['Oferta', 'Brechas', 'Respuesta', 'Reescrito', 'Adaptado'],
+    steps: ['Oferta', 'Huecos', 'Respuesta', 'Reescrito', 'Adaptado'],
     posting: {
       title: 'Contador sénior',
       company: 'Alder Foods · Híbrido',
@@ -145,7 +145,11 @@ export const ES: SiteCopy = {
         'Uso diario de <mark>NetSuite</mark>; <mark>CPA</mark> deseable',
         'Impulsar la <mark>automatización del cierre</mark> y la mejora de procesos',
       ],
-      source: 'Comparada con tu currículum',
+      resume: {
+        label: 'Tu currículum',
+        file: 'martin-robles-cv.pdf',
+        meta: '3 puestos · 7 años',
+      },
       status: 'Leyéndola como la lee un equipo de contratación…',
     },
     requirements: {
@@ -181,6 +185,7 @@ export const ES: SiteCopy = {
     },
     question: {
       progress: 'Pregunta 1 de 2',
+      next: 'Siguiente pregunta',
       text: 'Tu currículum dice que “mejoraste el cierre”. ¿Qué cambió, y cuánto?',
       answerLabel: 'Tu respuesta',
       answer:
@@ -207,6 +212,7 @@ export const ES: SiteCopy = {
     },
     result: {
       template: 'Plantilla Executive · apta para ATS',
+      actions: ['PDF', 'Carta', 'Traducir'],
       scoreLabel: 'Coincidencia con esta oferta',
       receipt: '4 de 5 requisitos evidenciados · 1 por reforzar',
       resume: {
@@ -254,6 +260,25 @@ export const ES: SiteCopy = {
     },
   },
 
+  included: {
+    letter: {
+      title: 'Una carta que cuenta la misma historia.',
+      body: 'Escrita a partir de tu currículum adaptado y de las mismas respuestas, para que la carta y el currículum digan lo mismo sobre el puesto.',
+      greeting: 'Estimado equipo de selección:',
+      line: 'En Grupo Alameda reduje el cierre mensual de 10 a 6 días automatizando las conciliaciones bancarias…',
+    },
+    translate: {
+      title: 'El mismo currículum, en otro idioma.',
+      body: (languages) =>
+        `Traduce un currículum terminado a cualquiera de ${languages} idiomas. Volver al original no cuesta nada mientras no lo edites.`,
+    },
+    export: {
+      title: 'Edítalo, elige plantilla y descarga el PDF.',
+      body: 'Cambia cualquier línea tú mismo, pasa entre plantillas aptas para ATS y exporta en PDF, en todos los planes, incluido el gratuito.',
+      file: 'martin-robles.pdf',
+      action: 'Descargar',
+    },
+  },
   showcase: [
     {
       figure: 'requirements',
@@ -651,7 +676,8 @@ export const ES: SiteCopy = {
     month: 'mes',
     months: (n) => `${n} meses`,
     langSwitchLabel: 'View in English',
-    heroTrust: 'Empieza gratis · sin tarjeta · listo en unos 10 minutos',
+    heroTrust:
+      'Sin tarjeta · Listo en unos 10 minutos · Tus datos no entrenan ningún modelo',
   },
   affiliate: {
     rateTitle: (purchase) =>
