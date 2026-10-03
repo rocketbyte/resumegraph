@@ -643,17 +643,19 @@ export const PROOF = [
   {
     title: 'It asks before it writes',
     body: 'When the job asks for something your resume doesn’t mention, it asks you about it. It writes only what you confirm.',
+    example: 'question',
   },
   {
     title: 'It tells you what’s still missing',
     body: 'If the job asks for something you haven’t shown, it says so and leaves it out. You decide what to add — so there are no surprises in the interview.',
+    example: 'gaps',
   },
   {
     title: 'Its writing rules are public',
     body: 'Every resume rule it follows is published, with the reason behind it and the sources it comes from. You can read them anytime.',
-    rules: true,
+    example: 'rules',
   },
-];
+] as const;
 
 /**
  * A few of the rules, in a reader's words, each pointing at the article that

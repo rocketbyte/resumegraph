@@ -94,6 +94,8 @@ function usage(plan: UsageView['plan']): UsageView {
 }
 
 interface Opts {
+  /** Where the editor is entered, with any navigation state. */
+  entry?: { pathname: string; search?: string; state?: unknown };
   plan?: UsageView['plan'];
   failSave?: boolean;
   templates?: TemplateClient['listTemplates'];
@@ -179,7 +181,7 @@ function renderRoute(run: Partial<RunView>, opts: Opts = {}) {
     listTemplates: opts.templates ?? (async () => resolveTemplates()),
   };
   const view = render(
-    <MemoryRouter initialEntries={['/resumes/r1/editor']}>
+    <MemoryRouter initialEntries={[opts.entry ?? '/resumes/r1/editor']}>
       <Routes>
         <Route
           path="/resumes/:id/editor"
@@ -288,6 +290,35 @@ describe('the editor route', () => {
     expect(saved).toHaveLength(0);
     // And there is no control to press: saving is not something asked of them.
     expect(screen.queryByRole('button', { name: /save changes/i })).toBeNull();
+  });
+
+  it('saves a template carried in from the new-resume dialog', async () => {
+    const { saved } = renderRoute(
+      { result: RESUME },
+      {
+        entry: {
+          pathname: '/resumes/r1/editor',
+          search: '?template=executive',
+          state: { adoptTemplate: true },
+        },
+      },
+    );
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0].template_id).toBe('executive');
+  });
+
+  it('saves nothing for a template from a plain link', async () => {
+    const { saved } = renderRoute(
+      { result: RESUME },
+      {
+        entry: {
+          pathname: '/resumes/r1/editor',
+          search: '?template=executive',
+        },
+      },
+    );
+    await screen.findByText('Designed NestJS microservices.');
+    expect(saved).toHaveLength(0);
   });
 
   it('stores a removed bullet by itself, and stores only the overlay', async () => {

@@ -982,6 +982,7 @@
   "start_existing": "A partir de un currículum existente",
   "start_existing_lede": "Sube un PDF y completaremos los campos. Usa 1 importación de tu asignación.",
   "start_reading": "Leyéndolo…",
+  "start_with_template": "Tu nuevo currículum empezará con la plantilla {template}, elijas la opción que elijas.",
   "start_title": "Empezar un currículum nuevo",
   "start_upload_label": "Sube un currículum como punto de partida",
   "status_analyzing": "Analizando",

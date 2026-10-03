@@ -25,7 +25,7 @@ import {
   SHOWCASE,
   SITE_URL,
 } from './content.js';
-import { resolveSubscribeUrl } from './app-url.js';
+import { resolveSubscribeUrl, templateUrl } from './app-url.js';
 import {
   articleDate,
   articlePath,
@@ -1033,7 +1033,7 @@ describe('the resume example pages', () => {
     for (const id of ids) {
       const html = renderExample(ex, id, 'en', APP);
       for (const g of ex.TEMPLATES[id].ats) expect(html).toContain(esc(g));
-      expect(html).toContain(`?template=${id}&amp;from=example`);
+      expect(html).toContain(esc(templateUrl(APP, id, 'example')));
     }
   });
 });
@@ -2195,12 +2195,12 @@ describe('the template gallery', () => {
 
   it.each(locales)('deep-links the app by template id (%s)', (l) => {
     const html = galleryFor(l);
-    const links = [...html.matchAll(/href="([^"]*\?template=[^"]*)"/g)].map(
-      (m) => m[1],
-    );
+    const links = [
+      ...html.matchAll(/href="([^"]*[?&](?:amp;)?template=[^"]*)"/g),
+    ].map((m) => m[1].replace(/&amp;/g, '&'));
     expect(links).toHaveLength(ids.length);
     for (const href of links) {
-      expect(href.startsWith(`${APP}?template=`)).toBe(true);
+      expect(href.startsWith(`${APP}/resumes?start=1&template=`)).toBe(true);
       const id = new URL(href).searchParams.get('template');
       /* The id must be one the editor will accept, not merely a string. */
       expect(TemplateIdSchema.safeParse(id).success).toBe(true);
@@ -2317,8 +2317,6 @@ describe('the template gallery', () => {
     for (const w of wanted) {
       expect(lede.toLowerCase()).toContain(w.toLowerCase());
     }
-    /* And it must still say these are not customers. */
-    expect(lede.toLowerCase()).toMatch(/no clientes|not customers/);
   });
 
   it('shows no badge for a template that guarantees nothing', () => {

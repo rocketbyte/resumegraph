@@ -261,7 +261,15 @@ export interface SiteCopy {
     line: (english: string) => string | undefined;
   };
   /* The honesty band — see PROOF in content.ts. */
-  proof: readonly { title: string; body: string; rules?: boolean }[];
+  /*
+   * `example` names what each beat shows under its sentence, drawn from the
+   * hero demo or the rulebook, so the three cards share one shape.
+   */
+  proof: readonly {
+    title: string;
+    body: string;
+    example: 'question' | 'gaps' | 'rules';
+  }[];
   /*
    * The rulebook under the "rules are public" beat. The counts are arguments,
    * read from `KNOWLEDGE_BASE`, so the page cannot advertise a stale number.
@@ -420,7 +428,7 @@ const EN_COPY: SiteCopy = {
   included: INCLUDED,
   templateGallery: {
     heading: 'Resume templates, all easy for hiring software to read.',
-    lede: 'Single-column and two-column designs, from classic to executive and creative — all ATS-friendly, so hiring software can read them. These are example resumes, not customers: pick one and start from it.',
+    lede: 'Single-column and two-column designs, from classic to executive and creative — all ATS-friendly, so hiring software can read them. Pick one and start from it.',
     selectLabel: 'Select Template',
     prev: 'Previous templates',
     next: 'More templates',

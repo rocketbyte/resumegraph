@@ -1,6 +1,7 @@
 import type { ArticleKey } from './blog.js';
 import { renderTemplatePaper } from './gallery/papers.js';
 import type { TemplatePreview } from './gallery/types.js';
+import { templateUrl } from './app-url.js';
 import { esc } from './html.js';
 import {
   EXAMPLES_BASE,
@@ -210,7 +211,7 @@ export function renderExample(
         </div>
         <p class="ex__actions">
           <a class="btn btn--primary" href="${esc(
-            `${appUrl}?template=${encodeURIComponent(id)}&from=example`,
+            templateUrl(appUrl, id, 'example'),
           )}">${esc(c.use(tpl.name))}</a>
           <a class="ex__match" href="${locale === 'es' ? '/es#como' : '/#how'}">${esc(c.match)} →</a>
         </p>

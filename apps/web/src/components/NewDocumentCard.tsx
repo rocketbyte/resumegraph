@@ -65,6 +65,15 @@ export interface NewDocumentCardProps {
  * applying for should be able to say so from the same place, without the two
  * offers competing to be pressed.
  */
+/**
+ * Where a new document opens. A template chosen before it was made rides along
+ * as `?template=`, which the editor adopts and saves (`useDesignerState`).
+ */
+export function editorPath(runId: string, template?: string): string {
+  const query = template ? `?${new URLSearchParams({ template })}` : '';
+  return `/resumes/${runId}/editor${query}`;
+}
+
 export function NewDocumentCard({
   client,
   variant = 'card',
@@ -84,7 +93,7 @@ export function NewDocumentCard({
       open
       client={runClient}
       onClose={() => setAsking(false)}
-      onCreated={(runId) => navigate(`/resumes/${runId}/editor`)}
+      onCreated={(runId) => navigate(editorPath(runId))}
     />
   );
 

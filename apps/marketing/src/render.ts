@@ -5,7 +5,7 @@ import type {
   PlanTerm,
   TermSaving,
 } from '@cvgs/core';
-import { creditsUrl, planUrl } from './app-url.js';
+import { creditsUrl, planUrl, templateUrl } from './app-url.js';
 import {
   EN,
   LANG_LABEL,
@@ -599,11 +599,44 @@ export function renderProof(kb: Rulebook, copy: SiteCopy = EN): string {
       (item) => `<article class="beat">
           <h3>${esc(item.title)}</h3>
           <p>${esc(item.body)}</p>
-          ${item.rules ? renderRules(kb, copy) : ''}
+          ${PROOF_EXAMPLE[item.example](kb, copy)}
         </article>`,
     )
     .join('\n        ');
 }
+
+/**
+ * What each beat shows under its sentence. The first two are the hero demo's
+ * own question and requirements, so the band shows the same application the
+ * visitor just watched rather than a second, invented one.
+ */
+const PROOF_EXAMPLE: Record<
+  SiteCopy['proof'][number]['example'],
+  (kb: Rulebook, copy: SiteCopy) => string
+> = {
+  question: (_, copy) => {
+    const q = copy.heroDemo.question;
+    return `<div class="proof__eg">
+            <p class="proof__panel">${esc(q.text)}</p>
+            <p class="proof__panel proof__panel--answer"><span class="proof__label">${esc(q.answerLabel)}</span>${esc(q.answer)}</p>
+          </div>`;
+  },
+  gaps: (_, copy) => {
+    const rows = copy.heroDemo.requirements.rows;
+    const shown = [
+      rows.find((r) => r.coverage === 'strong'),
+      rows.find((r) => r.coverage === 'partial'),
+      rows.find((r) => r.coverage === 'none'),
+    ].filter((r) => r !== undefined);
+    return `<ul class="proof__eg">${shown
+      .map(
+        (r) =>
+          `<li class="proof__panel proof__req" data-coverage="${esc(r.coverage)}"><span>${esc(r.text)}</span><span class="proof__tag">${esc(copy.coverageLabel[r.coverage])}</span></li>`,
+      )
+      .join('')}</ul>`;
+  },
+  rules: (kb, copy) => renderRules(kb, copy),
+};
 
 /**
  * The rulebook's size, read from it, and a few of its rules with their
@@ -616,11 +649,11 @@ function renderRules(kb: Rulebook, copy: SiteCopy): string {
   const examples = copy.rules.examples
     .map(
       (e) =>
-        `<li><a href="${esc(articlePath(e.read, copy.lang))}">${esc(e.text)}</a></li>`,
+        `<li><a class="proof__panel" href="${esc(articlePath(e.read, copy.lang))}">${esc(e.text)}</a></li>`,
     )
     .join('');
   return `<p class="rules__count">${esc(copy.rules.count(rules.length, areas))}</p>
-          <ul class="rules">${examples}</ul>
+          <ul class="proof__eg">${examples}</ul>
           <a class="beat__more" href="${esc(blogPath(copy.lang))}">${esc(copy.rules.more)} →</a>`;
 }
 
@@ -1275,11 +1308,10 @@ export function renderTemplateGallery(
       if (!tpl) throw new Error(`Gallery preview for unknown template ${id}`);
       const p = g.previews[id] as TemplatePreview;
       /*
-       * `?template=` is the parameter the editor already reads and validates
-       * (`useDesignerState.ts`), so choosing here lands on that template with
-       * nothing new on the app side.
+       * Opens "start a new resume" in the app with this template carried
+       * through it, whether the visitor starts blank or uploads a resume.
        */
-      const href = `${appUrl}?template=${encodeURIComponent(id)}`;
+      const href = templateUrl(appUrl, id);
       return `<li class="tpl" data-template="${esc(id)}">
               <div class="tpl__frame">
                 <div class="tp tp--${esc(id)}" aria-hidden="true">

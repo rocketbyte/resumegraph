@@ -16,6 +16,11 @@ export interface StartResumeDialogProps {
   client: BlankRunClient;
   /** Handed the new document's id, whichever way it was made. */
   onCreated: (runId: string) => void;
+  /**
+   * A template chosen before arriving here (the landing page's gallery). Named
+   * so the candidate knows both ways in will start in it.
+   */
+  templateName?: string;
 }
 
 /** What each failure means, in the one sentence that says what to do next. */
@@ -61,6 +66,7 @@ export function StartResumeDialog({
   onClose,
   client,
   onCreated,
+  templateName,
 }: StartResumeDialogProps) {
   const [busy, setBusy] = useState<'blank' | 'import' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -104,6 +110,11 @@ export function StartResumeDialog({
 
   return (
     <Dialog open={open} onClose={onClose} title={m.start_title()}>
+      {templateName && (
+        <p className="start-choices__template">
+          {m.start_with_template({ template: templateName })}
+        </p>
+      )}
       <div className="start-choices">
         <button
           type="button"

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   DEFAULT_TEMPLATE_ID,
   SCALE_DEFAULT,
@@ -161,6 +161,7 @@ export function useDesignerState(
     [accountClient],
   );
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
 
   const [run, setRun] = useState<RunView | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -583,6 +584,25 @@ export function useDesignerState(
     },
     [setParams, settle, saveNow],
   );
+
+  /*
+   * A document just made in a template chosen before it existed (the landing
+   * page's gallery, through the new-resume dialog). `?template=` alone only
+   * SHOWS a template; adopting it here saves it, so the document keeps it even
+   * if the candidate leaves before changing anything. Once per load, and only
+   * when the navigation said so — a shared `?template=` link changes nothing
+   * until someone chooses.
+   */
+  const adopted = useRef(false);
+  useEffect(() => {
+    if (!run || adopted.current) return;
+    adopted.current = true;
+    const state = location.state as { adoptTemplate?: boolean } | null;
+    if (!state?.adoptTemplate || !urlTemplate.success) return;
+    if (urlTemplate.data !== run.presentation?.template_id) {
+      chooseTemplate(urlTemplate.data);
+    }
+  }, [run, location.state, urlTemplate, chooseTemplate]);
 
   /**
    * The document as it stands RIGHT NOW, for the code that resumes after an
