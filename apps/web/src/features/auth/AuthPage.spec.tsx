@@ -93,4 +93,19 @@ describe('AuthPage', () => {
       expect(link.getAttribute('href')).toBe(`https://resumegraph.io${home}`);
     }
   });
+
+  it('links the privacy policy and the terms at the bottom', () => {
+    render(<AuthPage actions={stubActions()} />);
+    const es = getLocale() === 'es';
+    expect(
+      screen
+        .getByRole('link', { name: es ? 'Privacidad' : 'Privacy' })
+        .getAttribute('href'),
+    ).toBe(`https://resumegraph.io${es ? '/es/privacidad' : '/privacy'}`);
+    expect(
+      screen
+        .getByRole('link', { name: es ? 'Términos' : 'Terms' })
+        .getAttribute('href'),
+    ).toBe(`https://resumegraph.io${es ? '/es/terminos' : '/terms'}`);
+  });
 });

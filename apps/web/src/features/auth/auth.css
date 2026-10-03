@@ -209,9 +209,8 @@
 }
 .auth-art__page .auth-art__hit {
   height: 0.75rem;
-  border-radius: 0.3rem;
-  background: #edf4fe;
-  box-shadow: inset 3px 0 0 #0c6ade;
+  border-radius: 0 0.3rem 0.3rem 0;
+  background: linear-gradient(90deg, #0c6ade 0 3px, #edf4fe 3px);
 }
 .auth-art__badge {
   position: absolute;
@@ -266,14 +265,33 @@
   box-shadow:
     -1px 0 0 rgba(16, 20, 24, 0.04),
     -28px 0 60px -28px rgba(16, 20, 24, 0.22);
+  /* Room for the legal links at the very bottom. */
+  padding-bottom: calc(var(--space-6) + 2.5rem);
 }
 @media (max-width: 900px) {
   .auth-page__form {
     margin-inline-start: 0;
-    padding: var(--space-6) var(--space-5);
+    padding: var(--space-6) var(--space-5) calc(var(--space-6) + 2.5rem);
     border-radius: 0;
     box-shadow: none;
   }
+}
+.auth-page__legal {
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--space-4);
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+  font-size: var(--text-xs);
+}
+.auth-page__legal a {
+  color: var(--color-text-subtle);
+  text-decoration: none;
+}
+.auth-page__legal a:hover {
+  color: var(--color-text);
+  text-decoration: underline;
 }
 .auth-page__column {
   width: 100%;

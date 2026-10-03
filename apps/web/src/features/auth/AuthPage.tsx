@@ -5,7 +5,7 @@ import { realAuthActions, type AuthActions } from './actions.js';
 import { SignInForm } from './SignInForm.js';
 import { ResetPasswordForm } from './ResetPasswordForm.js';
 import { ValuePanel } from './ValuePanel.js';
-import { landingUrl } from './landingUrl.js';
+import { landingUrl, legalUrls } from './landingUrl.js';
 import './auth.css';
 import {
   LOCALE_NAMES,
@@ -115,6 +115,12 @@ export function AuthPage({
             ))}
           </div>
         </div>
+
+        {/* The legal pages, small at the very bottom, as on any sign-up form. */}
+        <nav className="auth-page__legal" aria-label={m.auth_legal_label()}>
+          <a href={legalUrls(locale).privacy}>{m.auth_legal_privacy()}</a>
+          <a href={legalUrls(locale).terms}>{m.auth_legal_terms()}</a>
+        </nav>
       </div>
     </main>
   );
