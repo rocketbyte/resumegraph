@@ -37,6 +37,29 @@ import type { TemplatePreview } from './gallery/types.js';
 export const SITE_URL = 'https://resumegraph.io/';
 export const PRODUCT_NAME = 'Resume Graph';
 
+/**
+ * The product's own social profiles. A network appears in the footer, and in
+ * the Organization's `sameAs`, only once its URL is set: an icon pointing at a
+ * guessed or empty account is worse than no icon.
+ */
+export const SOCIAL_LINKS: readonly {
+  network: 'linkedin' | 'x' | 'instagram';
+  name: string;
+  url: string;
+}[] = [
+  {
+    network: 'linkedin',
+    name: 'LinkedIn',
+    url: 'https://www.linkedin.com/company/resume-graph/',
+  },
+  { network: 'x', name: 'X', url: 'https://x.com/ResumeGraphio' },
+  {
+    network: 'instagram',
+    name: 'Instagram',
+    url: 'https://www.instagram.com/resumegraph.io/',
+  },
+];
+
 export const TAGLINE =
   'A resume tailored to every job you apply to, with a recruiter’s eye.';
 

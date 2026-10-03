@@ -538,6 +538,7 @@ export const ES: SiteCopy = {
       example: 'rules',
     },
   ],
+  socialLabel: (network) => `Resume Graph en ${network}`,
   payMarks: {
     heading: 'Pago seguro',
     note: 'Los datos de la tarjeta se ingresan en los campos cifrados de PayPal y nunca llegan a nuestros servidores.',
