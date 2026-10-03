@@ -1236,6 +1236,53 @@ export function renderFooterColumns(copy: SiteCopy = EN): string {
     .join('\n          ');
 }
 
+/* ---------------------------------------------------- payment marks ------ */
+
+/*
+ * The app checkout's acceptance marks (`PaymentMarks.tsx`), drawn the same way:
+ * inline SVG on a 48x32 grid, no brand files and no remote images, so the row
+ * costs no request and tells no third party who is reading. Each chip carries
+ * the network's name as text for assistive tech.
+ */
+const PAY_MARKS: readonly { name: string; wide?: boolean; svg: string }[] = [
+  {
+    name: 'Visa',
+    svg: `<svg class="pay-marks__svg" viewBox="0 0 48 32" aria-hidden="true"><text x="24" y="21" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="14" font-style="italic" font-weight="700" letter-spacing="0.5" fill="#1434CB">VISA</text></svg>`,
+  },
+  {
+    name: 'Mastercard',
+    svg: `<svg class="pay-marks__svg" viewBox="0 0 48 32" aria-hidden="true"><circle cx="18" cy="16" r="9" fill="#EB001B"/><circle cx="30" cy="16" r="9" fill="#F79E1B"/><path d="M24 9.292A9 9 0 0 1 24 22.708A9 9 0 0 1 24 9.292Z" fill="#FF5F00"/></svg>`,
+  },
+  {
+    name: 'American Express',
+    svg: `<svg class="pay-marks__svg" viewBox="0 0 48 32" aria-hidden="true"><rect x="4" y="6" width="40" height="20" rx="3" fill="#006FCF"/><text x="24" y="19.5" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" letter-spacing="0.3" fill="#ffffff">AMEX</text></svg>`,
+  },
+  {
+    name: 'PayPal',
+    svg: `<svg class="pay-marks__svg" viewBox="0 0 48 32" aria-hidden="true"><text x="24" y="20.5" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" font-style="italic" font-weight="700"><tspan fill="#003087">Pay</tspan><tspan fill="#009CDE">Pal</tspan></text></svg>`,
+  },
+  {
+    name: '3-D Secure',
+    wide: true,
+    svg: `<svg class="pay-marks__svg" viewBox="0 0 68 32" aria-hidden="true"><g fill="none" stroke="#1f2937" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="15" width="9" height="7" rx="1.5"/><path d="M8 15v-2a2.5 2.5 0 0 1 5 0v2"/></g><text x="42" y="21" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="700" fill="#1f2937">3-D SECURE</text></svg>`,
+  },
+];
+
+const LOCK = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>`;
+
+/** The footer's "secure payment" marks, in the checkout's own drawing. */
+export function renderPayMarks(copy: SiteCopy = EN): string {
+  const marks = PAY_MARKS.map(
+    (mk) =>
+      `<li class="pay-marks__mark${mk.wide ? ' pay-marks__mark--wide' : ''}">${mk.svg}<span class="pay-marks__sr">${esc(mk.name)}</span></li>`,
+  ).join('');
+  /* At the end of the legal line; the note is the block's title on hover. */
+  return `<section class="pay-marks" aria-label="${esc(copy.payMarks.heading)}" title="${esc(copy.payMarks.note)}">
+          <p class="pay-marks__heading">${LOCK}${esc(copy.payMarks.heading)}</p>
+          <ul class="pay-marks__row">${marks}</ul>
+        </section>`;
+}
+
 /* ------------------------------------------------- template gallery ------ */
 
 /**

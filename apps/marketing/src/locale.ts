@@ -260,6 +260,8 @@ export interface SiteCopy {
     creditsName: string;
     line: (english: string) => string | undefined;
   };
+  /* The footer's payment marks — the same words the app's checkout uses. */
+  payMarks: { heading: string; note: string };
   /* The honesty band — see PROOF in content.ts. */
   /*
    * `example` names what each beat shows under its sentence, drawn from the
@@ -423,6 +425,10 @@ const EN_COPY: SiteCopy = {
   },
   fit: FIT,
   proof: PROOF,
+  payMarks: {
+    heading: 'Secure payment',
+    note: 'Card details are entered on PayPal’s own encrypted fields and never reach our servers.',
+  },
   rules: RULES,
   showcase: SHOWCASE,
   included: INCLUDED,

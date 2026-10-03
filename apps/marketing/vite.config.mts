@@ -9,6 +9,7 @@ import {
   renderAffiliateDescription,
   renderFaq,
   renderFooterColumns,
+  renderPayMarks,
   renderHeroDemo,
   renderIncluded,
   renderCareerProfile,
@@ -490,6 +491,7 @@ async function renderPage(html: string, path: string): Promise<string> {
       ),
     )
     .replace('<!--FOOTER_COLUMNS-->', renderFooterColumns(copy))
+    .replace('<!--PAY_MARKS-->', renderPayMarks(copy))
     .replace('<!--AFFILIATE_EXAMPLE-->', renderAffiliateExample(catalog, copy))
     .replace('<!--AFFILIATE_H1-->', renderAffiliateHeadline(locale))
     .replace('<!--AFFILIATE_TERMS-->', renderAffiliateTerms(catalog, copy))

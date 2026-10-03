@@ -805,7 +805,7 @@ svg {
 .demo__rail {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: 0.375rem;
   margin: 0;
   padding: var(--space-3) var(--space-4) 0;
   list-style: none;
@@ -3487,6 +3487,96 @@ a.proof__panel:hover {
   border-top: 1px solid var(--m-line);
   font-size: var(--text-xs);
   color: var(--m-muted);
+}
+
+/* The bottom bar: the legal line at the left, secure payment at the right. */
+.site-foot__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  width: min(var(--page), 100%);
+  margin-inline: auto;
+  padding: var(--space-4) clamp(1.25rem, 5vw, 2rem);
+  border-top: 1px solid var(--m-line);
+}
+.site-foot__bar .site-foot__legal {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/*
+ * Secure payment: the app checkout's marks and chip style (`checkout.css`) on
+ * the same shared tokens, a step smaller to sit on the legal line. Each mark
+ * on a fixed near-white chip, the light ground its brand colours expect.
+ */
+.pay-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.pay-marks__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.6875rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+.pay-marks__heading svg {
+  width: 11px;
+  height: 11px;
+}
+.pay-marks__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pay-marks__mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 1.9rem;
+  padding: 0 0.375rem;
+  border: 1px solid oklch(0.88 0.01 256);
+  border-radius: 8px;
+  background: #ffffff;
+}
+.pay-marks__mark--wide {
+  width: 4rem;
+}
+.pay-marks__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /*
+   * The global `svg` rule strokes everything for the line icons; these are
+   * filled marks, drawn without one as in the app. The 3-D Secure lock sets
+   * its own stroke on its group, which still applies.
+   */
+  stroke: none;
+}
+.pay-marks__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* ------------------------------------------------- template gallery ------ */
