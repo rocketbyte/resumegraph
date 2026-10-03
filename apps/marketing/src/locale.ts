@@ -13,6 +13,7 @@ import {
   INTERVIEW_MOCK,
   PROBLEM,
   PROOF,
+  RULES,
   REQUIREMENT_MOCK,
   SHOWCASE,
   TAGLINE,
@@ -260,7 +261,16 @@ export interface SiteCopy {
     line: (english: string) => string | undefined;
   };
   /* The honesty band — see PROOF in content.ts. */
-  proof: readonly { title: string; body: string }[];
+  proof: readonly { title: string; body: string; rules?: boolean }[];
+  /*
+   * The rulebook under the "rules are public" beat. The counts are arguments,
+   * read from `KNOWLEDGE_BASE`, so the page cannot advertise a stale number.
+   */
+  rules: {
+    count: (rules: number, areas: number) => string;
+    examples: readonly { text: string; read: ArticleKey }[];
+    more: string;
+  };
   /*
    * What comes after the match. The language count is a function argument
    * because it is read from the catalog, never typed into a sentence.
@@ -405,6 +415,7 @@ const EN_COPY: SiteCopy = {
   },
   fit: FIT,
   proof: PROOF,
+  rules: RULES,
   showcase: SHOWCASE,
   included: INCLUDED,
   templateGallery: {

@@ -2209,6 +2209,35 @@ svg {
 .beat__more:hover {
   text-decoration: underline;
 }
+/* The rulebook under "its writing rules are public": a count, then a few rules. */
+.rules__count {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.beat .rules__count {
+  color: var(--m-ink);
+}
+.rules {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rules a {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--m-brand);
+  border-radius: 0 var(--m-r-btn) var(--m-r-btn) 0;
+  background: var(--m-panel);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--m-ink);
+  text-decoration: none;
+}
+.rules a:hover {
+  color: var(--m-brand-ink);
+}
 .beat__fix span {
   padding: 0.1rem 0.5rem;
   border-radius: var(--radius-full);
