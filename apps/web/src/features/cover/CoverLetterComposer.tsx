@@ -443,7 +443,10 @@ export function CoverLetterComposer({
         )}
 
         {step === 'letter' && result && (
-          <LetterSheet letter={result.letter} date={result.created_at} />
+          <>
+            <LetterSheet letter={result.letter} date={result.created_at} />
+            <p className="composer-ai-note">{m.composer_ai_note()}</p>
+          </>
         )}
       </div>
     </Dialog>

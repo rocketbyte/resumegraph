@@ -185,6 +185,7 @@ function Brief({
       )}
 
       <p className="coach-brief__note">{m.coach_brief_note()}</p>
+      <p className="coach-brief__note">{m.coach_brief_ai()}</p>
     </div>
   );
 }
