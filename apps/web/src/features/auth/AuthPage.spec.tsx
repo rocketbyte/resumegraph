@@ -83,4 +83,14 @@ describe('AuthPage', () => {
         .getAttribute('aria-pressed'),
     ).toBe('true');
   });
+
+  it('leads back to the landing page from the logo, in the language on screen', () => {
+    render(<AuthPage actions={stubActions()} />);
+    const links = screen.getAllByRole('link', { name: /resume graph/i });
+    expect(links.length).toBeGreaterThan(0);
+    const home = getLocale() === 'es' ? '/es' : '/';
+    for (const link of links) {
+      expect(link.getAttribute('href')).toBe(`https://resumegraph.io${home}`);
+    }
+  });
 });

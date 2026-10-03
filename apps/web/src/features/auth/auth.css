@@ -84,6 +84,9 @@
 .auth-brand {
   position: relative;
   z-index: 1;
+  align-self: flex-start;
+  border-radius: var(--radius-md);
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -261,9 +264,20 @@
 /* Narrow layouts only — the value panel below is where the name normally is. */
 .auth-page__brand {
   display: none;
+  align-self: center;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
+  text-decoration: none;
+}
+.auth-brand:hover strong,
+.auth-page__brand:hover strong {
+  color: #0c6ade;
+}
+.auth-brand:focus-visible,
+.auth-page__brand:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 4px;
 }
 .auth-page__brand .auth-logo {
   width: 1.75rem;
