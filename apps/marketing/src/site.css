@@ -3567,6 +3567,55 @@ a.proof__panel:hover {
    */
   stroke: none;
 }
+/*
+ * Social profiles under the brand blurb, as soft round buttons: the logo in a
+ * muted tone at rest, its own brand colour under the pointer.
+ */
+.social {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.social__link {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--m-line);
+  border-radius: var(--radius-full);
+  background: var(--m-page);
+  color: var(--m-muted);
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+.social__link[data-network='linkedin'] {
+  --brand: #0a66c2;
+}
+.social__link[data-network='x'] {
+  --brand: #000000;
+}
+.social__link[data-network='instagram'] {
+  --brand: #e4405f;
+}
+.social__link:hover {
+  color: var(--brand);
+  border-color: currentColor;
+  transform: translateY(-1px);
+}
+.social__link svg {
+  width: 16px;
+  height: 16px;
+  /* The logos are filled; the global `svg` rule would outline them. */
+  fill: currentColor;
+  stroke: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .social__link {
+    transition: none;
+  }
+}
 .pay-marks__sr {
   position: absolute;
   width: 1px;
