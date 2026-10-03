@@ -5,7 +5,7 @@ import type {
   PlanTerm,
   TermSaving,
 } from '@cvgs/core';
-import { creditsUrl, planUrl, templateUrl } from './app-url.js';
+import { checkoutUrl, creditsUrl, planUrl, templateUrl } from './app-url.js';
 import {
   EN,
   LANG_LABEL,
@@ -293,11 +293,11 @@ function planCard(
     .map((entry) => termPanel(id, plan, catalog, entry, appUrl, copy))
     .join('\n          ');
 
-  /* One call to action per term, each addressing the term it belongs to. */
+  /* One call to action per term, each going to the checkout for that term. */
   const ctas = terms
     .map(
       ({ term }) => `<div class="plan__cta" data-panel="${esc(term)}">
-            <a class="${btn}" href="${esc(planUrl(appUrl, id, term))}"
+            <a class="${btn}" href="${esc(checkoutUrl(appUrl, id, term))}"
               >${esc(copy.ui.startOn(plan.name))}</a
             >
           </div>`,
@@ -1769,7 +1769,7 @@ export function renderStructuredData(
         price: ((billed?.billed_cents ?? details.price_cents) / 100).toFixed(2),
         priceCurrency: details.currency,
         category: id,
-        url: planUrl(appUrl, id, term),
+        url: term ? checkoutUrl(appUrl, id, term) : planUrl(appUrl, id),
       };
     }),
     {
