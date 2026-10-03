@@ -202,24 +202,16 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Poppins and Nunito are served from this origin — see `src/fonts.css`. Only
-      the two faces that paint above the fold are preloaded: the Poppins 700 the
-      headline is set in and the Nunito of the paragraph under it. Preloading all eight would put
-      the Spanish accents and the mid weights on the critical path to compete
+      Inter is served from this origin — see `src/fonts.css`. Only its latin
+      file is preloaded: one variable file carries every weight above the fold.
+      Preloading latin-ext as well would put the Spanish accents on the critical path to compete
       with the text nobody has scrolled to yet.
     -->
     <link
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/poppins-700-latin.woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      as="font"
-      type="font/woff2"
-      href="/fonts/nunito-latin.woff2"
+      href="/fonts/inter-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
@@ -299,7 +291,6 @@
           <a href="/es#problema">Por qué adaptar</a>
           <a href="/es#como">Cómo funciona</a>
           <a href="/es#precios">Precios</a>
-          <a href="/es#faq">Preguntas</a>
           <a href="/es/blog">Blog</a>
           <a href="/es/afiliados">Afiliados</a>
         </nav>

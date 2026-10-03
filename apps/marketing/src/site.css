@@ -29,21 +29,13 @@
   color-scheme: light;
 
   /*
-   * Poppins for headings, Nunito for reading — this surface only.
-   *
-   * The token library's comment about `--font-sans` and `--font-display` is
-   * about the two PRODUCT surfaces not drifting into two typefaces. A commercial
-   * page is a different room from the application it sells, and `apps/web` is
-   * untouched by this override. Running text is Nunito because the page is
-   * read by people in the middle of a job search: rounded, open letters at a
-   * generous line height read calmer than a geometric face set in paragraphs.
+   * Inter, for this surface only, at every size: one family, set tight for
+   * headings and open for reading. `apps/web` is untouched by this override.
    */
   --font-sans:
-    'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
     Helvetica, Arial, sans-serif;
-  --font-display:
-    'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    Helvetica, Arial, sans-serif;
+  --font-display: var(--font-sans);
 
   /* --- Local tokens (marketing only) --- */
 
@@ -184,9 +176,8 @@ h3 {
   font-family: var(--font-display);
   font-weight: var(--weight-semibold);
   line-height: 1.15;
-  /* Poppins sets wider than the app's grotesque; a tighter track keeps a
-     display line from outrunning its column. */
-  letter-spacing: -0.03em;
+  /* Inter is set a little tight at display sizes. */
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 p {
@@ -308,16 +299,21 @@ svg {
 }
 .masthead__nav {
   display: none;
-  gap: var(--space-5);
+  gap: var(--space-1);
   font-size: var(--text-sm);
-  color: var(--m-muted);
+  font-weight: var(--weight-medium);
+  color: var(--m-ink);
 }
 .masthead__nav a {
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-full);
   text-decoration: none;
   white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 .masthead__nav a:hover {
-  color: var(--m-ink);
+  background: var(--m-brand-tint);
+  color: var(--m-brand-ink);
 }
 /* From where six links fit on one line beside the brand and the actions — in
    Spanish too. Narrower, they wrapped to two lines and crowded the brand. */
@@ -1938,11 +1934,10 @@ svg {
 }
 /* A small label above a band's heading: which part of the story this is. */
 .section__eyebrow {
-  font-family: var(--font-display);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.2em;
   color: var(--m-brand);
 }
 /*
@@ -1969,7 +1964,7 @@ svg {
  */
 .beats {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-5);
   width: 100%;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   margin-bottom: var(--space-8);
@@ -1978,8 +1973,11 @@ svg {
   display: grid;
   align-content: start;
   gap: var(--space-3);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--m-line);
+  padding: clamp(1.5rem, 3vw, 2rem);
+  background: var(--m-page);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
+  box-shadow: var(--m-shadow-lift);
 }
 .beat h3 {
   font-size: 1.1rem;
@@ -1990,6 +1988,90 @@ svg {
   font-size: var(--text-base);
   color: var(--m-muted);
   line-height: 1.7;
+}
+
+/* -------------------------------------------------------------- fit ------ */
+
+/*
+ * Two soft cards side by side: a resume already close to the posting and one
+ * far from it, each with a before/after meter. The lengths are illustrative —
+ * the close one moves a little, the far one a lot — and carry no number.
+ */
+.fits {
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 48rem;
+  justify-self: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  margin-bottom: var(--space-6);
+  text-align: left;
+}
+.fit {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: clamp(1.5rem, 3vw, 2rem);
+  background: var(--m-page);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
+  box-shadow: var(--m-shadow-lift);
+}
+.fit h3 {
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+}
+.fit > p {
+  font-size: var(--text-base);
+  line-height: 1.7;
+  color: var(--m-muted);
+}
+.fit__meter {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--m-r-btn);
+  background: var(--m-panel);
+}
+.fit__meter p {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--m-muted);
+}
+/* The track is the bar's own ground; the fill is a pseudo-element. */
+.fit__bar {
+  position: relative;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--m-line);
+  overflow: hidden;
+}
+.fit__bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill);
+  border-radius: inherit;
+  background: var(--m-ink-muted);
+}
+.fit__bar--after::after {
+  background: var(--m-brand);
+}
+.fit__meter--close .fit__bar--before {
+  --fill: 74%;
+}
+.fit__meter--close .fit__bar--after {
+  --fill: 88%;
+}
+.fit__meter--far .fit__bar--before {
+  --fill: 34%;
+}
+.fit__meter--far .fit__bar--after {
+  --fill: 80%;
 }
 
 /* --------------------------------------------------------- included ------ */
@@ -2556,7 +2638,7 @@ svg {
 }
 .plan__amount {
   font-family: var(--font-display);
-  /* A step down from 2.5rem: Poppins' figures are wide, and a four-character
+  /* A step down from 2.5rem: Inter's bold figures are wide, and a four-character
      price at the old size broke out of the narrowest card in the grid. */
   font-size: 2.2rem;
   font-weight: var(--weight-semibold);

@@ -556,6 +556,35 @@ export function renderComparison(copy: SiteCopy = EN): string {
         </table>`;
 }
 
+/**
+ * The fit band: a close resume and a distant one, each with a small before and
+ * after meter. The meters are decoration — their lengths are illustrative and
+ * carry no figure — so they are hidden, and each card's sentence carries the
+ * meaning.
+ */
+export function renderFit(copy: SiteCopy = EN): string {
+  const c = copy.fit;
+  const meter = (
+    kind: string,
+  ) => `<div class="fit__meter fit__meter--${kind}" aria-hidden="true">
+            <p><span>${esc(c.before)}</span><span class="fit__bar fit__bar--before"></span></p>
+            <p><span>${esc(c.after)}</span><span class="fit__bar fit__bar--after"></span></p>
+          </div>`;
+  const cases = c.cases
+    .map(
+      (item) => `<article class="fit">
+          ${meter(item.kind)}
+          <h3>${esc(item.title)}</h3>
+          <p>${esc(item.body)}</p>
+        </article>`,
+    )
+    .join('\n        ');
+  return `<div class="fits">
+        ${cases}
+      </div>
+      <p class="bridge">${esc(c.foot)}</p>`;
+}
+
 export function renderProof(copy: SiteCopy = EN): string {
   return copy.proof
     .map(
@@ -1255,7 +1284,7 @@ export function renderTemplateGallery(
     .join('\n            ');
 
   return `<header class="section__head">
-          <h2>${esc(g.heading(ids.length))}</h2>
+          <h2>${esc(g.heading)}</h2>
           <p class="lede">${esc(g.lede)}</p>
         </header>
         <ul class="tpls" data-prev="${esc(g.prev)}" data-next="${esc(g.next)}">

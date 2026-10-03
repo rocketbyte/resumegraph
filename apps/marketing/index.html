@@ -217,24 +217,16 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Poppins and Nunito are served from this origin — see `src/fonts.css`. Only
-      the two faces that paint above the fold are preloaded: the Poppins 700 the
-      headline is set in and the Nunito of the paragraph under it. Preloading all eight would put
-      the Spanish accents and the mid weights on the critical path to compete
+      Inter is served from this origin — see `src/fonts.css`. Only its latin
+      file is preloaded: one variable file carries every weight above the fold.
+      Preloading latin-ext as well would put the Spanish accents on the critical path to compete
       with the text nobody has scrolled to yet.
     -->
     <link
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/poppins-700-latin.woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      as="font"
-      type="font/woff2"
-      href="/fonts/nunito-latin.woff2"
+      href="/fonts/inter-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
@@ -314,7 +306,6 @@
           <a href="/#problem">Why match</a>
           <a href="/#how">How it works</a>
           <a href="/#pricing">Pricing</a>
-          <a href="/#faq">FAQ</a>
           <a href="/blog">Blog</a>
           <a href="/affiliates">Affiliates</a>
         </nav>
@@ -405,6 +396,21 @@
           <div class="shows">
             <!--SHOWCASE-->
           </div>
+        </section>
+
+        <!-- ================================================== fit ==========
+             Who it helps, and how much: the further the resume is from the
+             posting, the more it changes. A mechanism, not an outcome — no
+             figure is quoted; see FIT in content.ts. -->
+        <section
+          class="section section--panel section--mist section--center"
+          id="fit"
+        >
+          <header class="section__head">
+            <p class="section__eyebrow">Where you start</p>
+            <h2>The further your resume is from the job, the more it helps.</h2>
+          </header>
+          <!--FIT-->
         </section>
 
         <!-- ================================================== proof ==========

@@ -33,9 +33,9 @@ export interface ExampleCatalog {
 
 interface ExamplesCopy {
   indexTitle: string;
-  indexDescription: (templates: number) => string;
+  indexDescription: string;
   indexH1: string;
-  indexLede: (templates: number) => string;
+  indexLede: string;
   crumb: string;
   h1: (role: string) => string;
   title: (role: string) => string;
@@ -63,11 +63,11 @@ const fit = (title: string) =>
 export const EXAMPLES_COPY: Record<Locale, ExamplesCopy> = {
   en: {
     indexTitle: 'Resume examples by job — Resume Graph',
-    indexDescription: (n) =>
-      `${n} invented resume examples, each in its own ATS-safe template. See how a strong resume is built, then match yours to a job description.`,
+    indexDescription:
+      'Invented resume examples, each in its own ATS-safe template. See how a strong resume is built, then match yours to a job description.',
     indexH1: 'Resume examples',
-    indexLede: (n) =>
-      `${n} invented resumes, one for each template — different jobs, each written to the conventions recruiters and screening systems read. Use any as a model, or start on its template.`,
+    indexLede:
+      'Invented resumes, one for each template — different jobs, each written to the conventions recruiters and screening systems read. Use any as a model, or start on its template.',
     crumb: 'Resume examples',
     h1: (role) => `${role} resume example`,
     title: (role) => fit(`${role} Resume Example`),
@@ -103,11 +103,11 @@ export const EXAMPLES_COPY: Record<Locale, ExamplesCopy> = {
   },
   es: {
     indexTitle: 'Ejemplos de currículum por puesto — Resume Graph',
-    indexDescription: (n) =>
-      `${n} ejemplos de currículum inventados, cada uno en su plantilla apta para ATS. Mira cómo se construye uno sólido y adapta el tuyo a una oferta.`,
+    indexDescription:
+      'Ejemplos de currículum inventados, cada uno en su plantilla apta para ATS. Mira cómo se construye uno sólido y adapta el tuyo a una oferta.',
     indexH1: 'Ejemplos de currículum',
-    indexLede: (n) =>
-      `${n} currículums inventados, uno por plantilla: puestos distintos, cada uno escrito con las convenciones que leen reclutadores y sistemas de selección. Úsalos como modelo o empieza con su plantilla.`,
+    indexLede:
+      'Currículums inventados, uno por plantilla: puestos distintos, cada uno escrito con las convenciones que leen reclutadores y sistemas de selección. Úsalos como modelo o empieza con su plantilla.',
     crumb: 'Ejemplos de currículum',
     h1: (role) => `Ejemplo de currículum: ${role}`,
     title: (role) => fit(`Ejemplo de currículum: ${role}`),
@@ -259,7 +259,7 @@ export function renderExamplesIndex(
           </li>`;
     })
     .join('\n          ');
-  return `<p class="legal__lede">${esc(c.indexLede(Object.keys(previews).length))}</p>
+  return `<p class="legal__lede">${esc(c.indexLede)}</p>
         <ul class="ex__grid">
           ${cards}
         </ul>`;

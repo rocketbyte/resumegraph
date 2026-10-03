@@ -23,6 +23,7 @@ import {
   renderLangToggle,
   renderPricing,
   renderProblem,
+  renderFit,
   renderProof,
   renderSubscribe,
   renderShowcase,
@@ -455,10 +456,9 @@ async function renderPage(html: string, path: string): Promise<string> {
   }
   if (page === 'examples') {
     const c = EXAMPLES_COPY[locale];
-    const n = Object.keys(ex.TEMPLATES).length;
     out = out
       .replaceAll('<!--T-->', c.indexTitle)
-      .replaceAll('<!--D-->', c.indexDescription(n))
+      .replaceAll('<!--D-->', c.indexDescription)
       .replace('<!--H1-->', c.indexH1)
       .replace('<!--SUB-->', '')
       .replace('<!--EXAMPLES_INDEX-->', renderExamplesIndex(ex, locale));
@@ -470,6 +470,7 @@ async function renderPage(html: string, path: string): Promise<string> {
     .replace('<!--FAQ-->', renderFaq(catalog, copy))
     .replace('<!--HERO_TRUST-->', renderHeroTrust(copy))
     .replace('<!--PROBLEM-->', renderProblem(copy))
+    .replace('<!--FIT-->', renderFit(copy))
     .replace('<!--PROOF-->', renderProof(copy))
     .replace('<!--COMPARISON-->', renderComparison(copy))
     .replace('<!--SUBSCRIBE-->', renderSubscribe(SUBSCRIBE_URL, copy))

@@ -8,6 +8,7 @@ import {
   CAREER_PROFILE,
   COMPARISON,
   HERO_DEMO,
+  FIT,
   INCLUDED,
   INTERVIEW_MOCK,
   PROBLEM,
@@ -234,6 +235,17 @@ export interface SiteCopy {
     cta: string;
     note: string;
   };
+  /* Who it helps, and how much — see FIT in content.ts. */
+  fit: {
+    cases: readonly {
+      kind: 'close' | 'far';
+      title: string;
+      body: string;
+    }[];
+    before: string;
+    after: string;
+    foot: string;
+  };
   /* The honesty band — see PROOF in content.ts. */
   proof: readonly { title: string; body: string }[];
   /*
@@ -260,8 +272,8 @@ export interface SiteCopy {
    * existing on the site.
    */
   templateGallery: {
-    /* The count is the catalog's, so the heading cannot fall behind it. */
-    heading: (templates: number) => string;
+    /* No count: the number of templates is not a selling point to state. */
+    heading: string;
     lede: string;
     selectLabel: string;
     /* The carousel's buttons, which only the page script creates. */
@@ -378,11 +390,12 @@ const EN_COPY: SiteCopy = {
     cta: 'Keep me posted',
     note: 'No spam. Unsubscribe in one click, any time.',
   },
+  fit: FIT,
   proof: PROOF,
   showcase: SHOWCASE,
   included: INCLUDED,
   templateGallery: {
-    heading: (n) => `${n} templates, all easy for hiring software to read.`,
+    heading: 'Resume templates, all easy for hiring software to read.',
     lede: 'Single-column and two-column designs, from classic to executive and creative — all ATS-friendly, so hiring software can read them. These are example resumes, not customers: pick one and start from it.',
     selectLabel: 'Select Template',
     prev: 'Previous templates',

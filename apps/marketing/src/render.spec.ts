@@ -686,7 +686,7 @@ describe('the page ships only the fonts it sets', () => {
     const families = new Set(
       [...fontCss.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1]),
     );
-    expect([...families].sort()).toEqual(['Nunito', 'Poppins']);
+    expect([...families]).toEqual(['Inter']);
     for (const family of families) expect(css).toContain(`'${family}'`);
   });
 
@@ -1010,9 +1010,7 @@ describe('the resume example pages', () => {
         );
       }
       expect(EXAMPLES_COPY[l].indexTitle.length).toBeLessThanOrEqual(60);
-      expect(
-        EXAMPLES_COPY[l].indexDescription(ids.length).length,
-      ).toBeLessThanOrEqual(160);
+      expect(EXAMPLES_COPY[l].indexDescription.length).toBeLessThanOrEqual(160);
     },
   );
 
@@ -1360,7 +1358,7 @@ describe('production hardening', () => {
 
   it.each(ALL)('%s preloads the faces that paint first', (name) => {
     const html = pageHtml(name);
-    expect(html).toContain('/fonts/poppins-700-latin.woff2');
+    expect(html).toContain('/fonts/inter-latin.woff2');
     expect(html).toContain('rel="preload"');
     /* Preloading a font without `crossorigin` fetches it TWICE — the preload and
        the CSS request are treated as different resources. */
@@ -2524,6 +2522,7 @@ describe('the order of the page', () => {
       [
         'problem',
         'how',
+        'fit',
         'proof',
         'profile',
         'templates',
@@ -2537,6 +2536,7 @@ describe('the order of the page', () => {
       [
         'problema',
         'como',
+        'encaje',
         'prueba',
         'perfil',
         'plantillas',
