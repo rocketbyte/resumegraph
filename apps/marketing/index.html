@@ -25,7 +25,19 @@
         try {
           var K = 'rg-lang',
             q = /[?&]lang=(en|es)/.exec(location.search);
-          if (q) localStorage.setItem(K, q[1]);
+          if (q) {
+            /* Remembered, then dropped from the address bar. */
+            history.replaceState(
+              null,
+              '',
+              location.pathname +
+                location.search
+                  .replace(/[?&]lang=(en|es)/, '')
+                  .replace(/^&/, '?') +
+                location.hash,
+            );
+            localStorage.setItem(K, q[1]);
+          }
           if (location.pathname !== '/') return;
           var v = q ? q[1] : localStorage.getItem(K);
           if (!v) {

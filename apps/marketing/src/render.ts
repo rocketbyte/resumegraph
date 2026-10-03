@@ -1687,7 +1687,7 @@ export function renderLangToggle(page: PageKey, locale: Locale): string {
    * The canonical on the destination has no query, so this parameter creates no
    * competing URL.
    */
-  const href = `${canonicalFor(page, other)}${page === 'home' ? '' : ''}?lang=${other}`;
+  const href = `${canonicalFor(page, other)}?lang=${other}`;
   return `<a
           class="lang"
           href="${esc(href)}"
