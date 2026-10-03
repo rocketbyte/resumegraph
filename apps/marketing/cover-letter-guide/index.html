@@ -1,0 +1,1041 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!--
+      Runs before the stylesheet on purpose: it may redirect, and a visitor
+      should not pay for a CSS download of a page they are about to leave.
+
+      Only the ROOT redirects. A visitor who deep-links to /privacy or /terms
+      gets the page they asked for — bouncing a deep link by browser language
+      breaks shared URLs and is what makes an auto-translating site
+      uncrawlable. Both language trees stay reachable at their own URLs, so the
+      hreflang cluster still resolves for a crawler, which sends no
+      Accept-Language and therefore lands on English exactly as before.
+
+      An explicit choice always wins and is remembered, so the toggle is never
+      overridden on the next visit.
+    -->
+    <script>
+      /* Language preference. See `openspec/changes/marketing-spanish-locale`.
+         Identical on every page so one CSP hash covers all of them. */
+      !(function () {
+        try {
+          var K = 'rg-lang',
+            q = /[?&]lang=(en|es)/.exec(location.search);
+          if (q) {
+            /* Remembered, then dropped from the address bar. */
+            history.replaceState(
+              null,
+              '',
+              location.pathname +
+                location.search
+                  .replace(/[?&]lang=(en|es)/, '')
+                  .replace(/^&/, '?') +
+                location.hash,
+            );
+            localStorage.setItem(K, q[1]);
+          }
+          if (location.pathname !== '/') return;
+          var v = q ? q[1] : localStorage.getItem(K);
+          if (!v) {
+            var n =
+              (navigator.languages && navigator.languages[0]) ||
+              navigator.language ||
+              '';
+            v = /^es/i.test(n) ? 'es' : 'en';
+          }
+          if (v === 'es') location.replace('/es');
+        } catch (e) {}
+      })();
+      /* The home hero fills the screen: the first scroll down from the top
+         lands on the section below it, then scrolling is the browser's again.
+         Not on touch, and not where the hero is taller than the screen. */
+      !(function () {
+        var busy = 0;
+        function next(e) {
+          var hero = document.querySelector('.hero-band'),
+            rest = document.querySelector('.page-rest');
+          if (!hero || !rest) return;
+          if (busy) return e.preventDefault();
+          if (
+            scrollY > 4 ||
+            hero.getBoundingClientRect().bottom > innerHeight + 1
+          )
+            return;
+          e.preventDefault();
+          busy = 1;
+          setTimeout(function () {
+            busy = 0;
+          }, 900);
+          rest.scrollIntoView({
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+              ? 'auto'
+              : 'smooth',
+          });
+        }
+        addEventListener(
+          'wheel',
+          function (e) {
+            if (e.deltaY > 0) next(e);
+          },
+          { passive: false },
+        );
+        addEventListener('keydown', function (e) {
+          if (
+            /^(PageDown|ArrowDown| )$/.test(e.key) &&
+            !e.shiftKey &&
+            !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)
+          )
+            next(e);
+        });
+      })();
+      /* The template gallery: an endless, slow scroll that stops under the
+         pointer or keyboard focus and yields to the visitor's own scrolling.
+         The repeated panels are hidden from assistive technology and Tab.
+         Without this, or with reduced motion, it is an ordinary row. */
+      !(function () {
+        function init() {
+          var row = document.querySelector('.tpls');
+          if (!row || matchMedia('(prefers-reduced-motion: reduce)').matches)
+            return;
+          var cards = [].slice.call(row.children);
+          if (cards.length < 2) return;
+          cards.forEach(function (c) {
+            var d = c.cloneNode(true);
+            d.setAttribute('aria-hidden', 'true');
+            [].forEach.call(d.querySelectorAll('a'), function (a) {
+              a.tabIndex = -1;
+            });
+            row.appendChild(d);
+          });
+          row.classList.add('is-looping');
+          var span = 0,
+            pos = 0,
+            last = 0,
+            hold = 0,
+            over = false,
+            focus = false,
+            seen = true;
+          function measure() {
+            span = row.children[cards.length].offsetLeft - cards[0].offsetLeft;
+          }
+          function manual() {
+            hold = Date.now() + 1500;
+          }
+          measure();
+          addEventListener('resize', measure);
+          row.addEventListener('pointerenter', function () {
+            over = true;
+          });
+          row.addEventListener('pointerleave', function () {
+            over = false;
+          });
+          row.addEventListener('focusin', function () {
+            focus = true;
+          });
+          row.addEventListener('focusout', function (e) {
+            focus = row.contains(e.relatedTarget);
+          });
+          ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(
+            function (t) {
+              row.addEventListener(t, manual, { passive: true });
+            },
+          );
+          row.addEventListener('scroll', function () {
+            if (Date.now() > hold) return;
+            pos = row.scrollLeft;
+            if (pos >= span) row.scrollLeft = pos -= span;
+            else if (pos <= 0) row.scrollLeft = pos += span;
+          });
+          if ('IntersectionObserver' in window)
+            new IntersectionObserver(function (es) {
+              seen = es[0].isIntersecting;
+            }).observe(row);
+          var nav = document.createElement('div');
+          nav.className = 'tpls__nav';
+          [
+            ['prev', -1, '\u2039'],
+            ['next', 1, '\u203a'],
+          ].forEach(function (b) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tpls__btn';
+            btn.setAttribute('aria-label', row.dataset[b[0]] || b[0]);
+            btn.textContent = b[2];
+            btn.addEventListener('click', function () {
+              hold = Date.now() + 2500;
+              var step = cards[1].offsetLeft - cards[0].offsetLeft;
+              if (b[1] < 0 && row.scrollLeft < step) row.scrollLeft += span;
+              row.scrollBy({ left: b[1] * step, behavior: 'smooth' });
+            });
+            nav.appendChild(btn);
+          });
+          row.parentNode.insertBefore(nav, row.nextSibling);
+          function tick(t) {
+            var dt = last ? Math.min(t - last, 50) : 0;
+            last = t;
+            if (
+              !over &&
+              !focus &&
+              seen &&
+              !document.hidden &&
+              Date.now() > hold
+            ) {
+              pos += dt * 0.035;
+              if (pos >= span) pos -= span;
+              row.scrollLeft = pos;
+            }
+            requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        }
+        if (document.readyState === 'loading')
+          document.addEventListener('DOMContentLoaded', init);
+        else init();
+      })();
+    </script>
+
+    <title>
+      How to Write a Cover Letter: Guide and Examples — Resume Graph
+    </title>
+    <meta
+      name="description"
+      content="How to write a cover letter that gets your resume read: why it matters, the anatomy of a strong letter, three shapes that work, openings for every career and full examples."
+    />
+    <!--HREFLANG-->
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Resume Graph" />
+    <meta
+      property="og:title"
+      content="How to Write a Cover Letter: Guide and Examples — Resume Graph"
+    />
+    <meta
+      property="og:description"
+      content="How to write a cover letter that gets your resume read: why it matters, the anatomy of a strong letter, three shapes that work, openings for every career and full examples."
+    />
+    <meta
+      name="twitter:title"
+      content="How to Write a Cover Letter: Guide and Examples — Resume Graph"
+    />
+    <meta
+      name="twitter:description"
+      content="How to write a cover letter that gets your resume read: why it matters, the anatomy of a strong letter, three shapes that work, openings for every career and full examples."
+    />
+    <meta name="theme-color" content="#0c6ade" />
+    <meta name="color-scheme" content="light" />
+    <meta name="robots" content="index, follow" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!--
+      Inter is served from this origin — see `src/fonts.css`. Only its latin
+      file is preloaded: one variable file carries every weight above the fold.
+      Preloading latin-ext as well would put the Spanish accents on the critical path to compete
+      with the text nobody has scrolled to yet.
+    -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/inter-latin.woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/src/site.css" />
+
+    <!--BREADCRUMBS-->
+  </head>
+
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="masthead">
+      <div class="masthead__inner">
+        <a class="brand" href="/" aria-label="Resume Graph home">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="-6 8 352 352">
+              <defs>
+                <linearGradient
+                  id="brand-1-sheetfill"
+                  x1="0"
+                  y1="0"
+                  x2="1"
+                  y2="1"
+                >
+                  <stop id="brand-1-s0" offset="0" stop-color="#d8e7fc" />
+                  <stop id="brand-1-s1" offset="1" stop-color="#dbe8fa" />
+                </linearGradient>
+                <linearGradient
+                  id="brand-1-bar"
+                  gradientUnits="userSpaceOnUse"
+                  x1="76"
+                  y1="104"
+                  x2="200"
+                  y2="250"
+                >
+                  <stop offset="0" stop-color="#7190ff" />
+                  <stop offset=".68" stop-color="#3446e0" />
+                  <stop offset="1" stop-color="#3446e0" />
+                </linearGradient>
+                <filter id="brand-1-blur" x="-1" y="-1" width="3" height="3">
+                  <feGaussianBlur stdDeviation="9" />
+                </filter>
+              </defs>
+              <path
+                id="brand-1-sheet"
+                transform="translate(170 184) rotate(-6)"
+                fill="url(#brand-1-sheetfill)"
+                stroke="#b7d1f7"
+                stroke-width="2.5"
+                d="M-78,-160 Q0,-164 78,-160 C115.5564,-160 146,-129.5564 146,-92 Q150,0 146,92 C146,129.5564 115.5564,160 78,160 Q0,164 -78,160 C-115.5564,160 -146,129.5564 -146,92 Q-150,0 -146,-92 C-146,-129.5564 -115.5564,-160 -78,-160Z"
+              />
+              <g fill="url(#brand-1-bar)">
+                <rect x="76" y="104" width="188" height="33" rx="16.5" />
+                <rect x="76" y="165" width="145" height="33" rx="16.5" />
+                <rect x="76" y="226" width="78" height="33" rx="16.5" />
+              </g>
+              <circle
+                id="brand-1-halo"
+                cx="197"
+                cy="242.5"
+                r="24"
+                fill="#7f93ff"
+                opacity=".45"
+                filter="url(#brand-1-blur)"
+              />
+              <circle
+                id="brand-1-dot"
+                cx="197"
+                cy="242.5"
+                r="17"
+                fill="#6f87ff"
+              />
+            </svg>
+          </span>
+          <span class="brand__name">Resume Graph</span>
+        </a>
+        <nav class="masthead__nav" aria-label="Primary">
+          <a href="/#problem">Why match</a>
+          <a href="/#how">How it works</a>
+          <a href="/#pricing">Pricing</a>
+          <a href="/blog">Blog</a>
+          <a href="/affiliates">Affiliates</a>
+        </nav>
+        <!--LANG_TOGGLE-->
+        <a class="btn btn--primary btn--sm" href="%APP_URL%?from=nav"
+          >Start free</a
+        >
+      </div>
+    </header>
+
+    <main id="main">
+      <article class="clg">
+        <header class="clg-hero">
+          <p class="section__eyebrow">Cover letter guide</p>
+          <h1>The cover letter that gets your resume read.</h1>
+          <p class="clg-hero__lede">
+            A good cover letter does one job: it tells the person hiring why
+            you, for this role, in under a minute. Here is what makes one work,
+            the shapes that suit different jobs, and examples for every kind of
+            career.
+          </p>
+          <nav class="clg-toc" aria-label="On this page">
+            <a href="#why">Why it matters</a><a href="#anatomy">Anatomy</a
+            ><a href="#shapes">Three shapes</a><a href="#rules">Do and don’t</a
+            ><a href="#voice">Sound like you</a
+            ><a href="#careers">Openings by career</a
+            ><a href="#examples">Full examples</a
+            ><a href="#checklist">Before you send</a>
+          </nav>
+        </header>
+
+        <section class="clg-section" id="why">
+          <h2>Why a cover letter still matters</h2>
+          <p class="clg-intro">
+            Your resume lists what you have done. The letter is where you
+            connect it to this job, in your own voice.
+          </p>
+          <div class="clg-cards">
+            <article class="clg-card">
+              <h3>It gives the context a resume can’t</h3>
+              <p>
+                Why this role, why now, a career change, a move to a new city or
+                a gap in your history: a few honest sentences answer what a list
+                of jobs cannot.
+              </p>
+            </article>
+            <article class="clg-card">
+              <h3>It shows you read the posting</h3>
+              <p>
+                A letter that speaks to the two or three things the job needs
+                most stands out at once. A generic one is just as easy to spot.
+              </p>
+            </article>
+            <article class="clg-card">
+              <h3>It is a writing sample</h3>
+              <p>
+                Clear, specific, well-organized writing is itself evidence of
+                how you work, in almost every profession.
+              </p>
+            </article>
+          </div>
+          <p class="clg-note">
+            Not every recruiter reads every letter. But when one is requested or
+            optional, a specific letter can only help you, and a generic one can
+            quietly count against you.
+          </p>
+        </section>
+
+        <section class="clg-section" id="anatomy">
+          <h2>The anatomy of a strong letter</h2>
+          <p class="clg-intro">
+            Three or four short paragraphs on one page, around 250 to 350 words.
+            Each has one job.
+          </p>
+          <div class="clg-anatomy">
+            <div class="clg-paper clg-paper--anatomy" aria-hidden="true">
+              <p class="clg-paper__greet">Dear Elena Alvarez,</p>
+              <p class="clg-mark" data-n="1">
+                I’m applying for the Senior Accountant role because it asks for
+                exactly what I’ve spent seven years doing: closing the books for
+                a multi-entity group, accurately and on time.
+              </p>
+              <p class="clg-mark" data-n="2">
+                At Ridgeway Foods I own the month-end close for three entities
+                under US GAAP. I automated our bank reconciliations in NetSuite,
+                and the close went from 10 days to 6.
+              </p>
+              <p class="clg-mark" data-n="3">
+                Alder Foods is growing into new markets, and your posting says
+                the close needs to keep pace. That is the work I enjoy most:
+                making a process faster without making it riskier.
+              </p>
+              <p class="clg-mark" data-n="4">
+                I’d welcome the chance to talk about how I could help your team.
+                Thank you for your time.
+              </p>
+              <p class="clg-paper__sign">Best regards, Maya Reyes</p>
+            </div>
+            <ol class="clg-legend">
+              <li>
+                <span class="clg-num">1</span>
+                <div>
+                  <strong>Opening: the role and your strongest reason</strong>
+                  <p>
+                    Name the job and give one specific reason you fit. Skip “I
+                    am writing to apply for…”: they already know.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="clg-num">2</span>
+                <div>
+                  <strong>Proof: two achievements that match</strong>
+                  <p>
+                    Pick the requirements that matter most in the posting and
+                    show you have done them, with numbers wherever you have
+                    them.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="clg-num">3</span>
+                <div>
+                  <strong>Fit: why this company</strong>
+                  <p>
+                    One or two sentences that could only be written to this
+                    employer: their work, a challenge they named, a value you
+                    share.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="clg-num">4</span>
+                <div>
+                  <strong>Close: a confident next step</strong>
+                  <p>
+                    Ask for the conversation, thank them, and stop. No pleading,
+                    no repeating your resume.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="clg-section" id="shapes">
+          <h2>Three shapes that work</h2>
+          <p class="clg-intro">
+            Most letters follow one of these. Pick the one that fits how the job
+            is posted and how you are applying.
+          </p>
+          <div class="clg-cards">
+            <article class="clg-card clg-card--shape">
+              <div class="clg-shape" aria-hidden="true">
+                <span class="clg-shape__head"></span
+                ><span class="clg-shape__p clg-shape__p--1"></span
+                ><span class="clg-shape__p clg-shape__p--2"></span
+                ><span class="clg-shape__p clg-shape__p--3"></span
+                ><span class="clg-shape__p clg-shape__p--4"></span
+                ><span class="clg-shape__sign"></span>
+              </div>
+              <h3>Classic</h3>
+              <p class="clg-card__when">Most roles, most industries</p>
+              <p>
+                Opening, proof, fit and close in four short paragraphs. The
+                safest choice when you are unsure.
+              </p>
+            </article>
+            <article class="clg-card clg-card--shape">
+              <div class="clg-shape" aria-hidden="true">
+                <span class="clg-shape__head"></span
+                ><span class="clg-shape__p clg-shape__p--1"></span
+                ><span class="clg-shape__t"
+                  ><span></span><span></span><span></span><span></span
+                  ><span></span><span></span></span
+                ><span class="clg-shape__p clg-shape__p--4"></span
+                ><span class="clg-shape__sign"></span>
+              </div>
+              <h3>T-letter</h3>
+              <p class="clg-card__when">
+                Postings with a clear list of requirements
+              </p>
+              <p>
+                Two columns: what they are looking for, and what you bring, line
+                by line. Easy to scan for technical and specialist roles.
+              </p>
+            </article>
+            <article class="clg-card clg-card--shape">
+              <div class="clg-shape clg-shape--short" aria-hidden="true">
+                <span class="clg-shape__p clg-shape__p--1"></span
+                ><span class="clg-shape__p clg-shape__p--2"></span
+                ><span class="clg-shape__p clg-shape__p--4"></span
+                ><span class="clg-shape__sign"></span>
+              </div>
+              <h3>Short note</h3>
+              <p class="clg-card__when">
+                Applying by email or a portal message
+              </p>
+              <p>
+                Three brief paragraphs in the body of the message, with your
+                resume attached. Polite, direct, and quick to read.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="clg-section" id="rules">
+          <h2>Do and don’t</h2>
+          <div class="clg-dodont">
+            <div class="clg-do">
+              <h3>Do</h3>
+              <ul>
+                <li>
+                  Address a person by their full name when you can find it, such
+                  as “Dear Elena Alvarez,” so you never have to guess a title.
+                  “Dear Hiring Team” is the fallback, never “To whom it may
+                  concern”.
+                </li>
+                <li>
+                  Write a new opening for every application, built on what that
+                  posting asks for.
+                </li>
+                <li>
+                  Use the employer’s own words where they truthfully describe
+                  your experience.
+                </li>
+                <li>
+                  Back up claims with numbers: scope, time saved, people helped,
+                  results.
+                </li>
+                <li>
+                  Keep it to one page: three or four short paragraphs, around
+                  250 to 350 words.
+                </li>
+                <li>
+                  Match your resume: the same name, contact details, dates and
+                  facts.
+                </li>
+                <li>
+                  If the application form gives you a text box instead of an
+                  upload, paste plain text and keep the formatting simple.
+                </li>
+              </ul>
+            </div>
+            <div class="clg-dont">
+              <h3>Don’t</h3>
+              <ul>
+                <li>
+                  Start with “I am writing to apply for…” or your life story.
+                </li>
+                <li>
+                  Repeat your resume line by line. Pick the two things that
+                  matter most.
+                </li>
+                <li>
+                  Claim experience you don’t have. It will come up in the
+                  interview.
+                </li>
+                <li>
+                  Lean on clichés like “hard-working team player” or “passionate
+                  self-starter”.
+                </li>
+                <li>
+                  Make it about what the job does for you. Show what you will do
+                  for them.
+                </li>
+                <li>
+                  Send it without reading it aloud once. You will hear what
+                  spell-check misses.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="clg-section" id="voice">
+          <h2>Make it sound like you</h2>
+          <p class="clg-intro">
+            Hiring teams now read many letters written with AI, and they read
+            alike. What stands out is the detail only you could write.
+          </p>
+          <div class="clg-cards">
+            <article class="clg-card">
+              <h3>Use details only you know</h3>
+              <p>
+                A project name, a number you measured, a moment that changed how
+                you work. Generic praise could have been written by anyone.
+              </p>
+            </article>
+            <article class="clg-card">
+              <h3>Cut the phrases that sound generated</h3>
+              <p>
+                “I am thrilled to apply”, “a proven track record”, “I am
+                confident I would be a great asset”. Say what you did instead.
+              </p>
+            </article>
+            <article class="clg-card">
+              <h3>Read it in your own voice</h3>
+              <p>
+                If you wouldn’t say a sentence to the interviewer, rewrite it
+                until you would. A tool can draft it; the letter you send should
+                sound like you.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="clg-section" id="careers">
+          <h2>Strong openings for every career</h2>
+          <p class="clg-intro">
+            The first sentence decides whether the rest gets read. A few
+            examples of turning a generic opening into a specific one.
+          </p>
+          <div class="clg-careers">
+            <article class="clg-career">
+              <h3>Software engineer</h3>
+              <p class="clg-career__weak">
+                <span>Instead of</span>I am writing to apply for the Backend
+                Engineer position.
+              </p>
+              <p class="clg-career__strong">
+                <span>Try</span>Your posting asks for someone to scale a
+                payments API; I led the move of ours to event-driven services,
+                and p95 latency dropped from 900 ms to 180 ms.
+              </p>
+            </article>
+            <article class="clg-career">
+              <h3>Registered nurse</h3>
+              <p class="clg-career__weak">
+                <span>Instead of</span>I am a dedicated nurse seeking a new
+                opportunity.
+              </p>
+              <p class="clg-career__strong">
+                <span>Try</span>After six years on a busy cardiac step-down
+                unit, I’m drawn to your telemetry team’s focus on early warning
+                and patient education.
+              </p>
+            </article>
+            <article class="clg-career">
+              <h3>Accountant</h3>
+              <p class="clg-career__weak">
+                <span>Instead of</span>I believe I would be a great fit for your
+                accounting team.
+              </p>
+              <p class="clg-career__strong">
+                <span>Try</span>I closed the books for three entities under US
+                GAAP and cut our month-end close from 10 days to 6: the work
+                your Senior Accountant role describes.
+              </p>
+            </article>
+            <article class="clg-career">
+              <h3>Marketing manager</h3>
+              <p class="clg-career__weak">
+                <span>Instead of</span>I am a passionate marketer with a proven
+                track record.
+              </p>
+              <p class="clg-career__strong">
+                <span>Try</span>Your launch of the spring line reached a new
+                audience; I ran the campaign that grew our email list from
+                20,000 to 85,000 in a year.
+              </p>
+            </article>
+            <article class="clg-career">
+              <h3>Teacher</h3>
+              <p class="clg-career__weak">
+                <span>Instead of</span>Please accept this letter as my
+                application for the teaching position.
+              </p>
+              <p class="clg-career__strong">
+                <span>Try</span>In eight years teaching ninth-grade science, I
+                raised the share of students passing the regional exam from 61%
+                to 84%, and I’d love to bring that to your school.
+              </p>
+            </article>
+            <article class="clg-career">
+              <h3>Sales representative</h3>
+              <p class="clg-career__weak">
+                <span>Instead of</span>I am a results-driven sales professional.
+              </p>
+              <p class="clg-career__strong">
+                <span>Try</span>I opened 40 new accounts in a territory that had
+                been flat for two years, and your posting is looking for exactly
+                that kind of growth.
+              </p>
+            </article>
+            <article class="clg-career">
+              <h3>Project manager</h3>
+              <p class="clg-career__weak">
+                <span>Instead of</span>I have extensive experience managing
+                projects.
+              </p>
+              <p class="clg-career__strong">
+                <span>Try</span>I delivered a 14-month ERP rollout across four
+                sites on budget, and your role leads the same kind of change.
+              </p>
+            </article>
+            <article class="clg-career">
+              <h3>Graphic designer</h3>
+              <p class="clg-career__weak">
+                <span>Instead of</span>I am a creative designer with an eye for
+                detail.
+              </p>
+              <p class="clg-career__strong">
+                <span>Try</span>Your rebrand asks for a system, not a logo; I
+                built the identity and design system a 60-person team still uses
+                three years later.
+              </p>
+            </article>
+            <article class="clg-career">
+              <h3>Customer support</h3>
+              <p class="clg-career__weak">
+                <span>Instead of</span>I am a people person who loves helping
+                customers.
+              </p>
+              <p class="clg-career__strong">
+                <span>Try</span>I kept a 96% satisfaction score while handling
+                70 tickets a day, and I trained the six people who joined after
+                me.
+              </p>
+            </article>
+            <article class="clg-career">
+              <h3>Career changer</h3>
+              <p class="clg-career__weak">
+                <span>Instead of</span>Although I don’t have direct experience,
+                I am eager to learn.
+              </p>
+              <p class="clg-career__strong">
+                <span>Try</span>Ten years of teaching taught me to design
+                learning people actually finish, which is the heart of your
+                instructional designer role.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="clg-section" id="examples">
+          <h2>Full examples, in each shape</h2>
+          <p class="clg-intro">
+            Three complete letters for different careers. The people and
+            companies are invented; the shapes and choices are the ones that
+            work.
+          </p>
+          <div class="clg-examples">
+            <figure class="clg-example">
+              <figcaption class="clg-example__cap">
+                <span class="clg-example__shape">Classic</span
+                ><span>Senior Accountant</span>
+              </figcaption>
+              <div class="clg-paper">
+                <p class="clg-paper__from">
+                  <strong>Maya Reyes</strong
+                  ><span>maya.reyes@email.com · Chicago, IL</span>
+                </p>
+                <p class="clg-paper__to">
+                  Elena Alvarez, Finance Director · Alder Foods
+                </p>
+                <p class="clg-paper__greet">Dear Elena Alvarez,</p>
+                <p>
+                  I’m applying for the Senior Accountant role because it asks
+                  for exactly what I’ve spent seven years doing: closing the
+                  books for a multi-entity group, accurately and on time.
+                </p>
+                <p>
+                  At Ridgeway Foods I own the month-end close for three entities
+                  under US GAAP and prepare the balance-sheet reconciliations
+                  our auditors rely on. Last year I automated our bank
+                  reconciliations in NetSuite, and the close went from 10 days
+                  to 6 with no material adjustments at year end.
+                </p>
+                <p>
+                  Your posting mentions close automation and process
+                  improvement. That is the work I enjoy most: making a process
+                  faster without making it riskier, and documenting it so the
+                  team can run it without me.
+                </p>
+                <p>
+                  I’d welcome the chance to talk about how I could help Alder
+                  Foods as it grows. Thank you for your time and consideration.
+                </p>
+                <p class="clg-paper__sign">Best regards,<br />Maya Reyes</p>
+              </div>
+              <p class="clg-example__why">
+                <strong>Why it works:</strong> It opens with the match, proves
+                it with one hard number, connects to a need named in the
+                posting, and closes in a single line.
+              </p>
+            </figure>
+            <figure class="clg-example">
+              <figcaption class="clg-example__cap">
+                <span class="clg-example__shape">T-letter</span
+                ><span>Backend Engineer</span>
+              </figcaption>
+              <div class="clg-paper">
+                <p class="clg-paper__from">
+                  <strong>Daniel Okafor</strong
+                  ><span>daniel.okafor@email.com · Austin, TX</span>
+                </p>
+                <p class="clg-paper__to">
+                  Hiring Team · Harbor &amp; Pine Health
+                </p>
+                <p class="clg-paper__greet">Dear Hiring Team,</p>
+                <p>
+                  Your Backend Engineer posting lists four things you need. Here
+                  is how my experience lines up with each:
+                </p>
+                <table class="clg-t">
+                  <thead>
+                    <tr>
+                      <th scope="col">You are looking for</th>
+                      <th scope="col">What I bring</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Scaling high-traffic APIs</td>
+                      <td>
+                        Moved our payments API to event-driven services; p95
+                        latency fell from 900 ms to 180 ms.
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Healthcare data and compliance</td>
+                      <td>
+                        Three years building HIPAA-compliant services, including
+                        audit logging for patient records.
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>PostgreSQL at scale</td>
+                      <td>
+                        Designed the partitioning that kept our 2 TB database
+                        fast as volume tripled.
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Mentoring</td>
+                      <td>
+                        Mentored four junior engineers; two now lead their own
+                        services.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p>
+                  I’d be glad to walk you through any of these in more detail.
+                  Thank you for considering my application.
+                </p>
+                <p class="clg-paper__sign">Kind regards,<br />Daniel Okafor</p>
+              </div>
+              <p class="clg-example__why">
+                <strong>Why it works:</strong> A requirements-heavy posting gets
+                a scannable answer. Each row pairs their need with evidence, so
+                the reader checks boxes in seconds.
+              </p>
+            </figure>
+            <figure class="clg-example">
+              <figcaption class="clg-example__cap">
+                <span class="clg-example__shape">Short note</span
+                ><span>Instructional Designer (career change)</span>
+              </figcaption>
+              <div class="clg-paper">
+                <p class="clg-paper__from">
+                  <strong>Sofía Marín</strong
+                  ><span>sofia.marin@email.com · Denver, CO</span>
+                </p>
+                <p class="clg-paper__to">
+                  Jordan Lee, Learning Lead · Fieldnote Learning
+                </p>
+                <p class="clg-paper__greet">Hi Jordan,</p>
+                <p>
+                  I’m applying for the Instructional Designer role. For ten
+                  years I taught high school science, and the part I loved most
+                  was designing lessons that students actually finished and
+                  remembered.
+                </p>
+                <p>
+                  Last year I rebuilt our department’s online biology course;
+                  completion went from 58% to 91%. I’ve since completed a
+                  certificate in learning design and built three short courses
+                  in Articulate Rise, linked in my resume.
+                </p>
+                <p>
+                  I’d love to bring a teacher’s sense of what keeps learners
+                  going to your team. My resume is attached, and I’m happy to
+                  talk whenever suits you.
+                </p>
+                <p class="clg-paper__sign">Thank you,<br />Sofía Marín</p>
+              </div>
+              <p class="clg-example__why">
+                <strong>Why it works:</strong> It turns a career change into a
+                strength in the first paragraph, gives one result that
+                transfers, and keeps the note short enough for an email.
+              </p>
+            </figure>
+          </div>
+        </section>
+
+        <section class="clg-section" id="checklist">
+          <h2>Before you send it</h2>
+          <ul class="clg-check">
+            <li>
+              The company name, the role and the person’s name are right, and
+              spelled right.
+            </li>
+            <li>
+              Every claim matches your resume, and you could talk about each one
+              in an interview.
+            </li>
+            <li>It fits on one page, in a clean, readable font.</li>
+            <li>You read it aloud once, start to finish.</li>
+            <li>
+              It is saved as a PDF named clearly, for example
+              Maya-Reyes-Cover-Letter.pdf.
+            </li>
+            <li>
+              If you apply by email, the letter is in the body of the message
+              and the resume is attached.
+            </li>
+          </ul>
+        </section>
+
+        <section class="clg-cta">
+          <h2>Write yours from your own experience.</h2>
+          <p>
+            Resume Graph writes your cover letter from your matched resume and
+            the answers you gave, so your letter and your resume tell the same
+            story, in the posting’s own terms, with nothing you can’t back up.
+            You can edit every line before you send it.
+          </p>
+          <a
+            class="btn btn--primary btn--lg"
+            href="%APP_URL%?from=cover-letter-guide"
+            >Write my cover letter</a
+          >
+          <p class="clg-cta__meta">Free to start · no credit card</p>
+        </section>
+      </article>
+    </main>
+
+    <footer class="site-foot">
+      <div class="site-foot__inner">
+        <div class="site-foot__brand">
+          <a class="brand" href="/" aria-label="Resume Graph home">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="-6 8 352 352">
+                <defs>
+                  <linearGradient
+                    id="brand-2-sheetfill"
+                    x1="0"
+                    y1="0"
+                    x2="1"
+                    y2="1"
+                  >
+                    <stop id="brand-2-s0" offset="0" stop-color="#d8e7fc" />
+                    <stop id="brand-2-s1" offset="1" stop-color="#dbe8fa" />
+                  </linearGradient>
+                  <linearGradient
+                    id="brand-2-bar"
+                    gradientUnits="userSpaceOnUse"
+                    x1="76"
+                    y1="104"
+                    x2="200"
+                    y2="250"
+                  >
+                    <stop offset="0" stop-color="#7190ff" />
+                    <stop offset=".68" stop-color="#3446e0" />
+                    <stop offset="1" stop-color="#3446e0" />
+                  </linearGradient>
+                  <filter id="brand-2-blur" x="-1" y="-1" width="3" height="3">
+                    <feGaussianBlur stdDeviation="9" />
+                  </filter>
+                </defs>
+                <path
+                  id="brand-2-sheet"
+                  transform="translate(170 184) rotate(-6)"
+                  fill="url(#brand-2-sheetfill)"
+                  stroke="#b7d1f7"
+                  stroke-width="2.5"
+                  d="M-78,-160 Q0,-164 78,-160 C115.5564,-160 146,-129.5564 146,-92 Q150,0 146,92 C146,129.5564 115.5564,160 78,160 Q0,164 -78,160 C-115.5564,160 -146,129.5564 -146,92 Q-150,0 -146,-92 C-146,-129.5564 -115.5564,-160 -78,-160Z"
+                />
+                <g fill="url(#brand-2-bar)">
+                  <rect x="76" y="104" width="188" height="33" rx="16.5" />
+                  <rect x="76" y="165" width="145" height="33" rx="16.5" />
+                  <rect x="76" y="226" width="78" height="33" rx="16.5" />
+                </g>
+                <circle
+                  id="brand-2-halo"
+                  cx="197"
+                  cy="242.5"
+                  r="24"
+                  fill="#7f93ff"
+                  opacity=".45"
+                  filter="url(#brand-2-blur)"
+                />
+                <circle
+                  id="brand-2-dot"
+                  cx="197"
+                  cy="242.5"
+                  r="17"
+                  fill="#6f87ff"
+                />
+              </svg>
+            </span>
+            <span class="brand__name">Resume Graph</span>
+          </a>
+          <p>Recruiter-grade matching for every application you send.</p>
+          <!--SOCIAL-->
+        </div>
+        <div class="site-foot__cols">
+          <!--FOOTER_COLUMNS-->
+        </div>
+      </div>
+      <div class="site-foot__bar">
+        <p class="site-foot__legal">© 2026 Resume Graph</p>
+        <!--PAY_MARKS-->
+      </div>
+    </footer>
+  </body>
+</html>

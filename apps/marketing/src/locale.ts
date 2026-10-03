@@ -59,6 +59,7 @@ export type PageKey =
   | 'terms'
   | 'affiliates'
   | 'backToWork'
+  | 'coverLetterGuide'
   | 'blog'
   | 'examples'
   | ArticleKey
@@ -80,6 +81,10 @@ export const PAGE_PATHS: Record<PageKey, Record<Locale, string>> = {
   terms: { en: '/terms', es: '/es/terminos' },
   affiliates: { en: '/affiliates', es: '/es/afiliados' },
   backToWork: { en: '/back-to-work', es: '/es/de-vuelta-al-trabajo' },
+  coverLetterGuide: {
+    en: '/cover-letter-guide',
+    es: '/es/guia-carta-de-presentacion',
+  },
   blog: { en: '/blog', es: '/es/blog' },
   /*
    * Article paths are DERIVED from the article table rather than listed again.
