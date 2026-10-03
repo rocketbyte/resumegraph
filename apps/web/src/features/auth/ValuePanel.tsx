@@ -1,5 +1,6 @@
 import { BrandMark, Icon } from '../../ui/index.js';
-import { m } from '../../i18n/index.js';
+import { m, useLocale } from '../../i18n/index.js';
+import { landingUrl } from './landingUrl.js';
 
 /**
  * The signed-out panel: the brand and one sentence, on a warm ground.
@@ -10,16 +11,18 @@ import { m } from '../../i18n/index.js';
  * moment feel welcoming, so it says one thing and leaves room around it.
  */
 export function ValuePanel() {
+  const locale = useLocale();
   return (
     <section className="auth-value" aria-label="Resume Graph">
-      <div className="auth-brand">
+      {/* Back to the landing page, in the language on screen. */}
+      <a className="auth-brand" href={landingUrl(locale)}>
         <span className="auth-logo">
           <BrandMark />
         </span>
         <span className="auth-brand__text">
           <strong>Resume Graph</strong>
         </span>
-      </div>
+      </a>
 
       <h1 className="auth-headline">
         {m.value_headline()}

@@ -5,6 +5,7 @@ import { realAuthActions, type AuthActions } from './actions.js';
 import { SignInForm } from './SignInForm.js';
 import { ResetPasswordForm } from './ResetPasswordForm.js';
 import { ValuePanel } from './ValuePanel.js';
+import { landingUrl } from './landingUrl.js';
 import './auth.css';
 import {
   LOCALE_NAMES,
@@ -51,16 +52,15 @@ export function AuthPage({
         <div className="auth-page__column">
           {/*
             The brand, for the narrow layout only — there the value panel is
-            below the form, so without this the first screen carries no mark at
-            all. Hidden from assistive tech because the panel below names the
-            product properly; this is the same name a second time.
+            hidden, so without this the first screen carries no mark at all.
+            Like the panel's, it leads back to the landing page.
           */}
-          <div className="auth-page__brand" aria-hidden="true">
+          <a className="auth-page__brand" href={landingUrl(locale)}>
             <span className="auth-logo">
               <BrandMark />
             </span>
             <strong>Resume Graph</strong>
-          </div>
+          </a>
 
           <Card className="auth-card">
             {view === 'signin' ? (
