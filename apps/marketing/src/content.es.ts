@@ -424,8 +424,8 @@ export const ES: SiteCopy = {
    * sí coinciden con el catálogo: eso es lo que se verifica.
    */
   templateGallery: {
-    heading: (n) =>
-      `${n} plantillas, todas fáciles de leer para el software de selección.`,
+    heading:
+      'Plantillas de currículum, todas fáciles de leer para el software de selección.',
     lede: 'Diseños de una columna y de dos columnas, de clásicas a ejecutivas y creativas, todas compatibles con ATS para que el software de selección las lea bien. Son currículums de ejemplo, no clientes: elige una y empieza con ella.',
     selectLabel: 'Elegir plantilla',
     prev: 'Plantillas anteriores',
@@ -451,6 +451,23 @@ export const ES: SiteCopy = {
     placeholder: 'tu@ejemplo.com',
     cta: 'Mantenme al tanto',
     note: 'Sin spam. Te das de baja en un clic, cuando quieras.',
+  },
+  fit: {
+    cases: [
+      {
+        kind: 'close',
+        title: '¿Ya encaja bien?',
+        body: 'Casi no te pregunta nada y afina la redacción, para que tus puntos fuertes se lean con claridad.',
+      },
+      {
+        kind: 'far',
+        title: '¿Está lejos de la oferta?',
+        body: 'Te pregunta por el trabajo detrás de cada requisito que falta y reescribe tu currículum a partir de tus respuestas.',
+      },
+    ],
+    before: 'Antes',
+    after: 'Después',
+    foot: 'En ambos casos ves tu coincidencia antes y después, medida contra esa oferta.',
   },
   proof: [
     {

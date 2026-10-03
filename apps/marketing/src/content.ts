@@ -474,6 +474,34 @@ export const SHOWCASE = [
 ];
 
 /**
+ * Who it helps, and how much: the further the resume is from the posting, the
+ * more it changes.
+ *
+ * A mechanism, not an outcome. The product asks one question per requirement
+ * the resume does not already show and none for the ones it covers, and scores
+ * the match before and after against that posting (`match-score.ts` in
+ * `libs/core`) — so both cases below are true of every run. No figure here: an
+ * improvement rate needs real users' outcomes, and there are none to quote.
+ */
+export const FIT = {
+  cases: [
+    {
+      kind: 'close' as const,
+      title: 'Already a close fit?',
+      body: 'It asks almost nothing and sharpens the wording, so the strengths you already have read clearly.',
+    },
+    {
+      kind: 'far' as const,
+      title: 'Far from the job?',
+      body: 'It asks about the work behind each missing requirement, then rewrites your resume around your answers.',
+    },
+  ],
+  before: 'Before',
+  after: 'After',
+  foot: 'Either way, you see your match before and after — measured against that job post.',
+};
+
+/**
  * What comes after the match: the letter, another language, and the file.
  *
  * Below the fold on purpose. The hero sells one thing; this is for a reader

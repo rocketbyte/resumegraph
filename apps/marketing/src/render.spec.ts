@@ -1010,9 +1010,7 @@ describe('the resume example pages', () => {
         );
       }
       expect(EXAMPLES_COPY[l].indexTitle.length).toBeLessThanOrEqual(60);
-      expect(
-        EXAMPLES_COPY[l].indexDescription(ids.length).length,
-      ).toBeLessThanOrEqual(160);
+      expect(EXAMPLES_COPY[l].indexDescription.length).toBeLessThanOrEqual(160);
     },
   );
 
@@ -2524,6 +2522,7 @@ describe('the order of the page', () => {
       [
         'problem',
         'how',
+        'fit',
         'proof',
         'profile',
         'templates',
@@ -2537,6 +2536,7 @@ describe('the order of the page', () => {
       [
         'problema',
         'como',
+        'encaje',
         'prueba',
         'perfil',
         'plantillas',

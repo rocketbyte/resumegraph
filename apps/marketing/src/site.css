@@ -1990,6 +1990,90 @@ svg {
   line-height: 1.7;
 }
 
+/* -------------------------------------------------------------- fit ------ */
+
+/*
+ * Two soft cards side by side: a resume already close to the posting and one
+ * far from it, each with a before/after meter. The lengths are illustrative —
+ * the close one moves a little, the far one a lot — and carry no number.
+ */
+.fits {
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 48rem;
+  justify-self: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  margin-bottom: var(--space-6);
+  text-align: left;
+}
+.fit {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: clamp(1.5rem, 3vw, 2rem);
+  background: var(--m-page);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
+  box-shadow: var(--m-shadow-lift);
+}
+.fit h3 {
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+}
+.fit > p {
+  font-size: var(--text-base);
+  line-height: 1.7;
+  color: var(--m-muted);
+}
+.fit__meter {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--m-r-btn);
+  background: var(--m-panel);
+}
+.fit__meter p {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--m-muted);
+}
+/* The track is the bar's own ground; the fill is a pseudo-element. */
+.fit__bar {
+  position: relative;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--m-line);
+  overflow: hidden;
+}
+.fit__bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill);
+  border-radius: inherit;
+  background: var(--m-ink-muted);
+}
+.fit__bar--after::after {
+  background: var(--m-brand);
+}
+.fit__meter--close .fit__bar--before {
+  --fill: 74%;
+}
+.fit__meter--close .fit__bar--after {
+  --fill: 88%;
+}
+.fit__meter--far .fit__bar--before {
+  --fill: 34%;
+}
+.fit__meter--far .fit__bar--after {
+  --fill: 80%;
+}
+
 /* --------------------------------------------------------- included ------ */
 
 /* Three cards, each a small mock above its sentence. */
