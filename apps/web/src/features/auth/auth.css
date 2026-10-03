@@ -73,15 +73,17 @@
 }
 
 .auth-value {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   width: 100%;
   max-width: 34rem;
+  /* Lifts the headline above centre, leaving the lower corner to the pages. */
+  padding-bottom: 10rem;
 }
 
 .auth-brand {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -108,9 +110,10 @@
 
 /* The one sentence, set large in the middle of the half. */
 .auth-headline {
+  position: relative;
+  z-index: 1;
   margin-block: auto;
-  padding-block: var(--space-8);
-  max-width: 16ch;
+  max-width: 15ch;
   font-family: var(--font-display);
   font-size: clamp(2.2rem, 3.8vw, 3.25rem);
   font-weight: var(--weight-bold);
@@ -125,6 +128,110 @@
   font-style: normal;
   font-weight: var(--weight-medium);
   color: var(--band-accent);
+}
+
+/*
+ * The faint grid of the landing hero's demo panel, fading out from where the
+ * headline sits, so the band has texture without a pattern to look at.
+ */
+.auth-page__value::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(12, 106, 222, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(12, 106, 222, 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse 70% 60% at 70% 75%, #000, transparent);
+  pointer-events: none;
+}
+
+/*
+ * Two resume pages in the lower corner, the front one matched. Drawn in CSS,
+ * wordless, and run off the bottom edge so it reads as a glimpse rather
+ * than a diagram. Bars stand in for text; the two blue bars are the matched lines.
+ */
+.auth-art {
+  position: absolute;
+  right: -0.5rem;
+  bottom: -3rem;
+  width: 21rem;
+  height: 24rem;
+  pointer-events: none;
+}
+.auth-art__page {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: 14.5rem;
+  height: 18.5rem;
+  padding: 1.6rem 1.4rem;
+  border: 1px solid rgba(16, 20, 24, 0.06);
+  border-radius: 1.1rem;
+  background: #ffffff;
+}
+.auth-art__page span {
+  display: block;
+  height: 0.45rem;
+  border-radius: var(--radius-full);
+  background: #e7ebf2;
+}
+.auth-art__page--back {
+  top: 2.5rem;
+  left: 0;
+  transform: rotate(-8deg);
+  opacity: 0.75;
+  box-shadow: 0 20px 40px -30px rgba(16, 20, 24, 0.35);
+}
+.auth-art__page--front {
+  top: 0;
+  left: 4.5rem;
+  transform: rotate(5deg);
+  box-shadow: 0 30px 60px -32px rgba(16, 20, 24, 0.4);
+}
+.auth-art__page .auth-art__name {
+  width: 55%;
+  height: 0.8rem;
+  margin-bottom: 0.2rem;
+  background: #c9d2e0;
+}
+.auth-art__page .auth-art__role {
+  width: 35%;
+  margin-bottom: 0.6rem;
+  background: rgba(12, 106, 222, 0.35);
+}
+.auth-art__page .auth-art__short {
+  width: 60%;
+}
+.auth-art__page .auth-art__hit {
+  height: 0.75rem;
+  border-radius: 0.3rem;
+  background: #edf4fe;
+  box-shadow: inset 3px 0 0 #0c6ade;
+}
+.auth-art__badge {
+  position: absolute;
+  top: -1rem;
+  left: 16.5rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-full);
+  background: #0c6ade;
+  color: #ffffff;
+  box-shadow: 0 10px 24px -10px rgba(12, 106, 222, 0.7);
+}
+
+/* Short windows: the pages would sit under the headline, so they step aside. */
+@media (max-height: 680px) {
+  .auth-art {
+    display: none;
+  }
+  .auth-value {
+    padding-bottom: 0;
+  }
 }
 
 /* Stacked, the form comes first and carries the brand; one sentence below it

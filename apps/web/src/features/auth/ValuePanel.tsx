@@ -1,4 +1,4 @@
-import { BrandMark } from '../../ui/index.js';
+import { BrandMark, Icon } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
 
 /**
@@ -25,6 +25,31 @@ export function ValuePanel() {
         {m.value_headline()}
         <em>{m.value_headline_em()}</em>
       </h1>
+
+      {/*
+        Two resume pages, the front one matched: the product in one picture,
+        with no words to read. Decoration, so hidden from assistive tech.
+      */}
+      <div className="auth-art" aria-hidden="true">
+        <div className="auth-art__page auth-art__page--back">
+          <span className="auth-art__name" />
+          <span />
+          <span />
+          <span className="auth-art__short" />
+        </div>
+        <div className="auth-art__page auth-art__page--front">
+          <span className="auth-art__name" />
+          <span className="auth-art__role" />
+          <span />
+          <span className="auth-art__hit" />
+          <span />
+          <span className="auth-art__hit" />
+          <span className="auth-art__short" />
+        </div>
+        <span className="auth-art__badge">
+          <Icon name="check" size={18} />
+        </span>
+      </div>
     </section>
   );
 }
