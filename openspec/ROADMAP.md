@@ -1836,6 +1836,19 @@ single owning change so features never overlap:
   Rejects user counts, ratings, logo walls and testimonials until they exist. Depends on #105.
   **Zero LLM spend; no PII.**
 
+## Phase 49 — Free is a grant, not a subscription
+
+| #   | Change                     | Capabilities                                 | Status |
+| --- | -------------------------- | -------------------------------------------- | ------ |
+| 107 | `free-plan-one-time-grant` | (modifies `usage-metering`, `billing-plans`) | 🔨     |
+
+- `free-plan-one-time-grant`: the Free plan's allowances (2 tailorings or letters, 2
+  translations, 5 career-profile additions) are granted once per account and never renew, like
+  credits that come with the account; paid plans keep their monthly allowance. Counted on the
+  same usage document in counters the month roll carries, so a downgrade grants nothing new.
+  Existing free accounts keep what they used this month. Every "each month" said of Free is
+  rewritten. Depends on #101. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

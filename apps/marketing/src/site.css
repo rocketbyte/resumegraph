@@ -725,9 +725,9 @@ svg {
  * Scene delays are NEGATIVE, which starts each animation part-way through its
  * cycle rather than holding it on its first keyframe until it begins.
  *
- * `--shift` opens the loop on the LAST scene, 0.8s in: the visitor sees the
- * finished resume being drawn before the story starts, rather than waiting 24
- * seconds for the payoff. Every timing below is relative to it.
+ * `--shift` is where the loop opens. At 0s it opens on the first scene, the
+ * posting, so the story is told in order from the first frame. Every timing
+ * below is relative to it.
  *
  * Every element's resting style is its FINISHED state; keyframes only hold it
  * back. With the animations removed (reduced motion) a scene is complete, not
@@ -735,7 +735,7 @@ svg {
  */
 .demo {
   --loop: 30s;
-  --shift: -24.8s;
+  --shift: 0s;
   position: relative;
   margin: 0;
   font-size: var(--text-sm);
@@ -2927,6 +2927,10 @@ svg {
 .legal h1 {
   font-size: clamp(2rem, 4vw, 2.75rem);
   letter-spacing: -0.035em;
+}
+.legal h1 em {
+  font-style: normal;
+  color: var(--m-brand);
 }
 .legal__updated {
   margin-top: var(--space-3);

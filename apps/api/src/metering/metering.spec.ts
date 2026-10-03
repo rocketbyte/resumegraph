@@ -63,15 +63,56 @@ describe('usage metering policy', () => {
     expect(await meter.reserve('u1')).not.toBeNull();
   });
 
-  it('resets usage on a new month', async () => {
+  it("resets a paid plan's usage on a new month", async () => {
     let month = 6; // July is month index 6
+    const { meter } = createTestMetering({
+      now: () => new Date(Date.UTC(2026, month, 15)),
+      subscription: subscriptionOn('pro'),
+    });
+    for (let i = 0; i < PLAN_LIMITS.pro; i++) await meter.reserve('u1');
+    expect(await meter.reserve('u1')).toBeNull();
+    month = 7; // next month -> counter resets
+    expect(await meter.reserve('u1')).not.toBeNull();
+  });
+});
+
+describe('the free grant', () => {
+  it('does not renew on a new month', async () => {
+    let month = 6;
     const { meter } = createTestMetering({
       now: () => new Date(Date.UTC(2026, month, 15)),
     });
     for (let i = 0; i < PLAN_LIMITS.free; i++) await meter.reserve('u1');
+    month = 7;
     expect(await meter.reserve('u1')).toBeNull();
-    month = 7; // next month -> counter resets
-    expect(await meter.reserve('u1')).not.toBeNull();
+  });
+
+  it('is not handed back by a downgrade', async () => {
+    const metering = createTestMetering();
+    for (let i = 0; i < PLAN_LIMITS.free; i++)
+      await metering.meter.reserve('u1');
+
+    await metering.subscriptions.upsert(subscriptionOn('pro'));
+    expect(await metering.meter.reserve('u1')).not.toBeNull();
+    await metering.subscriptions.upsert(
+      subscriptionOn('pro', { status: 'ended' }),
+    );
+
+    expect(await metering.meter.reserve('u1')).toBeNull();
+  });
+
+  it('takes back a grant-drawn release after an upgrade', async () => {
+    const metering = createTestMetering();
+    const reservation = await metering.meter.reserve('u1');
+    expect(reservation?.source).toBe('grant');
+
+    await metering.subscriptions.upsert(subscriptionOn('pro'));
+    if (reservation) await metering.meter.release(reservation);
+    await metering.subscriptions.upsert(
+      subscriptionOn('pro', { status: 'ended' }),
+    );
+
+    expect((await metering.usageView('u1')).used).toBe(0);
   });
 });
 
@@ -152,7 +193,7 @@ describe('purchased credits', () => {
     await giveCredits(metering, 'u1', 2);
 
     const reservation = await metering.meter.reserve('u1');
-    expect(reservation?.source).toBe('allowance');
+    expect(reservation?.source).toBe('grant');
     // The paid-for credit is untouched while free capacity remains — otherwise a
     // subscriber would pay twice for one run.
     expect((await metering.usageView('u1')).credits).toBe(2);
@@ -193,8 +234,8 @@ describe('purchased credits', () => {
 
     month = 7;
     const view = await metering.usageView('u1');
-    expect(view.used).toBe(0); // allowance refreshed
-    expect(view.credits).toBe(3); // credits did not
+    expect(view.used).toBe(PLAN_LIMITS.free); // the free grant did not renew
+    expect(view.credits).toBe(3); // and credits did not expire
   });
 });
 

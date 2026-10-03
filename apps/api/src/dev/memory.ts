@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   currentPeriod,
-  DEFAULT_PLAN,
+  rollUsage,
   toRunSummary,
   type CareerProfile,
   type CareerProfileStore,
@@ -312,24 +312,8 @@ export function createInMemoryUsageCounters(
   now: () => Date = () => new Date(),
 ): UsageCounters {
   const store = new Map<string, Usage>();
-  const normalize = (uid: string): Usage => {
-    const period = currentPeriod(now());
-    const existing = store.get(uid);
-    // Credits are carried across the month roll; `count` is not. Same rule as
-    // the Firestore counters, because the meter's tests run against this one.
-    const credit_balance = existing?.credit_balance ?? 0;
-    return existing && existing.period === period
-      ? { ...existing, credit_balance }
-      : {
-          uid,
-          plan: existing?.plan ?? DEFAULT_PLAN,
-          period,
-          count: 0,
-          source_additions: 0,
-          translations: 0,
-          credit_balance,
-        };
-  };
+  const normalize = (uid: string): Usage =>
+    rollUsage(uid, store.get(uid), currentPeriod(now()));
   return {
     async withUsage(uid, mutate) {
       const { next, value } = mutate(normalize(uid));

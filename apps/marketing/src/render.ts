@@ -1040,11 +1040,12 @@ export const TOP_RATE = Math.max(...AFFILIATE.rates.map((r) => r.percent));
  * Built from `AFFILIATE` rather than typing "30%" into the page. It is the
  * single most prominent number on the site that is not a price, and a headline
  * promising a rate the cards below contradict is the worst place for that drift.
+ * The rate is the payoff, so it carries the brand colour, as the hero's does.
  */
 export function renderAffiliateHeadline(locale: Locale): string {
   return locale === 'es'
-    ? `Recomienda una vez. Gana hasta un ${TOP_RATE} % de lo que paguen tus referidos en sus primeros ${AFFILIATE.months} meses.`
-    : `Refer once. Earn up to ${TOP_RATE}% of what your referrals pay in their first ${AFFILIATE.months} months.`;
+    ? `Recomienda una vez. <em>Gana hasta un ${TOP_RATE} %</em> de lo que paguen tus referidos en sus primeros ${AFFILIATE.months} meses.`
+    : `Refer once. <em>Earn up to ${TOP_RATE}%</em> of what your referrals pay in their first ${AFFILIATE.months} months.`;
 }
 
 /** The page's meta description, from the same terms as the page. */

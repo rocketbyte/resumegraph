@@ -142,7 +142,7 @@ describe('GET /me/export', () => {
     expect(body.runs[0]?.resume_text).toBe('RESUME OF user-1');
     expect(JSON.stringify(body.runs[0])).toContain('ANSWER user-1');
     expect(body.cover_letters).toHaveLength(1);
-    expect(body.usage.count).toBe(1);
+    expect(body.usage.grant_count).toBe(1);
     expect(body.retention.map((r) => r.store)).toContain('runs');
   });
 

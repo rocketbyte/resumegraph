@@ -325,7 +325,7 @@ describe('Plans — buying resumes outright', () => {
     openOnDemand();
     // The calculator's own note, not the inclusions list beside it.
     const note = screen.getByText(/^Minimum/);
-    expect(note.textContent).toMatch(/after your monthly allowance/i);
+    expect(note.textContent).toMatch(/after your plan allowance/i);
     expect(note.textContent).toMatch(/never expire/i);
   });
 

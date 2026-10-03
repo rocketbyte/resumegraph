@@ -177,7 +177,7 @@ describe('one tile, asked once', () => {
     await screen.findByRole('dialog');
     drop(pdf());
     expect(
-      await screen.findByText(/used all your imports this month/i),
+      await screen.findByText(/used all the imports your plan allows/i),
     ).toBeTruthy();
   });
 

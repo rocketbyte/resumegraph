@@ -10,6 +10,7 @@ import {
   DEFAULT_TEMPLATE_ID,
   languageName,
   planHasGrant,
+  planRenews,
   type RunView,
   type UsageView,
 } from '@cvgs/core';
@@ -268,6 +269,7 @@ export function SavedResume({
               switching={translation.switching}
               failure={translation.failure}
               remaining={usage?.translations_remaining}
+              once={usage ? !planRenews(usage.plan) : undefined}
               onOpen={translation.refresh}
               onSelect={(language) => void translation.switchTo(language)}
               triggerClassName="ui-btn preview__language"

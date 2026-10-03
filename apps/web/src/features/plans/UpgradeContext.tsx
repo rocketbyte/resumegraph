@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { planDetails, type UsageView } from '@cvgs/core';
+import { planDetails, planRenews, type UsageView } from '@cvgs/core';
 import { m, rich } from '../../i18n/index.js';
 
 export interface UpgradeContextProps {
@@ -26,6 +26,8 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
 
   const { remaining, limit, credits, plan } = usage;
   const name = planDetails(plan).name;
+  /* Free's resumes are a one-time grant: nothing comes back next month. */
+  const once = !planRenews(plan);
 
   /*
    * Out. The most useful thing to say is when it comes back, so the reader can
@@ -35,10 +37,16 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
   if (remaining <= 0) {
     return (
       <Pill tone="out">
-        <strong>{m.upgrade_ctx_used_all({ limit })}</strong>{' '}
+        <strong>
+          {once
+            ? m.upgrade_ctx_used_all_free({ limit })
+            : m.upgrade_ctx_used_all({ limit })}
+        </strong>{' '}
         {credits > 0
           ? m.upgrade_ctx_bought_left({ count: credits })
-          : m.upgrade_ctx_returns()}
+          : once
+            ? m.upgrade_ctx_carry_on()
+            : m.upgrade_ctx_returns()}
       </Pill>
     );
   }
@@ -47,8 +55,12 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
   if (limit > 0 && remaining <= Math.max(1, Math.floor(limit * 0.25))) {
     return (
       <Pill tone="low">
-        <strong>{m.upgrade_ctx_low({ remaining, limit })}</strong>{' '}
-        {m.upgrade_ctx_refresh()}
+        <strong>
+          {once
+            ? m.upgrade_ctx_low_free({ remaining, limit })
+            : m.upgrade_ctx_low({ remaining, limit })}
+        </strong>{' '}
+        {once ? m.upgrade_ctx_keep() : m.upgrade_ctx_refresh()}
       </Pill>
     );
   }
@@ -60,9 +72,15 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
    */
   return (
     <Pill tone="ok">
-      {rich((s) => m.upgrade_ctx_ok({ ...s, remaining, limit }), {
-        plan: <strong>{name}</strong>,
-      })}
+      {rich(
+        (s) =>
+          once
+            ? m.upgrade_ctx_ok_free({ ...s, remaining, limit })
+            : m.upgrade_ctx_ok({ ...s, remaining, limit }),
+        {
+          plan: <strong>{name}</strong>,
+        },
+      )}
     </Pill>
   );
 }

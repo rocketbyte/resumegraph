@@ -49,13 +49,13 @@ describe('an AI action reflects availability before it is pressed', () => {
       name: /add to career profile/i,
     });
     await waitFor(() => expect(button).toHaveProperty('disabled', true));
-    expect(screen.getByText(/used this month’s allowance/i)).toBeTruthy();
+    expect(screen.getByText(/used your allowance for adding/i)).toBeTruthy();
   });
 
   it('stays available while allowance remains', async () => {
     renderCard({ ...spent, source_additions_used: 0 });
     await waitFor(() =>
-      expect(screen.queryByText(/used this month’s allowance/i)).toBeNull(),
+      expect(screen.queryByText(/used your allowance for adding/i)).toBeNull(),
     );
     expect(
       screen.getByRole('button', { name: /add to career profile/i }),

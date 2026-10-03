@@ -53,7 +53,7 @@ function setup() {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-  const used = async () => (await metering.counters.read('user-1')).count;
+  const used = async () => (await metering.counters.read('user-1')).grant_count;
   return { app, queue, runStore, failureLog, json, used };
 }
 

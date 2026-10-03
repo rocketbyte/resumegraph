@@ -16,8 +16,10 @@ export interface TranslateMenuProps {
   languages: ResumeLanguages | null;
   switching: LanguageCode | null;
   failure: TranslationFailure | null;
-  /** Translations left this month; absent while unknown. */
+  /** Translations left; absent while unknown. */
   remaining?: number;
+  /** The translations are Free's one-time grant rather than a month's. */
+  once?: boolean;
   onOpen?: () => void;
   onSelect: (language: LanguageCode) => void;
   /** The host's button classes, so the trigger matches its neighbours. */
@@ -46,6 +48,7 @@ export function TranslateMenu({
   switching,
   failure,
   remaining,
+  once,
   onOpen,
   onSelect,
   triggerClassName = 'ui-btn ui-btn--md',
@@ -147,7 +150,9 @@ export function TranslateMenu({
             <p className="tr__hint">
               {remaining === undefined
                 ? m.tr_hint()
-                : m.tr_hint_remaining({ count: remaining })}
+                : once
+                  ? m.tr_hint_remaining_free({ count: remaining })
+                  : m.tr_hint_remaining({ count: remaining })}
             </p>
           </div>
 

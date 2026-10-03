@@ -11,6 +11,13 @@ const SPENT: Record<MeteredOperation, () => string> = {
   translation: m.gate_spent_translation,
 };
 
+/* Free's grant: it does not come back next month, so no line says it will. */
+const GRANT_SPENT: Record<MeteredOperation, () => string> = {
+  run: m.gate_grant_spent_run,
+  source_addition: m.gate_grant_spent_import,
+  translation: m.gate_grant_spent_translation,
+};
+
 /**
  * Why an AI action cannot start, and the way forward — said BEFORE the click
  * rather than as a refusal after it. Renders nothing while the action is
@@ -36,6 +43,22 @@ export function UsageGate({
               </a>
             ),
           })}
+        </span>
+      </Alert>
+    );
+  }
+  if (availability.reason === 'grant_spent') {
+    return (
+      <Alert tone="info" className="usage-gate">
+        <span>
+          {GRANT_SPENT[operation]()}{' '}
+          {operation === 'run'
+            ? rich(m.gate_grant_more_run, {
+                more: <Link to="/plans">{m.gate_get_more()}</Link>,
+              })
+            : rich(m.gate_grant_more_import, {
+                plans: <Link to="/plans">{m.plan_see_plans()}</Link>,
+              })}
         </span>
       </Alert>
     );

@@ -73,7 +73,12 @@ describe('TranslateMenu', () => {
     const { menu } = open({ remaining: 3, failure: 'quota' });
     expect(within(menu).getByText(/3 left this month/)).toBeTruthy();
     expect(
-      within(menu).getByText(/used this month’s translations/i),
+      within(menu).getByText(/used the translations your plan allows/i),
     ).toBeTruthy();
+  });
+
+  it("counts Free's translations without promising a new month", () => {
+    const { menu } = open({ remaining: 2, once: true });
+    expect(within(menu).getByText(/2 free left/)).toBeTruthy();
   });
 });

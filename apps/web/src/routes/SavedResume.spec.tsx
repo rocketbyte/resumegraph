@@ -855,7 +855,7 @@ describe('adding the experience to the career profile', () => {
       screen.getByRole('button', { name: /add to career profile/i }),
     );
     expect(
-      await screen.findByText(/used this month’s allowance/i),
+      await screen.findByText(/used your allowance for adding/i),
     ).toBeTruthy();
 
     cleanup();

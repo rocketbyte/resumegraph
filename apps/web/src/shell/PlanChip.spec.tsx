@@ -82,14 +82,26 @@ describe('a bought balance is never hidden behind an empty allowance', () => {
   });
 
   it('says when the allowance returns when there is nothing else to spend', () => {
-    renderChip({ ...spent, credits: 0 });
+    renderChip({ ...spent, plan: 'pro', credits: 0 });
     expect(document.body.textContent).toMatch(/return at the start of next/i);
     expect(document.body.textContent).not.toMatch(/ready to use/i);
   });
 
   it('keeps the cycle copy while the allowance still has runs in it', () => {
-    renderChip(base);
+    renderChip({ ...base, plan: 'pro' });
     expect(document.body.textContent).toMatch(/refresh each month/i);
+  });
+
+  it('never promises Free a new month', () => {
+    renderChip(base);
+    expect(document.body.textContent).toMatch(/stay until you use them/i);
+    expect(document.body.textContent).not.toMatch(/month/i);
+  });
+
+  it('points a spent Free account at buying', () => {
+    renderChip({ ...spent, credits: 0 });
+    expect(document.body.textContent).toMatch(/choose a plan to make more/i);
+    expect(document.body.textContent).not.toMatch(/next month/i);
   });
 });
 

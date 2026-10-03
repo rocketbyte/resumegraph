@@ -1,6 +1,6 @@
 import {
   currentPeriod,
-  DEFAULT_PLAN,
+  rollUsage,
   type Subscription,
   type Usage,
 } from '@cvgs/core';
@@ -13,23 +13,8 @@ export function createInMemoryUsageCounters(
   now: () => Date = () => new Date(),
 ): UsageCounters {
   const store = new Map<string, Usage>();
-  const normalize = (uid: string): Usage => {
-    const period = currentPeriod(now());
-    const existing = store.get(uid);
-    // Credits survive the month roll; the run count does not.
-    const credit_balance = existing?.credit_balance ?? 0;
-    return existing && existing.period === period
-      ? { ...existing, credit_balance }
-      : {
-          uid,
-          plan: existing?.plan ?? DEFAULT_PLAN,
-          period,
-          count: 0,
-          source_additions: 0,
-          translations: 0,
-          credit_balance,
-        };
-  };
+  const normalize = (uid: string): Usage =>
+    rollUsage(uid, store.get(uid), currentPeriod(now()));
   return {
     async withUsage(uid, mutate) {
       const { next, value } = mutate(normalize(uid));

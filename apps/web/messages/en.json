@@ -21,10 +21,19 @@
   "atp_proposed_text": "Nothing has changed on your career profile yet. You decide what gets kept.",
   "atp_proposed_title": "Ready to review",
   "atp_review": "Review the changes",
-  "atp_spent": "You’ve used this month’s allowance for adding to your career profile. Your resumes are unaffected.",
+  "atp_spent": "You’ve used your allowance for adding to your career profile. Your resumes are unaffected.",
   "atp_working": "Working out what’s new…",
   "audience_credits": "A handful of applications, with no plan to keep.",
-  "audience_free": "{plan} covers one application a month, start to finish.",
+  "audience_free": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{plan} covers your first application, start to finish.",
+        "countPlural=other": "{plan} covers your first {count} applications, start to finish."
+      }
+    }
+  ],
   "audience_pro": "An active search, several applications a week.",
   "auth_back_to_signin": "Back to sign in",
   "auth_create_account": "Create account",
@@ -96,7 +105,7 @@
       }
     }
   ],
-  "billing_extra_note": "— used after your monthly allowance runs out. They never expire.",
+  "billing_extra_note": "— used after your plan allowance runs out. They never expire.",
   "billing_extras_unaffected": "Any extra resumes you bought are unaffected — they never expire.",
   "billing_history": "Purchase history",
   "billing_included": "Included",
@@ -186,7 +195,7 @@
   "career_empty_title": "No career profile yet",
   "career_load_failed": "Couldn’t load your career profile.",
   "career_loading": "Loading your career profile",
-  "career_quota": "You have used this month’s allowance for adding resumes to your career profile. This does not affect tailoring — you can still make tailored resumes.",
+  "career_quota": "You have used your allowance for adding resumes to your career profile. This does not affect tailoring — you can still make tailored resumes.",
   "career_reload_latest": "Reload the latest version",
   "career_save_failed": "Couldn’t save your career profile. Your edits are still here — try saving again.",
   "checkout_assure_cancel_body": "Your plan runs until the period you’ve paid for ends. No notice, no retention call.",
@@ -363,6 +372,11 @@
   "export_fell_back": "Could not build the file just now — opened your browser’s print instead.",
   "export_not_entitled": "Exporting is not included in your plan.",
   "gate_get_more": "get more now",
+  "gate_grant_more_import": "{plans} to make more.",
+  "gate_grant_more_run": "You can {more}.",
+  "gate_grant_spent_import": "You’ve used your free imports.",
+  "gate_grant_spent_run": "You’ve used your free tailored resumes.",
+  "gate_grant_spent_translation": "You’ve used your free translations.",
   "gate_renews_import": "Your allowance renews next month. {plans}.",
   "gate_renews_run": "Your allowance renews next month, or you can {more}.",
   "gate_spent_import": "You’ve used all your imports this month.",
@@ -370,7 +384,7 @@
   "gate_spent_translation": "You’ve used all your translations this month.",
   "gate_suspended": "Your subscription is on hold after failed payments. {resolve} to continue.",
   "import_err_failed": "Something went wrong reading that file. Please try again.",
-  "import_err_quota": "You’ve used all your imports this month. Your allowance renews next month.",
+  "import_err_quota": "You’ve used all the imports your plan allows.",
   "import_err_too_large": "That file is too large. The limit is 5 MB.",
   "import_err_unreadable": "We couldn’t read any text in that file. If it’s a scan or a photo, a PDF exported from your word processor will work.",
   "import_err_unsupported": "That file type isn’t supported — please choose a PDF.",
@@ -561,7 +575,7 @@
   "one_time": "One-time",
   "order_billing_period": "Billing period",
   "order_charged_today": "Charged today",
-  "order_credits_note": "{grants}. Credits are used only after your monthly allowance runs out, and they never expire.",
+  "order_credits_note": "{grants}. Credits are used only after your plan allowance runs out, and they never expire.",
   "order_item": "Item",
   "order_per_month": "{price} / month",
   "order_plan": "Plan",
@@ -611,7 +625,7 @@
   "plan_bought_used_next": "Bought resumes are used next.",
   "plan_credits_grants": "One matched resume and its cover letter",
   "plan_credits_include_1": "One matched resume and its cover letter, per credit",
-  "plan_credits_include_2": "Used only after your monthly allowance runs out",
+  "plan_credits_include_2": "Used only after your plan allowance runs out",
   "plan_credits_include_3": "Never expires",
   "plan_credits_name": "Pay as you go",
   "plan_credits_tagline": "One job to apply for, not a habit to commit to.",
@@ -620,8 +634,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} matched resume or cover letter each month",
-        "countPlural=other": "{count} matched resumes or cover letters each month"
+        "countPlural=one": "{count} matched resume or cover letter, yours to use any time",
+        "countPlural=other": "{count} matched resumes or cover letters, yours to use any time"
       }
     }
   ],
@@ -629,8 +643,10 @@
   "plan_free_include_3": "A match report: what the job asks for, and what your resume already shows",
   "plan_free_include_4": "Your career profile, with your whole work history in one place",
   "plan_free_include_5": "Every resume template, with unlimited edits",
-  "plan_free_include_6": "{count} resume translations each month",
+  "plan_free_include_6": "{count} resume translations, yours to use any time",
   "plan_free_include_7": "Copy or download your resume as ATS-safe plain text",
+  "plan_free_get_more": "Buy resumes or choose a plan to make more.",
+  "plan_free_keep": "Your free resumes stay until you use them.",
   "plan_free_tagline": "See what it does before you pay anything.",
   "plan_get_more": "Get more resumes",
   "plan_label": "Plan",
@@ -709,7 +725,7 @@
   "plans_paypal_note": "You’ll approve the payment on PayPal — we never see your card.",
   "plans_per_month_short": "/mo",
   "plans_per_resume": "per resume",
-  "plans_qty_min": "Minimum {min} resumes. {grants}, and credits are used only after your monthly allowance runs out. They never expire.",
+  "plans_qty_min": "Minimum {min} resumes. {grants}, and credits are used only after your plan allowance runs out. They never expire.",
   "plans_qty_valuetext": "{count} resumes, {total} total",
   "plans_recommended": "Recommended",
   "plans_retired": "You’re on {plan}, which we no longer sell. It keeps working exactly as it does today, for as long as you want it.",
@@ -896,7 +912,7 @@
   "settings_app_language_detail": "Changes take effect right away and follow your account to every device.",
   "settings_appearance": "Appearance",
   "settings_billing": "Plan & billing",
-  "settings_billing_desc": "What you’re on, what you’ve used this month, and what you’ve paid. Payments go through PayPal — we never see your card.",
+  "settings_billing_desc": "What you’re on, what you’ve used, and what you’ve paid. Payments go through PayPal — we never see your card.",
   "settings_danger_zone": "Danger zone",
   "settings_delete_account": "Delete account",
   "settings_delete_account_detail": "Permanently delete your account and everything in it. This can’t be undone.",
@@ -1105,6 +1121,8 @@
       }
     }
   ],
+  "upgrade_ctx_carry_on": "You can carry on now with bought resumes or a plan.",
+  "upgrade_ctx_keep": "They stay until you use them.",
   "upgrade_ctx_low": [
     {
       "declarations": [
@@ -1118,10 +1136,25 @@
       }
     }
   ],
+  "upgrade_ctx_low_free": [
+    {
+      "declarations": [
+        "input remaining",
+        "local remainingPlural = remaining: plural"
+      ],
+      "selectors": ["remainingPlural"],
+      "match": {
+        "remainingPlural=one": "{remaining} of your {limit} free tailored resumes is left.",
+        "remainingPlural=other": "{remaining} of your {limit} free tailored resumes are left."
+      }
+    }
+  ],
   "upgrade_ctx_ok": "You’re on {plan}, with {remaining} of {limit} tailored resumes left this month.",
+  "upgrade_ctx_ok_free": "You’re on {plan}, with {remaining} of {limit} free tailored resumes left.",
   "upgrade_ctx_refresh": "They refresh at the start of next month.",
   "upgrade_ctx_returns": "Your allowance returns at the start of next month — or you can carry on now.",
   "upgrade_ctx_used_all": "You’ve used all {limit} of your tailored resumes this month.",
+  "upgrade_ctx_used_all_free": "You’ve used your {limit} free tailored resumes.",
   "upgrade_lede": "Every option writes resumes the same way, grounded in your own experience. What changes is how many you need and how you would rather pay.",
   "upgrade_prices_note": "Prices in USD. Change or cancel your plan any time from settings.",
   "upgrade_title": "Pick the plan that fits your search",
@@ -1167,12 +1200,22 @@
       }
     }
   ],
+  "tr_hint_remaining_free": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Saved languages open instantly. A new language uses one translation — {count} free left.",
+        "countPlural=other": "Saved languages open instantly. A new language uses one translation — {count} free left."
+      }
+    }
+  ],
   "tr_state_current": "Current",
   "tr_state_saved": "Saved",
   "tr_state_outdated": "Outdated",
   "tr_group_resume": "On this resume",
   "tr_group_other": "Other languages",
-  "tr_err_quota": "You’ve used this month’s translations. Saved languages still open.",
+  "tr_err_quota": "You’ve used the translations your plan allows. Saved languages still open.",
   "tr_err_busy": "We’re very busy right now. Nothing was used — try again in a minute.",
   "tr_err_failed": "The resume couldn’t be translated. Nothing was used — try again.",
   "tr_translating": "Translating to {language}…",
