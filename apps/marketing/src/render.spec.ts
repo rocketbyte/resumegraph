@@ -55,6 +55,7 @@ import {
   renderTemplateGallery,
   renderTemplatePaper,
   renderHeroTrust,
+  renderPayMarks,
   renderProof,
   renderSubscribe,
 } from './render.js';
@@ -2653,4 +2654,24 @@ describe('the subscribe band', () => {
     /* Still nothing may open a socket from these pages. */
     expect(csp).toContain("connect-src 'none'");
   });
+});
+
+describe('the footer payment marks', () => {
+  it.each(['en', 'es'] as const)(
+    'names every method, with no remote image (%s)',
+    (l) => {
+      const html = renderPayMarks(LOCALES[l]);
+      for (const name of [
+        'Visa',
+        'Mastercard',
+        'American Express',
+        'PayPal',
+        '3-D Secure',
+      ]) {
+        expect(html).toContain(`<span class="pay-marks__sr">${name}</span>`);
+      }
+      expect(html).toContain(esc(LOCALES[l].payMarks.heading));
+      expect(html).not.toMatch(/<img|https?:\/\//);
+    },
+  );
 });

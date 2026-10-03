@@ -537,6 +537,10 @@ export const ES: SiteCopy = {
       example: 'rules',
     },
   ],
+  payMarks: {
+    heading: 'Pago seguro',
+    note: 'Los datos de la tarjeta se ingresan en los campos cifrados de PayPal y nunca llegan a nuestros servidores.',
+  },
   rules: {
     count: (rules, areas) => `${rules} reglas en ${areas} áreas, entre ellas:`,
     examples: [
