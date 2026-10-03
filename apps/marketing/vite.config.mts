@@ -110,6 +110,11 @@ const ROUTES: Record<string, Route> = {
     locale: 'en',
     crumb: 'Affiliate Programme',
   },
+  'back-to-work/index.html': {
+    page: 'backToWork',
+    locale: 'en',
+    crumb: 'Back to Work Program',
+  },
   'es/index.html': { page: 'home', locale: 'es' },
   'es/privacidad/index.html': {
     page: 'privacy',
@@ -125,6 +130,11 @@ const ROUTES: Record<string, Route> = {
     page: 'affiliates',
     locale: 'es',
     crumb: 'Programa de Afiliados',
+  },
+  'es/de-vuelta-al-trabajo/index.html': {
+    page: 'backToWork',
+    locale: 'es',
+    crumb: 'Programa De Vuelta al Trabajo',
   },
   /*
    * The 404 has no counterpart to pair with and must never be indexed, so it
@@ -552,6 +562,11 @@ const REST = {
         esPrivacidad: resolve(import.meta.dirname, 'es/privacidad/index.html'),
         esTerminos: resolve(import.meta.dirname, 'es/terminos/index.html'),
         esAfiliados: resolve(import.meta.dirname, 'es/afiliados/index.html'),
+        backToWork: resolve(import.meta.dirname, 'back-to-work/index.html'),
+        esDeVueltaAlTrabajo: resolve(
+          import.meta.dirname,
+          'es/de-vuelta-al-trabajo/index.html',
+        ),
         notFound: resolve(import.meta.dirname, '404.html'),
         blogEn: resolve(import.meta.dirname, 'blog/index.html'),
         examplesEn: resolve(import.meta.dirname, 'resume-examples/index.html'),

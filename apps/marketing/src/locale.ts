@@ -58,6 +58,7 @@ export type PageKey =
   | 'privacy'
   | 'terms'
   | 'affiliates'
+  | 'backToWork'
   | 'blog'
   | 'examples'
   | ArticleKey
@@ -78,6 +79,7 @@ export const PAGE_PATHS: Record<PageKey, Record<Locale, string>> = {
   privacy: { en: '/privacy', es: '/es/privacidad' },
   terms: { en: '/terms', es: '/es/terminos' },
   affiliates: { en: '/affiliates', es: '/es/afiliados' },
+  backToWork: { en: '/back-to-work', es: '/es/de-vuelta-al-trabajo' },
   blog: { en: '/blog', es: '/es/blog' },
   /*
    * Article paths are DERIVED from the article table rather than listed again.
