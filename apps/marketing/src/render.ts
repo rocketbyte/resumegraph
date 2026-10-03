@@ -5,6 +5,7 @@ import type {
   PlanTerm,
   TermSaving,
 } from '@cvgs/core';
+import { KNOWLEDGE_BASE } from '@cvgs/core';
 import { creditsUrl, planUrl } from './app-url.js';
 import {
   EN,
@@ -599,9 +600,25 @@ export function renderProof(copy: SiteCopy = EN): string {
       (item) => `<article class="beat">
           <h3>${esc(item.title)}</h3>
           <p>${esc(item.body)}</p>
+          ${item.rules ? renderRules(copy) : ''}
         </article>`,
     )
     .join('\n        ');
+}
+
+/** The rulebook's size, read from it, and a few of its rules with their articles. */
+function renderRules(copy: SiteCopy): string {
+  const { rules } = KNOWLEDGE_BASE;
+  const areas = new Set(rules.map((r) => r.dimension)).size;
+  const examples = copy.rules.examples
+    .map(
+      (e) =>
+        `<li><a href="${esc(articlePath(e.read, copy.lang))}">${esc(e.text)}</a></li>`,
+    )
+    .join('');
+  return `<p class="rules__count">${esc(copy.rules.count(rules.length, areas))}</p>
+          <ul class="rules">${examples}</ul>
+          <a class="beat__more" href="${esc(blogPath(copy.lang))}">${esc(copy.rules.more)} →</a>`;
 }
 
 /**

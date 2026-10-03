@@ -532,8 +532,27 @@ export const ES: SiteCopy = {
     {
       title: 'Sus reglas de redacción son públicas',
       body: 'Cada regla de currículum que sigue está publicada, con su porqué y las fuentes de donde viene. Puedes leerlas cuando quieras.',
+      rules: true,
     },
   ],
+  rules: {
+    count: (rules, areas) => `${rules} reglas en ${areas} áreas, entre ellas:`,
+    examples: [
+      {
+        text: 'Cada viñeta dice qué hiciste, cómo y el resultado, con tus propias cifras.',
+        read: 'impact',
+      },
+      {
+        text: 'Las palabras de la oferta, donde tu experiencia las respalda.',
+        read: 'keywords',
+      },
+      {
+        text: 'Una sola columna y nombres de sección que el software de selección lee.',
+        read: 'ats-format',
+      },
+    ],
+    more: 'Lee todas las reglas',
+  },
   footerColumns: [
     {
       title: 'Producto',

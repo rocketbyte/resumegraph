@@ -651,5 +651,30 @@ export const PROOF = [
   {
     title: 'Its writing rules are public',
     body: 'Every resume rule it follows is published, with the reason behind it and the sources it comes from. You can read them anytime.',
+    rules: true,
   },
 ];
+
+/**
+ * A few of the rules, in a reader's words, each pointing at the article that
+ * publishes it. Paraphrases of `KNOWLEDGE_BASE` statements, never new claims.
+ */
+export const RULES = {
+  count: (rules: number, areas: number) =>
+    `${rules} rules in ${areas} areas, including:`,
+  examples: [
+    {
+      text: 'Each bullet says what you did, how, and the result, in your own numbers.',
+      read: 'impact',
+    },
+    {
+      text: 'The posting’s own words, wherever your experience backs them.',
+      read: 'keywords',
+    },
+    {
+      text: 'One column and standard section names that hiring software reads.',
+      read: 'ats-format',
+    },
+  ],
+  more: 'Read all the rules',
+} as const;
