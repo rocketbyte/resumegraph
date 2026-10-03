@@ -776,3 +776,47 @@ describe('Resumes library — reading a long library', () => {
     expect(screen.getByText('Needs answers')).toBeTruthy();
   });
 });
+
+describe('arriving from the landing page with a template', () => {
+  function WhereFull() {
+    const { pathname, search } = useLocation();
+    return <span data-testid="where-full">{pathname + search}</span>;
+  }
+
+  function arrive(search: string, empty = false) {
+    const client = stubClient(empty ? { listRuns: async () => [] } : {});
+    return render(
+      <MemoryRouter initialEntries={[`/resumes${search}`]}>
+        <Resumes
+          client={client}
+          coverClient={stubCover()}
+          blankClient={stubBlank()}
+        />
+        <WhereFull />
+      </MemoryRouter>,
+    );
+  }
+
+  it('opens the new-resume dialog naming the template, even on an empty library', async () => {
+    arrive('?start=1&template=executive', true);
+    expect(
+      await screen.findByText(/start in the executive template/i),
+    ).toBeTruthy();
+  });
+
+  it('opens the editor of the new resume in that template', async () => {
+    arrive('?start=1&template=executive');
+    fireEvent.click(await screen.findByRole('button', { name: /blank/i }));
+    await waitFor(() =>
+      expect(screen.getByTestId('where-full').textContent).toBe(
+        '/resumes/blank-1/editor?template=executive',
+      ),
+    );
+  });
+
+  it('drops a template the editor would refuse, and still opens', async () => {
+    arrive('?start=1&template=nope');
+    await screen.findByRole('button', { name: /blank/i });
+    expect(screen.queryByText(/template, whichever way/i)).toBeNull();
+  });
+});

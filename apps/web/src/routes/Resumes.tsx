@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import type { CoverLetterSummary, RunSummary } from '@cvgs/core';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  TEMPLATES,
+  TemplateIdSchema,
+  type CoverLetterSummary,
+  type RunSummary,
+} from '@cvgs/core';
+import {
+  createBlankRunClient,
   createCoverLetterClient,
   createResumeClient,
   type BlankRunClient,
@@ -16,7 +22,8 @@ import {
   useLibraryLayout,
 } from '../features/library/LayoutToggle.js';
 import { LibraryGroups } from '../features/library/LibraryGroups.js';
-import { NewDocumentCard } from '../components/NewDocumentCard.js';
+import { editorPath, NewDocumentCard } from '../components/NewDocumentCard.js';
+import { StartResumeDialog } from '../components/StartResumeDialog.js';
 import {
   LibraryViewsMenu,
   type LibraryView,
@@ -108,6 +115,33 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
      records: a mistyped address must never look like an empty library. */
   const view: LibraryView =
     params.get('view') === 'archived' ? 'archived' : 'active';
+
+  /*
+   * `?start=1` opens "start a new resume" on arrival — the landing page's
+   * template gallery links here — on an empty library as well as a full one,
+   * which the tile alone cannot. A `?template=` the editor would refuse is
+   * dropped, so a stale link still opens the dialog, just without a template.
+   */
+  const navigate = useNavigate();
+  const starting = params.get('start') === '1';
+  const parsedTemplate = TemplateIdSchema.safeParse(params.get('template'));
+  const startTemplate = parsedTemplate.success
+    ? parsedTemplate.data
+    : undefined;
+  const startClient = useMemo(
+    () => blankClient ?? createBlankRunClient(),
+    [blankClient],
+  );
+  const closeStart = useCallback(() => {
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        for (const key of ['start', 'template', 'from']) next.delete(key);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [setParams]);
 
   /* Replace, never push: filtering is not somewhere a candidate navigated TO,
      and a Back button that walks them out through six filter states is a Back
@@ -401,6 +435,20 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
               client={resumes}
             />
           )}
+        />
+      )}
+
+      {starting && (
+        <StartResumeDialog
+          open
+          client={startClient}
+          onClose={closeStart}
+          templateName={startTemplate && TEMPLATES[startTemplate].name}
+          onCreated={(runId) =>
+            navigate(editorPath(runId, startTemplate), {
+              state: { adoptTemplate: Boolean(startTemplate) },
+            })
+          }
         />
       )}
     </div>

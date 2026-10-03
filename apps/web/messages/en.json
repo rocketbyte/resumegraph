@@ -982,6 +982,7 @@
   "start_existing": "From an existing resume",
   "start_existing_lede": "Upload a PDF and we’ll fill in the fields. Uses 1 import from your allowance.",
   "start_reading": "Reading it…",
+  "start_with_template": "Your new resume will start in the {template} template, whichever way you begin.",
   "start_title": "Start a new resume",
   "start_upload_label": "Upload a resume to start from",
   "status_analyzing": "Analyzing",

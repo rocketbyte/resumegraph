@@ -5,7 +5,7 @@ import type {
   PlanTerm,
   TermSaving,
 } from '@cvgs/core';
-import { creditsUrl, planUrl } from './app-url.js';
+import { creditsUrl, planUrl, templateUrl } from './app-url.js';
 import {
   EN,
   LANG_LABEL,
@@ -1308,11 +1308,10 @@ export function renderTemplateGallery(
       if (!tpl) throw new Error(`Gallery preview for unknown template ${id}`);
       const p = g.previews[id] as TemplatePreview;
       /*
-       * `?template=` is the parameter the editor already reads and validates
-       * (`useDesignerState.ts`), so choosing here lands on that template with
-       * nothing new on the app side.
+       * Opens "start a new resume" in the app with this template carried
+       * through it, whether the visitor starts blank or uploads a resume.
        */
-      const href = `${appUrl}?template=${encodeURIComponent(id)}`;
+      const href = templateUrl(appUrl, id);
       return `<li class="tpl" data-template="${esc(id)}">
               <div class="tpl__frame">
                 <div class="tp tp--${esc(id)}" aria-hidden="true">
