@@ -295,7 +295,14 @@ export interface SiteCopy {
    * because it is read from the catalog, never typed into a sentence.
    */
   included: {
-    letter: { title: string; body: string; greeting: string; line: string };
+    letter: {
+      title: string;
+      body: string;
+      greeting: string;
+      line: string;
+      /* The link to the cover letter guide. */
+      more: string;
+    };
     translate: { title: string; body: (languages: number) => string };
     export: { title: string; body: string; file: string; action: string };
   };

@@ -539,6 +539,7 @@ export const INCLUDED = {
   letter: {
     title: 'A cover letter that matches.',
     body: 'Written from your tailored resume and your answers, so both tell the same story.',
+    more: 'Read the cover letter guide',
     greeting: 'Dear hiring team,',
     line: 'At Lakeshore Brands I cut the month-end close from 10 days to 6 by automating our bank reconciliations…',
   },
