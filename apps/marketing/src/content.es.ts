@@ -51,6 +51,10 @@ function esFaq(freeLimit: number): FaqEntry[] {
       a: `No. El plan gratuito te da ${allowance} para usar cuando quieras. Sin tarjeta y sin cuenta regresiva.`,
     },
     {
+      q: 'Estoy sin trabajo y ahora no puedo pagar. ¿Puedo usarlo igualmente?',
+      a: 'Sí. Con nuestro Programa De Vuelta al Trabajo, Resume Graph es gratis para quienes están sin trabajo y pasando por un momento difícil: Pro hasta que encuentres tu próximo empleo, renovado en cada periodo con solo volver a escribirnos. Escribe a backtowork@resumegraph.io con el correo de tu cuenta y una explicación de tu situación. Una persona de nuestro equipo se pondrá en contacto contigo para darte acceso o resolver cualquier consulta.',
+    },
+    {
       q: '¿Cuántas preguntas me va a hacer?',
       a: 'Solo las que necesita: una por cada cosa que pide la oferta y tu currículum todavía no muestra. Si tu currículum ya se acerca mucho, te pregunta muy poco. No hay nada que preparar: responde con tus propias palabras.',
     },
@@ -579,6 +583,7 @@ export const ES: SiteCopy = {
         { text: 'Abrir la app', href: '%APP_URL%?from=footer' },
         { text: 'Adaptar un currículum gratis', href: '%APP_URL%?from=footer' },
         { text: 'Afiliados', href: '/es/afiliados' },
+        { text: 'De Vuelta al Trabajo', href: '/es/de-vuelta-al-trabajo' },
       ],
     },
     {

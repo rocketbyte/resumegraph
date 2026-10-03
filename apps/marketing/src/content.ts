@@ -129,6 +129,10 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
       a: `No. The free plan gives you ${freeLimit === 1 ? 'one matched resume or cover letter' : `${freeLimit} matched resumes or cover letters`} to use whenever you like. No card, and no trial countdown.`,
     },
     {
+      q: 'I’m out of work and can’t pay right now. Can I still use it?',
+      a: 'Yes. Through our Back to Work Program, Resume Graph is free for people who are out of work and going through a difficult time: Pro until you find your next job, renewed each period by writing to us again. Email backtowork@resumegraph.io with your account email and an explanation of your situation. A member of our team will contact you to set up your access or answer any questions.',
+    },
+    {
       q: 'How many questions will it ask me?',
       a: 'Only the ones it needs: one for each thing the job asks for that your resume doesn’t show yet. If your resume is already a close fit, it asks very little. There’s nothing to prepare — just answer in your own words.',
     },
@@ -578,6 +582,7 @@ export const FOOTER_COLUMNS = [
       { text: 'Open the app', href: '%APP_URL%?from=footer' },
       { text: 'Match a resume free', href: '%APP_URL%?from=footer' },
       { text: 'Affiliates', href: '/affiliates' },
+      { text: 'Back to Work Program', href: '/back-to-work' },
     ],
   },
   {
