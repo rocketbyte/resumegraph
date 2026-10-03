@@ -5,7 +5,6 @@ import type {
   PlanTerm,
   TermSaving,
 } from '@cvgs/core';
-import { KNOWLEDGE_BASE } from '@cvgs/core';
 import { creditsUrl, planUrl } from './app-url.js';
 import {
   EN,
@@ -594,21 +593,25 @@ export function renderFit(copy: SiteCopy = EN): string {
       <p class="bridge">${esc(c.foot)}</p>`;
 }
 
-export function renderProof(copy: SiteCopy = EN): string {
+export function renderProof(kb: Rulebook, copy: SiteCopy = EN): string {
   return copy.proof
     .map(
       (item) => `<article class="beat">
           <h3>${esc(item.title)}</h3>
           <p>${esc(item.body)}</p>
-          ${item.rules ? renderRules(copy) : ''}
+          ${item.rules ? renderRules(kb, copy) : ''}
         </article>`,
     )
     .join('\n        ');
 }
 
-/** The rulebook's size, read from it, and a few of its rules with their articles. */
-function renderRules(copy: SiteCopy): string {
-  const { rules } = KNOWLEDGE_BASE;
+/**
+ * The rulebook's size, read from it, and a few of its rules with their
+ * articles. The rulebook is passed in, like the pricing catalog: this module is
+ * loaded with the Vite config, before `@cvgs/core` is built.
+ */
+function renderRules(kb: Rulebook, copy: SiteCopy): string {
+  const { rules } = kb;
   const areas = new Set(rules.map((r) => r.dimension)).size;
   const examples = copy.rules.examples
     .map(

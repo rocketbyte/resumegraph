@@ -2492,7 +2492,7 @@ describe('the proof band', () => {
   const locales: Locale[] = ['en', 'es'];
 
   it.each(locales)('states the three honesty claims (%s)', (l) => {
-    const html = renderProof(LOCALES[l]);
+    const html = renderProof(KNOWLEDGE_BASE, LOCALES[l]);
     expect(LOCALES[l].proof).toHaveLength(3);
     for (const item of LOCALES[l].proof) {
       expect(html).toContain(esc(item.title));
@@ -2500,9 +2500,16 @@ describe('the proof band', () => {
     }
   });
 
+  it.each(locales)('counts the rulebook it is handed (%s)', (l) => {
+    const areas = new Set(KNOWLEDGE_BASE.rules.map((r) => r.dimension)).size;
+    expect(renderProof(KNOWLEDGE_BASE, LOCALES[l])).toContain(
+      esc(LOCALES[l].rules.count(KNOWLEDGE_BASE.rules.length, areas)),
+    );
+  });
+
   /* It stands where a testimonial normally would, and must never become one. */
   it.each(locales)('claims nothing about other customers (%s)', (l) => {
-    const html = renderProof(LOCALES[l]).toLowerCase();
+    const html = renderProof(KNOWLEDGE_BASE, LOCALES[l]).toLowerCase();
     for (const banned of [
       'users',
       'usuarios',

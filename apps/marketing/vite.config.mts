@@ -421,7 +421,7 @@ async function renderPage(html: string, path: string): Promise<string> {
   const { page, locale, crumb, article, example } = route;
   const copy = LOCALES[locale];
   /*
-   * The blog is rendered from `KNOWLEDGE_BASE` — the same 18 rules, with
+   * The blog is rendered from `KNOWLEDGE_BASE` — the same rules, with
    * the same rationales, that `build-guide.ts` renders into the GUIDE the
    * agent is given. An article cannot recommend something the writer does
    * not do, because both read this object.
@@ -471,7 +471,7 @@ async function renderPage(html: string, path: string): Promise<string> {
     .replace('<!--HERO_TRUST-->', renderHeroTrust(copy))
     .replace('<!--PROBLEM-->', renderProblem(copy))
     .replace('<!--FIT-->', renderFit(copy))
-    .replace('<!--PROOF-->', renderProof(copy))
+    .replace('<!--PROOF-->', renderProof(kb, copy))
     .replace('<!--COMPARISON-->', renderComparison(copy))
     .replace('<!--SUBSCRIBE-->', renderSubscribe(SUBSCRIBE_URL, copy))
     .replace('<!--SHOWCASE-->', renderShowcase(copy))
