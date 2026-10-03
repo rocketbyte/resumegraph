@@ -103,7 +103,7 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
     },
     {
       q: 'Do I need a credit card to start?',
-      a: `No. The free plan gives you ${freeLimit === 1 ? 'one matched resume' : `${freeLimit} matched resumes`} to try. No card, and no trial countdown.`,
+      a: `No. The free plan gives you ${freeLimit === 1 ? 'one matched resume or cover letter' : `${freeLimit} matched resumes or cover letters`} each month. No card, and no trial countdown.`,
     },
     {
       q: 'How many questions will it ask me?',
@@ -111,7 +111,7 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
     },
     {
       q: 'Can I just build and edit a resume, without tailoring it?',
-      a: 'Yes. Templates, editing and PDF downloads are on every plan, including the free one. Tailoring your resume to a job post is where Resume Graph helps the most.',
+      a: 'Yes. Every template and unlimited editing are on every plan, including the free one, and you can always copy your resume out as plain text. Exporting the designed resume, ready to print, comes with Pro. Tailoring your resume to a job post is where Resume Graph helps the most.',
     },
     {
       q: 'Can it write the cover letter too?',
@@ -522,7 +522,7 @@ export const INCLUDED = {
   },
   export: {
     title: 'Edit, choose a design, download.',
-    body: 'Change any line yourself, switch templates whenever you like, and download a PDF. Included on every plan, even the free one.',
+    body: 'Change any line yourself and switch templates whenever you like, on every plan. Copy it out as plain text for free, or export the designed resume, ready to print, with Pro.',
     file: 'maya-reyes.pdf',
     action: 'Download',
   },

@@ -308,7 +308,7 @@ describe('Plans — buying resumes outright', () => {
    * on-demand card".
    */
   function openOnDemand() {
-    expect(screen.getByRole('heading', { name: 'On demand' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Pay as you go' })).toBeTruthy();
   }
 
   it('computes the total from the catalog on every change', () => {
@@ -492,7 +492,7 @@ describe('Plans — buying outright is its own card', () => {
    */
   it('shows it without anything having to be clicked', () => {
     renderPlans();
-    expect(screen.getByRole('heading', { name: 'On demand' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Pay as you go' })).toBeTruthy();
     expect(screen.getByLabelText('Number of resumes')).toBeTruthy();
   });
 
@@ -500,7 +500,7 @@ describe('Plans — buying outright is its own card', () => {
   it('is not a billing period', () => {
     renderPlans();
     const tabs = screen.getAllByRole('tab').map((t) => t.textContent?.trim());
-    expect(tabs).not.toContain('On demand');
+    expect(tabs).not.toContain('Pay as you go');
     expect(tabs.length).toBeGreaterThan(0);
   });
 

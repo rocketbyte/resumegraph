@@ -23,8 +23,8 @@ import { PREVIEWS_ES } from './gallery/previews.es.js';
 function esFaq(freeLimit: number): FaqEntry[] {
   const allowance =
     freeLimit === 1
-      ? 'un currículum adaptado'
-      : `${freeLimit} currículums adaptados`;
+      ? 'un currículum adaptado o una carta de presentación'
+      : `${freeLimit} currículums adaptados o cartas de presentación`;
   return [
     {
       q: '¿En qué se diferencia de pedirle a un chatbot que reescriba mi currículum?',
@@ -48,7 +48,7 @@ function esFaq(freeLimit: number): FaqEntry[] {
     },
     {
       q: '¿Necesito tarjeta para empezar?',
-      a: `No. El plan gratuito te da ${allowance} para probarlo. Sin tarjeta y sin cuenta regresiva.`,
+      a: `No. El plan gratuito te da ${allowance} al mes. Sin tarjeta y sin cuenta regresiva.`,
     },
     {
       q: '¿Cuántas preguntas me va a hacer?',
@@ -56,7 +56,7 @@ function esFaq(freeLimit: number): FaqEntry[] {
     },
     {
       q: '¿Puedo solo crear y editar un currículum, sin adaptarlo?',
-      a: 'Sí. Las plantillas, la edición y la descarga en PDF están en todos los planes, también en el gratuito. Adaptar tu currículum a una oferta es donde Resume Graph más te ayuda.',
+      a: 'Sí. Todas las plantillas y la edición ilimitada están en todos los planes, también en el gratuito, y siempre puedes copiar tu currículum como texto plano. Exportar el currículum diseñado, listo para imprimir, viene con Pro. Adaptar tu currículum a una oferta es donde Resume Graph más te ayuda.',
     },
     {
       q: '¿También escribe la carta de presentación?',
@@ -64,6 +64,36 @@ function esFaq(freeLimit: number): FaqEntry[] {
     },
   ];
 }
+
+/**
+ * The plan catalog's sentences, in Spanish. Keyed by the English sentence with
+ * a leading figure written as `{n}`, so an allowance change in the catalog needs
+ * no edit here. The same wording the app's Spanish plans page uses.
+ */
+const PLAN_LINES_ES: Record<string, string> = {
+  '1 matched resume or cover letter each month':
+    '1 currículum adaptado o carta de presentación al mes',
+  '{n} matched resumes or cover letters each month':
+    '{n} currículums adaptados o cartas de presentación al mes',
+  'A coach on every resume, to help you show the experience the job asks for':
+    'Un coach en cada currículum, para ayudarte a mostrar la experiencia que pide la oferta',
+  'A match report: what the job asks for, and what your resume already shows':
+    'Un informe de coincidencia: lo que pide la oferta y lo que tu currículum ya muestra',
+  'Your career profile, with your whole work history in one place':
+    'Tu perfil profesional, con toda tu trayectoria en un solo lugar',
+  'Every resume template, with unlimited edits':
+    'Todas las plantillas de currículum, con ediciones ilimitadas',
+  '{n} resume translations each month': '{n} traducciones de currículum al mes',
+  'Export your designed resume and cover letters, ready to print':
+    'Exporta tu currículum diseñado y tus cartas de presentación, listos para imprimir',
+  'Copy or download your resume as ATS-safe plain text':
+    'Copia o descarga tu currículum como texto plano apto para ATS',
+  'One matched resume and its cover letter, per credit':
+    'Un currículum adaptado y su carta de presentación, por crédito',
+  'Used only after your monthly allowance runs out':
+    'Se usan solo cuando se agota tu asignación mensual',
+  'Never expires': 'No vencen nunca',
+};
 
 export const ES: SiteCopy = {
   lang: 'es',
@@ -383,7 +413,7 @@ export const ES: SiteCopy = {
     },
     export: {
       title: 'Edita, elige un diseño y descarga.',
-      body: 'Cambia cualquier línea tú mismo, cambia de plantilla cuando quieras y descarga un PDF. Incluido en todos los planes, también en el gratuito.',
+      body: 'Cambia cualquier línea tú mismo y cambia de plantilla cuando quieras, en todos los planes. Cópialo como texto plano gratis, o exporta el currículum diseñado, listo para imprimir, con Pro.',
       file: 'martin-robles.pdf',
       action: 'Descargar',
     },
@@ -468,6 +498,21 @@ export const ES: SiteCopy = {
     before: 'Antes',
     after: 'Después',
     foot: 'En ambos casos ves tu coincidencia antes y después, medida contra esa oferta.',
+  },
+  planText: {
+    taglines: {
+      free: 'Descubre lo que hace antes de pagar nada.',
+      starter: 'Ideal para una búsqueda de empleo enfocada.',
+      pro: 'Para una búsqueda a toda marcha.',
+    },
+    creditsName: 'Pago por uso',
+    line: (english) => {
+      if (PLAN_LINES_ES[english]) return PLAN_LINES_ES[english];
+      const n = /^(\d+) /.exec(english)?.[1];
+      return n
+        ? PLAN_LINES_ES[english.replace(/^\d+/, '{n}')]?.replace('{n}', n)
+        : undefined;
+    },
   },
   proof: [
     {

@@ -1,5 +1,4 @@
 import {
-  CREDITS,
   creditsAmountCents,
   type BillingTerm,
   type CheckoutItem,
@@ -9,6 +8,7 @@ import { Button, Icon } from '../../ui/index.js';
 import { OnDemand } from './OnDemand.js';
 import { PlanLine } from './PlanLine.js';
 import {
+  creditsName,
   formatMoney,
   planIncludes,
   planTagline,
@@ -55,7 +55,7 @@ export function CreditsCard({
     <article className="plan plan--oneoff">
       <header className="plan__head">
         <div className="plan__head-row">
-          <h2 className="plan__name">{CREDITS.name}</h2>
+          <h2 className="plan__name">{creditsName()}</h2>
           {/*
            * The one thing this card is FOR, said before the price. A shopper
            * who came here to avoid a subscription can stop reading after two
