@@ -1392,6 +1392,7 @@ export function renderTemplateGallery(
     .join('\n            ');
 
   return `<header class="section__head">
+          <p class="section__eyebrow">${esc(g.eyebrow)}</p>
           <h2>${esc(g.heading)}</h2>
           <p class="lede">${esc(g.lede)}</p>
         </header>

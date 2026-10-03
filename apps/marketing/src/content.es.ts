@@ -460,6 +460,7 @@ export const ES: SiteCopy = {
    * sí coinciden con el catálogo: eso es lo que se verifica.
    */
   templateGallery: {
+    eyebrow: 'Plantillas para cada profesión',
     heading:
       'Plantillas de currículum, todas fáciles de leer para el software de selección.',
     lede: 'Diseños de una columna y de dos columnas, de clásicas a ejecutivas y creativas, todas compatibles con ATS para que el software de selección las lea bien. Elige una y empieza con ella.',

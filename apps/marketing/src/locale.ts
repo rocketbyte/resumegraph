@@ -305,6 +305,7 @@ export interface SiteCopy {
    * existing on the site.
    */
   templateGallery: {
+    eyebrow: string;
     /* No count: the number of templates is not a selling point to state. */
     heading: string;
     lede: string;
@@ -433,6 +434,7 @@ const EN_COPY: SiteCopy = {
   showcase: SHOWCASE,
   included: INCLUDED,
   templateGallery: {
+    eyebrow: 'Templates for every profession',
     heading: 'Resume templates, all easy for hiring software to read.',
     lede: 'Single-column and two-column designs, from classic to executive and creative — all ATS-friendly, so hiring software can read them. Pick one and start from it.',
     selectLabel: 'Select Template',
