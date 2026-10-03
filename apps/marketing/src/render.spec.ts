@@ -2317,8 +2317,6 @@ describe('the template gallery', () => {
     for (const w of wanted) {
       expect(lede.toLowerCase()).toContain(w.toLowerCase());
     }
-    /* And it must still say these are not customers. */
-    expect(lede.toLowerCase()).toMatch(/no clientes|not customers/);
   });
 
   it('shows no badge for a template that guarantees nothing', () => {

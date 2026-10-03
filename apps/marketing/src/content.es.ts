@@ -462,7 +462,7 @@ export const ES: SiteCopy = {
   templateGallery: {
     heading:
       'Plantillas de currículum, todas fáciles de leer para el software de selección.',
-    lede: 'Diseños de una columna y de dos columnas, de clásicas a ejecutivas y creativas, todas compatibles con ATS para que el software de selección las lea bien. Son currículums de ejemplo, no clientes: elige una y empieza con ella.',
+    lede: 'Diseños de una columna y de dos columnas, de clásicas a ejecutivas y creativas, todas compatibles con ATS para que el software de selección las lea bien. Elige una y empieza con ella.',
     selectLabel: 'Elegir plantilla',
     prev: 'Plantillas anteriores',
     next: 'Más plantillas',
@@ -524,15 +524,17 @@ export const ES: SiteCopy = {
     {
       title: 'Pregunta antes de escribir',
       body: 'Si la oferta pide algo que tu currículum no menciona, te pregunta. Solo escribe lo que tú confirmas.',
+      example: 'question',
     },
     {
       title: 'Te dice lo que todavía falta',
       body: 'Si la oferta pide algo que no has mostrado, te lo indica y lo deja fuera. Tú decides qué agregar, sin sorpresas en la entrevista.',
+      example: 'gaps',
     },
     {
       title: 'Sus reglas de redacción son públicas',
       body: 'Cada regla de currículum que sigue está publicada, con su porqué y las fuentes de donde viene. Puedes leerlas cuando quieras.',
-      rules: true,
+      example: 'rules',
     },
   ],
   rules: {
