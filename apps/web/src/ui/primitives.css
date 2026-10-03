@@ -1167,10 +1167,10 @@
  */
 .brand-mark,
 .ui-loader__art {
-  /* 6a's light version: a pale sheet with a hairline edge and a blue dot. */
-  --bm-sheet-from: #dfe4fc;
-  --bm-sheet-to: #e2e5fa;
-  --bm-edge: #c4ccf7;
+  /* 6a's light version: a pale blue sheet with a hairline edge and a blue dot. */
+  --bm-sheet-from: #d8e7fc;
+  --bm-sheet-to: #dbe8fa;
+  --bm-edge: #b7d1f7;
   --bm-dot: #6f87ff;
   --bm-halo: #7f93ff;
   --bm-halo-opacity: 0.45;

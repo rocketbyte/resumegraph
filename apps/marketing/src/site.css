@@ -8,13 +8,12 @@
  * page and must not reach the application.
  *
  * The BRAND COLOURS are the exception: they follow the app. `--m-brand` is
- * the app's `--color-accent` (#0c6ade) and the verdict colours are its success
- * and warning pair, so the page that sells the app and the app itself carry
- * one palette. The token library owns those values, deliberately —
- * `design-system` is still owned there (#14 / #19 / #55), and a landing page
- * that reskins the product as a SIDE EFFECT is the overlap the workspace's
- * rules exist to prevent. The `--m-` ramp below stays local because this page
- * also owns a typeface and a radius scale the application does not.
+ * the app's `--color-accent` (#0c6ade) — the sky blue of the logo's tile — and
+ * the verdict colours are its success and warning pair, so the page that sells
+ * the app and the app itself carry one palette. The token library owns those
+ * values (`design-system`, #14 / #19 / #55). The `--m-` ramp stays local
+ * because this page also owns a typeface and a radius scale the application
+ * does not.
  *
  * Two rules still keep it honest: everything sits on one measure (--measure)
  * inside one container width (--page), and vertical rhythm is a multiple of the
@@ -69,16 +68,14 @@
    * --- The brand: the app's own colours ---
    *
    * The page sells the application, so it wears the application's colours
-   * rather than a lookalike. The blue ramp is the app's `--color-accent` family
-   * (`libs/ui-tokens`) resolved to hex, and the indigo and periwinkle come from
-   * the logo's gradient — a visitor who signs up lands somewhere that already
-   * looks familiar.
+   * rather than a lookalike: the app's `--color-accent` family, which is the
+   * sky blue of the logo's tile. The indigo and periwinkle inside the mark stay
+   * the mark's own.
    *
    *   --m-brand       fills and text alike: 5.08:1 both ways round with white
    *   --m-brand-hover the pressed/hovered step
-   *   --m-brand-ink   small text on a tinted band: 6.7:1 there
+   *   --m-brand-ink   small text on a tinted band: 6.5:1 or more there
    *   --m-brand-tint  the soft blue ground (the app's accent-weak)
-   *   --m-indigo      the logo's deep stop, for the closing band's gradient
    *   --m-peri-soft   the logo's periwinkle, as a soft ground
    */
   --m-brand: #0c6ade;
@@ -87,8 +84,7 @@
   --m-brand-ink: #215596;
   --m-brand-tint: #edf4fe;
   --m-tint: var(--m-brand-tint);
-  --m-indigo: #3446e0;
-  --m-peri-soft: #f0f2fe;
+  --m-peri-soft: #f3f4fd;
 
   /*
    * The match report's two verdicts, in the colours the app gives them.
@@ -114,15 +110,25 @@
   --m-r-panel: 2.5rem;
 
   /*
-   * Section bands: the app's soft blue and the logo's periwinkle, alternating
-   * with white, so the page changes ground as the story moves on in colours
-   * that are recognisably this product's.
+   * Section bands: very light, low-chroma grounds in and beside the brand's
+   * blue, alternating with white.
+   *
+   * Why these and not brighter ones. In colour-emotion research, brightness is
+   * the strongest driver of pleasure and saturation the strongest driver of
+   * arousal (Valdez & Mehrabian, 1994), and on websites higher saturation
+   * lowers perceived trustworthiness and appeal (Seckler et al., 2015). Hue
+   * matters less, but blue and blue-green are the most liked hues across
+   * studies (Palmer & Schloss, 2010). So every ground is near-white, barely
+   * tinted, and drawn from blue, the logo's periwinkle, a blue-green next to
+   * it and a cool neutral. The saturated brand blue is kept for the actions,
+   * where it stands out because nothing around it competes.
+   *
+   * Every ground keeps --m-muted above 4.5:1 and --m-brand-ink above 6.4:1.
    */
-  --m-band-tint: var(--m-brand-tint);
-  --m-band-peri: var(--m-peri-soft);
-  /* Resolved here, so the closing band keeps the brand blue after it re-points
-     `--m-brand` at white for its own contents. */
-  --m-band-brand: var(--m-brand);
+  --m-band-tint: #f1f6fd; /* the app's accent, softened */
+  --m-band-peri: var(--m-peri-soft); /* the logo's periwinkle */
+  --m-band-sea: #eef6f7; /* blue-green, the brand's neighbour */
+  --m-band-mist: #f6f8fb; /* cool neutral */
 
   /*
    * One soft shadow, used only where something has to read as lifted OFF a
@@ -474,7 +480,11 @@ svg {
   align-items: center;
   min-height: calc(100svh - 4.5rem);
   overflow: clip;
-  background: linear-gradient(180deg, var(--m-page) 0%, #f3f7fd 100%);
+  background: linear-gradient(
+    180deg,
+    var(--m-page) 0%,
+    var(--m-band-tint) 100%
+  );
 }
 
 /*
@@ -1805,6 +1815,12 @@ svg {
 }
 .section--peri {
   --band: var(--m-band-peri);
+}
+.section--sea {
+  --band: var(--m-band-sea);
+}
+.section--mist {
+  --band: var(--m-band-mist);
 }
 
 /*
@@ -3199,24 +3215,24 @@ svg {
 /* --------------------------------------------------- closing + foot ------ */
 
 /*
- * The one solid band on the page, and the last thing before the footer. It is
- * where the argument ends, so it stops looking like the page and starts looking
- * like a decision — in the logo's blue-to-indigo rather than a dark slab, so the
- * page stays light to the end. White measures 5.08:1 at the blue end and 6.78:1
- * at the indigo, and `--m-brand` re-points at white so focus rings stay visible.
+ * The last thing before the footer, where the argument ends.
+ *
+ * A soft blue-to-periwinkle wash, like the logo's gradient at a whisper, rather
+ * than a saturated slab: the one strong colour left in the band is the button,
+ * so the decision is the only thing asking for attention. It keeps the full
+ * brand blue (white on it is 5.08:1); the small print is --m-muted.
  */
 .closing {
-  --m-brand: var(--m-on-brand);
-  padding-block: clamp(3.5rem, 8vw, 5.5rem);
-  /* Blue to indigo across the window, like the logo: the stops sit at the
-     window's edges, measured from the band's centre. */
+  padding-block: clamp(4.5rem, 10vw, 7rem);
+  /* Across the window: the stops sit at the window's edges, measured from the
+     band's centre. */
   border-image: linear-gradient(
       100deg,
-      var(--m-band-brand) calc(50% - 50vw),
-      var(--m-indigo) calc(50% + 50vw)
+      #e9f1fd calc(50% - 50vw),
+      #eceefd calc(50% + 50vw)
     )
     fill 0 / 0 / 0 100vmax;
-  color: var(--m-on-brand);
+  color: var(--m-ink);
 }
 .closing__inner {
   display: grid;
@@ -3230,12 +3246,12 @@ svg {
   text-align: center;
 }
 .closing .lede {
-  color: var(--m-on-brand);
+  color: var(--m-muted);
   text-align: center;
 }
 .closing__meta {
   font-size: var(--text-sm);
-  color: var(--m-on-brand);
+  color: var(--m-muted);
 }
 
 .site-foot {
