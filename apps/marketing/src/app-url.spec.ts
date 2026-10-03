@@ -1,4 +1,5 @@
 import {
+  checkoutUrl,
   creditsUrl,
   DEFAULT_APP_URL,
   planUrl,
@@ -54,5 +55,13 @@ describe('creditsUrl', () => {
     const url = creditsUrl('https://app.example.test', 10);
     expect(url).toBe('https://app.example.test/plans?credits=10');
     expect(url).not.toMatch(/amount|total|price/);
+  });
+});
+
+describe('checkoutUrl', () => {
+  it('addresses the checkout for one plan and term', () => {
+    expect(checkoutUrl('https://app.example.test/', 'pro', 'annual')).toBe(
+      'https://app.example.test/checkout?plan=pro&term=annual',
+    );
   });
 });

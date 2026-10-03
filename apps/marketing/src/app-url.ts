@@ -53,6 +53,24 @@ export function templateUrl(
   return `${appUrl.replace(/\/+$/, '')}${START_PATH}?${query}`;
 }
 
+/** The app's checkout: the order summary and the payment, for one selection. */
+export const CHECKOUT_PATH = '/checkout';
+
+/**
+ * Where a paid plan's button sends a visitor: straight to the checkout for that
+ * plan and term, through sign-in when needed (the app keeps the address while
+ * it asks). Checkout shows the amount and waits for the buyer's own press, so
+ * the link still selects and never pays.
+ */
+export function checkoutUrl(
+  appUrl: string,
+  plan: string,
+  term: string,
+): string {
+  const query = new URLSearchParams({ plan, term });
+  return `${appUrl.replace(/\/+$/, '')}${CHECKOUT_PATH}?${query}`;
+}
+
 export function planUrl(appUrl: string, plan: string, term?: string): string {
   const query = new URLSearchParams({ plan });
   if (term) query.set('term', term);

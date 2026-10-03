@@ -249,8 +249,8 @@ describe('pricing section', () => {
     for (const id of planIds) {
       if (!defaultTerm(id)) continue;
       for (const { term } of orderedTerms(id)) {
-        // The term chosen here survives the trip into the app.
-        expect(html).toContain(`/plans?plan=${id}&amp;term=${term}`);
+        // The term chosen here survives the trip into the app's checkout.
+        expect(html).toContain(`/checkout?plan=${id}&amp;term=${term}`);
       }
     }
   });
@@ -351,16 +351,16 @@ describe('pricing section', () => {
     expect(html).toContain('Most popular');
   });
 
-  it('sends every CTA to the plans page for the entry it advertises', () => {
-    // The commercial page holds no session, so it cannot start a checkout — but
-    // it must not throw away the choice the visitor just made either. A plan
-    // sold by term contributes one destination per term, each naming its own.
+  it('sends every paid CTA to the checkout for the entry it advertises', () => {
+    // The commercial page holds no session, so it cannot start a checkout — it
+    // hands the choice to the app's checkout, which shows the amount and waits
+    // for the buyer. A plan sold by term contributes one link per term.
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
     expect(hrefs).toEqual([
       ...offered.flatMap(({ id }) => {
         const terms = orderedTerms(id);
         return terms.length
-          ? terms.map((t) => `${APP}/plans?plan=${id}&amp;term=${t.term}`)
+          ? terms.map((t) => `${APP}/checkout?plan=${id}&amp;term=${t.term}`)
           : [`${APP}/plans?plan=${id}`];
       }),
       `${APP}/plans?credits=${CREDITS.min_quantity}`,
@@ -461,7 +461,7 @@ describe('structured data', () => {
       );
       expect(offer.priceCurrency).toBe(PLANS[id].currency);
       // A rich result's link lands where the visible card's does.
-      expect(offer.url).toMatch(/\/plans\?(plan|credits)=/);
+      expect(offer.url).toMatch(/\/(plans|checkout)\?(plan|credits)=/);
     }
 
     const credits = app.offers.find(
