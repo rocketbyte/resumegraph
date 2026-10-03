@@ -452,6 +452,7 @@ export function SavedResume({
               <AddToProfileAction runId={id} client={recordClient} />
             </SidePanelCard>
           )}
+          <p className="preview__ai-note">{m.saved_ai_note()}</p>
         </SidePanelColumn>
       )}
     </div>
