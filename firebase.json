@@ -100,7 +100,7 @@
           "headers": [
             {
               "key": "Content-Security-Policy",
-              "value": "default-src 'none'; script-src 'sha256-xdUwytoQQFV0eAR5f7lXg6q3GMzCLXkyqfNk3gVWMnc='; img-src 'self' data:; style-src 'self'; font-src 'self'; connect-src 'none'; form-action 'self' https://buttondown.email; frame-ancestors 'none'; base-uri 'none'"
+              "value": "default-src 'none'; script-src 'sha256-Wl1scNp70H32twYcEA6aO1X3rpubkMXjt+o6fQqqVAI='; img-src 'self' data:; style-src 'self'; font-src 'self'; connect-src 'none'; form-action 'self' https://buttondown.email; frame-ancestors 'none'; base-uri 'none'"
             },
             {
               "key": "X-Content-Type-Options",
