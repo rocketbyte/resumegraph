@@ -81,16 +81,31 @@ export interface PlanTerm {
  * a sentence built from the number cannot disagree with it.
  */
 const matchedPerMonth = (n: number) =>
-  `${n} matched resumes or cover letters each month`;
-const addedPerMonth = (n: number) =>
-  `${n} resumes added to your career profile per month`;
-const toTry = (n: number) =>
   n === 1
-    ? '1 resume matched to a job posting, or a cover letter, to try'
-    : `${n} resumes matched to job postings, or cover letters, to try`;
+    ? '1 matched resume or cover letter each month'
+    : `${n} matched resumes or cover letters each month`;
+const translationsPerMonth = (n: number) =>
+  `${n} resume translations each month`;
+
+/*
+ * What every plan shares, stated once so the plans cannot describe the same
+ * feature two ways — and so `planUpgradeFrom` finds them identical and a paid
+ * card lists only what it adds.
+ */
+const COACH =
+  'A coach on every resume, to help you show the experience the job asks for';
+const MATCH_REPORT =
+  'A match report: what the job asks for, and what your resume already shows';
+const CAREER_PROFILE =
+  'Your career profile, with your whole work history in one place';
+const TEMPLATES = 'Every resume template, with unlimited edits';
+const PLAIN_TEXT = 'Copy or download your resume as ATS-safe plain text';
+/* `template_export`: the designed resume and its cover letters, as files. */
+const DESIGNED_EXPORT =
+  'Export your designed resume and cover letters, ready to print';
 
 /** Each plan's monthly allowances, stated once for the meter and the copy. */
-const FREE = { limit: 1, source_additions: 5, translations: 5 } as const;
+const FREE = { limit: 2, source_additions: 5, translations: 2 } as const;
 const STARTER = { limit: 30, source_additions: 30, translations: 50 } as const;
 const PRO = { limit: 100, source_additions: 150, translations: 100 } as const;
 
@@ -107,21 +122,27 @@ export const PLANS = {
     grants: [] as readonly Entitlement[],
     includes: [
       /*
-       * "or a cover letter", not "with". A letter draws on the SAME allowance
+       * "or a cover letter", not "and". A letter draws on the SAME allowance
        * as a tailoring — `cover-letters.ts` reserves the default `run`
        * operation — so at a limit of one, a free account can produce one or the
-       * other. Advertising both would be a promise the meter refuses to keep.
+       * other each month. Advertising both would be a promise the meter refuses
+       * to keep.
        */
-      toTry(FREE.limit),
-      'Your own coach, to find the experience the posting is asking for',
+      matchedPerMonth(FREE.limit),
+      COACH,
+      MATCH_REPORT,
       /*
-       * True, and worth saying loudly: editing is not metered. `PUT
+       * On every plan. No figure: how many older resumes may be merged in each
+       * month is the meter's business (`source_additions`), not a selling point.
+       */
+      CAREER_PROFILE,
+      /*
+       * "Unlimited" is true here: editing is not metered. `PUT
        * /runs/:id/presentation` re-presents work the run already paid for.
        */
-      'Unlimited edits and template changes on everything you make',
-      addedPerMonth(FREE.source_additions),
-      'Editable resume templates that stay ATS-safe',
-      'Copy your resume out as ATS-safe plain text',
+      TEMPLATES,
+      translationsPerMonth(FREE.translations),
+      PLAIN_TEXT,
     ],
   },
   /*
@@ -144,12 +165,13 @@ export const PLANS = {
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
       matchedPerMonth(STARTER.limit),
-      'Your own coach, to find the experience the posting is asking for',
-      'Unlimited edits and template changes on everything you make',
-      addedPerMonth(STARTER.source_additions),
-      'Editable resume templates that stay ATS-safe',
-      'Export your designed resume, ready to print',
-      'Copy your resume out as ATS-safe plain text',
+      COACH,
+      MATCH_REPORT,
+      CAREER_PROFILE,
+      TEMPLATES,
+      translationsPerMonth(STARTER.translations),
+      DESIGNED_EXPORT,
+      PLAIN_TEXT,
     ],
   },
   pro: {
@@ -180,12 +202,13 @@ export const PLANS = {
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
       matchedPerMonth(PRO.limit),
-      'Your own coach, to find the experience the posting is asking for',
-      'Unlimited edits and template changes on everything you make',
-      addedPerMonth(PRO.source_additions),
-      'Editable resume templates that stay ATS-safe',
-      'Export your designed resume, ready to print',
-      'Copy your resume out as ATS-safe plain text',
+      COACH,
+      MATCH_REPORT,
+      CAREER_PROFILE,
+      TEMPLATES,
+      translationsPerMonth(PRO.translations),
+      DESIGNED_EXPORT,
+      PLAIN_TEXT,
     ],
   },
 } as const;
@@ -218,7 +241,7 @@ export const PlanIdSchema = z.enum(['free', 'starter', 'pro']);
 export const BRAND_NAME = 'Resume Graph';
 
 export const CREDITS = {
-  name: 'On demand',
+  name: 'Pay as you go',
   /*
    * The objection this answers, in the buyer's own words: "I only need one
    * resume." Lives in the catalog rather than in a component because both the
@@ -246,9 +269,9 @@ export const CREDITS = {
   min_quantity: 10,
   max_quantity: 500,
   /** What one credit buys. Bound by the same honesty rule as `includes`. */
-  grants: 'One matched resume with its cover letter',
+  grants: 'One matched resume and its cover letter',
   includes: [
-    'One matched resume with its cover letter, per credit',
+    'One matched resume and its cover letter, per credit',
     'Used only after your monthly allowance runs out',
     'Never expires',
   ],

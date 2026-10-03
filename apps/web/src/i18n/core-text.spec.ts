@@ -15,6 +15,7 @@ import {
 } from '@cvgs/core';
 import { setLocale } from '../paraglide/runtime.js';
 import {
+  creditsName,
   densityName,
   inkName,
   planIncludes,
@@ -42,6 +43,7 @@ describe('plan text follows core', () => {
     }
     expect(planIncludes('credits')).toEqual([...CREDITS.includes]);
     expect(planTagline('credits')).toBe(CREDITS.tagline);
+    expect(creditsName()).toBe(CREDITS.name);
   });
 
   it('has a Spanish line for every English one', () => {

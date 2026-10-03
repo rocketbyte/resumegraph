@@ -1194,6 +1194,24 @@ describe('the Spanish site is a site, not a translation layer', () => {
   const es = LOCALES.es;
 
   /*
+   * The pricing grid is the catalog's English, translated sentence by
+   * sentence. A catalog line with no Spanish would fall back to English on the
+   * Spanish page — which is how "career profile per month" shipped there.
+   */
+  it('translates every sentence the plan catalog advertises', () => {
+    const lines = [
+      ...(Object.keys(PLANS) as PlanId[]).flatMap((id) => PLANS[id].includes),
+      ...CREDITS.includes,
+    ];
+    for (const line of lines) {
+      expect(es.planText?.line(line), line).toBeDefined();
+    }
+    for (const id of Object.keys(PLANS)) {
+      expect(es.planText?.taglines[id], id).toBeDefined();
+    }
+  });
+
+  /*
    * Same shape, so one set of renderers can serve both. A locale missing a key
    * would render `undefined` into the page rather than fail, which is the worst
    * available outcome: it ships.

@@ -1,5 +1,4 @@
 import {
-  CREDITS,
   planDetails,
   termSaving,
   type BillingTerm,
@@ -8,7 +7,11 @@ import {
 import { Icon } from '../../ui/index.js';
 import { PlanLine } from '../plans/PlanLine.js';
 import { AUDIENCE } from '../plans/upgradeCopy.js';
-import { planIncludes, planTagline } from '../../i18n/core-text.js';
+import {
+  creditsName,
+  planIncludes,
+  planTagline,
+} from '../../i18n/core-text.js';
 import { INCLUDES_HEADING } from './checkoutCopy.js';
 import { m } from '../../i18n/index.js';
 
@@ -103,7 +106,7 @@ function CreditInclusions() {
   return (
     <section className="checkout-value" aria-labelledby="checkout-value-title">
       <header className="checkout-value__head">
-        <span className="checkout-value__plan">{CREDITS.name}</span>
+        <span className="checkout-value__plan">{creditsName()}</span>
         <span className="checkout-value__term">{m.one_time()}</span>
       </header>
 

@@ -69,7 +69,7 @@ describe('plan catalog', () => {
       // It is about resumes, and it agrees with itself about how many.
       expect(advertised).toMatch(/resume/i);
       expect(advertised).toMatch(
-        plan.limit === 1 ? /\bresume\b/ : /\bresumes\b/,
+        (plan.limit as number) === 1 ? /\bresume\b/ : /\bresumes\b/,
       );
       expect(planLimit(id)).toBe(plan.limit);
     },

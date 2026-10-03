@@ -246,6 +246,19 @@ export interface SiteCopy {
     after: string;
     foot: string;
   };
+  /*
+   * The plan catalog in this language. The catalog in `libs/core` is written
+   * in English and is the one source of what each plan includes; a locale
+   * translates its sentences rather than restating them, so the plans cannot
+   * be described two ways. Absent for English, which prints the catalog.
+   * `line` returns undefined for a sentence it does not know — the test that
+   * walks the whole catalog turns that into a failure.
+   */
+  planText?: {
+    taglines: Record<string, string>;
+    creditsName: string;
+    line: (english: string) => string | undefined;
+  };
   /* The honesty band — see PROOF in content.ts. */
   proof: readonly { title: string; body: string }[];
   /*

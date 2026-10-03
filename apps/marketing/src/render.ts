@@ -124,6 +124,11 @@ function emphasiseFigure(item: string): string {
   return `<span>${inner}</span>`;
 }
 
+/** A catalog sentence in the page's language; the catalog's own if none. */
+function planLine(copy: SiteCopy, line: string): string {
+  return copy.planText?.line(line) ?? line;
+}
+
 function includes(items: readonly string[]): string {
   return items
     .map(
@@ -232,7 +237,10 @@ function planCard(
   const { formatPrice } = catalog;
   const featured = plan.featured;
   const btn = `btn ${featured ? 'btn--primary' : 'btn--secondary'} btn--block`;
-  const lines = baseline ? addedTo(baseline.includes, plan) : plan.includes;
+  const lines = (
+    baseline ? addedTo(baseline.includes, plan) : plan.includes
+  ).map((line) => planLine(copy, line));
+  const tagline = copy.planText?.taglines[id] ?? plan.tagline;
   const rollup = baseline
     ? `<li class="plan__rollup">${esc(copy.ui.everythingIn(baseline.name))}</li>
             `
@@ -244,12 +252,12 @@ function planCard(
           ${featured ? `<span class="plan__flag">${esc(copy.ui.mostPopular)}</span>` : ''}
           <div class="plan__head">
             <h3 class="plan__name">${esc(plan.name)}</h3>
-            <p class="plan__tagline">${esc(plan.tagline)}</p>
+            <p class="plan__tagline">${esc(tagline)}</p>
           </div>
           <div class="plan__panel plan__panel--flat">
             <p class="plan__price">
               <span class="plan__amount">${esc(formatPrice(plan.price_cents, plan.currency))}</span>
-              <span class="plan__cadence">/ ${esc(plan.cadence)}</span>
+              <span class="plan__cadence">${esc(plan.cadence === 'month' ? copy.ui.perMonth : `/ ${plan.cadence}`)}</span>
             </p>
           </div>
           <ul class="plan__includes">
@@ -300,7 +308,7 @@ function planCard(
           ${featured ? `<span class="plan__flag">${esc(copy.ui.mostPopular)}</span>` : ''}
           <div class="plan__head">
             <h3 class="plan__name">${esc(plan.name)}</h3>
-            <p class="plan__tagline">${esc(plan.tagline)}</p>
+            <p class="plan__tagline">${esc(tagline)}</p>
           </div>
           <fieldset class="plan__terms">
             <legend class="sr-only">${esc(copy.ui.billingPeriodFor(plan.name))}</legend>
@@ -340,7 +348,7 @@ function creditsCard(
     .join(', ');
   return `<article class="plan plan--oneoff" data-credits="unit">
           <span class="plan__flag plan__flag--oneoff">${esc(copy.ui.noSubscription)}</span>
-          <h3 class="plan__name">${esc(CREDITS.name)}</h3>
+          <h3 class="plan__name">${esc(copy.planText?.creditsName ?? CREDITS.name)}</h3>
           <p class="plan__price">
             <span class="plan__amount">${esc(formatPrice(first!.unit_price_cents, CREDITS.currency))}</span>
             <span class="plan__cadence">${esc(copy.ui.perResume)}</span>
@@ -348,7 +356,7 @@ function creditsCard(
           <p class="plan__billed">${esc(copy.ui.creditsBilled(CREDITS.min_quantity))}</p>
           ${volume ? `<p class="plan__billed" data-credits="volume">${esc(copy.ui.creditsVolume(volume))}</p>` : ''}
           <ul class="plan__includes">
-            ${includes(CREDITS.includes)}
+            ${includes(CREDITS.includes.map((line) => planLine(copy, line)))}
           </ul>
           <a class="btn btn--secondary btn--block" href="${esc(ctaHref)}"
             >${esc(copy.ui.creditsCta)}</a

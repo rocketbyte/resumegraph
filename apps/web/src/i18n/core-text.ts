@@ -36,27 +36,30 @@ const INCLUDES: Record<Catalog, readonly Line[]> = {
     () => m.plan_free_include_1({ count: PLANS.free.limit }),
     m.plan_free_include_2,
     m.plan_free_include_3,
-    () => m.plan_free_include_4({ count: PLANS.free.source_additions }),
+    m.plan_free_include_4,
     m.plan_free_include_5,
-    m.plan_free_include_6,
+    () => m.plan_free_include_6({ count: PLANS.free.translations }),
+    m.plan_free_include_7,
   ],
   starter: [
     () => m.plan_starter_include_1({ count: PLANS.starter.limit }),
     m.plan_starter_include_2,
     m.plan_starter_include_3,
-    () => m.plan_starter_include_4({ count: PLANS.starter.source_additions }),
+    m.plan_starter_include_4,
     m.plan_starter_include_5,
-    m.plan_starter_include_6,
+    () => m.plan_starter_include_6({ count: PLANS.starter.translations }),
     m.plan_starter_include_7,
+    m.plan_starter_include_8,
   ],
   pro: [
     () => m.plan_pro_include_1({ count: PLANS.pro.limit }),
     m.plan_pro_include_2,
     m.plan_pro_include_3,
-    () => m.plan_pro_include_4({ count: PLANS.pro.source_additions }),
+    m.plan_pro_include_4,
     m.plan_pro_include_5,
-    m.plan_pro_include_6,
+    () => m.plan_pro_include_6({ count: PLANS.pro.translations }),
     m.plan_pro_include_7,
+    m.plan_pro_include_8,
   ],
   credits: [
     m.plan_credits_include_1,
@@ -122,6 +125,11 @@ export function planIncludesLines(
 /** Who the plan suits. */
 export function planTagline(plan: Catalog): string {
   return TAGLINES[plan]();
+}
+
+/** The one-time purchase's name: "Pay as you go", "Pago por uso". */
+export function creditsName(): string {
+  return m.plan_credits_name();
 }
 
 /** What one on-demand credit buys. */
