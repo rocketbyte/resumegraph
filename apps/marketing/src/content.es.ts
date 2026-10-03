@@ -48,7 +48,7 @@ function esFaq(freeLimit: number): FaqEntry[] {
     },
     {
       q: '¿Necesito tarjeta para empezar?',
-      a: `No. El plan gratuito te da ${allowance} al mes. Sin tarjeta y sin cuenta regresiva.`,
+      a: `No. El plan gratuito te da ${allowance} para usar cuando quieras. Sin tarjeta y sin cuenta regresiva.`,
     },
     {
       q: '¿Cuántas preguntas me va a hacer?',
@@ -73,6 +73,10 @@ function esFaq(freeLimit: number): FaqEntry[] {
 const PLAN_LINES_ES: Record<string, string> = {
   '1 matched resume or cover letter each month':
     '1 currículum adaptado o carta de presentación al mes',
+  '1 matched resume or cover letter, yours to use any time':
+    '1 currículum adaptado o carta de presentación, para usar cuando quieras',
+  '{n} matched resumes or cover letters, yours to use any time':
+    '{n} currículums adaptados o cartas de presentación, para usar cuando quieras',
   '{n} matched resumes or cover letters each month':
     '{n} currículums adaptados o cartas de presentación al mes',
   'A coach on every resume, to help you show the experience the job asks for':
@@ -84,14 +88,16 @@ const PLAN_LINES_ES: Record<string, string> = {
   'Every resume template, with unlimited edits':
     'Todas las plantillas de currículum, con ediciones ilimitadas',
   '{n} resume translations each month': '{n} traducciones de currículum al mes',
+  '{n} resume translations, yours to use any time':
+    '{n} traducciones de currículum, para usar cuando quieras',
   'Export your designed resume and cover letters, ready to print':
     'Exporta tu currículum diseñado y tus cartas de presentación, listos para imprimir',
   'Copy or download your resume as ATS-safe plain text':
     'Copia o descarga tu currículum como texto plano apto para ATS',
   'One matched resume and its cover letter, per credit':
     'Un currículum adaptado y su carta de presentación, por crédito',
-  'Used only after your monthly allowance runs out':
-    'Se usan solo cuando se agota tu asignación mensual',
+  'Used only after your plan allowance runs out':
+    'Se usan solo cuando se agota la asignación de tu plan',
   'Never expires': 'No vencen nunca',
 };
 

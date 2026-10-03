@@ -1,4 +1,4 @@
-import { planDetails } from '@cvgs/core';
+import { planDetails, planLimit } from '@cvgs/core';
 import { m } from '../../i18n/index.js';
 
 /**
@@ -28,7 +28,10 @@ import { m } from '../../i18n/index.js';
 /** Positioning for each option — who it is for, in the reader's own terms. */
 export const AUDIENCE: Record<string, string> = {
   get free() {
-    return m.audience_free({ plan: planDetails('free').name });
+    return m.audience_free({
+      plan: planDetails('free').name,
+      count: planLimit('free'),
+    });
   },
   get pro() {
     return m.audience_pro();

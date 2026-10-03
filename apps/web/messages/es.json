@@ -21,10 +21,19 @@
   "atp_proposed_text": "Todavía no ha cambiado nada en tu perfil profesional. Tú decides qué se queda.",
   "atp_proposed_title": "Listo para revisar",
   "atp_review": "Revisar los cambios",
-  "atp_spent": "Ya usaste la asignación de este mes para agregar a tu perfil profesional. Tus currículums no se ven afectados.",
+  "atp_spent": "Ya usaste tu asignación para agregar a tu perfil profesional. Tus currículums no se ven afectados.",
   "atp_working": "Detectando qué hay de nuevo…",
   "audience_credits": "Unas pocas postulaciones, sin un plan que mantener.",
-  "audience_free": "{plan} cubre una postulación al mes, de principio a fin.",
+  "audience_free": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{plan} cubre tu primera postulación, de principio a fin.",
+        "countPlural=other": "{plan} cubre tus primeras {count} postulaciones, de principio a fin."
+      }
+    }
+  ],
   "audience_pro": "Una búsqueda activa, varias postulaciones por semana.",
   "auth_back_to_signin": "Volver a iniciar sesión",
   "auth_create_account": "Crear cuenta",
@@ -96,7 +105,7 @@
       }
     }
   ],
-  "billing_extra_note": "— se usan cuando se agota tu asignación mensual. No vencen nunca.",
+  "billing_extra_note": "— se usan cuando se agota la asignación de tu plan. No vencen nunca.",
   "billing_extras_unaffected": "Los currículums extra que compraste no se ven afectados: no vencen nunca.",
   "billing_history": "Historial de compras",
   "billing_included": "Incluye",
@@ -186,7 +195,7 @@
   "career_empty_title": "Aún no tienes perfil profesional",
   "career_load_failed": "No pudimos cargar tu perfil profesional.",
   "career_loading": "Cargando tu perfil profesional",
-  "career_quota": "Ya usaste la asignación de este mes para agregar currículums a tu perfil profesional. Esto no afecta la adaptación: puedes seguir creando currículums adaptados.",
+  "career_quota": "Ya usaste tu asignación para agregar currículums a tu perfil profesional. Esto no afecta la adaptación: puedes seguir creando currículums adaptados.",
   "career_reload_latest": "Carga la versión más reciente",
   "career_save_failed": "No pudimos guardar tu perfil profesional. Tus cambios siguen aquí; intenta guardar de nuevo.",
   "checkout_assure_cancel_body": "Tu plan sigue activo hasta el final del periodo que pagaste. Sin avisos previos ni llamadas para retenerte.",
@@ -363,6 +372,11 @@
   "export_fell_back": "No se pudo generar el archivo en este momento; en su lugar se abrió la impresión del navegador.",
   "export_not_entitled": "La exportación no está incluida en tu plan.",
   "gate_get_more": "obtener más ahora",
+  "gate_grant_more_import": "{plans} para obtener más.",
+  "gate_grant_more_run": "Puedes {more}.",
+  "gate_grant_spent_import": "Ya usaste tus importaciones gratis.",
+  "gate_grant_spent_run": "Ya usaste tus currículums adaptados gratis.",
+  "gate_grant_spent_translation": "Ya usaste tus traducciones gratis.",
   "gate_renews_import": "Tu asignación se renueva el próximo mes. {plans}.",
   "gate_renews_run": "Tu asignación se renueva el próximo mes, o puedes {more}.",
   "gate_spent_import": "Ya usaste todas tus importaciones de este mes.",
@@ -370,7 +384,7 @@
   "gate_spent_translation": "Ya usaste todas tus traducciones de este mes.",
   "gate_suspended": "Tu suscripción está en pausa por pagos fallidos. {resolve} para continuar.",
   "import_err_failed": "Algo salió mal al leer ese archivo. Vuelve a intentarlo.",
-  "import_err_quota": "Ya usaste todas tus importaciones de este mes. Tu asignación se renueva el próximo mes.",
+  "import_err_quota": "Ya usaste todas las importaciones que permite tu plan.",
   "import_err_too_large": "Ese archivo es demasiado grande. El límite es de 5 MB.",
   "import_err_unreadable": "No pudimos leer texto en ese archivo. Si es un escaneo o una foto, funcionará un PDF exportado desde tu procesador de textos.",
   "import_err_unsupported": "Ese tipo de archivo no es compatible; elige un PDF.",
@@ -561,7 +575,7 @@
   "one_time": "Pago único",
   "order_billing_period": "Periodo de facturación",
   "order_charged_today": "Se cobra hoy",
-  "order_credits_note": "{grants}. Los créditos se usan solo cuando se agota tu asignación mensual, y no vencen nunca.",
+  "order_credits_note": "{grants}. Los créditos se usan solo cuando se agota la asignación de tu plan, y no vencen nunca.",
   "order_item": "Artículo",
   "order_per_month": "{price} / mes",
   "order_plan": "Plan",
@@ -611,7 +625,7 @@
   "plan_bought_used_next": "Después se usan los currículums comprados.",
   "plan_credits_grants": "Un currículum adaptado y su carta de presentación",
   "plan_credits_include_1": "Un currículum adaptado y su carta de presentación, por crédito",
-  "plan_credits_include_2": "Se usan solo cuando se agota tu asignación mensual",
+  "plan_credits_include_2": "Se usan solo cuando se agota la asignación de tu plan",
   "plan_credits_include_3": "No vencen nunca",
   "plan_credits_name": "Pago por uso",
   "plan_credits_tagline": "Una oferta a la que postular, no un compromiso mensual.",
@@ -620,8 +634,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} currículum adaptado o carta de presentación al mes",
-        "countPlural=other": "{count} currículums adaptados o cartas de presentación al mes"
+        "countPlural=one": "{count} currículum adaptado o carta de presentación, para usar cuando quieras",
+        "countPlural=other": "{count} currículums adaptados o cartas de presentación, para usar cuando quieras"
       }
     }
   ],
@@ -629,8 +643,10 @@
   "plan_free_include_3": "Un informe de coincidencia: lo que pide la oferta y lo que tu currículum ya muestra",
   "plan_free_include_4": "Tu perfil profesional, con toda tu trayectoria en un solo lugar",
   "plan_free_include_5": "Todas las plantillas de currículum, con ediciones ilimitadas",
-  "plan_free_include_6": "{count} traducciones de currículum al mes",
+  "plan_free_include_6": "{count} traducciones de currículum, para usar cuando quieras",
   "plan_free_include_7": "Copia o descarga tu currículum como texto plano apto para ATS",
+  "plan_free_get_more": "Compra currículums o elige un plan para crear más.",
+  "plan_free_keep": "Tus currículums gratis se mantienen hasta que los uses.",
   "plan_free_tagline": "Descubre lo que hace antes de pagar nada.",
   "plan_get_more": "Obtener más currículums",
   "plan_label": "Plan",
@@ -709,7 +725,7 @@
   "plans_paypal_note": "Aprobarás el pago en PayPal: nunca vemos tu tarjeta.",
   "plans_per_month_short": "/mes",
   "plans_per_resume": "por currículum",
-  "plans_qty_min": "Mínimo {min} currículums. {grants}; los créditos se usan solo cuando se agota tu asignación mensual. No vencen nunca.",
+  "plans_qty_min": "Mínimo {min} currículums. {grants}; los créditos se usan solo cuando se agota la asignación de tu plan. No vencen nunca.",
   "plans_qty_valuetext": "{count} currículums, {total} en total",
   "plans_recommended": "Recomendado",
   "plans_retired": "Tienes {plan}, que ya no vendemos. Sigue funcionando igual que hoy, todo el tiempo que quieras.",
@@ -896,7 +912,7 @@
   "settings_app_language_detail": "El cambio se aplica al instante y te sigue en todos tus dispositivos.",
   "settings_appearance": "Apariencia",
   "settings_billing": "Plan y facturación",
-  "settings_billing_desc": "Tu plan, lo que has usado este mes y lo que has pagado. Los pagos se procesan con PayPal: nunca vemos tu tarjeta.",
+  "settings_billing_desc": "Tu plan, lo que has usado y lo que has pagado. Los pagos se procesan con PayPal: nunca vemos tu tarjeta.",
   "settings_danger_zone": "Zona de riesgo",
   "settings_delete_account": "Eliminar cuenta",
   "settings_delete_account_detail": "Elimina de forma permanente tu cuenta y todo lo que contiene. Esta acción no se puede deshacer.",
@@ -1105,6 +1121,8 @@
       }
     }
   ],
+  "upgrade_ctx_carry_on": "Puedes seguir ahora con currículums comprados o un plan.",
+  "upgrade_ctx_keep": "Se mantienen hasta que los uses.",
   "upgrade_ctx_low": [
     {
       "declarations": [
@@ -1118,10 +1136,25 @@
       }
     }
   ],
+  "upgrade_ctx_low_free": [
+    {
+      "declarations": [
+        "input remaining",
+        "local remainingPlural = remaining: plural"
+      ],
+      "selectors": ["remainingPlural"],
+      "match": {
+        "remainingPlural=one": "Te queda {remaining} de tus {limit} currículums adaptados gratis.",
+        "remainingPlural=other": "Te quedan {remaining} de tus {limit} currículums adaptados gratis."
+      }
+    }
+  ],
   "upgrade_ctx_ok": "Estás en {plan}, con {remaining} de {limit} currículums adaptados disponibles este mes.",
+  "upgrade_ctx_ok_free": "Estás en {plan}, con {remaining} de {limit} currículums adaptados gratis disponibles.",
   "upgrade_ctx_refresh": "Se renuevan a inicios del próximo mes.",
   "upgrade_ctx_returns": "Tu asignación se renueva a inicios del próximo mes, o puedes seguir ahora mismo.",
   "upgrade_ctx_used_all": "Ya usaste los {limit} currículums adaptados de este mes.",
+  "upgrade_ctx_used_all_free": "Ya usaste tus {limit} currículums adaptados gratis.",
   "upgrade_lede": "Todas las opciones escriben los currículums igual, a partir de tu propia experiencia. Lo que cambia es cuántos necesitas y cómo prefieres pagar.",
   "upgrade_prices_note": "Precios en USD. Cambia o cancela tu plan cuando quieras desde la configuración.",
   "upgrade_title": "Elige el plan que se ajusta a tu búsqueda",
@@ -1167,12 +1200,22 @@
       }
     }
   ],
+  "tr_hint_remaining_free": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Los idiomas guardados se abren al instante. Un idioma nuevo usa una traducción — te queda {count} gratis.",
+        "countPlural=other": "Los idiomas guardados se abren al instante. Un idioma nuevo usa una traducción — te quedan {count} gratis."
+      }
+    }
+  ],
   "tr_state_current": "Actual",
   "tr_state_saved": "Guardado",
   "tr_state_outdated": "Desactualizado",
   "tr_group_resume": "En este currículum",
   "tr_group_other": "Otros idiomas",
-  "tr_err_quota": "Ya usaste las traducciones de este mes. Los idiomas guardados siguen disponibles.",
+  "tr_err_quota": "Ya usaste las traducciones que permite tu plan. Los idiomas guardados siguen disponibles.",
   "tr_err_busy": "Ahora mismo hay mucha demanda. No se ha usado nada: inténtalo en un minuto.",
   "tr_err_failed": "No se pudo traducir el currículum. No se ha usado nada: inténtalo de nuevo.",
   "tr_translating": "Traduciendo a {language}…",

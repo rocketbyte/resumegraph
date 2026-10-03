@@ -18,9 +18,16 @@ describe('availability', () => {
   const spent = { used: planLimit('free') };
 
   it('draws on the allowance first', () => {
-    expect(availability(view(), 'run')).toEqual({
+    expect(availability(view({ plan: 'pro' }), 'run')).toEqual({
       allowed: true,
       source: 'allowance',
+    });
+  });
+
+  it('draws Free from its one-time grant', () => {
+    expect(availability(view(), 'run')).toEqual({
+      allowed: true,
+      source: 'grant',
     });
   });
 
@@ -32,9 +39,15 @@ describe('availability', () => {
   });
 
   it('refuses a spent allowance with no credit', () => {
+    expect(
+      availability(view({ plan: 'pro', used: planLimit('pro') }), 'run'),
+    ).toEqual({ allowed: false, reason: 'allowance_spent' });
+  });
+
+  it('says a spent free grant does not come back', () => {
     expect(availability(view(spent), 'run')).toEqual({
       allowed: false,
-      reason: 'allowance_spent',
+      reason: 'grant_spent',
     });
   });
 

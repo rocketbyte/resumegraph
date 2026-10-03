@@ -235,9 +235,7 @@ describe('Account settings — buying', () => {
     renderPrefs({ usage: { ...usage, credits: 2 } });
     const credits = screen.getByText(/2 extra resumes/i).closest('p');
     expect(credits).toBeTruthy();
-    expect(credits?.textContent).toMatch(
-      /after your monthly allowance runs out/i,
-    );
+    expect(credits?.textContent).toMatch(/after your plan allowance runs out/i);
     expect(credits?.textContent).toMatch(/never expire/i);
   });
 

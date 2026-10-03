@@ -363,7 +363,7 @@ describe('PUT /runs/:id/name', () => {
 
     await rename(app, run.run_id, 'Free to name');
 
-    expect((await metering.counters.read('user-1')).count).toBe(0);
+    expect((await metering.counters.read('user-1')).grant_count).toBe(0);
     expect(llm.calls.length).toBe(0);
   });
 
@@ -1870,10 +1870,12 @@ describe('GET /runs/:id/job — the posting a résumé was tailored against', ()
     ).text();
 
     const callsBefore = llm.calls.length;
-    const usedBefore = (await metering.counters.read('user-1')).count;
+    const usedBefore = (await metering.counters.read('user-1')).grant_count;
     expect((await app.request(`/runs/${created.run_id}/job`)).status).toBe(200);
     expect(llm.calls.length).toBe(callsBefore);
-    expect((await metering.counters.read('user-1')).count).toBe(usedBefore);
+    expect((await metering.counters.read('user-1')).grant_count).toBe(
+      usedBefore,
+    );
   });
 });
 
@@ -1953,9 +1955,9 @@ describe('POST /runs/import — a document from a résumé they already have', (
     const before =
       (await metering.counters.read('user-1')).source_additions ?? 0;
     await importWith(app, { resume_text: RESUME_TEXT });
-    expect((await metering.counters.read('user-1')).source_additions).toBe(
-      before + 1,
-    );
+    expect(
+      (await metering.counters.read('user-1')).grant_source_additions,
+    ).toBe(before + 1);
   });
 
   it('leaves the tailoring allowance alone', async () => {
@@ -1969,7 +1971,7 @@ describe('POST /runs/import — a document from a résumé they already have', (
       meter: metering.meter,
     });
     await importWith(app, { resume_text: RESUME_TEXT });
-    expect((await metering.counters.read('user-1')).count).toBe(0);
+    expect((await metering.counters.read('user-1')).grant_count).toBe(0);
   });
 
   it('refuses a spent allowance BEFORE calling a model', async () => {

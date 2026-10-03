@@ -1,6 +1,6 @@
 import {
   currentPeriod,
-  DEFAULT_PLAN,
+  rollUsage,
   type Purchase,
   type Subscription,
   type Usage,
@@ -70,26 +70,6 @@ const SUBSCRIPTIONS = 'subscriptions';
 const USAGE = 'usage';
 const PURCHASES = 'purchases';
 
-/** Period-normalized usage, carrying credits across the month roll. */
-export function normalizeUsage(
-  uid: string,
-  existing: Usage | undefined,
-  period: string,
-): Usage {
-  const credit_balance = existing?.credit_balance ?? 0;
-  if (existing && existing.period === period)
-    return { ...existing, credit_balance };
-  return {
-    uid,
-    plan: existing?.plan ?? DEFAULT_PLAN,
-    period,
-    count: 0,
-    source_additions: 0,
-    translations: 0,
-    credit_balance,
-  };
-}
-
 export function createFirestorePaymentState(
   now: () => Date = () => new Date(),
 ): PaymentState {
@@ -125,7 +105,7 @@ export function createFirestorePaymentState(
           subscription: subSnap.exists
             ? (subSnap.data() as Subscription)
             : null,
-          usage: normalizeUsage(
+          usage: rollUsage(
             uid,
             usageSnap.exists ? (usageSnap.data() as Usage) : undefined,
             currentPeriod(now()),

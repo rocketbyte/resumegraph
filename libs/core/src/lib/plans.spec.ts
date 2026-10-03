@@ -20,6 +20,7 @@ import {
   PLANS,
   type Entitlement,
   type PlanId,
+  rollUsage,
 } from './plans.js';
 
 const planIds = Object.keys(PLANS) as PlanId[];
@@ -462,7 +463,7 @@ describe('on-demand credits', () => {
   it('says plainly what a credit grants and that it does not expire', () => {
     expect(CREDITS.grants).toMatch(/cover letter/i);
     expect(CREDITS.includes.join(' ')).toMatch(/never expires/i);
-    expect(CREDITS.includes.join(' ')).toMatch(/after your monthly allowance/i);
+    expect(CREDITS.includes.join(' ')).toMatch(/after your plan allowance/i);
   });
 });
 
@@ -539,5 +540,51 @@ describe('the catalog reads like a person wrote it', () => {
     const copy = PLANS[id].includes.join(' ').toLowerCase();
     expect(copy).not.toMatch(/\binvent/);
     expect(copy).not.toMatch(/\bnever\b/);
+  });
+});
+
+describe('the month roll', () => {
+  const stored = {
+    uid: 'u1',
+    period: '2026-10',
+    count: 1,
+    source_additions: 3,
+    translations: 2,
+    credit_balance: 4,
+  };
+
+  it('carries the free grant and credits, and resets the month', () => {
+    const rolled = rollUsage(
+      'u1',
+      { ...stored, plan: 'pro', grant_count: 2, grant_translations: 1 },
+      '2026-11',
+    );
+    expect(rolled).toMatchObject({
+      count: 0,
+      translations: 0,
+      credit_balance: 4,
+      grant_count: 2,
+      grant_source_additions: 0,
+      grant_translations: 1,
+    });
+  });
+
+  it("seeds a free account's grant from this month's use", () => {
+    expect(
+      rollUsage('u1', { ...stored, plan: 'free' }, '2026-10'),
+    ).toMatchObject({
+      grant_count: 1,
+      grant_source_additions: 3,
+      grant_translations: 2,
+    });
+  });
+
+  it("does not seed from a paid plan's or an earlier month's use", () => {
+    for (const record of [
+      rollUsage('u1', { ...stored, plan: 'pro' }, '2026-10'),
+      rollUsage('u1', { ...stored, plan: 'free' }, '2026-11'),
+    ]) {
+      expect(record.grant_count).toBe(0);
+    }
   });
 });

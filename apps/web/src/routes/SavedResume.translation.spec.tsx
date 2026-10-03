@@ -76,7 +76,7 @@ describe('translating from the preview', () => {
     await waitFor(() => screen.getByText('Keeps systems up.'));
 
     fireEvent.click(screen.getByRole('button', { name: /translate/i }));
-    expect(screen.getByText(/4 left this month/)).toBeTruthy();
+    expect(screen.getByText(/4 free left/)).toBeTruthy();
     fireEvent.click(
       within(screen.getByRole('menu'))
         .getAllByRole('menuitemradio')

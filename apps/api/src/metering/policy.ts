@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  allowanceUsed,
   decideReservation,
   entitledPlan,
   MANUAL_PROVIDER,
@@ -8,9 +9,11 @@ import {
   planTranslations,
   type MeteredOperation,
   type Reservation,
+  type ReservationSource,
   type Subscription,
   type SubscriptionStore,
   type SubscriptionView,
+  type Usage,
   type UsageMeter,
   type UsageView,
 } from '@cvgs/core';
@@ -21,8 +24,8 @@ import type { UsageCounters } from './counters.js';
  * transaction abstraction, so the exact enforcement path is the same for
  * Firestore (prod) and the in-memory store (tests).
  *
- * - `reserve`: atomically take from the month's plan allowance, else from the
- *   purchased credit balance, else refuse.
+ * - `reserve`: atomically take from the plan's allowance — the month's, or
+ *   Free's one-time grant — else from the purchased credit balance, else refuse.
  * - `release`: atomically refund to whichever bucket the reservation drew from.
  *
  * There is no `commit`. It existed only to report a metered run to Stripe; the
@@ -54,20 +57,17 @@ export function createMeter(
         // enforced limit cannot disagree.
         const usage = { ...current, plan };
 
-        const decision = decideReservation(plan, usage, operation);
+        const decision = decideReservation(
+          plan,
+          {
+            ...allowanceUsed(plan, usage),
+            credit_balance: usage.credit_balance,
+          },
+          operation,
+        );
         if (!decision) return { next: usage, value: null };
         return {
-          next:
-            decision.source === 'credit'
-              ? { ...usage, credit_balance: usage.credit_balance - 1 }
-              : operation === 'run'
-                ? { ...usage, count: usage.count + 1 }
-                : operation === 'translation'
-                  ? { ...usage, translations: (usage.translations ?? 0) + 1 }
-                  : {
-                      ...usage,
-                      source_additions: (usage.source_additions ?? 0) + 1,
-                    },
+          next: adjust(usage, operation, decision.source, 1),
           value: {
             id: randomUUID(),
             owner_id: uid,
@@ -80,26 +80,46 @@ export function createMeter(
 
     async release(reservation: Reservation): Promise<void> {
       await counters.withUsage(reservation.owner_id, (current) => ({
-        next:
-          reservation.source === 'credit'
-            ? { ...current, credit_balance: current.credit_balance + 1 }
-            : reservation.operation === 'translation'
-              ? {
-                  ...current,
-                  translations: Math.max(0, (current.translations ?? 0) - 1),
-                }
-              : reservation.operation === 'source_addition'
-                ? {
-                    ...current,
-                    source_additions: Math.max(
-                      0,
-                      (current.source_additions ?? 0) - 1,
-                    ),
-                  }
-                : { ...current, count: Math.max(0, current.count - 1) },
+        next: adjust(current, reservation.operation, reservation.source, -1),
         value: undefined,
       }));
     },
+  };
+}
+
+/** The counter one unit of `operation` from `source` is kept in. */
+const FIELD: Record<
+  Exclude<ReservationSource, 'credit'>,
+  Record<MeteredOperation, keyof Usage>
+> = {
+  allowance: {
+    run: 'count',
+    source_addition: 'source_additions',
+    translation: 'translations',
+  },
+  grant: {
+    run: 'grant_count',
+    source_addition: 'grant_source_additions',
+    translation: 'grant_translations',
+  },
+};
+
+/**
+ * Spend (`+1`) or refund (`-1`) one unit. A credit is spent by taking it from
+ * the balance, so its sign is the other way round. Nothing drops below zero.
+ */
+function adjust(
+  usage: Usage,
+  operation: MeteredOperation,
+  source: ReservationSource,
+  delta: 1 | -1,
+): Usage {
+  if (source === 'credit')
+    return { ...usage, credit_balance: usage.credit_balance - delta };
+  const field = FIELD[source][operation];
+  return {
+    ...usage,
+    [field]: Math.max(0, ((usage[field] as number | undefined) ?? 0) + delta),
   };
 }
 
@@ -152,16 +172,17 @@ export function makeUsageView(
     }
 
     const plan = entitledPlan(subscription, now());
+    const counted = allowanceUsed(plan, usage);
     const limit = planLimit(plan);
     const sourceLimit = planSourceAdditions(plan);
-    const sourcesUsed = usage.source_additions ?? 0;
+    const sourcesUsed = counted.source_additions;
     const translationLimit = planTranslations(plan);
-    const translationsUsed = usage.translations ?? 0;
+    const translationsUsed = counted.translations;
     return {
       plan,
       limit,
-      used: usage.count,
-      remaining: Math.max(0, limit - usage.count),
+      used: counted.count,
+      remaining: Math.max(0, limit - counted.count),
       source_additions_limit: sourceLimit,
       source_additions_used: sourcesUsed,
       source_additions_remaining: Math.max(0, sourceLimit - sourcesUsed),

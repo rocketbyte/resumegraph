@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { planDetails, type UsageView } from '@cvgs/core';
+import { planDetails, planRenews, type UsageView } from '@cvgs/core';
 import { cx, useDismiss } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 
@@ -66,7 +66,7 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   const out = usage.remaining <= 0;
   const low = usage.remaining <= 1;
   /*
-   * Credits are spent only after the monthly allowance is gone, so somebody at
+   * Credits are spent only after the plan's allowance is gone, so somebody at
    * zero with credits in hand is NOT blocked — and the line is all the rail
    * shows. "0 of 3 left" and nothing else is how a paying customer comes to
    * believe they cannot use what they bought, so the line reports the balance
@@ -168,8 +168,12 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
             {out
               ? credits > 0
                 ? m.plan_bought_used_next()
-                : m.plan_returns_next_month()
-              : m.plan_refresh_monthly()}
+                : planRenews(usage.plan)
+                  ? m.plan_returns_next_month()
+                  : m.plan_free_get_more()
+              : planRenews(usage.plan)
+                ? m.plan_refresh_monthly()
+                : m.plan_free_keep()}
           </p>
           <Link
             to="/upgrade"

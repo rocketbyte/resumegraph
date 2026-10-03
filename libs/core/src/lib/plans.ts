@@ -86,6 +86,13 @@ const matchedPerMonth = (n: number) =>
     : `${n} matched resumes or cover letters each month`;
 const translationsPerMonth = (n: number) =>
   `${n} resume translations each month`;
+/* Free's allowances are granted once and kept, so they say so instead. */
+const matchedOnce = (n: number) =>
+  n === 1
+    ? '1 matched resume or cover letter, yours to use any time'
+    : `${n} matched resumes or cover letters, yours to use any time`;
+const translationsOnce = (n: number) =>
+  `${n} resume translations, yours to use any time`;
 
 /*
  * What every plan shares, stated once so the plans cannot describe the same
@@ -104,7 +111,10 @@ const PLAIN_TEXT = 'Copy or download your resume as ATS-safe plain text';
 const DESIGNED_EXPORT =
   'Export your designed resume and cover letters, ready to print';
 
-/** Each plan's monthly allowances, stated once for the meter and the copy. */
+/**
+ * Each plan's allowances, stated once for the meter and the copy. Free's are a
+ * one-time grant (`renews: false`); the paid plans' come back each month.
+ */
 const FREE = { limit: 2, source_additions: 5, translations: 2 } as const;
 const STARTER = { limit: 30, source_additions: 30, translations: 50 } as const;
 const PRO = { limit: 100, source_additions: 150, translations: 100 } as const;
@@ -118,17 +128,17 @@ export const PLANS = {
     price_cents: 0,
     currency: 'USD',
     cadence: 'month',
+    renews: false,
     ...FREE,
     grants: [] as readonly Entitlement[],
     includes: [
       /*
        * "or a cover letter", not "and". A letter draws on the SAME allowance
        * as a tailoring — `cover-letters.ts` reserves the default `run`
-       * operation — so at a limit of one, a free account can produce one or the
-       * other each month. Advertising both would be a promise the meter refuses
-       * to keep.
+       * operation — so a free account can produce two of either, not two of
+       * each. Advertising both would be a promise the meter refuses to keep.
        */
-      matchedPerMonth(FREE.limit),
+      matchedOnce(FREE.limit),
       COACH,
       MATCH_REPORT,
       /*
@@ -141,7 +151,7 @@ export const PLANS = {
        * /runs/:id/presentation` re-presents work the run already paid for.
        */
       TEMPLATES,
-      translationsPerMonth(FREE.translations),
+      translationsOnce(FREE.translations),
       PLAIN_TEXT,
     ],
   },
@@ -161,6 +171,7 @@ export const PLANS = {
     price_cents: 2000,
     currency: 'USD',
     cadence: 'month',
+    renews: true,
     ...STARTER,
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
@@ -187,6 +198,7 @@ export const PLANS = {
     price_cents: 2395,
     currency: 'USD',
     cadence: 'month',
+    renews: true,
     /*
      * The allowance does NOT vary by term. A longer term is a cheaper way to pay
      * for the same plan, not a bigger one — which is what keeps the meter's
@@ -272,7 +284,7 @@ export const CREDITS = {
   grants: 'One matched resume and its cover letter',
   includes: [
     'One matched resume and its cover letter, per credit',
-    'Used only after your monthly allowance runs out',
+    'Used only after your plan allowance runs out',
     'Never expires',
   ],
 } as const;
@@ -393,7 +405,7 @@ export const METERED_OPERATIONS = [
 export type MeteredOperation = (typeof METERED_OPERATIONS)[number];
 export const MeteredOperationSchema = z.enum(METERED_OPERATIONS);
 
-/** The monthly allowance for one operation on one plan. */
+/** The allowance for one operation on one plan: monthly, or once for Free. */
 export function planAllowance(
   plan: PlanId,
   operation: MeteredOperation,
@@ -401,6 +413,14 @@ export function planAllowance(
   if (operation === 'run') return planLimit(plan);
   if (operation === 'translation') return planTranslations(plan);
   return planSourceAdditions(plan);
+}
+
+/**
+ * Whether a plan's allowances come back each month. Free's do not: they are a
+ * grant the account draws on once, counted for its whole life.
+ */
+export function planRenews(plan: PlanId): boolean {
+  return PLANS[plan].renews;
 }
 
 export function planDetails(plan: PlanId): PlanDetails {
@@ -664,11 +684,83 @@ export const UsageSchema = z.object({
   /** Model translations this period (#100). Defaulted, like the counter above. */
   translations: z.int().min(0).default(0),
   credit_balance: z.int().min(0).default(0),
+  /**
+   * What the account has drawn from Free's one-time grant, ever. Carried
+   * across the month roll like `credit_balance`, and across every plan change,
+   * so the grant never renews and a downgrade hands nothing back.
+   */
+  grant_count: z.int().min(0).default(0),
+  grant_source_additions: z.int().min(0).default(0),
+  grant_translations: z.int().min(0).default(0),
 });
 export type Usage = z.infer<typeof UsageSchema>;
 
+type Counted = Pick<Usage, 'count' | 'source_additions' | 'translations'>;
+
+/** The counters a plan is enforced against: the month's, or Free's grant. */
+export function allowanceUsed(plan: PlanId, usage: Usage): Counted {
+  return planRenews(plan)
+    ? {
+        count: usage.count,
+        source_additions: usage.source_additions ?? 0,
+        translations: usage.translations ?? 0,
+      }
+    : {
+        count: usage.grant_count ?? 0,
+        source_additions: usage.grant_source_additions ?? 0,
+        translations: usage.grant_translations ?? 0,
+      };
+}
+
+/**
+ * A stored usage record as of `period` — the one month-roll rule, for every
+ * store that holds the counter.
+ *
+ * The roll resets the month's counters and carries `credit_balance` and the
+ * grant counters. A record written before the grant was counted has none; a
+ * free account's is seeded from this month's use, so nobody receives a fresh
+ * grant when it starts being counted.
+ *
+ * `plan` is carried only as a cache: the meter overwrites it from the
+ * subscription record on every reserve.
+ */
+export function rollUsage(
+  uid: string,
+  existing: Partial<Usage> | undefined,
+  period: string,
+): Usage {
+  const current = existing?.period === period;
+  const grant =
+    existing?.grant_count !== undefined
+      ? {
+          grant_count: existing.grant_count,
+          grant_source_additions: existing.grant_source_additions ?? 0,
+          grant_translations: existing.grant_translations ?? 0,
+        }
+      : current && existing?.plan === 'free'
+        ? {
+            grant_count: existing.count ?? 0,
+            grant_source_additions: existing.source_additions ?? 0,
+            grant_translations: existing.translations ?? 0,
+          }
+        : { grant_count: 0, grant_source_additions: 0, grant_translations: 0 };
+  const credit_balance = existing?.credit_balance ?? 0;
+  if (existing && current)
+    return { ...(existing as Usage), credit_balance, ...grant };
+  return {
+    uid,
+    plan: existing?.plan ?? DEFAULT_PLAN,
+    period,
+    count: 0,
+    source_additions: 0,
+    translations: 0,
+    credit_balance,
+    ...grant,
+  };
+}
+
 /** Where a reservation drew its unit from, so `release` refunds the right bucket. */
-export const ReservationSourceSchema = z.enum(['allowance', 'credit']);
+export const ReservationSourceSchema = z.enum(['allowance', 'grant', 'credit']);
 export type ReservationSource = z.infer<typeof ReservationSourceSchema>;
 
 /**

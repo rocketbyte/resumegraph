@@ -284,7 +284,7 @@ describe('Upgrade — the reader is told where they stand', () => {
 
   it('says plainly when the allowance is gone', () => {
     renderUpgrade({
-      plan: 'free',
+      plan: 'pro',
       limit: 3,
       used: 3,
       remaining: 0,
@@ -295,6 +295,18 @@ describe('Upgrade — the reader is told where they stand', () => {
     expect(document.body.textContent).toMatch(
       /returns at the start of next month/i,
     );
+  });
+
+  it('does not tell a spent Free account to wait for a new month', () => {
+    renderUpgrade({
+      plan: 'free',
+      limit: 2,
+      used: 2,
+      remaining: 0,
+      credits: 0,
+    });
+    expect(screen.getByText(/used your 2 free/i)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/next month/i);
   });
 
   it('points at bought resumes before selling more', () => {
