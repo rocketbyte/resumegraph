@@ -1,3 +1,4 @@
+import { track } from '../analytics.js';
 import {
   lazy,
   Suspense,
@@ -370,8 +371,16 @@ function ShellLayout({
   if (location.pathname === '/checkout') {
     return (
       <Checkout
-        onStartCheckout={(item) => billing.checkout(item)}
-        onConfirm={(reference) => billing.confirm(reference)}
+        onStartCheckout={async (item) => {
+          const started = await billing.checkout(item);
+          track('checkout-started');
+          return started;
+        }}
+        onConfirm={async (reference) => {
+          const applied = await billing.confirm(reference);
+          if (applied) track('purchased');
+          return applied;
+        }}
         onBack={() => navigate(-1)}
       />
     );

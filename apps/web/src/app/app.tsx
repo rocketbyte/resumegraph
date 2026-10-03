@@ -17,7 +17,14 @@ export interface AuthControls {
   onAuthChange: (cb: (signedIn: boolean) => void) => () => void;
 }
 
-const realAuth: AuthControls = { signIn, signOut, onAuthChange };
+const realAuth: AuthControls = {
+  // The helper also reports whether the account is new; this screen does not need it.
+  signIn: async () => {
+    await signIn();
+  },
+  signOut,
+  onAuthChange,
+};
 
 export interface AppProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */

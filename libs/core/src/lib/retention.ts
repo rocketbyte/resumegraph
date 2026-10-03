@@ -307,6 +307,14 @@ export const PROCESSORS = [
     retention: 'Up to 90 days.',
   },
   {
+    name: 'Umami',
+    purpose: 'Cookieless visit counts on the website and the app.',
+    receives:
+      'Page addresses, the referring page, browser, device type, language and country, and three named steps (account created, checkout started, purchase completed). No cookies, no account id, no email and no content.',
+    location: 'United States.',
+    retention: '6 months.',
+  },
+  {
     name: 'PayPal',
     purpose: 'Payments, as an independent controller of payment data.',
     receives:

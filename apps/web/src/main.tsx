@@ -8,9 +8,14 @@ import AppRoot from './app/AppRoot';
 import { AppCrash } from './app/AppCrash';
 import { themeController } from './ui/theme';
 import { adoptUrlLocale, applyDocumentLanguage } from './i18n';
+import { installAnalyticsFilter } from './analytics';
 import './styles.css';
 
 initTelemetry();
+
+// Before the (deferred) analytics tracker runs, so its first page view is
+// already cleaned of ids and private query parameters.
+installAnalyticsFilter();
 
 // The language is known before the first paint: the one a link from the
 // marketing site names (`?lang=`), else this device's choice, else the

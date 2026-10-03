@@ -31,7 +31,7 @@ is needed anywhere. The app stores only what sign-in and the user's own preferen
 
 - **Controller:** the operating entity of Resume Graph. **[OWNER]** Name it, with its address,
   in the privacy policy.
-- **Processors:** Google Cloud / Firebase, Anthropic and Sentry. Each processes on our
+- **Processors:** Google Cloud / Firebase, Anthropic, Sentry and Umami. Each processes on our
   instructions under its data processing agreement (DPA).
 - **Independent controller:** PayPal, for the payment data the buyer gives PayPal directly.
 - **Privacy contact:** `privacy@resumegraph.io`. It must exist and be monitored before launch.
@@ -103,12 +103,13 @@ notice sent first. It needs transactional email, which does not exist yet.
 
 ## 5. Processors and international transfers
 
-| Processor               | Receives                                                  | Location           | Transfer safeguard                    | DPA                                                                                                                 |
-| ----------------------- | --------------------------------------------------------- | ------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Google Cloud / Firebase | everything stored                                         | US (`us-central1`) | SCCs; EU–US Data Privacy Framework    | Cloud Data Processing Addendum. **[OWNER]** accept it in the console.                                               |
-| Anthropic               | résumé text, posting, answers, career record, per request | US                 | SCCs                                  | Anthropic's DPA under its Commercial Terms. **[OWNER]** Confirm it is in force and request **zero-data-retention**. |
-| Sentry                  | step names, timings, error types, uid                     | US                 | SCCs; DPF                             | Sentry DPA. **[OWNER]** accept it.                                                                                  |
-| PayPal                  | uid (as `custom_id`), item, amount                        | global             | its own, as an independent controller | not needed (independent controller)                                                                                 |
+| Processor               | Receives                                                                                 | Location           | Transfer safeguard                    | DPA                                                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------- | ------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Google Cloud / Firebase | everything stored                                                                        | US (`us-central1`) | SCCs; EU–US Data Privacy Framework    | Cloud Data Processing Addendum. **[OWNER]** accept it in the console.                                               |
+| Anthropic               | résumé text, posting, answers, career record, per request                                | US                 | SCCs                                  | Anthropic's DPA under its Commercial Terms. **[OWNER]** Confirm it is in force and request **zero-data-retention**. |
+| Sentry                  | step names, timings, error types, uid                                                    | US                 | SCCs; DPF                             | Sentry DPA. **[OWNER]** accept it.                                                                                  |
+| Umami                   | page addresses, referrer, browser, device, country, three step names; no cookies, no uid | US                 | its own terms; no personal data kept  | Umami Cloud terms. **[OWNER]** accept them.                                                                         |
+| PayPal                  | uid (as `custom_id`), item, amount                                                       | global             | its own, as an independent controller | not needed (independent controller)                                                                                 |
 
 A new processor, or a new kind of data sent to an existing one, is added to `PROCESSORS` in
 `libs/core/src/lib/retention.ts`. The marketing test then fails until the privacy policy names
