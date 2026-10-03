@@ -4,6 +4,7 @@ import {
   signInWithEmail,
   signInWithGoogle,
 } from '../../auth.js';
+import { track } from '../../analytics.js';
 
 /**
  * The auth operations the entry surface needs, injectable so forms are tested
@@ -16,9 +17,18 @@ export interface AuthActions {
   sendPasswordReset: (email: string) => Promise<void>;
 }
 
+/*
+ * The real actions, and the one place a sign-up is counted (`analytics.ts`):
+ * here, around the Firebase helpers, so `auth.ts` stays free of side effects.
+ */
 export const realAuthActions: AuthActions = {
-  signInWithGoogle,
+  signInWithGoogle: async () => {
+    if (await signInWithGoogle()) track('signed-up');
+  },
   signInWithEmail,
-  createAccount,
+  createAccount: async (email, password) => {
+    await createAccount(email, password);
+    track('signed-up');
+  },
   sendPasswordReset,
 };

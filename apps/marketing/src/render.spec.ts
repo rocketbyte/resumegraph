@@ -713,6 +713,13 @@ const PAGES = ['index', 'privacy', 'terms', 'affiliates'] as const;
  * Resolved here so the several dozen call sites below did not each have to
  * learn the layout.
  */
+/*
+ * Cookieless visit counts (Umami), on the production domain only. The privacy
+ * page names it, and the CSP allows its script and endpoint and nothing else.
+ */
+const ANALYTICS_TAG =
+  /<script\s+defer\s+src="https:\/\/cloud\.umami\.is\/script\.js"\s+data-website-id="3d58dac6-b370-4516-b50c-be3a8783ffbe"\s+data-domains="resumegraph\.io"\s+data-do-not-track="true"\s*><\/script>/;
+
 const pageHtml = (name: string) => {
   /* A name that already ends in `index` IS the directory index — `blog/index`
      is `blog/index.html`, not `blog/index/index.html`. */
@@ -750,8 +757,8 @@ describe('the legal documents', () => {
     /*
      * Narrowed, not dropped. The subscribe band posts to a hosted list provider
      * and is injected at build time, so the SOURCE pages still carry no form —
-     * and nothing on this site ever posts to this site. `connect-src` is still
-     * `'none'`, the script count is still one, and these pages still store
+     * and nothing on this site ever posts to this site. `connect-src` allows
+     * only the analytics endpoint, the script count is known, and these pages store
      * nothing. What changed is that one band hands an address to somebody else,
      * which is asserted in "the subscribe band" below.
      */
@@ -786,10 +793,12 @@ describe('the legal documents', () => {
    * the typeface stopped coming from Google Fonts, and it would quietly become a
    * lie again the first time anything external was added back.
    */
-  it('claims no third-party requests, and makes none', () => {
-    expect(pageHtml('privacy')).toMatch(/no third-party requests at all/);
+  it('claims one third-party request, the analytics, and makes no other', () => {
+    expect(pageHtml('privacy')).toMatch(
+      /the only third-party request this site makes/,
+    );
     expect(pageHtml('es/privacidad')).toMatch(
-      /no hace ninguna petición a terceros/,
+      /la única petición a terceros que hace este sitio/,
     );
     for (const name of [
       'index',
@@ -805,7 +814,7 @@ describe('the legal documents', () => {
       const external = [
         ...html.matchAll(/(?:href|src)="(https?:)?\/\/([^"/]+)/g),
       ];
-      expect(external.map((m) => m[2])).toEqual([]);
+      expect(external.map((m) => m[2])).toEqual(['cloud.umami.is']);
     }
   });
 
@@ -872,13 +881,17 @@ describe('the language preference', () => {
    * "one small, known script" and "whatever anyone adds later" are very
    * different properties, and only the first is worth the CSP this site sends.
    */
-  it.each(ALL)('%s carries exactly one script, and it is that one', (name) => {
-    const html = pageHtml(name);
-    const scripts =
-      html.match(/<script\b(?![^>]*application\/ld\+json)/g) ?? [];
-    expect(scripts).toHaveLength(1);
-    expect(html).toContain('localStorage.setItem(K, q[1])');
-  });
+  it.each(ALL)(
+    '%s carries exactly two scripts: that one, and the analytics tag',
+    (name) => {
+      const html = pageHtml(name);
+      const scripts =
+        html.match(/<script\b(?![^>]*application\/ld\+json)/g) ?? [];
+      expect(scripts).toHaveLength(2);
+      expect(html).toContain('localStorage.setItem(K, q[1])');
+      expect(html).toMatch(ANALYTICS_TAG);
+    },
+  );
 
   /*
    * Byte-identical across every page, or one CSP hash cannot cover them all and
@@ -2651,8 +2664,8 @@ describe('the subscribe band', () => {
     const formAction = /form-action ([^;]+);/.exec(csp ?? '')?.[1] ?? '';
     expect(formAction).not.toBe("'none'");
     expect(formAction).toContain(new URL(URL_).origin);
-    /* Still nothing may open a socket from these pages. */
-    expect(csp).toContain("connect-src 'none'");
+    /* Nothing may open a socket from these pages but the analytics endpoint. */
+    expect(csp).toContain('connect-src https://gateway.umami.is;');
   });
 });
 

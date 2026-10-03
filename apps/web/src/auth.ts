@@ -12,6 +12,7 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  getAdditionalUserInfo,
   signOut as firebaseSignOut,
   type Auth,
 } from 'firebase/auth';
@@ -42,8 +43,16 @@ export function getAuthClient(): Auth {
   return auth;
 }
 
-export async function signIn(): Promise<void> {
-  await signInWithPopup(getAuthClient(), new GoogleAuthProvider());
+/**
+ * Google popup sign-in. Resolves whether it created the account, so a caller
+ * can tell a sign-up from a sign-in without asking Firebase again.
+ */
+export async function signIn(): Promise<boolean> {
+  const result = await signInWithPopup(
+    getAuthClient(),
+    new GoogleAuthProvider(),
+  );
+  return getAdditionalUserInfo(result)?.isNewUser ?? false;
 }
 
 /** Alias for the Google popup sign-in, for call sites that want the explicit name. */

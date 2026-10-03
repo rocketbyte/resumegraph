@@ -197,6 +197,14 @@
         else init();
       })();
     </script>
+    <!-- Cookieless visit counts (Umami). Only on resumegraph.io, never for a browser that asks not to be tracked; see the privacy page. -->
+    <script
+      defer
+      src="https://cloud.umami.is/script.js"
+      data-website-id="3d58dac6-b370-4516-b50c-be3a8783ffbe"
+      data-domains="resumegraph.io"
+      data-do-not-track="true"
+    ></script>
 
     <title>Privacy Policy — Resume Graph</title>
     <meta
@@ -445,6 +453,16 @@
             no session replay. Reports are kept for up to 90 days.
           </li>
           <li>
+            <strong>Umami</strong> — visit counts, on servers in the United
+            States. It sets no cookies and keeps no personal data: it receives
+            the address of the page, the page that linked to it, your browser,
+            device type, language and country, and, in the application, three
+            named steps (creating an account, starting a checkout, completing a
+            purchase). Never your account, your email or anything you write. It
+            counts nothing at all if your browser asks sites not to track you.
+            Data is kept for 6 months.
+          </li>
+          <li>
             <strong>PayPal</strong> — if and when you buy something. You approve
             the payment on PayPal's own site. We never receive your card number,
             your bank details, or your billing address; what comes back to us is
@@ -546,21 +564,23 @@
 
         <h2>This website</h2>
         <p>
-          The page you are reading sets no cookies, carries no analytics, no
-          tracking pixels and no advertising tags, and runs exactly one small
-          script: it reads your browser's language setting to decide whether to
-          show you the Spanish site, and remembers your choice if you use the
-          language switch. That preference is stored in your own browser and is
-          never sent to us. It asks you for nothing, and it makes
-          <strong>no third-party requests at all</strong> — the typeface is
-          served from this domain, so loading this page tells nobody but us that
-          you visited.
+          The page you are reading sets no cookies and carries no tracking
+          pixels and no advertising tags. It runs one small script of its own:
+          it reads your browser's language setting to decide whether to show you
+          the Spanish site, and remembers your choice if you use the language
+          switch. That preference is stored in your own browser and is never
+          sent to us. To count visits it loads <strong>Umami</strong>, a
+          cookieless analytics service that keeps no personal data and does not
+          follow you across sites (see above). That is
+          <strong>the only third-party request this site makes</strong> — the
+          typeface is served from this domain.
         </p>
         <p>
           The application is a separate site with its own address, and it uses
           only what signing in requires: the storage that keeps you signed in,
-          and your theme and language choices. Nothing there tracks you or is
-          used for advertising, so there is nothing to consent to.
+          and your theme and language choices. It counts visits with the same
+          cookieless analytics, and nothing there is used for advertising or
+          follows you elsewhere, so there is nothing to consent to.
         </p>
 
         <h2>Children</h2>

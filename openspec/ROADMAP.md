@@ -1849,6 +1849,18 @@ single owning change so features never overlap:
   Existing free accounts keep what they used this month. Every "each month" said of Free is
   rewritten. Depends on #101. **Zero LLM spend; no PII.**
 
+## Phase 50 — Knowing what works
+
+| #   | Change                 | Capabilities              | Status |
+| --- | ---------------------- | ------------------------- | ------ |
+| 108 | `cookieless-analytics` | `product-analytics` (new) | 🔨     |
+
+- `cookieless-analytics`: Umami Cloud counts visits on the site and the app, and three funnel steps
+  (signed up, checkout started, purchased). Production hosts only, Do Not Track honoured, no
+  cookies, no identifiers; the app scrubs document ids and every non-campaign query parameter
+  before sending. Disclosed in the privacy policy and the processor inventory. Depends on #107.
+  **Zero LLM spend; no PII sent.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
