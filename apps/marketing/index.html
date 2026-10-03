@@ -192,7 +192,7 @@
       content="Tailor your resume to any job description. It reads the posting like a hiring team, asks a few quick questions, then writes a matched resume. Free to try."
     />
     <!--HREFLANG-->
-    <meta name="theme-color" content="#0071e3" />
+    <meta name="theme-color" content="#0c6ade" />
     <meta name="color-scheme" content="light" />
 
     <meta property="og:type" content="website" />
@@ -217,9 +217,9 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Poppins is served from this origin — see `src/fonts.css`. Only the two
-      faces that paint above the fold are preloaded: the 700 the headline is set
-      in and the 400 of the paragraph under it. Preloading all eight would put
+      Poppins and Nunito are served from this origin — see `src/fonts.css`. Only
+      the two faces that paint above the fold are preloaded: the Poppins 700 the
+      headline is set in and the Nunito of the paragraph under it. Preloading all eight would put
       the Spanish accents and the mid weights on the critical path to compete
       with the text nobody has scrolled to yet.
     -->
@@ -234,7 +234,7 @@
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/poppins-400-latin.woff2"
+      href="/fonts/nunito-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
@@ -341,9 +341,9 @@
             </h1>
             <span class="hero__rule" aria-hidden="true"></span>
             <p class="lede">
-              It reads the posting the way a hiring team does, asks only what it
-              needs, then writes a resume that shows what you really did — in
-              the words that role screens for.
+              Resume Graph reads the job post the way a recruiter does. It asks
+              you a few simple questions, then helps you write a resume that
+              shows your real work — in the words the job is looking for.
             </p>
             <div class="actions">
               <a class="btn btn--primary btn--lg" href="%APP_URL%?from=hero"
@@ -368,21 +368,25 @@
         <!-- ============================================== problem ==========
            One line of argument, three short beats, and the proof. The reader
            should be through this band in under twenty seconds. -->
-        <section class="section" id="problem">
+        <section class="section section--center" id="problem">
           <header class="section__head">
-            <h2>You’re not being rejected. You’re being filtered.</h2>
+            <p class="section__eyebrow">Why tailoring matters</p>
+            <h2>A good resume can still get missed.</h2>
             <p class="lede">
-              Most applications are sorted before a person reads one. The resume
-              that gets through isn’t the most impressive — it’s the one
-              tailored to that job description.
+              Recruiters often have many applications for one job, so they
+              search and skim for the words in the job post.
+            </p>
+            <p class="lede">
+              When your resume describes the same work in different words, your
+              experience is easy to miss.
             </p>
           </header>
           <div class="beats">
             <!--PROBLEM-->
           </div>
           <p class="bridge">
-            Doing this by hand takes hours, for every posting.
-            <a href="/#how">Three steps do it in about ten minutes →</a>
+            Tailoring by hand takes time, for every job.
+            <a href="/#how">Here’s how to do it in about ten minutes →</a>
           </p>
         </section>
 
@@ -390,9 +394,13 @@
            The spine. Three steps, each one shown rather than described — this
            band replaced a capability grid, a steps rail and a features section
            that between them said the same thing three times. -->
-        <section class="section section--panel" id="how">
+        <section
+          class="section section--panel section--tint section--center"
+          id="how"
+        >
           <header class="section__head">
-            <h2>Three steps. About ten minutes.</h2>
+            <p class="section__eyebrow">How it works</p>
+            <h2>Three simple steps. About ten minutes.</h2>
           </header>
           <div class="shows">
             <!--SHOWCASE-->
@@ -403,12 +411,13 @@
            The honesty band. It answers "will it make things up about me?" at
            the point the reader has just understood that an AI does the writing
            — which is above the price, where the FAQ answer sits. -->
-        <section class="section" id="proof">
+        <section class="section section--center" id="proof">
           <header class="section__head">
-            <h2>It won’t make anything up about you.</h2>
+            <p class="section__eyebrow">No surprises</p>
+            <h2>Every line comes from you.</h2>
             <p class="lede">
-              Every line traces back to your resume or to an answer you gave.
-              The gaps are reported, not filled.
+              Your resume is written only from what you share: your resume and
+              your answers. If something is missing, it tells you.
             </p>
           </header>
           <div class="beats">
@@ -421,12 +430,17 @@
              Why the second application is faster than the first: the career
              profile. After the proof, because it is the same honesty applied
              across every application, and before the templates. -->
-        <section class="section section--panel" id="profile">
+        <section
+          class="section section--panel section--peri section--feature"
+          id="profile"
+        >
           <header class="section__head">
-            <h2>Write your career once. Match it to every job.</h2>
+            <p class="section__eyebrow">Your career profile</p>
+            <h2>Tell your story once. Use it for every job.</h2>
             <p class="lede">
-              Every match adds to your career profile, so the next application
-              starts from everything you’ve done — not from a blank page.
+              Each resume you make adds to your career profile. Your next
+              application starts from everything you’ve done — not from a blank
+              page.
             </p>
           </header>
           <div class="profile">
@@ -443,19 +457,23 @@
            comment failed the build once.) Placed below the hero on purpose: it
            must not become the LCP element. The people in these panels are
            invented; see content.ts. -->
-        <section class="section" id="templates">
+        <section class="section section--center" id="templates">
           <!--TEMPLATE_GALLERY-->
         </section>
 
         <!-- ============================================= included ==========
              What comes after the match, for a reader who has bought the main
              idea. Kept out of the hero on purpose: it sells one thing. -->
-        <section class="section" id="included">
+        <section
+          class="section section--panel section--tint section--aside"
+          id="included"
+        >
           <header class="section__head">
-            <h2>More than the resume.</h2>
+            <p class="section__eyebrow">Also included</p>
+            <h2>Everything else you need to apply.</h2>
             <p class="lede">
-              Once the resume is matched, the rest of the application is a few
-              clicks away.
+              Once your resume is ready, the rest of your application takes just
+              a few clicks.
             </p>
           </header>
           <ul class="inc-list">
@@ -464,12 +482,13 @@
         </section>
 
         <!-- ============================================== pricing ========== -->
-        <section class="section" id="pricing">
+        <section class="section section--center" id="pricing">
           <header class="section__head">
-            <h2>Match every application you send.</h2>
+            <p class="section__eyebrow">Pricing</p>
+            <h2>Simple plans. Start for free.</h2>
             <p class="lede">
-              Building, editing and exporting are included on every plan — the
-              free one too.
+              Building, editing and downloading your resume are included on
+              every plan — the free one too.
             </p>
           </header>
           <!--PRICING-->
@@ -481,9 +500,19 @@
         </section>
 
         <!-- ================================================== faq ========== -->
-        <section class="section" id="faq">
+        <section
+          class="section section--panel section--peri section--aside"
+          id="faq"
+        >
           <header class="section__head">
-            <h2>Before you start.</h2>
+            <p class="section__eyebrow">FAQ</p>
+            <h2>Questions, answered.</h2>
+            <p class="lede">
+              What people usually ask before their first tailored resume.
+            </p>
+            <a class="section__link" href="/privacy"
+              >How we handle your data →</a
+            >
           </header>
           <div class="faq">
             <!--FAQ-->
@@ -493,7 +522,7 @@
         <!-- ================================================== cta ========== -->
         <section class="closing">
           <div class="closing__inner">
-            <h2>Apply like you have a recruiter on your side.</h2>
+            <h2>Stop sending the same resume to every job.</h2>
             <a class="btn btn--invert btn--lg" href="%APP_URL%?from=closing"
               >Match my resume — free</a
             >

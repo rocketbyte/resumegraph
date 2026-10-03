@@ -28,35 +28,39 @@ function esFaq(freeLimit: number): FaqEntry[] {
   return [
     {
       q: '¿En qué se diferencia de pedirle a un chatbot que reescriba mi currículum?',
-      a: 'Un chatbot solo tiene la página que le pegas, así que puede repetir tu currículum o adornarlo, y no sabe qué evalúa el puesto. Resume Graph primero te hace unas preguntas cortas —las que haría un buen reclutador sobre el trabajo detrás de cada línea— y luego escribe a partir de tu currículum más tus respuestas. Por eso el documento final es lo bastante concreto para pasar el filtro y sostenerse en la conversación que viene después.',
+      a: 'Un chatbot solo ve lo que le pegas y no sabe qué busca el puesto. Resume Graph primero lee la oferta y luego te hace unas preguntas cortas sobre tu trabajo, como las que haría un buen reclutador. Tu nuevo currículum se escribe a partir de tu currículum y de tus respuestas, así que sigue siendo concreto y fiel a ti.',
+    },
+    {
+      q: '¿Quién escribe mi currículum?',
+      a: 'Un modelo de IA escribe el primer borrador, usando solo tu currículum y tus respuestas. Si la oferta pide algo que no has mostrado, te lo indica en lugar de escribirlo. Tú lees y editas todo antes de enviarlo.',
     },
     {
       q: '¿Cuánto tarda un currículum adaptado?',
-      a: 'Unos diez minutos, y la mayor parte la pasas escribiendo tú. El análisis y la redacción toman menos de dos minutos entre los dos; el resto son unas pocas preguntas que respondes en una o dos frases cada una.',
+      a: 'Unos diez minutos. Casi todo ese tiempo lo pasas respondiendo unas preguntas cortas, en una o dos frases cada una. Leer la oferta y escribir el currículum toma menos de dos minutos.',
     },
     {
-      q: '¿El resultado pasa los filtros ATS?',
-      a: 'Sí, y por construcción. Una sola columna, sin tablas ni gráficos, orden de secciones estándar, fechas AAAA-MM y las palabras clave tal como las escribe la oferta. Puedes copiarlo como texto plano y sobrevive a cualquier lector automático.',
+      q: '¿El software de selección puede leerlo?',
+      a: 'Sí. Muchas empresas usan un sistema de seguimiento de candidatos (ATS) para recibir y buscar currículums. Todas las plantillas usan un diseño que estos sistemas leen bien: un orden de lectura claro, nombres de sección habituales y fechas sencillas. Cuando encajan con tu experiencia, usa las mismas palabras de la oferta. También puedes copiar tu currículum como texto plano.',
     },
     {
       q: '¿Qué pasa con mi currículum y mis respuestas?',
-      a: 'Se guardan de forma privada en tu cuenta y se usan únicamente para producir tus propios currículums y cartas de presentación. Nunca se comparten, nunca se venden y nunca se usan para entrenar ningún modelo.',
+      a: 'Se guardan de forma privada en tu cuenta y solo se usan para crear tus propios currículums y cartas de presentación. Nunca se comparten, nunca se venden y nunca se usan para entrenar modelos de IA. Puedes eliminarlos cuando quieras.',
     },
     {
       q: '¿Necesito tarjeta para empezar?',
-      a: `No. El plan gratuito te da ${allowance} para probarlo, sin tarjeta y sin cuenta regresiva de prueba.`,
+      a: `No. El plan gratuito te da ${allowance} para probarlo. Sin tarjeta y sin cuenta regresiva.`,
     },
     {
       q: '¿Cuántas preguntas me va a hacer?',
-      a: 'Solo las que necesita: una por cada requisito que tu currículum todavía no cubre, y ninguna por los que ya cubre bien. A un currículum que ya se acerca a la oferta casi no le pregunta nada. No hay nada que preparar ni ningún formulario que llenar: cada pregunta es una frase sencilla que respondes con tus palabras.',
+      a: 'Solo las que necesita: una por cada cosa que pide la oferta y tu currículum todavía no muestra. Si tu currículum ya se acerca mucho, te pregunta muy poco. No hay nada que preparar: responde con tus propias palabras.',
     },
     {
       q: '¿Puedo solo crear y editar un currículum, sin adaptarlo?',
-      a: 'Sí. Las plantillas, la edición y la exportación están incluidas en todos los planes, incluido el gratuito, y cuestan muy poco. Adaptar el currículum a una oferta concreta es para lo que está hecho el producto, y es donde vas a notar la diferencia.',
+      a: 'Sí. Las plantillas, la edición y la descarga en PDF están en todos los planes, también en el gratuito. Adaptar tu currículum a una oferta es donde Resume Graph más te ayuda.',
     },
     {
       q: '¿También escribe la carta de presentación?',
-      a: 'Sí, a partir de un currículum ya adaptado y de las mismas respuestas, para que la carta y el currículum cuenten una sola historia sobre el mismo puesto.',
+      a: 'Sí. Se escribe a partir de tu currículum adaptado y de las mismas respuestas, para que la carta y el currículum cuenten la misma historia.',
     },
   ];
 }
@@ -64,14 +68,14 @@ function esFaq(freeLimit: number): FaqEntry[] {
 export const ES: SiteCopy = {
   lang: 'es',
   tagline:
-    'Currículums adaptados con criterio de reclutador, para cada puesto al que apliques.',
+    'Un currículum adaptado a cada oferta, con la mirada de un reclutador.',
   description:
-    'Resume Graph lee la oferta como la lee un equipo de contratación, te hace unas preguntas cortas sobre el trabajo detrás de tus líneas y escribe un currículum adaptado a ese puesto, aplicando las convenciones que revisan los reclutadores y los sistemas ATS en 2026.',
+    'Resume Graph te ayuda a adaptar tu currículum a cada oferta. Lee la oferta como lo haría un reclutador, te hace unas preguntas sencillas sobre tu trabajo y te ayuda a escribir un currículum que encaja con el puesto: claro, fiel a ti y fácil de leer para el software de selección.',
   faqEntries: esFaq,
   features: (languages) => [
     'Adapta tu currículum a la descripción de la oferta',
     'Lee cada requisito y muestra qué cubre ya tu currículum',
-    'Hace preguntas cortas sobre el trabajo detrás de cada logro',
+    'Te hace unas preguntas cortas sobre tu trabajo',
     'Plantillas de currículum aptas para ATS',
     'Cartas de presentación a partir de tu currículum adaptado',
     `Traducción a ${languages} idiomas`,
@@ -80,26 +84,26 @@ export const ES: SiteCopy = {
   ],
   problem: [
     {
-      title: 'Cada oferta evalúa con sus propias palabras',
-      body: 'Escribe “reportes de fin de mes” donde la oferta dice “cierre mensual” y apareces como un hueco, con la misma experiencia detrás.',
+      title: 'Cada oferta usa sus propias palabras',
+      body: 'Escribiste “reportes de fin de mes”. La oferta dice “cierre mensual”. Es la misma experiencia, pero una búsqueda rápida puede no encontrarte.',
       fix: [1],
       read: 'keywords',
     },
     {
-      title: 'Tu mejor trabajo nunca llega a la página',
-      body: 'El alcance que tuviste, los números que moviste. Escrito una vez para todos, todo eso queda implícito.',
+      title: 'Tu mejor trabajo queda escondido',
+      body: 'Los resultados que lograste y lo que estuvo a tu cargo muchas veces no llegan a la página. Un currículum general no puede mostrarlos para cada puesto.',
       fix: [2, 3],
       example: true,
       read: 'impact',
     },
     {
-      title: 'Los lectores automáticos descartan lo que no entienden',
-      body: 'Columnas, tablas, iconos. El sistema los pierde en silencio, y con ellos todo lo que pusiste dentro.',
+      title: 'Algunos diseños son difíciles de leer para el software',
+      body: 'Las tablas, los iconos y los cuadros de texto pueden desordenarse cuando un sistema de selección lee tu archivo. Tus datos pueden no llegar completos.',
       fix: [4],
       read: 'ats-format',
     },
   ],
-  problemFix: 'Se resuelve en',
+  problemFix: 'En la demo',
   comparison: {
     caption: 'Cómo se compara',
     cols: ['Resume Graph', 'Un chatbot', 'A mano'],
@@ -111,26 +115,26 @@ export const ES: SiteCopy = {
         'Tú, en cada oferta',
       ],
       [
-        'Pregunta por el trabajo detrás de cada logro',
+        'Pregunta por el trabajo detrás de tu currículum',
         'Solo donde hace falta',
         'No',
         'Nadie a quien preguntar',
       ],
       [
-        'Agrega experiencia que no tienes',
-        'Nunca: cada línea sale de ti',
-        'Puede hacerlo',
-        'No',
+        'Cada línea basada en tu propia experiencia',
+        'Sí: tu currículum y tus respuestas',
+        'No siempre',
+        'Sí',
       ],
       [
-        'Un formato que los sistemas de selección leen',
-        'Todas las plantillas, aptas para ATS',
+        'Un diseño que el software de selección puede leer',
+        'Todas las plantillas',
         'Solo texto plano',
         'Depende de tu archivo',
       ],
       [
         'Te dice lo que aún falta',
-        'Sí, en el informe de coincidencia',
+        'Sí, en cada currículum',
         'No',
         'Solo si lo revisas',
       ],
@@ -147,15 +151,15 @@ export const ES: SiteCopy = {
     points: [
       {
         title: 'Se arma solo.',
-        body: 'Tu primer currículum adaptado se convierte en tu perfil profesional. Suma currículums anteriores y se combinan sin inventar una línea.',
+        body: 'Tu primer currículum adaptado inicia tu perfil profesional. Suma currículums anteriores y todo queda reunido en un solo lugar.',
       },
       {
-        title: 'Tú decides qué se queda.',
-        body: 'Después de cada adaptación te ofrece guardar lo que contaste de tu trabajo, y tú eliges qué se queda.',
+        title: 'Tú eliges qué guardar.',
+        body: 'Después de cada currículum, te ofrece guardar lo que contaste sobre tu trabajo. Tú decides qué se queda.',
       },
       {
-        title: 'En el plan gratuito, y tuyo.',
-        body: 'Tu perfil profesional está incluido en el plan gratuito y se guarda hasta que lo elimines, cuando quieras.',
+        title: 'Gratis, y tuyo.',
+        body: 'Tu perfil profesional está en el plan gratuito. Se guarda hasta que lo elimines, y puedes hacerlo cuando quieras.',
       },
     ],
     mock: {
@@ -227,18 +231,18 @@ export const ES: SiteCopy = {
       },
       {
         state: 'ok',
-        text: 'Evidenciamos <em>automatización del cierre</em>, desde tus respuestas',
+        text: 'Mostramos <em>automatización del cierre</em>, desde tus respuestas',
       },
       {
         state: 'gap',
-        text: 'Por reforzar: <em>CPA, o en camino de obtenerlo</em>',
+        text: 'Todavía falta: <em>CPA, o en camino de obtenerlo</em>',
       },
     ],
-    foot: 'Te lo informamos para que sepas en qué trabajar.',
+    foot: 'Para que sepas en qué trabajar después.',
   },
   heroDemo: {
     label:
-      'Ejemplo en cinco pasos: se lee una oferta de contador sénior y se resaltan los términos que filtra; sus cinco requisitos se comparan con el currículum como fuerte, parcial o brecha, con una coincidencia del 58 %; se responde una pregunta sobre la automatización del cierre —pasó de 10 días a 6—; dos logros vagos se reescriben en concreto y con los términos de la oferta; y el currículum terminado se muestra en la plantilla Executive, con la coincidencia en 89 %, cuatro requisitos evidenciados y uno por reforzar.',
+      'Ejemplo en cinco pasos: se lee una oferta de contador sénior y se resaltan los términos que filtra; sus cinco requisitos se comparan con el currículum como fuerte, parcial o brecha, con una coincidencia del 58 %; se responde una pregunta sobre la automatización del cierre —pasó de 10 días a 6—; dos logros vagos se reescriben en concreto y con los términos de la oferta; y el currículum terminado se muestra en la plantilla Executive, con la coincidencia en 89 %, cuatro requisitos cubiertos y uno que todavía falta.',
     window: 'Resume Graph',
     steps: ['Oferta', 'Huecos', 'Respuesta', 'Reescrito', 'Adaptado'],
     posting: {
@@ -255,10 +259,10 @@ export const ES: SiteCopy = {
         file: 'martin-robles-cv.pdf',
         meta: '3 puestos · 7 años',
       },
-      status: 'Leyéndola como la lee un equipo de contratación…',
+      status: 'Leyendo la oferta…',
     },
     requirements: {
-      title: 'Lo que filtra este puesto',
+      title: 'Lo que pide este puesto',
       scoreLabel: 'Coincidencia',
       rows: [
         {
@@ -319,7 +323,7 @@ export const ES: SiteCopy = {
       template: 'Plantilla Executive · apta para ATS',
       actions: ['PDF', 'Carta', 'Traducir'],
       scoreLabel: 'Coincidencia con esta oferta',
-      receipt: '4 de 5 requisitos evidenciados · 1 por reforzar',
+      receipt: '4 de 5 requisitos cubiertos · 1 todavía falta',
       resume: {
         name: 'Martín Robles',
         role: 'Contador sénior · Ciudad de México',
@@ -367,19 +371,19 @@ export const ES: SiteCopy = {
 
   included: {
     letter: {
-      title: 'Una carta que cuenta la misma historia.',
-      body: 'Escrita a partir de tu currículum adaptado y de las mismas respuestas, para que la carta y el currículum digan lo mismo sobre el puesto.',
+      title: 'Una carta de presentación a juego.',
+      body: 'Escrita a partir de tu currículum adaptado y de tus respuestas, para que ambos cuenten la misma historia.',
       greeting: 'Estimado equipo de selección:',
       line: 'En Grupo Alameda reduje el cierre mensual de 10 a 6 días automatizando las conciliaciones bancarias…',
     },
     translate: {
-      title: 'El mismo currículum, en otro idioma.',
+      title: 'Tu currículum en otro idioma.',
       body: (languages) =>
-        `Traduce un currículum terminado a cualquiera de ${languages} idiomas. Volver al original no cuesta nada mientras no lo edites.`,
+        `Traduce un currículum terminado a cualquiera de ${languages} idiomas. Volver al original es gratis mientras no lo hayas editado.`,
     },
     export: {
-      title: 'Edítalo, elige plantilla y descarga el PDF.',
-      body: 'Cambia cualquier línea tú mismo, pasa entre plantillas aptas para ATS y exporta en PDF, en todos los planes, incluido el gratuito.',
+      title: 'Edita, elige un diseño y descarga.',
+      body: 'Cambia cualquier línea tú mismo, cambia de plantilla cuando quieras y descarga un PDF. Incluido en todos los planes, también en el gratuito.',
       file: 'martin-robles.pdf',
       action: 'Descargar',
     },
@@ -390,16 +394,16 @@ export const ES: SiteCopy = {
       step: '01',
       time: 'Unos segundos',
       title: 'Pega la oferta.',
-      body: 'Vuelve convertida en la lista de requisitos con los que realmente te evalúan, cada uno contrastado con el currículum que ya tienes.',
+      body: 'Resume Graph enumera lo que pide el puesto y te muestra qué partes ya cubre tu currículum.',
       label:
         'Ejemplo: una oferta de contador sénior dividida en cuatro requisitos, cada uno marcado como imprescindible o deseable y contrastado con el currículum como sólido, parcial o hueco',
     },
     {
       figure: 'interview',
       step: '02',
-      time: 'Cinco minutos',
-      title: 'Responde un par de preguntas.',
-      body: 'Solo donde la oferta pide algo que tu currículum todavía no muestra. Lenguaje sencillo, tus propias palabras, nada que preparar.',
+      time: 'Unos cinco minutos',
+      title: 'Responde unas preguntas cortas.',
+      body: 'Solo sobre lo que pide la oferta y tu currículum todavía no muestra. Responde con tus palabras: no hay nada que preparar.',
       label:
         'Ejemplo: una pregunta corta sobre la mejora del cierre mensual, respondida con un resultado concreto: de 10 días a 6',
     },
@@ -407,10 +411,10 @@ export const ES: SiteCopy = {
       figure: 'audit',
       step: '03',
       time: 'Menos de dos minutos',
-      title: 'Recibe el currículum y las cuentas claras.',
-      body: 'Un documento limpio de una sola columna escrito según las convenciones de reclutamiento de 2026, más qué cambió y qué conviene reforzar.',
+      title: 'Recibe tu currículum adaptado.',
+      body: 'Un currículum claro y fácil de leer, escrito para este puesto, con una nota breve de qué cambió y qué podrías agregar.',
       label:
-        'Ejemplo de informe de coincidencia: dos requisitos evidenciados por la reescritura y uno señalado como pendiente de reforzar',
+        'Ejemplo de informe de coincidencia: dos requisitos que ahora muestra el currículum y uno señalado como pendiente',
     },
   ],
   /*
@@ -420,8 +424,9 @@ export const ES: SiteCopy = {
    * sí coinciden con el catálogo: eso es lo que se verifica.
    */
   templateGallery: {
-    heading: (n) => `${n} plantillas. Todas compatibles con ATS.`,
-    lede: 'De una columna o de dos columnas, de clásicas a ejecutivas y creativas: todas las plantillas de la app, todas compatibles con ATS. Currículums de ejemplo, no clientes: elige una y empieza con ella.',
+    heading: (n) =>
+      `${n} plantillas, todas fáciles de leer para el software de selección.`,
+    lede: 'Diseños de una columna y de dos columnas, de clásicas a ejecutivas y creativas, todas compatibles con ATS para que el software de selección las lea bien. Son currículums de ejemplo, no clientes: elige una y empieza con ella.',
     selectLabel: 'Elegir plantilla',
     prev: 'Plantillas anteriores',
     next: 'Más plantillas',
@@ -449,16 +454,16 @@ export const ES: SiteCopy = {
   },
   proof: [
     {
-      title: 'Pregunta en vez de inventar',
-      body: 'Un chatbot rellena el hueco con algo verosímil. Esto te hace un par de preguntas y escribe solo lo que confirmaste: nada se infiere, se redondea ni se rellena para que un requisito parezca cumplido.',
+      title: 'Pregunta antes de escribir',
+      body: 'Si la oferta pide algo que tu currículum no menciona, te pregunta. Solo escribe lo que tú confirmas.',
     },
     {
-      title: 'Te dice lo que no pudo respaldar',
-      body: 'Si la oferta pide algo que no has evidenciado, te lo señala y lo deja fuera: decides tú qué agregar, en vez de descubrir un invento en una entrevista.',
+      title: 'Te dice lo que todavía falta',
+      body: 'Si la oferta pide algo que no has mostrado, te lo indica y lo deja fuera. Tú decides qué agregar, sin sorpresas en la entrevista.',
     },
     {
-      title: 'Las reglas que aplica están publicadas',
-      body: 'Dieciocho reglas en siete dimensiones, cada una con su porqué y sus fuentes. El mismo reglamento que recibe el redactor es el que puedes leer tú.',
+      title: 'Sus reglas de redacción son públicas',
+      body: 'Cada regla de currículum que sigue está publicada, con su porqué y las fuentes de donde viene. Puedes leerlas cuando quieras.',
     },
   ],
   footerColumns: [
@@ -511,7 +516,7 @@ export const ES: SiteCopy = {
     months: (n) => `${n} meses`,
     langSwitchLabel: 'View in English',
     heroTrust:
-      'Sin tarjeta · Listo en unos 10 minutos · Cada línea sale de tu experiencia · Tus datos no entrenan ningún modelo',
+      'Sin tarjeta · Unos 10 minutos · Hecho con tu propia experiencia · Tus datos no entrenan ninguna IA',
   },
   affiliate: {
     rateTitle: (purchase) =>

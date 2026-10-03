@@ -362,7 +362,7 @@ const EN_COPY: SiteCopy = {
   features: FEATURES,
   faqEntries,
   problem: PROBLEM,
-  problemFix: 'Fixed in',
+  problemFix: 'In the demo',
   comparison: COMPARISON,
   careerProfile: CAREER_PROFILE,
   coverageLabel: COVERAGE_LABEL,
@@ -382,8 +382,8 @@ const EN_COPY: SiteCopy = {
   showcase: SHOWCASE,
   included: INCLUDED,
   templateGallery: {
-    heading: (n) => `${n} templates. Every one of them ATS-safe.`,
-    lede: 'Single-column and two-column, classic to executive and creative — every template in the app, every one ATS-safe. Example resumes, not customers: pick one and start on it.',
+    heading: (n) => `${n} templates, all easy for hiring software to read.`,
+    lede: 'Single-column and two-column designs, from classic to executive and creative — all ATS-friendly, so hiring software can read them. These are example resumes, not customers: pick one and start from it.',
     selectLabel: 'Select Template',
     prev: 'Previous templates',
     next: 'More templates',
@@ -428,7 +428,7 @@ const EN_COPY: SiteCopy = {
     months: (n) => `${n} months`,
     langSwitchLabel: 'Ver en español',
     heroTrust:
-      'No credit card · Ready in about 10 minutes · Every line from your own experience · Your data never trains a model',
+      'No credit card · About 10 minutes · Built from your own experience · Your data never trains AI',
   },
   affiliate: {
     rateTitle: (purchase) =>
