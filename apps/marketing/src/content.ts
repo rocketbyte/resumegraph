@@ -38,20 +38,19 @@ export const SITE_URL = 'https://resumegraph.io/';
 export const PRODUCT_NAME = 'Resume Graph';
 
 export const TAGLINE =
-  'Recruiter-grade resume matching, for every job you apply to.';
+  'A resume tailored to every job you apply to, with a recruiter’s eye.';
 
 export const DESCRIPTION =
-  'Resume Graph tailors your resume to a job description. It reads the posting ' +
-  'the way a hiring team does, asks you a few ' +
-  'quick questions about the work behind your bullets, and writes a resume ' +
-  'matched to that role — applying the conventions recruiters and applicant ' +
-  'tracking systems screen on in 2026.';
+  'Resume Graph helps you tailor your resume to each job. It reads the job ' +
+  'post the way a recruiter would, asks you a few simple questions about your ' +
+  'work, and helps you write a resume that fits the role — clear, true to ' +
+  'you, and easy for hiring software to read.';
 
 /** What the product does, for the structured data's `featureList`. */
 export const FEATURES = (languages: number) => [
   'Tailors your resume to a job description',
   'Reads each requirement and shows what your resume already covers',
-  'Asks short questions about the work behind your bullets',
+  'Asks a few short questions about your work',
   'ATS-safe resume templates',
   'Cover letters from your matched resume',
   `Translation into ${languages} languages`,
@@ -84,35 +83,39 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
   return [
     {
       q: 'How is this different from asking a chatbot to rewrite my resume?',
-      a: 'A chatbot has only the page you paste in, so it can restate your resume or embellish it, and it has no idea what the role screens on. Resume Graph asks you a few quick questions first — the ones a good recruiter would ask about the work behind a bullet — then writes from your resume plus your answers. That is why the finished document is specific enough to pass a screen and hold up in the conversation that follows.',
+      a: 'A chatbot only sees what you paste in, and it doesn’t know what the job is looking for. Resume Graph reads the job post first, then asks you a few short questions about your work — the kind a good recruiter would ask. Your new resume is written from your own resume and your answers, so it stays specific and true to you.',
     },
     {
-      q: 'How long does one matched resume take?',
-      a: 'About ten minutes, and most of that is you typing. The analysis and the rewrite take under two minutes together; the rest is a short set of questions you answer in a sentence or two each.',
+      q: 'Who writes my resume?',
+      a: 'An AI model writes the first draft, using only your resume and your answers. If the job asks for something you haven’t shown, it tells you instead of writing it in. You read and edit everything before you send it.',
     },
     {
-      q: 'Is the output ATS-safe?',
-      a: 'Yes, and by construction. Single column, no tables or graphics, standard section order, YYYY-MM dates, and the keyword surface forms taken from the posting itself. You can copy it out as plain text that survives any parser.',
+      q: 'How long does one tailored resume take?',
+      a: 'About ten minutes. Most of that is you answering a few short questions, a sentence or two each. Reading the job post and writing the resume take under two minutes.',
+    },
+    {
+      q: 'Can hiring software read it?',
+      a: 'Yes. Many companies use an applicant tracking system (ATS) to collect and search resumes. Every template uses a layout these systems read well: a clear reading order, standard section names and plain dates. Where they fit your experience, it uses the job post’s own words. You can also copy your resume out as plain text.',
     },
     {
       q: 'What happens to my resume and my answers?',
-      a: 'They are stored privately against your account and used only to produce your own matched resumes and cover letters. They are never shared, never sold, and never used to train a model.',
+      a: 'They are saved privately in your account and used only to make your own resumes and cover letters. They are never shared, never sold, and never used to train AI models. You can delete them whenever you like.',
     },
     {
       q: 'Do I need a credit card to start?',
-      a: `No. The free plan gives you ${freeLimit === 1 ? 'one matched resume' : `${freeLimit} matched resumes`} to try, with no card and no trial countdown.`,
+      a: `No. The free plan gives you ${freeLimit === 1 ? 'one matched resume' : `${freeLimit} matched resumes`} to try. No card, and no trial countdown.`,
     },
     {
       q: 'How many questions will it ask me?',
-      a: 'Only as many as it needs: one per requirement your resume does not already cover, and none at all for the ones it covers well. A resume that is already close to the posting is asked almost nothing. There is nothing to prepare and no form to fill in — each question is one plain sentence, answered in your own words.',
+      a: 'Only the ones it needs: one for each thing the job asks for that your resume doesn’t show yet. If your resume is already a close fit, it asks very little. There’s nothing to prepare — just answer in your own words.',
     },
     {
-      q: 'Can I just build and edit a resume, without matching one?',
-      a: 'Yes. Templates, editing and export are included on every plan including the free one, and they cost next to nothing. Matching a resume to a specific posting is what the product is built around, and it is where you will feel the difference.',
+      q: 'Can I just build and edit a resume, without tailoring it?',
+      a: 'Yes. Templates, editing and PDF downloads are on every plan, including the free one. Tailoring your resume to a job post is where Resume Graph helps the most.',
     },
     {
       q: 'Can it write the cover letter too?',
-      a: 'Yes — written from a finished matched resume and the same answers, so the letter and the resume tell one consistent story about the same role.',
+      a: 'Yes. It’s written from your tailored resume and the same answers, so your letter and your resume tell the same story.',
     },
   ];
 }
@@ -126,21 +129,21 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
  */
 export const PROBLEM = [
   {
-    title: 'Every posting screens on its own words',
-    body: 'Say “month-end reporting” where it says “month-end close” and you read as a gap — with the same experience behind you.',
+    title: 'Each job uses its own words',
+    body: 'You wrote “month-end reporting.” The job post says “month-end close.” It’s the same experience — but a quick search may not find you.',
     fix: [1],
     read: 'keywords' as const,
   },
   {
-    title: 'Your best work never makes the page',
-    body: 'The scope you owned, the numbers you moved. Written once for everyone, all of it stays implied.',
+    title: 'Your best work stays hidden',
+    body: 'The results you got and the work you led often never reach the page. One general resume can’t bring them out for every job.',
     fix: [2, 3],
     example: true,
     read: 'impact' as const,
   },
   {
-    title: 'Parsers drop what they can’t read',
-    body: 'Columns, tables, icons. The system loses them quietly, and everything inside them.',
+    title: 'Some layouts are hard for software to read',
+    body: 'Tables, icons and text boxes can get jumbled when hiring software reads your file. Your details may not come through.',
     fix: [4],
     read: 'ats-format' as const,
   },
@@ -158,15 +161,15 @@ export const CAREER_PROFILE = {
   points: [
     {
       title: 'It builds itself.',
-      body: 'Your first matched resume becomes your career profile. Add older resumes and they are merged in — without a line being invented.',
+      body: 'Your first tailored resume starts your career profile. Add older resumes and they come together in one place.',
     },
     {
-      title: 'You decide what stays.',
-      body: 'After each match it offers to keep what you told it about your work — and you pick what stays.',
+      title: 'You choose what to keep.',
+      body: 'After each resume, it offers to save what you shared about your work. You pick what stays.',
     },
     {
-      title: 'On the free plan, and yours.',
-      body: 'Your career profile is included on the free plan and kept until you delete it — which you can do at any time.',
+      title: 'Free, and yours.',
+      body: 'Your career profile is on the free plan. It’s kept until you delete it, and you can do that anytime.',
     },
   ],
   mock: {
@@ -265,14 +268,14 @@ export const AUDIT_MOCK = {
     },
     {
       state: 'ok' as const,
-      text: 'Evidenced <em>close automation</em> — from your answers',
+      text: 'Showed <em>close automation</em> — from your answers',
     },
     {
       state: 'gap' as const,
-      text: 'To strengthen: <em>CPA, or working toward it</em>',
+      text: 'Still missing: <em>CPA, or working toward it</em>',
     },
   ],
-  foot: 'Reported to you, so you know what to work on next.',
+  foot: 'So you know what to work on next.',
 };
 
 /**
@@ -288,7 +291,7 @@ export const AUDIT_MOCK = {
  */
 export const HERO_DEMO = {
   label:
-    'Example, in five steps: a senior accountant posting is read and its screening terms highlighted; its five requirements are matched against the resume as strong, partial or a gap, a 58% match; one question about close automation is answered — the close went from 10 days to 6; two vague bullets are rewritten into specific ones in the posting’s own terms; and the finished resume is rendered in the Executive template, raising the match to 89%, with four requirements evidenced and one to strengthen.',
+    'Example, in five steps: a senior accountant posting is read and its screening terms highlighted; its five requirements are matched against the resume as strong, partial or a gap, a 58% match; one question about close automation is answered — the close went from 10 days to 6; two vague bullets are rewritten into specific ones in the posting’s own terms; and the finished resume is rendered in the Executive template, raising the match to 89%, with four requirements shown and one still missing.',
   window: 'Resume Graph',
   steps: ['Posting', 'Gaps', 'Answer', 'Rewrite', 'Matched'],
   posting: {
@@ -305,10 +308,10 @@ export const HERO_DEMO = {
       file: 'maya-reyes-resume.pdf',
       meta: '3 roles · 7 years',
     },
-    status: 'Reading it the way a hiring team does…',
+    status: 'Reading the job post…',
   },
   requirements: {
-    title: 'What this role screens on',
+    title: 'What this job asks for',
     scoreLabel: 'Match',
     rows: [
       {
@@ -369,7 +372,7 @@ export const HERO_DEMO = {
     template: 'Executive template · ATS-safe',
     actions: ['PDF', 'Cover letter', 'Translate'],
     scoreLabel: 'Match to this posting',
-    receipt: '4 of 5 requirements evidenced · 1 to strengthen',
+    receipt: '4 of 5 requirements shown · 1 still missing',
     /*
      * The finished document, drawn by the gallery's own Executive panel. Its
      * first two bullets are the rewrites above, word for word.
@@ -445,17 +448,17 @@ export const SHOWCASE = [
     figure: 'requirements' as const,
     step: '01',
     time: 'A few seconds',
-    title: 'Paste the job description.',
-    body: 'It comes back as the list of requirements you are actually scored on — each one matched against the resume you already have.',
+    title: 'Paste the job post.',
+    body: 'Resume Graph lists what the job is asking for, and shows which parts your resume already covers.',
     label:
       'Example: a senior accountant posting split into four requirements, each tagged must-have or nice-to-have and matched against the resume as strong, partial, or a gap',
   },
   {
     figure: 'interview' as const,
     step: '02',
-    time: 'Five minutes',
-    title: 'Answer a couple of questions.',
-    body: 'Only where the posting wants something your resume does not already show. Plain language, your own words, nothing to prepare.',
+    time: 'About five minutes',
+    title: 'Answer a few short questions.',
+    body: 'Only about things the job wants that your resume doesn’t show yet. Answer in your own words — there’s nothing to prepare.',
     label:
       'Example: a short question about improving the month-end close, answered by the candidate with a concrete result: from 10 days to 6',
   },
@@ -463,10 +466,10 @@ export const SHOWCASE = [
     figure: 'audit' as const,
     step: '03',
     time: 'Under two minutes',
-    title: 'Get the resume, and the receipts.',
-    body: 'A clean single-column document written to 2026 recruiter conventions — plus what changed, and what is still worth strengthening.',
+    title: 'Get your tailored resume.',
+    body: 'A clear, easy-to-read resume written for this job — plus a short note on what changed and what you could still add.',
     label:
-      'Example match report: two requirements evidenced by the rewrite, one flagged as still worth strengthening',
+      'Example match report: two requirements now shown in the resume, one noted as still missing',
   },
 ];
 
@@ -479,19 +482,19 @@ export const SHOWCASE = [
  */
 export const INCLUDED = {
   letter: {
-    title: 'A cover letter that tells the same story.',
-    body: 'Written from your matched resume and the same answers, so the letter and the resume agree about the role.',
+    title: 'A cover letter that matches.',
+    body: 'Written from your tailored resume and your answers, so both tell the same story.',
     greeting: 'Dear hiring team,',
     line: 'At Lakeshore Brands I cut the month-end close from 10 days to 6 by automating our bank reconciliations…',
   },
   translate: {
-    title: 'The same resume, in another language.',
+    title: 'Your resume in another language.',
     body: (languages: number) =>
-      `Translate a finished resume into any of ${languages} languages. Switching back to the original costs nothing until you edit it.`,
+      `Translate a finished resume into any of ${languages} languages. Going back to the original is free, as long as you haven’t edited it.`,
   },
   export: {
-    title: 'Edit it, pick a template, download the PDF.',
-    body: 'Change any line yourself, move between ATS-safe templates, and export a PDF — on every plan, the free one included.',
+    title: 'Edit, choose a design, download.',
+    body: 'Change any line yourself, switch templates whenever you like, and download a PDF. Included on every plan, even the free one.',
     file: 'maya-reyes.pdf',
     action: 'Download',
   },
@@ -575,26 +578,26 @@ export const COMPARISON = {
       'You do, for each posting',
     ],
     [
-      'Asks about the work behind your bullets',
+      'Asks about the work behind your resume',
       'Only where it is needed',
       'No',
       'No one to ask',
     ],
     [
-      'Adds experience you do not have',
-      'Never — every line traces to you',
-      'It can',
-      'No',
+      'Every line based on your own experience',
+      'Yes — your resume and your answers',
+      'Not always',
+      'Yes',
     ],
     [
-      'A layout screening systems can read',
-      'Every template, ATS-safe',
+      'A layout hiring software can read',
+      'Every template',
       'Plain text only',
       'Depends on your file',
     ],
     [
       'Tells you what is still missing',
-      'Yes, in the match report',
+      'Yes, with every resume',
       'No',
       'Only if you check',
     ],
@@ -610,15 +613,15 @@ export const COMPARISON = {
 
 export const PROOF = [
   {
-    title: 'It asks instead of inventing',
-    body: 'A chatbot fills the gap with something plausible. This asks you a couple of questions and writes only what you confirmed — nothing inferred, rounded up, or filled in to make a requirement look met.',
+    title: 'It asks before it writes',
+    body: 'When the job asks for something your resume doesn’t mention, it asks you about it. It writes only what you confirm.',
   },
   {
-    title: 'It tells you what it could not prove',
-    body: 'Where the posting asks for something you have not evidenced, it says so and leaves it out — so you decide what to add, rather than discovering an invention in an interview.',
+    title: 'It tells you what’s still missing',
+    body: 'If the job asks for something you haven’t shown, it says so and leaves it out. You decide what to add — so there are no surprises in the interview.',
   },
   {
-    title: 'The rules it writes to are published',
-    body: 'Eighteen rules across seven dimensions, each with the reasoning and the outside sources behind it. The same rulebook the writer is given is the one you can read.',
+    title: 'Its writing rules are public',
+    body: 'Every resume rule it follows is published, with the reason behind it and the sources it comes from. You can read them anytime.',
   },
 ];

@@ -192,7 +192,7 @@
       content="Lee la oferta como un equipo de contratación, te hace unas preguntas cortas y escribe un currículum adaptado al puesto. Uno gratis para probar, sin tarjeta."
     />
     <!--HREFLANG-->
-    <meta name="theme-color" content="#0071e3" />
+    <meta name="theme-color" content="#0c6ade" />
     <meta name="color-scheme" content="light" />
 
     <meta property="og:type" content="website" />
@@ -217,9 +217,9 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Poppins is served from this origin — see `src/fonts.css`. Only the two
-      faces that paint above the fold are preloaded: the 700 the headline is set
-      in and the 400 of the paragraph under it. Preloading all eight would put
+      Poppins and Nunito are served from this origin — see `src/fonts.css`. Only
+      the two faces that paint above the fold are preloaded: the Poppins 700 the
+      headline is set in and the Nunito of the paragraph under it. Preloading all eight would put
       the Spanish accents and the mid weights on the critical path to compete
       with the text nobody has scrolled to yet.
     -->
@@ -234,7 +234,7 @@
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/poppins-400-latin.woff2"
+      href="/fonts/nunito-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
@@ -336,9 +336,9 @@
             </h1>
             <span class="hero__rule" aria-hidden="true"></span>
             <p class="lede">
-              Lee la oferta como un equipo de contratación, te pregunta lo justo
-              y escribe un currículum que muestra lo que de verdad hiciste, en
-              las palabras que ese puesto filtra.
+              Resume Graph lee la oferta como lo haría un reclutador. Te hace
+              unas preguntas sencillas y te ayuda a escribir un currículum que
+              muestra tu trabajo real, con las palabras que busca el puesto.
             </p>
             <div class="actions">
               <a class="btn btn--primary btn--lg" href="%APP_URL%?from=hero"
@@ -360,41 +360,48 @@
       </section>
 
       <div class="page-rest">
-        <section class="section" id="problema">
+        <section class="section section--center" id="problema">
           <header class="section__head">
-            <h2>No te están rechazando. Te están filtrando.</h2>
+            <p class="section__eyebrow">Por qué adaptarlo</p>
+            <h2>Un buen currículum también puede pasar desapercibido.</h2>
             <p class="lede">
-              La mayoría de las postulaciones se ordenan antes de que alguien
-              las lea. El currículum que pasa no es el más impresionante: es el
-              que está escrito para esa oferta.
+              Los reclutadores suelen recibir muchas postulaciones para un mismo
+              puesto, así que buscan y revisan rápido las palabras de la oferta.
+            </p>
+            <p class="lede">
+              Si tu currículum cuenta el mismo trabajo con otras palabras, tu
+              experiencia es fácil de pasar por alto.
             </p>
           </header>
           <div class="beats">
             <!--PROBLEM-->
           </div>
           <p class="bridge">
-            Hacerlo a mano lleva horas, por cada oferta.
-            <a href="/es#como"
-              >Tres pasos lo resuelven en unos diez minutos →</a
-            >
+            Adaptarlo a mano lleva tiempo, en cada oferta.
+            <a href="/es#como">Así se hace en unos diez minutos →</a>
           </p>
         </section>
 
-        <section class="section section--panel" id="como">
+        <section
+          class="section section--panel section--tint section--center"
+          id="como"
+        >
           <header class="section__head">
-            <h2>Tres pasos. Unos diez minutos.</h2>
+            <p class="section__eyebrow">Cómo funciona</p>
+            <h2>Tres pasos sencillos. Unos diez minutos.</h2>
           </header>
           <div class="shows">
             <!--SHOWCASE-->
           </div>
         </section>
 
-        <section class="section" id="prueba">
+        <section class="section section--center" id="prueba">
           <header class="section__head">
-            <h2>No inventará nada sobre ti.</h2>
+            <p class="section__eyebrow">Sin sorpresas</p>
+            <h2>Cada línea sale de ti.</h2>
             <p class="lede">
-              Cada línea sale de tu currículum o de una respuesta tuya. Los
-              huecos se señalan, no se rellenan.
+              Tu currículum se escribe solo con lo que compartes: tu currículum
+              y tus respuestas. Si falta algo, te lo dice.
             </p>
           </header>
           <div class="beats">
@@ -403,13 +410,17 @@
           <!--COMPARISON-->
         </section>
 
-        <section class="section section--panel" id="perfil">
+        <section
+          class="section section--panel section--peri section--feature"
+          id="perfil"
+        >
           <header class="section__head">
-            <h2>Escribe tu trayectoria una vez. Adáptala a cada oferta.</h2>
+            <p class="section__eyebrow">Tu perfil profesional</p>
+            <h2>Cuenta tu historia una vez. Úsala en cada oferta.</h2>
             <p class="lede">
-              Cada adaptación suma a tu perfil profesional, así la siguiente
-              postulación parte de todo lo que has hecho, no de una hoja en
-              blanco.
+              Cada currículum que haces suma a tu perfil profesional. Tu
+              siguiente postulación parte de todo lo que has hecho, no de una
+              hoja en blanco.
             </p>
           </header>
           <div class="profile">
@@ -417,16 +428,20 @@
           </div>
         </section>
 
-        <section class="section" id="plantillas">
+        <section class="section section--center" id="plantillas">
           <!--TEMPLATE_GALLERY-->
         </section>
 
-        <section class="section" id="incluido">
+        <section
+          class="section section--panel section--tint section--aside"
+          id="incluido"
+        >
           <header class="section__head">
-            <h2>Más que el currículum.</h2>
+            <p class="section__eyebrow">También incluido</p>
+            <h2>Todo lo demás para postularte.</h2>
             <p class="lede">
-              Con el currículum adaptado, el resto de la postulación está a unos
-              clics.
+              Con tu currículum listo, el resto de la postulación está a unos
+              pocos clics.
             </p>
           </header>
           <ul class="inc-list">
@@ -434,12 +449,13 @@
           </ul>
         </section>
 
-        <section class="section" id="precios">
+        <section class="section section--center" id="precios">
           <header class="section__head">
-            <h2>Adapta cada postulación que envíes.</h2>
+            <p class="section__eyebrow">Precios</p>
+            <h2>Planes sencillos. Empieza gratis.</h2>
             <p class="lede">
-              Crear, editar y exportar están incluidos en todos los planes,
-              también en el gratuito.
+              Crear, editar y descargar tu currículum está incluido en todos los
+              planes, también en el gratuito.
             </p>
           </header>
           <!--PRICING-->
@@ -450,9 +466,20 @@
           </p>
         </section>
 
-        <section class="section" id="faq">
+        <section
+          class="section section--panel section--peri section--aside"
+          id="faq"
+        >
           <header class="section__head">
-            <h2>Antes de empezar.</h2>
+            <p class="section__eyebrow">Preguntas frecuentes</p>
+            <h2>Tus preguntas, respondidas.</h2>
+            <p class="lede">
+              Lo que la gente suele preguntar antes de adaptar su primer
+              currículum.
+            </p>
+            <a class="section__link" href="/es/privacidad"
+              >Cómo tratamos tus datos →</a
+            >
           </header>
           <div class="faq">
             <!--FAQ-->
@@ -461,7 +488,7 @@
 
         <section class="closing">
           <div class="closing__inner">
-            <h2>Aplica como si tuvieras un reclutador de tu lado.</h2>
+            <h2>Deja de enviar el mismo currículum a todas las ofertas.</h2>
             <a class="btn btn--invert btn--lg" href="%APP_URL%?from=closing"
               >Adaptar mi currículum — gratis</a
             >

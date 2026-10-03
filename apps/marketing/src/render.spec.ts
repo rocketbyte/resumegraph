@@ -682,12 +682,12 @@ describe('the page ships only the fonts it sets', () => {
    * asserted against what is SHIPPED instead of what is requested. A face in
    * `public/fonts` that no rule sets is dead weight on every deploy.
    */
-  it('declares exactly one family, and it is the one the page sets', () => {
+  it('declares only the families the page sets', () => {
     const families = new Set(
       [...fontCss.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1]),
     );
-    expect([...families]).toEqual(['Poppins']);
-    expect(css).toContain("'Poppins'");
+    expect([...families].sort()).toEqual(['Nunito', 'Poppins']);
+    for (const family of families) expect(css).toContain(`'${family}'`);
   });
 
   it('carries only latin subsets — nothing on this site sets another script', () => {

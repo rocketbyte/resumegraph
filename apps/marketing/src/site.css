@@ -7,10 +7,10 @@
  * defined here under an `--m-` prefix, because it belongs to the commercial
  * page and must not reach the application.
  *
- * The BRAND HUE is the exception, and it travels the other way: `--m-brand`
- * (#0071e3) is the value `libs/ui-tokens` now anchors `--blue-500` and the
- * whole product accent on, so the page that sells the app and the app itself
- * carry one primary. That edit was made in the token library, deliberately —
+ * The BRAND COLOURS are the exception: they follow the app. `--m-brand` is
+ * the app's `--color-accent` (#0c6ade) and the verdict colours are its success
+ * and warning pair, so the page that sells the app and the app itself carry
+ * one palette. The token library owns those values, deliberately —
  * `design-system` is still owned there (#14 / #19 / #55), and a landing page
  * that reskins the product as a SIDE EFFECT is the overlap the workspace's
  * rules exist to prevent. The `--m-` ramp below stays local because this page
@@ -26,21 +26,25 @@
 :root {
   --page: 72rem; /* one container width for every section */
   --measure: 36rem; /* one reading measure for every centred paragraph */
-  --section-y: clamp(3.5rem, 8vw, 6rem);
+  --section-y: clamp(4.5rem, 10vw, 7.5rem);
   color-scheme: light;
 
   /*
-   * Poppins, for this surface only.
+   * Poppins for headings, Nunito for reading — this surface only.
    *
    * The token library's comment about `--font-sans` and `--font-display` is
    * about the two PRODUCT surfaces not drifting into two typefaces. A commercial
-   * page is a different room from the application it sells; the reference makes
-   * the same choice, and `apps/web` is untouched by this override.
+   * page is a different room from the application it sells, and `apps/web` is
+   * untouched by this override. Running text is Nunito because the page is
+   * read by people in the middle of a job search: rounded, open letters at a
+   * generous line height read calmer than a geometric face set in paragraphs.
    */
   --font-sans:
+    'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
+  --font-display:
     'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
     Helvetica, Arial, sans-serif;
-  --font-display: var(--font-sans);
 
   /* --- Local tokens (marketing only) --- */
 
@@ -62,46 +66,41 @@
   --m-muted: #5f6b7a; /* 5.42:1 on white, 5.05:1 on --m-panel */
 
   /*
-   * --- The brand ---
+   * --- The brand: the app's own colours ---
    *
-   * A cool azure — hue 210°, well clear of indigo. One value carries almost the
-   * whole page because it is legible BOTH ways round: `#0071e3` measures 4.70:1
-   * under white AND 4.70:1 as text on white, so the same blue can fill a button
-   * and set a sentence without a second step to cover a contrast floor.
+   * The page sells the application, so it wears the application's colours
+   * rather than a lookalike. The blue ramp is the app's `--color-accent` family
+   * (`libs/ui-tokens`) resolved to hex, and the indigo and periwinkle come from
+   * the logo's gradient — a visitor who signs up lands somewhere that already
+   * looks familiar.
    *
-   * That is the difference from the green this replaced, and it is why the ramp
-   * is shorter now. The green needed one value for fills and a darker one for
-   * text because its true value cleared neither floor cleanly. Two tokens went
-   * away with the hue change rather than being tidied away separately.
-   *
-   *   --m-brand       fills and text alike — buttons, marks, links, display type
+   *   --m-brand       fills and text alike: 5.08:1 both ways round with white
    *   --m-brand-hover the pressed/hovered step
-   *   --m-brand-ink   the one place the base value is not enough: small text on
-   *                   the tint, where it is 4.12:1. This is 5.80:1 there.
-   *   --m-brand-tint  the tinted ground
+   *   --m-brand-ink   small text on a tinted band: 6.7:1 there
+   *   --m-brand-tint  the soft blue ground (the app's accent-weak)
+   *   --m-indigo      the logo's deep stop, for the closing band's gradient
+   *   --m-peri-soft   the logo's periwinkle, as a soft ground
    */
-  --m-brand: #0071e3;
+  --m-brand: #0c6ade;
   --m-on-brand: #ffffff;
-  --m-brand-hover: #0062c8;
-  --m-brand-ink: #0a5bb5;
-  --m-brand-tint: #e8f1fd;
+  --m-brand-hover: #0055ba;
+  --m-brand-ink: #215596;
+  --m-brand-tint: #edf4fe;
   --m-tint: var(--m-brand-tint);
+  --m-indigo: #3446e0;
+  --m-peri-soft: #f0f2fe;
 
   /*
-   * The match report's two verdicts, as aliases onto the ramp.
+   * The match report's two verdicts, in the colours the app gives them.
    *
-   * "Evidenced" is the brand blue, not a third hue. A match is the good outcome
-   * the product exists to produce, so the colour meaning "we did this" and the
-   * colour meaning "this is us" are correctly the same one — and on a page
-   * built to look quiet, a success green beside a brand blue beside a warning
-   * amber is one hue too many.
-   *
-   * The gap keeps amber. It is the page's only warm colour, which is exactly
-   * why it still reads as the thing wanting attention.
+   * "Evidenced" is the app's soft success green and a gap is its soft amber,
+   * so the mocks on this page read exactly like the screens they depict. Both
+   * are used only for a verdict — never for decoration — which is what keeps
+   * two extra hues friendly rather than busy.
    */
-  --m-match: var(--m-brand);
-  --m-match-soft: var(--m-brand-tint);
-  --m-gap: #9a5b09;
+  --m-match: #006436; /* 6.24:1 on its soft ground, 7.30:1 on white */
+  --m-match-soft: #d5f5de;
+  --m-gap: #915c08; /* 5.04:1 on its soft ground */
   --m-gap-soft: #fdf1e0;
 
   /*
@@ -113,6 +112,17 @@
   --m-r-mock: 1.25rem;
   --m-r-card: 1.6rem;
   --m-r-panel: 2.5rem;
+
+  /*
+   * Section bands: the app's soft blue and the logo's periwinkle, alternating
+   * with white, so the page changes ground as the story moves on in colours
+   * that are recognisably this product's.
+   */
+  --m-band-tint: var(--m-brand-tint);
+  --m-band-peri: var(--m-peri-soft);
+  /* Resolved here, so the closing band keeps the brand blue after it re-points
+     `--m-brand` at white for its own contents. */
+  --m-band-brand: var(--m-brand);
 
   /*
    * One soft shadow, used only where something has to read as lifted OFF a
@@ -368,6 +378,7 @@ svg {
   padding: 0.7rem var(--space-5);
   border: 1px solid transparent;
   border-radius: var(--m-r-btn);
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   letter-spacing: -0.01em;
@@ -524,12 +535,12 @@ svg {
 }
 .lede {
   max-width: var(--measure);
-  font-size: var(--text-lg);
-  line-height: 1.55;
+  font-size: 1.2rem;
+  line-height: 1.7;
   color: var(--m-muted);
 }
 .hero .lede {
-  font-size: 1.15rem;
+  font-size: 1.25rem;
 }
 .actions {
   display: flex;
@@ -1272,7 +1283,6 @@ svg {
   height: 17.5rem;
   overflow: hidden;
   border: 1px solid var(--m-line);
-  border-radius: var(--m-r-mock);
   -webkit-mask-image: linear-gradient(#000 88%, transparent);
   mask-image: linear-gradient(#000 88%, transparent);
   animation: demo-render var(--loop) calc(var(--s) + 0.2s) infinite both;
@@ -1773,29 +1783,129 @@ svg {
   padding-block: var(--section-y);
 }
 /*
- * The bands alternate ground rather than being divided by rules. A hairline
- * between sections is how an admin screen separates regions; a rounded panel
- * resting on white is how the reference does it, and it is what makes the page
- * read as a stack of surfaces instead of a stack of rows.
+ * The bands change ground rather than being divided by rules, and each runs the
+ * full width of the window while its content stays on the page column.
+ *
+ * The ground is a `border-image` outset past both edges rather than a wrapper
+ * element: the section keeps its width, its gutter and its markup, and an
+ * outset is ink overflow, so it never adds a horizontal scroll.
+ *
+ * On a tint the brand blue measures just under 4.5:1 as small text, so inside a
+ * band it steps down to `--m-brand-ink`, which clears it on every band and
+ * still carries white text on a button.
  */
 .section--panel {
-  /*
-   * Wider than the page column by a rem each side, with the difference added
-   * back to the padding, so the text inside stays on the page's left axis while
-   * the panel itself reads as inset. On a phone the panel is narrower than the
-   * column and keeps a gutter of its own instead.
-   */
-  --panel-w: min(calc(var(--page) + 2rem), calc(100% - 2rem));
-  width: var(--panel-w);
-  padding-inline: max(
-    1rem,
-    calc(
-      clamp(1.25rem, 5vw, 2rem) + (var(--panel-w) - min(var(--page), 100%)) / 2
-    )
-  );
-  margin-block: var(--space-4);
-  background: var(--m-panel);
-  border-radius: var(--m-r-panel);
+  --band: var(--m-panel);
+  --m-brand: var(--m-brand-ink);
+  --m-brand-hover: #1a4478;
+  border-image: conic-gradient(var(--band) 0 0) fill 0 / 0 / 0 100vmax;
+}
+.section--tint {
+  --band: var(--m-band-tint);
+}
+.section--peri {
+  --band: var(--m-band-peri);
+}
+
+/*
+ * Each band is laid out for the job it does in the story, so the page does not
+ * read as one template repeated nine times:
+ *
+ *  - `--center`  an argument or a choice: the headline is the point, centred
+ *                over what supports it (problem, steps, proof, pricing).
+ *  - `--feature` one capability shown working: the product on the left, what
+ *                it means for you on the right (career profile).
+ *  - `--aside`   a list to browse: its introduction holds still on the left
+ *                while the items run down the right (included, FAQ).
+ *
+ * Only placement changes. The markup stays heading-then-content, so the reading
+ * order is right the moment the columns collapse on a phone.
+ */
+.section--center .section__head {
+  justify-self: center;
+  justify-items: center;
+  text-align: center;
+}
+.section--center .section__head h2 {
+  max-width: 22ch;
+}
+.section--center .cmp caption {
+  text-align: center;
+}
+.section--center .bridge,
+.section--center .fineprint {
+  justify-self: center;
+  text-align: center;
+}
+
+@media (min-width: 56rem) {
+  .section--feature {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(2.5rem, 6vw, 4.5rem);
+  }
+  .section--feature .profile {
+    display: contents;
+  }
+  .section--feature .cp {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    justify-self: stretch;
+  }
+  .section--feature .section__head {
+    grid-column: 2;
+    align-self: end;
+  }
+  .section--feature .profile__points {
+    grid-column: 2;
+    align-self: start;
+  }
+
+  .section--aside {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+    column-gap: clamp(2.5rem, 6vw, 4.5rem);
+    align-items: start;
+  }
+  .section--aside .section__head {
+    position: sticky;
+    top: 6rem;
+    margin-bottom: 0;
+  }
+  .section--aside .section__head h2 {
+    max-width: 14ch;
+  }
+  .section--aside .faq {
+    width: 100%;
+  }
+  .section--aside .inc-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Beside its introduction each capability is a row: the mock shows it, the
+     sentence beside it says what it does for you. */
+  .section--aside .inc {
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: var(--space-5);
+    align-items: center;
+  }
+  .section--aside .inc__mock {
+    grid-row: 1 / span 2;
+  }
+  .section--aside .inc h3 {
+    align-self: end;
+    margin-top: 0;
+  }
+  .section--aside .inc > p {
+    align-self: start;
+  }
+}
+.section__link {
+  color: var(--m-brand);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+.section__link:hover {
+  text-decoration: underline;
 }
 /*
  * Left, on one axis with the hero above it.
@@ -1806,9 +1916,18 @@ svg {
 .section__head {
   display: grid;
   justify-items: start;
-  gap: var(--space-3);
-  margin-bottom: var(--space-6);
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
   max-width: var(--measure);
+}
+/* A small label above a band's heading: which part of the story this is. */
+.section__eyebrow {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--m-brand);
 }
 /*
  * A step below the hero's H1 at every width, so the page title is always the
@@ -1834,7 +1953,7 @@ svg {
  */
 .beats {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-6);
   width: 100%;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   margin-bottom: var(--space-8);
@@ -1842,19 +1961,19 @@ svg {
 .beat {
   display: grid;
   align-content: start;
-  gap: var(--space-2);
-  padding-top: var(--space-4);
+  gap: var(--space-3);
+  padding-top: var(--space-5);
   border-top: 1px solid var(--m-line);
 }
 .beat h3 {
-  font-size: var(--text-base);
+  font-size: 1.1rem;
   font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
 }
 .beat p {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   color: var(--m-muted);
-  line-height: 1.55;
+  line-height: 1.7;
 }
 
 /* --------------------------------------------------------- included ------ */
@@ -1872,21 +1991,21 @@ svg {
 .inc {
   display: grid;
   align-content: start;
-  gap: var(--space-2);
-  padding: var(--space-5);
+  gap: var(--space-3);
+  padding: clamp(1.5rem, 3vw, 2rem);
   border: 1px solid var(--m-line);
   border-radius: var(--m-r-card);
   background: var(--m-page);
 }
 .inc h3 {
   margin-top: var(--space-3);
-  font-size: var(--text-base);
+  font-size: 1.1rem;
   font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
 }
 .inc > p {
-  font-size: var(--text-sm);
-  line-height: 1.55;
+  font-size: var(--text-base);
+  line-height: 1.7;
   color: var(--m-muted);
 }
 .inc__mock {
@@ -2125,7 +2244,7 @@ svg {
 }
 .profile__points {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2135,13 +2254,13 @@ svg {
   border-left: 2px solid var(--m-brand);
 }
 .profile__points h3 {
-  margin-bottom: var(--space-1);
-  font-size: var(--text-base);
+  margin-bottom: var(--space-2);
+  font-size: 1.1rem;
   letter-spacing: -0.02em;
 }
 .profile__points p {
-  font-size: var(--text-sm);
-  line-height: 1.55;
+  font-size: var(--text-base);
+  line-height: 1.7;
   color: var(--m-muted);
 }
 
@@ -2287,8 +2406,9 @@ svg {
   letter-spacing: -0.03em;
 }
 .show__body {
+  font-size: 1.1rem;
   color: var(--m-muted);
-  line-height: 1.6;
+  line-height: 1.7;
 }
 .show__figure {
   min-width: 0;
@@ -2640,7 +2760,7 @@ svg {
 
 .faq {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   width: min(44rem, 100%);
 }
 /* Separate rounded rows rather than one bordered stack: at this radius a single
@@ -2649,6 +2769,7 @@ svg {
   border: 1px solid var(--m-line);
   border-radius: var(--m-r-mock);
   overflow: hidden;
+  background: var(--m-page);
 }
 .faq__item[open] {
   background: var(--m-panel);
@@ -2682,7 +2803,8 @@ svg {
 .faq__item p {
   padding: 0 var(--space-5) var(--space-5);
   max-width: 62ch;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
+  line-height: 1.7;
   color: var(--m-muted);
 }
 
@@ -2785,7 +2907,6 @@ svg {
   margin: var(--space-6) 0;
   overflow: hidden;
   border: 1px solid var(--m-line);
-  border-radius: var(--m-r-mock);
   background: #fff;
   box-shadow: var(--m-shadow-lift);
 }
@@ -3077,23 +3198,31 @@ svg {
 
 /* --------------------------------------------------- closing + foot ------ */
 
-.closing {
-  padding-block: var(--space-6);
-}
 /*
- * The one dark surface on the page, and the last thing before the footer. It is
+ * The one solid band on the page, and the last thing before the footer. It is
  * where the argument ends, so it stops looking like the page and starts looking
- * like a decision.
+ * like a decision — in the logo's blue-to-indigo rather than a dark slab, so the
+ * page stays light to the end. White measures 5.08:1 at the blue end and 6.78:1
+ * at the indigo, and `--m-brand` re-points at white so focus rings stay visible.
  */
+.closing {
+  --m-brand: var(--m-on-brand);
+  padding-block: clamp(3.5rem, 8vw, 5.5rem);
+  /* Blue to indigo across the window, like the logo: the stops sit at the
+     window's edges, measured from the band's centre. */
+  border-image: linear-gradient(
+      100deg,
+      var(--m-band-brand) calc(50% - 50vw),
+      var(--m-indigo) calc(50% + 50vw)
+    )
+    fill 0 / 0 / 0 100vmax;
+  color: var(--m-on-brand);
+}
 .closing__inner {
   display: grid;
   justify-items: center;
   gap: var(--space-4);
-  padding: clamp(2.5rem, 7vw, 4.5rem) var(--space-5);
   text-align: center;
-  background: var(--m-ink);
-  color: var(--m-on-ink);
-  border-radius: var(--m-r-panel);
 }
 .closing h2 {
   max-width: 18ch;
@@ -3101,12 +3230,12 @@ svg {
   text-align: center;
 }
 .closing .lede {
-  color: var(--m-ink-muted);
+  color: var(--m-on-brand);
   text-align: center;
 }
 .closing__meta {
   font-size: var(--text-sm);
-  color: var(--m-ink-muted);
+  color: var(--m-on-brand);
 }
 
 .site-foot {
@@ -3294,7 +3423,6 @@ svg {
   aspect-ratio: 8.5 / 11;
   overflow: hidden;
   border: 1px solid var(--m-line);
-  border-radius: var(--m-r-mock);
   background: #fff;
   box-shadow: var(--m-shadow);
 }
