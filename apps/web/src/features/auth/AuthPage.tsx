@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BrandMark, Card } from '../../ui/index.js';
+import { themeController } from '../../ui/theme.js';
 import { realAuthActions, type AuthActions } from './actions.js';
 import { SignInForm } from './SignInForm.js';
 import { ResetPasswordForm } from './ResetPasswordForm.js';
@@ -25,10 +26,10 @@ export interface AuthPageProps {
  * viewports the form stacks first so it's reachable without scrolling past the
  * marketing content. The signed-out/in gate is wired by the app shell (#16).
  *
- * NO THEME CONTROL here. It used to float above the card, which made the first
- * decision the screen offered a visitor a question about its own appearance —
- * and it is not a decision that has to be made before signing in: the page
- * follows the system preference until the account menu or Preferences sets one.
+ * ALWAYS LIGHT. It continues the landing page, which is light, so it is pinned
+ * light while it is on screen — neither the OS setting nor a stored preference
+ * changes it. Signing in releases the pin and the account's preference applies.
+ * There is no theme control here for the same reason.
  */
 export function AuthPage({
   actions = realAuthActions,
@@ -38,6 +39,7 @@ export function AuthPage({
   // Re-renders the page in place on a language switch, so a half-typed email
   // survives it.
   const locale = useLocale();
+  useEffect(() => themeController.pin('light'), []);
 
   return (
     <main className="auth-page">

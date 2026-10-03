@@ -137,6 +137,30 @@ export function adoptAccountLocale(locale: string | undefined): Locale | null {
   return locale === current ? null : current;
 }
 
+/**
+ * Adopt the language the address names, then take it out of the address.
+ *
+ * Every link from the marketing site carries `?lang=` — the language the
+ * visitor was reading — so somebody who browsed the Spanish site lands on a
+ * Spanish sign-in page whatever their browser says. It counts as their choice:
+ * remembered on this device, and taken by the account rather than overridden by
+ * it. An unknown value is dropped and changes nothing.
+ *
+ * Run before anything renders, so the first paint is already in that language.
+ */
+export function adoptUrlLocale(): void {
+  const url = new URL(window.location.href);
+  const requested = url.searchParams.get('lang');
+  if (requested === null) return;
+  url.searchParams.delete('lang');
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${url.pathname}${url.search}${url.hash}`,
+  );
+  if (isLocale(requested)) changeLocale(requested);
+}
+
 function switchTo(next: string): void {
   if (!isLocale(next) || next === getLocale()) return;
   setLocale(next, { reload: false });
