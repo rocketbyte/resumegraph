@@ -97,4 +97,20 @@ describe('themeController', () => {
     c.init();
     expect(theme()).toBe('dark');
   });
+
+  it('holds a pinned theme against the preference and the OS, until released', () => {
+    const os = installMatchMedia(true);
+    const c = createController();
+    c.set('system');
+    expect(theme()).toBe('dark');
+
+    const release = c.pin('light');
+    expect(theme()).toBe('light');
+    os.setDark(true);
+    c.set('dark');
+    expect(theme()).toBe('light');
+
+    release();
+    expect(theme()).toBe('dark');
+  });
 });

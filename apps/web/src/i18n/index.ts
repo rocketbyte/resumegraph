@@ -7,6 +7,7 @@ export { m } from '../paraglide/messages.js';
 export {
   LOCALE_NAMES,
   adoptAccountLocale,
+  adoptUrlLocale,
   applyDocumentLanguage,
   changeLocale,
   hasRememberedLocale,

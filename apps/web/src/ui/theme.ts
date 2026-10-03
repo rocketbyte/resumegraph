@@ -42,12 +42,19 @@ type Listener = (theme: ResolvedTheme) => void;
 /** Factory for the controller. Exported so tests can use isolated instances. */
 export function createController() {
   const listeners = new Set<Listener>();
+  /*
+   * A theme a screen insists on, over the preference — the sign-in page, which
+   * is always light because it continues the (light) landing page. While set,
+   * neither a stored preference nor the OS can change what is on screen.
+   */
+  let pinned: ResolvedTheme | null = null;
+  const apply = (theme: ResolvedTheme) => applyToDocument(pinned ?? theme);
   let mediaQuery: MediaQueryList | undefined;
   let mediaListener: ((e: MediaQueryListEvent) => void) | undefined;
 
   function notify(): void {
     const theme = resolve(readStored());
-    applyToDocument(theme);
+    apply(theme);
     for (const l of listeners) l(theme);
   }
 
@@ -96,7 +103,19 @@ export function createController() {
     /** Apply the currently-resolved theme (used at boot). */
     init(): void {
       syncMediaListener();
-      applyToDocument(resolve(readStored()));
+      apply(resolve(readStored()));
+    },
+    /**
+     * Hold the document in one theme regardless of the preference, until the
+     * returned function releases it and the preference applies again.
+     */
+    pin(theme: ResolvedTheme): () => void {
+      pinned = theme;
+      applyToDocument(theme);
+      return () => {
+        pinned = null;
+        applyToDocument(resolve(readStored()));
+      };
     },
   };
 }

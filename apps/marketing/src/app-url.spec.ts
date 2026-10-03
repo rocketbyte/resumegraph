@@ -4,6 +4,7 @@ import {
   DEFAULT_APP_URL,
   planUrl,
   resolveAppUrl,
+  withAppLocale,
 } from './app-url.js';
 
 describe('resolveAppUrl', () => {
@@ -63,5 +64,21 @@ describe('checkoutUrl', () => {
     expect(checkoutUrl('https://app.example.test/', 'pro', 'annual')).toBe(
       'https://app.example.test/checkout?plan=pro&term=annual',
     );
+  });
+});
+
+describe('withAppLocale', () => {
+  const APP = 'https://app.example.test';
+
+  it('tells every link into the app which language the page is in', () => {
+    const html = `<a href="${APP}?from=hero">a</a><a href="${APP}/checkout?plan=pro&amp;term=annual">b</a><a href="${APP}">c</a>`;
+    expect(withAppLocale(html, APP, 'es')).toBe(
+      `<a href="${APP}/?from=hero&amp;lang=es">a</a><a href="${APP}/checkout?plan=pro&amp;term=annual&amp;lang=es">b</a><a href="${APP}/?lang=es">c</a>`,
+    );
+  });
+
+  it('leaves every other link alone', () => {
+    const html = `<a href="/blog">a</a><a href="https://x.com/ResumeGraphio">b</a><a href="${APP}.evil/">c</a><a href="mailto:a@b.c">d</a>`;
+    expect(withAppLocale(html, APP, 'en')).toBe(html);
   });
 });

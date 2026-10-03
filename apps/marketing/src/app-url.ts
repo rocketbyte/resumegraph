@@ -71,6 +71,31 @@ export function checkoutUrl(
   return `${appUrl.replace(/\/+$/, '')}${CHECKOUT_PATH}?${query}`;
 }
 
+/**
+ * Every link into the app, told which language the visitor was reading.
+ *
+ * Applied to the finished page, so no renderer and no hand-written href can
+ * forget it: the app reads `?lang=`, starts in that language (sign-in page
+ * included) and removes it from its address. Only links to `appUrl` change.
+ * Hrefs arrive HTML-escaped, so `&amp;` is undone and redone around the edit.
+ */
+export function withAppLocale(
+  html: string,
+  appUrl: string,
+  locale: string,
+): string {
+  const base = appUrl.replace(/\/+$/, '');
+  return html.replace(/href="([^"]*)"/g, (whole, href: string) => {
+    const raw = href.replace(/&amp;/g, '&');
+    if (!raw.startsWith(base)) return whole;
+    // `https://app.example` must not match `https://app.example.evil`.
+    if (raw !== base && !/^[/?#]/.test(raw.slice(base.length))) return whole;
+    const url = new URL(raw);
+    url.searchParams.set('lang', locale);
+    return `href="${url.toString().replace(/&/g, '&amp;')}"`;
+  });
+}
+
 export function planUrl(appUrl: string, plan: string, term?: string): string {
   const query = new URLSearchParams({ plan });
   if (term) query.set('term', term);

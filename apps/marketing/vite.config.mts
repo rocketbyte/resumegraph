@@ -57,7 +57,11 @@ import {
   renderSitemap,
   type SummaryCatalog,
 } from './src/site-files.js';
-import { resolveAppUrl, resolveSubscribeUrl } from './src/app-url.js';
+import {
+  resolveAppUrl,
+  resolveSubscribeUrl,
+  withAppLocale,
+} from './src/app-url.js';
 
 /*
  * Held in a variable so the bundler that loads this config cannot resolve it
@@ -486,7 +490,7 @@ async function renderPage(html: string, path: string): Promise<string> {
       .replace('<!--EXAMPLES_INDEX-->', renderExamplesIndex(ex, locale));
   }
 
-  return out
+  const rendered = out
     .replace('<!--BLOG_INDEX-->', renderBlogIndex(kb, locale))
     .replace('<!--PRICING-->', renderPricing(catalog, APP_URL, copy))
     .replace('<!--FAQ-->', renderFaq(catalog, copy))
@@ -533,6 +537,7 @@ async function renderPage(html: string, path: string): Promise<string> {
       ),
     )
     .replaceAll('%APP_URL%', APP_URL);
+  return withAppLocale(rendered, APP_URL, locale);
 }
 
 /* The build and test settings, spread into the config above. */

@@ -7,13 +7,15 @@ import * as Sentry from '@sentry/react';
 import AppRoot from './app/AppRoot';
 import { AppCrash } from './app/AppCrash';
 import { themeController } from './ui/theme';
-import { applyDocumentLanguage } from './i18n';
+import { adoptUrlLocale, applyDocumentLanguage } from './i18n';
 import './styles.css';
 
 initTelemetry();
 
-// The language is known before the first paint (device choice, then the
-// browser's), so assistive technology and hyphenation start in it.
+// The language is known before the first paint: the one a link from the
+// marketing site names (`?lang=`), else this device's choice, else the
+// browser's, else English — so assistive technology and hyphenation start in it.
+adoptUrlLocale();
 applyDocumentLanguage();
 
 // Sync data-theme with the resolved preference and start OS tracking when in

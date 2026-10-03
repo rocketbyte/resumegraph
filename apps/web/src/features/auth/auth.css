@@ -1,34 +1,10 @@
 /*
- * Auth entry surface (web-auth-experience, #15; restyled to the Stitch
- * reference by web-stitch-redesign, #19). Token-only.
+ * Auth entry surface. Two halves with two jobs, and always light: this is the
+ * page a visitor reaches from the landing page, so it continues it.
  *
- * Two halves with two different jobs. The LEFT sells: it sits one step up the
- * container ramp, which the token library tints toward the accent rather than
- * toward grey — so the screen a visitor reaches from the landing page reads as
- * the same product without being painted blue. The RIGHT works: it sits on the
- * plain app ground with one card on it, because a form is easier to fill in
- * when nothing else on that half is asking for attention.
- *
- * COLOUR, and where it is spent. The marketing sheet states the rule this half
- * of the app had been breaking: "Cards are defined by a hairline and their
- * ground instead. Stacking a border, a fill and a shadow on every card is what
- * makes a page look busy at the component level while every component looks
- * fine on its own." So there is exactly one lifted surface here — the form card,
- * which is lifted because it is the thing being used — and the accent is spent
- * in four places, not sprayed:
- *
- *   the headline's payoff line   the landing page's own move (`.hero h1 em`)
- *   the step markers             ordinal, so they read as a sequence
- *   "evidenced"                  blue, because a match is the good outcome and
- *                                the colour meaning "we did this" and the one
- *                                meaning "this is us" are correctly the same
- *   the primary button           the action
- *
- * The one WARM colour on the screen is the "to strengthen" row, and it is the
- * only thing wanting attention — the same reason the marketing page keeps amber
- * for its gap state and nothing else.
- *
- * No theme control lives here — see the note in `AuthPage`.
+ * The LEFT welcomes: the brand and one sentence on the landing's soft blue. The
+ * RIGHT works: plain white with one lifted card, because a form is easier to
+ * fill in when nothing else on that half asks for attention.
  */
 
 .auth-page {
@@ -36,7 +12,7 @@
   grid-template-columns: 1.05fr 0.95fr;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--color-bg);
+  background: #ffffff;
 }
 /* Form-first on narrow viewports: reachable without scrolling past marketing. */
 @media (max-width: 900px) {
@@ -46,7 +22,6 @@
   .auth-page__value {
     order: 2;
     border-inline-end: 0;
-    border-block-start: 1px solid var(--color-border);
   }
   .auth-page__form {
     order: 1;
@@ -56,61 +31,63 @@
 
 /* ---------- Left: the value half ---------- */
 
+/*
+ * The brand and one sentence on the landing page's closing-band colours — a
+ * calm, welcoming half beside the form, rather than a second pitch. The page is always light (see
+ * `AuthPage`), so the colours are fixed values, not theme tokens.
+ */
+.auth-page {
+  --lp-ink: #101418;
+  --lp-line: #e6eaf0;
+  /* The landing page's closing band: soft blue into periwinkle. */
+  --band-from: #e9f1fd;
+  --band-to: #eceefd;
+  --band-ink: #101418;
+  --band-accent: #0c6ade;
+}
+
 .auth-page__value {
   position: relative;
   overflow: hidden;
-  /* The container ramp's second step, which is already tinted toward the
-     accent. A `--gradient-accent-soft` wash was tried here and read as a slab
-     of pale blue: at this size the tint stops being a hue and becomes paint. */
-  background: var(--color-surface-2);
-  padding: var(--space-8) var(--space-6);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  border-inline-end: 1px solid var(--color-border);
+  padding: var(--space-8) clamp(var(--space-6), 6vw, 5rem);
+  background: linear-gradient(100deg, var(--band-from) 0%, var(--band-to) 100%);
+  border-inline-end: 1px solid var(--lp-line);
+  color: var(--band-ink);
 }
-/* The reference's soft accent bloom behind the marketing column. */
-.auth-page__value::before,
+/* One soft glow low in the corner, so the ground is not flat. */
 .auth-page__value::after {
   content: '';
   position: absolute;
-  border-radius: var(--radius-full);
-  filter: blur(120px);
-  pointer-events: none;
-}
-.auth-page__value::before {
   width: 34rem;
   height: 34rem;
-  top: -14rem;
-  right: -12rem;
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-}
-.auth-page__value::after {
-  width: 24rem;
-  height: 24rem;
-  bottom: -10rem;
-  left: -8rem;
-  background: color-mix(in srgb, var(--color-accent-alt) 9%, transparent);
+  right: -14rem;
+  bottom: -16rem;
+  border-radius: var(--radius-full);
+  background: radial-gradient(
+    closest-side,
+    rgba(12, 106, 222, 0.08),
+    transparent
+  );
+  pointer-events: none;
 }
 
 .auth-value {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 32rem;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  width: 100%;
+  max-width: 34rem;
+  /* Lifts the headline above centre, leaving the lower corner to the pages. */
+  padding-bottom: 10rem;
 }
 
 .auth-brand {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
-/* The logo, unchipped — see `.shell__brand-mark`. This panel used to show the
-   letters "cv" on a gradient tile, which was a third brand on a screen the
-   visitor reached from the landing page's second one. */
 .auth-logo {
   display: grid;
   place-items: center;
@@ -122,252 +99,147 @@
   width: 100%;
   height: 100%;
 }
-.auth-brand__text {
-  display: flex;
-  flex-direction: column;
-  line-height: var(--leading-snug);
-}
 .auth-brand__text strong {
-  /* One line, always — the name is not two words to be broken apart. */
   white-space: nowrap;
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-snug);
-  color: var(--color-brand-ink);
-}
-.auth-brand__text small {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--band-ink);
 }
 
+/* The one sentence, set large in the middle of the half. */
 .auth-headline {
+  position: relative;
+  z-index: 1;
+  margin-block: auto;
+  max-width: 15ch;
   font-family: var(--font-display);
-  /* Fluid between the two-column and stacked layouts: at --text-3xl this
-     headline sets to four ragged lines in the narrow column. */
-  font-size: clamp(var(--text-2xl), 3.2vw, var(--text-3xl));
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
+  font-size: clamp(2.2rem, 3.8vw, 3.25rem);
   font-weight: var(--weight-bold);
-  max-width: 20ch;
-  /* Rendered, the payoff line broke as "With a recruiter in your / corner." —
-     one word alone on the last line. `balance` evens the lines out; browsers
-     without it fall back to the ordinary greedy break, which is what was
-     already shipping. */
+  line-height: 1.1;
+  letter-spacing: -0.035em;
   text-wrap: balance;
+  color: var(--band-ink);
 }
-/* The promise in ink, the payoff in the brand's colour — one idea a line. The
-   landing page's `.hero h1 em`, so the two headlines read as one voice. Large
-   text, so the accent clears its 3:1 floor with room. */
 .auth-headline em {
   display: block;
+  margin-top: 0.15em;
   font-style: normal;
-  color: var(--color-accent);
+  font-weight: var(--weight-medium);
+  color: var(--band-accent);
 }
 
-.auth-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.auth-steps li {
-  position: relative;
-  display: flex;
-  gap: var(--space-3);
-}
 /*
- * The spine. Three numbers say "a sequence"; a line joining them says "and it
- * ends" — which is the thing someone deciding whether to start actually wants
- * to know. It fades out downward rather than stopping dead, so it reads as a
- * thread through the steps and not as a table rule between them.
+ * The faint grid of the landing hero's demo panel, fading out from where the
+ * headline sits, so the band has texture without a pattern to look at.
  */
-.auth-steps li:not(:last-child)::before {
+.auth-page__value::before {
   content: '';
   position: absolute;
-  inset-inline-start: 1rem;
-  top: 2em;
-  bottom: calc(var(--space-4) * -1);
-  width: 1px;
-  background: linear-gradient(to bottom, var(--color-accent-line), transparent);
-}
-/*
- * An ORDINAL, not an icon tile. Three glyphs said "three good things"; three
- * numbers say "this is a sequence, and it ends" — which is the question a
- * visitor about to sign up is actually asking.
- */
-.auth-steps__marker {
-  flex: 0 0 auto;
-  width: 2rem;
-  /* Centred so the spine, drawn at the column's midpoint, runs through the
-     digits rather than beside them. */
-  text-align: center;
-  padding-top: 0.1em;
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--tracking-caps);
-  /* The ink, not the base accent: this sets small text on a TINTED ground
-     (6.78:1 light, 9.88:1 dark — `--color-accent` is 4.47:1 there in dark). */
-  color: var(--color-accent-ink);
-}
-.auth-steps__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.auth-steps__head {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.auth-steps__head strong {
-  font-weight: var(--weight-semibold);
-}
-/* The honest time. It is reassurance, so it is quiet — a pill that competed
-   with the step's title would be selling the clock rather than the step. */
-.auth-steps__time {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-.auth-steps__body .muted {
-  font-size: var(--text-sm);
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(12, 106, 222, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(12, 106, 222, 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse 70% 60% at 70% 75%, #000, transparent);
+  pointer-events: none;
 }
 
-/* --- the before → after illustration --- */
-
-.auth-demo {
-  margin: 0;
+/*
+ * Two resume pages in the lower corner, the front one matched. Drawn in CSS,
+ * wordless, and run off the bottom edge so it reads as a glimpse rather
+ * than a diagram. Bars stand in for text; the two blue bars are the matched lines.
+ */
+.auth-art {
+  position: absolute;
+  right: -0.5rem;
+  bottom: -3rem;
+  width: 21rem;
+  height: 24rem;
+  pointer-events: none;
+}
+.auth-art__page {
+  position: absolute;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 0.7rem;
+  width: 14.5rem;
+  height: 18.5rem;
+  padding: 1.6rem 1.4rem;
+  border: 1px solid rgba(16, 20, 24, 0.06);
+  border-radius: 1.1rem;
+  background: #ffffff;
 }
-.auth-demo__pair {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-3);
-}
-/*
- * Defined by a hairline and their ground — no shadow. The "after" card is
- * distinguished by its BORDER and by what is written in it, not by a second
- * elevation: two lifted cards beside each other flatten each other out, and
- * the form card on the other half is the one thing on this screen that should
- * read as raised.
- */
-.auth-demo__card {
-  flex: 1;
-  min-width: 0;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-.auth-demo__label {
+.auth-art__page span {
   display: block;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-  color: var(--color-text-muted);
-  margin-bottom: var(--space-2);
+  height: 0.45rem;
+  border-radius: var(--radius-full);
+  background: #e7ebf2;
 }
-.auth-demo__before {
-  color: var(--color-text-muted);
+.auth-art__page--back {
+  top: 2.5rem;
+  left: 0;
+  transform: rotate(-8deg);
+  opacity: 0.75;
+  box-shadow: 0 20px 40px -30px rgba(16, 20, 24, 0.35);
 }
-.auth-demo__after {
-  border-color: var(--color-accent-line);
+.auth-art__page--front {
+  top: 0;
+  left: 4.5rem;
+  transform: rotate(5deg);
+  box-shadow: 0 30px 60px -32px rgba(16, 20, 24, 0.4);
 }
-.auth-demo__after-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
+.auth-art__page .auth-art__name {
+  width: 55%;
+  height: 0.8rem;
+  margin-bottom: 0.2rem;
+  background: #c9d2e0;
 }
-/* "ATS-safe" was breaking at its hyphen into two lines in a pill. */
-.auth-demo__after-head .ui-badge {
-  white-space: nowrap;
+.auth-art__page .auth-art__role {
+  width: 35%;
+  margin-bottom: 0.6rem;
+  background: rgba(12, 106, 222, 0.35);
 }
-.auth-demo__after-head .auth-demo__label {
-  margin-bottom: 0;
-  color: var(--color-accent-ink);
+.auth-art__page .auth-art__short {
+  width: 60%;
+}
+.auth-art__page .auth-art__hit {
+  height: 0.75rem;
+  border-radius: 0.3rem;
+  background: #edf4fe;
+  box-shadow: inset 3px 0 0 #0c6ade;
+}
+.auth-art__badge {
+  position: absolute;
+  top: -1rem;
+  left: 16.5rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-full);
+  background: #0c6ade;
+  color: #ffffff;
+  box-shadow: 0 10px 24px -10px rgba(12, 106, 222, 0.7);
 }
 
-/*
- * The receipts: what it evidenced, and what it could not.
- *
- * BLUE for evidenced, not green. A match is the good outcome the product
- * exists to produce, so the colour meaning "we did this" and the colour meaning
- * "this is us" are correctly the same one — and a success green beside a brand
- * blue beside a warm amber is one hue too many on a panel built to look quiet.
- * (The marketing sheet reached this conclusion first, at `--m-match`.)
- *
- * AMBER for the gap, and it is the only warm colour on the screen — which is
- * exactly why it still reads as the thing wanting attention. It uses the INK
- * token, never `--color-warning`: that value is a fill and measures about
- * 2.2:1 as small text here.
- */
-.auth-receipts {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-5);
-  font-size: var(--text-xs);
-  line-height: 1.45;
-}
-.auth-receipts li {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-.auth-receipts svg {
-  flex: 0 0 auto;
-  margin-top: 0.15em;
-}
-.auth-receipts__ok {
-  color: var(--color-accent-ink);
-}
-.auth-receipts__gap {
-  color: var(--color-warning-ink);
-}
-.auth-demo__arrow {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  color: var(--color-accent);
-}
-/* Stacked, once two cards side by side are narrower than the sentence in them. */
-@media (max-width: 560px) {
-  .auth-demo__pair {
-    flex-direction: column;
+/* Short windows: the pages would sit under the headline, so they step aside. */
+@media (max-height: 680px) {
+  .auth-art {
+    display: none;
   }
-  .auth-demo__arrow {
-    justify-content: center;
-    transform: rotate(90deg);
+  .auth-value {
+    padding-bottom: 0;
   }
 }
 
-.auth-value__foot {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-  color: var(--color-text-muted);
-}
-.auth-value__foot svg {
-  flex: 0 0 auto;
-  margin-top: 0.15em;
+/* Stacked, the form comes first and carries the brand; one sentence below it
+   would only be more scrolling, so the half steps aside. */
+@media (max-width: 900px) {
+  .auth-page__value {
+    display: none;
+  }
 }
 
 /* ---------- Right: the form half ---------- */
@@ -418,8 +290,10 @@
 .ui-card.auth-card {
   width: 100%;
   padding: var(--space-6) var(--space-5);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--lp-line);
+  border-radius: 1.6rem;
+  background: #ffffff;
+  box-shadow: 0 24px 60px -36px rgba(16, 20, 24, 0.28);
 }
 @media (max-width: 420px) {
   .ui-card.auth-card {
@@ -602,14 +476,8 @@
 /* ---------- Arrival ---------- */
 
 /*
- * The panel assembles itself once, on load, and then holds still.
- *
- * Not decoration. The left half is an argument in five beats — promise, lede,
- * three steps, then the proof — and a stagger is what makes a reader take it
- * in as beats rather than meeting a wall of text and skipping to the form. The
- * receipts land LAST, after the rewrite they are about, because that ordering
- * is the point being made: here is the new bullet, and here is what we could
- * and could not stand behind.
+ * The panel arrives once, on load, and then holds still: the brand, then the
+ * sentence a beat after it.
  *
  * The FORM does not stagger. It is the reason the visitor is here, it is
  * usable from the first frame, and delaying a password field to be elegant is
@@ -639,27 +507,6 @@
   }
 
   .auth-value > *:nth-child(2) {
-    animation-delay: 50ms;
-  }
-  .auth-value > *:nth-child(3) {
-    animation-delay: 100ms;
-  }
-  .auth-value > *:nth-child(4) {
-    animation-delay: 150ms;
-  }
-  .auth-value > *:nth-child(5) {
-    animation-delay: 200ms;
-  }
-
-  /* After the pair they report on has finished arriving (150ms + 320ms), so
-     the two never fade through each other. */
-  .auth-receipts li {
-    animation: auth-rise var(--dur-base) var(--ease-out) both;
-  }
-  .auth-receipts li:nth-child(1) {
-    animation-delay: 500ms;
-  }
-  .auth-receipts li:nth-child(2) {
-    animation-delay: 600ms;
+    animation-delay: 80ms;
   }
 }
