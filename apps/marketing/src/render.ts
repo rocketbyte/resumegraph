@@ -1034,6 +1034,7 @@ export function renderIncluded(
           </div>
           <h3>${esc(c.letter.title)}</h3>
           <p>${esc(c.letter.body)}</p>
+          <a class="beat__more" href="${esc(PAGE_PATHS.coverLetterGuide[copy.lang])}">${esc(c.letter.more)} →</a>
         </li>
         <li class="inc">
           <div class="inc__mock inc__mock--lang" aria-hidden="true">
@@ -1595,6 +1596,8 @@ export function renderArticle(
             <p>${esc(r.description)}</p></li>`;
             })
             .join('\n          ')}
+          <li><a href="${esc(PAGE_PATHS.coverLetterGuide[locale])}">${esc(blog.guide.title)}</a>
+            <p>${esc(blog.guide.description)}</p></li>
         </ul>
         <p class="related__cta"><a href="${locale === 'es' ? '/es#como' : '/#how'}">${esc(blog.cta)} →</a></p>`;
 

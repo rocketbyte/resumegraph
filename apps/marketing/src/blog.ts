@@ -173,6 +173,8 @@ export const BLOG_COPY: Record<
     lede: string;
     rulesLabel: (n: number) => string;
     keepReading: string;
+    /* The cover letter guide, offered beside the related articles. */
+    guide: { title: string; description: string };
     cta: string;
   }
 > = {
@@ -183,6 +185,11 @@ export const BLOG_COPY: Record<
     lede: 'Short, practical guides to the things that decide whether your resume gets read — written from the standards we apply to every resume we produce.',
     rulesLabel: (n) => (n === 1 ? '1 rule' : `${n} rules`),
     keepReading: 'Keep reading',
+    guide: {
+      title: 'How to write a cover letter',
+      description:
+        'The anatomy of a strong letter, three shapes that work, openings for every career and full examples.',
+    },
     cta: 'See how Resume Graph tailors your resume to a job description',
   },
   es: {
@@ -192,6 +199,11 @@ export const BLOG_COPY: Record<
     lede: 'Guías breves y prácticas sobre lo que decide si tu currículum se lee — escritas a partir de los estándares que aplicamos a cada currículum que producimos.',
     rulesLabel: (n) => (n === 1 ? '1 regla' : `${n} reglas`),
     keepReading: 'Sigue leyendo',
+    guide: {
+      title: 'Cómo escribir una carta de presentación',
+      description:
+        'La anatomía de una buena carta, tres formas que funcionan, inicios para cada profesión y ejemplos completos.',
+    },
     cta: 'Mira cómo Resume Graph adapta tu currículum a cada oferta',
   },
 };

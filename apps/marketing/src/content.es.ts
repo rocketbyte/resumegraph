@@ -413,6 +413,7 @@ export const ES: SiteCopy = {
     letter: {
       title: 'Una carta de presentación a juego.',
       body: 'Escrita a partir de tu currículum adaptado y de tus respuestas, para que ambos cuenten la misma historia.',
+      more: 'Lee la guía de carta de presentación',
       greeting: 'Estimado equipo de selección:',
       line: 'En Grupo Alameda reduje el cierre mensual de 10 a 6 días automatizando las conciliaciones bancarias…',
     },
