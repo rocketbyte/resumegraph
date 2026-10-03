@@ -115,6 +115,16 @@ const ROUTES: Record<string, Route> = {
     locale: 'en',
     crumb: 'Back to Work Program',
   },
+  'cover-letter-guide/index.html': {
+    page: 'coverLetterGuide',
+    locale: 'en',
+    crumb: 'Cover Letter Guide',
+  },
+  'es/guia-carta-de-presentacion/index.html': {
+    page: 'coverLetterGuide',
+    locale: 'es',
+    crumb: 'Guía de carta de presentación',
+  },
   'es/index.html': { page: 'home', locale: 'es' },
   'es/privacidad/index.html': {
     page: 'privacy',
@@ -563,6 +573,14 @@ const REST = {
         esTerminos: resolve(import.meta.dirname, 'es/terminos/index.html'),
         esAfiliados: resolve(import.meta.dirname, 'es/afiliados/index.html'),
         backToWork: resolve(import.meta.dirname, 'back-to-work/index.html'),
+        coverLetterGuide: resolve(
+          import.meta.dirname,
+          'cover-letter-guide/index.html',
+        ),
+        esGuiaCarta: resolve(
+          import.meta.dirname,
+          'es/guia-carta-de-presentacion/index.html',
+        ),
         esDeVueltaAlTrabajo: resolve(
           import.meta.dirname,
           'es/de-vuelta-al-trabajo/index.html',

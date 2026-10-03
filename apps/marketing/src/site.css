@@ -4604,3 +4604,464 @@ a.proof__panel:hover {
   font-size: var(--text-sm);
   color: var(--m-muted);
 }
+
+/* ------------------------------------------------- cover letter guide ---- */
+
+/*
+ * One long guide, so it is set wider than the legal pages and broken into
+ * sections that each carry one idea: a band of cards, an annotated letter, the
+ * three shapes drawn as miniature pages, and full letters set as paper.
+ */
+.clg {
+  display: grid;
+  gap: clamp(3.5rem, 7vw, 5.5rem);
+  width: min(var(--page), 100%);
+  margin-inline: auto;
+  padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.25rem, 5vw, 2rem)
+    clamp(3.5rem, 8vw, 6rem);
+}
+.clg h2 {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  letter-spacing: -0.025em;
+}
+.clg h3 {
+  font-size: 1.05rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.015em;
+}
+.clg-hero {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  max-width: 46rem;
+  margin-inline: auto;
+  text-align: center;
+}
+.clg-hero h1 {
+  font-size: clamp(2.2rem, 4.6vw, 3.2rem);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.clg-hero__lede {
+  font-size: var(--text-lg);
+  line-height: 1.6;
+  color: var(--m-muted);
+}
+.clg-toc {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.clg-toc a {
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--m-line);
+  border-radius: var(--radius-full);
+  background: var(--m-page);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--m-ink);
+  text-decoration: none;
+}
+.clg-toc a:hover {
+  border-color: var(--m-brand);
+  color: var(--m-brand-ink);
+}
+.clg-section {
+  display: grid;
+  gap: var(--space-5);
+  scroll-margin-top: 5rem;
+}
+.clg-intro {
+  max-width: 44rem;
+  font-size: var(--text-lg);
+  line-height: 1.6;
+  color: var(--m-muted);
+}
+.clg-note {
+  max-width: 44rem;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--m-brand);
+  border-radius: 0 var(--m-r-btn) var(--m-r-btn) 0;
+  background: var(--m-brand-tint);
+  color: var(--m-ink);
+}
+
+/* Cards: the reasons, and the three shapes. */
+.clg-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-4);
+}
+.clg-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: clamp(1.35rem, 3vw, 1.75rem);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
+  background: var(--m-page);
+  box-shadow: var(--m-shadow-lift);
+}
+.clg-card p {
+  color: var(--m-muted);
+  line-height: 1.65;
+}
+.clg-card__when {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.clg-card .clg-card__when {
+  color: var(--m-brand-ink);
+}
+
+/* Paper: a letter, set the way it would print. */
+.clg-paper {
+  display: grid;
+  align-content: start;
+  gap: 0.85rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid var(--m-line);
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 24px 50px -32px rgba(16, 20, 24, 0.35);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #1f2430;
+}
+.clg-paper__from {
+  display: grid;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #e6e8ee;
+}
+.clg-paper__from strong {
+  font-size: 1.15rem;
+  letter-spacing: 0.01em;
+}
+.clg-paper__from span,
+.clg-paper__to {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: #6b7280;
+}
+.clg-paper__sign {
+  margin-top: 0.25rem;
+}
+
+/* The annotated letter: numbered highlights beside their explanations. */
+.clg-anatomy {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: start;
+}
+@media (max-width: 52rem) {
+  .clg-anatomy {
+    grid-template-columns: 1fr;
+  }
+}
+.clg-mark {
+  position: relative;
+  padding: 0.35rem 0.6rem 0.35rem 2.1rem;
+  border-radius: 0.5rem;
+  background: var(--m-brand-tint);
+}
+.clg-mark::before {
+  content: attr(data-n);
+  position: absolute;
+  top: 0.45rem;
+  left: 0.55rem;
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: var(--m-brand);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: var(--weight-bold);
+  color: #fff;
+}
+.clg-legend {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clg-legend li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+}
+.clg-legend p {
+  margin-top: 0.2rem;
+  color: var(--m-muted);
+  line-height: 1.6;
+}
+.clg-num {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--m-brand);
+  font-weight: var(--weight-bold);
+  color: #fff;
+}
+
+/* The three shapes, drawn as miniature pages. */
+.clg-shape {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  width: 7.5rem;
+  height: 9.5rem;
+  margin-bottom: var(--space-2);
+  padding: 0.8rem 0.75rem;
+  border: 1px solid var(--m-line);
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 12px 24px -18px rgba(16, 20, 24, 0.35);
+}
+.clg-shape span {
+  display: block;
+  border-radius: 2px;
+  background: #e2e6ee;
+}
+.clg-shape__head {
+  width: 55%;
+  height: 0.45rem;
+  background: var(--m-ink);
+}
+.clg-shape .clg-shape__head {
+  background: #9aa3b5;
+}
+.clg-shape__p {
+  height: 0.9rem;
+}
+.clg-shape .clg-shape__p--1 {
+  background: var(--m-brand);
+  opacity: 0.55;
+}
+.clg-shape__p--4 {
+  width: 70%;
+}
+.clg-shape__sign {
+  width: 35%;
+  height: 0.35rem;
+  margin-top: auto;
+}
+.clg-shape__t {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.2rem;
+  background: none;
+}
+.clg-shape .clg-shape__t {
+  background: none;
+}
+.clg-shape__t span {
+  height: 0.45rem;
+}
+.clg-shape--short {
+  height: 7rem;
+}
+
+/* Do and don't. */
+.clg-dodont {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+}
+.clg-do,
+.clg-dont {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: clamp(1.35rem, 3vw, 1.75rem);
+  border-radius: var(--m-r-card);
+}
+.clg-do {
+  background: #eefaf3;
+}
+.clg-dont {
+  background: var(--m-gap-soft);
+}
+.clg-do ul,
+.clg-dont ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clg-do li,
+.clg-dont li {
+  position: relative;
+  padding-left: 1.6rem;
+  line-height: 1.6;
+}
+.clg-do li::before,
+.clg-dont li::before {
+  position: absolute;
+  left: 0;
+  font-weight: var(--weight-bold);
+}
+.clg-do li::before {
+  content: '✓';
+  color: #1d7a46;
+}
+.clg-dont li::before {
+  content: '✕';
+  color: var(--m-gap);
+}
+
+/* Openings by career: the weak line struck through, the strong one beneath. */
+.clg-careers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-3);
+}
+.clg-career {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--m-line);
+  border-radius: 1rem;
+  background: var(--m-page);
+}
+.clg-career p {
+  display: grid;
+  gap: 0.15rem;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+.clg-career p span {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--m-muted);
+}
+.clg-career__weak {
+  color: var(--m-muted);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--m-muted) 50%, transparent);
+}
+.clg-career__weak span {
+  text-decoration: none;
+}
+.clg-career__strong {
+  padding: 0.55rem 0.7rem;
+  border-left: 2px solid var(--m-brand);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: var(--m-panel);
+  color: var(--m-ink);
+}
+
+/* Full examples. */
+.clg-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+.clg-example {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.clg-example__cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+.clg-example__shape {
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--radius-full);
+  background: var(--m-brand-tint);
+  font-size: var(--text-xs);
+  color: var(--m-brand-ink);
+}
+.clg-example__why {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--m-muted);
+}
+.clg-example__why strong {
+  color: var(--m-ink);
+}
+.clg-t {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.clg-t th {
+  padding: 0.35rem 0.5rem;
+  background: #f1f4f9;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  text-align: left;
+}
+.clg-t td {
+  padding: 0.45rem 0.5rem;
+  border-top: 1px solid #e6e8ee;
+  vertical-align: top;
+}
+.clg-t td:first-child {
+  width: 40%;
+  font-weight: 700;
+}
+
+/* The send checklist. */
+.clg-check {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clg-check li {
+  position: relative;
+  padding: var(--space-3) var(--space-4) var(--space-3) 3rem;
+  border: 1px solid var(--m-line);
+  border-radius: 1rem;
+  background: var(--m-page);
+  line-height: 1.55;
+}
+.clg-check li::before {
+  content: '';
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid var(--m-brand);
+  border-radius: 0.3rem;
+}
+
+/* The way into the app. */
+.clg-cta {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: clamp(2.25rem, 6vw, 3.5rem) clamp(1.25rem, 5vw, 3rem);
+  border-radius: var(--m-r-card);
+  background: linear-gradient(135deg, #edf4fe, #f4f0fe);
+  text-align: center;
+}
+.clg-cta p {
+  max-width: 40rem;
+  line-height: 1.65;
+  color: var(--m-muted);
+}
+.clg-cta .clg-cta__meta {
+  font-size: var(--text-sm);
+}

@@ -573,6 +573,7 @@ export const FOOTER_COLUMNS = [
       { text: 'Pricing', href: '/#pricing' },
       { text: 'FAQ', href: '/#faq' },
       { text: 'Resume examples', href: '/resume-examples' },
+      { text: 'Cover letter guide', href: '/cover-letter-guide' },
       { text: 'Blog', href: '/blog' },
     ],
   },

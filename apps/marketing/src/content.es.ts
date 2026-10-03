@@ -574,6 +574,10 @@ export const ES: SiteCopy = {
         { text: 'Precios', href: '/es#precios' },
         { text: 'Preguntas', href: '/es#faq' },
         { text: 'Ejemplos de currículum', href: '/es/ejemplos-de-curriculum' },
+        {
+          text: 'Guía de carta de presentación',
+          href: '/es/guia-carta-de-presentacion',
+        },
         { text: 'Blog', href: '/es/blog' },
       ],
     },
