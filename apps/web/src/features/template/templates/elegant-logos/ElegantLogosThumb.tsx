@@ -26,7 +26,6 @@ export function ElegantLogosThumb() {
         <span className="thumb__line" />
       </span>
       <span className="thumb__panel thumb__panel--navy">
-        <span className="thumb__disc thumb__disc--onband" />
         <span className="thumb__line thumb__line--onpanel" />
         <span className="thumb__line thumb__line--onpanel thumb__line--short" />
         <span className="thumb__line thumb__line--onpanel" />

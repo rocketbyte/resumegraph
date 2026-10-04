@@ -253,7 +253,7 @@ describe.skipIf(!enabled)('render against a real browser', () => {
     const path = await renderTo('default-font.pdf', longResume(1));
     const embedded = fonts(path);
 
-    expect(embedded).toMatch(/TeXGyreHeros/);
+    expect(embedded).toMatch(/Tinos/);
     expect(embedded).not.toMatch(/Liberation/);
     expect(embedded).not.toMatch(/DejaVu/);
   }, 60_000);

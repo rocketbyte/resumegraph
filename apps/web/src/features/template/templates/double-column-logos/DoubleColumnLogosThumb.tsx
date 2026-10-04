@@ -9,13 +9,8 @@ import '../../thumbnails.css';
 export function DoubleColumnLogosThumb() {
   return (
     <span className="thumb" aria-hidden="true">
-      <span className="thumb__head-row">
-        <span className="thumb__identity">
-          <span className="thumb__name thumb__name--left" />
-          <span className="thumb__sub thumb__sub--accent" />
-        </span>
-        <span className="thumb__disc" />
-      </span>
+      <span className="thumb__name thumb__name--left" />
+      <span className="thumb__sub thumb__sub--accent" />
 
       <span className="thumb__split thumb__split--compact">
         <span className="thumb__col">
