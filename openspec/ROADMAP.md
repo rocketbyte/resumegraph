@@ -1896,6 +1896,19 @@ single owning change so features never overlap:
   the hand-written component only at DOM and PDF parity and at most a fifth of the source. Depends on
   #110. **Zero LLM spend; no PII.**
 
+## Phase 54 — Layout trees for described templates
+
+| #   | Change             | Capabilities                   | Status |
+| --- | ------------------ | ------------------------------ | ------ |
+| 112 | `template-layouts` | (modifies `template-compiler`) | 🔨     |
+
+- `template-layouts`: the description becomes a layout tree — rows and stacks nested to any depth,
+  any number of columns, header parts and sections as leaves — styled through classes and custom
+  properties with zero-specificity defaults (`kit/layout.css`). The schema refuses layouts the
+  paginator cannot break. Covers every piece the catalog uses, plus a `component` slot; all 17
+  templates described and generated at DOM parity. Depends on #111.
+  **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
