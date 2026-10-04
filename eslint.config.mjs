@@ -9,6 +9,7 @@ export default [
       '**/dist',
       // The built export bundle: minified third-party output, not source.
       '**/dist-export',
+      '**/dist-static',
       '**/out-tsc',
       // Paraglide's compiled messages: generated from apps/web/messages.
       '**/src/paraglide',
@@ -83,7 +84,8 @@ export default [
               ],
             },
             // apps/marketing -> libs/core (the plan catalog) + tokens. It is a
-            // static page: no API client, no auth, no agents.
+            // static page: no API client, no auth, no agents. Templates only
+            // through their static renderer, at build time (see its eslint).
             {
               sourceTag: 'scope:marketing',
               onlyDependOnLibsWithTags: [
@@ -91,6 +93,7 @@ export default [
                 'scope:core',
                 'scope:design',
                 'scope:billing',
+                'scope:templates',
               ],
             },
             // libs/ui-billing -> the catalog and the tokens, and nothing else.

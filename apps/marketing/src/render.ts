@@ -865,7 +865,7 @@ export function renderHeroDemo(copy: SiteCopy = EN): string {
   const paper = renderTemplatePaper(
     HERO_DEMO_TEMPLATE,
     m.result.resume,
-    copy.templateGallery.sections,
+    copy.lang,
   );
   return `<figure class="demo" role="img" aria-label="${esc(m.label)}">
           <div class="demo__window">
@@ -1392,7 +1392,7 @@ export function renderTemplateGallery(
       return `<li class="tpl" data-template="${esc(id)}">
               <div class="tpl__frame">
                 <div class="tp tp--${esc(id)}" aria-hidden="true">
-                  ${renderTemplatePaper(id, p, g.sections)}
+                  ${renderTemplatePaper(id, p, copy.lang)}
                 </div>
                 <a class="tpl__pick btn btn--primary btn--sm" href="${esc(href)}"
                   >${esc(g.selectLabel)}<span class="sr-only"> — ${esc(

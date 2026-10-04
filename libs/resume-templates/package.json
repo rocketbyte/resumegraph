@@ -11,6 +11,12 @@
     },
     "./document.css": "./src/document.css",
     "./fonts.css": "./src/fonts/fonts.css",
+    "./static": {
+      "types": "./src/static/api.ts",
+      "import": "./dist-static/static.mjs",
+      "default": "./dist-static/static.mjs"
+    },
+    "./static.css": "./dist-static/templates.css",
     "./package.json": "./package.json"
   },
   "nx": {
@@ -36,6 +42,24 @@
           "^build"
         ]
       },
+      "build-static": {
+        "executor": "nx:run-commands",
+        "outputs": [
+          "{projectRoot}/dist-static"
+        ],
+        "cache": true,
+        "options": {
+          "cwd": "{projectRoot}",
+          "parallel": false,
+          "commands": [
+            "vite build --config vite.static.config.mts",
+            "tsx scripts/build-static-css.ts"
+          ]
+        },
+        "dependsOn": [
+          "^build"
+        ]
+      },
       "gallery": {
         "executor": "nx:run-commands",
         "cache": false,
@@ -43,6 +67,43 @@
           "cwd": "{projectRoot}",
           "commands": [
             "vite --config gallery/vite.config.mts"
+          ]
+        }
+      },
+      "generate-templates": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "options": {
+          "cwd": "{projectRoot}",
+          "commands": [
+            "tsx scripts/generate-templates.ts"
+          ]
+        }
+      },
+      "check-templates": {
+        "executor": "nx:run-commands",
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/src/templates/**/*.template.yaml",
+          "{projectRoot}/src/templates/**/*.tsx",
+          "{projectRoot}/src/compiler/**",
+          "{projectRoot}/scripts/**"
+        ],
+        "options": {
+          "cwd": "{projectRoot}",
+          "commands": [
+            "tsx scripts/generate-templates.ts --check"
+          ]
+        }
+      },
+      "watch-templates": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "continuous": true,
+        "options": {
+          "cwd": "{projectRoot}",
+          "commands": [
+            "tsx scripts/generate-templates.ts --watch"
           ]
         }
       }
@@ -59,5 +120,18 @@
   },
   "peerDependencies": {
     "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.7",
+    "postcss": "^8.5.22",
+    "prettier": "^3.8.1",
+    "tsx": "^4.23.15",
+    "yaml": "^2.9.0",
+    "zod": "^4.4.3"
+  },
+  "scripts": {
+    "generate-templates": "tsx scripts/generate-templates.ts",
+    "watch-templates": "tsx scripts/generate-templates.ts --watch",
+    "check-templates": "tsx scripts/generate-templates.ts --check"
   }
 }

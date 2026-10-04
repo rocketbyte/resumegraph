@@ -391,26 +391,32 @@ export default defineConfig(() => ({
         });
       },
       async generateBundle(_options, bundle) {
-        /* The built stylesheet link, copied from a page Vite built. */
+        /* Each `/src/<name>.css` link in the shell, as the asset Vite built for it. */
         const built = Object.values(bundle).find(
           (f) =>
             f.type === 'asset' && f.fileName === 'resume-examples/index.html',
         );
         const source = built && 'source' in built ? String(built.source) : '';
-        const cssLink = source.match(
-          /<link rel="stylesheet"[^>]*href="\/assets\/[^"]+\.css"[^>]*>/,
-        )?.[0];
-        if (!cssLink)
-          throw new Error(
-            'No built stylesheet link to copy onto the example pages',
-          );
+        const cssLinks = new Map(
+          [
+            ...source.matchAll(
+              /<link rel="stylesheet"[^>]*href="\/assets\/([a-z]+)-[^"]+\.css"[^>]*>/g,
+            ),
+          ].map((m) => [m[1], m[0]]),
+        );
+        for (const name of ['site', 'papers']) {
+          if (!cssLinks.has(name))
+            throw new Error(
+              `No built ${name}.css link to copy onto the example pages`,
+            );
+        }
         for (const [path, route] of Object.entries(EXAMPLE_ROUTES)) {
           const shell = readFileSync(
             EXAMPLE_SHELL[route.locale],
             'utf8',
           ).replace(
-            /<link rel="stylesheet" href="\/src\/site\.css" \/>/,
-            cssLink,
+            /<link rel="stylesheet" href="\/src\/([a-z]+)\.css" \/>/g,
+            (link, name: string) => cssLinks.get(name) ?? link,
           );
           this.emitFile({
             type: 'asset',

@@ -206,7 +206,7 @@ export function renderExample(
   return `<p class="legal__lede">${esc(c.lede(role, tpl.name))}</p>
         <div class="ex__sheet">
           <div class="tp tp--${esc(id)}">
-            ${renderTemplatePaper(id, p, copy.templateGallery.sections)}
+            ${renderTemplatePaper(id, p, copy.lang)}
           </div>
         </div>
         <p class="ex__actions">
@@ -251,7 +251,7 @@ export function renderExamplesIndex(
                 <span class="tp tp--${esc(id)}" aria-hidden="true">${renderTemplatePaper(
                   id,
                   p,
-                  copy.templateGallery.sections,
+                  copy.lang,
                 )}</span>
               </span>
               <span class="ex__role">${esc(c.h1(roleOf(p)))}</span>

@@ -11,5 +11,12 @@
   },
   "exclude": ["out-tsc", "dist", "src/**/*.spec.ts", "vite.config.mts"],
   "include": ["src/**/*.ts"],
-  "references": [{ "path": "../../libs/core/tsconfig.lib.json" }]
+  "references": [
+    {
+      "path": "../../libs/resume-templates/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/core/tsconfig.lib.json"
+    }
+  ]
 }

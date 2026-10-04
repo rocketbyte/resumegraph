@@ -7,10 +7,61 @@
     "tags": [
       "scope:marketing",
       "type:app"
-    ]
+    ],
+    "targets": {
+      "build": {
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "resume-templates"
+            ],
+            "target": "build-static"
+          }
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "resume-templates"
+            ],
+            "target": "build-static"
+          }
+        ]
+      },
+      "serve": {
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "resume-templates"
+            ],
+            "target": "build-static"
+          }
+        ]
+      },
+      "preview": {
+        "dependsOn": [
+          "^build",
+          {
+            "projects": [
+              "resume-templates"
+            ],
+            "target": "build-static"
+          }
+        ]
+      }
+    }
   },
   "dependencies": {
     "@cvgs/core": "workspace:*",
+    "@cvgs/resume-templates": "workspace:*",
     "@cvgs/ui-tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^27.0.0",
+    "jsdom": "^27.1.0"
   }
 }

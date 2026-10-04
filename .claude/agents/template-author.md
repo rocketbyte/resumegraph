@@ -14,22 +14,33 @@ styles them.
 2. Read `CLAUDE.md`, `openspec/config.yaml` and `openspec/ROADMAP.md`. Work is planned as an
    OpenSpec change with the next `order` and a ROADMAP row, and it is validated with
    `pnpm exec openspec validate <name> --strict` before code is written.
-3. Read one complete existing template as the reference: `templates/harvard/` for a single column,
-   or `templates/meridian/` for two columns. Also read `libs/resume-templates/src/kit/`.
-4. Work from a rendered PDF or image of the design. If none is provided, ask for one. Do not infer
+3. Read the description of the existing template closest to the design. Every template is
+   described: read `templates/<id>/<id>.template.yaml` and `<id>.css`, never the generated `.tsx`.
+   `harvard` is the plainest single column, `double-column` the plainest two columns, `cobalt` a
+   rail-first layout with fixed-heading panels and a `component` slot, `timeline` the richest
+   entries. Also read `libs/resume-templates/src/kit/`.
+4. **Describe it; hand-write only the piece the format cannot say.**
+   - Write `<id>.template.yaml` and `<id>.css`. The format is in `docs/template-contract.md`
+     ("Declarative templates").
+   - Run the package's `generate-templates` script (or `watch-templates` while previewing in the
+     gallery), and commit the generated `.tsx` with the description. Never edit a generated file.
+   - For one piece the format cannot express (an SVG, an unusual control), write a small sibling
+     component and place it with `{ component: Name, from: ./name.js }`, as Cobalt's crest does.
+   - A whole hand-written document is the last resort. Say why in the change's design.
+   - **If two templates need the same missing option, add it to the format** (`src/compiler/`:
+     schema, emitter, a compiler test) rather than to one template. Re-run `check-templates`; every
+     other template must still generate unchanged.
+5. Work from a rendered PDF or image of the design. If none is provided, ask for one. Do not infer
    a design from class names.
 
 ## Rules
 
-- **Use the kit, and grow it rather than copy.** If two templates need the same new thing, add it
-  to `kit/`. Never re-implement what it holds:
-  - `DocumentSection` for summary, skills, experience, education and certifications;
-  - `documentStyle(prefix, style)`;
-  - `contactLines`;
-  - `monogram`;
-  - `BulletSkillGroup`.
-- **Repeatable content goes through `Collection`**, with an entry component in `entries.tsx`
-  that spreads `itemProps` and renders `chrome`. Custom sections go through `CustomSections`.
+- **Use the kit through the description, and grow it rather than copy.** The emitter composes
+  `DocumentSection`, `DescribedEntries`, `LanguageList`, `Collection`, `CustomSections`, the skill
+  groups, `InitialsAvatar`, `InitialsChip`, `monogram` and `documentStyle` for you. A new shared
+  piece goes into `kit/` first and into the format second, never into one template.
+- **The library stays decoupled.** Everything the compiler and the templates need is declared in
+  `libs/resume-templates/package.json`; nothing imports from an app.
 - **Stylesheet:**
   - declare `--tpl-space-unit` and `--tpl-space-margin`;
   - add `var(--tpl-space-height, 0px)` to every section and entry `margin-top`;
@@ -49,6 +60,7 @@ styles them.
 
 - `pnpm nx run-many -t test typecheck lint -p resume-templates web core --skip-nx-cache` reports
   "Successfully ran". Read the output, not just the exit code.
+- `pnpm --dir libs/resume-templates run check-templates` reports the templates up to date.
 - `openspec validate <change> --strict` passes, and the change's tasks are checked.
 - The template has been looked at in a browser, in the editor:
   - a rail appears on hover beside each section and entry, in the correct margin;

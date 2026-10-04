@@ -1884,6 +1884,43 @@ single owning change so features never overlap:
   report-only (to Sentry) until a week of real use reports nothing. Depends on #109.
   **Zero LLM spend.**
 
+## Phase 53 — Templates as descriptions
+
+| #   | Change                  | Capabilities              | Status |
+| --- | ----------------------- | ------------------------- | ------ |
+| 111 | `declarative-templates` | `template-compiler` (new) | 🔨     |
+
+- `declarative-templates`: a template described in YAML (header, sections, entry arrangement, class
+  prefix) plus its CSS, compiled at build time into checked-in React over the shared kit, with a CI
+  drift check and hand-written React kept as an escape hatch. Prototype on Harvard only; it replaces
+  the hand-written component only at DOM and PDF parity and at most a fifth of the source. Depends on
+  #110. **Zero LLM spend; no PII.**
+
+## Phase 54 — Layout trees for described templates
+
+| #   | Change             | Capabilities                   | Status |
+| --- | ------------------ | ------------------------------ | ------ |
+| 112 | `template-layouts` | (modifies `template-compiler`) | 🔨     |
+
+- `template-layouts`: the description becomes a layout tree — rows and stacks nested to any depth,
+  any number of columns, header parts and sections as leaves — styled through classes and custom
+  properties with zero-specificity defaults (`kit/layout.css`). The schema refuses layouts the
+  paginator cannot break. Covers every piece the catalog uses, plus a `component` slot; all 17
+  templates described and generated at DOM parity. Depends on #111.
+  **Zero LLM spend; no PII.**
+
+## Phase 55 — Landing previews from template descriptions
+
+| #   | Change                                | Capabilities                | Status |
+| --- | ------------------------------------- | --------------------------- | ------ |
+| 113 | `template-previews-from-descriptions` | (modifies `marketing-site`) | 🔨     |
+
+- `template-previews-from-descriptions`: the landing gallery's panels become the real templates —
+  the real components server-rendered read-only at build time, pinned DOM-for-DOM to the browser
+  render, styled by the templates' own CSS pruned to 10.8 KB gzipped (only on pages with a
+  preview; `site.css` loses its 4.3 KB `.tp` block). Gallery markup budget 12 → 14 KB. Replaces
+  the hand-kept copies whose likeness drifted silently. Depends on #112. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

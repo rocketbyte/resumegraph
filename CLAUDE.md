@@ -69,7 +69,7 @@ index is `openspec/ROADMAP.md`. Read both before working on this repo.
   ONLY as adapters behind those ports. Use-cases and the graph depend on interfaces, never SDKs.
 - **Nx boundaries.** Enforced by tags (`scope:*`, `type:app|lib`): no app imports another
   app; `libs/core` imports nothing internal; `apps/web` → `libs/core` + `libs/ui-tokens`;
-  `apps/marketing` → `libs/core` + `libs/ui-tokens`; `apps/api` → `libs/core` + `libs/agents`;
+  `apps/marketing` → `libs/core` + `libs/ui-tokens` + `@cvgs/resume-templates/static` (build time only); `apps/api` → `libs/core` + `libs/agents`;
   `libs/agents` → `libs/core`; `libs/ui-tokens` (`scope:design`) → nothing (CSS only).
 - **Zod is the single source of truth**; TS types are `z.infer`red. The same schema validates
   API I/O, constrains LLM structured output, and types the UI.
@@ -146,24 +146,24 @@ Full reference: `apps/api/README.md` ("Errors and Sentry", "Failed processes and
 - **Building or changing a resume template goes through the `template-author` agent**
   (`.claude/agents/template-author.md`). The contract it follows is
   `docs/template-contract.md`.
+- **Templates are described, not hand-written.** Each is `templates/<id>/<id>.template.yaml` plus
+  `<id>.css`; the package's `generate-templates` script writes `<Id>Document.tsx` and
+  `entries.tsx`. Never edit a generated file — `check-templates` (CI) fails on drift. A missing
+  option goes into the format (`src/compiler/`), not into one template.
 - Editing capabilities are shared components in `libs/resume-templates/src/kit/`, `collections/`
   and `rail/`. A template places and styles them, and never re-implements them.
   `templates/conformance.spec.tsx` runs over every registered template.
 
 ## Marketing template previews
 
-- **Adding a résumé template to the landing page gallery — or fixing a panel — starts by
-  reading `docs/marketing-template-previews.md`.** Invoke the `add-template-preview` skill.
-  Do not begin from the templates' stylesheets: inferring the designs from selectors once
-  produced four confident, wrong panels. **Work from a rendered PDF of the real template, and
-  ask for one if it is missing.**
-- The panels are **marketing-owned markup, not the real renderers**. `renderToStaticMarkup` of
-  `libs/resume-templates` silently renders EMPTY résumés (`export/entry.spec.ts` records it),
-  and `scope:marketing` may not depend on `scope:templates`. The accepted cost is drift: the
-  _set_ of panels is asserted against `TEMPLATES` both ways, the _likeness_ is not — so a
-  redesigned template needs its panel revisited by hand.
+- **Adding a resume template to the landing page gallery — or fixing a panel — starts by reading
+  `docs/marketing-template-previews.md`.** Invoke the `add-template-preview` skill.
+- **A panel is the template itself** (#113): its read-only page, server-rendered at build time by
+  `@cvgs/resume-templates/static` and styled by the templates' own pruned CSS
+  (`src/papers.css`). A panel that looks wrong is a template that looks wrong — fix the template.
+  `static/parity.spec.tsx` holds the static render to the browser's for every template.
+- Marketing may import **only** `@cvgs/resume-templates/static` (lint). Papers are rendered in
+  picture mode: inert links, headings as `div[data-h]`, no editor attributes. A `site.css` rule
+  that reaches into a paper fails `render.spec.ts`.
 - **No carousel or animation library.** `render.spec.ts` asserts one byte-identical `<script>`
-  per page so a single CSP hash covers them; a library fails that test and the CSP. Scrolling
-  is CSS scroll-snap.
-- Images of the templates, importing the real template CSS, and `dist-export/bundle.css` were
-  each evaluated and rejected on measured weight. Do not re-propose them without new numbers.
+  per page so a single CSP hash covers them. Scrolling is CSS scroll-snap.

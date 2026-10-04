@@ -28,6 +28,79 @@ they sit and how they look.
 6. **Reference**: `docs/template-references/<id>.png`, which is what the
    template is checked against.
 
+## Declarative templates
+
+Every template is **described**, not hand-written: `<id>.template.yaml` says which of the kit's
+editable pieces it uses and how they are arranged, and the template compiler (`src/compiler/`)
+generates its `<Id>Document.tsx` and `entries.tsx`. The design stays in `<id>.css`, written by
+hand. All 17 templates in the catalog are described; read one close to what you want first.
+
+- **Write** the description and the CSS. Class names in the description are relative to `prefix`:
+  `org` becomes `tpl-harvard__org`.
+- **Generate** with the package's `generate-templates` script, or keep `watch-templates` running
+  and preview in the gallery (`nx run resume-templates:gallery`, port 4400): a saved description is
+  on screen a moment later. An invalid description names the file and the field and leaves the
+  last good output in place.
+- **Commit** the description, the CSS and the generated `.tsx` together. Generated files say so
+  in their header; never edit one. `check-templates` (run in CI) fails on any difference.
+
+### The layout
+
+`layout` is the page, top to bottom.
+
+- **Containers:** `row` puts its children side by side (any number of columns), `stack` top to
+  bottom; both nest to any depth. Options:
+  - `tag`, `class`, `kit` (`tpl-sheet-tall`), `block` (kept on one page), `decorative`
+    (`aria-hidden`);
+  - `span` (share of a row), `width` (fixed), `gap`, `vars` (custom properties);
+  - `heading` (a panel key from `doc.t.panels`: `contacts`, `personalInformation`, `locations`,
+    `websites`) + `headingClass`, and `when` (`headline` |
+    `location` | `links` | `contact`: shown only when the resume has it).
+- **Parts:** `name`, `headline` (`prefix`: a `doc.t.labels` key), `avatar`, `monogram`, `contact` (fields, `links`, `tag`,
+  `item`, `itemTag`; several lines may each take different fields), `links` (as a list),
+  `location` (plain text) and `{ text: … }`.
+- **Sections**, named by their resume field; a bare word takes the defaults:
+  - `skills`: `entry`, or `groups: bullets | inline` with an optional `wrapper` (`kit` keyword
+    classes, `split`);
+  - `certifications`: `as: inline | bullets`, `whenEmpty`;
+  - `achievements` / `courses` / `passions`: `kit` modifiers;
+  - every section: `title`, `sectionClass`, `headingClass`.
+- **`component`:** `{ component: CobaltCrest, from: ./crest.js }` renders a small hand-written
+  component that lives beside the description and receives `resume`. Use it for the one piece the
+  format cannot say, such as Cobalt's SVG crest, and keep the rest described.
+
+### Entries
+
+Element trees of tags, classes, fields, text, separators (literal, or a localized `word`), bullets,
+inline lists and logo `chip`s. Any node can take:
+
+- `when` (all of these fields) or `whenAny` (one of them);
+- `fragment` (to group nodes under one condition);
+- `decorative`;
+- `placeholder: <key>` or `placeholder: false`. Never literal text: everything a template prints
+  or guides with is a catalog key, so it translates.
+
+### CSS decides the look
+
+Sizes and gaps become custom properties (`--tpl-grow`, `--tpl-basis`, `--tpl-gap`), applied by
+`kit/layout.css` under `:where()` — zero specificity, so anything the template's stylesheet says
+wins. A row is flex by default; say `display: grid` in its class for a grid. A stack is plain
+block flow unless it asks for a gap.
+
+### What the schema refuses
+
+Anything that cannot be paginated:
+
+- a row holding sections makes each of its columns a flow, must be the last thing holding sections
+  in its parent, and holds its sections in columns;
+- a `block` never holds sections.
+
+See `openspec/changes/template-layouts/design.md`.
+
+A design that needs more than a `component` slot can still be written by hand — no
+`.template.yaml`, its `.tsx` edited directly — and is held to the same registry, kit and
+conformance suite. An option joins the format only when two or more templates need it.
+
 ## The document: use the kit
 
 `libs/resume-templates/src/kit/` holds everything a document would otherwise copy.
