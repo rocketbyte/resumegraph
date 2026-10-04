@@ -1933,6 +1933,18 @@ single owning change so features never overlap:
   fixed columns — and switches the templates that printed comma runs. Phase 2 compares each of the
   17 templates with its reference and corrects it. Depends on #113. **Zero LLM spend; no PII.**
 
+## Phase 57 — Skills as underlined tags
+
+| #   | Change                | Capabilities                                         | Status |
+| --- | --------------------- | ---------------------------------------------------- | ------ |
+| 115 | `template-skill-tags` | (modifies `template-compiler`, `template-rendering`) | 🔨     |
+
+- `template-skill-tags`: Timeline, Stylish, Creative, Double Column and Double Column with Logos
+  print skills as their references do — each skill a word over a short grey rule of its own width,
+  several to a row. One shared kit variant (`tpl-keywords--tags`) and one format option
+  (`groups: tags`, Stylish's category subheadings over each group's tags); the templates set only
+  variables measured from the 200 dpi originals. Depends on #114. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

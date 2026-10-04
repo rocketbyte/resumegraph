@@ -65,8 +65,8 @@ hand. All 17 templates in the catalog are described; read one close to what you 
   text), tuned by `--tpl-contact-icon-ink` / `-size` / `-gap` / `-shift` and replaced per field
   with `--tpl-contact-icon-phone` / `-email` / `-location` / `-link`.
 - **Sections**, named by their resume field; a bare word takes the defaults:
-  - `skills`: `entry`, or `groups: grid | bullets | inline` with an optional `wrapper` (`kit`
-    keyword classes, `split`). `grid` is the kit's invisible table (`kit/skill-grid.css`): one
+  - `skills`: `entry`, or `groups: grid | tags | bullets | inline` with an optional `wrapper`
+    (`kit` keyword classes, `split`). `grid` is the kit's invisible table (`kit/skill-grid.css`): one
     row per group, the category in a label column, one skill per cell in auto-fitting columns,
     stacked under its category in a column narrower than 240pt. Each group is an entry with its
     own rail; its wrapper takes no `block` or `split`. A template tunes it only through
@@ -74,7 +74,16 @@ hand. All 17 templates in the catalog are described; read one close to what you 
     `--tpl-skill-grid-gutter` (label to skills), `--tpl-skill-grid-gap` (between skill columns),
     `--tpl-skill-grid-lead` (between skill lines), `--tpl-skill-grid-rhythm` (between groups) and
     `--tpl-skill-grid-label-ink` / `-weight` / `-size`. Prefer it to `inline`: a comma run loses
-    the categories and reads as one jumble;
+    the categories and reads as one jumble. **Underlined tags** — each skill a word on a grey rule
+    of its own width, several to a row — are `tpl-keywords--tags` (`kit/keywords.css`): with
+    `groups: bullets` and `wrapper.kit: [tpl-keywords, tpl-keywords--tags]` every group's skills
+    join one run with no category; `groups: tags` prints each group as an entry, its category a
+    subheading over its own run (`kit/skill-tags.css`). The tag is tuned by
+    `--tpl-keyword-size` / `-weight` / `-ink`, `--tpl-keyword-line` / `-rule` (rule colour and
+    thickness), `--tpl-keyword-pad` (either side), `--tpl-keyword-top` / `-lead` (above the word,
+    word to rule), `--tpl-keyword-span` (between tags) and `--tpl-keyword-gap` (between rows); the
+    labelled groups by `--tpl-skill-tags-label-ink` / `-size` / `-weight`,
+    `--tpl-skill-tags-label-gap` and `--tpl-skill-tags-rhythm`;
   - `certifications`: `as: bullets | inline` (prefer `bullets`: one per line), `whenEmpty`;
   - `achievements` / `courses` / `passions`: `kit` modifiers;
   - every section: `title`, `sectionClass`, `headingClass`.
@@ -133,6 +142,7 @@ in seventeen templates at once. Where a template must differ it sets a variable.
 | Achievements, Courses or Passions — a title over a paragraph             | `<DescribedEntries id title items className headingClassName entryClassName>` |
 | Languages — a name, a level word and its meter                           | `<LanguageList items className headingClassName rowClassName>`                |
 | Skills groups as an invisible table, category beside its skills          | `groups: grid` → `GridSkillGroup` inside `<div className="tpl-skill-grid">`   |
+| Skills groups as labelled underlined tags, category over its skills      | `groups: tags` → `TagSkillGroup` inside `<div className="tpl-skill-tags">`    |
 
 Beyond the kit:
 
