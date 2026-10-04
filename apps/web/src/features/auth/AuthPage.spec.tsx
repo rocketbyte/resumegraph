@@ -117,6 +117,7 @@ describe('AuthPage', () => {
     unmount();
 
     vi.stubEnv('VITE_APP_CHECK_SITE_KEY', 'test-site-key');
+    vi.stubEnv('VITE_FIREBASE_APP_ID', '1:0:web:test');
     render(<AuthPage actions={stubActions()} />);
     expect(
       screen.getByText(/protected by reCAPTCHA|protegido por reCAPTCHA/),

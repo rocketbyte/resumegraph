@@ -330,19 +330,19 @@ require a manual approval or restrict them to `main` in repo settings.
 
 **One-time setup** — in **Settings → Secrets and variables → Actions**:
 
-| Kind     | Name                                                             | Value                                                                                         |
-| -------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Secret   | `FIREBASE_SERVICE_ACCOUNT`                                       | JSON key of a deploy service account (below)                                                  |
-| Variable | `VITE_API_BASE_URL`                                              | the function's direct URL (e.g. the Cloud Run URL)                                            |
-| Variable | `VITE_FIREBASE_API_KEY`                                          | Firebase web API key (public client value)                                                    |
-| Variable | `VITE_FIREBASE_AUTH_DOMAIN`                                      | the host serving the SPA, e.g. `app.resumegraph.io` (see below)                               |
-| Variable | `VITE_FIREBASE_PROJECT_ID`                                       | `resume-graph-stack`                                                                          |
-| Variable | `CVGS_CORS_ORIGIN`                                               | comma-separated origins, e.g. `https://app.resumegraph.io,https://resume-graph-app.web.app`   |
-| Variable | `MARKETING_APP_URL`                                              | optional — where the marketing CTAs point (default `https://app.resumegraph.io`)              |
-| Variable | `VITE_API_WORK_URL`                                              | optional — `apiWork`'s direct URL; set after its first deploy (#98). Unset sends all to `api` |
-| Variable | `API_MIN_INSTANCES` / `API_MAX_INSTANCES` / `WORK_MAX_INSTANCES` | optional — capacity (defaults 1 / 20 / 40); see `docs/production-capacity.md`                 |
-| Variable | `CVGS_APP_CHECK`, `VITE_APP_CHECK_SITE_KEY`                      | optional — App Check (`off` by default); rollout in `docs/production-capacity.md` §7          |
-| Variable | `CVGS_REQUIRE_VERIFIED_EMAIL`, `VITE_REQUIRE_VERIFIED_EMAIL`     | optional — `1` requires password accounts to verify their email before writing                |
+| Kind     | Name                                                                | Value                                                                                         |
+| -------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Secret   | `FIREBASE_SERVICE_ACCOUNT`                                          | JSON key of a deploy service account (below)                                                  |
+| Variable | `VITE_API_BASE_URL`                                                 | the function's direct URL (e.g. the Cloud Run URL)                                            |
+| Variable | `VITE_FIREBASE_API_KEY`                                             | Firebase web API key (public client value)                                                    |
+| Variable | `VITE_FIREBASE_AUTH_DOMAIN`                                         | the host serving the SPA, e.g. `app.resumegraph.io` (see below)                               |
+| Variable | `VITE_FIREBASE_PROJECT_ID`                                          | `resume-graph-stack`                                                                          |
+| Variable | `CVGS_CORS_ORIGIN`                                                  | comma-separated origins, e.g. `https://app.resumegraph.io,https://resume-graph-app.web.app`   |
+| Variable | `MARKETING_APP_URL`                                                 | optional — where the marketing CTAs point (default `https://app.resumegraph.io`)              |
+| Variable | `VITE_API_WORK_URL`                                                 | optional — `apiWork`'s direct URL; set after its first deploy (#98). Unset sends all to `api` |
+| Variable | `API_MIN_INSTANCES` / `API_MAX_INSTANCES` / `WORK_MAX_INSTANCES`    | optional — capacity (defaults 1 / 20 / 40); see `docs/production-capacity.md`                 |
+| Variable | `CVGS_APP_CHECK`, `VITE_APP_CHECK_SITE_KEY`, `VITE_FIREBASE_APP_ID` | optional — App Check (`off` by default); rollout in `docs/production-capacity.md` §7          |
+| Variable | `CVGS_REQUIRE_VERIFIED_EMAIL`, `VITE_REQUIRE_VERIFIED_EMAIL`        | optional — `1` requires password accounts to verify their email before writing                |
 
 **`VITE_FIREBASE_AUTH_DOMAIN`** is the domain Google shows during sign-in, so it is user-facing,
 not just plumbing. Point it at the host that serves the SPA (`app.resumegraph.io`) rather than
