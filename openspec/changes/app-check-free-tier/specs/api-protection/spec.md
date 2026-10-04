@@ -10,7 +10,7 @@ The API SHALL verify a Firebase App Check token from `X-Firebase-AppCheck` accor
 - `monitor` SHALL log a missing or invalid token and serve the request;
 - `enforce` SHALL refuse it with `401 { error: "app_check_failed" }`.
 
-`/health` and the payment webhook SHALL be exempt. The web SHALL attach a token when a site key is configured.
+`/health`, the payment webhook and the public template catalog (`GET /templates`, which the deploy's smoke test reads without a token) SHALL be exempt. The web SHALL attach a token when a site key is configured.
 
 The web SHALL obtain a token only when a request needs one and reuse it for its lifetime, never
 refreshing in the background, so idle sessions spend no reCAPTCHA assessments. When a site key is
@@ -26,6 +26,11 @@ privacy policy SHALL disclose that the application uses reCAPTCHA.
 
 - **WHEN** `CVGS_APP_CHECK=monitor` and a request carries no token
 - **THEN** it is served, and the absence is logged
+
+#### Scenario: The template catalog is exempt
+
+- **WHEN** `CVGS_APP_CHECK=enforce` and the deploy's smoke test requests `GET /templates` with no token
+- **THEN** it is served
 
 #### Scenario: The webhook is exempt
 

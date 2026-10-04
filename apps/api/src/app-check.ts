@@ -24,7 +24,14 @@ export function readAppCheckMode(
 }
 
 /** Callers that cannot carry a token: the uptime checker, and PayPal. */
-const EXEMPT = new Set(['/health', '/payments/webhook']);
+/*
+ * Paths App Check never applies to: the health check, the payment provider's
+ * webhook, and the public template catalog — the same body for everyone, with
+ * no account, no cost and no user data, which the deploy's smoke test reads
+ * with no token (`ci.yml`, "Verify the deployed API serves this build's
+ * catalog"). Enforcing it would fail every deploy at its last step.
+ */
+const EXEMPT = new Set(['/health', '/payments/webhook', '/templates']);
 
 export const APP_CHECK_HEADER = 'x-firebase-appcheck';
 

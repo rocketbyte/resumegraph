@@ -5,3 +5,4 @@
 - [x] 3 Privacy policy (en/es), `PROCESSORS`, `docs/data-protection.md`
 - [x] 4 `docs/production-capacity.md` §7: key settings, 6-hour TTL, cost
 - [x] 5 Tests and checks
+- [x] 6 Exempt the public template catalog, which the deploy smoke-tests without a token

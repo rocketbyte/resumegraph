@@ -145,6 +145,11 @@ describe('App Check', () => {
     expect((await app.request('/runs')).status).toBe(200);
   });
 
+  it('exempts the public template catalog, which the deploy smoke-tests', async () => {
+    const { app } = appWith(scripted([]), { appCheck: config('enforce') });
+    expect((await app.request('/templates')).status).toBe(200);
+  });
+
   it('exempts the health check', async () => {
     const { app } = appWith(scripted([]), { appCheck: config('enforce') });
     expect((await app.request('/health')).status).toBe(200);

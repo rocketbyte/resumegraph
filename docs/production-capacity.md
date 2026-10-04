@@ -266,7 +266,7 @@ Both controls ship **off**. Turn each on in this order, or real users get locked
    `X-Firebase-AppCheck`.
 3. Set `CVGS_APP_CHECK=monitor`, deploy, and watch the `[app-check]` log lines for a few days.
    `missing` should come only from non-app clients.
-4. Set `CVGS_APP_CHECK=enforce`. `/health` and `/payments/webhook` stay exempt.
+4. Set `CVGS_APP_CHECK=enforce`. `/health`, `/payments/webhook` and the public `/templates` catalog (which the deploy smoke-tests without a token) stay exempt.
 5. Optionally, enforce App Check on **Firebase Auth** in the console too, which blocks scripted
    sign-ups at the source.
 
