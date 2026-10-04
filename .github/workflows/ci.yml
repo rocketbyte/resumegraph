@@ -30,6 +30,12 @@ jobs:
           cache: 'pnpm'
 
       - run: pnpm install --frozen-lockfile
+      # Known vulnerabilities in what ships: fail on high or critical. Moderate
+      # and low are left to Dependabot's weekly PRs, so an unrelated advisory
+      # cannot block every merge. Fix a finding with an upgrade, or a pinned
+      # patched version in `pnpm-workspace.yaml` overrides.
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level=high
 
       # Compute the affected range as NX_BASE/NX_HEAD, which EVERY `nx` command
       # below reads — `format:check` as much as `affected`.

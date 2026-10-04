@@ -1872,6 +1872,18 @@ single owning change so features never overlap:
   of its badge, and reCAPTCHA disclosed in the privacy policy and processor inventory. Depends on
   #98 and #108. **Zero LLM spend.**
 
+## Phase 52 — Security hardening
+
+| #   | Change                   | Capabilities         | Status |
+| --- | ------------------------ | -------------------- | ------ |
+| 110 | `web-security-hardening` | `web-security` (new) | 🔨     |
+
+- `web-security-hardening`: vulnerable transitive dependencies pinned to patched versions (high
+  8 → 0) and a CI gate on high and critical advisories; Dependabot weekly; the app gets
+  `X-Frame-Options: SAMEORIGIN`, a `Permissions-Policy`, and a Content Security Policy that is
+  report-only (to Sentry) until a week of real use reports nothing. Depends on #109.
+  **Zero LLM spend.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
