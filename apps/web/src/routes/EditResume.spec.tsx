@@ -1284,26 +1284,26 @@ describe('the editor route', () => {
     expect(saved[1]?.edits).toEqual(saved[0]?.edits);
   });
 
-  it('keeps a location the new template does not draw, and shows it again on return', async () => {
+  it('keeps a field the new template does not draw, and shows it again on return', async () => {
     /*
-     * Data must not depend on the template. Harvard draws a role's location
-     * and the others do not, and the overlay used to be rebuilt only from the
-     * fields on screen, so switching away deleted the location for good.
+     * Data must not depend on the template. Harvard draws a skills group's
+     * category and Executive does not, and the overlay used to be rebuilt only
+     * from the fields on screen, so switching away deleted the edit for good.
      */
-    const location = {
+    const category = {
       kind: 'set',
-      path: 'experience.0.location',
-      value: 'New York, NY',
+      path: 'skills.0.category',
+      value: 'Platform Engineering',
     } as const;
     const { saved } = renderRoute({
       result: RESUME,
       presentation: {
         template_id: 'harvard',
-        edits: [location],
+        edits: [category],
         updated_at: '2026-09-01T00:00:00Z',
       },
     });
-    expect(await screen.findByText('New York, NY')).toBeTruthy();
+    expect(await screen.findByText('Platform Engineering')).toBeTruthy();
 
     const card = (pressed: boolean, name?: RegExp) =>
       screen
@@ -1316,19 +1316,21 @@ describe('the editor route', () => {
         ) as HTMLElement;
 
     click(screen.getByRole('tab', { name: 'Templates' }));
-    /* Executive by name: it is a template that does NOT draw a role's
-       location, which is the whole point of this test. */
+    /* Executive by name: it is a template that does NOT draw a skills
+       group's category, which is the whole point of this test. */
     click(card(false, /Executive/));
-    await waitFor(() => expect(screen.queryByText('New York, NY')).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByText('Platform Engineering')).toBeNull(),
+    );
     await waitForSaves(saved, 1);
     expect(saved[0]?.template_id).not.toBe('harvard');
-    expect(saved[0]?.edits).toContainEqual(location);
+    expect(saved[0]?.edits).toContainEqual(category);
 
     click(card(false, /Harvard/));
-    expect(await screen.findByText('New York, NY')).toBeTruthy();
+    expect(await screen.findByText('Platform Engineering')).toBeTruthy();
     await waitForSaves(saved, 2);
     expect(saved[1]?.template_id).toBe('harvard');
-    expect(saved[1]?.edits).toContainEqual(location);
+    expect(saved[1]?.edits).toContainEqual(category);
   });
 
   it('offers a retry when the write fails, and keeps the edits', async () => {

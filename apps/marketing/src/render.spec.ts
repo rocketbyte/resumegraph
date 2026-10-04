@@ -2422,14 +2422,19 @@ describe('the template gallery', () => {
     expect(bytes).toBeLessThanOrEqual(14 * 1024);
   });
 
-  /* The templates' stylesheet: its own file, only where a paper is, and budgeted. */
+  /*
+   * The templates' stylesheet: its own file, only where a paper is, and budgeted.
+   *
+   * 16 KB since the template-fidelity pass: the skills grid, contact icons and
+   * each template matched to its reference took it from 10.8 KB to 15.4 KB.
+   */
   it('keeps the templates’ stylesheet within its budget', () => {
     const css = readFileSync(
       createRequire(import.meta.url).resolve(
         '@cvgs/resume-templates/static.css',
       ),
     );
-    expect(gzipSync(css, { level: 9 }).length).toBeLessThanOrEqual(12 * 1024);
+    expect(gzipSync(css, { level: 9 }).length).toBeLessThanOrEqual(16 * 1024);
   });
 
   it('links the templates’ stylesheet only where a paper appears', () => {

@@ -1921,6 +1921,18 @@ single owning change so features never overlap:
   preview; `site.css` loses its 4.3 KB `.tp` block). Gallery markup budget 12 → 14 KB. Replaces
   the hand-kept copies whose likeness drifted silently. Depends on #112. **Zero LLM spend; no PII.**
 
+## Phase 56 — Template fidelity
+
+| #   | Change                   | Capabilities                                         | Status |
+| --- | ------------------------ | ---------------------------------------------------- | ------ |
+| 114 | `template-fidelity-pass` | (modifies `template-compiler`, `template-rendering`) | 🔨     |
+
+- `template-fidelity-pass`: phase 1 replaces comma runs with aligned columns in the shared kit —
+  skills groups as an invisible table (`groups: grid`: category column, one skill per cell,
+  stacked in a narrow column), certifications as a list, languages with name, level and meter in
+  fixed columns — and switches the templates that printed comma runs. Phase 2 compares each of the
+  17 templates with its reference and corrects it. Depends on #113. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

@@ -57,12 +57,25 @@ hand. All 17 templates in the catalog are described; read one close to what you 
     `websites`) + `headingClass`, and `when` (`headline` |
     `location` | `links` | `contact`: shown only when the resume has it).
 - **Parts:** `name`, `headline` (`prefix`: a `doc.t.labels` key), `avatar`, `monogram`, `contact` (fields, `links`, `tag`,
-  `item`, `itemTag`; several lines may each take different fields), `links` (as a list),
-  `location` (plain text) and `{ text: … }`.
+  `item`, `itemTag`, `icons`; several lines may each take different fields), `links` (as a list,
+  `icons`), `location` (plain text) and `{ text: … }`. Every contact detail carries its field's
+  class, `tpl-contact--phone | email | location | link` (on its item, or on a line of one bare
+  field), which the picture render keeps. `icons: true` draws an icon before each detail
+  (`kit/contact-icons.css`: a mask over generated content, forced to print, no extractable
+  text), tuned by `--tpl-contact-icon-ink` / `-size` / `-gap` / `-shift` and replaced per field
+  with `--tpl-contact-icon-phone` / `-email` / `-location` / `-link`.
 - **Sections**, named by their resume field; a bare word takes the defaults:
-  - `skills`: `entry`, or `groups: bullets | inline` with an optional `wrapper` (`kit` keyword
-    classes, `split`);
-  - `certifications`: `as: inline | bullets`, `whenEmpty`;
+  - `skills`: `entry`, or `groups: grid | bullets | inline` with an optional `wrapper` (`kit`
+    keyword classes, `split`). `grid` is the kit's invisible table (`kit/skill-grid.css`): one
+    row per group, the category in a label column, one skill per cell in auto-fitting columns,
+    stacked under its category in a column narrower than 240pt. Each group is an entry with its
+    own rail; its wrapper takes no `block` or `split`. A template tunes it only through
+    `--tpl-skill-grid-label` (label column), `--tpl-skill-grid-column` (minimum skill column),
+    `--tpl-skill-grid-gutter` (label to skills), `--tpl-skill-grid-gap` (between skill columns),
+    `--tpl-skill-grid-lead` (between skill lines), `--tpl-skill-grid-rhythm` (between groups) and
+    `--tpl-skill-grid-label-ink` / `-weight` / `-size`. Prefer it to `inline`: a comma run loses
+    the categories and reads as one jumble;
+  - `certifications`: `as: bullets | inline` (prefer `bullets`: one per line), `whenEmpty`;
   - `achievements` / `courses` / `passions`: `kit` modifiers;
   - every section: `title`, `sectionClass`, `headingClass`.
 - **`component`:** `{ component: CobaltCrest, from: ./crest.js }` renders a small hand-written
@@ -119,6 +132,7 @@ in seventeen templates at once. Where a template must differ it sets a variable.
 | A skills group printed as bullets only                                   | `BulletSkillGroup` inside `<Collection section="skills" gap={false}>`         |
 | Achievements, Courses or Passions — a title over a paragraph             | `<DescribedEntries id title items className headingClassName entryClassName>` |
 | Languages — a name, a level word and its meter                           | `<LanguageList items className headingClassName rowClassName>`                |
+| Skills groups as an invisible table, category beside its skills          | `groups: grid` → `GridSkillGroup` inside `<div className="tpl-skill-grid">`   |
 
 Beyond the kit:
 
@@ -183,6 +197,8 @@ On the template root:
 - **Where margins collapse**, restate the neighbour's margin before adding the space. A first
   entry under a heading uses `calc(<heading margin-bottom> + var(--tpl-space-height, 0px))`.
   Otherwise the gap is lost inside the heading's margin.
+  The kit's achievements, courses, passions and languages read the heading's margin from
+  `--tpl-heading-gap`, which every template declares on its root.
 - **Space sections with a top margin between them** (`section + section`). A bottom margin
   collapses with the recorded top margin.
 - **A column against the page's right edge** sets

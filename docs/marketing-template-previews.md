@@ -72,7 +72,7 @@ These are not preferences. Each one fails a test or the CSP if broken.
   its root class.
 - **Weight:**
   - the gallery markup is ≤ 14 KB gzipped per locale (17 real pages measured about 13 KB per locale);
-  - the templates' stylesheet is ≤ 12 KB (10.8 KB).
+  - the templates' stylesheet is ≤ 16 KB (15.4 KB since the template-fidelity pass).
 
   A new template means revisiting these on purpose.
 
@@ -106,4 +106,4 @@ center`, never bare `center`.
 | `renderToStaticMarkup` of the **editor** | Broken: renders empty resumes (Craft.js fills props in an effect). The read-only render is fine |
 | `<img>` of each template                 | 404 KB as JPEG, unreadable at panel size, invisible to screen readers                           |
 | `dist-export/bundle.css`                 | 412 KB gzipped: a base64 font is embedded in it                                                 |
-| The library's CSS unpruned               | Carries the editor's chrome; pruning to what a read-only page can match brings it to 10.8 KB    |
+| The library's CSS unpruned               | Carries the editor's chrome; pruning to what a read-only page can match brings it to 15.4 KB    |
