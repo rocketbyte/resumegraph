@@ -8,6 +8,11 @@ import { getAuthClient } from './auth.js';
 
 let instance: AppCheck | null | undefined;
 
+/** Whether this build uses App Check (and so reCAPTCHA): a site key is set. */
+export function appCheckEnabled(): boolean {
+  return Boolean(import.meta.env.VITE_APP_CHECK_SITE_KEY);
+}
+
 /** App Check, when a site key is configured; null otherwise (and in dev and tests). */
 function appCheck(): AppCheck | null {
   if (instance !== undefined) return instance;
@@ -15,7 +20,13 @@ function appCheck(): AppCheck | null {
   instance = siteKey
     ? initializeAppCheck(getAuthClient().app, {
         provider: new ReCaptchaEnterpriseProvider(siteKey),
-        isTokenAutoRefreshEnabled: true,
+        /*
+         * No background refresh. Each token costs one reCAPTCHA assessment, and
+         * the free tier is 10,000 a month; refreshing on a timer spends them on
+         * tabs nobody is using. A token is fetched when an API call needs one,
+         * and reused for its lifetime (the TTL set in the Firebase console).
+         */
+        isTokenAutoRefreshEnabled: false,
       })
     : null;
   return instance;

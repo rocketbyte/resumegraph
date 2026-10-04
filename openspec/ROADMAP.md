@@ -1861,6 +1861,17 @@ single owning change so features never overlap:
   before sending. Disclosed in the privacy policy and the processor inventory. Depends on #107.
   **Zero LLM spend; no PII sent.**
 
+## Phase 51 — Protection within the free tier
+
+| #   | Change                | Capabilities                | Status |
+| --- | --------------------- | --------------------------- | ------ |
+| 109 | `app-check-free-tier` | (modifies `api-protection`) | 🔨     |
+
+- `app-check-free-tier`: App Check tokens on demand with no background refresh (a 6-hour TTL keeps
+  reCAPTCHA inside its 10,000-assessment free tier), reCAPTCHA's notice on the sign-in page in place
+  of its badge, and reCAPTCHA disclosed in the privacy policy and processor inventory. Depends on
+  #98 and #108. **Zero LLM spend.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

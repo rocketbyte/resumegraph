@@ -440,7 +440,11 @@
           <li>
             <strong>Google Cloud / Firebase</strong> — the platform the product
             runs on. It stores your account, your documents and your files, and
-            runs the code that produces them.
+            runs the code that produces them. In the application it also
+            provides reCAPTCHA, which checks that requests come from a real
+            browser rather than an automated script, using signals about your
+            browser and how the page is used; Google's own privacy policy covers
+            that.
           </li>
           <li>
             <strong>Sentry</strong> — error and performance reporting. It is
@@ -578,7 +582,8 @@
         <p>
           The application is a separate site with its own address, and it uses
           only what signing in requires: the storage that keeps you signed in,
-          and your theme and language choices. It counts visits with the same
+          and your theme and language choices. To keep automated abuse out, it
+          uses Google reCAPTCHA (see above). It counts visits with the same
           cookieless analytics, and nothing there is used for advertising or
           follows you elsewhere, so there is nothing to consent to.
         </p>
