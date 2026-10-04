@@ -28,6 +28,31 @@ they sit and how they look.
 6. **Reference**: `docs/template-references/<id>.png`, which is what the
    template is checked against.
 
+## Declarative templates
+
+A template whose structure is standard is **described**, not hand-written: `<id>.template.yaml`
+says which of the kit's editable pieces it uses and how they are arranged, and the template
+compiler (`src/compiler/`) generates its `<Id>Document.tsx` and `entries.tsx`. The design stays in
+`<id>.css`, written by hand. Harvard is the reference (`templates/harvard/`).
+
+- **Write** the description and the CSS. Class names in the description are relative to `prefix`:
+  `org` becomes `tpl-harvard__org`.
+- **Generate** with the package's `generate-templates` script, or keep `watch-templates` running
+  and preview in the gallery (`nx run resume-templates:gallery`, port 4400): a saved description is
+  on screen a moment later. An invalid description names the file and the field and leaves the
+  last good output in place.
+- **Commit** the description, the CSS and the generated `.tsx` together. Generated files say so
+  in their header; never edit one. `check-templates` (run in CI) fails on any difference.
+- **What the format says today:** the header's contact fields and links, the ordered sections
+  (`text`, `entries`, `described`, `inline-list`, `languages`, `custom`), and each entry's markup
+  as an element tree of tags, classes, fields, text, separators, bullets and inline lists.
+- **What it does not:** a different page frame — a sidebar, a header band, a monogram. Such a
+  template stays hand-written: it has no `.template.yaml`, and its `.tsx` is edited directly. An
+  option joins the format only when two or more templates need it.
+
+Hand-written and described templates are equal citizens: the same registry, the same kit, the
+same conformance suite.
+
 ## The document: use the kit
 
 `libs/resume-templates/src/kit/` holds everything a document would otherwise copy.

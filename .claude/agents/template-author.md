@@ -14,9 +14,15 @@ styles them.
 2. Read `CLAUDE.md`, `openspec/config.yaml` and `openspec/ROADMAP.md`. Work is planned as an
    OpenSpec change with the next `order` and a ROADMAP row, and it is validated with
    `pnpm exec openspec validate <name> --strict` before code is written.
-3. Read one complete existing template as the reference: `templates/harvard/` for a single column,
-   or `templates/meridian/` for two columns. Also read `libs/resume-templates/src/kit/`.
-4. Work from a rendered PDF or image of the design. If none is provided, ask for one. Do not infer
+3. Read one complete existing template as the reference: `templates/harvard/` for a single column
+   (a **declarative** template: read `harvard.template.yaml` and `harvard.css`, not the generated
+   `.tsx`), or `templates/meridian/` for two columns. Also read `libs/resume-templates/src/kit/`.
+4. **Describe first, hand-write only when the format cannot say it.** If the design's structure
+   fits the template description format (`docs/template-contract.md`, "Declarative templates"),
+   write `<id>.template.yaml` and `<id>.css`, run the `generate-templates` script, and commit the
+   generated `.tsx` with them. Never edit a generated file. Write React by hand only for a
+   structure the format does not express (a sidebar, a header band, a monogram), and say so.
+5. Work from a rendered PDF or image of the design. If none is provided, ask for one. Do not infer
    a design from class names.
 
 ## Rules

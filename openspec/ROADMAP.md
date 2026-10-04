@@ -1884,6 +1884,18 @@ single owning change so features never overlap:
   report-only (to Sentry) until a week of real use reports nothing. Depends on #109.
   **Zero LLM spend.**
 
+## Phase 53 — Templates as descriptions
+
+| #   | Change                  | Capabilities              | Status |
+| --- | ----------------------- | ------------------------- | ------ |
+| 111 | `declarative-templates` | `template-compiler` (new) | 🔨     |
+
+- `declarative-templates`: a template described in YAML (header, sections, entry arrangement, class
+  prefix) plus its CSS, compiled at build time into checked-in React over the shared kit, with a CI
+  drift check and hand-written React kept as an escape hatch. Prototype on Harvard only; it replaces
+  the hand-written component only at DOM and PDF parity and at most a fifth of the source. Depends on
+  #110. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
