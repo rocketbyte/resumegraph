@@ -265,25 +265,41 @@
   box-shadow:
     -1px 0 0 rgba(16, 20, 24, 0.04),
     -28px 0 60px -28px rgba(16, 20, 24, 0.22);
-  /* Room for the legal links at the very bottom. */
-  padding-bottom: calc(var(--space-6) + 2.5rem);
+  /* Room for the reCAPTCHA notice and the legal links at the very bottom. */
+  padding-bottom: calc(var(--space-6) + 4.5rem);
 }
 @media (max-width: 900px) {
   .auth-page__form {
     margin-inline-start: 0;
-    padding: var(--space-6) var(--space-5) calc(var(--space-6) + 2.5rem);
+    padding: var(--space-6) var(--space-5) calc(var(--space-6) + 4.5rem);
     border-radius: 0;
     box-shadow: none;
   }
 }
-.auth-page__legal {
+.auth-page__foot {
   position: absolute;
   inset-inline: 0;
   bottom: var(--space-4);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding-inline: var(--space-5);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.auth-page__recaptcha {
+  max-width: 26rem;
+  line-height: 1.5;
+  color: var(--color-text-subtle);
+}
+.auth-page__recaptcha a {
+  color: inherit;
+  text-decoration: underline;
+}
+.auth-page__legal {
   display: flex;
   justify-content: center;
   gap: var(--space-4);
-  font-size: var(--text-xs);
 }
 .auth-page__legal a {
   color: var(--color-text-subtle);

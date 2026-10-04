@@ -281,8 +281,9 @@ export const PROCESSORS = [
   {
     name: 'Google Cloud / Firebase',
     purpose:
-      'Hosting, database, file storage, sign-in, and the document renderer.',
-    receives: 'Everything the product stores.',
+      'Hosting, database, file storage, sign-in, the document renderer, and bot protection (reCAPTCHA, through App Check).',
+    receives:
+      'Everything the product stores; for reCAPTCHA, signals about the browser and how the page is used.',
     location:
       'United States (us-central1). Standard Contractual Clauses and the EU–US Data Privacy Framework.',
     retention:

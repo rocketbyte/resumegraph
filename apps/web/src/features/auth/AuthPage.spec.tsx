@@ -108,4 +108,19 @@ describe('AuthPage', () => {
         .getAttribute('href'),
     ).toBe(`https://resumegraph.io${es ? '/es/terminos' : '/terms'}`);
   });
+
+  it('shows reCAPTCHA’s notice only when App Check is configured', () => {
+    const { unmount } = render(<AuthPage actions={stubActions()} />);
+    expect(
+      screen.queryByText(/protected by reCAPTCHA|protegido por reCAPTCHA/),
+    ).toBeNull();
+    unmount();
+
+    vi.stubEnv('VITE_APP_CHECK_SITE_KEY', 'test-site-key');
+    render(<AuthPage actions={stubActions()} />);
+    expect(
+      screen.getByText(/protected by reCAPTCHA|protegido por reCAPTCHA/),
+    ).toBeTruthy();
+    vi.unstubAllEnvs();
+  });
 });

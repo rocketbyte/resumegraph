@@ -249,8 +249,19 @@ Both controls ship **off**. Turn each on in this order, or real users get locked
 
 **App Check** (proves a request came from the real app):
 
-1. Firebase console → App Check → register the web app with **reCAPTCHA Enterprise**, and copy
-   the site key.
+1. Google Cloud console → Security → reCAPTCHA (Fraud Defense) → **Create key**: platform
+   Website, domains `app.resumegraph.io` plus the Hosting preview domains, **checkbox challenge
+   off** (App Check needs a score-based key). Then Firebase console → App Check → register the web
+   app with **Fraud Defense (reCAPTCHA Enterprise)**, paste the key, and set the token TTL to
+   **6 hours**.
+
+   Cost: the Essentials tier is free up to 10,000 assessments a month, and App Check spends one
+   per token. The web does not refresh tokens in the background
+   (`isTokenAutoRefreshEnabled: false`), so an assessment is spent only when an active user
+   needs a new token — about one per 6 hours of use. Beyond 10,000 the Premium tier is $8 a
+   month up to 100,000. The corner badge is hidden; the sign-in page shows reCAPTCHA's required
+   notice instead.
+
 2. Set the GitHub variable `VITE_APP_CHECK_SITE_KEY` and deploy. The web now sends
    `X-Firebase-AppCheck`.
 3. Set `CVGS_APP_CHECK=monitor`, deploy, and watch the `[app-check]` log lines for a few days.

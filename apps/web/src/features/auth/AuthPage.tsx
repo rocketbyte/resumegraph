@@ -6,12 +6,14 @@ import { SignInForm } from './SignInForm.js';
 import { ResetPasswordForm } from './ResetPasswordForm.js';
 import { ValuePanel } from './ValuePanel.js';
 import { landingUrl, legalUrls } from './landingUrl.js';
+import { appCheckEnabled } from '../../app-check.js';
 import './auth.css';
 import {
   LOCALE_NAMES,
   changeLocale,
   locales,
   m,
+  rich,
   useLocale,
 } from '../../i18n/index.js';
 
@@ -117,10 +119,32 @@ export function AuthPage({
         </div>
 
         {/* The legal pages, small at the very bottom, as on any sign-up form. */}
-        <nav className="auth-page__legal" aria-label={m.auth_legal_label()}>
-          <a href={legalUrls(locale).privacy}>{m.auth_legal_privacy()}</a>
-          <a href={legalUrls(locale).terms}>{m.auth_legal_terms()}</a>
-        </nav>
+        <div className="auth-page__foot">
+          {/*
+            reCAPTCHA's own notice, which Google requires when its corner badge
+            is hidden (styles.css) — shown only when App Check is in use.
+          */}
+          {appCheckEnabled() && (
+            <p className="auth-page__recaptcha">
+              {rich(m.auth_recaptcha, {
+                privacy: (
+                  <a href="https://policies.google.com/privacy">
+                    {m.auth_recaptcha_privacy()}
+                  </a>
+                ),
+                terms: (
+                  <a href="https://policies.google.com/terms">
+                    {m.auth_recaptcha_terms()}
+                  </a>
+                ),
+              })}
+            </p>
+          )}
+          <nav className="auth-page__legal" aria-label={m.auth_legal_label()}>
+            <a href={legalUrls(locale).privacy}>{m.auth_legal_privacy()}</a>
+            <a href={legalUrls(locale).terms}>{m.auth_legal_terms()}</a>
+          </nav>
+        </div>
       </div>
     </main>
   );

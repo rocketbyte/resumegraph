@@ -182,3 +182,11 @@
   border: 3px solid transparent;
   background-clip: content-box;
 }
+
+/*
+ * reCAPTCHA's floating corner badge (App Check), hidden. Google allows it when
+ * its text notice is shown in the user flow instead — the sign-in page does.
+ */
+.grecaptcha-badge {
+  visibility: hidden;
+}
