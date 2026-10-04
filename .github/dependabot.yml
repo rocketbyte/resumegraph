@@ -1,0 +1,35 @@
+# Weekly dependency updates (pnpm workspace and GitHub Actions).
+#
+# Minor and patch updates are grouped into one PR per ecosystem and kind, so
+# they arrive as a reviewable batch rather than a stream; each major version
+# gets its own PR, because a major can break. Security updates are opened as
+# soon as an advisory lands, regardless of this schedule. CI (tests, typecheck,
+# lint, `pnpm audit --audit-level=high`) runs on every Dependabot PR.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    groups:
+      production-minor-and-patch:
+        dependency-type: production
+        update-types: [minor, patch]
+      development-minor-and-patch:
+        dependency-type: development
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore(deps)
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: chore(ci)

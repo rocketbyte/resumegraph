@@ -270,6 +270,26 @@ Both controls ship **off**. Turn each on in this order, or real users get locked
 5. Optionally, enforce App Check on **Firebase Auth** in the console too, which blocks scripted
    sign-ups at the source.
 
+**Content Security Policy** (the app, `app.resumegraph.io`):
+
+1. It ships as `Content-Security-Policy-Report-Only` in `firebase.json` (`app` target): nothing is
+   blocked, and every would-be violation is reported to Sentry (**Issues → filter
+   `event.type:csp`**). `X-Frame-Options: SAMEORIGIN` and `Permissions-Policy` are already
+   enforced; `SAMEORIGIN`, not `DENY`, because Google sign-in frames `/__/auth/iframe` from this
+   origin.
+2. Use the app for a week — sign-in (email and Google), tailoring, export, checkout with PayPal and
+   a card — and read the reports. Each one names the directive and the blocked host: add a host
+   only when it is a service the app really uses.
+3. When a week passes with no reports from real use, rename the header to
+   `Content-Security-Policy` (keep `report-uri`/`report-to`) and deploy.
+4. Editing the inline theme script in `apps/web/index.html` changes its hash;
+   `security-headers.spec.ts` fails until the new hash is in the policy.
+
+**Dependencies:** CI fails on any **high or critical** advisory in production dependencies
+(`pnpm audit --prod --audit-level=high`). Dependabot (`.github/dependabot.yml`) opens grouped
+minor/patch PRs weekly and one PR per major. A vulnerable transitive package is pinned to its
+patched version in `pnpm-workspace.yaml` → `overrides`; remove the pin once its parent ships the fix.
+
 **Verified email** (stops disposable password sign-ups from drawing free allowances):
 
 1. Set `VITE_REQUIRE_VERIFIED_EMAIL=1` and deploy the web. New password accounts get a
