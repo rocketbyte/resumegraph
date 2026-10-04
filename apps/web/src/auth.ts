@@ -29,6 +29,8 @@ function firebaseConfig() {
     apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
     authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
     projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    /* Not needed to sign in; App Check addresses the app by it. */
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
   };
 }
 

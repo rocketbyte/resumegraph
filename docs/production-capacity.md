@@ -262,7 +262,7 @@ Both controls ship **off**. Turn each on in this order, or real users get locked
    month up to 100,000. The corner badge is hidden; the sign-in page shows reCAPTCHA's required
    notice instead.
 
-2. Set the GitHub variable `VITE_APP_CHECK_SITE_KEY` and deploy. The web now sends
+2. Set the GitHub variables `VITE_APP_CHECK_SITE_KEY` and `VITE_FIREBASE_APP_ID` (the web app's id, from Project settings → Your apps; without it every token exchange fails with 400) and deploy. The web now sends
    `X-Firebase-AppCheck`.
 3. Set `CVGS_APP_CHECK=monitor`, deploy, and watch the `[app-check]` log lines for a few days.
    `missing` should come only from non-app clients.

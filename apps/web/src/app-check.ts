@@ -8,16 +8,24 @@ import { getAuthClient } from './auth.js';
 
 let instance: AppCheck | null | undefined;
 
-/** Whether this build uses App Check (and so reCAPTCHA): a site key is set. */
+/**
+ * Whether this build uses App Check (and so reCAPTCHA): a site key AND the
+ * Firebase app id are set. Without the app id every token exchange fails
+ * (`apps/undefined:exchangeRecaptchaEnterpriseToken`, 400), so a build missing
+ * it does not start App Check at all rather than send requests that cannot work.
+ */
 export function appCheckEnabled(): boolean {
-  return Boolean(import.meta.env.VITE_APP_CHECK_SITE_KEY);
+  return Boolean(
+    import.meta.env.VITE_APP_CHECK_SITE_KEY &&
+    import.meta.env.VITE_FIREBASE_APP_ID,
+  );
 }
 
 /** App Check, when a site key is configured; null otherwise (and in dev and tests). */
 function appCheck(): AppCheck | null {
   if (instance !== undefined) return instance;
   const siteKey = import.meta.env.VITE_APP_CHECK_SITE_KEY;
-  instance = siteKey
+  instance = appCheckEnabled()
     ? initializeAppCheck(getAuthClient().app, {
         provider: new ReCaptchaEnterpriseProvider(siteKey),
         /*

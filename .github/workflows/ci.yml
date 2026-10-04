@@ -111,6 +111,8 @@ jobs:
   #                                         listed under Auth → authorized domains
   #                                         and on the OAuth client.
   #     Variable VITE_FIREBASE_PROJECT_ID   <project id>
+  #     Variable VITE_FIREBASE_APP_ID       the web app's id (Project settings → Your
+  #                                         apps); App Check needs it
   #     Variable VITE_PAYPAL_CLIENT_ID      PayPal PUBLIC client id, for the
   #                                         in-page card fields and button. Unset
   #                                         means /checkout reports payment
@@ -252,6 +254,7 @@ jobs:
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_PAYPAL_CLIENT_ID: ${{ vars.VITE_PAYPAL_CLIENT_ID }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           VITE_SENTRY_TRACES_SAMPLE_RATE: ${{ vars.VITE_SENTRY_TRACES_SAMPLE_RATE }}
@@ -264,6 +267,7 @@ jobs:
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
             echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"
+            echo "VITE_FIREBASE_APP_ID=${VITE_FIREBASE_APP_ID}"
             echo "VITE_PAYPAL_CLIENT_ID=${VITE_PAYPAL_CLIENT_ID}"
             echo "VITE_SENTRY_DSN=${VITE_SENTRY_DSN}"
             echo "VITE_SENTRY_ENVIRONMENT=production"
@@ -588,6 +592,7 @@ jobs:
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_PAYPAL_CLIENT_ID: ${{ vars.VITE_PAYPAL_CLIENT_ID }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
         run: |
@@ -599,6 +604,7 @@ jobs:
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
             echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"
+            echo "VITE_FIREBASE_APP_ID=${VITE_FIREBASE_APP_ID}"
             echo "VITE_PAYPAL_CLIENT_ID=${VITE_PAYPAL_CLIENT_ID}"
             echo "VITE_SENTRY_DSN=${VITE_SENTRY_DSN}"
             echo "VITE_SENTRY_ENVIRONMENT=development"
