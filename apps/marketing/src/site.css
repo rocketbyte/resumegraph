@@ -133,9 +133,9 @@
   --m-shadow-lift: 0 10px 30px -22px rgba(16, 20, 24, 0.22);
 }
 
-*,
-*::before,
-*::after {
+*:not(:where(.tp *)),
+*:not(:where(.tp *))::before,
+*:not(:where(.tp *))::after {
   box-sizing: border-box;
 }
 
@@ -169,9 +169,9 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-h1,
-h2,
-h3 {
+h1:not(:where(.tp *)),
+h2:not(:where(.tp *)),
+h3:not(:where(.tp *)) {
   margin: 0;
   font-family: var(--font-display);
   font-weight: var(--weight-semibold);
@@ -180,14 +180,14 @@ h3 {
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
-p {
+p:not(:where(.tp *)) {
   margin: 0;
   text-wrap: pretty;
 }
 a {
   color: inherit;
 }
-svg {
+svg:not(:where(.tp *)) {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.75;
@@ -1294,15 +1294,15 @@ svg {
   animation: demo-render var(--loop) calc(var(--s) + 0.2s) infinite both;
 }
 .demo__sheet .tp {
-  height: auto;
-  zoom: 1.2;
+  zoom: 0.447;
 }
 @media (max-width: 30rem) {
   .demo__sheet .tp {
-    zoom: 1.1;
+    zoom: 0.41;
   }
 }
-.demo__sheet .tp__entry:first-child .tp__bullets li:nth-child(-n + 2) {
+/* The rewritten bullets glow. */
+.demo__sheet .tpl-exec__entry:first-of-type .tpl-bullet:nth-child(-n + 2) {
   border-radius: 2px;
   background: var(--m-brand-tint);
   animation: demo-glow var(--loop) calc(var(--s) + 1.8s) infinite both;
@@ -1945,7 +1945,7 @@ svg {
  * largest type on the page — at 44px these matched it, and on a 1366px laptop
  * they were larger. Wide enough for two lines, not three.
  */
-.section h2 {
+.section h2:not(:where(.tp *)) {
   max-width: 24ch;
   font-size: clamp(1.75rem, 2.6vw, 2.2rem);
   letter-spacing: -0.035em;
@@ -3044,7 +3044,7 @@ a.proof__panel:hover {
   margin: var(--space-4) 0 0;
   padding-left: var(--space-5);
 }
-.legal strong {
+.legal strong:not(:where(.tp *)) {
   color: var(--m-ink);
   font-weight: var(--weight-semibold);
 }
@@ -3087,14 +3087,13 @@ a.proof__panel:hover {
   background: #fff;
   box-shadow: var(--m-shadow-lift);
 }
-/* Drawn for a 19rem thumbnail; `zoom` scales type and spacing together. */
+/* The page at the column's width; `zoom` scales type and spacing together. */
 .ex__sheet .tp {
-  height: auto;
-  zoom: 2.2;
+  zoom: 0.86;
 }
 @media (max-width: 40rem) {
   .ex__sheet .tp {
-    zoom: 1.15;
+    zoom: 0.43;
   }
 }
 .ex__actions {
@@ -3743,287 +3742,39 @@ a.proof__panel:hover {
   box-shadow: var(--m-shadow);
 }
 
-/*
- * The paper.
- *
- * Marketing's own markup, not the real renderers — see `renderTemplateGallery`.
- * But the layouts, palettes and typographic moves below are taken from the
- * templates' own PDF output, page by page, rather than inferred from class
- * names. An earlier pass guessed from the CSS and got four things wrong:
- * Harvard is SANS-serif, not the serif its "classic résumé" description
- * suggests; Executive's monogram carries ONE initial, not two; Meridian has a
- * navy contact strip under the charcoal crown; and Cobalt's narrow column is on
- * the LEFT with experience beside it, not the other way round.
- *
- * Adding a template: `docs/marketing-template-previews.md`. Work from a
- * rendered PDF, never from these selectors — that is how the first four came
- * out wrong.
- *
- * Copied rather than imported. `apps/marketing` may depend on `scope:core`,
- * `scope:design` and `scope:billing` — not `scope:templates` — and that boundary
- * exists so a static site never acquires a React and Craft.js dependency. The
- * cost is drift: redesign a template, revisit its panel. The SET cannot drift;
- * `render.spec.ts` asserts it against the catalog both ways.
- */
+/* The paper: the template's page at its real 8.5in width, zoomed to the frame (19rem / 816px). */
 .tp {
-  height: 100%;
+  display: block;
+  width: 8.5in;
   overflow: hidden;
-  padding: 0;
-  font-family: Helvetica, Arial, sans-serif;
-  font-size: 0.44rem;
-  line-height: 1.5;
-  color: #333c47;
+  zoom: 0.3725;
   text-align: left;
   transition:
     filter 0.18s ease,
     opacity 0.18s ease;
 }
-.tp__head {
-  padding: 0.9rem 0.9rem 0;
+/* The frame is 76vw below 25rem. */
+@media (max-width: 25rem) {
+  .tp {
+    zoom: 0.33;
+  }
 }
-.tp__name {
-  display: block;
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: 0.06em;
-  color: #2c3e50;
-}
-.tp__contact,
-.tp__where {
-  display: block;
-  margin: 0.1rem 0 0;
-  color: #5f6b7a;
-}
-.tp__links {
-  margin: 0.1rem 0 0;
-  color: #5f6b7a;
+@media (max-width: 22rem) {
+  .tp {
+    zoom: 0.29;
+  }
 }
 /* Uppercase, letter-spaced, and ruled edge to edge — all four do this. */
-.tp__heading {
-  margin: 0.55rem 0 0.2rem;
-  padding-bottom: 0.1rem;
-  font-size: 0.42rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
-  color: #2c3e50;
-  border-bottom: 1px solid #c9cfd8;
-}
-.tp__prose {
-  margin: 0;
-}
-.tp__entries,
-.tp__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tp__entry + .tp__entry {
-  margin-top: 0.3rem;
-}
-.tp__entry-head {
-  display: flex;
-  gap: 0.4rem;
-  justify-content: space-between;
-  margin: 0;
-}
-.tp__org {
-  font-weight: 700;
-  color: #2c3e50;
-}
-.tp__role,
-.tp__when {
-  margin: 0;
-  color: #5f6b7a;
-}
-.tp__bullets {
-  margin: 0.1rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-.tp__bullets li,
-.tp__list li {
-  position: relative;
-  padding-left: 0.42rem;
-}
-.tp__bullets li::before,
-.tp__list li::before {
-  content: '·';
-  position: absolute;
-  left: 0.08rem;
-}
-.tp__tech {
-  margin: 0.05rem 0 0;
-  font-style: italic;
-  color: #6b7684;
-}
 
 /* --- Harvard: centred name block, everything ruled, one column. ----------- */
-.tp--harvard {
-  padding: 0 0.9rem 0.9rem;
-}
-.tp--harvard .tp__head {
-  padding: 0.9rem 0 0;
-  text-align: center;
-}
 
 /* --- Executive: a navy band with a one-initial square monogram. ----------- */
-.tp--executive .tp__band {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.7rem 0.85rem;
-  background: #26314a;
-  color: #fff;
-}
-.tp--executive .tp__monogram {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  border: 1px solid #fff;
-}
-.tp--executive .tp__name {
-  color: #fff;
-  font-size: 0.95rem;
-  letter-spacing: 0.02em;
-}
-.tp--executive .tp__where {
-  color: #c9cdd6;
-}
-.tp--executive .tp__body {
-  padding: 0.6rem 0.85rem;
-}
 /* Skills run in two visual columns over ONE list — the template's own claim. */
-.tp--executive .tp__list {
-  columns: 2;
-  column-gap: 0.7rem;
-}
 
 /* --- Meridian: charcoal crown, navy strip, main beside a ruled aside. ----- */
-.tp--meridian .tp__crown {
-  display: block;
-  padding: 0.75rem 0.85rem 0.6rem;
-  background: #3a4149;
-  color: #fff;
-  text-align: center;
-}
-.tp--meridian .tp__monogram {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  font-size: 0.42rem;
-  letter-spacing: 0.14em;
-}
-.tp--meridian .tp__monogram i {
-  width: 1.1rem;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.7;
-}
-.tp--meridian .tp__crown .tp__name,
-.tp--meridian .tp__crown .tp__monogram {
-  color: #fff;
-}
-.tp--meridian .tp__name {
-  margin-top: 0.15rem;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-weight: 400;
-  letter-spacing: 0.14em;
-}
-.tp--meridian .tp__strip {
-  margin: 0;
-  padding: 0.28rem 0.85rem;
-  background: #26314a;
-  color: #fff;
-  font-weight: 700;
-  text-align: center;
-}
-.tp--meridian .tp__split {
-  display: grid;
-  grid-template-columns: 344fr 174fr;
-  gap: 0.6rem;
-  padding: 0.6rem 0.85rem;
-}
-.tp--meridian .tp__aside {
-  border-left: 1px solid #c9cfd8;
-  padding-left: 0.55rem;
-}
-.tp--meridian .tp__heading {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-variant: small-caps;
-  text-transform: none;
-  letter-spacing: 0.02em;
-  font-size: 0.55rem;
-  border-bottom: 0;
-}
 
 /* --- Cobalt: hexagon crest, serif headings, NARROW column on the left. ---- */
-.tp--cobalt {
-  font-family: Georgia, 'Times New Roman', serif;
-  color: #3a4450;
-}
-.tp--cobalt .tp__head {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 0.5rem;
-  align-items: center;
-  padding: 0.8rem 0.85rem 0.45rem;
-  border-bottom: 1px solid #c9cfd8;
-}
 /* The name must not wrap under the crest — it is the widest thing in the row. */
-.tp--cobalt .tp__name {
-  white-space: nowrap;
-}
-.tp--cobalt .tp__contact {
-  grid-column: 1 / -1;
-  text-align: left;
-  margin-top: 0.18rem;
-}
-.tp--cobalt .tp__crest {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.3rem;
-  color: #26406b;
-}
-.tp--cobalt .tp__crest svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.tp--cobalt .tp__initials {
-  position: relative;
-  font-size: 0.6rem;
-  color: #26406b;
-}
-.tp--cobalt .tp__name {
-  color: #26406b;
-  font-size: 0.85rem;
-  letter-spacing: 0.01em;
-}
-.tp--cobalt .tp__split {
-  display: grid;
-  grid-template-columns: 200fr 320fr;
-  gap: 0.7rem;
-  padding: 0.55rem 0.85rem;
-}
-.tp--cobalt .tp__heading {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 0.6rem;
-  font-weight: 700;
-  text-transform: none;
-  letter-spacing: 0;
-  color: #26406b;
-}
 
 /*
  * --- Shared frames for the templates below. -------------------------------
@@ -4032,390 +3783,23 @@ a.proof__panel:hover {
  * stylesheet in `libs/resume-templates` (not eyeballed); these rules only
  * place things. A rail or sidebar on a dark ground sets its own foreground.
  */
-.tp__identity {
-  display: grid;
-  gap: 0.06rem;
-}
-.tp__identity .tp__contact {
-  margin: 0;
-}
-.tp__headline {
-  display: block;
-  margin: 0;
-  font-size: 0.55rem;
-  font-weight: 700;
-  color: var(--tp-accent, #5f6b7a);
-}
-.tp__cols {
-  display: grid;
-  grid-template-columns: 1.6fr 1fr;
-  gap: 0.7rem;
-  padding: 0.55rem 0.85rem 0.85rem;
-}
-.tp__cols--rail-left {
-  grid-template-columns: 1fr 1.6fr;
-}
-.tp__cols--sidebar {
-  height: 100%;
-  padding: 0;
-  gap: 0;
-}
-.tp__cols--sidebar .tp__main {
-  padding: 0.85rem 0.8rem;
-}
-.tp__cols--sidebar .tp__rail {
-  padding: 0.85rem 0.65rem;
-  background: var(--tp-rail);
-  color: #e6ecf2;
-}
-.tp__cols--sidebar .tp__rail .tp__heading,
-.tp__cols--sidebar .tp__rail .tp__org,
-.tp__cols--sidebar .tp__rail .tp__name {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.35);
-}
-.tp__cols--sidebar .tp__rail .tp__role,
-.tp__cols--sidebar .tp__rail .tp__disc {
-  color: #e6ecf2;
-  border-color: rgba(255, 255, 255, 0.6);
-}
-.tp__disc {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  border: 1px solid #cfd5dd;
-  border-radius: 50%;
-  font-size: 0.55rem;
-  font-weight: 700;
-  color: var(--tp-ink, #2c3e50);
-}
-.tp__meta {
-  margin: 0;
-  color: #6c7787;
-}
-.tp__at {
-  margin: 0;
-  font-weight: 700;
-  color: var(--tp-accent, #5f6b7a);
-}
-.tp__entry--logo {
-  display: flex;
-  gap: 0.35rem;
-}
-.tp__logo {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 0.9rem;
-  height: 0.9rem;
-  border: 1px solid #cdd2d9;
-  border-radius: 2px;
-  font-size: 0.3rem;
-  font-weight: 700;
-  color: #6c7787;
-}
 /* A dot on a line, the dates in the gutter to its left. */
-.tp__entry--tl {
-  display: grid;
-  grid-template-columns: 2.7rem 1fr;
-  gap: 0.45rem;
-}
-.tp__entry--tl + .tp__entry--tl {
-  margin-top: 0;
-}
-.tp__entry--tl > .tp__when {
-  font-weight: 700;
-  color: var(--tp-ink, #22303f);
-}
-.tp__entry--tl > div {
-  position: relative;
-  padding: 0 0 0.3rem 0.45rem;
-  border-left: 1px solid var(--tp-line, #c9d0d8);
-}
-.tp__entry--tl > div::before {
-  content: '';
-  position: absolute;
-  left: -0.12rem;
-  top: 0.2rem;
-  width: 0.22rem;
-  height: 0.22rem;
-  border-radius: 50%;
-  background: var(--tp-ink, #22303f);
-}
-.tp__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem;
-  margin: 0;
-}
-.tp__chips span {
-  padding: 0.02rem 0.22rem;
-  border: 1px solid #cdd2d9;
-  border-radius: 2px;
-}
-.tp__list--ruled li {
-  padding: 0.08rem 0;
-  border-bottom: 1px solid #d3d8e0;
-}
-.tp__list--ruled li::before {
-  content: none;
-}
-.tp__pill {
-  display: inline-block;
-  margin-top: 0.2rem;
-  padding: 0.05rem 0.4rem;
-  border-radius: 999px;
-  background: var(--tp-tint);
-  color: var(--tp-accent);
-  font-weight: 700;
-}
 
 /* --- Ivy: Harvard's single column, everything centred, black rules. ------ */
-.tp--ivy,
-.tp--classic,
-.tp--timeline {
-  padding: 0 0.9rem 0.9rem;
-}
-.tp--ivy .tp__head,
-.tp--classic .tp__head,
-.tp--timeline .tp__head {
-  padding: 0.9rem 0 0.2rem;
-}
-.tp--ivy {
-  color: #000;
-}
-.tp--ivy .tp__head,
-.tp--ivy .tp__heading {
-  text-align: center;
-}
-.tp--ivy .tp__name {
-  color: #000;
-  font-size: 0.95rem;
-}
-.tp--ivy .tp__headline {
-  color: #4a4a4a;
-  font-weight: 400;
-}
-.tp--ivy .tp__heading {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 0.5rem;
-  color: #000;
-  border-color: #111;
-}
 
 /* --- Classic: sentence-case name, quiet unruled headings, green company. -- */
-.tp--classic {
-  --tp-accent: #2fa36a;
-  color: #1f1f1f;
-}
-.tp--classic .tp__name {
-  color: #1f1f1f;
-  letter-spacing: 0;
-}
-.tp--classic .tp__headline {
-  color: #5c5c5c;
-  font-weight: 400;
-}
-.tp--classic .tp__heading {
-  border: 0;
-  color: #767676;
-}
 
 /* --- Compact: blue headline and company, a narrow right rail. ----------- */
-.tp--compact {
-  --tp-accent: #2f6df6;
-  color: #1c1c1c;
-}
-.tp--compact .tp__name {
-  color: #1c1c1c;
-  letter-spacing: 0;
-}
-.tp--compact .tp__heading {
-  border: 0;
-  color: #565656;
-}
-.tp--compact .tp__cols {
-  padding-top: 0.3rem;
-}
 
 /* --- Timeline: amber accent, jobs hung off a vertical line. ------------- */
-.tp--timeline {
-  --tp-accent: #d99328;
-  --tp-ink: #22303f;
-  --tp-line: #c9d0d8;
-  color: #22303f;
-}
-.tp--timeline .tp__name {
-  color: #22303f;
-  text-transform: uppercase;
-}
-.tp--timeline .tp__heading {
-  border: 0;
-  color: #22303f;
-}
 
 /* --- Modern, Stylish, Double Column: identity and disc over two columns. -- */
-.tp--modern,
-.tp--stylish,
-.tp--double-column,
-.tp--double-column-logos {
-  color: #34404f;
-}
-.tp--modern .tp__head,
-.tp--stylish .tp__head,
-.tp--double-column .tp__head,
-.tp--double-column-logos .tp__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.85rem 0.85rem 0;
-}
-.tp--modern .tp__name,
-.tp--stylish .tp__name,
-.tp--double-column .tp__name,
-.tp--double-column-logos .tp__name {
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  font-size: 0.85rem;
-}
-.tp--modern {
-  --tp-accent: #f2682a;
-  --tp-ink: #1b2a52;
-}
-.tp--modern .tp__name {
-  color: #1b2a52;
-}
-.tp--stylish {
-  --tp-accent: #2f80f0;
-  --tp-ink: #14181d;
-}
-.tp--stylish .tp__name {
-  color: #14181d;
-}
-.tp--double-column,
-.tp--double-column-logos {
-  --tp-accent: #2f6df6;
-  --tp-ink: #22262b;
-}
-.tp--double-column .tp__name,
-.tp--double-column-logos .tp__name {
-  color: #22262b;
-}
-.tp--double-column .tp__heading,
-.tp--double-column-logos .tp__heading {
-  color: #22262b;
-  border-color: #3a4048;
-}
-.tp--modern .tp__heading,
-.tp--stylish .tp__heading {
-  color: #6c7787;
-  border-color: #d3d8e0;
-}
 
 /* --- Creative: a full-width navy band, then two columns. ---------------- */
-.tp--creative {
-  --tp-accent: #3f7fb5;
-  --tp-ink: #22394f;
-  color: #34404f;
-}
-.tp--creative .tp__band {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.85rem;
-  background: #244059;
-}
-.tp--creative .tp__band .tp__name,
-.tp--creative .tp__band .tp__headline,
-.tp--creative .tp__band .tp__disc {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.7);
-}
-.tp--creative .tp__band .tp__name {
-  text-transform: uppercase;
-  font-size: 0.85rem;
-  letter-spacing: 0.02em;
-}
-.tp--creative .tp__band .tp__contact {
-  color: #d6e0ea;
-}
-.tp--creative .tp__heading {
-  color: #6c7787;
-  border-color: #d3d8e0;
-}
 
 /* --- Contemporary: a left rail with the disc; the name beside a pill. ---- */
-.tp--contemporary {
-  --tp-accent: #2f9e6b;
-  --tp-tint: #e4f2ea;
-  --tp-ink: #1d2b26;
-  color: #34404f;
-}
-.tp--contemporary .tp__cols {
-  padding-top: 0.85rem;
-}
-.tp--contemporary .tp__head {
-  padding: 0 0 0.3rem;
-}
-.tp--contemporary .tp__name {
-  color: #1d2b26;
-  font-weight: 400;
-  letter-spacing: 0;
-}
-.tp--contemporary .tp__heading {
-  color: #1d2b26;
-  border: 0;
-  border-bottom: 2px solid #2f9e6b;
-  width: fit-content;
-}
 
 /* --- Elegant, Polished: a full-height coloured sidebar. ----------------- */
-.tp--elegant,
-.tp--elegant-logos {
-  --tp-accent: #2f72c4;
-  --tp-rail: #1f3448;
-  --tp-ink: #1d2733;
-  color: #34404f;
-}
-.tp--elegant .tp__cols,
-.tp--elegant-logos .tp__cols {
-  grid-template-columns: 1.7fr 1fr;
-}
-.tp--polished {
-  --tp-accent: #14746c;
-  --tp-rail: #15514c;
-  --tp-ink: #1d2733;
-  color: #34404f;
-}
-.tp--polished .tp__cols {
-  grid-template-columns: 1fr 1.8fr;
-}
-.tp--elegant .tp__main .tp__name,
-.tp--elegant-logos .tp__main .tp__name,
-.tp--polished .tp__rail .tp__name {
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  font-size: 0.8rem;
-}
-.tp--elegant .tp__main .tp__name,
-.tp--elegant-logos .tp__main .tp__name {
-  color: #1d2733;
-}
-.tp--elegant .tp__main .tp__heading,
-.tp--elegant-logos .tp__main .tp__heading,
-.tp--polished .tp__main .tp__heading {
-  color: #6c7787;
-  border-color: #d3d8e0;
-}
-.tp--elegant .tp__disc,
-.tp--elegant-logos .tp__disc {
-  margin: 0 auto 0.4rem;
-}
 
 /*
  * The action. In the markup for every panel, ALWAYS — never injected by a hover
@@ -4506,16 +3890,6 @@ a.proof__panel:hover {
   .tpl__pick {
     transition: none;
   }
-}
-
-.tp__links {
-  margin: 0.1rem 0 0;
-  color: #5a5a5a;
-}
-.tp__tech {
-  margin: 0.05rem 0 0;
-  color: #666;
-  font-style: italic;
 }
 
 /* ------------------------------------------------------- subscribe ------- */

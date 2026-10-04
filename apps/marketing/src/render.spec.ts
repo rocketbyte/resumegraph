@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
+import { createRequire } from 'node:module';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import {
   BILLING_TERMS,
@@ -60,12 +61,12 @@ import {
   renderSubscribe,
 } from './render.js';
 import { ARTICLE_COPY, ARTICLES, RULE_ES } from './blog.js';
-import { PAPER_IDS } from './gallery/papers.js';
 import {
   EXAMPLES_COPY,
   exampleMeta,
   examplePath,
   renderExample,
+  renderExamplesIndex,
   renderExampleLd,
   type ExampleCatalog,
 } from './examples.js';
@@ -2046,6 +2047,8 @@ describe('no internal URL points at a redirect', () => {
 
 /* A skill group's items, one by one: chips draw them apart, lists together. */
 const skillItems = (g: { items: string }) => g.items.split(/\s*[·,]\s*/);
+/* React escapes the apostrophe. */
+const inPaper = (text: string) => esc(text).replace(/'/g, '&#x27;');
 
 describe('the template gallery', () => {
   const TEMPLATE_CATALOG = { TEMPLATES };
@@ -2062,8 +2065,8 @@ describe('the template gallery', () => {
 
   /*
    * The gallery is a SHOP WINDOW, not the catalog: it shows the templates it
-   * has panels for, and a panel is hand-built markup against a gzipped budget
-   * this file also asserts. What must still hold is that every panel names a
+   * has panels for, and a panel is the template's own page, rendered at build
+   * time, against a gzipped budget this file also asserts. What must still hold is that every panel names a
    * template the app can actually open — a card for a template that does not
    * exist advertises nothing.
    */
@@ -2092,29 +2095,26 @@ describe('the template gallery', () => {
 
   /*
    * The panel must read as a DOCUMENT, not an empty frame. This is the
-   * assertion that would have caught the failure mode that made the previews
-   * marketing's own markup in the first place: server-rendering the real
-   * templates yields "a document of exactly the right shape with every field
-   * `undefined`" — correct structure, no content.
+   * assertion that catches the failure mode the static renderer must never
+   * have: server-rendering the editor yields "a document of exactly the right
+   * shape with every field `undefined`" — correct structure, no content.
    */
   it.each(locales)('fills every panel with a résumé (%s)', (l) => {
     const previews = LOCALES[l].templateGallery.previews;
     const html = galleryFor(l);
     for (const id of ids) {
       const p = previews[id];
-      expect(html).toContain(esc(p.name));
-      expect(html).toContain(esc(p.contact));
-      expect(html).toContain(esc(p.summary));
-      /* The panel is CONCISE — the top two roles, one line each. The whole
-         document belongs on the template's own page, not in a card someone
-         scrolls past. */
+      expect(html).toContain(inPaper(p.name));
+      for (const part of p.contact.split(' · '))
+        expect(html).toContain(inPaper(part));
+      expect(html).toContain(inPaper(p.summary));
       for (const e of p.experience.slice(0, 2)) {
-        expect(html).toContain(esc(e.org));
+        expect(html).toContain(inPaper(e.org.split(' · ')[0]));
         expect(e.dates).toMatch(/\d{4}-\d{2}/);
-        expect(html).toContain(esc(e.bullets[0]));
+        expect(html).toContain(inPaper(e.bullets[0]));
       }
       for (const item of skillItems(p.skills[0])) {
-        expect(html).toContain(esc(item));
+        expect(html).toContain(inPaper(item));
       }
     }
   });
@@ -2128,13 +2128,14 @@ describe('the template gallery', () => {
     const html = galleryFor(l);
     for (const id of ids) {
       const p = previews[id];
-      for (const e of p.experience) expect(html).toContain(esc(e.org));
-      for (const ed of p.education) expect(html).toContain(esc(ed.school));
+      for (const e of p.experience)
+        expect(html).toContain(inPaper(e.org.split(' · ')[0]));
+      for (const ed of p.education) expect(html).toContain(inPaper(ed.school));
       for (const g of p.skills)
-        for (const item of skillItems(g)) expect(html).toContain(esc(item));
-      expect(html).toContain(esc(p.certifications[0]));
-      expect(html).toContain(esc(p.custom[0].heading));
-      expect(html).toContain(esc(p.links[0].label));
+        for (const item of skillItems(g)) expect(html).toContain(inPaper(item));
+      expect(html).toContain(inPaper(p.certifications[0]));
+      expect(html).toContain(inPaper(p.custom[0].heading));
+      expect(html).toContain(inPaper(p.links[0].label));
     }
   });
 
@@ -2168,14 +2169,14 @@ describe('the template gallery', () => {
     const previews = copy.templateGallery.previews;
     for (const id of ids) {
       const p = previews[id];
-      const full = renderTemplatePaper(id, p, copy.templateGallery.sections);
-      expect(full).toContain(esc(p.links[0].label));
-      expect(full).toContain(esc(p.certifications[0]));
-      expect(full).toContain(esc(p.custom[0].heading));
-      expect(full).toContain(esc(p.custom[0].entries[0].title));
-      expect(full).toContain(esc(p.education[0].school));
+      const full = renderTemplatePaper(id, p, copy.lang);
+      expect(full).toContain(inPaper(p.links[0].label));
+      expect(full).toContain(inPaper(p.certifications[0]));
+      expect(full).toContain(inPaper(p.custom[0].heading));
+      expect(full).toContain(inPaper(p.custom[0].entries[0].title));
+      expect(full).toContain(inPaper(p.education[0].school));
       for (const g of p.skills)
-        for (const item of skillItems(g)) expect(full).toContain(esc(item));
+        for (const item of skillItems(g)) expect(full).toContain(inPaper(item));
     }
   });
 
@@ -2242,24 +2243,29 @@ describe('the template gallery', () => {
     }
   });
 
-  /*
-   * Each panel follows its own template's structure, not one shared shape with
-   * four skins. This is the assertion the first version would have failed:
-   * Meridian rendered as two cramped columns of experience when the real
-   * template is a wide main column beside a narrow aside, and Cobalt had a
-   * plain rule where the real one carries a hexagonal crest.
-   */
-  it.each(locales)('gives each template its own structure (%s)', (l) => {
+  /* Seventeen different templates, each in the panel's language. */
+  it.each(locales)('draws each template as itself (%s)', (l) => {
     const html = galleryFor(l);
-    expect(html).toContain('tp--harvard');
-    /* Executive: a band carrying an outlined monogram. */
-    expect(html).toMatch(/tp--executive[\s\S]*?tp__band[\s\S]*?tp__monogram/);
-    /* Meridian: a crown over a main/aside split, not columned experience. */
-    expect(html).toMatch(/tp--meridian[\s\S]*?tp__crown[\s\S]*?tp__split/);
-    expect(html).toMatch(/tp--meridian[\s\S]*?tp__aside/);
-    /* Cobalt: the crest, drawn with the real template's own polygon. */
-    expect(html).toMatch(/tp--cobalt[\s\S]*?tp__crest/);
+    const roots = [
+      ...html.matchAll(/<article class="(tpl-[a-z-]+)"[^>]*\slang="([a-z]+)"/g),
+    ];
+    expect(roots).toHaveLength(ids.length);
+    expect(new Set(roots.map((m) => m[1])).size).toBe(ids.length);
+    for (const m of roots) expect(m[2]).toBe(l);
+    /* Cobalt's crest, from the template's own hand-written piece. */
     expect(html).toContain('27.18,0.92 79.82,0.92 106.13,46.5');
+  });
+
+  it.each(locales)('draws papers with no live links (%s)', (l) => {
+    for (const id of ids) {
+      const html = renderTemplatePaper(
+        id,
+        LOCALES[l].templateGallery.previews[id],
+        l,
+      );
+      expect(html).not.toMatch(/<a\b|\shref=|tabindex/);
+      expect(html).not.toMatch(/<h[1-6]\b/);
+    }
   });
 
   /* The card names the template and badges it; the searchable description
@@ -2407,23 +2413,103 @@ describe('the template gallery', () => {
    * on the site, so it is paid for on every view and never cached separately —
    * and the home page is the one whose Core Web Vitals Search Console reports.
    *
-   * 12 KB since every template got a panel (#105): 17 panels measured 9.5 KB,
-   * with room for a few more lines, not for another template. The carousel's
-   * repeated panels are cloned in the browser, so they cost nothing here; a
-   * new template means revisiting this number on purpose.
+   * 14 KB since the panels became the real templates (#113): about 13 KB per locale. A new template means revisiting this on purpose.
    */
   it.each(locales)('stays inside its weight budget (%s)', (l) => {
     const bytes = gzipSync(Buffer.from(galleryFor(l), 'utf8'), {
       level: 9,
     }).length;
-    expect(bytes).toBeLessThanOrEqual(12 * 1024);
+    expect(bytes).toBeLessThanOrEqual(14 * 1024);
   });
+
+  /* The templates' stylesheet: its own file, only where a paper is, and budgeted. */
+  it('keeps the templates’ stylesheet within its budget', () => {
+    const css = readFileSync(
+      createRequire(import.meta.url).resolve(
+        '@cvgs/resume-templates/static.css',
+      ),
+    );
+    expect(gzipSync(css, { level: 9 }).length).toBeLessThanOrEqual(12 * 1024);
+  });
+
+  it('links the templates’ stylesheet only where a paper appears', () => {
+    const withPaper = [
+      'index.html',
+      'es/index.html',
+      'resume-examples/index.html',
+      'es/ejemplos-de-curriculum/index.html',
+      'shells/example.en.html',
+      'shells/example.es.html',
+    ];
+    const without = [
+      'privacy/index.html',
+      'terms/index.html',
+      'affiliates/index.html',
+      'blog/index.html',
+      'back-to-work/index.html',
+      'cover-letter-guide/index.html',
+      '404.html',
+    ];
+    const read = (f: string) =>
+      readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    for (const f of withPaper) expect(read(f)).toContain('/src/papers.css');
+    for (const f of without) expect(read(f)).not.toContain('papers.css');
+    const site = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
+    expect(site).not.toMatch(/\.tp(--|__)/);
+  });
+
+  /* A paper is styled by its template alone: no site rule may match inside one. */
+  it('lets no site rule reach into a paper', async () => {
+    const { JSDOM } = await import('jsdom');
+    const css = readFileSync(new URL('./site.css', import.meta.url), 'utf8');
+    const examples = { TEMPLATES } as unknown as ExampleCatalog;
+    const body = `
+      <main>
+        <div class="hero__figure">${renderHeroDemo()}</div>
+        <section class="section section--center">${galleryFor('en')}</section>
+        <article class="legal">
+          ${renderExample(examples, 'meridian', 'en', APP)}
+          ${renderExamplesIndex(examples, 'en')}
+        </article>
+      </main>`;
+    const { document } = new JSDOM(
+      `<!doctype html><style>${css}</style>${body}`,
+    ).window;
+    expect(document.querySelectorAll('.tp *').length).toBeGreaterThan(1000);
+    const selectors = (rules: CSSRuleList): string[] =>
+      [...rules].flatMap((r) =>
+        'selectorText' in r
+          ? (r as CSSStyleRule).selectorText.split(',')
+          : 'cssRules' in r
+            ? selectors((r as CSSGroupingRule).cssRules)
+            : [],
+      );
+    /* Deliberate: reduced motion, and the demo's highlighted rewrite. */
+    const deliberate = new Set([
+      '.demo *',
+      '.demo *::before',
+      '.demo__sheet .tpl-exec__entry:first-of-type .tpl-bullet:nth-child(-n + 2)',
+    ]);
+    const leaks = selectors(document.styleSheets[0]!.cssRules).filter(
+      (selector) => {
+        if (deliberate.has(selector.trim())) return false;
+        const plain = selector.replace(/::?(before|after|marker)\b.*/, '');
+        try {
+          return [...document.querySelectorAll(plain)].some(
+            (el) => el.closest('.tp') !== null && !el.classList.contains('tp'),
+          );
+        } catch {
+          return false;
+        }
+      },
+    );
+    expect(leaks).toEqual([]);
+  }, 30_000);
 
   /* Every template the app offers is on the page, and nothing else is. */
   it.each(locales)('has one panel per catalog template (%s)', (l) => {
     const shown = Object.keys(LOCALES[l].templateGallery.previews).sort();
     expect(shown).toEqual(Object.keys(TEMPLATES).sort());
-    expect([...PAPER_IDS].sort()).toEqual(Object.keys(TEMPLATES).sort());
   });
 
   /* The heading says every template is ATS-safe; the catalog must agree. */
@@ -2431,30 +2517,6 @@ describe('the template gallery', () => {
     for (const t of Object.values(TEMPLATES)) {
       expect(t.ats.length).toBeGreaterThan(0);
     }
-  });
-
-  /*
-   * One assertion per structure that sets a template apart, so "one shape,
-   * many skins" cannot come back unnoticed.
-   */
-  it.each([
-    ['timeline', /tp__entry--tl/],
-    ['creative', /tp__band[\s\S]*?tp__disc/],
-    ['contemporary', /tp__cols--rail-left[\s\S]*?tp__disc[\s\S]*?tp__pill/],
-    ['double-column-logos', /tp__entry--logo/],
-    ['elegant-logos', /tp__cols--sidebar[\s\S]*?tp__entry--logo/],
-    ['elegant', /tp__cols--sidebar(?![\s\S]*tp__cols--rail-left)/],
-    ['polished', /tp__cols--sidebar tp__cols--rail-left/],
-    ['stylish', /tp__cols--rail-left[\s\S]*?tp__chips/],
-    ['modern', /tp__cols"[\s\S]*?tp__list--ruled/],
-    ['compact', /tp__list--ruled/],
-  ] as const)('draws %s in its own structure', (id, shape) => {
-    const html = renderTemplatePaper(
-      id,
-      EN.templateGallery.previews[id],
-      EN.templateGallery.sections,
-    );
-    expect(html).toMatch(shape);
   });
 });
 

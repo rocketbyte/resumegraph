@@ -1909,6 +1909,18 @@ single owning change so features never overlap:
   templates described and generated at DOM parity. Depends on #111.
   **Zero LLM spend; no PII.**
 
+## Phase 55 — Landing previews from template descriptions
+
+| #   | Change                                | Capabilities                | Status |
+| --- | ------------------------------------- | --------------------------- | ------ |
+| 113 | `template-previews-from-descriptions` | (modifies `marketing-site`) | 🔨     |
+
+- `template-previews-from-descriptions`: the landing gallery's panels become the real templates —
+  the real components server-rendered read-only at build time, pinned DOM-for-DOM to the browser
+  render, styled by the templates' own CSS pruned to 10.8 KB gzipped (only on pages with a
+  preview; `site.css` loses its 4.3 KB `.tp` block). Gallery markup budget 12 → 14 KB. Replaces
+  the hand-kept copies whose likeness drifted silently. Depends on #112. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
