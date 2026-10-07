@@ -96,7 +96,9 @@ Produces `libs/resume-templates/dist-export/{bundle.js,bundle.css}`. The API's
 build copies these into `apps/api/dist/assets/export/`, so a plain
 `pnpm nx build api` does this for you.
 
-Sanity-check that the fonts are inlined — this must print **24**:
+Sanity-check that the fonts are inlined — this must print **73**: one per
+`@font-face` rule in `fonts/fonts.css`, imported once through `document.css`
+(`letter/letter.css` deliberately does not import it again):
 
 ```bash
 grep -o 'data:font/woff2' libs/resume-templates/dist-export/bundle.css | wc -l

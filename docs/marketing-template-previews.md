@@ -1,7 +1,9 @@
 # Marketing template previews
 
-The template gallery on the marketing home page: one panel per template in `TEMPLATES`, each a
-filled resume, each linking into the app on that template. The same paper appears in the hero
+The template gallery on the marketing home page: a curated set of the catalog's templates, one
+panel each, each a filled resume linking into the app on that template. The app's chooser offers
+every template; the gallery is a shop window with a weight budget, under a heading that promises
+every template shown is easy for hiring software to read. The same paper appears in the hero
 demo's last scene (Executive) and on every resume example page (`/resume-examples/<job>`,
 `/es/ejemplos-de-curriculum/<puesto>`), enlarged there with `zoom`.
 
@@ -18,10 +20,12 @@ language)`, that server-renders the real components in read-only mode and return
     both languages, over full, empty and awkward resumes.
   - The editor is different: Craft.js fills node props in an effect that a server render never
     runs, so an authoring render would be empty (`export/entry.spec.ts`). Nothing here authors.
-- **The stylesheet.** The same build writes `@cvgs/resume-templates/static.css`: every CSS file
-  in the library, pruned to the rules a read-only page can match, and minified.
-  - Marketing imports it through `src/papers.css`, linked only by the six page shapes that show a
-    paper (the two home pages, the two example indexes, the two example shells).
+- **The stylesheet.** The same build writes `@cvgs/resume-templates/static.css` (the shared
+  kit, nodes and canvas) and `@cvgs/resume-templates/static/<id>.css` (one per template): every
+  CSS file in the library, pruned to the rules a read-only page can match, and minified.
+  - Marketing imports the shared sheet and the sheet of each template it shows through
+    `src/papers.css`, linked only by the six page shapes that show a paper (the two home pages,
+    the two example indexes, the two example shells).
   - It has its own gzip budget in `render.spec.ts`.
 - **Picture mode.** `gallery/papers.ts` maps each invented record onto a `ResumeObject` and
   renders it with `{ picture: true }`.
@@ -39,8 +43,10 @@ every panel follows on the next build, with no marketing change.
 
 ## Adding a template
 
-Usually nothing to do here beyond content. A template added to the catalog is rendered
-automatically; the build fails until it has a record.
+A template added to the catalog is NOT added here automatically: the gallery shows the templates
+it has records for. To show one, give it a record and link its sheet. A template whose `ats`
+lines disclose it is not built for screening systems is never shown under this heading
+(asserted).
 
 1. **Write the record** in `gallery/previews.en.ts` and `previews.es.ts`, keyed by the catalog id.
    - **Every section must be filled:** summary, links, experience with bullets, education,
@@ -54,7 +60,9 @@ automatically; the build fails until it has a record.
      - `org` is `Company · City`;
      - `dates` is `start — end`;
      - skill `items` are `·`-separated.
-2. **Build and look.** `pnpm nx run-many -t build test lint typecheck --projects=marketing`, then
+2. **Link its stylesheet**: `@import '@cvgs/resume-templates/static/<id>.css';` in
+   `src/papers.css`. `render.spec.ts` holds the imports to the records.
+3. **Build and look.** `pnpm nx run-many -t build test lint typecheck --projects=marketing`, then
    look at the rendered page.
    - A headless screenshot of `/resume-examples/` shows every paper at once.
    - For the gallery, extract the built section with the built stylesheets into one HTML file (the
@@ -72,20 +80,23 @@ These are not preferences. Each one fails a test or the CSP if broken.
   its root class.
 - **Weight:**
   - the gallery markup is ≤ 14 KB gzipped per locale (17 real pages measured about 13 KB per locale);
-  - the templates' stylesheet is ≤ 16 KB (15.4 KB since the template-fidelity pass).
+  - the templates' stylesheet is ≤ 16 KB (15.4 KB since the template-fidelity pass), measured
+    over what `papers.css` links: the shared sheet and the shown templates' sheets.
 
-  A new template means revisiting these on purpose.
+  A new panel means revisiting these on purpose.
 
 - **Site rules must not reach into a paper.** A site rule like `.section h2` (0,1,1) beats a
   template's heading class (0,1,0).
   - `render.spec.ts` renders every place papers appear, tries every `site.css` rule against
     every paper element, and fails naming the rule.
   - Guard such a rule with `:not(:where(.tp *))`, which keeps its specificity.
-- **Every catalog template has exactly one panel**, asserted both ways. **Both locales.**
+- **Every panel names a catalog template, at most once**, and both locales show the same set.
 
 ## Standing rules
 
-- **The catalog is the source of truth.** The gallery iterates `Object.keys(TEMPLATES)`.
+- **The records decide what is shown; the catalog decides what exists.** The gallery iterates its
+  records, and an id the catalog does not know is a build failure. Example pages follow the
+  records too.
 - **The ATS badge is derived** from each template's `ats` guarantees; one with none shows none.
 - **`Select Template` links `${APP_URL}?template=<id>`.**
 - **Hover decorates; it never creates.** The action is in the markup for every panel, and the blur
@@ -105,5 +116,5 @@ center`, never bare `center`.
 | Hand-drawn marketing copies (until #113) | Drifted silently; the first pass got four of four panels wrong                                  |
 | `renderToStaticMarkup` of the **editor** | Broken: renders empty resumes (Craft.js fills props in an effect). The read-only render is fine |
 | `<img>` of each template                 | 404 KB as JPEG, unreadable at panel size, invisible to screen readers                           |
-| `dist-export/bundle.css`                 | 412 KB gzipped: a base64 font is embedded in it                                                 |
+| `dist-export/bundle.css`                 | about 1.3 MB gzipped: every supplied face is embedded in it as base64                           |
 | The library's CSS unpruned               | Carries the editor's chrome; pruning to what a read-only page can match brings it to 15.4 KB    |

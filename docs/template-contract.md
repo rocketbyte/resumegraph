@@ -33,7 +33,7 @@ they sit and how they look.
 Every template is **described**, not hand-written: `<id>.template.yaml` says which of the kit's
 editable pieces it uses and how they are arranged, and the template compiler (`src/compiler/`)
 generates its `<Id>Document.tsx` and `entries.tsx`. The design stays in `<id>.css`, written by
-hand. All 17 templates in the catalog are described; read one close to what you want first.
+hand. Every template in the catalog is described; read one close to what you want first.
 
 - **Write** the description and the CSS. Class names in the description are relative to `prefix`:
   `org` becomes `tpl-harvard__org`.
@@ -64,6 +64,22 @@ hand. All 17 templates in the catalog are described; read one close to what you 
   (`kit/contact-icons.css`: a mask over generated content, forced to print, no extractable
   text), tuned by `--tpl-contact-icon-ink` / `-size` / `-gap` / `-shift` and replaced per field
   with `--tpl-contact-icon-phone` / `-email` / `-location` / `-link`.
+- **A two-weight name:** `{ name: name, split: true }` draws the name as
+  `<prefix>__name-first` (every word but the last) and `<prefix>__name-last` (the last word), with
+  the typed space between them, so a design can set a light given name and a bold surname (Awesome
+  CV, Deedy, Friggeri). One word is drawn as `__name-last` alone. The name stays one field at
+  `name`: the spans are drawn in the editor exactly as on the page, and while the candidate types
+  the field is one plain run in the `__name` style. Nothing is added to the text, so it extracts
+  as typed.
+- **A heading accent:** `headingAccent: <n>` at the top of the description puts the first `n`
+  letters (whitespace not counted) of every heading — sections, custom sections and panel
+  headings — in a `<prefix>__heading-lead` span, for the stylesheet to colour (Awesome CV,
+  Friggeri) or box (Twenty Seconds). Like the name, the heading stays one renameable field and is
+  drawn the same while editing, and the span adds no characters: "Experience" extracts as
+  "Experience". A heading that must not look accented — a sidebar's, say — simply leaves the span
+  unstyled there. Keep the span inline and the gap after it small: a box whose padding or margin
+  opens a visible gap inside the word can make a PDF reader extract a space there, so draw a tab
+  with a background (and a pseudo-element for any overhang) rather than with margins.
 - **Sections**, named by their resume field; a bare word takes the defaults:
   - `skills`: `entry`, or `groups: grid | tags | bullets | inline` with an optional `wrapper`
     (`kit` keyword classes, `split`). `grid` is the kit's invisible table (`kit/skill-grid.css`): one
@@ -130,7 +146,7 @@ conformance suite. An option joins the format only when two or more templates ne
 meter — and inherits font, size and leading, exactly as each template's own
 `__prose` class does. A size named in the kit would make the supporting sections
 the only text on the page set by the kit, and they would read as a foreign block
-in seventeen templates at once. Where a template must differ it sets a variable.
+in every template at once. Where a template must differ it sets a variable.
 
 | Need                                                                     | Use                                                                           |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |

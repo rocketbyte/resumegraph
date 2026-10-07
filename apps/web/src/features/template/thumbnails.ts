@@ -17,6 +17,16 @@ import { PolishedThumb } from './templates/polished/PolishedThumb.js';
 import { ExecutiveThumb } from './templates/executive/ExecutiveThumb.js';
 import { MeridianThumb } from './templates/meridian/MeridianThumb.js';
 import { CobaltThumb } from './templates/cobalt/CobaltThumb.js';
+import { CrimsonThumb } from './templates/crimson/CrimsonThumb.js';
+import { EngineerThumb } from './templates/engineer/EngineerThumb.js';
+import { SplitThumb } from './templates/split/SplitThumb.js';
+import { AcademicThumb } from './templates/academic/AcademicThumb.js';
+import { AltaThumb } from './templates/alta/AltaThumb.js';
+import { PrismThumb } from './templates/prism/PrismThumb.js';
+import { HipsterThumb } from './templates/hipster/HipsterThumb.js';
+import { ScholarThumb } from './templates/scholar/ScholarThumb.js';
+import { PortraitThumb } from './templates/portrait/PortraitThumb.js';
+import { CurveThumb } from './templates/curve/CurveThumb.js';
 
 /**
  * A miniature per template, for the chooser.
@@ -49,4 +59,14 @@ export const TEMPLATE_THUMBS: Record<TemplateId, ComponentType> = {
   executive: ExecutiveThumb,
   meridian: MeridianThumb,
   cobalt: CobaltThumb,
+  crimson: CrimsonThumb,
+  engineer: EngineerThumb,
+  split: SplitThumb,
+  academic: AcademicThumb,
+  alta: AltaThumb,
+  prism: PrismThumb,
+  hipster: HipsterThumb,
+  scholar: ScholarThumb,
+  portrait: PortraitThumb,
+  curve: CurveThumb,
 };
