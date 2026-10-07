@@ -1003,7 +1003,8 @@ describe('the sitemap lists every page that is served', () => {
 
 describe('the resume example pages', () => {
   const ex = { TEMPLATES } as unknown as ExampleCatalog;
-  const ids = Object.keys(TEMPLATES);
+  /* One page per template the gallery shows, which is the set with a record. */
+  const ids = Object.keys(EN.templateGallery.previews);
 
   it.each(Object.keys(LOCALES) as Locale[])(
     'gives every template its own URL (%s)',
@@ -2422,19 +2423,40 @@ describe('the template gallery', () => {
     expect(bytes).toBeLessThanOrEqual(14 * 1024);
   });
 
+  /* What `papers.css` links: the shared sheet and one per shown template. */
+  const paperSheets = () =>
+    [
+      ...readFileSync(
+        new URL('./papers.css', import.meta.url),
+        'utf8',
+      ).matchAll(/@import '([^']+)'/g),
+    ].map((m) => m[1] as string);
+
   /*
-   * The templates' stylesheet: its own file, only where a paper is, and budgeted.
+   * The templates' stylesheet: its own files, only where a paper is, and budgeted.
    *
    * 16 KB since the template-fidelity pass: the skills grid, contact icons and
    * each template matched to its reference took it from 10.8 KB to 15.4 KB.
+   * Measured over what the site links — the catalog's other templates ship in
+   * files of their own that no page here imports.
    */
   it('keeps the templates’ stylesheet within its budget', () => {
-    const css = readFileSync(
-      createRequire(import.meta.url).resolve(
-        '@cvgs/resume-templates/static.css',
-      ),
-    );
+    const require = createRequire(import.meta.url);
+    const css = paperSheets()
+      .map((spec) => readFileSync(require.resolve(spec), 'utf8'))
+      .join('\n');
     expect(gzipSync(css, { level: 9 }).length).toBeLessThanOrEqual(16 * 1024);
+  });
+
+  /* A panel without its template's sheet is an unstyled paper; a sheet without a panel is weight. */
+  it('links the stylesheet of exactly the templates it shows', () => {
+    const linked = paperSheets()
+      .map((spec) => /\/static\/([a-z-]+)\.css$/.exec(spec)?.[1])
+      .filter((id): id is string => id !== undefined);
+    expect(paperSheets()).toContain('@cvgs/resume-templates/static.css');
+    expect(linked.sort()).toEqual(
+      Object.keys(EN.templateGallery.previews).sort(),
+    );
   });
 
   it('links the templates’ stylesheet only where a paper appears', () => {
@@ -2511,16 +2533,22 @@ describe('the template gallery', () => {
     expect(leaks).toEqual([]);
   }, 30_000);
 
-  /* Every template the app offers is on the page, and nothing else is. */
-  it.each(locales)('has one panel per catalog template (%s)', (l) => {
-    const shown = Object.keys(LOCALES[l].templateGallery.previews).sort();
-    expect(shown).toEqual(Object.keys(TEMPLATES).sort());
-  });
-
   /* The heading says every template is ATS-safe; the catalog must agree. */
   it('claims ATS-safe only because every template declares it', () => {
     for (const t of Object.values(TEMPLATES)) {
       expect(t.ats.length).toBeGreaterThan(0);
+    }
+  });
+
+  /*
+   * The heading says every template SHOWN is easy for hiring software to read.
+   * The catalog also holds designs that say plainly they are not, and those
+   * may be offered in the app but never under this heading.
+   */
+  it('shows no template that discloses it is not built for screening', () => {
+    for (const id of ids) {
+      const ats = TEMPLATES[id as keyof typeof TEMPLATES].ats.join(' ');
+      expect(ats, id).not.toMatch(/not built for screening/i);
     }
   });
 });

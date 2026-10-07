@@ -24,6 +24,8 @@ in the app: fix the template (its `.template.yaml` or `.css`), not the panel.
      - `org` is `Company · City`;
      - `dates` is `start — end`;
      - skill `items` are `·`-separated.
+   - **Link its stylesheet** in `src/papers.css`: `@import '@cvgs/resume-templates/static/<id>.css';`.
+   - **Never show a template whose `ats` lines say it is not built for screening systems.**
 2. `pnpm nx run-many -t build test lint typecheck --projects=marketing` and
    `pnpm nx format:check`. Read the real output.
 3. **Look at it rendered:**
@@ -39,4 +41,4 @@ in the app: fix the template (its `.template.yaml` or `.css`), not the panel.
    headings as `div[data-h]`, and no editor attributes.
 4. **Site rules must not leak into papers.** `render.spec.ts` fails naming a leaking rule. Guard
    it with `:not(:where(.tp *))`.
-5. **Budgets:** gallery markup ≤ 14 KB gzipped per locale; the templates' stylesheet ≤ 12 KB.
+5. **Budgets:** gallery markup ≤ 14 KB gzipped per locale; the linked templates' stylesheets ≤ 16 KB.

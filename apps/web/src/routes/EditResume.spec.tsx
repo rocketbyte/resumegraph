@@ -459,7 +459,9 @@ describe('the editor route', () => {
     // The writer's second role is still itself, and the new entry is addressed
     // past the end of the writer's array rather than on top of it.
     expect(screen.getByText('Acme')).toBeTruthy();
-    expect(screen.getByText('Engineer')).toBeTruthy();
+    expect(
+      container.querySelector('[data-path="experience.1.title"]')?.textContent,
+    ).toBe('Engineer');
     const paths = [
       ...container.querySelectorAll('[data-path$=".company"]'),
     ].map((el) => el.getAttribute('data-path'));

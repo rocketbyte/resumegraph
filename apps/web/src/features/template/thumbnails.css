@@ -596,3 +596,195 @@
   background: #15514c;
   align-items: flex-start;
 }
+
+/* ── The ten LaTeX-lineage designs (`ten-new-templates`) ────────────────── */
+
+/* A section of a miniature: a heading and its lines, full width. */
+.thumb__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+}
+
+/* A heading with its rule beside it rather than under it. */
+.thumb__ruled {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  width: 100%;
+}
+
+.thumb__ruled > .thumb__head {
+  flex: none;
+  margin-top: 0;
+}
+
+.thumb__ruled > .thumb__rule {
+  flex: 1;
+}
+
+.thumb__sub--crimson {
+  background: #dc3522;
+}
+
+.thumb__head--crimson {
+  background: linear-gradient(90deg, #dc3522 0 45%, var(--t-ink) 45%);
+}
+
+.thumb__name--light {
+  width: 72%;
+  height: 5px;
+  background: var(--t-grey);
+}
+
+.thumb__head--light {
+  background: var(--t-grey);
+}
+
+.thumb__frame {
+  flex: none;
+  width: 11px;
+  height: 13px;
+  border: 1px solid #5aae46;
+}
+
+.thumb__frame--fill {
+  border: 0;
+  background: #cfe6f5;
+}
+
+.thumb__bar {
+  flex: none;
+  width: 22%;
+  height: 2px;
+}
+
+.thumb__bar--green {
+  background: #5aae46;
+}
+
+.thumb__head--green {
+  width: 26%;
+  background: #5aae46;
+}
+
+.thumb__name--heavy {
+  width: 76%;
+  height: 5px;
+}
+
+.thumb__sub--maroon,
+.thumb__head--maroon {
+  background: #8f0d0d;
+}
+
+.thumb__rule--gold {
+  height: 1.5px;
+  background: #e3cc7f;
+}
+
+.thumb__disc--sand {
+  width: 15px;
+  height: 15px;
+  border: 0;
+  background: #ece6cf;
+}
+
+/* Five level dots, drawn as one strip. */
+.thumb__dots {
+  width: 60%;
+  height: 3px;
+  align-self: flex-end;
+  background: radial-gradient(circle, #8f0d0d 1.2px, transparent 1.4px) 0 0 /
+    20% 100%;
+}
+
+.thumb__crown--tall {
+  padding: 9px 6px;
+}
+
+.thumb__rail-left--end {
+  align-items: flex-end;
+}
+
+.thumb__head--end {
+  align-self: flex-end;
+  width: 60%;
+}
+
+.thumb__head--magenta {
+  background: linear-gradient(90deg, #e5005d 0 40%, var(--t-ink) 40%);
+}
+
+.thumb__head--sky {
+  background: linear-gradient(90deg, #2bb3e6 0 40%, var(--t-ink) 40%);
+}
+
+/* A grey sidebar beside the body, under a band. */
+.thumb__beside {
+  display: flex;
+  flex: 1;
+}
+
+.thumb__panel--grey {
+  background: #e6e6e6;
+  align-items: flex-end;
+}
+
+.thumb__line--grey {
+  background: var(--t-grey);
+}
+
+.thumb__label {
+  width: 50%;
+  height: 3px;
+  background: #2bb3e6;
+}
+
+.thumb__name--blue {
+  background: #0c3c82;
+}
+
+.thumb__head--blue {
+  background: #0c3c82;
+}
+
+.thumb__rule--blue {
+  background: #0c3c82;
+}
+
+.thumb__disc--big {
+  align-self: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: var(--t-grey);
+}
+
+.thumb__name--steel {
+  width: 70%;
+  align-self: flex-start;
+  background: #14537f;
+}
+
+/* A heading whose opening letters sit in a filled tab. */
+.thumb__tab {
+  width: 36%;
+  height: 4px;
+  margin-top: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, #14537f 0 40%, var(--t-ink) 40%);
+}
+
+.thumb__rule--fade {
+  height: 1.5px;
+  background: linear-gradient(90deg, #b5cf6b, transparent);
+}
+
+.thumb__marker {
+  flex: none;
+  width: 3px;
+  height: 4px;
+  background: #8b0a3a;
+}

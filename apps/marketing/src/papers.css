@@ -1,2 +1,23 @@
-/* The templates' own stylesheet, for the pages that show a paper. */
+/*
+ * The templates' own stylesheets, for the pages that show a paper: the shared
+ * sheet, then one per template the gallery shows. A template added to the
+ * gallery is added here too; `render.spec.ts` holds the two lists together.
+ */
 @import '@cvgs/resume-templates/static.css';
+@import '@cvgs/resume-templates/static/harvard.css';
+@import '@cvgs/resume-templates/static/executive.css';
+@import '@cvgs/resume-templates/static/meridian.css';
+@import '@cvgs/resume-templates/static/cobalt.css';
+@import '@cvgs/resume-templates/static/ivy.css';
+@import '@cvgs/resume-templates/static/classic.css';
+@import '@cvgs/resume-templates/static/compact.css';
+@import '@cvgs/resume-templates/static/timeline.css';
+@import '@cvgs/resume-templates/static/modern.css';
+@import '@cvgs/resume-templates/static/stylish.css';
+@import '@cvgs/resume-templates/static/creative.css';
+@import '@cvgs/resume-templates/static/contemporary.css';
+@import '@cvgs/resume-templates/static/double-column.css';
+@import '@cvgs/resume-templates/static/double-column-logos.css';
+@import '@cvgs/resume-templates/static/elegant.css';
+@import '@cvgs/resume-templates/static/elegant-logos.css';
+@import '@cvgs/resume-templates/static/polished.css';

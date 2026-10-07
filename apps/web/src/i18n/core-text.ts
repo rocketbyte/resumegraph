@@ -189,6 +189,16 @@ const TEMPLATE_DESCRIPTIONS: Record<TemplateId, Line> = {
   executive: m.tpl_desc_executive,
   meridian: m.tpl_desc_meridian,
   cobalt: m.tpl_desc_cobalt,
+  crimson: m.tpl_desc_crimson,
+  engineer: m.tpl_desc_engineer,
+  split: m.tpl_desc_split,
+  academic: m.tpl_desc_academic,
+  alta: m.tpl_desc_alta,
+  prism: m.tpl_desc_prism,
+  hipster: m.tpl_desc_hipster,
+  scholar: m.tpl_desc_scholar,
+  portrait: m.tpl_desc_portrait,
+  curve: m.tpl_desc_curve,
 };
 
 /*
@@ -227,6 +237,20 @@ const ATS_LINES: readonly Line[] = [
   m.tpl_ats_27,
   m.tpl_ats_28,
   m.tpl_ats_29,
+  m.tpl_ats_30,
+  m.tpl_ats_31,
+  m.tpl_ats_32,
+  m.tpl_ats_33,
+  m.tpl_ats_34,
+  m.tpl_ats_35,
+  m.tpl_ats_36,
+  m.tpl_ats_37,
+  m.tpl_ats_38,
+  m.tpl_ats_39,
+  m.tpl_ats_40,
+  m.tpl_ats_41,
+  m.tpl_ats_42,
+  m.tpl_ats_43,
 ];
 
 let atsByEnglish: Map<string, Line> | null = null;

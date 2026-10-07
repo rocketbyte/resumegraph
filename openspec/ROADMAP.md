@@ -1945,6 +1945,20 @@ single owning change so features never overlap:
   (`groups: tags`, Stylish's category subheadings over each group's tags); the templates set only
   variables measured from the 200 dpi originals. Depends on #114. **Zero LLM spend; no PII.**
 
+## Phase 58 — Ten new templates
+
+| #   | Change              | Capabilities                    | Status |
+| --- | ------------------- | ------------------------------- | ------ |
+| 116 | `ten-new-templates` | (modifies `template-rendering`) | 🔨     |
+
+- `ten-new-templates`: Crimson, Engineer, Split, Academic, Alta, Prism, Hipster, Scholar,
+  Portrait and Curve, reproducing ten widely used LaTeX designs (origins and licences in
+  `docs/template-references/README.md`). Phase A registers all ten everywhere with a minimal,
+  conformant description each and splits the static stylesheet per template; phase B builds the
+  ten in parallel, one author per template folder. Prism, Hipster and Portrait disclose that they
+  are not built for screening systems and stay out of the marketing gallery. Letter only; A4 and
+  new fonts are open questions. Depends on #115. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
