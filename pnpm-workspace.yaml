@@ -14,3 +14,4 @@ overrides:
   '@grpc/grpc-js@<1.13.6': ~1.13.6
   '@fastify/busboy@<3.2.2': ^3.2.2
   'qs@<6.16.0': ^6.16.0
+  'proxy-addr@<2.0.8': ^2.0.8
