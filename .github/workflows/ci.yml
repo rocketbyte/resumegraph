@@ -564,9 +564,13 @@ jobs:
   preview:
     name: Preview channel (PR)
     needs: main
+    # Not for Dependabot: its runs get no Actions secrets, so the deploy step
+    # could only fail on FIREBASE_SERVICE_ACCOUNT, and a dependency bump has no
+    # UI to review on a preview channel anyway.
     if: >-
       github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
