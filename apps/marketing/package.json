@@ -61,7 +61,7 @@
     "@cvgs/ui-tokens": "workspace:*"
   },
   "devDependencies": {
-    "@types/jsdom": "^27.0.0",
-    "jsdom": "^27.1.0"
+    "@types/jsdom": "^30.0.0",
+    "jsdom": "^30.1.1"
   }
 }
