@@ -128,7 +128,7 @@
     "prettier": "^3.8.1",
     "tsx": "^4.23.15",
     "yaml": "^2.9.0",
-    "zod": "^4.4.3"
+    "zod": "^4.6.5"
   },
   "scripts": {
     "generate-templates": "tsx scripts/generate-templates.ts",
