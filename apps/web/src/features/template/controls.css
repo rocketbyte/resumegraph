@@ -383,11 +383,15 @@
 }
 /* Where an account unlocks it (#117): the one action, as a link-weight button. */
 .dl__account {
+  display: inline-block;
+  margin-top: var(--space-2);
   border: 0;
   padding: 0;
   background: none;
   color: var(--color-accent);
   font: inherit;
+  /* The menu's own size: inheriting, it took the page's larger body text. */
+  font-size: 0.8125rem;
   font-weight: var(--weight-semibold);
   cursor: pointer;
 }
