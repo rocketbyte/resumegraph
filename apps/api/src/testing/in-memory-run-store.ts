@@ -84,5 +84,11 @@ export function createInMemoryRunStore(): RunStore {
       for (const r of owned) store.delete(r.run_id);
       return owned.length;
     },
+    async reassignOwner(run_id, from_owner, to_owner) {
+      const record = store.get(run_id);
+      if (!record || record.owner_id !== from_owner) return false;
+      store.set(run_id, { ...record, owner_id: to_owner });
+      return true;
+    },
   };
 }

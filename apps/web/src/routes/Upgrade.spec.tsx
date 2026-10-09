@@ -293,7 +293,7 @@ describe('Upgrade — the reader is told where they stand', () => {
     expect(screen.getByText(/used all 3/i)).toBeTruthy();
     /* And that waiting is an option, which a seller is tempted to leave out. */
     expect(document.body.textContent).toMatch(
-      /returns at the start of next month/i,
+      /resets at the start of next month/i,
     );
   });
 

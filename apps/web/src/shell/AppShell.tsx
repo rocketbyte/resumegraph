@@ -42,6 +42,7 @@ import { VerifyEmailBanner } from '../features/account/VerifyEmailBanner.js';
 import { saveFile } from '../features/account/saveFile.js';
 import { BrandMark, LoadingState, cx } from '../ui/index.js';
 import { ScreenActionSlotProvider } from './ScreenActions.js';
+import { EditResume, SavedResume } from '../routes/documentRoutes.js';
 import { DrawerToggle, RailToggle } from './ShellControls.js';
 import { Sidebar } from './Sidebar.js';
 import { SidebarCollapseProvider } from './SidebarCollapse.js';
@@ -51,7 +52,6 @@ import { InterviewLauncherProvider } from '../features/tailor/InterviewLauncher.
 import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
 import { BillingReturn } from '../routes/BillingReturn.js';
-import { Plans } from '../routes/Plans.js';
 import { Checkout } from '../routes/Checkout.js';
 import { Upgrade } from '../routes/Upgrade.js';
 import { checkoutPath } from '../features/plans/checkoutPath.js';
@@ -67,20 +67,6 @@ import {
   markLocaleUnsaved,
 } from '../i18n';
 
-/*
- * The two routes that render a resume as a DOCUMENT are code-split.
- *
- * Both pull in the template registry and Craft.js, which is the single largest
- * dependency in the app and is needed on exactly these two screens. Loading it
- * eagerly made every other route — and every test that mounts this shell — pay
- * for an editor it never opens.
- */
-const SavedResume = lazy(() =>
-  import('../routes/SavedResume.js').then((m) => ({ default: m.SavedResume })),
-);
-const EditResume = lazy(() =>
-  import('../routes/EditResume.js').then((m) => ({ default: m.EditResume })),
-);
 // Same reasoning: it mounts the same editor, so every other route would pay for
 // it too.
 const GlobalResume = lazy(() =>
@@ -135,6 +121,16 @@ function RedirectToEditor() {
   const { id } = useParams<{ id: string }>();
   const { search } = useLocation();
   return <Navigate to={`/resumes/${id}/editor${search}`} replace />;
+}
+
+/**
+ * `/plans` → `/upgrade`, preserving the query. The Upgrade page is the one
+ * place plans are chosen; the old address stays working because the marketing
+ * site and sign-in links carry `/plans?plan=pro`.
+ */
+function RedirectToUpgrade() {
+  const { search } = useLocation();
+  return <Navigate to={`/upgrade${search}`} replace />;
 }
 
 /** Shown while a code-split route module loads. */
@@ -318,7 +314,7 @@ function ShellLayout({
    * `background` location so closing returned there, and an effect that started
    * a checkout when the address named a plan. All three are gone: the page where
    * money is decided is a place you go, and a URL must not be able to redirect
-   * somebody to a payment provider. The address selects; `Plans` reads it and
+   * somebody to a payment provider. The address selects; `Upgrade` reads it and
    * the buyer presses the button.
    */
 
@@ -511,18 +507,7 @@ function ShellLayout({
                   />
                   {/* `/checkout` is NOT here — it renders outside the shell,
                       above, alongside `/upgrade`. */}
-                  <Route
-                    path="/plans"
-                    element={
-                      <Plans
-                        usage={usage}
-                        usageError={usageError}
-                        onRetryUsage={() => void billing.refresh()}
-                        navigate={navigate}
-                        onSwitchTerm={billing.switchTerm}
-                      />
-                    }
-                  />
+                  <Route path="/plans" element={<RedirectToUpgrade />} />
                   <Route
                     path="*"
                     element={<Navigate to="/resumes" replace />}

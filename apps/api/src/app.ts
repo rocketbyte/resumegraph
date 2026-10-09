@@ -12,6 +12,8 @@ import {
   MODEL_BUSY_RETRY_AFTER_SECONDS,
   EmailUnverifiedError,
   AppCheckFailedError,
+  AccountRequiredError,
+  GuestLimitError,
   PaymentDeclinedError,
   PaymentUnavailableError,
   PriceMismatchError,
@@ -38,6 +40,7 @@ import { usageRoutes } from './routes/usage.js';
 import { intakeRoutes } from './routes/intake.js';
 import { billingRoutes } from './routes/billing.js';
 import { paymentsWebhookRoutes } from './routes/payments-webhook.js';
+import { guestRoutes } from './routes/guest.js';
 import type { RunsDeps } from './composition.js';
 import { APP_CHECK_HEADER, appCheck } from './app-check.js';
 
@@ -279,6 +282,7 @@ export function createApp(deps: RunsDeps): Hono {
   app.route('/', exportRoutes(deps));
   app.route('/', coverLetterRoutes(deps));
   app.route('/', billingRoutes(deps));
+  app.route('/', guestRoutes(deps));
 
   /*
    * Every thrown error gets a deliberate status, in one place. Expected
@@ -296,6 +300,13 @@ export function createApp(deps: RunsDeps): Hono {
       // Not from the app. Counted in logs by the check itself, not reported:
       // under enforcement every scripted request would page someone.
       return c.json({ error: 'app_check_failed' }, 401);
+    }
+    if (err instanceof AccountRequiredError) {
+      // A guest asked for account-only work; the app offers sign-up (#117).
+      return c.json({ error: 'account_required' }, 403);
+    }
+    if (err instanceof GuestLimitError) {
+      return c.json({ error: 'guest_limit', limit: err.limit }, 429);
     }
     if (err instanceof EmailUnverifiedError) {
       // Verifying is one click in the app; the account is otherwise fine.

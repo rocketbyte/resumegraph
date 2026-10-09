@@ -52,7 +52,9 @@ export type IconName =
   | 'logout'
   | 'unfold'
   | 'card'
-  | 'palette';
+  | 'palette'
+  | 'sun'
+  | 'moon';
 
 const PATHS: Record<IconName, string> = {
   description:
@@ -159,6 +161,8 @@ const PATHS: Record<IconName, string> = {
   // Two scripts, one glyph: the resume in another language (#100).
   translate: 'm5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1m14 20-5-10-5 10m2-4h6',
   lock: 'M8 10V7a4 4 0 0 1 8 0v3M6.5 10h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5v-7A1.5 1.5 0 0 1 6.5 10',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5',
   logout: 'M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 16l4-4-4-4M19 12H9',
   unfold: 'M8 9l4-4 4 4M8 15l4 4 4-4',
   card: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h4',

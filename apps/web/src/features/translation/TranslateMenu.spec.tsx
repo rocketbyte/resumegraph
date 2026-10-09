@@ -73,7 +73,7 @@ describe('TranslateMenu', () => {
     const { menu } = open({ remaining: 3, failure: 'quota' });
     expect(within(menu).getByText(/3 left this month/)).toBeTruthy();
     expect(
-      within(menu).getByText(/used the translations your plan allows/i),
+      within(menu).getByText(/used all the translations your plan includes/i),
     ).toBeTruthy();
   });
 

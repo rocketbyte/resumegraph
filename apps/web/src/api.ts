@@ -162,7 +162,7 @@ async function authHeaders(): Promise<Record<string, string>> {
   };
 }
 
-async function jsonRequest<T>(
+export async function jsonRequest<T>(
   path: string,
   body: unknown,
   base = BASE,

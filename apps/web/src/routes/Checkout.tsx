@@ -116,7 +116,7 @@ export function Checkout({
            */}
           <p className="checkout-page__empty">
             {rich(m.checkout_unknown, {
-              choose: <Link to="/plans">{m.checkout_choose_plan()}</Link>,
+              choose: <Link to="/upgrade">{m.checkout_choose_plan()}</Link>,
             })}
           </p>
         </section>

@@ -1,8 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useReducer, useRef, useState } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { TemplateLocaleProvider } from '@cvgs/resume-templates';
 import { m, useLocale } from '../i18n/index.js';
 import { onAuthChange, signOut } from '../auth.js';
+import {
+  currentUserIsGuest,
+  isGuestEntry,
+  onGuestChange,
+} from '../guest/session.js';
+import { LaunchScreen } from '../guest/LaunchScreen.js';
 import { AuthPage } from '../features/auth/AuthPage.js';
 import { AppShell } from '../shell/AppShell.js';
 import { Alert, LoadingState } from '../ui/index.js';
@@ -12,9 +18,24 @@ import type { AccountClient } from '../api.js';
 export interface GateAuth {
   onAuthChange: (cb: (signedIn: boolean) => void) => () => void;
   signOut: () => Promise<void>;
+  /** Whether the signed-in user is a guest (#117). Absent: nobody is. */
+  isGuest?: () => boolean;
+  /** Fires when a guest signs up, so the full app takes over (#117). */
+  onGuestChange?: (cb: (guest: boolean) => void) => () => void;
 }
 
-const realGateAuth: GateAuth = { onAuthChange, signOut };
+const realGateAuth: GateAuth = {
+  onAuthChange,
+  signOut,
+  isGuest: currentUserIsGuest,
+  onGuestChange,
+};
+
+/** Visitors may start without an account (#117). Off until the rollout. */
+const GUEST_MODE = import.meta.env.VITE_GUEST_MODE === '1';
+
+/* Guest pages are their own chunk: an account never downloads them. */
+const GuestApp = lazy(() => import('../guest/GuestApp.js'));
 
 export interface AppRootProps {
   /** Injectable for tests; defaults to the real Firebase auth helpers. */
@@ -23,6 +44,19 @@ export interface AppRootProps {
   accountClient?: AccountClient;
   /** Injectable for tests; the address the app was loaded at. */
   requestedPath?: string;
+  /** Injectable for tests; whether visitors may start without an account. */
+  guestMode?: boolean;
+}
+
+/**
+ * Where an account lands from a landing-page start: tailoring for `/try/tailor`,
+ * else the app's own "start a new resume", with any chosen template.
+ */
+function startAddress(path: string): string {
+  const url = new URL(path, 'https://app.invalid');
+  if (url.pathname === '/try/tailor') return '/resumes/new';
+  url.searchParams.set('start', '1');
+  return `/resumes?${url.searchParams}`;
 }
 
 /** The path + query the browser was pointed at, as one string. */
@@ -40,6 +74,7 @@ export function AppRoot({
   auth = realGateAuth,
   accountClient,
   requestedPath,
+  guestMode = GUEST_MODE,
 }: AppRootProps) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -58,6 +93,12 @@ export function AppRoot({
    * arrival or were already signed in on this origin.
    */
   const requested = useRef(requestedPath ?? currentPath());
+
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+  /* Set once the guest pages have been shown: an account made from there opens
+     the app where the visitor already is, not where the visit began. */
+  const servedGuest = useRef(false);
+  useEffect(() => auth.onGuestChange?.(rerender), [auth]);
 
   useEffect(() => {
     // `onAuthChange` initializes Firebase, which throws synchronously on bad
@@ -83,11 +124,47 @@ export function AppRoot({
     );
   }
 
+  // A landing-page start, whether or not guests are served: with guest mode
+  // off it still leads to the app's own start once signed in, never to `/try`.
+  const fromLanding = isGuestEntry(requested.current);
+  const entering = guestMode && fromLanding;
+
   if (signedIn === null) {
-    return <LoadingState label={m.common_loading()} />;
+    // From a landing-page button, the launch screen shows from the first frame.
+    return entering ? (
+      <LaunchScreen />
+    ) : (
+      <LoadingState label={m.common_loading()} />
+    );
+  }
+
+  /*
+   * Guests (#117): a visitor entering at `/try`, or a guest returning, gets the
+   * standalone guest pages. Read from the current user on every render, so an
+   * anonymous visitor never sees the app's shell, and a guest who signs up gets
+   * it at once — `onGuestChange` re-renders on the link.
+   */
+  if ((!signedIn && entering) || (signedIn && auth.isGuest?.())) {
+    servedGuest.current = true;
+    return (
+      <BrowserRouter>
+        <TemplateLocaleProvider locale={locale}>
+          <Suspense fallback={<LaunchScreen />}>
+            <GuestApp />
+          </Suspense>
+        </TemplateLocaleProvider>
+      </BrowserRouter>
+    );
   }
 
   if (!signedIn) return <AuthPage />;
+
+  // An account following a landing-page start goes to the app's own start.
+  const destination = servedGuest.current
+    ? undefined
+    : fromLanding
+      ? startAddress(requested.current)
+      : requested.current;
 
   return (
     <BrowserRouter>
@@ -102,7 +179,7 @@ export function AppRoot({
           accountClient={accountClient}
           signOut={auth.signOut}
           onUnauthorized={() => void auth.signOut()}
-          initialDestination={requested.current}
+          initialDestination={destination}
         />
       </TemplateLocaleProvider>
     </BrowserRouter>

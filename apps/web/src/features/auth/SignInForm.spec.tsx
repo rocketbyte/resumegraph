@@ -85,7 +85,9 @@ describe('SignInForm', () => {
     render(<SignInForm actions={actions} onForgotPassword={vi.fn()} />);
     fillCredentials();
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByText(/don’t match/i)).toBeTruthy();
+    expect(
+      await screen.findByText(/incorrect email or password/i),
+    ).toBeTruthy();
   });
 
   it('on duplicate email in create mode, offers switching to sign in', async () => {

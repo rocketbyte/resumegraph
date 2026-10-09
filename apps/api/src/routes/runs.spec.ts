@@ -462,16 +462,15 @@ describe('POST /runs/blank', () => {
     expect(view.job, 'no posting behind it').toBeUndefined();
   });
 
-  it('refuses when it has no name on file', async () => {
-    /*
-     * Refused rather than filled in. A résumé that tells a screening system the
-     * candidate is called "Your name" is worse than one never created — the
-     * rule the drawn placeholders already follow.
-     */
+  it('starts with a placeholder name when none is on file', async () => {
     const { app } = appWith([]);
     const res = await app.request('/runs/blank', { method: 'POST' });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: 'no_name_on_file' });
+    expect(res.status).toBe(201);
+    const { run_id } = (await res.json()) as { run_id: string };
+    const view = (await (await app.request(`/runs/${run_id}`)).json()) as {
+      result: { resume_object: { name: string } };
+    };
+    expect(view.result.resume_object.name).toBe('Your Name');
   });
 
   it('is reachable — `/runs/:id` does not swallow it', async () => {

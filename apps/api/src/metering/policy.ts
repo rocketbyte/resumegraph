@@ -9,6 +9,7 @@ import {
   planTranslations,
   type MeteredOperation,
   type Reservation,
+  type ReserveOptions,
   type ReservationSource,
   type Subscription,
   type SubscriptionStore,
@@ -42,6 +43,7 @@ export function createMeter(
     async reserve(
       uid: string,
       operation: MeteredOperation = 'run',
+      options: ReserveOptions = {},
     ): Promise<Reservation | null> {
       /*
        * The subscription is read BEFORE the transaction rather than inside it.
@@ -56,6 +58,17 @@ export function createMeter(
         // Stamp the entitled plan onto the counter, so the stored record and the
         // enforced limit cannot disagree.
         const usage = { ...current, plan };
+
+        /*
+         * A ceiling below the plan's, decided in this same transaction so two
+         * concurrent requests cannot both pass it — a guest's one import.
+         */
+        if (
+          options.ceiling !== undefined &&
+          usedFor(allowanceUsed(plan, usage), operation) >= options.ceiling
+        ) {
+          return { next: usage, value: null };
+        }
 
         const decision = decideReservation(
           plan,
@@ -88,6 +101,16 @@ export function createMeter(
 }
 
 /** The counter one unit of `operation` from `source` is kept in. */
+function usedFor(
+  used: ReturnType<typeof allowanceUsed>,
+  operation: MeteredOperation,
+): number {
+  if (operation === 'run') return used.count;
+  return operation === 'translation'
+    ? used.translations
+    : used.source_additions;
+}
+
 const FIELD: Record<
   Exclude<ReservationSource, 'credit'>,
   Record<MeteredOperation, keyof Usage>

@@ -112,7 +112,7 @@ function uploadResume(name = 'cv.txt') {
 
 function fillIntake() {
   uploadResume();
-  fireEvent.change(screen.getByLabelText('Job description'), {
+  fireEvent.change(screen.getByLabelText('Job posting'), {
     target: { value: POSTING },
   });
 }

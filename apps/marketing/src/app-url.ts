@@ -35,20 +35,23 @@ export const PLANS_PATH = '/plans';
  * and waits for the buyer to press the button; a link that redirects somebody to
  * a payment provider is not a thing this page should be able to do to them.
  */
-/** The app's documents screen, which opens "start a new resume" from these. */
-export const START_PATH = '/resumes';
+/**
+ * Where "create my resume" opens: the app's start, which needs no account — a
+ * visitor goes straight into the editor on a blank resume; an account opens
+ * its own "start a new resume" (#117).
+ */
+export const START_PATH = '/try';
 
 /**
- * Where choosing a template sends a visitor: the documents screen with the
- * new-resume dialog open and the template carried through it, so a blank page
- * and an uploaded resume both start in the template that was chosen.
+ * Where choosing a template sends a visitor: a blank resume in that template,
+ * opened in the editor.
  */
 export function templateUrl(
   appUrl: string,
   template: string,
   from?: string,
 ): string {
-  const query = new URLSearchParams({ start: '1', template });
+  const query = new URLSearchParams({ template });
   if (from) query.set('from', from);
   return `${appUrl.replace(/\/+$/, '')}${START_PATH}?${query}`;
 }

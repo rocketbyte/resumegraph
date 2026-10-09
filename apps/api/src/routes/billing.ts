@@ -132,8 +132,9 @@ export function billingRoutes(deps: RunsDeps): Hono {
   }
 
   r.post('/billing/checkout', async (c) => {
-    const service = billing();
+    // Who is asking comes first: a guest is refused before anything else (#117).
     const uid = await deps.owner(c);
+    const service = billing();
     const parsed = await parse(c, CheckoutRequestSchema);
     if (!parsed.success) return invalid(c, parsed.error);
 
@@ -142,8 +143,9 @@ export function billingRoutes(deps: RunsDeps): Hono {
   });
 
   r.post('/billing/switch', async (c) => {
-    const service = billing();
+    // Who is asking comes first: a guest is refused before anything else (#117).
     const uid = await deps.owner(c);
+    const service = billing();
     const parsed = await parse(c, SwitchRequestSchema);
     if (!parsed.success) return invalid(c, parsed.error);
 
@@ -157,8 +159,9 @@ export function billingRoutes(deps: RunsDeps): Hono {
   });
 
   r.post('/billing/confirm', async (c) => {
-    const service = billing();
+    // Who is asking comes first: a guest is refused before anything else (#117).
     const uid = await deps.owner(c);
+    const service = billing();
     const parsed = await parse(c, ConfirmRequestSchema);
     if (!parsed.success) return invalid(c, parsed.error);
 
@@ -169,8 +172,9 @@ export function billingRoutes(deps: RunsDeps): Hono {
   });
 
   r.post('/billing/cancel', async (c) => {
-    const service = billing();
+    // Who is asking comes first: a guest is refused before anything else (#117).
     const uid = await deps.owner(c);
+    const service = billing();
 
     const result = await service.cancel(uid);
     return result.ok

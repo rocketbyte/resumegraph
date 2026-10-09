@@ -14,6 +14,9 @@ import {
   deriveRequirementCoverage,
   deriveRequirementOutcomes,
   ImportRunRequestSchema,
+  placeholderResumeName,
+  GUEST_LIMITS,
+  GuestLimitError,
   importedTailoredResume,
   PutPresentationRequestSchema,
   reconcileAttribution,
@@ -51,6 +54,8 @@ import {
   type WriterAnswer,
 } from '@cvgs/agents';
 import type { RunsDeps } from '../composition.js';
+import { callerIsGuest } from '../auth.js';
+import { guestMayStartBlank } from '../metering/guest-limit.js';
 import { modelBusyResponse } from './model-busy.js';
 import { exportSubjectPrefix } from '../export/cache.js';
 
@@ -130,6 +135,22 @@ export function runsRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
 
   /*
+   * A tailoring run's allowance. A guest (#117) is first held to their
+   * network's hourly limit and the day's guest budget, then to one tailored
+   * resume for the account's lifetime — checked in the reservation's own
+   * transaction.
+   */
+  async function reserveRun(c: Context, owner: string) {
+    if (!callerIsGuest(c)) return deps.meter.reserve(owner);
+    await deps.guestLimit(c, 'run');
+    const reservation = await deps.meter.reserve(owner, 'run', {
+      ceiling: GUEST_LIMITS.tailored_resumes,
+    });
+    if (!reservation) throw new GuestLimitError('run');
+    return reservation;
+  }
+
+  /*
    * A run that failed is marked so, and if even that write fails it is
    * reported: a run left `writing` or `analyzing` never settles, and nobody
    * would know why.
@@ -191,6 +212,10 @@ export function runsRoutes(deps: RunsDeps): Hono {
    */
   r.post('/runs/blank', async (c) => {
     const owner = await deps.owner(c);
+    // A guest starts at most three (#117); an account, as many as it likes.
+    if (callerIsGuest(c) && !(await guestMayStartBlank(deps.runStore, owner))) {
+      throw new GuestLimitError('blank');
+    }
 
     /*
      * The candidate's own name, from what the product already knows: the career
@@ -206,14 +231,15 @@ export function runsRoutes(deps: RunsDeps): Hono {
       .filter(Boolean)
       .join(' ')
       .trim();
-    const name = record?.name?.trim() || accountName;
     /*
-     * Refused rather than filled in with a placeholder. A résumé that tells a
-     * screening system the candidate is called "Your name" is worse than one
-     * that was never created — the same rule the placeholders follow, which are
-     * drawn by CSS precisely so they cannot be exported or extracted.
+     * With nothing on file — a guest (#117), or an account that never gave a
+     * name — the document starts with a placeholder at the top of the page,
+     * the first thing the candidate edits, rather than being refused.
      */
-    if (!name) return c.json({ error: 'no_name_on_file' }, 400);
+    const name =
+      record?.name?.trim() ||
+      accountName ||
+      placeholderResumeName(profile?.locale);
 
     const run = await deps.runStore.create({
       owner_id: owner,
@@ -297,13 +323,12 @@ export function runsRoutes(deps: RunsDeps): Hono {
     }
 
     /*
-     * A name, or the request is refused.
+     * A name, always.
      *
      * `ResumeObjectSchema` requires one, and the structurer usually finds it —
      * but a résumé whose name is an image, or a file that was mostly unreadable,
      * can come back with it blank. The fallbacks are the ones `/runs/blank`
-     * already uses, and for the same reason: a résumé telling a screening
-     * system the candidate is called "Your name" is worse than no résumé.
+     * uses, ending in the same placeholder the candidate edits.
      */
     let resume = structured.resume;
     if (!resume.name.trim()) {
@@ -316,11 +341,8 @@ export function runsRoutes(deps: RunsDeps): Hono {
         [profile?.first_name, profile?.last_name]
           .filter(Boolean)
           .join(' ')
-          .trim();
-      if (!fallback) {
-        await deps.meter.release(reservation);
-        return c.json({ error: 'no_name_on_file' }, 400);
-      }
+          .trim() ||
+        placeholderResumeName(profile?.locale);
       resume = { ...resume, name: fallback };
     }
 
@@ -503,7 +525,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
       return c.json({ error: 'no_resume_source' }, 400);
     }
 
-    const reservation = await deps.meter.reserve(owner);
+    const reservation = await reserveRun(c, owner);
     if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
 
     const run = await deps.runStore.create({
@@ -870,7 +892,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
       return rewrite(c, owner, run, run.job_spec, run.gap_report, [], true);
     }
 
-    const reservation = await deps.meter.reserve(owner);
+    const reservation = await reserveRun(c, owner);
     if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
     await deps.runStore.update(run.run_id, owner, { status: 'analyzing' });
     return analyze(c, owner, run, run.resume_text, run.job_text, reservation);

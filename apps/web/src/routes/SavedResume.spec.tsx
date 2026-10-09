@@ -123,7 +123,7 @@ describe('what the resume was tailored for', () => {
      */
     expect(screen.getByText('Didn’t finish')).toBeTruthy();
     expect(
-      screen.getByText(/didn’t finish, so there’s no resume/i),
+      screen.getByText(/didn’t finish, so there’s nothing to show/i),
     ).toBeTruthy();
     expect(screen.queryByText('failed')).toBeNull();
   });
@@ -517,7 +517,7 @@ describe('closing the gaps', () => {
     );
     await ready();
 
-    expect(screen.getByText(/you may simply not have/i)).toBeTruthy();
+    expect(screen.getByText(/you may not have some of these/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /tell us where/i })).toBeNull();
   });
 });
@@ -855,7 +855,7 @@ describe('adding the experience to the career profile', () => {
       screen.getByRole('button', { name: /add to career profile/i }),
     );
     expect(
-      await screen.findByText(/used your allowance for adding/i),
+      await screen.findByText(/reached your (limit|allowance) for adding/i),
     ).toBeTruthy();
 
     cleanup();
@@ -867,7 +867,7 @@ describe('adding the experience to the career profile', () => {
       screen.getByRole('button', { name: /add to career profile/i }),
     );
     expect(
-      await screen.findByText(/nothing on your career profile has changed/i),
+      await screen.findByText(/career profile hasn’t changed/i),
     ).toBeTruthy();
   });
 

@@ -184,7 +184,7 @@ function uploadResume(name = 'cv.txt') {
 /** Fill the intake form and advance to the interview. */
 async function startRun() {
   uploadResume();
-  fireEvent.change(screen.getByLabelText('Job description'), {
+  fireEvent.change(screen.getByLabelText('Job posting'), {
     target: { value: POSTING },
   });
   fireEvent.click(
@@ -248,7 +248,7 @@ describe('TailorWorkspace', () => {
   it('briefs the candidate on the job before the first question', async () => {
     renderWorkspace();
     uploadResume();
-    fireEvent.change(screen.getByLabelText('Job description'), {
+    fireEvent.change(screen.getByLabelText('Job posting'), {
       target: { value: POSTING },
     });
     fireEvent.click(
@@ -639,6 +639,6 @@ describe('tailoring a document from the library', () => {
     expect(
       await screen.findByRole('region', { name: 'Resume and job intake' }),
     ).toBeTruthy();
-    expect(screen.getByLabelText('Job description')).toBeTruthy();
+    expect(screen.getByLabelText('Job posting')).toBeTruthy();
   });
 });

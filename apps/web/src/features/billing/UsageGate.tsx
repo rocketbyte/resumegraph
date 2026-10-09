@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Availability, MeteredOperation } from '@cvgs/core';
-import { Alert } from '../../ui/index.js';
+import { Alert, Button } from '../../ui/index.js';
+import { useAccountPrompt } from './accountPrompt.js';
 import { PROVIDER_BILLING_URL } from './BillingNotices.js';
 import './billing.css';
 import { m, rich } from '../../i18n/index.js';
@@ -30,7 +31,22 @@ export function UsageGate({
   operation: MeteredOperation;
   availability: Availability | null;
 }) {
+  const requestAccount = useAccountPrompt();
   if (!availability || availability.allowed) return null;
+
+  /* A guest has made what a guest may make: no counts, just the way on. */
+  if (availability.reason === 'account_required') {
+    return (
+      <Alert tone="info" className="usage-gate usage-gate--account">
+        <span>{m.gate_account_required()}</span>
+        {requestAccount && (
+          <Button size="sm" onClick={requestAccount}>
+            {m.gate_create_account()}
+          </Button>
+        )}
+      </Alert>
+    );
+  }
 
   if (availability.reason === 'plan_suspended') {
     return (
@@ -54,10 +70,10 @@ export function UsageGate({
           {GRANT_SPENT[operation]()}{' '}
           {operation === 'run'
             ? rich(m.gate_grant_more_run, {
-                more: <Link to="/plans">{m.gate_get_more()}</Link>,
+                more: <Link to="/upgrade">{m.gate_get_more()}</Link>,
               })
             : rich(m.gate_grant_more_import, {
-                plans: <Link to="/plans">{m.plan_see_plans()}</Link>,
+                plans: <Link to="/upgrade">{m.plan_see_plans()}</Link>,
               })}
         </span>
       </Alert>
@@ -69,10 +85,10 @@ export function UsageGate({
         {SPENT[operation]()}{' '}
         {operation === 'run'
           ? rich(m.gate_renews_run, {
-              more: <Link to="/plans">{m.gate_get_more()}</Link>,
+              more: <Link to="/upgrade">{m.gate_get_more()}</Link>,
             })
           : rich(m.gate_renews_import, {
-              plans: <Link to="/plans">{m.plan_see_plans()}</Link>,
+              plans: <Link to="/upgrade">{m.plan_see_plans()}</Link>,
             })}
       </span>
     </Alert>

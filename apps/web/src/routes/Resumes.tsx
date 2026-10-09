@@ -22,7 +22,8 @@ import {
   useLibraryLayout,
 } from '../features/library/LayoutToggle.js';
 import { LibraryGroups } from '../features/library/LibraryGroups.js';
-import { editorPath, NewDocumentCard } from '../components/NewDocumentCard.js';
+import { NewDocumentCard } from '../components/NewDocumentCard.js';
+import { editorPath } from './documentRoutes.js';
 import { StartResumeDialog } from '../components/StartResumeDialog.js';
 import {
   LibraryViewsMenu,

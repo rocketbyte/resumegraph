@@ -123,4 +123,15 @@ export interface RunStore {
 
   /** Hard-delete every run the owner has; yields how many. Account deletion only. */
   removeAllForOwner(owner_id: string): Promise<number>;
+
+  /**
+   * Move one document from `from_owner` to `to_owner` — a guest's work claimed
+   * by the account they signed in to (#117). Owner-checked: a document `from_owner`
+   * does not own is left alone and reported as not moved.
+   */
+  reassignOwner(
+    run_id: string,
+    from_owner: string,
+    to_owner: string,
+  ): Promise<boolean>;
 }

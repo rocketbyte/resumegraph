@@ -10,6 +10,9 @@ import {
   type DeletionRecord,
   type FinancialRecordHold,
   type IdentityDirectory,
+  type GuestSession,
+  type GuestSessionStore,
+  GUEST_LIMITS,
   type ResumeVersion,
   type ResumeVersionStore,
   type PendingMerge,
@@ -109,6 +112,16 @@ export function createInMemoryRunStore(): RunStore {
     },
     async removeAllForOwner(owner_id) {
       return removeWhere(store, (r) => r.owner_id === owner_id);
+    },
+    async reassignOwner(run_id, from_owner, to_owner) {
+      const record = store.get(run_id);
+      if (!record || record.owner_id !== from_owner) return false;
+      store.set(run_id, {
+        ...record,
+        owner_id: to_owner,
+        updated_at: new Date().toISOString(),
+      });
+      return true;
     },
   };
 }
@@ -499,17 +512,52 @@ export function createInMemoryPendingMergeStore(
 export function createInMemoryIdentityDirectory(): IdentityDirectory & {
   suspended: Set<string>;
   removed: Set<string>;
+  /** Uids that are guests — anonymous accounts. Tests add to it. */
+  anonymous: Set<string>;
 } {
   const suspended = new Set<string>();
   const removed = new Set<string>();
+  const anonymous = new Set<string>();
   return {
     suspended,
     removed,
+    anonymous,
     async suspend(uid) {
       suspended.add(uid);
     },
     async remove(uid) {
       removed.add(uid);
+    },
+    async isAnonymous(uid) {
+      return anonymous.has(uid) && !removed.has(uid);
+    },
+  };
+}
+
+/** In-memory `GuestSessionStore` with the Firestore adapter's rules. */
+export function createInMemoryGuestSessionStore(): GuestSessionStore {
+  const store = new Map<string, GuestSession>();
+  return {
+    async touch(uid, now) {
+      if (store.has(uid)) return;
+      const expires = new Date(
+        now.getTime() + GUEST_LIMITS.session_days * 24 * 60 * 60 * 1000,
+      );
+      store.set(uid, {
+        uid,
+        created_at: now.toISOString(),
+        expires_at: expires.toISOString(),
+      });
+    },
+    async expired(now, limit) {
+      return [...store.values()]
+        .filter((s) => s.expires_at <= now.toISOString())
+        .sort((a, b) => a.expires_at.localeCompare(b.expires_at))
+        .slice(0, limit)
+        .map((s) => ({ ...s }));
+    },
+    async remove(uid) {
+      return store.delete(uid);
     },
   };
 }

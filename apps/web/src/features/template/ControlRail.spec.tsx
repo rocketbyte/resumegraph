@@ -155,7 +155,7 @@ describe('the rail’s shape', () => {
       'georgia',
     );
     expect(within(type).getByText('115%')).toBeTruthy();
-    expect(within(type).getByRole('group', { name: 'Document colour' }));
+    expect(within(type).getByRole('group', { name: 'Document color' }));
   });
 
   it('carries the screen’s framing of its own document', () => {
@@ -274,7 +274,7 @@ describe('the document controls', () => {
   it('offers only inks from the catalog', () => {
     rail();
     openTab('Style');
-    const swatches = screen.getByRole('group', { name: 'Document colour' });
+    const swatches = screen.getByRole('group', { name: 'Document color' });
     expect(swatches.querySelectorAll('button')).toHaveLength(
       Object.keys(INK_COLORS).length,
     );
@@ -415,7 +415,7 @@ describe('the whole-document controls', () => {
     // colour, and a second palette would be a second thing to keep honest.
     const { styles } = rail();
     openTab('Style');
-    const accent = screen.getByRole('group', { name: 'Accent colour' });
+    const accent = screen.getByRole('group', { name: 'Accent color' });
     expect(accent.querySelectorAll('button')).toHaveLength(
       Object.keys(INK_COLORS).length,
     );
@@ -435,9 +435,9 @@ describe('the selected-line controls', () => {
     rail({ selected: null });
     const line = section('Selected line');
     expect(within(line).queryByLabelText('Bold')).toBeNull();
-    expect(within(line).queryByLabelText('Centre')).toBeNull();
+    expect(within(line).queryByLabelText('Center')).toBeNull();
     expect(
-      within(line).queryByRole('group', { name: 'Line colour' }),
+      within(line).queryByRole('group', { name: 'Line color' }),
     ).toBeNull();
     expect(within(line).getByText(/click any line/i)).toBeTruthy();
   });
@@ -446,7 +446,7 @@ describe('the selected-line controls', () => {
     rail({ selected: { path: 'summary' } });
     const line = section('Selected line');
     expect(within(line).getByLabelText('Bold')).toBeTruthy();
-    expect(within(line).getByRole('group', { name: 'Line colour' }));
+    expect(within(line).getByRole('group', { name: 'Line color' }));
     expect(within(line).queryByText(/click any line/i)).toBeNull();
   });
 
@@ -455,7 +455,7 @@ describe('the selected-line controls', () => {
     expect(screen.getByLabelText('Bold').getAttribute('aria-pressed')).toBe(
       'true',
     );
-    expect(screen.getByLabelText('Centre').getAttribute('aria-pressed')).toBe(
+    expect(screen.getByLabelText('Center').getAttribute('aria-pressed')).toBe(
       'true',
     );
     expect(
@@ -475,7 +475,7 @@ describe('the selected-line controls', () => {
     const { patches } = rail({
       selected: { path: 'summary', align: 'center' },
     });
-    fireEvent.click(screen.getByLabelText('Centre'));
+    fireEvent.click(screen.getByLabelText('Center'));
     expect(patches.at(-1)).toEqual({ align: undefined });
   });
 
@@ -483,7 +483,7 @@ describe('the selected-line controls', () => {
     const { patches } = rail({ selected: { path: 'summary', ink: 'navy' } });
     fireEvent.click(
       screen
-        .getByRole('group', { name: 'Line colour' })
+        .getByRole('group', { name: 'Line color' })
         .querySelector('[aria-label="Navy"]') as HTMLElement,
     );
     expect(patches.at(-1)).toEqual({ ink: undefined });
@@ -502,8 +502,8 @@ describe('scope is structural, not a matter of labelling', () => {
      * with a line selected they both are, and the neater claim would be false.
      */
     rail({ selected: { path: 'summary' } });
-    const document_ = screen.getByRole('group', { name: 'Document colour' });
-    const line = screen.getByRole('group', { name: 'Line colour' });
+    const document_ = screen.getByRole('group', { name: 'Document color' });
+    const line = screen.getByRole('group', { name: 'Line color' });
 
     expect(document_.closest('section')).not.toBe(line.closest('section'));
     expect(document_.closest('section')?.getAttribute('aria-label')).toBe(

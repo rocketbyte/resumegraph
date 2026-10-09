@@ -161,12 +161,23 @@ export const DATA_INVENTORY = [
     ttl_field: 'expires_ttl',
   },
   {
-    store: 'rate_limits',
+    store: 'guest_sessions',
     medium: 'firestore',
-    holds: 'Request counts per hour.',
+    holds:
+      'When a guest (an account not yet signed up) started, and when their work expires. No content.',
     category: 'operational',
     basis: 'legitimate_interests',
-    retention: { kind: 'ttl', hours: 2 },
+    retention: { kind: 'ttl', hours: 7 * HOURS_PER_DAY },
+    on_account_deletion: 'erase',
+  },
+  {
+    store: 'rate_limits',
+    medium: 'firestore',
+    holds:
+      "Request counts per hour, and the day's count of guest uploads. A guest's network address is never stored, only a keyed hash of it.",
+    category: 'operational',
+    basis: 'legitimate_interests',
+    retention: { kind: 'ttl', hours: 48 },
     on_account_deletion: 'erase',
     ttl_field: 'expires_at',
   },

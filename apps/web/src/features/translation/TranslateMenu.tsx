@@ -11,6 +11,7 @@ import type { TranslationFailure } from './useResumeTranslation.js';
 // The export menu's frame (`.dl`), imported here rather than assumed loaded.
 import '../template/controls.css';
 import './translate-menu.css';
+import { useAccountPrompt } from '../billing/accountPrompt.js';
 
 export interface TranslateMenuProps {
   languages: ResumeLanguages | null;
@@ -55,6 +56,7 @@ export function TranslateMenu({
   labelledBy,
 }: TranslateMenuProps) {
   const [open, setOpen] = useState(false);
+  const requestAccount = useAccountPrompt();
   const root = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const locale = useLocale();
@@ -145,40 +147,60 @@ export function TranslateMenu({
           role="menu"
           aria-label={m.tr_menu_label()}
         >
-          <div className="tr__head">
-            <p className="tr__title">{m.tr_menu_label()}</p>
-            <p className="tr__hint">
-              {remaining === undefined
-                ? m.tr_hint()
-                : once
-                  ? m.tr_hint_remaining_free({ count: remaining })
-                  : m.tr_hint_remaining({ count: remaining })}
-            </p>
-          </div>
+          {requestAccount ? (
+            /* Without an account, the account is what unlocks it. */
+            <div className="tr__head">
+              <p className="tr__title">{m.tr_menu_label()}</p>
+              <p className="tr__hint">{m.tr_account_required()}</p>
+              <button
+                type="button"
+                className="dl__account"
+                onClick={() => {
+                  setOpen(false);
+                  requestAccount();
+                }}
+              >
+                {m.gate_create_account()}
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="tr__head">
+                <p className="tr__title">{m.tr_menu_label()}</p>
+                <p className="tr__hint">
+                  {remaining === undefined
+                    ? m.tr_hint()
+                    : once
+                      ? m.tr_hint_remaining_free({ count: remaining })
+                      : m.tr_hint_remaining({ count: remaining })}
+                </p>
+              </div>
 
-          {failure && (
-            <Alert
-              tone={failure === 'quota' ? 'warning' : 'danger'}
-              className="tr__alert"
-            >
-              {failure === 'quota'
-                ? m.tr_err_quota()
-                : failure === 'busy'
-                  ? m.tr_err_busy()
-                  : m.tr_err_failed()}
-            </Alert>
+              {failure && (
+                <Alert
+                  tone={failure === 'quota' ? 'warning' : 'danger'}
+                  className="tr__alert"
+                >
+                  {failure === 'quota'
+                    ? m.tr_err_quota()
+                    : failure === 'busy'
+                      ? m.tr_err_busy()
+                      : m.tr_err_failed()}
+                </Alert>
+              )}
+
+              <div className="tr__list">
+                {onResume.length > 0 && (
+                  <>
+                    <p className="tr__group">{m.tr_group_resume()}</p>
+                    {onResume.map(item)}
+                    <p className="tr__group">{m.tr_group_other()}</p>
+                  </>
+                )}
+                {others.map(item)}
+              </div>
+            </>
           )}
-
-          <div className="tr__list">
-            {onResume.length > 0 && (
-              <>
-                <p className="tr__group">{m.tr_group_resume()}</p>
-                {onResume.map(item)}
-                <p className="tr__group">{m.tr_group_other()}</p>
-              </>
-            )}
-            {others.map(item)}
-          </div>
         </div>
       )}
     </div>

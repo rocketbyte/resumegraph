@@ -6,7 +6,8 @@
   "scripts": {
     "emulate": "firebase emulators:start --project demo-cvgs",
     "emulate:persist": "firebase emulators:start --project demo-cvgs --import ./.emulator-data --export-on-exit ./.emulator-data",
-    "emulate:reset": "rm -rf ./.emulator-data"
+    "emulate:reset": "rm -rf ./.emulator-data",
+    "dev:guest": "bash tools/dev-guest.sh"
   },
   "private": true,
   "devDependencies": {

@@ -1,0 +1,340 @@
+/* Guest pages (`guest-try-before-signup`, #117). Tokens only; the launch
+   screen's styles, and the shared `guest-in` arrival, are in `launch.css`. */
+@import './launch.css';
+
+/* --- The frame: the app's own screens, full-window, with a floating bar --- */
+.guest-frame {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+}
+.guest-frame__body {
+  flex: 1;
+  min-height: 0;
+}
+
+/*
+ * The guest's bar floats, like the editor's own controls, so every screen keeps
+ * the whole window it was designed for. Bottom-left: the one corner no screen
+ * places a control in.
+ */
+.guest-frame__bar {
+  position: fixed;
+  left: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  /* The app's floating material: frosted glass, edged like its cards. */
+  background: var(--panel-glass-bg, var(--color-surface));
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  box-shadow:
+    inset 0 0 0 1px var(--color-border),
+    var(--shadow-sm),
+    var(--shadow-md);
+  animation: guest-fade 240ms var(--ease-out) both;
+}
+.guest-frame__brand {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.guest-frame__brand svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.guest-frame__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-full);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.guest-frame__link:hover {
+  background: var(--color-surface-3);
+  color: var(--color-text);
+}
+.guest-frame__link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.guest-frame__bar .ui-btn {
+  border-radius: var(--radius-full);
+}
+/* On a phone the bar keeps its icons and the one primary action. */
+@media (max-width: 40rem) {
+  .guest-frame__bar {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .guest-frame__link span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+
+/*
+ * Soft arrival: each screen fades in rather than snapping into place.
+ *
+ * Opacity only. A transform here — even one animating back to `none` — makes
+ * the screen the containing block of its `position: fixed` children, and the
+ * editor's panel and buttons are exactly that: they were pinned inside the
+ * page instead of to the window.
+ */
+.guest-frame__page > * {
+  animation: guest-fade 240ms var(--ease-out) both;
+}
+@keyframes guest-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * The app's screens dock their floating controls beside its sidebar. Here
+ * there is none: the way back sits at the left edge, and the editor's panel
+ * keeps its fixed width at the right, with the page given room beside it.
+ */
+.guest-frame .float-back {
+  left: var(--space-5);
+}
+/* …the document starts below it, and ends above the floating bar, so neither
+   ever sits on the page. */
+.guest-frame .designer__canvas {
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-12);
+}
+.guest-frame__page:has(.side-panel, .side-column) {
+  padding-inline-end: calc(var(--side-panel-w) + var(--side-panel-gutter) * 2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .guest-frame__page > *,
+  .guest-frame__bar {
+    animation: none;
+  }
+}
+
+/*
+ * The preview, as a page of its own: the app's blue across the window, flat
+ * and crisp, its text and buttons in the accent's own contrasting colour
+ * (`--color-on-accent`), so dark mode follows.
+ *
+ * `calc(50% - 50vw)` bleeds the header to the window's edges from inside the
+ * centred column; its padding then brings the contents back in line with the
+ * paper (8.5in) on a resume that stands alone, or with the column otherwise.
+ */
+.guest-frame__page:has(> .section > .preview__head) {
+  padding-top: 0;
+}
+.guest-frame {
+  --guest-head-h: 4.5rem;
+  --guest-lockup-w: 13rem;
+}
+.guest-frame .preview__head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin-inline: calc(50% - 50vw);
+  padding-block: var(--space-4);
+  padding-inline: calc(50vw - 50% + var(--space-5));
+  border-radius: 0;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: none;
+}
+.guest-frame .preview--solo > .preview__head {
+  padding-inline: max(var(--space-5), calc(50vw - 4.25in));
+}
+/* Room for the brand at the header's start, whatever the column. */
+.guest-frame .preview__head,
+.guest-frame .preview--solo > .preview__head {
+  min-height: var(--guest-head-h);
+  padding-inline-start: max(var(--guest-lockup-w), calc(50vw - 4.25in));
+}
+.guest-frame .preview__title {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+  color: inherit;
+}
+.guest-frame .preview__provenance,
+.guest-frame .preview__posting-link {
+  color: color-mix(in oklab, var(--color-on-accent) 78%, transparent);
+}
+.guest-frame .preview__head .ui-btn {
+  border-radius: var(--radius-full);
+  padding-inline: var(--space-5);
+  box-shadow: none;
+}
+/* On the blue, the primary action inverts; the other is an outline. */
+.guest-frame .preview__head .ui-btn--primary {
+  background: var(--color-on-accent);
+  color: var(--color-accent);
+}
+.guest-frame .preview__head .ui-btn--primary:hover:not(:disabled) {
+  background: color-mix(
+    in oklab,
+    var(--color-on-accent) 90%,
+    var(--color-accent)
+  );
+}
+.guest-frame .preview__head .ui-btn:not(.ui-btn--primary) {
+  background: transparent;
+  color: var(--color-on-accent);
+  border-color: color-mix(in oklab, var(--color-on-accent) 45%, transparent);
+}
+.guest-frame .preview__head .ui-btn:not(.ui-btn--primary):hover:not(:disabled) {
+  background: color-mix(in oklab, var(--color-on-accent) 12%, transparent);
+}
+.guest-frame .preview__head .ui-btn:focus-visible {
+  outline-color: var(--color-on-accent);
+}
+
+/*
+ * The brand in the header: fixed over its start, the same height, so it sits
+ * in the bar as one piece. Shown only while a screen has that header — and
+ * the floating bar then drops its own mark, so the brand appears once.
+ */
+.guest-frame__lockup {
+  display: none;
+}
+.guest-frame:has(.preview__head) .guest-frame__lockup {
+  position: fixed;
+  top: 0;
+  left: var(--space-5);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--guest-head-h);
+  color: var(--color-on-accent);
+  animation: guest-fade 240ms var(--ease-out) both;
+}
+.guest-frame__lockup-mark {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.guest-frame__lockup-mark svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.guest-frame__lockup-name {
+  font-size: 1rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.guest-frame:has(.preview__head) + .guest-frame__bar .guest-frame__brand {
+  display: none;
+}
+@media (max-width: 40rem) {
+  .guest-frame {
+    --guest-lockup-w: 4.5rem;
+  }
+  .guest-frame__lockup-name {
+    display: none;
+  }
+}
+
+/* The brand names the page here; the title and date stay for screen readers
+   only, so the page keeps its heading. */
+.guest-frame .preview__ident {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The header's actions as round icons; their words stay as accessible names. */
+.guest-frame .preview__head .ui-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  font-size: 0;
+  line-height: 0;
+}
+.guest-frame .preview__head .ui-btn svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+/* Mirroring the brand: the actions sit at the window's right edge. */
+.guest-frame .preview__head,
+.guest-frame .preview--solo > .preview__head {
+  padding-inline-end: var(--space-5);
+}
+.guest-frame .preview__head .ui-btn .dl__caret {
+  display: none;
+}
+.guest-frame .preview__head .ui-btn:not(.ui-btn--primary) {
+  background: color-mix(in oklab, var(--color-on-accent) 18%, transparent);
+  border-color: transparent;
+}
+.guest-frame .preview__head .ui-btn:not(.ui-btn--primary):hover:not(:disabled) {
+  background: color-mix(in oklab, var(--color-on-accent) 24%, transparent);
+}
+
+/* The page on the app's plain ground, edged by a hairline. */
+.guest-frame .preview__stage {
+  padding-top: var(--space-6);
+  background: none;
+}
+.guest-frame .preview__page {
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    0 1px 2px oklch(0.3 0.02 256 / 0.06);
+}
+
+/* --- Sign-up --- */
+.guest-signup {
+  display: grid;
+  gap: var(--space-4);
+}
+.guest-signup__lede {
+  color: var(--color-text-muted);
+  line-height: 1.55;
+}
+.guest-signup__or {
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+}
+.guest-signup__form {
+  display: grid;
+  gap: var(--space-3);
+}
+.guest-signup__error {
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+}
+
+@media print {
+  .guest-frame:has(.preview__head) .guest-frame__lockup,
+  .guest-frame__bar {
+    display: none;
+  }
+}

@@ -1959,6 +1959,20 @@ single owning change so features never overlap:
   are not built for screening systems and stay out of the marketing gallery. Letter only; A4 and
   new fonts are open questions. Depends on #115. **Zero LLM spend; no PII.**
 
+## Phase 59 — Try before signing up
+
+| #   | Change                    | Capabilities                                                  | Status |
+| --- | ------------------------- | ------------------------------------------------------------- | ------ |
+| 117 | `guest-try-before-signup` | `guest-access` (modifies `authentication`, `auth-experience`) | 🔨     |
+
+- `guest-try-before-signup`: a visitor from the landing page starts a blank resume or uploads one
+  and edits it without signing up, as a Firebase anonymous (guest) account. The server serves a guest
+  only an explicit allowlist; download, tailoring, cover letters and translation ask for sign-up,
+  which links the credential to the same account and continues the action (an existing account
+  claims the guest's documents). App Check is required for guests; one upload per guest, a
+  per-address limit and a global daily budget bound spend. Unclaimed guest data is erased after 7
+  days. Depends on #116. **One extractor call per guest at most; guest PII held ≤ 7 days.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

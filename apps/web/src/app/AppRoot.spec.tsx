@@ -84,7 +84,7 @@ describe('AppRoot gate', () => {
       },
     });
     render(<AppRoot auth={auth} accountClient={stubAccount()} />);
-    expect(screen.getByText(/authentication is unavailable/i)).toBeTruthy();
+    expect(screen.getByText(/sign-in is unavailable/i)).toBeTruthy();
     expect(screen.queryByRole('status')).toBeNull();
   });
 
@@ -109,7 +109,9 @@ describe('AppRoot gate', () => {
 
     auth.emit(true);
     expect(
-      await screen.findByRole('heading', { name: 'Choose your plan' }),
+      await screen.findByRole('heading', {
+        name: 'Choose the plan that fits your search',
+      }),
     ).toBeTruthy();
   });
 

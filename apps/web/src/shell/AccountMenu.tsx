@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Avatar, Icon, ThemeToggle } from '../ui/index.js';
+import { Avatar, Icon } from '../ui/index.js';
+import { themeController, type ResolvedTheme } from '../ui/theme.js';
 import { signOut as realSignOut } from '../auth.js';
 import { m } from '../i18n/index.js';
 
@@ -14,7 +15,7 @@ export interface AccountMenuProps {
 
 /**
  * The identity row at the foot of the rail, and the menu it opens: Settings,
- * Plans, appearance and sign out.
+ * Upgrade, appearance and sign out.
  *
  * The whole row is the trigger — avatar, name, email and the gear alike — so
  * whichever part someone reaches for opens the same thing. It is a disclosure
@@ -103,14 +104,9 @@ export function AccountMenu({
             <Icon name="settings" size={18} />
             {m.nav_settings()}
           </Link>
-          <Link
-            to="/plans"
-            className="shell__account-item"
-            aria-current={pathname.startsWith('/plans') ? 'page' : undefined}
-            onClick={go}
-          >
-            <Icon name="card" size={18} />
-            {m.account_plans()}
+          <Link to="/upgrade" className="shell__account-item" onClick={go}>
+            <Icon name="sparkle" size={18} />
+            {m.plan_upgrade()}
           </Link>
 
           <div className="shell__account-theme">
@@ -118,7 +114,7 @@ export function AccountMenu({
               <Icon name="palette" size={18} />
               {m.account_appearance()}
             </span>
-            <ThemeToggle />
+            <ThemeIcons />
           </div>
 
           <button
@@ -131,6 +127,47 @@ export function AccountMenu({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Light and dark as two icons, highlighting the theme on screen. Following the
+ * system stays a choice on the Settings page; here, one press picks a look.
+ */
+function ThemeIcons() {
+  const [shown, setShown] = useState<ResolvedTheme>(() =>
+    themeController.resolved(),
+  );
+  useEffect(
+    () => themeController.subscribe(() => setShown(themeController.resolved())),
+    [],
+  );
+
+  return (
+    <div
+      className="shell__theme-icons"
+      role="group"
+      aria-label={m.theme_group()}
+    >
+      {(
+        [
+          ['light', 'sun', m.theme_light()],
+          ['dark', 'moon', m.theme_dark()],
+        ] as const
+      ).map(([theme, icon, label]) => (
+        <button
+          key={theme}
+          type="button"
+          className="shell__theme-icon"
+          aria-label={label}
+          title={label}
+          aria-pressed={shown === theme}
+          onClick={() => themeController.set(theme)}
+        >
+          <Icon name={icon} size={16} />
+        </button>
+      ))}
     </div>
   );
 }

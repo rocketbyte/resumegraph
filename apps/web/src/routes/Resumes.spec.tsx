@@ -268,11 +268,9 @@ describe('Resumes library', () => {
      * the promise the product rests on.
      */
     renderResumes(stubClient({ listRuns: async () => [] }));
-    expect(
-      await screen.findByText(/let’s make your first resume/i),
-    ).toBeTruthy();
+    expect(await screen.findByText(/create your first resume/i)).toBeTruthy();
     expect(screen.getByText(/paste a job posting/i)).toBeTruthy();
-    expect(screen.getByText(/what you have really done/i)).toBeTruthy();
+    expect(screen.getByText(/what you’ve actually done/i)).toBeTruthy();
   });
 
   it('keeps the empty state short enough to read', async () => {
@@ -288,7 +286,7 @@ describe('Resumes library', () => {
 
   it('tells a newcomer their first resume also starts their career profile', async () => {
     renderResumes(stubClient({ listRuns: async () => [] }));
-    await screen.findByText(/let’s make your first resume/i);
+    await screen.findByText(/create your first resume/i);
     const link = screen.getByRole('link', { name: /career profile/i });
     expect(link.getAttribute('href')).toBe('/global-resume');
   });
@@ -298,7 +296,7 @@ describe('Resumes library', () => {
     // teach the product to someone who already knows it.
     renderResumes(stubClient(), '?q=zzzz');
     expect(await screen.findByText(/nothing matches/i)).toBeTruthy();
-    expect(screen.queryByText(/let’s make your first resume/i)).toBeNull();
+    expect(screen.queryByText(/create your first resume/i)).toBeNull();
   });
 });
 
@@ -547,9 +545,7 @@ describe('the way into a new document, at the head of the library', () => {
      * one empty screen is the second one apologising for the first.
      */
     renderResumes(stubClient({ listRuns: async () => [] }));
-    expect(
-      await screen.findByText(/let.s make your first resume/i),
-    ).toBeTruthy();
+    expect(await screen.findByText(/create your first resume/i)).toBeTruthy();
     expect(screen.queryByText('New document')).toBeNull();
   });
 });
@@ -580,7 +576,7 @@ describe('deleting a document', () => {
     expect(await screen.findByText(/delete staff sre\?/i)).toBeTruthy();
     // And says what else goes with it — a letter carries the same content.
     expect(
-      screen.getByText(/along with any cover letter written from it/i),
+      screen.getByText(/along with any cover letters written from it/i),
     ).toBeTruthy();
   });
 
@@ -594,10 +590,10 @@ describe('deleting a document', () => {
     await openMenu('Staff SRE');
     fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
 
-    const confirm = await screen.findByRole('button', { name: /delete it/i });
+    const confirm = await screen.findByRole('button', { name: 'Delete' });
     expect(confirm.className).toMatch(/ui-btn--danger/);
     expect(confirm.className).not.toMatch(/ui-btn--primary/);
-    expect(screen.getByRole('button', { name: /keep it/i }).className).toMatch(
+    expect(screen.getByRole('button', { name: 'Cancel' }).className).toMatch(
       /ui-btn--secondary/,
     );
   });
@@ -613,7 +609,7 @@ describe('deleting a document', () => {
     );
     await openMenu('Staff SRE');
     fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /keep it/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
 
     expect(deleted).toEqual([]);
     expect(screen.getByText('Staff SRE')).toBeTruthy();
@@ -635,7 +631,7 @@ describe('deleting a document', () => {
     );
     await openMenu('Staff SRE');
     fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /delete it/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(screen.queryByText('Staff SRE')).toBeNull());
     expect(deleted).toEqual(['run-2']);
@@ -662,11 +658,11 @@ describe('deleting a document', () => {
     );
     await openMenu('Staff SRE');
     fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /delete it/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
 
     expect(await screen.findByRole('alert')).toHaveProperty(
       'textContent',
-      expect.stringMatching(/couldn.t delete it/i),
+      expect.stringMatching(/couldn.t delete this/i),
     );
     expect(screen.getByText('Staff SRE')).toBeTruthy();
   });
@@ -800,7 +796,7 @@ describe('arriving from the landing page with a template', () => {
   it('opens the new-resume dialog naming the template, even on an empty library', async () => {
     arrive('?start=1&template=executive', true);
     expect(
-      await screen.findByText(/start in the executive template/i),
+      await screen.findByText(/starts with the executive template/i),
     ).toBeTruthy();
   });
 

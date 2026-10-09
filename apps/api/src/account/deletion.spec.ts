@@ -54,6 +54,7 @@ function setup(options: { cancel?: () => Promise<void> } = {}) {
         calls.push('remove');
         await identity.remove(uid);
       },
+      isAnonymous: (uid) => identity.isAnonymous(uid),
     },
     erasers: account.erasers,
     financialHold,

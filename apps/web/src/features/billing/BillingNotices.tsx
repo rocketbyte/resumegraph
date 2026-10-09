@@ -63,7 +63,7 @@ export function BillingNotices() {
                   {m.notice_resolve_paypal()}
                 </a>
               ),
-              choose: <Link to="/plans">{m.notice_choose_plan()}</Link>,
+              choose: <Link to="/upgrade">{m.notice_choose_plan()}</Link>,
             })}
           </span>
         </Alert>

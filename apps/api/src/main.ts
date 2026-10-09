@@ -186,6 +186,39 @@ export const accountDeletionSweep = onSchedule(
 );
 
 /**
+ * Erases guests whose 7 days are up (`guest-try-before-signup`, #117). Each
+ * one is checked against the live identity first, so a guest who signed up is
+ * never erased. Bound to the PayPal secrets for the same reason as the
+ * deletion sweep: it deletes through the same account deletion.
+ */
+export const guestExpirySweep = onSchedule(
+  {
+    schedule: 'every 60 minutes',
+    region: 'us-central1',
+    timeoutSeconds: 540,
+    memory: '256MiB',
+    maxInstances: 1,
+    secrets: [PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID],
+  },
+  async () => {
+    const misconfigured = deployedMisconfiguration();
+    if (misconfigured) throw new Error(misconfigured);
+    try {
+      await deps.guestExpiry.sweep();
+    } catch (error) {
+      // Each guest reports its own failure; this is the sweep itself failing.
+      await deps.reportFailure(error, {
+        process: 'guest.expire',
+        step: 'sweep',
+      });
+      throw error;
+    } finally {
+      await flush(2000).catch(() => undefined);
+    }
+  },
+);
+
+/**
  * Start a local listener only when nothing else owns the process.
  *
  * Three contexts must NOT bind a port:

@@ -263,6 +263,8 @@ jobs:
           VITE_API_WORK_URL: ${{ vars.VITE_API_WORK_URL }}
           VITE_APP_CHECK_SITE_KEY: ${{ vars.VITE_APP_CHECK_SITE_KEY }}
           VITE_REQUIRE_VERIFIED_EMAIL: ${{ vars.VITE_REQUIRE_VERIFIED_EMAIL }}
+          # Guests may start without an account (#117). Off until the rollout.
+          VITE_GUEST_MODE: ${{ vars.VITE_GUEST_MODE }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
@@ -276,6 +278,7 @@ jobs:
             echo "VITE_API_WORK_URL=${VITE_API_WORK_URL}"
             echo "VITE_APP_CHECK_SITE_KEY=${VITE_APP_CHECK_SITE_KEY}"
             echo "VITE_REQUIRE_VERIFIED_EMAIL=${VITE_REQUIRE_VERIFIED_EMAIL}"
+            echo "VITE_GUEST_MODE=${VITE_GUEST_MODE}"
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
             echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"
@@ -338,6 +341,11 @@ jobs:
           # Abuse controls, off until switched on here (docs/production-capacity.md).
           CVGS_APP_CHECK: ${{ vars.CVGS_APP_CHECK || 'off' }}
           CVGS_REQUIRE_VERIFIED_EMAIL: ${{ vars.CVGS_REQUIRE_VERIFIED_EMAIL || '0' }}
+          # Guests (#117). The key hashes a guest's network address for the
+          # per-address limit; unset, guest uploads are refused (fail closed).
+          CVGS_GUEST_ADDRESS_KEY: ${{ secrets.CVGS_GUEST_ADDRESS_KEY }}
+          CVGS_GUEST_RUNS_PER_DAY: ${{ vars.CVGS_GUEST_RUNS_PER_DAY || '100' }}
+          CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR: ${{ vars.CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR || '10' }}
         run: |
           set -euo pipefail
           {
@@ -360,6 +368,9 @@ jobs:
             echo "WORK_MAX_INSTANCES=${WORK_MAX_INSTANCES}"
             echo "CVGS_APP_CHECK=${CVGS_APP_CHECK}"
             echo "CVGS_REQUIRE_VERIFIED_EMAIL=${CVGS_REQUIRE_VERIFIED_EMAIL}"
+            echo "CVGS_GUEST_ADDRESS_KEY=${CVGS_GUEST_ADDRESS_KEY}"
+            echo "CVGS_GUEST_RUNS_PER_DAY=${CVGS_GUEST_RUNS_PER_DAY}"
+            echo "CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR=${CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR}"
           } > apps/api/.env.deploy
           for key in CVGS_CORS_ORIGIN CVGS_RESUME_BUCKET; do
             if ! grep -q "^${key}=." apps/api/.env.deploy; then
@@ -605,6 +616,8 @@ jobs:
           VITE_API_WORK_URL: ${{ vars.VITE_API_WORK_URL }}
           VITE_APP_CHECK_SITE_KEY: ${{ vars.VITE_APP_CHECK_SITE_KEY }}
           VITE_REQUIRE_VERIFIED_EMAIL: ${{ vars.VITE_REQUIRE_VERIFIED_EMAIL }}
+          # Guests may start without an account (#117). Off until the rollout.
+          VITE_GUEST_MODE: ${{ vars.VITE_GUEST_MODE }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
@@ -617,6 +630,7 @@ jobs:
             echo "VITE_API_WORK_URL=${VITE_API_WORK_URL}"
             echo "VITE_APP_CHECK_SITE_KEY=${VITE_APP_CHECK_SITE_KEY}"
             echo "VITE_REQUIRE_VERIFIED_EMAIL=${VITE_REQUIRE_VERIFIED_EMAIL}"
+            echo "VITE_GUEST_MODE=${VITE_GUEST_MODE}"
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
             echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"

@@ -217,5 +217,21 @@ export function createFirestoreRunStore(): RunStore {
     async removeAllForOwner(owner_id) {
       return deleteMatching(collection().where('owner_id', '==', owner_id));
     },
+
+    /* Read and write in one transaction, so the owner check cannot race a
+       second claim of the same document. */
+    async reassignOwner(run_id, from_owner, to_owner) {
+      const ref = collection().doc(run_id);
+      return getDb().runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const record = snap.data() as RunRecord | undefined;
+        if (!record || record.owner_id !== from_owner) return false;
+        tx.update(ref, {
+          owner_id: to_owner,
+          updated_at: new Date().toISOString(),
+        });
+        return true;
+      });
+    },
   };
 }

@@ -120,9 +120,7 @@ describe('a candidate with no record', () => {
         name: /no career profile yet/i,
       }),
     ).toBeTruthy();
-    expect(
-      screen.getByText(/nothing about your career is tracked yet/i),
-    ).toBeTruthy();
+    expect(screen.getByText(/don’t have a career profile yet/i)).toBeTruthy();
   });
 
   it('is pointed at tailoring, which is what creates it', async () => {
@@ -217,7 +215,7 @@ describe('deleting the record', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /delete my career profile/i }),
     );
-    fireEvent.click(screen.getByRole('button', { name: /keep it/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(remove).not.toHaveBeenCalled();
   });
 
@@ -234,7 +232,7 @@ describe('deleting the record', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /delete my career profile/i }),
     );
-    fireEvent.click(screen.getByRole('button', { name: /delete it/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
     expect(
@@ -298,7 +296,9 @@ describe('folding a resume into the record', () => {
     );
     await screen.findByText('Ada Lovelace');
     fireEvent.click(
-      screen.getByRole('button', { name: /add a resume to this record/i }),
+      screen.getByRole('button', {
+        name: /add a resume to your career profile/i,
+      }),
     );
     fireEvent.click(await screen.findByText('Platform Engineer'));
     return client;
@@ -317,11 +317,13 @@ describe('folding a resume into the record', () => {
     );
     await screen.findByText('Ada Lovelace');
     fireEvent.click(
-      screen.getByRole('button', { name: /add a resume to this record/i }),
+      screen.getByRole('button', {
+        name: /add a resume to your career profile/i,
+      }),
     );
 
     expect(await screen.findByText('Platform Engineer')).toBeTruthy();
-    expect(screen.getByText(/costs nothing/i)).toBeTruthy();
+    expect(screen.getByText(/adding one is free/i)).toBeTruthy();
   });
 
   it('shows what would change before anything changes', async () => {
@@ -401,14 +403,18 @@ describe('folding a resume into the record', () => {
     );
     await screen.findByText('Ada Lovelace');
     fireEvent.click(
-      screen.getByRole('button', { name: /add a resume to this record/i }),
+      screen.getByRole('button', {
+        name: /add a resume to your career profile/i,
+      }),
     );
     fireEvent.click(await screen.findByText('Platform Engineer'));
 
     // Asserted on the document's text: the message spans an <Alert> whose copy
     // wraps across elements, so a node-level matcher is the wrong tool.
     await waitFor(() =>
-      expect(document.body.textContent).toContain('does not affect tailoring'),
+      expect(document.body.textContent).toContain(
+        'You can still tailor resumes',
+      ),
     );
   });
 });

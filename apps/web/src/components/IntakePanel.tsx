@@ -31,6 +31,8 @@ export interface IntakePanelProps {
    * server reads the record itself rather than the client shipping it back.
    */
   onContinue(resume: ResumeIntakeRequest | null, jobText: string): void;
+  /** Offer typing a resume in beside uploading one. On by default. */
+  allowCreate?: boolean;
 }
 
 /** Left panel: upload a CV or reuse a tailored one + the job details, then Continue. */
@@ -38,6 +40,7 @@ export function IntakePanel({
   disabled,
   record,
   onContinue,
+  allowCreate = true,
 }: IntakePanelProps) {
   const [file, setFile] = useState<File | null>(null);
   const [jobText, setJobText] = useState('');
@@ -210,55 +213,62 @@ export function IntakePanel({
                 every route into the product assumed a document they already
                 had.
               */}
-                  <p className="intake__or">
-                    <span>{m.common_or()}</span>
-                  </p>
-                  {built ? (
-                    <div className="intake__built">
-                      <Icon name="check" size={18} />
-                      <span>
-                        <strong>{built.name}</strong>
-                        <span className="intake__hint">
-                          {m.intake_built_roles({
-                            count: built.experience.length,
-                          })}
-                        </span>
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setBuilding(true)}
-                      >
-                        {m.common_edit()}
-                      </Button>
-                    </div>
-                  ) : (
-                    /*
+                  {allowCreate && (
+                    <>
+                      <p className="intake__or">
+                        <span>{m.common_or()}</span>
+                      </p>
+                      {built ? (
+                        <div className="intake__built">
+                          <Icon name="check" size={18} />
+                          <span>
+                            <strong>{built.name}</strong>
+                            <span className="intake__hint">
+                              {m.intake_built_roles({
+                                count: built.experience.length,
+                              })}
+                            </span>
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setBuilding(true)}
+                          >
+                            {m.common_edit()}
+                          </Button>
+                        </div>
+                      ) : (
+                        /*
                   Shaped like the dropzone above it, because the two are the
                   same kind of choice. A small button beside a large drop target
                   reads as a footnote to it, and for a candidate with no file
                   this is not the footnote — it is the way in.
                 */
-                    <button
-                      type="button"
-                      className="intake__create"
-                      onClick={() => setBuilding(true)}
-                    >
-                      <span className="intake__create-icon" aria-hidden="true">
-                        <Icon name="sparkle" size={22} />
-                      </span>
-                      <span className="intake__create-text">
-                        <strong>{m.intake_create_new()}</strong>
-                        <span className="intake__hint">
-                          {m.intake_create_hint()}
-                        </span>
-                      </span>
-                      <Icon
-                        name="arrow_forward"
-                        size={18}
-                        className="intake__create-go"
-                      />
-                    </button>
+                        <button
+                          type="button"
+                          className="intake__create"
+                          onClick={() => setBuilding(true)}
+                        >
+                          <span
+                            className="intake__create-icon"
+                            aria-hidden="true"
+                          >
+                            <Icon name="sparkle" size={22} />
+                          </span>
+                          <span className="intake__create-text">
+                            <strong>{m.intake_create_new()}</strong>
+                            <span className="intake__hint">
+                              {m.intake_create_hint()}
+                            </span>
+                          </span>
+                          <Icon
+                            name="arrow_forward"
+                            size={18}
+                            className="intake__create-go"
+                          />
+                        </button>
+                      )}
+                    </>
                   )}
                 </>
               )}

@@ -16,7 +16,7 @@ function uploadFile(name = 'cv.txt') {
 }
 
 function fillJob() {
-  fireEvent.change(screen.getByLabelText('Job description'), {
+  fireEvent.change(screen.getByLabelText('Job posting'), {
     target: { value: POSTING },
   });
 }
@@ -72,6 +72,20 @@ describe('IntakePanel', () => {
  * CV on disk could not start the product.
  */
 describe('IntakePanel — create a resume', () => {
+  it('offers it beside uploading by default, and not when turned off', () => {
+    const { unmount } = render(<IntakePanel onContinue={vi.fn()} />);
+    expect(
+      screen.getByRole('button', { name: /create a new one/i }),
+    ).toBeTruthy();
+    unmount();
+
+    render(<IntakePanel onContinue={vi.fn()} allowCreate={false} />);
+    expect(
+      screen.queryByRole('button', { name: /create a new one/i }),
+    ).toBeNull();
+    expect(screen.getByText(/upload your resume/i)).toBeTruthy();
+  });
+
   /** Fill the builder with one role and hand it back. */
   function fillOneRole() {
     fireEvent.change(screen.getByLabelText('Your name'), {
@@ -122,7 +136,7 @@ describe('IntakePanel — create a resume', () => {
     fillOneRole();
     fireEvent.click(screen.getByRole('button', { name: /use this resume/i }));
 
-    fireEvent.change(screen.getByLabelText('Job description'), {
+    fireEvent.change(screen.getByLabelText('Job posting'), {
       target: { value: POSTING },
     });
     fireEvent.click(
@@ -150,7 +164,7 @@ describe('IntakePanel — create a resume', () => {
     fireEvent.click(screen.getByLabelText(/i still work here/i));
     fireEvent.click(screen.getByRole('button', { name: /use this resume/i }));
 
-    fireEvent.change(screen.getByLabelText('Job description'), {
+    fireEvent.change(screen.getByLabelText('Job posting'), {
       target: { value: POSTING },
     });
     fireEvent.click(
@@ -343,7 +357,7 @@ describe('IntakePanel — tailoring from the record', () => {
     const { onContinue } = renderWithRecord();
     await screen.findByText(/we’ll use/i);
 
-    fireEvent.change(screen.getByLabelText('Job description'), {
+    fireEvent.change(screen.getByLabelText('Job posting'), {
       target: { value: POSTING },
     });
     fireEvent.click(
@@ -381,7 +395,7 @@ describe('IntakePanel — tailoring from the record', () => {
     );
     fireEvent.click(screen.getByLabelText(/upload a different resume/i));
 
-    fireEvent.change(screen.getByLabelText('Job description'), {
+    fireEvent.change(screen.getByLabelText('Job posting'), {
       target: { value: POSTING },
     });
     fireEvent.click(

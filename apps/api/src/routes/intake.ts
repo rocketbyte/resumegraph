@@ -6,6 +6,7 @@ import {
   UnsupportedMediaTypeError,
 } from '@cvgs/core';
 import type { RunsDeps } from '../composition.js';
+import { callerIsGuest } from '../auth.js';
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -20,6 +21,8 @@ export function intakeRoutes(deps: RunsDeps): Hono {
   r.post('/intake/resume', async (c) => {
     const owner = await deps.owner(c);
     await deps.rateLimit(owner, 'extract');
+    // A guest's upload also counts against their network's hourly limit (#117).
+    if (callerIsGuest(c)) await deps.guestLimit(c, 'extract');
     const parsed = ResumeIntakeRequestSchema.safeParse(
       await c.req.json().catch(() => null),
     );

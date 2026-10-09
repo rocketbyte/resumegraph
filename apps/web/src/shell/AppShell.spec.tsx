@@ -160,7 +160,7 @@ describe('AppShell', () => {
     expect(screen.getByRole('button', { name: 'Account menu' })).toBeTruthy();
   });
 
-  it('opens Settings, Plans and sign out from the identity row', async () => {
+  it('opens Settings, Upgrade and sign out from the identity row', async () => {
     const signOut = vi.fn(async () => undefined);
     renderShell({ signOut });
     const trigger = await screen.findByRole('button', { name: 'Account menu' });
@@ -169,7 +169,12 @@ describe('AppShell', () => {
     fireEvent.click(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Plans' })).toBeTruthy();
+    const menu = document.getElementById(
+      trigger.getAttribute('aria-controls')!,
+    )!;
+    expect(
+      within(menu).getByRole('link', { name: 'Upgrade' }).getAttribute('href'),
+    ).toBe('/upgrade');
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
@@ -434,7 +439,7 @@ describe('AppShell', () => {
     });
     // The retry lives on the plan screen now that there is no dashboard.
     renderShell({ client, path: '/preferences' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     await waitFor(() =>
       expect(
         screen.getAllByText(/of 3 (left|resumes used)/i).length,
@@ -514,26 +519,15 @@ describe('AppShell', () => {
   });
 });
 
-describe('AppShell — the plan surface', () => {
-  it('renders plan selection as a section at its own address', async () => {
-    renderShell({ path: '/plans' });
-    expect(
-      await screen.findByRole('heading', { name: 'Choose your plan' }),
-    ).toBeTruthy();
-    // A place you go, not something laid over what you were doing. The nav is
-    // still there — you can leave by navigating, as with any other section.
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('link', { name: /Documents/ })).toBeTruthy();
-  });
+const UPGRADE_TITLE = 'Choose the plan that fits your search';
 
+describe('AppShell — the plan surface', () => {
   /*
-   * The behavior this change deliberately DELETES.
-   *
-   * `/plans?plan=pro` used to start a checkout on arrival, which made a link
-   * able to redirect somebody to a payment provider they never asked for. The
-   * address now selects, and the buyer presses the button.
+   * `/plans` was a page of its own; Upgrade is now the one place plans are
+   * chosen. The old address still works — the marketing site links to it — and
+   * keeps whatever it selected.
    */
-  it('starts no checkout from the address alone', async () => {
+  it('sends the old plans address to Upgrade, keeping its selection', async () => {
     const checkout = vi.fn(async () => ({
       reference: 'ref-1',
       approval_url: 'https://paypal.test/approve',
@@ -544,11 +538,13 @@ describe('AppShell — the plan surface', () => {
       billingClient: stubBilling({ checkout }),
     });
 
-    await screen.findByRole('heading', { name: 'Choose your plan' });
-    // The choice is not thrown away either: it is selected and one press away.
+    expect(
+      await screen.findByRole('heading', { name: UPGRADE_TITLE }),
+    ).toBeTruthy();
     expect(
       screen.getByRole('tab', { name: 'Annual', selected: true }),
     ).toBeTruthy();
+    // The address selects; it never starts a checkout on arrival.
     expect(checkout).not.toHaveBeenCalled();
   });
 
@@ -563,18 +559,10 @@ describe('AppShell — the plan surface', () => {
     });
     // A stale or hand-edited link opens the page; it is not an error.
     expect(
-      await screen.findByRole('heading', { name: 'Choose your plan' }),
+      await screen.findByRole('heading', { name: UPGRADE_TITLE }),
     ).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(checkout).not.toHaveBeenCalled();
-  });
-
-  it('leaves the page by navigation, like any other section', async () => {
-    renderShell({ path: '/plans' });
-    await screen.findByRole('heading', { name: 'Choose your plan' });
-    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
-    expect(await screen.findByLabelText('First name')).toBeTruthy();
   });
 });
 
@@ -584,7 +572,7 @@ describe('AppShell — the requested destination (#26)', () => {
     // the default. Without this the visitor who chose Pro lands on Documents.
     renderShell({ path: '/', initialDestination: '/plans?plan=pro' });
     expect(
-      await screen.findByRole('heading', { name: 'Choose your plan' }),
+      await screen.findByRole('heading', { name: UPGRADE_TITLE }),
     ).toBeTruthy();
   });
 
@@ -594,8 +582,8 @@ describe('AppShell — the requested destination (#26)', () => {
   });
 
   it('does not drag the user back after they navigate away', async () => {
-    renderShell({ path: '/', initialDestination: '/plans' });
-    await screen.findByRole('heading', { name: 'Choose your plan' });
+    renderShell({ path: '/', initialDestination: '/cover-letters' });
+    await screen.findByRole('heading', { name: 'Cover letters' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
     fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
@@ -603,9 +591,7 @@ describe('AppShell — the requested destination (#26)', () => {
 
     // A re-render (auth state re-reported, a fetch landing) must not re-apply
     // the destination the user has already left.
-    expect(
-      screen.queryByRole('heading', { name: 'Choose your plan' }),
-    ).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Cover letters' })).toBeNull();
   });
 });
 

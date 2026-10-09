@@ -16,7 +16,8 @@ import {
   type PlanId,
   type UsageView,
 } from '@cvgs/core';
-import { Plans } from './Plans';
+import { Upgrade } from './Upgrade';
+import { checkoutPath } from '../features/plans/checkoutPath.js';
 
 const usage: UsageView = {
   plan: 'free',
@@ -28,18 +29,34 @@ const usage: UsageView = {
   subscription: null,
 };
 
+/*
+ * The plan cards, the billing terms and buying outright, as the Upgrade page
+ * presents them. `navigate` records where a choice would go — the checkout
+ * page, never a provider.
+ */
 function renderPlans(
-  props: Partial<React.ComponentProps<typeof Plans>> = {},
-  path = '/plans',
+  props: Partial<React.ComponentProps<typeof Upgrade>> = {},
+  path = '/upgrade',
 ) {
   const navigate = vi.fn();
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Plans usage={usage} navigate={navigate} {...props} />
+      <Upgrade
+        usage={usage}
+        onStart={(item) => navigate(checkoutPath(item))}
+        onBack={() => undefined}
+        {...props}
+      />
     </MemoryRouter>,
   );
   return { navigate };
 }
+
+/* Statuses on the cards, leaving out the reader's usage line at the top. */
+const cardStatuses = () =>
+  screen
+    .queryAllByRole('status')
+    .filter((el) => !el.classList.contains('upgrade__context'));
 
 const offered = offeredPlans();
 const retired = (Object.keys(PLANS) as PlanId[]).filter(
@@ -74,7 +91,7 @@ describe('Plans — the cards come from the catalog', () => {
   it('tells a holder of a retired plan what they have, as a fact', () => {
     const id = retired[0];
     renderPlans({ usage: { ...usage, plan: id, limit: planLimit(id) } });
-    const note = screen.getByRole('status');
+    const [note] = cardStatuses();
     expect(note.textContent).toContain(PLANS[id].name);
     // Stated, not flagged: nothing here reads as a problem to fix.
     expect(screen.queryByRole('alert')).toBeNull();
@@ -152,7 +169,7 @@ describe('Plans — a subscriber can change how the plan is paid for', () => {
       screen.getByRole('button', { name: /switch to monthly billing/i }),
     );
     expect((await screen.findByRole('alert')).textContent).toMatch(
-      /billing is unchanged/i,
+      /couldn’t change your billing/i,
     );
   });
 
@@ -175,7 +192,7 @@ describe('Plans — a subscriber can change how the plan is paid for', () => {
     fireEvent.click(screen.getByRole('tab', { name: /monthly/i }));
     expect(screen.queryByRole('button', { name: /switch to/i })).toBeNull();
     expect(
-      screen.getByText(/cancelled — your .* plan runs until/i),
+      screen.getByText(/canceled\. your .* plan stays active until/i),
     ).toBeTruthy();
   });
   it('shows a scheduled switch on its term, and nothing to buy there', () => {
@@ -357,7 +374,7 @@ describe('Plans — the break-even message', () => {
     fireEvent.change(screen.getByLabelText('Number of resumes'), {
       target: { value: String(breakEven + 1) },
     });
-    const message = screen.getByRole('status');
+    const [message] = cardStatuses();
     // Names the volume and the period, so the buyer can check the arithmetic.
     expect(message.textContent).toContain(`${breakEven + 1} resumes a month`);
     expect(message.textContent).toContain(paid.details.name);
@@ -368,7 +385,7 @@ describe('Plans — the break-even message', () => {
     fireEvent.change(screen.getByLabelText('Number of resumes'), {
       target: { value: String(breakEven - 1) },
     });
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(cardStatuses()).toEqual([]);
   });
 });
 
@@ -468,20 +485,6 @@ describe('Plans — when the account is unknown', () => {
     }
     expect(screen.queryByText('Current plan')).toBeNull();
   });
-
-  it('renders the catalog and offers a retry when the lookup failed', () => {
-    const onRetryUsage = vi.fn();
-    renderPlans({ usage: null, usageError: true, onRetryUsage });
-    expect(
-      screen.getByRole('heading', { name: paid.details.name }),
-    ).toBeTruthy();
-    expect(screen.queryByText('Current plan')).toBeNull();
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Retry loading your plan' }),
-    );
-    expect(onRetryUsage).toHaveBeenCalled();
-  });
 });
 
 describe('Plans — buying outright is its own card', () => {
@@ -522,7 +525,7 @@ describe('Plans — buying outright is its own card', () => {
       target: { value: String(breakEven + 1) },
     });
 
-    expect(screen.getByRole('status').textContent).toContain(paid.details.name);
+    expect(cardStatuses()[0].textContent).toContain(paid.details.name);
     expect(screen.queryByRole('button', { name: /^Compare/ })).toBeNull();
   });
 

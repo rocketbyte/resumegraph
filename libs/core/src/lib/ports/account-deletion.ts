@@ -11,6 +11,12 @@ export interface IdentityDirectory {
   suspend(uid: string): Promise<void>;
   /** Delete the identity. The last step of a deletion. */
   remove(uid: string): Promise<void>;
+  /**
+   * Whether the identity is still a guest — an anonymous account with no
+   * credential linked. False once it is linked, and false when it is gone, so
+   * the guest sweep can never erase an account that has signed up.
+   */
+  isAnonymous(uid: string): Promise<boolean>;
 }
 
 /**

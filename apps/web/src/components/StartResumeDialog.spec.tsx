@@ -148,7 +148,7 @@ describe('one tile, asked once', () => {
     await screen.findByRole('dialog');
     drop(pdf('scan.pdf'));
     expect(
-      await screen.findByText(/couldn’t read any text in that file/i),
+      await screen.findByText(/couldn’t find any text in this file/i),
     ).toBeTruthy();
     expect(screen.getByTestId('where').textContent).toBe('/resumes');
   });
@@ -162,7 +162,7 @@ describe('one tile, asked once', () => {
     openDialog();
     await screen.findByRole('dialog');
     drop(new File(['x'], 'cv.docx', { type: 'application/vnd.ms-word' }));
-    expect(await screen.findByText(/please choose a PDF/i)).toBeTruthy();
+    expect(await screen.findByText(/upload a PDF/i)).toBeTruthy();
   });
 
   it('reports a spent allowance as an allowance, not a bad file', async () => {
@@ -193,7 +193,7 @@ describe('one tile, asked once', () => {
     openDialog();
     await screen.findByRole('dialog');
     drop(pdf());
-    await screen.findByText(/something went wrong reading that file/i);
+    await screen.findByText(/couldn’t read that file/i);
 
     drop(pdf());
     await waitFor(() =>
@@ -228,7 +228,7 @@ describe('one tile, asked once', () => {
     openDialog();
     await screen.findByRole('dialog');
     drop(pdf());
-    await screen.findByText('Reading it…');
+    await screen.findByText('Reading your file…');
 
     expect(blankChoice()).toHaveProperty('disabled', true);
     fireEvent.click(blankChoice());
