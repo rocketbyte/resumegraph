@@ -17,6 +17,19 @@ export function isGuestEntry(path: string): boolean {
   return /^\/try(?:[/?#]|$)/.test(path);
 }
 
+/**
+ * The guest pages' own addresses: the entries, tailoring, and a document's
+ * preview, editor and interview. Anywhere else, a guest is shown sign-in —
+ * never the app.
+ */
+export function isGuestPage(path: string): boolean {
+  const pathname = path.split(/[?#]/, 1)[0] ?? '';
+  return (
+    isGuestEntry(path) ||
+    /^\/resumes\/[^/]+(?:\/(?:editor|interview))?\/?$/.test(pathname)
+  );
+}
+
 /*
  * The guest session (`guest-try-before-signup`, #117): a Firebase anonymous
  * account — an ordinary, short-lived, signed ID token with no credential behind

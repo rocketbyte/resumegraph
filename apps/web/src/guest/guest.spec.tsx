@@ -252,6 +252,39 @@ describe('who gets the guest pages', () => {
       await screen.findByRole('heading', { name: 'Start a new resume' }),
     ).toBeTruthy();
   });
+  it('a returning guest at one of the guest pages', async () => {
+    window.history.replaceState(null, '', '/resumes/new');
+    const auth = stubAuth(true);
+    render(
+      <AppRoot
+        auth={auth}
+        accountClient={account}
+        requestedPath="/resumes/new"
+        guestMode
+      />,
+    );
+    auth.emit(true);
+    expect(
+      await screen.findByRole('button', { name: 'Save my resume' }),
+    ).toBeTruthy();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('never the app: a guest at any other address gets sign-in', () => {
+    const auth = stubAuth(true);
+    render(
+      <AppRoot
+        auth={auth}
+        accountClient={account}
+        requestedPath="/resumes"
+        guestMode
+      />,
+    );
+    auth.emit(true);
+    expect(
+      screen.getByRole('button', { name: /continue with google/i }),
+    ).toBeTruthy();
+  });
 });
 
 function actions(
