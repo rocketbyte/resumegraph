@@ -24,9 +24,9 @@
   },
   "dependencies": {
     "@cvgs/core": "workspace:*",
-    "@langchain/core": "^1.2.3",
-    "@langchain/langgraph": "^1.4.8",
+    "@langchain/core": "^1.2.16",
+    "@langchain/langgraph": "^1.4.19",
     "tslib": "^2.3.0",
-    "zod": "^4.4.3"
+    "zod": "^4.6.5"
   }
 }
