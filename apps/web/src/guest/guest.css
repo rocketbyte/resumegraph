@@ -133,7 +133,7 @@
 /*
  * The preview, as a page of its own: the app's blue across the window, flat
  * and crisp, its text and buttons in the accent's own contrasting colour
- * (`--color-on-accent`), so dark mode follows.
+ * (`--guest-head-*`, below).
  *
  * `calc(50% - 50vw)` bleeds the header to the window's edges from inside the
  * centred column; its padding then brings the contents back in line with the
@@ -145,6 +145,14 @@
 .guest-frame {
   --guest-head-h: 4.5rem;
   --guest-lockup-w: 13rem;
+  /* The header's two colours: the brand blue and white in both themes. Dark
+     mode's accent is a lighter blue made for dark text; on a full-width bar
+     that read as a different brand, so the header takes a deeper blue. */
+  --guest-head-bg: var(--color-accent);
+  --guest-head-ink: #fff;
+}
+[data-theme='dark'] .guest-frame {
+  --guest-head-bg: var(--blue-700);
 }
 .guest-frame .preview__head {
   position: sticky;
@@ -154,8 +162,8 @@
   padding-block: var(--space-4);
   padding-inline: calc(50vw - 50% + var(--space-5));
   border-radius: 0;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--guest-head-bg);
+  color: var(--guest-head-ink);
   box-shadow: none;
 }
 .guest-frame .preview--solo > .preview__head {
@@ -174,7 +182,7 @@
 }
 .guest-frame .preview__provenance,
 .guest-frame .preview__posting-link {
-  color: color-mix(in oklab, var(--color-on-accent) 78%, transparent);
+  color: color-mix(in oklab, var(--guest-head-ink) 78%, transparent);
 }
 .guest-frame .preview__head .ui-btn {
   border-radius: var(--radius-full);
@@ -183,26 +191,26 @@
 }
 /* On the blue, the primary action inverts; the other is an outline. */
 .guest-frame .preview__head .ui-btn--primary {
-  background: var(--color-on-accent);
-  color: var(--color-accent);
+  background: var(--guest-head-ink);
+  color: var(--guest-head-bg);
 }
 .guest-frame .preview__head .ui-btn--primary:hover:not(:disabled) {
   background: color-mix(
     in oklab,
-    var(--color-on-accent) 90%,
-    var(--color-accent)
+    var(--guest-head-ink) 90%,
+    var(--guest-head-bg)
   );
 }
 .guest-frame .preview__head .ui-btn:not(.ui-btn--primary) {
   background: transparent;
-  color: var(--color-on-accent);
-  border-color: color-mix(in oklab, var(--color-on-accent) 45%, transparent);
+  color: var(--guest-head-ink);
+  border-color: color-mix(in oklab, var(--guest-head-ink) 45%, transparent);
 }
 .guest-frame .preview__head .ui-btn:not(.ui-btn--primary):hover:not(:disabled) {
-  background: color-mix(in oklab, var(--color-on-accent) 12%, transparent);
+  background: color-mix(in oklab, var(--guest-head-ink) 12%, transparent);
 }
 .guest-frame .preview__head .ui-btn:focus-visible {
-  outline-color: var(--color-on-accent);
+  outline-color: var(--guest-head-ink);
 }
 
 /*
@@ -222,7 +230,7 @@
   align-items: center;
   gap: var(--space-3);
   height: var(--guest-head-h);
-  color: var(--color-on-accent);
+  color: var(--guest-head-ink);
   animation: guest-fade 240ms var(--ease-out) both;
 }
 .guest-frame__lockup-mark {
@@ -231,7 +239,16 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: var(--guest-head-ink);
+}
+/* The tile is white in both themes, so the mark keeps its light version. */
+[data-theme='dark'] .guest-frame__lockup .brand-mark {
+  --bm-sheet-from: #d8e7fc;
+  --bm-sheet-to: #dbe8fa;
+  --bm-edge: #b7d1f7;
+  --bm-dot: #6f87ff;
+  --bm-halo: #7f93ff;
+  --bm-halo-opacity: 0.45;
 }
 .guest-frame__lockup-mark svg {
   width: 1.5rem;
@@ -291,11 +308,11 @@
   display: none;
 }
 .guest-frame .preview__head .ui-btn:not(.ui-btn--primary) {
-  background: color-mix(in oklab, var(--color-on-accent) 18%, transparent);
+  background: color-mix(in oklab, var(--guest-head-ink) 18%, transparent);
   border-color: transparent;
 }
 .guest-frame .preview__head .ui-btn:not(.ui-btn--primary):hover:not(:disabled) {
-  background: color-mix(in oklab, var(--color-on-accent) 24%, transparent);
+  background: color-mix(in oklab, var(--guest-head-ink) 24%, transparent);
 }
 
 /* The page on the app's plain ground, edged by a hairline. */
