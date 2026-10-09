@@ -600,6 +600,7 @@
   "order_total": "Total",
   "order_unavailable": "{plan} is not offered on that billing period.",
   "order_unit_price": "Unit price",
+  "pay_already_subscribed": "You already have this plan, so there’s nothing to pay. To change how often you’re billed, go to Plans.",
   "pay_by_card": "Pay by card",
   "pay_cancelled": "Payment cancelled — you haven’t been charged.",
   "pay_card_failed": "That card could not be processed. Try another.",

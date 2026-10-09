@@ -600,6 +600,7 @@
   "order_total": "Total",
   "order_unavailable": "{plan} no está disponible con ese periodo de facturación.",
   "order_unit_price": "Precio unitario",
+  "pay_already_subscribed": "Ya tienes este plan, así que no hay nada que pagar. Para cambiar cada cuánto se te factura, ve a Planes.",
   "pay_by_card": "Pagar con tarjeta",
   "pay_cancelled": "Pago cancelado: no se te cobró nada.",
   "pay_card_failed": "No se pudo procesar esa tarjeta. Prueba con otra.",
