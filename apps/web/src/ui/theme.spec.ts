@@ -113,4 +113,19 @@ describe('themeController', () => {
     release();
     expect(theme()).toBe('dark');
   });
+
+  it('holds a pin until the last of nested screens releases it', () => {
+    installMatchMedia(true);
+    const c = createController();
+    c.set('system');
+
+    const outer = c.pin('light');
+    const inner = c.pin('light');
+    inner();
+    inner();
+    expect(theme()).toBe('light');
+
+    outer();
+    expect(theme()).toBe('dark');
+  });
 });

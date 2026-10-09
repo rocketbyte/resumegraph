@@ -1,6 +1,8 @@
+import { useLayoutEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { EditResume, SavedResume } from '../routes/documentRoutes.js';
 import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
+import { themeController } from '../ui/theme.js';
 import { LaunchPage } from './LaunchPage.js';
 import { GuestLayout } from './GuestLayout.js';
 
@@ -15,6 +17,8 @@ import { GuestLayout } from './GuestLayout.js';
  * reopens the visitor's newest resume.
  */
 export default function GuestApp() {
+  // Always light: the guest pages continue the (light) landing page.
+  useLayoutEffect(() => themeController.pin('light'), []);
   return (
     <Routes>
       <Route path="/try" element={<LaunchPage intent="new" />} />
