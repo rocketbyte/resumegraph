@@ -1,4 +1,6 @@
+import { useLayoutEffect } from 'react';
 import { BrandMark, Button } from '../ui/index.js';
+import { themeController } from '../ui/theme.js';
 import { m } from '../i18n/index.js';
 import './launch.css';
 
@@ -23,6 +25,8 @@ export function LaunchScreen({
   onCreateAccount,
   onOpenResumes,
 }: LaunchScreenProps) {
+  // Light from the first frame, continuing the landing page.
+  useLayoutEffect(() => themeController.pin('light'), []);
   return (
     <main className="launch" aria-busy={state === 'launching'}>
       <div className="launch__brand">

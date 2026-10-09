@@ -48,6 +48,9 @@ export function createController() {
    * neither a stored preference nor the OS can change what is on screen.
    */
   let pinned: ResolvedTheme | null = null;
+  // Screens nest (the launch screen inside the guest pages): the pin holds
+  // until the last of them lets go.
+  let pins = 0;
   const apply = (theme: ResolvedTheme) => applyToDocument(pinned ?? theme);
   let mediaQuery: MediaQueryList | undefined;
   let mediaListener: ((e: MediaQueryListEvent) => void) | undefined;
@@ -110,9 +113,15 @@ export function createController() {
      * returned function releases it and the preference applies again.
      */
     pin(theme: ResolvedTheme): () => void {
+      pins += 1;
       pinned = theme;
       applyToDocument(theme);
+      let released = false;
       return () => {
+        if (released) return;
+        released = true;
+        pins -= 1;
+        if (pins > 0) return;
         pinned = null;
         applyToDocument(resolve(readStored()));
       };
