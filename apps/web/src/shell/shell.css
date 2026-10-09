@@ -901,6 +901,34 @@
 }
 
 /*
+ * An empty state centres on the routed region too, for the same reason as a
+ * wait: in flow, its window-tall floor starts below the page header and puts
+ * the message below the middle of the screen.
+ *
+ * Unlike a wait it holds an action, so only the sheet lets clicks through —
+ * the message itself takes them.
+ */
+.shell__main > .ui-empty,
+.shell__main > * > .ui-empty {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+.shell__main > .ui-empty .ui-empty__inner,
+.shell__main > * > .ui-empty .ui-empty__inner {
+  pointer-events: auto;
+}
+/* A window too short to hold the header and the message apart: back in flow,
+   below the header, rather than drawn over it. */
+@media (max-height: 640px) {
+  .shell__main > .ui-empty,
+  .shell__main > * > .ui-empty {
+    position: static;
+  }
+}
+
+/*
  * A wrapper between the routed area and a wait grows to fill it.
  *
  * Without this the indicator MOVES mid-load, which is what it did: the Suspense
