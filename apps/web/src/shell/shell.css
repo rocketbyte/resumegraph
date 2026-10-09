@@ -172,8 +172,13 @@
  * Deliberately NOT styled as a nav row. The rows below are destinations and
  * look alike on purpose; this starts the one operation the product is for, and
  * a create action that looks like its own table of contents is one nobody
- * presses. Filled, at the top, in the position every rail-shaped app puts
- * "compose".
+ * presses. At the top, in the position every rail-shaped app puts "compose".
+ *
+ * A compact pill, not a full-width block. The block was the loudest thing on
+ * every screen and sat directly above the tinted current row, so the eye
+ * bounced between two blue slabs before reaching the page. Sized to its label,
+ * fully rounded and lifted by a soft accent shadow, it is still the first
+ * thing a new user finds — and no longer a bar across the rail.
  *
  * It collapses the way the rows do — the label is withdrawn by the same
  * `.shell__nav-label` rule, leaving the icon centred — so the rail has one
@@ -182,43 +187,40 @@
 .shell__nav-cta {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  align-self: flex-start;
+  gap: var(--space-2);
   /*
    * Set off from the wordmark above it. The rail's own column gap alone left
    * the button sitting under the brand as though it were part of it — and this
    * is the one control in the rail that should read as its own thing.
    */
   margin: var(--space-4) var(--space-3) var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
+  padding: 9px 16px 9px 12px;
+  border-radius: var(--radius-full);
   background: var(--color-accent);
   color: var(--color-on-accent);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 4px 12px color-mix(in srgb, var(--color-accent) 28%, transparent);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   text-decoration: none;
   white-space: nowrap;
-  transition: background var(--dur-fast) var(--ease-out);
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
-/*
- * The BACKGROUND darkens, not the element.
- *
- * This was `filter: brightness(0.94)`, and a filter applies to everything the
- * element paints — so hovering dimmed the white label and the icon along with
- * the fill. The one moment the control is being pointed at was the moment its
- * text stopped being white and its contrast dropped, which is backwards.
- *
- * `--color-accent-hover` is the token that already exists for this, and it is
- * darker than the resting fill, so white sits on it more comfortably rather
- * than less.
- */
+/* The BACKGROUND darkens, never a filter: a filter would dim the label too. */
 .shell__nav-cta:hover {
   background: var(--color-accent-hover);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 6px 16px color-mix(in srgb, var(--color-accent) 34%, transparent);
 }
 
 /* In the flow it started: deepened rather than recoloured, so the rail still
-   has exactly one thing marked current without the action shouting twice. Same
-   reasoning as the hover above — a filter would take the label with it. */
+   has exactly one thing marked current without the action shouting twice. */
 .shell__nav-cta--active {
   background: var(--color-accent-hover);
 }
