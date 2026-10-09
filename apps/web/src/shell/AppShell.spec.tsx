@@ -157,7 +157,26 @@ describe('AppShell', () => {
       screen.getByRole('link', { name: 'Tailor a resume to a job' }),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: /Cover letters/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Account menu' })).toBeTruthy();
+  });
+
+  it('opens Settings, Plans and sign out from the identity row', async () => {
+    const signOut = vi.fn(async () => undefined);
+    renderShell({ signOut });
+    const trigger = await screen.findByRole('button', { name: 'Account menu' });
+    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
+
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Plans' })).toBeTruthy();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(signOut).toHaveBeenCalled();
   });
 
   it('announces Assessments without pretending it works', async () => {
@@ -261,9 +280,9 @@ describe('AppShell', () => {
 
     answer({ ...profile, locale: 'es' });
     expect(
-      await screen.findByRole('link', { name: 'Configuración' }),
+      await screen.findByRole('button', { name: 'Menú de la cuenta' }),
     ).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Account menu' })).toBeNull();
   });
 
   it('saves the detected language to an account that has none', async () => {
@@ -367,7 +386,6 @@ describe('AppShell', () => {
     ['/resumes/new', 'Tailor a resume to a job'],
     ['/resumes/run-1', 'Documents'],
     ['/cover-letters', 'Cover letters'],
-    ['/preferences', 'Settings'],
   ])('marks exactly one section current on %s', async (path, expected) => {
     renderShell({ path });
     await screen.findByRole('link', { name: 'Documents' });
@@ -376,9 +394,8 @@ describe('AppShell', () => {
      * up Documents and Tailor to Job together.
      *
      * Scanned across the whole navigation rather than across `.shell__nav-link`
-     * alone: Settings is a control on the identity row now, not a nav row, and
-     * the invariant worth holding is "exactly one destination in the rail is
-     * current" — not "exactly one element with this class is".
+     * alone: the invariant worth holding is "exactly one destination in the
+     * rail is current" — not "exactly one element with this class is".
      */
     const current = [
       ...screen
@@ -555,6 +572,7 @@ describe('AppShell — the plan surface', () => {
   it('leaves the page by navigation, like any other section', async () => {
     renderShell({ path: '/plans' });
     await screen.findByRole('heading', { name: 'Choose your plan' });
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
     fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
     expect(await screen.findByLabelText('First name')).toBeTruthy();
   });
@@ -579,6 +597,7 @@ describe('AppShell — the requested destination (#26)', () => {
     renderShell({ path: '/', initialDestination: '/plans' });
     await screen.findByRole('heading', { name: 'Choose your plan' });
 
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
     fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
     expect(await screen.findByLabelText('First name')).toBeTruthy();
 

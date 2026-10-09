@@ -274,37 +274,15 @@ export function Sidebar({
         <PlanChip usage={usage} collapsed={collapsed} />
 
         {/*
-        Identity and the account menu are ONE control now that the top bar is
-        gone. Before, the bar carried an avatar button and the sidebar carried a
-        profile card showing the same person — two places saying the same thing,
-        one of which was also a menu. The card is the menu.
+        Identity and the account menu are ONE control. The whole row opens it,
+        so the gear, the name and the email all lead to Settings and sign out.
       */}
-        <div className="shell__profile">
-          <AccountMenu email={email ?? profile?.email} signOut={signOut} />
-          <span className="shell__profile-text">
-            <strong>
-              {profileDisplayName(profile, m.account_fallback_name())}
-            </strong>
-            <small>{profile?.email ?? m.nav_signed_in()}</small>
-          </span>
-          {/*
-          Settings sits ON the identity it belongs to, rather than as a nav row
-          of its own at the foot of the list. It is not a section of the
-          workspace — it is what you do to the account named beside it.
-        */}
-          <Link
-            to="/preferences"
-            onClick={onNavigate}
-            className="shell__profile-settings"
-            aria-label={m.nav_settings()}
-            title={m.nav_settings()}
-            aria-current={
-              pathname.startsWith('/preferences') ? 'page' : undefined
-            }
-          >
-            <Icon name="settings" size={16} />
-          </Link>
-        </div>
+        <AccountMenu
+          name={profileDisplayName(profile, m.account_fallback_name())}
+          email={email ?? profile?.email}
+          signOut={signOut}
+          onNavigate={onNavigate}
+        />
       </div>
     </nav>
   );

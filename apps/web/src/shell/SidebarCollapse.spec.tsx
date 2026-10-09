@@ -164,10 +164,10 @@ describe('collapsing the sidebar', () => {
       'Tailor a resume to a job',
       'Cover letters',
       'Career profile',
-      'Settings',
     ]) {
       expect(screen.getByRole('link', { name })).toBeTruthy();
     }
+    expect(screen.getByRole('button', { name: 'Account menu' })).toBeTruthy();
     // The announced-but-unbuilt row is not a link, and still says what it is.
     expect(screen.getByLabelText('Assessments')).toBeTruthy();
   });
