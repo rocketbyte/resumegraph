@@ -59,9 +59,6 @@ export function GuestLayout({ accountActions }: GuestLayoutProps) {
             </div>
           </div>
           <nav className="guest-frame__bar" aria-label={m.app_name()}>
-            <span className="guest-frame__brand" title={m.app_name()}>
-              <BrandMark />
-            </span>
             <Link className="guest-frame__link" to="/resumes/new">
               <Icon name="auto_fix" size={16} />
               <span>{m.nav_tailor()}</span>

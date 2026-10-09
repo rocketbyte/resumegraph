@@ -39,16 +39,6 @@
     var(--shadow-md);
   animation: guest-fade 240ms var(--ease-out) both;
 }
-.guest-frame__brand {
-  display: grid;
-  place-items: center;
-  width: 1.875rem;
-  height: 1.875rem;
-}
-.guest-frame__brand svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
 .guest-frame__link {
   display: inline-flex;
   align-items: center;
@@ -224,8 +214,7 @@
 
 /*
  * The brand in the header: fixed over its start, the same height, so it sits
- * in the bar as one piece. Shown only while a screen has that header — and
- * the floating bar then drops its own mark, so the brand appears once.
+ * in the bar as one piece. Shown only while a screen has that header.
  */
 .guest-frame__lockup {
   display: none;
@@ -268,9 +257,6 @@
   font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
   white-space: nowrap;
-}
-.guest-frame:has(.preview__head) + .guest-frame__bar .guest-frame__brand {
-  display: none;
 }
 @media (max-width: 40rem) {
   .guest-frame {
