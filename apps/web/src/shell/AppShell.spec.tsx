@@ -434,7 +434,7 @@ describe('AppShell', () => {
     });
     // The retry lives on the plan screen now that there is no dashboard.
     renderShell({ client, path: '/preferences' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     await waitFor(() =>
       expect(
         screen.getAllByText(/of 3 (left|resumes used)/i).length,

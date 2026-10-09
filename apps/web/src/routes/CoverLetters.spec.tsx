@@ -177,7 +177,9 @@ describe('CoverLetters — the composer', () => {
   it('offers the posting when there are no tailored resumes', async () => {
     renderCover(stubCover(), stubResumes([]));
     await openComposer();
-    expect(screen.getByText(/no tailored resumes yet/i)).toBeTruthy();
+    expect(
+      screen.getByText(/don’t have any tailored resumes yet/i),
+    ).toBeTruthy();
   });
 
   it('lists previously generated cover letters', async () => {
@@ -334,7 +336,7 @@ describe('CoverLetters — filed like documents', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
     expect(deleteCoverLetter).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /delete it/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(deleteCoverLetter).toHaveBeenCalledWith('cl-1'));
     expect(await screen.findByText(/no cover letters yet/i)).toBeTruthy();
   });

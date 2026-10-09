@@ -45,8 +45,10 @@ describe('returning from the provider', () => {
         throw new Error('offline');
       }),
     );
-    expect(await screen.findByText(/couldn’t confirm that yet/i)).toBeTruthy();
-    expect(screen.getByText(/nothing is lost/i)).toBeTruthy();
+    expect(
+      await screen.findByText(/couldn’t confirm your payment yet/i),
+    ).toBeTruthy();
+    expect(screen.getByText(/will still go through/i)).toBeTruthy();
   });
 
   it('says a declined payment was declined, not that it will still land', async () => {
@@ -59,7 +61,7 @@ describe('returning from the provider', () => {
     );
     expect(await screen.findByText(/payment was declined/i)).toBeTruthy();
     expect(screen.getByText(/nothing was charged/i)).toBeTruthy();
-    expect(screen.queryByText(/nothing is lost/i)).toBeNull();
+    expect(screen.queryByText(/will still go through/i)).toBeNull();
   });
 
   it('confirms a billing-term switch as a change, not a purchase', async () => {
@@ -72,7 +74,7 @@ describe('returning from the provider', () => {
     expect(
       await screen.findByText(/billing switch is scheduled/i),
     ).toBeTruthy();
-    expect(screen.getByText(/nothing was charged today/i)).toBeTruthy();
+    expect(screen.getByText(/haven’t been charged today/i)).toBeTruthy();
   });
 
   it('says billing is unchanged when a switch was not approved', async () => {

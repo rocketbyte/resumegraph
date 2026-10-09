@@ -25,7 +25,7 @@ describe('describeTransition', () => {
   });
 
   it('welcomes a first activation', () => {
-    expect(describeTransition(view(null), view({}))).toMatch(/you’re on pro/i);
+    expect(describeTransition(view(null), view({}))).toMatch(/welcome to pro/i);
   });
 
   it('announces a recovered payment', () => {

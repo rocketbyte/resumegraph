@@ -1350,7 +1350,7 @@ describe('the editor route', () => {
 
     const retry = await screen.findByRole(
       'button',
-      { name: /couldn’t save/i },
+      { name: /not saved/i },
       // The failure has to make the round trip first, and under a full parallel
       // run that is slower than the default second.
       { timeout: 5000 },
@@ -1400,7 +1400,7 @@ describe('the editor route', () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByText(/Couldn’t load this resume/)).toBeTruthy();
+    expect(await screen.findByText(/couldn’t load this resume/i)).toBeTruthy();
   });
 });
 

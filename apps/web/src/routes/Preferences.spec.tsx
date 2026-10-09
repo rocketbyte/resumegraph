@@ -193,7 +193,7 @@ describe('Account settings — plan and payment', () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });
 
@@ -284,7 +284,7 @@ describe('Account settings — cancelling', () => {
         subscription: { ...active.subscription, cancel_at_period_end: true },
       },
     });
-    expect(screen.getByRole('status').textContent).toMatch(/runs until/i);
+    expect(screen.getByRole('status').textContent).toMatch(/available until/i);
     expect(
       screen.queryByRole('button', { name: /cancel subscription/i }),
     ).toBeNull();
@@ -297,7 +297,7 @@ describe('Account settings — cancelling', () => {
         subscription: { ...active.subscription, complimentary: true },
       },
     });
-    expect(screen.getByText(/complimentary — no charge/i)).toBeTruthy();
+    expect(screen.getByText(/complimentary.*no charge/i)).toBeTruthy();
     expect(screen.queryByText(/billed every/i)).toBeNull();
     expect(screen.queryByText(/renews on/i)).toBeNull();
     expect(
@@ -382,7 +382,7 @@ describe('the app language', () => {
 
     expect(getLocale()).toBe('es');
     expect((await screen.findByRole('alert')).textContent).toMatch(
-      /no se pudo guardar en tu cuenta/,
+      /no pudimos guardarlo en tu cuenta/,
     );
   });
 });

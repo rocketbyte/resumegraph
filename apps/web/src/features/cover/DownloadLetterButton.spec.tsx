@@ -53,7 +53,7 @@ describe('downloading a cover letter', () => {
     fireEvent.click(screen.getByRole('button', { name: /download pdf/i }));
 
     expect((await screen.findByRole('alert')).textContent).toMatch(
-      /not included in your plan/i,
+      /aren’t included in your plan/i,
     );
   });
 });

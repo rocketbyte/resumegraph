@@ -84,7 +84,7 @@ describe('AppRoot gate', () => {
       },
     });
     render(<AppRoot auth={auth} accountClient={stubAccount()} />);
-    expect(screen.getByText(/authentication is unavailable/i)).toBeTruthy();
+    expect(screen.getByText(/sign-in is unavailable/i)).toBeTruthy();
     expect(screen.queryByRole('status')).toBeNull();
   });
 

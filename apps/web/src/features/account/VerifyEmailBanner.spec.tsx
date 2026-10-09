@@ -29,7 +29,7 @@ describe('VerifyEmailBanner', () => {
     renderBanner(async () => false);
     fireEvent.click(screen.getByRole('button', { name: /verified/i }));
     await waitFor(() =>
-      expect(screen.getByText(/not verified yet/i)).toBeTruthy(),
+      expect(screen.getByText(/isn’t verified yet/i)).toBeTruthy(),
     );
   });
 

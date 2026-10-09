@@ -257,7 +257,7 @@ describe('a payment the server did not apply is not a payment', () => {
 
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toMatch(
-        /did not complete/i,
+        /didn’t go through/i,
       ),
     );
     expect(screen.queryByText(/payment received/i)).toBeNull();
@@ -338,7 +338,7 @@ describe('a rejected submit is told to the buyer', () => {
 
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toMatch(
-        /could not be completed/i,
+        /couldn’t complete the payment/i,
       ),
     );
   });
@@ -415,7 +415,7 @@ describe('a checkout the server refuses', () => {
   it('keeps the generic message for a refusal it has no words for', async () => {
     refuse('not_purchasable');
     expect((await screen.findByRole('alert')).textContent).toMatch(
-      /could not be started/i,
+      /couldn’t start the payment/i,
     );
   });
 });

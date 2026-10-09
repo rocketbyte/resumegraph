@@ -152,7 +152,7 @@ describe('Plans — a subscriber can change how the plan is paid for', () => {
       screen.getByRole('button', { name: /switch to monthly billing/i }),
     );
     expect((await screen.findByRole('alert')).textContent).toMatch(
-      /billing is unchanged/i,
+      /couldn’t change your billing/i,
     );
   });
 
@@ -175,7 +175,7 @@ describe('Plans — a subscriber can change how the plan is paid for', () => {
     fireEvent.click(screen.getByRole('tab', { name: /monthly/i }));
     expect(screen.queryByRole('button', { name: /switch to/i })).toBeNull();
     expect(
-      screen.getByText(/cancelled — your .* plan runs until/i),
+      screen.getByText(/canceled\. your .* plan stays active until/i),
     ).toBeTruthy();
   });
   it('shows a scheduled switch on its term, and nothing to buy there', () => {
@@ -478,7 +478,7 @@ describe('Plans — when the account is unknown', () => {
     expect(screen.queryByText('Current plan')).toBeNull();
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Retry loading your plan' }),
+      screen.getByRole('button', { name: 'Try loading your plan again' }),
     );
     expect(onRetryUsage).toHaveBeenCalled();
   });

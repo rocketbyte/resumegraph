@@ -16,7 +16,7 @@ function uploadFile(name = 'cv.txt') {
 }
 
 function fillJob() {
-  fireEvent.change(screen.getByLabelText('Job description'), {
+  fireEvent.change(screen.getByLabelText('Job posting'), {
     target: { value: POSTING },
   });
 }
@@ -122,7 +122,7 @@ describe('IntakePanel — create a resume', () => {
     fillOneRole();
     fireEvent.click(screen.getByRole('button', { name: /use this resume/i }));
 
-    fireEvent.change(screen.getByLabelText('Job description'), {
+    fireEvent.change(screen.getByLabelText('Job posting'), {
       target: { value: POSTING },
     });
     fireEvent.click(
@@ -150,7 +150,7 @@ describe('IntakePanel — create a resume', () => {
     fireEvent.click(screen.getByLabelText(/i still work here/i));
     fireEvent.click(screen.getByRole('button', { name: /use this resume/i }));
 
-    fireEvent.change(screen.getByLabelText('Job description'), {
+    fireEvent.change(screen.getByLabelText('Job posting'), {
       target: { value: POSTING },
     });
     fireEvent.click(
@@ -343,7 +343,7 @@ describe('IntakePanel — tailoring from the record', () => {
     const { onContinue } = renderWithRecord();
     await screen.findByText(/we’ll use/i);
 
-    fireEvent.change(screen.getByLabelText('Job description'), {
+    fireEvent.change(screen.getByLabelText('Job posting'), {
       target: { value: POSTING },
     });
     fireEvent.click(
@@ -381,7 +381,7 @@ describe('IntakePanel — tailoring from the record', () => {
     );
     fireEvent.click(screen.getByLabelText(/upload a different resume/i));
 
-    fireEvent.change(screen.getByLabelText('Job description'), {
+    fireEvent.change(screen.getByLabelText('Job posting'), {
       target: { value: POSTING },
     });
     fireEvent.click(

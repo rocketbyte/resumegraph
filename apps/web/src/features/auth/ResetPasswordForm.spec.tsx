@@ -28,7 +28,9 @@ describe('ResetPasswordForm', () => {
     const actions = stubActions();
     render(<ResetPasswordForm actions={actions} onBack={vi.fn()} />);
     await submitEmail();
-    expect(await screen.findByText(/reset link is on its way/i)).toBeTruthy();
+    expect(
+      await screen.findByText(/you’ll receive a reset link/i),
+    ).toBeTruthy();
     expect(actions.sendPasswordReset).toHaveBeenCalledWith('ada@example.com');
   });
 
@@ -40,7 +42,9 @@ describe('ResetPasswordForm', () => {
     });
     render(<ResetPasswordForm actions={actions} onBack={vi.fn()} />);
     await submitEmail('unknown@example.com');
-    expect(await screen.findByText(/reset link is on its way/i)).toBeTruthy();
+    expect(
+      await screen.findByText(/you’ll receive a reset link/i),
+    ).toBeTruthy();
   });
 
   it('offers a way back to sign in', async () => {
@@ -48,7 +52,7 @@ describe('ResetPasswordForm', () => {
     render(<ResetPasswordForm actions={stubActions()} onBack={onBack} />);
     await submitEmail();
     // Wait for the confirmation view so we click its (single) back control.
-    await screen.findByText(/reset link is on its way/i);
+    await screen.findByText(/you’ll receive a reset link/i);
     fireEvent.click(screen.getByRole('button', { name: /back to sign in/i }));
     await waitFor(() => expect(onBack).toHaveBeenCalled());
   });

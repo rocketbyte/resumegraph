@@ -4,14 +4,16 @@ import { authErrorMessage, isEmailAlreadyInUse } from './authErrors';
 describe('authErrorMessage', () => {
   it('maps known codes to friendly messages', () => {
     expect(authErrorMessage({ code: 'auth/wrong-password' })).toMatch(
-      /don’t match/i,
+      /incorrect email or password/i,
     );
     expect(authErrorMessage({ code: 'auth/email-already-in-use' })).toMatch(
-      /already have an account/i,
+      /already exists/i,
     );
-    expect(authErrorMessage({ code: 'auth/weak-password' })).toMatch(/short/i);
+    expect(authErrorMessage({ code: 'auth/weak-password' })).toMatch(
+      /at least 6 characters/i,
+    );
     expect(authErrorMessage({ code: 'auth/network-request-failed' })).toMatch(
-      /network/i,
+      /internet connection/i,
     );
   });
 
@@ -60,7 +62,7 @@ describe('authErrorMessage', () => {
       network: authErrorMessage({ code: 'auth/network-request-failed' }),
       unknown: authErrorMessage({ code: 'auth/unmapped' }),
     }).filter(
-      (m) => !/try again|another go|instead|reset|you’re|second look/i.test(m),
+      (m) => !/try again|instead|reset|enter|use at least|allow/i.test(m),
     );
     expect(deadEnds).toEqual([]);
   });
