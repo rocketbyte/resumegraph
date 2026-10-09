@@ -29,13 +29,20 @@ equivalent (tailoring, or "start a new resume").
 
 A guest SHALL be shown the app's own tailoring, preview and editor screens at the app's own
 addresses, outside the app's shell, in a guest layout that adds only a floating bar (tailor, new
-resume, save) and the account prompt. Any other address a guest reaches SHALL reopen their newest
-resume. A guest SHALL NOT be shown usage counts or quotas.
+resume, save) and the account prompt. A guest SHALL NEVER be shown the app's shell: a guest who opens
+any address other than a guest page (an entry, tailoring, or a document's preview, editor or
+interview) SHALL be shown sign-in, and a link inside the guest pages to any other address SHALL
+reopen their newest resume. A guest SHALL NOT be shown usage counts or quotas.
 
 #### Scenario: The editor's links work unchanged
 
 - **WHEN** a guest presses Preview in the editor
 - **THEN** the preview of the same resume opens, in the guest layout
+
+#### Scenario: A guest opening the app's address is shown sign-in
+
+- **WHEN** a guest opens `/resumes` or the app's root
+- **THEN** the sign-in surface is shown, not the app's shell and not the guest pages
 
 #### Scenario: A guest is never shown a count
 

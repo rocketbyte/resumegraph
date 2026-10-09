@@ -6,6 +6,7 @@ import { onAuthChange, signOut } from '../auth.js';
 import {
   currentUserIsGuest,
   isGuestEntry,
+  isGuestPage,
   onGuestChange,
 } from '../guest/session.js';
 import { LaunchScreen } from '../guest/LaunchScreen.js';
@@ -139,12 +140,14 @@ export function AppRoot({
   }
 
   /*
-   * Guests (#117): a visitor entering at `/try`, or a guest returning, gets the
-   * standalone guest pages. Read from the current user on every render, so an
-   * anonymous visitor never sees the app's shell, and a guest who signs up gets
-   * it at once — `onGuestChange` re-renders on the link.
+   * Guests (#117): a visitor entering at `/try`, or a guest returning to one of
+   * the guest pages, gets those standalone pages — and only those. A guest at
+   * any other address gets sign-in, never the app's shell. Read from the
+   * current user on every render, so a guest who signs up gets the app at once
+   * — `onGuestChange` re-renders on the link.
    */
-  if ((!signedIn && entering) || (signedIn && auth.isGuest?.())) {
+  const guest = signedIn === true && auth.isGuest?.() === true;
+  if ((!signedIn && entering) || (guest && isGuestPage(requested.current))) {
     servedGuest.current = true;
     return (
       <BrowserRouter>
@@ -157,7 +160,7 @@ export function AppRoot({
     );
   }
 
-  if (!signedIn) return <AuthPage />;
+  if (!signedIn || guest) return <AuthPage />;
 
   // An account following a landing-page start goes to the app's own start.
   const destination = servedGuest.current
