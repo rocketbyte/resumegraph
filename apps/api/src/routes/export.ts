@@ -40,6 +40,8 @@ export function exportRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
 
   r.post('/runs/:id/export', async (c) => {
+    // Who is asking comes first: a guest is refused before anything else (#117).
+    const owner = await deps.owner(c);
     const renderer = deps.documentRenderer;
     /*
      * Not configured is a state, not a fault — the same shape the payment routes
@@ -47,7 +49,6 @@ export function exportRoutes(deps: RunsDeps): Hono {
      */
     if (!renderer) return c.json({ error: 'export_unavailable' }, 503);
 
-    const owner = await deps.owner(c);
     await deps.rateLimit(owner, 'export');
     const run = await deps.runStore.get(c.req.param('id'), owner);
     // Missing, another owner's, and unfinished are one response on purpose.
@@ -78,10 +79,10 @@ export function exportRoutes(deps: RunsDeps): Hono {
    * resume, drawn by the one bundle that draws it on screen.
    */
   r.post('/cover-letters/:id/export', async (c) => {
+    const owner = await deps.owner(c);
     const renderer = deps.documentRenderer;
     if (!renderer) return c.json({ error: 'export_unavailable' }, 503);
 
-    const owner = await deps.owner(c);
     await deps.rateLimit(owner, 'export');
     const view = await deps.coverLetterStore.getById(owner, c.req.param('id'));
     if (!view) return c.json({ error: 'not_found' }, 404);

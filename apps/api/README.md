@@ -139,6 +139,8 @@ cannot be reported without being audited, or the reverse.
 | `payment.webhook`       | —                         | `provider` — PayPal redelivers a non-2xx     |
 | `account.delete`        | — (owner is the account)  | `server` — `accountDeletionSweep`, hourly    |
 | `run.translate`         | run id                    | `resend` — the app offers the language again |
+| `guest.claim`           | — (owner is the account)  | `resend` — the app holds the guest token     |
+| `guest.expire`          | guest uid                 | `server` — `guestExpirySweep`, hourly        |
 
 A record holds the account uid, process, step, subject, error class and code, attempt number,
 Sentry event id, and timestamps. **Never the error message** (third-party messages can quote a

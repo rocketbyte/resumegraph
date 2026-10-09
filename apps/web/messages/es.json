@@ -1241,5 +1241,19 @@
   "plans_volume_band": "{price} desde {from}",
   "plans_volume_bands": "Menos por currículum si compras más: {bands}",
   "plans_more_for_same": "{count} currículums cuestan lo mismo: {total}.",
-  "plans_take_more": "Llevar {count}"
+  "plans_take_more": "Llevar {count}",
+  "guest_launch_status": "Preparando tu currículum…",
+  "guest_launch_failed": "No pudimos preparar tu currículum. Revisa tu conexión y vuelve a intentarlo.",
+  "guest_save": "Guardar mi currículum",
+  "guest_signup_title": "Guarda tu currículum",
+  "guest_signup_lede": "Crea una cuenta gratis para conservar tu currículum y descargarlo. Seguirás justo donde estás.",
+  "guest_exists_google": "Esta cuenta de Google ya tiene una cuenta. Inicia sesión para conservar tu currículum en ella.",
+  "guest_exists_email": "Ya existe una cuenta con este correo. Escribe su contraseña para iniciar sesión y conservar tu currículum.",
+  "guest_sign_in_keep": "Iniciar sesión y conservar mi currículum",
+  "guest_claim_failed": "Iniciaste sesión, pero no pudimos mover tu currículum a tu cuenta. Vuelve a intentarlo.",
+  "gate_account_required": "Ya hiciste todo lo que se puede sin una cuenta. Crea una cuenta gratis para seguir creando currículums y tener todos tus documentos en un solo lugar.",
+  "gate_create_account": "Crear cuenta gratis",
+  "dl_account_required": "Crea una cuenta gratis para descargar tu currículum. Todo lo que hiciste se mantiene igual.",
+  "guest_open_resumes": "Abrir mis currículums",
+  "tr_account_required": "Crea una cuenta gratis para traducir tu currículum a otros idiomas."
 }

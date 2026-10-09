@@ -27,6 +27,14 @@ export interface Reservation {
  * credits, both inside one atomic operation — split across two, a user at their
  * cap holding one credit could spend it twice.
  */
+export interface ReserveOptions {
+  /**
+   * A lower ceiling than the plan's for this operation, checked in the same
+   * transaction as the reservation — a guest's one lifetime import (#117).
+   */
+  ceiling?: number;
+}
+
 export interface UsageMeter {
   /**
    * Returns null when the allowance for `operation` is spent and no credit
@@ -41,6 +49,7 @@ export interface UsageMeter {
   reserve(
     owner_id: string,
     operation?: MeteredOperation,
+    options?: ReserveOptions,
   ): Promise<Reservation | null>;
   release(reservation: Reservation): Promise<void>;
 }

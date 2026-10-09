@@ -2216,7 +2216,7 @@ describe('the template gallery', () => {
     ].map((m) => m[1].replace(/&amp;/g, '&'));
     expect(links).toHaveLength(ids.length);
     for (const href of links) {
-      expect(href.startsWith(`${APP}/resumes?start=1&template=`)).toBe(true);
+      expect(href.startsWith(`${APP}/try?template=`)).toBe(true);
       const id = new URL(href).searchParams.get('template');
       /* The id must be one the editor will accept, not merely a string. */
       expect(TemplateIdSchema.safeParse(id).success).toBe(true);

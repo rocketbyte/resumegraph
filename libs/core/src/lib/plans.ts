@@ -837,5 +837,11 @@ export const UsageViewSchema = z.object({
   period: z.string(),
   credits: z.int().min(0),
   subscription: SubscriptionViewSchema.nullable(),
+  /**
+   * Present only for a guest (#117): what they may still do. Yes or no, never
+   * a count — a guest is not shown a quota, only told when something needs an
+   * account.
+   */
+  guest: z.object({ tailor: z.boolean(), blank: z.boolean() }).optional(),
 });
 export type UsageView = z.infer<typeof UsageViewSchema>;

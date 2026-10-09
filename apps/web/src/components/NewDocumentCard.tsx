@@ -4,6 +4,7 @@ import { createBlankRunClient, type BlankRunClient } from '../api.js';
 import { Card, Icon } from '../ui/index.js';
 import { StartResumeDialog } from './StartResumeDialog.js';
 import { m } from '../i18n/index.js';
+import { editorPath } from '../routes/documentRoutes.js';
 
 export interface NewDocumentCardProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -65,14 +66,6 @@ export interface NewDocumentCardProps {
  * applying for should be able to say so from the same place, without the two
  * offers competing to be pressed.
  */
-/**
- * Where a new document opens. A template chosen before it was made rides along
- * as `?template=`, which the editor adopts and saves (`useDesignerState`).
- */
-export function editorPath(runId: string, template?: string): string {
-  const query = template ? `?${new URLSearchParams({ template })}` : '';
-  return `/resumes/${runId}/editor${query}`;
-}
 
 export function NewDocumentCard({
   client,

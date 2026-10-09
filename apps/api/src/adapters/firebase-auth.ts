@@ -6,6 +6,7 @@ import type {
   IdentityResolver,
   OwnerResolver,
 } from '../auth.js';
+import type { TokenVerifier } from '../routes/guest.js';
 
 /**
  * `IdentityResolver` that verifies a Firebase ID token from
@@ -53,4 +54,20 @@ function isTokenRejection(error: unknown): boolean {
 export function createFirebaseOwnerResolver(): OwnerResolver {
   const identity = createFirebaseIdentityResolver();
   return async (c: Context): Promise<string> => (await identity(c)).uid;
+}
+
+/**
+ * Verifies an ID token presented in a request BODY — a guest's, at claim time
+ * (#117). Revocation is checked, so a guest already claimed or deleted cannot
+ * be presented again.
+ */
+export function createFirebaseTokenVerifier(): TokenVerifier {
+  return async (token) => {
+    const decoded = await getAuthAdmin().verifyIdToken(token, true);
+    return {
+      uid: decoded.uid,
+      sign_in_provider: decoded.firebase.sign_in_provider,
+      iat: decoded.iat,
+    };
+  };
 }

@@ -42,6 +42,7 @@ import { VerifyEmailBanner } from '../features/account/VerifyEmailBanner.js';
 import { saveFile } from '../features/account/saveFile.js';
 import { BrandMark, LoadingState, cx } from '../ui/index.js';
 import { ScreenActionSlotProvider } from './ScreenActions.js';
+import { EditResume, SavedResume } from '../routes/documentRoutes.js';
 import { DrawerToggle, RailToggle } from './ShellControls.js';
 import { Sidebar } from './Sidebar.js';
 import { SidebarCollapseProvider } from './SidebarCollapse.js';
@@ -66,20 +67,6 @@ import {
   markLocaleUnsaved,
 } from '../i18n';
 
-/*
- * The two routes that render a resume as a DOCUMENT are code-split.
- *
- * Both pull in the template registry and Craft.js, which is the single largest
- * dependency in the app and is needed on exactly these two screens. Loading it
- * eagerly made every other route — and every test that mounts this shell — pay
- * for an editor it never opens.
- */
-const SavedResume = lazy(() =>
-  import('../routes/SavedResume.js').then((m) => ({ default: m.SavedResume })),
-);
-const EditResume = lazy(() =>
-  import('../routes/EditResume.js').then((m) => ({ default: m.EditResume })),
-);
 // Same reasoning: it mounts the same editor, so every other route would pay for
 // it too.
 const GlobalResume = lazy(() =>

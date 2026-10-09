@@ -7,6 +7,8 @@ import {
   ReauthenticationRequiredError,
   EmailUnverifiedError,
   AppCheckFailedError,
+  AccountRequiredError,
+  GuestLimitError,
   SPAN_ATTRIBUTE_MAX_LENGTH,
   UnauthorizedError,
   UnsupportedMediaTypeError,
@@ -31,6 +33,9 @@ const EXPECTED_OUTCOMES = [
   ReauthenticationRequiredError,
   EmailUnverifiedError,
   AppCheckFailedError,
+  // A guest asked for account-only work, or reached a guest limit (#117).
+  AccountRequiredError,
+  GuestLimitError,
 ] as const;
 
 export function isExpectedOutcome(error: unknown): boolean {
@@ -51,6 +56,7 @@ export type Operation =
   | 'templates.config'
   | 'billing.price'
   | 'rate_limit'
+  | 'guest_limit'
   | 'failure_log';
 
 export interface FailureContext {

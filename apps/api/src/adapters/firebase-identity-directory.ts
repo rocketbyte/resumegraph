@@ -34,5 +34,19 @@ export function createFirebaseIdentityDirectory(): IdentityDirectory {
         unlessGone(error);
       }
     },
+    /*
+     * An anonymous account has no linked provider. Linking a password or Google
+     * credential adds one, so this reads the live identity rather than a flag
+     * anything else wrote — a guest who signed up a second ago is not a guest.
+     */
+    async isAnonymous(uid) {
+      try {
+        const user = await getAuthAdmin().getUser(uid);
+        return user.providerData.length === 0;
+      } catch (error) {
+        unlessGone(error);
+        return false;
+      }
+    },
   };
 }

@@ -59,12 +59,15 @@ export interface TailorWorkspaceProps {
   client?: TailorClient;
   /** The career-record client, so the intake can default to it. Injectable too. */
   profileClient?: CareerProfileClient;
+  /** Offer typing a resume in beside uploading one. On by default. */
+  allowCreate?: boolean;
 }
 
 /** The staged tailoring workspace: Prepare → Interview → Review, in the shell. */
 export function TailorWorkspace({
   client,
   profileClient,
+  allowCreate,
 }: TailorWorkspaceProps) {
   const tailorClient = useMemo(() => client ?? createTailorClient(), [client]);
   const recordClient = useMemo(
@@ -212,6 +215,7 @@ export function TailorWorkspace({
               <UsageGate operation="run" availability={runAvailable} />
               <IntakePanel
                 record={record}
+                allowCreate={allowCreate}
                 onContinue={(resume, jobText) => {
                   if (runAvailable?.allowed === false) return;
                   void run.start(resume, jobText);

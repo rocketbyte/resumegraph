@@ -54,7 +54,15 @@ export type Availability =
        * `grant_spent`: Free's one-time grant is used up. Unlike a monthly
        * allowance it does not come back, so the way forward is buying.
        */
-      reason: 'allowance_spent' | 'grant_spent' | 'plan_suspended';
+      /**
+       * `account_required`: a guest (#117) has made what a guest may make; an
+       * account is how they continue.
+       */
+      reason:
+        | 'allowance_spent'
+        | 'grant_spent'
+        | 'plan_suspended'
+        | 'account_required';
     };
 
 /** `decideReservation`, answered from what the owner can see. */
@@ -62,6 +70,12 @@ export function availability(
   view: UsageView,
   operation: MeteredOperation,
 ): Availability {
+  // A guest may tailor once and nothing else that draws an allowance.
+  if (view.guest) {
+    return operation === 'run' && view.guest.tailor
+      ? { allowed: true, source: 'grant' }
+      : { allowed: false, reason: 'account_required' };
+  }
   const decision = decideReservation(
     view.plan,
     {

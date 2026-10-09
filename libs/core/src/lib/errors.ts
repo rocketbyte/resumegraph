@@ -76,6 +76,28 @@ export class EmailUnverifiedError extends DomainError {
   }
 }
 
+/**
+ * A guest (an anonymous account) asked for something only an account may do
+ * (`guest-try-before-signup`). The app answers by offering sign-up.
+ */
+export class AccountRequiredError extends DomainError {
+  constructor() {
+    super('an account is required for this operation', 'account_required');
+  }
+}
+
+/**
+ * A guest reached a guest limit — their one import, their network's hourly
+ * limit, or the day's guest budget (#117). Creating an account lifts it.
+ */
+export class GuestLimitError extends DomainError {
+  constructor(
+    readonly limit: 'run' | 'blank' | 'address' | 'budget' | 'unavailable',
+  ) {
+    super(`guest limit reached: ${limit}`, 'guest_limit');
+  }
+}
+
 /** The request did not carry a valid App Check token while it is enforced. */
 export class AppCheckFailedError extends DomainError {
   constructor() {

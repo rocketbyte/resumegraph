@@ -5,6 +5,13 @@
 .usage-gate {
   margin-block: var(--space-3);
 }
+.usage-gate--account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
 
 .billing-banner a,
 .usage-gate a {

@@ -1,5 +1,6 @@
 import type { MiddlewareHandler } from 'hono';
 import { AppCheckFailedError } from '@cvgs/core';
+import { APP_CHECK_VALID } from './auth.js';
 
 /**
  * Whether a request must prove it came from the real app
@@ -53,6 +54,8 @@ export function appCheck(config?: AppCheckConfig): MiddlewareHandler {
     }
     const token = c.req.header(APP_CHECK_HEADER);
     const valid = token ? await config.verify(token).catch(() => false) : false;
+    // Read by the guest gate, which requires a valid token in `monitor` too.
+    c.set(APP_CHECK_VALID as never, valid as never);
     if (!valid) {
       console.info('[app-check]', {
         outcome: token ? 'invalid' : 'missing',

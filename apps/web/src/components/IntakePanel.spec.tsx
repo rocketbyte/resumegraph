@@ -72,6 +72,20 @@ describe('IntakePanel', () => {
  * CV on disk could not start the product.
  */
 describe('IntakePanel — create a resume', () => {
+  it('offers it beside uploading by default, and not when turned off', () => {
+    const { unmount } = render(<IntakePanel onContinue={vi.fn()} />);
+    expect(
+      screen.getByRole('button', { name: /create a new one/i }),
+    ).toBeTruthy();
+    unmount();
+
+    render(<IntakePanel onContinue={vi.fn()} allowCreate={false} />);
+    expect(
+      screen.queryByRole('button', { name: /create a new one/i }),
+    ).toBeNull();
+    expect(screen.getByText(/upload your resume/i)).toBeTruthy();
+  });
+
   /** Fill the builder with one role and hand it back. */
   function fillOneRole() {
     fireEvent.change(screen.getByLabelText('Your name'), {

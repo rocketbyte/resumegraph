@@ -13,6 +13,7 @@ import type {
   DeletionLedger,
   FinancialRecordHold,
   IdentityDirectory,
+  GuestSessionStore,
   PersonalDataExport,
   ResumeVersionStore,
   CoverLetterStore,
@@ -47,7 +48,12 @@ import {
 } from './adapters/gotenberg-renderer.js';
 import { loadExportAssets } from './export/assets.js';
 import { createResumeExtractor } from './adapters/resume-extractor.js';
-import { createFirebaseIdentityResolver } from './adapters/firebase-auth.js';
+import {
+  createFirebaseIdentityResolver,
+  createFirebaseTokenVerifier,
+} from './adapters/firebase-auth.js';
+import type { TokenVerifier } from './routes/guest.js';
+import { makeGuestExpiry, type GuestExpiry } from './account/guest-expiry.js';
 import { createFirestoreUsageCounters } from './metering/counters.js';
 import { createMeter, makeUsageView } from './metering/policy.js';
 import { createFirestoreSubscriptionStore } from './adapters/firestore-subscription-store.js';
@@ -66,8 +72,8 @@ import {
 } from './payments/apply.js';
 import {
   devIdentityResolver,
-  devOwnerResolver,
   requiringVerifiedEmail,
+  guestGate,
   type IdentityResolver,
   type OwnerResolver,
 } from './auth.js';
@@ -87,10 +93,18 @@ import {
   createInMemoryDeletionLedger,
   createInMemoryFinancialHold,
   createInMemoryIdentityDirectory,
+  createInMemoryGuestSessionStore,
   createInMemoryResumeVersionStore,
 } from './dev/memory.js';
 import { createFirestoreRateLimiter } from './adapters/firestore-rate-limiter.js';
 import { createFirebaseIdentityDirectory } from './adapters/firebase-identity-directory.js';
+import { createFirestoreGuestSessionStore } from './adapters/firestore-guest-session-store.js';
+import {
+  makeGuestLimit,
+  readGuestLimitConfig,
+  type GuestLimit,
+  type GuestLimitConfig,
+} from './metering/guest-limit.js';
 import { createFirestoreDeletionLedger } from './adapters/firestore-deletion-ledger.js';
 import { createFirestoreFinancialHold } from './adapters/firestore-financial-hold.js';
 import { createFirestoreResumeVersionStore } from './adapters/firestore-resume-version-store.js';
@@ -171,6 +185,16 @@ export interface RunsDeps {
   owner: OwnerResolver;
   /** Refuses an account's request over its hourly limit for costly unmetered work. */
   rateLimit: RateLimit;
+  /** Guest limits: per network, and the day's guest import budget (#117). */
+  guestLimit: GuestLimit;
+  /** When each guest started; read by the guest expiry sweep (#117). */
+  guestSessions: GuestSessionStore;
+  /** The sign-in identities — whether one is still a guest (#117). */
+  identityDirectory: IdentityDirectory;
+  /** Verifies a guest's ID token presented to a claim (#117). */
+  verifyGuestToken: TokenVerifier;
+  /** Erases guests whose 7 days are up (#117). */
+  guestExpiry: GuestExpiry;
   /** Failed processes, audited so they can be retried. */
   failureLog: FailureLog;
   /** Reports a failure a route handled itself, and audits it when it is retryable. */
@@ -233,6 +257,9 @@ export interface DepOverrides {
   financialHold?: FinancialRecordHold;
   appCheck?: AppCheckConfig;
   resumeVersionStore?: ResumeVersionStore;
+  guestSessionStore?: GuestSessionStore;
+  guestLimitConfig?: GuestLimitConfig;
+  verifyGuestToken?: TokenVerifier;
 }
 
 /**
@@ -298,14 +325,15 @@ export function deployedMisconfiguration(
   return null;
 }
 
-/** The production owner resolver: Firebase token verification unless dev-auth. */
-function defaultOwnerResolver(): OwnerResolver {
-  if (process.env['CVGS_AUTH'] === 'dev') {
-    return refusingWhenMisconfigured(devOwnerResolver);
-  }
-  const identity = defaultIdentityResolver();
-  return async (c) => (await identity(c)).uid;
-}
+/**
+ * Dev claims: the body token IS a guest uid, issued now. Dev auth already
+ * trusts a header for identity; a deployed runtime refuses dev auth entirely.
+ */
+const devTokenVerifier: TokenVerifier = async (token) => ({
+  uid: token,
+  sign_in_provider: 'anonymous',
+  iat: Math.floor(Date.now() / 1000),
+});
 
 function defaultIdentityResolver(): IdentityResolver {
   return refusingWhenMisconfigured(
@@ -537,6 +565,19 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
       (memory ? createInMemoryRateLimiter() : createFirestoreRateLimiter()),
   );
 
+  const guestSessions = traceStore(
+    'guest_sessions',
+    overrides.guestSessionStore ??
+      (memory
+        ? createInMemoryGuestSessionStore()
+        : createFirestoreGuestSessionStore()),
+  );
+  const identityDirectory =
+    overrides.identityDirectory ??
+    (memory
+      ? createInMemoryIdentityDirectory()
+      : createFirebaseIdentityDirectory());
+
   /*
    * Account deletion erases through the same stores every route uses, so what
    * it deletes is what the product wrote — there is no second map of where
@@ -559,6 +600,7 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     rate_limits: (uid) => rateLimiter.forget(`${uid}:`),
     usage: async (uid) => ((await counters.remove(uid)) ? 1 : 0),
     users: async (uid) => ((await profileStore.remove(uid)) ? 1 : 0),
+    guest_sessions: async (uid) => ((await guestSessions.remove(uid)) ? 1 : 0),
   };
 
   const accountDeletion = makeAccountDeletion({
@@ -569,11 +611,7 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
           ? createInMemoryDeletionLedger()
           : createFirestoreDeletionLedger()),
     ),
-    identity:
-      overrides.identityDirectory ??
-      (memory
-        ? createInMemoryIdentityDirectory()
-        : createFirebaseIdentityDirectory()),
+    identity: identityDirectory,
     erasers,
     financialHold:
       overrides.financialHold ??
@@ -610,6 +648,41 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     routing: overrides.routing ?? routingFromEnv(),
     tracer: sentryTracer,
   };
+
+  const appCheck: AppCheckConfig = overrides.appCheck ?? {
+    mode: readAppCheckMode(),
+    verify: async (token) => {
+      await getAppCheckAdmin().verifyToken(token);
+      return true;
+    },
+  };
+
+  /*
+   * The caller's identity, behind the guest gate (#117): a guest — an anonymous
+   * account — reaches only the guest routes. Every route resolves its owner
+   * through this, so one wrapper covers them all.
+   *
+   * An `owner` override alone (the common case in tests) also decides the
+   * identity, so overriding auth still short-circuits token verification —
+   * it just carries no email, and so is never a guest.
+   */
+  const guestsRecorded = new Set<string>();
+  const identity = guestGate(
+    overrides.identity ??
+      (ownerOverride
+        ? async (c) => ({ uid: await ownerOverride(c) })
+        : defaultIdentityResolver()),
+    {
+      appCheckMode: () => appCheck.mode,
+      // Once per guest per instance: the record is create-if-absent anyway.
+      onGuest: async (uid) => {
+        if (guestsRecorded.has(uid)) return;
+        await guestSessions.touch(uid, new Date());
+        if (guestsRecorded.size > 10_000) guestsRecorded.clear();
+        guestsRecorded.add(uid);
+      },
+    },
+  );
 
   return {
     pipeline: createPipeline({
@@ -676,34 +749,40 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     subscriptionStore: traceStore('subscriptions', subscriptionStore),
     purchaseStore: traceStore('purchases', purchaseStore),
     payments,
-    owner: withOwnerReporting(overrides.owner ?? defaultOwnerResolver()),
+    owner: withOwnerReporting(
+      ownerOverride ?? (async (c) => (await identity(c)).uid),
+    ),
     rateLimit: makeRateLimit(
       rateLimiter,
       (error) => void reportFailure(error, { process: 'rate_limit' }),
     ),
+    guestLimit: makeGuestLimit(
+      rateLimiter,
+      overrides.guestLimitConfig ?? readGuestLimitConfig(),
+      (error) => void reportFailure(error, { process: 'guest_limit' }),
+    ),
+    guestSessions,
+    identityDirectory,
+    verifyGuestToken:
+      overrides.verifyGuestToken ??
+      (process.env['CVGS_AUTH'] === 'dev'
+        ? devTokenVerifier
+        : createFirebaseTokenVerifier()),
+    guestExpiry: makeGuestExpiry({
+      sessions: guestSessions,
+      identity: identityDirectory,
+      accountDeletion,
+      reportFailure,
+      resolveFailure: makeResolveFailure(failureLog, reportFailure),
+    }),
     failureLog,
     reportFailure,
     resolveFailure: makeResolveFailure(failureLog, reportFailure),
-    /*
-     * An `owner` override alone (the common case in tests) also decides the
-     * identity, so overriding auth still short-circuits token verification —
-     * it just carries no email.
-     */
-    identity:
-      overrides.identity ??
-      (ownerOverride
-        ? async (c) => ({ uid: await ownerOverride(c) })
-        : defaultIdentityResolver()),
+    identity,
     documentRenderer: overrides.documentRenderer ?? rendering?.renderer,
     rendererVersion: overrides.rendererVersion ?? rendering?.version,
     accountDeletion,
-    appCheck: overrides.appCheck ?? {
-      mode: readAppCheckMode(),
-      verify: async (token) => {
-        await getAppCheckAdmin().verifyToken(token);
-        return true;
-      },
-    },
+    appCheck,
     personalDataExport: (uid) =>
       buildPersonalDataExport(
         {

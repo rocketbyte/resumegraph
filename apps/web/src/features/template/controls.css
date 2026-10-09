@@ -381,6 +381,19 @@
 .dl__locked p {
   margin: 0 0 var(--space-2);
 }
+/* Where an account unlocks it (#117): the one action, as a link-weight button. */
+.dl__account {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.dl__account:hover {
+  text-decoration: underline;
+}
 
 @media print {
   .dl__menu {

@@ -4,6 +4,7 @@ import { cheapestPlanGranting } from '@cvgs/core';
 import { Icon, useDismiss } from '../../ui/index.js';
 import './controls.css';
 import { m } from '../../i18n/index.js';
+import { useAccountPrompt } from '../billing/accountPrompt.js';
 
 export interface DownloadMenuProps {
   /** Whether the account's plan includes exporting a designed resume. */
@@ -94,6 +95,7 @@ export function DownloadMenu({
   const [open, setOpen] = useState(false);
   /* Which sellable plan unlocks export — asked of the catalog, never assumed. */
   const unlock = cheapestPlanGranting('template_export');
+  const requestAccount = useAccountPrompt();
   const root = useRef<HTMLDivElement>(null);
 
   /* Was inline here; shared with the library card's menu since #68. */
@@ -168,7 +170,22 @@ export function DownloadMenu({
                * came for, pointed at a plan nobody could buy and a selection
                * that parsed to nothing.
                */}
-              {unlock ? (
+              {requestAccount ? (
+                /* Without an account, the account is what unlocks it. */
+                <>
+                  <p>{m.dl_account_required()}</p>
+                  <button
+                    type="button"
+                    className="dl__account"
+                    onClick={() => {
+                      setOpen(false);
+                      requestAccount();
+                    }}
+                  >
+                    {m.gate_create_account()}
+                  </button>
+                </>
+              ) : unlock ? (
                 <>
                   <p>{m.dl_included_from({ plan: unlock.details.name })}</p>
                   <Link

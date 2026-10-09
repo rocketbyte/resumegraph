@@ -81,6 +81,9 @@ export * from './lib/purchase.js';
 // Resume/job intake contract.
 export * from './lib/intake.js';
 
+// Guests: limits and contracts for working before sign-up (#117).
+export * from './lib/guest.js';
+
 // Ports (interfaces implemented by adapters).
 export * from './lib/ports/index.js';
 export * from './lib/export-contract.js';

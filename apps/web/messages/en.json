@@ -1241,5 +1241,19 @@
   "plans_volume_band": "{price} from {from}",
   "plans_volume_bands": "Less per resume when you buy more: {bands}",
   "plans_more_for_same": "{count} resumes cost the same: {total}.",
-  "plans_take_more": "Get {count} instead"
+  "plans_take_more": "Get {count} instead",
+  "guest_launch_status": "Setting up your resume…",
+  "guest_launch_failed": "We couldn’t set up your resume. Check your connection and try again.",
+  "guest_save": "Save my resume",
+  "guest_signup_title": "Save your resume",
+  "guest_signup_lede": "Create a free account to keep your resume and download it. You’ll stay right where you are.",
+  "guest_exists_google": "This Google account already has an account. Sign in to keep your resume in it.",
+  "guest_exists_email": "An account with this email already exists. Enter its password to sign in and keep your resume.",
+  "guest_sign_in_keep": "Sign in and keep my resume",
+  "guest_claim_failed": "You’re signed in, but we couldn’t move your resume into your account. Try again.",
+  "gate_account_required": "You’ve made everything you can without an account. Create a free account to keep creating resumes and keep all your documents in one place.",
+  "gate_create_account": "Create free account",
+  "dl_account_required": "Create a free account to download your resume. Everything you’ve done stays as it is.",
+  "guest_open_resumes": "Open my resumes",
+  "tr_account_required": "Create a free account to translate your resume into other languages."
 }
