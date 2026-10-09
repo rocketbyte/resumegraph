@@ -48,7 +48,11 @@ export type IconName =
   | 'unarchive'
   | 'view_grid'
   | 'view_list'
-  | 'translate';
+  | 'translate'
+  | 'logout'
+  | 'unfold'
+  | 'card'
+  | 'palette';
 
 const PATHS: Record<IconName, string> = {
   description:
@@ -155,6 +159,11 @@ const PATHS: Record<IconName, string> = {
   // Two scripts, one glyph: the resume in another language (#100).
   translate: 'm5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1m14 20-5-10-5 10m2-4h6',
   lock: 'M8 10V7a4 4 0 0 1 8 0v3M6.5 10h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5v-7A1.5 1.5 0 0 1 6.5 10',
+  logout: 'M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 16l4-4-4-4M19 12H9',
+  unfold: 'M8 9l4-4 4 4M8 15l4 4 4-4',
+  card: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h4',
+  palette:
+    'M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.8.7-1.4 1.5-1.4H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8M7.5 12.5h0M9.5 8h0M14.5 8h0',
   // The password reveal pair. Drawn as one path each because `Icon` renders a
   // single `d` — the struck-through variant carries its slash as a subpath.
   visibility:

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   PayPalButtons,
   PayPalCardFieldsProvider,
@@ -9,6 +9,7 @@ import {
   type Checkout,
   type CheckoutItem,
 } from '@cvgs/core';
+import { CheckoutRefusedError } from '../../api.js';
 import { CardFields } from './CardFields.js';
 import { processorNote } from './checkoutCopy.js';
 import { m, useLocale } from '../../i18n/index.js';
@@ -68,6 +69,12 @@ export function CheckoutPayment({
    * starts, or the notice would outlive the thing it describes.
    */
   const [cancelled, setCancelled] = useState(false);
+  /*
+   * Why the server would not open a checkout, held for the provider's `onError`:
+   * a rejected `createSubscription` reaches the page only through that callback,
+   * which would otherwise say "try again" about something retrying cannot fix.
+   */
+  const refusal = useRef<string | null>(null);
 
   /*
    * The reference comes from OUR server, which derives the amount from the
@@ -77,8 +84,16 @@ export function CheckoutPayment({
   const createReference = useCallback(async () => {
     setCancelled(false);
     setError(null);
-    const checkout = await onStartCheckout(item);
-    return checkout.reference;
+    refusal.current = null;
+    try {
+      const checkout = await onStartCheckout(item);
+      return checkout.reference;
+    } catch (error) {
+      if (error instanceof CheckoutRefusedError) {
+        refusal.current = refusalMessage(error.code);
+      }
+      throw error;
+    }
   }, [item, onStartCheckout]);
 
   /*
@@ -203,7 +218,7 @@ export function CheckoutPayment({
                 createOrder: createReference,
                 onApprove: async (data) => approve(String(data.orderID ?? '')),
               })}
-          onError={() => setError(m.pay_start_failed())}
+          onError={() => setError(refusal.current ?? m.pay_start_failed())}
           onCancel={() => setCancelled(true)}
         />
       </PayPalScriptProvider>
@@ -231,6 +246,13 @@ export function CheckoutPayment({
       </p>
     </section>
   );
+}
+
+/** What to say about a refusal retrying cannot fix; null keeps the generic copy. */
+function refusalMessage(code: string): string | null {
+  if (code === 'already_subscribed') return m.pay_already_subscribed();
+  if (code === 'subscription_past_due') return m.plans_past_due();
+  return null;
 }
 
 /** The padlock beside the processor line. Inherits its colour from the text. */

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PaymentDeclinedError } from '@cvgs/core';
+import { CheckoutRefusedError } from '../../api.js';
 import { CheckoutPayment } from './CheckoutPayment.js';
 
 /* Eligibility is per merchant account, so the stub makes it switchable. */
@@ -26,11 +27,20 @@ vi.mock('@paypal/react-paypal-js', () => ({
   /* Clicking it approves, so the confirm path is reachable from a test. */
   PayPalButtons: (props: {
     onApprove?: (d: unknown, actions: unknown) => void;
+    createSubscription?: () => Promise<string>;
+    onError?: (error: unknown) => void;
   }) => (
-    <button
-      data-testid="paypal-buttons"
-      onClick={() => props.onApprove?.({ orderID: 'ORDER-1' }, { restart })}
-    />
+    <>
+      <button
+        data-testid="paypal-buttons"
+        onClick={() => props.onApprove?.({ orderID: 'ORDER-1' }, { restart })}
+      />
+      {/* The provider starting a subscription, and reporting its rejection. */}
+      <button
+        data-testid="paypal-start"
+        onClick={() => props.createSubscription?.().catch(props.onError)}
+      />
+    </>
   ),
   /*
    * Mirrors the REAL provider: when the merchant is ineligible it renders an
@@ -376,5 +386,36 @@ describe('the frame style bridge', () => {
     // A frame cannot inherit a theme flip, so it has to be pushed one; without
     // this a dark screen keeps the light theme's ink inside the card fields.
     expect(cardFieldsSource).toContain('themeController.subscribe');
+  });
+});
+
+describe('a checkout the server refuses', () => {
+  const pro = { kind: 'subscription', plan: 'pro', term: 'monthly' } as const;
+
+  function refuse(code: string) {
+    render(
+      <CheckoutPayment
+        item={pro}
+        onStartCheckout={vi.fn(async () => {
+          throw new CheckoutRefusedError(code);
+        })}
+        onConfirm={vi.fn(async () => true)}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('paypal-start'));
+  }
+
+  it('says the plan is already held instead of asking to try again', async () => {
+    refuse('already_subscribed');
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /already have this plan/i,
+    );
+  });
+
+  it('keeps the generic message for a refusal it has no words for', async () => {
+    refuse('not_purchasable');
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /could not be started/i,
+    );
   });
 });

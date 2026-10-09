@@ -901,6 +901,34 @@
 }
 
 /*
+ * An empty state centres on the routed region too, for the same reason as a
+ * wait: in flow, its window-tall floor starts below the page header and puts
+ * the message below the middle of the screen.
+ *
+ * Unlike a wait it holds an action, so only the sheet lets clicks through —
+ * the message itself takes them.
+ */
+.shell__main > .ui-empty,
+.shell__main > * > .ui-empty {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+.shell__main > .ui-empty .ui-empty__inner,
+.shell__main > * > .ui-empty .ui-empty__inner {
+  pointer-events: auto;
+}
+/* A window too short to hold the header and the message apart: back in flow,
+   below the header, rather than drawn over it. */
+@media (max-height: 640px) {
+  .shell__main > .ui-empty,
+  .shell__main > * > .ui-empty {
+    position: static;
+  }
+}
+
+/*
  * A wrapper between the routed area and a wait grows to fill it.
  *
  * Without this the indicator MOVES mid-load, which is what it did: the Suspense
@@ -919,74 +947,135 @@
   min-height: 0;
 }
 
-/* --- Account menu --- */
+/* --- Account menu ---
+   The identity row is the trigger; the panel opens UPWARD from it, like the
+   plan details above, because the row sits at the foot of the window. */
 .shell__account {
   position: relative;
 }
-.shell__account-btn {
-  display: inline-flex;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  padding: 2px;
+.shell__account .shell__profile {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
   cursor: pointer;
-  border-radius: var(--radius-full);
-  transition: border-color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
-.shell__account-btn:hover {
-  border-color: var(--color-accent);
+.shell__account .shell__profile:hover,
+.shell__account .shell__profile[aria-expanded='true'] {
+  background: var(--color-surface);
+}
+.shell__account .shell__profile:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.shell__account .shell__profile-text {
+  flex: 1;
+}
+.shell__account-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;
+  width: max(100%, 15rem);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  animation: plan-usage-in 180ms var(--ease-out) both;
+}
+.shell__account-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--color-border);
+}
+.shell__account-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: var(--leading-snug);
+}
+.shell__account-who strong {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+.shell__account-who small {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell__account-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.shell__account-item svg {
+  color: var(--color-text-muted);
+}
+.shell__account-item:hover,
+.shell__account-item[aria-current='page'] {
+  background: var(--color-surface-2);
+}
+.shell__account-item[aria-current='page'],
+.shell__account-item[aria-current='page'] svg {
+  color: var(--color-accent);
+}
+.shell__account-item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.shell__account-item--signout {
+  margin-top: 4px;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  padding-top: 11px;
+}
+.shell__account-item--signout:hover,
+.shell__account-item--signout:hover svg {
+  color: var(--color-danger);
 }
 .shell__account-theme {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
-  margin-bottom: var(--space-1);
+  gap: 8px;
+  padding: 8px 10px;
+}
+.shell__account-theme .ui-theme-toggle {
+  display: flex;
+  width: 100%;
+}
+.shell__account-theme .ui-theme-toggle__opt {
+  flex: 1;
 }
 .shell__account-theme-label {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-text-subtle);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-sm);
 }
-/*
- * Opens from the profile row in the sidebar, so it drops from the LEFT edge and
- * downward. It used to hang off the right of a bar in the top-right corner;
- * anchored right here, it would run off the rail.
- */
-.shell__account-menu {
-  position: absolute;
-  left: 0;
-  top: calc(100% + var(--space-2));
-  min-width: 12rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-2);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  z-index: 50;
-}
-.shell__account-email {
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-xs);
-}
-.shell__account-item {
-  display: block;
-  text-align: left;
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-.shell__account-item:hover {
-  background: var(--color-surface-2);
+.shell__account-theme-label svg {
+  color: var(--color-text-muted);
 }
 
 /* --- Sections --- */
@@ -1963,13 +2052,10 @@
   background: var(--color-surface);
   transition: color var(--dur-fast) var(--ease-out);
 }
-.shell__profile-settings:hover,
-.shell__profile-settings[aria-current='page'] {
+.shell__profile:hover .shell__profile-settings,
+.shell__profile[aria-expanded='true'] .shell__profile-settings,
+.shell__profile[data-current] .shell__profile-settings {
   color: var(--color-accent);
-}
-.shell__profile-settings:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
 }
 
 /* The row itself: a tinted, rounded block, per the canvas. */

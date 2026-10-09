@@ -94,6 +94,17 @@ export class RunFailedError extends Error {
   }
 }
 
+/**
+ * The server refused to open a checkout for this account (`409`), with the
+ * reason it gave — e.g. the plan is already held. Retrying cannot succeed.
+ */
+export class CheckoutRefusedError extends Error {
+  constructor(readonly code: string) {
+    super(`checkout refused: ${code}`);
+    this.name = 'CheckoutRefusedError';
+  }
+}
+
 export class TooManyAttemptsError extends Error {
   constructor() {
     super('too many attempts');
@@ -288,7 +299,27 @@ export interface BillingClient {
 
 export function createBillingClient(): BillingClient {
   return {
-    checkout: (item) => jsonRequest<Checkout>('/billing/checkout', { item }),
+    checkout: async (item) => {
+      const res = await fetch(`${BASE}/billing/checkout`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(await authHeaders()),
+        },
+        body: JSON.stringify({ item }),
+      });
+      if (res.status === 401) throw new UnauthorizedError();
+      if (res.status === 409) {
+        const body = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new CheckoutRefusedError(body?.error ?? 'conflict');
+      }
+      if (await isBusy(res)) throw new ServiceBusyError();
+      if (res.status === 429) throw new TooManyAttemptsError();
+      if (!res.ok) throw new Error(`request failed: ${res.status}`);
+      return (await res.json()) as Checkout;
+    },
     confirm: async (reference, change) => {
       const res = await fetch(`${BASE}/billing/confirm`, {
         method: 'POST',

@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
-import { cx } from '../ui/index.js';
+import { cx, Icon, type IconName } from '../ui/index.js';
 
 export interface SettingsSectionProps {
+  /** The anchor the section list on the left scrolls to. */
+  id?: string;
+  icon?: IconName;
   title: string;
   description?: ReactNode;
   tone?: 'danger';
@@ -9,11 +12,13 @@ export interface SettingsSectionProps {
 }
 
 /**
- * One band of the settings page: what the section is on the left, its controls
- * on the right, a hairline above. Every section takes this shape, so the page
- * reads as one list of topics rather than a pile of differently-drawn cards.
+ * One topic of the settings page: an icon, a title and a line of context, then
+ * its cards. Every section takes this shape, so the page reads as one list of
+ * topics rather than a pile of differently-drawn cards.
  */
 export function SettingsSection({
+  id,
+  icon,
   title,
   description,
   tone,
@@ -21,12 +26,20 @@ export function SettingsSection({
 }: SettingsSectionProps) {
   return (
     <section
+      id={id}
       className={cx('settings__section', tone && `settings__section--${tone}`)}
       aria-label={title}
     >
       <div className="settings__intro">
-        <h2 className="settings__title">{title}</h2>
-        {description && <p className="settings__desc">{description}</p>}
+        {icon && (
+          <span className="settings__icon" aria-hidden="true">
+            <Icon name={icon} size={18} />
+          </span>
+        )}
+        <div className="settings__intro-text">
+          <h2 className="settings__title">{title}</h2>
+          {description && <p className="settings__desc">{description}</p>}
+        </div>
       </div>
       <div className="settings__body">{children}</div>
     </section>

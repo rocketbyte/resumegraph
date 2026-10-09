@@ -1,32 +1,125 @@
 /*
- * The settings page: one band per topic, divided by a hairline, with what the
- * topic is on the left and its controls in a single card style on the right.
- * Tokens only.
+ * The settings page: who you are at the top, the topics listed on the left,
+ * and each topic's cards on the right under an icon heading. Tokens only.
  */
 
 .settings {
-  max-width: 64rem;
+  max-width: 68rem;
+}
+
+/* --- Who this is --- */
+.settings__hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(
+    135deg,
+    var(--color-accent-surface, var(--color-accent-weak)),
+    var(--color-surface) 70%
+  );
+}
+.settings__hero-text {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 12rem;
+}
+.settings__hero-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-snug);
+}
+.settings__hero-meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+.settings__hero .ui-btn,
+.settings__body .ui-btn {
+  gap: var(--space-2);
+}
+
+/* --- The topics on the left, the content on the right --- */
+.settings__layout {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.settings__nav {
+  position: sticky;
+  top: var(--space-4);
+  display: grid;
+  gap: 2px;
+}
+.settings__nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.settings__nav-item:hover {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.settings__nav-item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.settings__content {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
 }
 
 .settings__section {
   display: grid;
-  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
-  gap: var(--space-5) var(--space-6);
-  padding-block: var(--space-5);
-  border-top: 1px solid var(--color-border);
-}
-.settings > .section__head + .settings__section {
-  border-top: 0;
-  padding-top: var(--space-4);
+  gap: var(--space-4);
+  scroll-margin-top: var(--space-5);
 }
 
 .settings__intro {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.settings__icon {
+  flex: none;
   display: grid;
-  align-content: start;
-  gap: var(--space-2);
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-weak);
+  color: var(--color-accent);
+}
+.settings__intro-text {
+  display: grid;
+  gap: 2px;
 }
 .settings__title {
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-snug);
 }
@@ -61,6 +154,19 @@
     var(--color-danger) 35%,
     var(--color-border)
   );
+  background: color-mix(in srgb, var(--color-danger) 4%, var(--color-surface));
+}
+/* A card of rows: each row divided from the next by a hairline. */
+.settings__card--rows {
+  gap: 0;
+  padding-block: var(--space-2);
+}
+.settings__card--rows > .settings__row {
+  padding-block: var(--space-4);
+}
+.settings__card--rows > .settings__row + .settings__row,
+.settings__card--rows > .settings__note + .settings__row {
+  border-top: 1px solid var(--color-border);
 }
 .settings__card-title {
   font-size: var(--text-sm);
@@ -266,12 +372,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 48rem) {
-  .settings__section {
+@media (max-width: 60rem) {
+  .settings__layout {
     grid-template-columns: 1fr;
     gap: var(--space-4);
-    padding-block: var(--space-5);
   }
+  .settings__nav {
+    position: static;
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .settings__nav-item {
+    flex: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: var(--color-surface);
+  }
+}
+
+@media (max-width: 48rem) {
   .billing-plan__price {
     text-align: left;
   }

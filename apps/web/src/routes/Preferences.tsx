@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
+  planDetails,
+  profileDisplayName,
   type AccountDeletionResponse,
   type PurchaseView,
   type UpdateProfileRequest,
@@ -9,11 +11,15 @@ import {
 import { BillingSection } from './BillingSection.js';
 import { SettingsRow, SettingsSection } from './SettingsSection.js';
 import {
+  Avatar,
+  Badge,
   Button,
   Field,
+  Icon,
   Input,
   SegmentedControl,
   ThemeToggle,
+  type IconName,
 } from '../ui/index.js';
 import './settings.css';
 import { signOut as realSignOut, type SignInMethod } from '../auth.js';
@@ -52,6 +58,24 @@ export interface PreferencesProps {
 }
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+
+/** The page's topics, in order — the section list and the anchors share it. */
+const TOPICS: { id: string; icon: IconName; title: () => string }[] = [
+  { id: 'settings-profile', icon: 'person', title: () => m.settings_profile() },
+  { id: 'settings-billing', icon: 'card', title: () => m.settings_billing() },
+  {
+    id: 'settings-preferences',
+    icon: 'palette',
+    title: () => m.settings_preferences(),
+  },
+  { id: 'settings-data', icon: 'lock', title: () => m.settings_data() },
+];
+
+function jumpTo(id: string) {
+  document
+    .getElementById(id)
+    ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+}
 type ExportState = 'idle' | 'working' | 'error' | 'limited';
 
 /** Account settings: personal details, plan, appearance, session, deletion. */
@@ -124,6 +148,9 @@ export function Preferences({
     }
   }
 
+  const name = profileDisplayName(profile, m.account_fallback_name());
+  const plan = usage ? planDetails(usage.plan) : null;
+
   return (
     <div className="section settings">
       <header className="section__head">
@@ -131,196 +158,241 @@ export function Preferences({
         <p className="muted">{m.settings_lede()}</p>
       </header>
 
-      <SettingsSection
-        title={m.settings_profile()}
-        description={m.settings_profile_desc()}
-      >
-        <div className="settings__card">
-          <div className="settings__fields">
-            <Field label={m.settings_first_name()}>
-              {({ id }) => (
-                <Input
-                  id={id}
-                  value={first}
-                  autoComplete="given-name"
-                  onChange={(e) => {
-                    setFirst(e.target.value);
-                    setSave('idle');
-                  }}
-                />
-              )}
-            </Field>
-            <Field label={m.settings_last_name()}>
-              {({ id }) => (
-                <Input
-                  id={id}
-                  value={last}
-                  autoComplete="family-name"
-                  onChange={(e) => {
-                    setLast(e.target.value);
-                    setSave('idle');
-                  }}
-                />
-              )}
-            </Field>
-            {/* Shown, not editable: the address is the sign-in identity, and
-                changing it is an authentication operation, not a profile write. */}
-            <div className="settings__field-wide">
-              <Field label={m.settings_email()} hint={m.settings_email_hint()}>
-                {({ id, describedBy }) => (
-                  <Input
-                    id={id}
-                    aria-describedby={describedBy}
-                    value={profile?.email ?? ''}
-                    readOnly
-                    disabled
-                  />
+      {/* Who this is, at a glance, with the way out beside it. */}
+      <div className="settings__hero">
+        <Avatar name={profile?.email || name} size="3.5rem" />
+        <div className="settings__hero-text">
+          <p className="settings__hero-name">
+            {name}
+            {plan && <Badge tone="accent">{plan.name}</Badge>}
+          </p>
+          <p className="settings__hero-meta">
+            {profile?.email ?? m.nav_signed_in()}
+            {profile?.created_at && (
+              <>
+                <span aria-hidden="true"> · </span>
+                {m.settings_member_since({
+                  date: formatDate(profile.created_at),
+                })}
+              </>
+            )}
+          </p>
+        </div>
+        <Button variant="secondary" size="sm" onClick={() => void signOut()}>
+          <Icon name="logout" size={16} />
+          {m.account_sign_out()}
+        </Button>
+      </div>
+
+      <div className="settings__layout">
+        <nav className="settings__nav" aria-label={m.settings_nav()}>
+          {TOPICS.map((topic) => (
+            <button
+              key={topic.id}
+              type="button"
+              className="settings__nav-item"
+              onClick={() => jumpTo(topic.id)}
+            >
+              <Icon name={topic.icon} size={16} />
+              {topic.title()}
+            </button>
+          ))}
+        </nav>
+
+        <div className="settings__content">
+          <SettingsSection
+            id="settings-profile"
+            icon="person"
+            title={m.settings_profile()}
+            description={m.settings_profile_desc()}
+          >
+            <div className="settings__card">
+              <div className="settings__fields">
+                <Field label={m.settings_first_name()}>
+                  {({ id }) => (
+                    <Input
+                      id={id}
+                      value={first}
+                      autoComplete="given-name"
+                      onChange={(e) => {
+                        setFirst(e.target.value);
+                        setSave('idle');
+                      }}
+                    />
+                  )}
+                </Field>
+                <Field label={m.settings_last_name()}>
+                  {({ id }) => (
+                    <Input
+                      id={id}
+                      value={last}
+                      autoComplete="family-name"
+                      onChange={(e) => {
+                        setLast(e.target.value);
+                        setSave('idle');
+                      }}
+                    />
+                  )}
+                </Field>
+                {/* Shown, not editable: the address is the sign-in identity, and
+                    changing it is an authentication operation, not a profile write. */}
+                <div className="settings__field-wide">
+                  <Field
+                    label={m.settings_email()}
+                    hint={m.settings_email_hint()}
+                  >
+                    {({ id, describedBy }) => (
+                      <Input
+                        id={id}
+                        aria-describedby={describedBy}
+                        value={profile?.email ?? ''}
+                        readOnly
+                        disabled
+                      />
+                    )}
+                  </Field>
+                </div>
+              </div>
+
+              <div className="settings__footer">
+                {save === 'saved' && (
+                  <p className="settings__note" role="status">
+                    {m.settings_profile_saved()}
+                  </p>
                 )}
-              </Field>
+                {save === 'error' && (
+                  <p
+                    className="settings__note settings__note--error"
+                    role="alert"
+                  >
+                    {m.settings_profile_error()}
+                  </p>
+                )}
+                <Button
+                  size="sm"
+                  disabled={!dirty || save === 'saving' || !onSaveProfile}
+                  onClick={() => void submit()}
+                >
+                  {save === 'saving'
+                    ? m.common_saving()
+                    : m.settings_save_changes()}
+                </Button>
+              </div>
             </div>
-          </div>
+          </SettingsSection>
 
-          <div className="settings__footer">
-            {save === 'saved' && (
-              <p className="settings__note" role="status">
-                {m.settings_profile_saved()}
-              </p>
-            )}
-            {save === 'error' && (
-              <p className="settings__note settings__note--error" role="alert">
-                {m.settings_profile_error()}
-              </p>
-            )}
-            <Button
-              size="sm"
-              disabled={!dirty || save === 'saving' || !onSaveProfile}
-              onClick={() => void submit()}
-            >
-              {save === 'saving'
-                ? m.common_saving()
-                : m.settings_save_changes()}
-            </Button>
-          </div>
-        </div>
-      </SettingsSection>
-
-      <SettingsSection
-        title={m.settings_billing()}
-        description={m.settings_billing_desc()}
-      >
-        <BillingSection
-          usage={usage}
-          usageError={usageError}
-          onRetryUsage={onRetryUsage}
-          purchases={purchases}
-          onCancel={onCancelSubscription}
-        />
-      </SettingsSection>
-
-      <SettingsSection
-        title={m.settings_language()}
-        description={m.settings_language_desc()}
-      >
-        <div className="settings__card">
-          <SettingsRow
-            label={m.settings_app_language()}
-            detail={m.settings_app_language_detail()}
+          <SettingsSection
+            id="settings-billing"
+            icon="card"
+            title={m.settings_billing()}
+            description={m.settings_billing_desc()}
           >
-            <SegmentedControl
-              aria-label={m.settings_app_language()}
-              options={locales.map((locale) => ({
-                value: locale,
-                label: LOCALE_NAMES[locale],
-              }))}
-              value={locale}
-              onChange={chooseLocale}
+            <BillingSection
+              usage={usage}
+              usageError={usageError}
+              onRetryUsage={onRetryUsage}
+              purchases={purchases}
+              onCancel={onCancelSubscription}
             />
-          </SettingsRow>
-          {unsavedLocale === locale && (
-            <p className="settings__note settings__note--error" role="alert">
-              {m.settings_language_unsaved()}
-            </p>
-          )}
-        </div>
-      </SettingsSection>
+          </SettingsSection>
 
-      <SettingsSection title={m.settings_appearance()}>
-        <div className="settings__card">
-          <SettingsRow
-            label={m.settings_theme()}
-            detail={m.settings_theme_detail()}
+          <SettingsSection
+            id="settings-preferences"
+            icon="palette"
+            title={m.settings_preferences()}
+            description={m.settings_preferences_desc()}
           >
-            <ThemeToggle />
-          </SettingsRow>
-        </div>
-      </SettingsSection>
-
-      <SettingsSection title={m.settings_session()}>
-        <div className="settings__card">
-          <SettingsRow
-            label={profile?.email ?? m.nav_signed_in()}
-            detail={
-              profile?.created_at
-                ? m.settings_member_since({
-                    date: formatDate(profile.created_at),
-                  })
-                : undefined
-            }
-          >
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void signOut()}
-            >
-              {m.account_sign_out()}
-            </Button>
-          </SettingsRow>
-        </div>
-      </SettingsSection>
-
-      <SettingsSection title={m.settings_danger_zone()} tone="danger">
-        <div className="settings__card settings__card--danger">
-          {onExportData && (
-            <SettingsRow
-              label={m.settings_export_data()}
-              detail={m.settings_export_data_detail()}
-            >
-              <Button
-                variant="secondary"
-                size="sm"
-                loading={exporting === 'working'}
-                disabled={exporting === 'working'}
-                onClick={() => void exportData()}
+            <div className="settings__card settings__card--rows">
+              <SettingsRow
+                label={m.settings_app_language()}
+                detail={m.settings_app_language_detail()}
               >
-                {m.settings_export_download()}
-              </Button>
-            </SettingsRow>
-          )}
-          {exporting === 'error' && (
-            <p className="settings__note settings__note--error" role="alert">
-              {m.settings_export_error()}
-            </p>
-          )}
-          {exporting === 'limited' && (
-            <p className="settings__note settings__note--error" role="alert">
-              {m.settings_export_limited()}
-            </p>
-          )}
-          <SettingsRow
-            label={m.settings_delete_account()}
-            detail={m.settings_delete_account_detail()}
+                <SegmentedControl
+                  aria-label={m.settings_app_language()}
+                  options={locales.map((locale) => ({
+                    value: locale,
+                    label: LOCALE_NAMES[locale],
+                  }))}
+                  value={locale}
+                  onChange={chooseLocale}
+                />
+              </SettingsRow>
+              {unsavedLocale === locale && (
+                <p
+                  className="settings__note settings__note--error"
+                  role="alert"
+                >
+                  {m.settings_language_unsaved()}
+                </p>
+              )}
+              <SettingsRow
+                label={m.settings_theme()}
+                detail={m.settings_theme_detail()}
+              >
+                <ThemeToggle />
+              </SettingsRow>
+            </div>
+          </SettingsSection>
+
+          <SettingsSection
+            id="settings-data"
+            icon="lock"
+            title={m.settings_data()}
+            description={m.settings_data_desc()}
           >
-            <Button
-              variant="danger"
-              size="sm"
-              disabled={!onDeleteAccount}
-              onClick={() => setConfirmDelete(true)}
-            >
-              {m.settings_delete_account()}
-            </Button>
-          </SettingsRow>
+            <div className="settings__card settings__card--rows">
+              {onExportData && (
+                <SettingsRow
+                  label={m.settings_export_data()}
+                  detail={m.settings_export_data_detail()}
+                >
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={exporting === 'working'}
+                    disabled={exporting === 'working'}
+                    onClick={() => void exportData()}
+                  >
+                    <Icon name="download" size={16} />
+                    {m.settings_export_download()}
+                  </Button>
+                </SettingsRow>
+              )}
+              {exporting === 'error' && (
+                <p
+                  className="settings__note settings__note--error"
+                  role="alert"
+                >
+                  {m.settings_export_error()}
+                </p>
+              )}
+              {exporting === 'limited' && (
+                <p
+                  className="settings__note settings__note--error"
+                  role="alert"
+                >
+                  {m.settings_export_limited()}
+                </p>
+              )}
+            </div>
+            <div className="settings__card settings__card--danger">
+              <SettingsRow
+                label={m.settings_delete_account()}
+                detail={m.settings_delete_account_detail()}
+              >
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={!onDeleteAccount}
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  {m.settings_delete_account()}
+                </Button>
+              </SettingsRow>
+            </div>
+          </SettingsSection>
         </div>
-      </SettingsSection>
+      </div>
 
       {onDeleteAccount && (
         <DeleteAccountDialog
