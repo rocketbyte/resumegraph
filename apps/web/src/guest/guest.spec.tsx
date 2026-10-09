@@ -242,6 +242,16 @@ describe('who gets the guest pages', () => {
       await screen.findByRole('heading', { name: 'Start a new resume' }),
     ).toBeTruthy();
   });
+  it('an account following a landing-page link while guest mode is off still gets the app’s start', async () => {
+    const auth = stubAuth(false);
+    render(
+      <AppRoot auth={auth} accountClient={account} requestedPath="/try" />,
+    );
+    auth.emit(true);
+    expect(
+      await screen.findByRole('heading', { name: 'Start a new resume' }),
+    ).toBeTruthy();
+  });
 });
 
 function actions(

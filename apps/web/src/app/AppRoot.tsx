@@ -124,7 +124,10 @@ export function AppRoot({
     );
   }
 
-  const entering = guestMode && isGuestEntry(requested.current);
+  // A landing-page start, whether or not guests are served: with guest mode
+  // off it still leads to the app's own start once signed in, never to `/try`.
+  const fromLanding = isGuestEntry(requested.current);
+  const entering = guestMode && fromLanding;
 
   if (signedIn === null) {
     // From a landing-page button, the launch screen shows from the first frame.
@@ -159,7 +162,7 @@ export function AppRoot({
   // An account following a landing-page start goes to the app's own start.
   const destination = servedGuest.current
     ? undefined
-    : entering
+    : fromLanding
       ? startAddress(requested.current)
       : requested.current;
 
