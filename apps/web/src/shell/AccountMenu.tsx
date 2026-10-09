@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Avatar, Icon, ThemeToggle } from '../ui/index.js';
+import { Avatar, Icon } from '../ui/index.js';
+import { themeController, type ResolvedTheme } from '../ui/theme.js';
 import { signOut as realSignOut } from '../auth.js';
 import { m } from '../i18n/index.js';
 
@@ -118,7 +119,7 @@ export function AccountMenu({
               <Icon name="palette" size={18} />
               {m.account_appearance()}
             </span>
-            <ThemeToggle />
+            <ThemeIcons />
           </div>
 
           <button
@@ -131,6 +132,47 @@ export function AccountMenu({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Light and dark as two icons, highlighting the theme on screen. Following the
+ * system stays a choice on the Settings page; here, one press picks a look.
+ */
+function ThemeIcons() {
+  const [shown, setShown] = useState<ResolvedTheme>(() =>
+    themeController.resolved(),
+  );
+  useEffect(
+    () => themeController.subscribe(() => setShown(themeController.resolved())),
+    [],
+  );
+
+  return (
+    <div
+      className="shell__theme-icons"
+      role="group"
+      aria-label={m.theme_group()}
+    >
+      {(
+        [
+          ['light', 'sun', m.theme_light()],
+          ['dark', 'moon', m.theme_dark()],
+        ] as const
+      ).map(([theme, icon, label]) => (
+        <button
+          key={theme}
+          type="button"
+          className="shell__theme-icon"
+          aria-label={label}
+          title={label}
+          aria-pressed={shown === theme}
+          onClick={() => themeController.set(theme)}
+        >
+          <Icon name={icon} size={16} />
+        </button>
+      ))}
     </div>
   );
 }

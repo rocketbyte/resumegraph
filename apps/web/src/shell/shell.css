@@ -187,7 +187,7 @@
 .shell__nav-cta {
   display: flex;
   align-items: center;
-  align-self: flex-start;
+  align-self: center;
   gap: var(--space-2);
   /*
    * Set off from the wordmark above it. The rail's own column gap alone left
@@ -1059,16 +1059,43 @@
 }
 .shell__account-theme {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px 6px 6px 10px;
 }
-.shell__account-theme .ui-theme-toggle {
-  display: flex;
-  width: 100%;
+.shell__theme-icons {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-2);
 }
-.shell__account-theme .ui-theme-toggle__opt {
-  flex: 1;
+.shell__theme-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.shell__theme-icon:hover {
+  color: var(--color-text);
+}
+.shell__theme-icon[aria-pressed='true'] {
+  background: var(--color-surface);
+  color: var(--color-accent);
+  box-shadow: var(--shadow-sm);
+}
+.shell__theme-icon:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
 }
 .shell__account-theme-label {
   display: inline-flex;
