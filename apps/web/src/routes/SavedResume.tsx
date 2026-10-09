@@ -46,6 +46,7 @@ import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { AddToProfileAction } from '../features/profile/AddToProfileAction.js';
 import { relativeTime } from '../relativeTime.js';
 import { statusLabel } from '../documentStatus.js';
+import { useHeaderLead } from './headerLead.js';
 import './saved-resume.css';
 import { m, rich } from '../i18n/index.js';
 
@@ -480,6 +481,7 @@ function PreviewHeader({
 }) {
   const resumeClient = useMemo(() => client ?? createResumeClient(), [client]);
   const { status: exportStatus, exportPdf } = useExportPdf(resumeClient);
+  const lead = useHeaderLead();
   /*
    * Whether the posting is open lives in the ADDRESS, not in this component.
    *
@@ -523,6 +525,7 @@ function PreviewHeader({
 
   return (
     <header className="preview__head">
+      {lead}
       <div className="preview__ident">
         <div className="preview__title-row">
           {/*

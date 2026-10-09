@@ -4,6 +4,7 @@ import { createAccountClient, createBillingClient } from '../api.js';
 import { BillingProvider } from '../features/billing/BillingProvider.js';
 import { AccountPromptProvider } from '../features/billing/accountPrompt.js';
 import { ScreenActionSlotProvider } from '../shell/ScreenActions.js';
+import { HeaderLeadProvider } from '../routes/headerLead.js';
 import { BrandMark, Button, Icon, LoadingState } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 import {
@@ -31,6 +32,7 @@ export function GuestLayout({ accountActions }: GuestLayoutProps) {
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const [signingUp, setSigningUp] = useState(false);
   const promptAccount = useMemo(() => () => setSigningUp(true), []);
+  const brand = useMemo(() => <GuestBrand />, []);
 
   return (
     <BillingProvider
@@ -39,46 +41,51 @@ export function GuestLayout({ accountActions }: GuestLayoutProps) {
     >
       <AccountPromptProvider value={promptAccount}>
         <ScreenActionSlotProvider value={actionSlot}>
-          <div className="guest-frame">
-            {/* The brand, set into a screen's own header where it has one. */}
-            <div className="guest-frame__lockup">
-              <span className="guest-frame__lockup-mark">
-                <BrandMark />
-              </span>
-              <strong className="guest-frame__lockup-name">
-                {m.app_name()}
-              </strong>
+          <HeaderLeadProvider value={brand}>
+            <div className="guest-frame">
+              <div className="guest-frame__body shell__body">
+                <div className="shell__screen-actions" ref={setActionSlot} />
+                <main className="shell__main guest-frame__page">
+                  <Suspense fallback={<LoadingState />}>
+                    <Outlet />
+                  </Suspense>
+                </main>
+              </div>
             </div>
-            <div className="guest-frame__body shell__body">
-              <div className="shell__screen-actions" ref={setActionSlot} />
-              <main className="shell__main guest-frame__page">
-                <Suspense fallback={<LoadingState />}>
-                  <Outlet />
-                </Suspense>
-              </main>
-            </div>
-          </div>
-          <nav className="guest-frame__bar" aria-label={m.app_name()}>
-            <Link className="guest-frame__link" to="/resumes/new">
-              <Icon name="auto_fix" size={16} />
-              <span>{m.nav_tailor()}</span>
-            </Link>
-            <Link className="guest-frame__link" to="/try">
-              <Icon name="add" size={16} />
-              <span>{m.new_resume()}</span>
-            </Link>
-            <Button size="sm" onClick={promptAccount}>
-              {m.guest_save()}
-            </Button>
-          </nav>
-          <GuestSignUpDialog
-            open={signingUp}
-            actions={accountActions}
-            onClose={() => setSigningUp(false)}
-            onAccount={() => setSigningUp(false)}
-          />
+            <nav className="guest-frame__bar" aria-label={m.app_name()}>
+              <Link className="guest-frame__link" to="/resumes/new">
+                <Icon name="auto_fix" size={16} />
+                <span>{m.nav_tailor()}</span>
+              </Link>
+              <Link className="guest-frame__link" to="/try">
+                <Icon name="add" size={16} />
+                <span>{m.new_resume()}</span>
+              </Link>
+              <Button size="sm" onClick={promptAccount}>
+                {m.guest_save()}
+              </Button>
+            </nav>
+            <GuestSignUpDialog
+              open={signingUp}
+              actions={accountActions}
+              onClose={() => setSigningUp(false)}
+              onAccount={() => setSigningUp(false)}
+            />
+          </HeaderLeadProvider>
         </ScreenActionSlotProvider>
       </AccountPromptProvider>
     </BillingProvider>
+  );
+}
+
+/** The brand, set at the start of a screen's own header where it has one. */
+function GuestBrand() {
+  return (
+    <div className="guest-frame__lockup">
+      <span className="guest-frame__lockup-mark">
+        <BrandMark />
+      </span>
+      <strong className="guest-frame__lockup-name">{m.app_name()}</strong>
+    </div>
   );
 }
