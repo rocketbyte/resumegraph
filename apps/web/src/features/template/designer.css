@@ -541,6 +541,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  /* Chromium's UA sheet gives every <button> `align-items: flex-start`, which
+     shrinks the miniature to its content width. */
+  align-items: stretch;
   gap: 0.25rem;
   width: 100%;
   padding: 0.25rem;
