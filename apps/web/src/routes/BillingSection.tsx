@@ -283,7 +283,10 @@ export function BillingSection({
               )}
               {/* A page, so this is ordinary navigation: it can be opened in a
                   new tab, bookmarked, and returned from with the back button. */}
-              <Link to="/plans" className="ui-btn ui-btn--secondary ui-btn--sm">
+              <Link
+                to="/upgrade"
+                className="ui-btn ui-btn--secondary ui-btn--sm"
+              >
                 {m.plan_see_plans()}
               </Link>
             </div>

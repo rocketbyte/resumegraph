@@ -109,7 +109,9 @@ describe('AppRoot gate', () => {
 
     auth.emit(true);
     expect(
-      await screen.findByRole('heading', { name: 'Choose your plan' }),
+      await screen.findByRole('heading', {
+        name: 'Choose the plan that fits your search',
+      }),
     ).toBeTruthy();
   });
 

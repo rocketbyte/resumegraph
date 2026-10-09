@@ -15,7 +15,7 @@ export interface AccountMenuProps {
 
 /**
  * The identity row at the foot of the rail, and the menu it opens: Settings,
- * Plans, appearance and sign out.
+ * Upgrade, appearance and sign out.
  *
  * The whole row is the trigger — avatar, name, email and the gear alike — so
  * whichever part someone reaches for opens the same thing. It is a disclosure
@@ -104,14 +104,9 @@ export function AccountMenu({
             <Icon name="settings" size={18} />
             {m.nav_settings()}
           </Link>
-          <Link
-            to="/plans"
-            className="shell__account-item"
-            aria-current={pathname.startsWith('/plans') ? 'page' : undefined}
-            onClick={go}
-          >
-            <Icon name="card" size={18} />
-            {m.account_plans()}
+          <Link to="/upgrade" className="shell__account-item" onClick={go}>
+            <Icon name="sparkle" size={18} />
+            {m.plan_upgrade()}
           </Link>
 
           <div className="shell__account-theme">

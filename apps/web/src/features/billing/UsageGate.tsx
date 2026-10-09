@@ -54,10 +54,10 @@ export function UsageGate({
           {GRANT_SPENT[operation]()}{' '}
           {operation === 'run'
             ? rich(m.gate_grant_more_run, {
-                more: <Link to="/plans">{m.gate_get_more()}</Link>,
+                more: <Link to="/upgrade">{m.gate_get_more()}</Link>,
               })
             : rich(m.gate_grant_more_import, {
-                plans: <Link to="/plans">{m.plan_see_plans()}</Link>,
+                plans: <Link to="/upgrade">{m.plan_see_plans()}</Link>,
               })}
         </span>
       </Alert>
@@ -69,10 +69,10 @@ export function UsageGate({
         {SPENT[operation]()}{' '}
         {operation === 'run'
           ? rich(m.gate_renews_run, {
-              more: <Link to="/plans">{m.gate_get_more()}</Link>,
+              more: <Link to="/upgrade">{m.gate_get_more()}</Link>,
             })
           : rich(m.gate_renews_import, {
-              plans: <Link to="/plans">{m.plan_see_plans()}</Link>,
+              plans: <Link to="/upgrade">{m.plan_see_plans()}</Link>,
             })}
       </span>
     </Alert>

@@ -215,7 +215,7 @@ describe('Account settings — buying', () => {
   it('reaches the purchase through the shared plan surface', () => {
     renderPrefs();
     const link = screen.getByRole('link', { name: /see plans/i });
-    expect(link.getAttribute('href')).toBe('/plans');
+    expect(link.getAttribute('href')).toBe('/upgrade');
   });
 
   it('lists no catalog of its own', () => {
