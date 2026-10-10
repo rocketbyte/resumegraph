@@ -512,7 +512,7 @@ svg:not(:where(.tp *)) {
      wider column and reaches into the gutter. */
   .hero:has(.hero-video) {
     width: min(86rem, 100%);
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   }
   .hero .hero-video {
     margin-right: calc(-1 * clamp(0rem, 3vw, 3rem));
