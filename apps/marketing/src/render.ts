@@ -809,6 +809,43 @@ const CHECK =
   '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>';
 
 /**
+ * The hero's figure: the recorded walkthrough where the language has one, the
+ * markup demo where it does not.
+ */
+export function renderHeroFigure(copy: SiteCopy = EN): string {
+  return copy.heroVideo
+    ? renderHeroVideo(copy.heroVideo)
+    : renderHeroDemo(copy);
+}
+
+/**
+ * The walkthrough. No `autoplay`: the page script starts it unless reduced
+ * motion is asked for, and with no script it waits on its poster. The frame
+ * keeps its size when the video docks to the corner, so the hero does not
+ * jump. The close button only shows while docked.
+ */
+export function renderHeroVideo(
+  video: NonNullable<SiteCopy['heroVideo']>,
+): string {
+  const sources = video.sources
+    .map(
+      (s) =>
+        `<source src="${esc(s.src)}"${s.media ? ` media="${esc(s.media)}"` : ''} type="video/mp4" />`,
+    )
+    .join('\n              ');
+  return `<figure class="hero-video">
+          <div class="hero-video__frame">
+            <video class="hero-video__media" muted loop playsinline controls preload="metadata" poster="${esc(video.poster)}" aria-label="${esc(video.label)}">
+              ${sources}
+            </video>
+            <button class="hero-video__close" type="button" aria-label="${esc(video.close)}">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg>
+            </button>
+          </div>
+        </figure>`;
+}
+
+/**
  * The hero's demo: the posting read, its gaps found, one question answered, two
  * bullets rewritten, and the finished resume rendered in a real template — five
  * scenes stacked in one grid cell and looped by the stylesheet, so the product

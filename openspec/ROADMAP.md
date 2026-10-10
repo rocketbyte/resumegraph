@@ -1973,6 +1973,20 @@ single owning change so features never overlap:
   per-address limit and a global daily budget bound spend. Unclaimed guest data is erased after 7
   days. Depends on #116. **One extractor call per guest at most; guest PII held ≤ 7 days.**
 
+## Phase 60 — The walkthrough on the landing page
+
+| #   | Change                 | Capabilities                | Status |
+| --- | ---------------------- | --------------------------- | ------ |
+| 118 | `marketing-hero-video` | (modifies `marketing-site`) | 🔨     |
+
+- `marketing-hero-video`: the English hero's markup demo becomes the recorded walkthrough
+  (Daniela, a senior accountant, from sign-up to cover letter, narrated and captioned). It plays
+  muted on arrival with the browser's controls, and while playing it docks to a corner player
+  over every section once the hero scrolls away; closing it pauses it for the visit. 1080p and
+  720p encodings with a poster under `/media/`, immutable. The page's one script gains play and
+  docking, its CSP hash updated; the CSP gains `media-src 'self'`. Spanish keeps the markup demo.
+  Depends on #102. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

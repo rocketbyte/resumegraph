@@ -37,6 +37,7 @@ import {
   renderBlogIndex,
   renderBreadcrumbs,
   renderHeroDemo,
+  renderHeroFigure,
   renderIncluded,
   renderComparison,
   renderFaq,
@@ -634,6 +635,28 @@ describe('the demonstrated features', () => {
   it('ends on a template the catalog calls ATS-safe', () => {
     expect(TEMPLATES[HERO_DEMO_TEMPLATE]?.ats.length).toBeGreaterThan(0);
     expect(renderHeroDemo()).toContain(`tp--${HERO_DEMO_TEMPLATE}`);
+  });
+
+  it('puts the walkthrough in the English hero, ready to play from the site', () => {
+    const figure = renderHeroFigure(LOCALES.en);
+    const video = LOCALES.en.heroVideo!;
+    expect(figure).toContain('<video');
+    expect(figure).toMatch(/<video[^>]*\bmuted\b[^>]*\bplaysinline\b/);
+    /* The page script starts it, so reduced motion can keep it still. */
+    expect(figure).not.toMatch(/<video[^>]*\bautoplay\b/);
+    expect(figure).toContain(`aria-label="${video.close}"`);
+    for (const file of [video.poster, ...video.sources.map((s) => s.src)]) {
+      expect(figure).toContain(file);
+      expect(
+        existsSync(new URL(`../public${file}`, import.meta.url)),
+        file,
+      ).toBe(true);
+    }
+  });
+
+  it('keeps the markup demo where the walkthrough has no cut', () => {
+    expect(LOCALES.es.heroVideo).toBeUndefined();
+    expect(renderHeroFigure(LOCALES.es)).toBe(renderHeroDemo(LOCALES.es));
   });
 
   it('adds no heading to the hero above the page sections', () => {
@@ -1488,6 +1511,8 @@ describe('the hosting config', () => {
     const csp = value('**', 'Content-Security-Policy') as string;
     expect(csp).toContain("default-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
+    /* `default-src 'none'` refuses the hero's video without this. */
+    expect(csp).toContain("media-src 'self'");
     expect(csp).not.toContain('unsafe-inline');
     expect(value('**', 'X-Content-Type-Options')).toBe('nosniff');
     expect(value('**', 'Strict-Transport-Security')).toContain('max-age=');

@@ -196,6 +196,46 @@
           document.addEventListener('DOMContentLoaded', init);
         else init();
       })();
+      /* The hero walkthrough: plays muted on arrival unless reduced motion is
+         asked for. While it plays and the hero is scrolled away, it docks to
+         the corner; scrolling back returns it. Closing it pauses it for the
+         visit. */
+      !(function () {
+        function init() {
+          var fig = document.querySelector('.hero-video');
+          if (!fig) return;
+          var v = fig.querySelector('video'),
+            shut = false,
+            away = false;
+          function update() {
+            if (shut || !away) fig.classList.remove('is-docked');
+            else if (!v.paused) fig.classList.add('is-docked');
+          }
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            var started = v.play();
+            if (started && started.catch) started.catch(function () {});
+          }
+          v.addEventListener('play', update);
+          fig
+            .querySelector('.hero-video__close')
+            .addEventListener('click', function () {
+              shut = true;
+              v.pause();
+              update();
+            });
+          if ('IntersectionObserver' in window)
+            new IntersectionObserver(
+              function (es) {
+                away = es[0].intersectionRatio < 0.25;
+                update();
+              },
+              { threshold: [0, 0.25, 1] },
+            ).observe(fig.querySelector('.hero-video__frame'));
+        }
+        if (document.readyState === 'loading')
+          document.addEventListener('DOMContentLoaded', init);
+        else init();
+      })();
     </script>
     <!-- Cookieless visit counts (Umami). Only on resumegraph.io, never for a browser that asks not to be tracked; see the privacy page. -->
     <script
@@ -219,7 +259,7 @@
     <meta property="og:site_name" content="Resume Graph" />
     <meta
       property="og:title"
-      content="Un currículum adaptado a cada oferta, con criterio de reclutador."
+      content="Un currículum adaptado a cada oferta, escrito para conseguir la entrevista."
     />
     <meta
       property="og:description"
@@ -227,7 +267,7 @@
     />
     <meta
       name="twitter:title"
-      content="Un currículum adaptado a cada oferta, con criterio de reclutador."
+      content="Un currículum adaptado a cada oferta, escrito para conseguir la entrevista."
     />
     <meta
       name="twitter:description"
@@ -344,7 +384,7 @@
             <p class="hero__eyebrow">Pensado para profesionales</p>
             <h1>
               Un currículum adaptado a cada oferta.
-              <em>Con criterio de reclutador.</em>
+              <em>Escrito para conseguir la entrevista.</em>
             </h1>
             <span class="hero__rule" aria-hidden="true"></span>
             <p class="lede">
