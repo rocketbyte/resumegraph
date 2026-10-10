@@ -198,8 +198,9 @@
       })();
       /* The hero walkthrough: plays muted once the page has loaded, unless
          reduced motion is asked for, so its download never competes with the
-         first paint. While it plays and the hero is scrolled away, it docks to
-         the corner; scrolling back returns it. Closing it pauses it for the
+         first paint. While it plays and the visitor has scrolled past it, it
+         docks to the corner; scrolling back returns it. Below the fold, as on
+         a phone, it is seen in place first. Closing it pauses it for the
          visit. When the footer comes into view, the docked player rides up
          with it rather than covering it. */
       !(function () {
@@ -242,7 +243,9 @@
           if ('IntersectionObserver' in window)
             new IntersectionObserver(
               function (es) {
-                away = es[0].intersectionRatio < 0.25;
+                away =
+                  es[0].intersectionRatio < 0.25 &&
+                  es[0].boundingClientRect.top < 0;
                 update();
               },
               { threshold: [0, 0.25, 1] },
@@ -293,8 +296,8 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Inter is served from this origin — see `src/fonts.css`. Only its latin
-      file is preloaded: one variable file carries every weight above the fold.
+      Plus Jakarta Sans is served from this origin — see `src/fonts.css`. Only its
+      latin file is preloaded: one variable file carries every weight above the fold.
       Preloading latin-ext as well would put the Spanish accents on the critical path to compete
       with the text nobody has scrolled to yet.
     -->
@@ -302,7 +305,7 @@
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/inter-latin.woff2"
+      href="/fonts/plus-jakarta-sans-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
@@ -397,7 +400,7 @@
       <section class="hero-band">
         <div class="hero">
           <div class="hero__copy">
-            <p class="hero__eyebrow">Para cada oferta a la que te postulas</p>
+            <p class="hero__eyebrow">Pensado para profesionales</p>
             <h1>
               Un currículum adaptado a cada oferta.
               <em>Escrito para conseguir la entrevista.</em>
@@ -412,7 +415,7 @@
               <a
                 class="btn btn--primary btn--lg"
                 href="%APP_URL%/try/tailor?from=hero"
-                >Adaptar mi currículum — gratis</a
+                >Adaptar mi currículum gratis</a
               >
               <a class="hero__more" href="%APP_URL%/try?from=hero-create"
                 >Crear mi currículum <span aria-hidden="true">→</span></a
@@ -580,7 +583,7 @@
             <a
               class="btn btn--primary btn--lg"
               href="%APP_URL%/try/tailor?from=closing"
-              >Adaptar mi currículum — gratis</a
+              >Adaptar mi currículum gratis</a
             >
             <p class="closing__meta">
               Plan gratuito · sin tarjeta · nada que cancelar

@@ -351,7 +351,7 @@ describe('pricing section', () => {
     expect(featured).toEqual(
       offered.filter((e) => e.details.featured).map((e) => e.id),
     );
-    expect(html).toContain('Most popular');
+    expect(html).toContain('Recommended');
   });
 
   it('sends every paid CTA to the checkout for the entry it advertises', () => {
@@ -748,7 +748,7 @@ describe('the page ships only the fonts it sets', () => {
     const families = new Set(
       [...fontCss.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1]),
     );
-    expect([...families]).toEqual(['Inter']);
+    expect([...families]).toEqual(['Plus Jakarta Sans']);
     for (const family of families) expect(css).toContain(`'${family}'`);
   });
 
@@ -1312,7 +1312,7 @@ describe('the Spanish site is a site, not a translation layer', () => {
     }
     expect(es.ui.everythingIn('Free')).not.toBe(EN.ui.everythingIn('Free'));
     expect(es.ui.startOn('Pro')).not.toBe(EN.ui.startOn('Pro'));
-    expect(es.ui.mostPopular).not.toBe(EN.ui.mostPopular);
+    expect(es.ui.recommended).not.toBe(EN.ui.recommended);
     expect(es.coverageLabel.strong).not.toBe(EN.coverageLabel.strong);
   });
 
@@ -1326,11 +1326,11 @@ describe('the Spanish site is a site, not a translation layer', () => {
       renderFooterColumns(es),
       renderAffiliateExample(catalog, es),
     ].join('\n');
-    expect(html).toContain(es.ui.mostPopular);
+    expect(html).toContain(es.ui.recommended);
     expect(html).toContain(es.problem[0].title);
     expect(html).toContain(es.showcase[0].title);
     expect(html).toContain(es.heroDemo.result.receipt);
-    expect(html).not.toContain('Most popular');
+    expect(html).not.toContain('>Recommended<');
     expect(html).not.toContain('Everything in');
   });
 
@@ -1452,7 +1452,7 @@ describe('production hardening', () => {
 
   it.each(ALL)('%s preloads the faces that paint first', (name) => {
     const html = pageHtml(name);
-    expect(html).toContain('/fonts/inter-latin.woff2');
+    expect(html).toContain('/fonts/plus-jakarta-sans-latin.woff2');
     expect(html).toContain('rel="preload"');
     /* Preloading a font without `crossorigin` fetches it TWICE — the preload and
        the CSS request are treated as different resources. */

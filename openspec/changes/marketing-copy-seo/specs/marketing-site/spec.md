@@ -50,6 +50,11 @@ page SHALL scroll normally.
 - **THEN** it continues playing in a small player docked to a corner, over whichever section is
   on screen, and returns to the first screen when the visitor scrolls back to it
 
+#### Scenario: On a phone the walkthrough is seen in place first
+
+- **WHEN** a visitor opens the page on a screen where the walkthrough starts below the fold
+- **THEN** it does not dock until the visitor has scrolled past it
+
 #### Scenario: The docked player does not cover the footer
 
 - **WHEN** the visitor scrolls the footer into view while the player is docked

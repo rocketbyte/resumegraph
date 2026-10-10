@@ -17,6 +17,11 @@
 
 - [x] 2.5 The docked player rides up with the footer instead of covering it (`--dock-lift` from the page script; hash in `firebase.json`)
 
+- [x] 2.6 Copy pass: no em dashes in page prose, standard terms kept, eyebrow "Built for professionals"
+- [x] 2.7 Plus Jakarta Sans self-hosted in place of Inter (`fonts.css`, `site.css`, every page's preload)
+- [x] 2.8 "Recommended" / "Recomendado" on the featured plan (`ui.recommended`)
+- [x] 2.9 Dock only when scrolled past (page script, hash); 46vw corner player under 40rem
+
 ## 3. Verify (apps/marketing)
 
 - [x] 3.1 `render.spec.ts`: VideoObject present and pointing at shipped files; card heading is the name; FAQ count

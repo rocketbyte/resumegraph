@@ -250,7 +250,7 @@ function planCard(
   /* A plan sold at one flat price has no term to choose. */
   if (!terms.length) {
     return `<article class="plan${featured ? ' plan--featured' : ''}" data-plan="${esc(id)}">
-          ${featured ? `<span class="plan__flag">${esc(copy.ui.mostPopular)}</span>` : ''}
+          ${featured ? `<span class="plan__flag">${esc(copy.ui.recommended)}</span>` : ''}
           <div class="plan__head">
             <h3 class="plan__name">${esc(plan.name)}</h3>
             <p class="plan__tagline">${esc(tagline)}</p>
@@ -306,7 +306,7 @@ function planCard(
     .join('\n          ');
 
   return `<article class="plan${featured ? ' plan--featured' : ''}" data-plan="${esc(id)}">
-          ${featured ? `<span class="plan__flag">${esc(copy.ui.mostPopular)}</span>` : ''}
+          ${featured ? `<span class="plan__flag">${esc(copy.ui.recommended)}</span>` : ''}
           <div class="plan__head">
             <h3 class="plan__name">${esc(plan.name)}</h3>
             <p class="plan__tagline">${esc(tagline)}</p>
@@ -1432,7 +1432,7 @@ export function renderTemplateGallery(
                   ${renderTemplatePaper(id, p, copy.lang)}
                 </div>
                 <a class="tpl__pick btn btn--primary btn--sm" href="${esc(href)}"
-                  >${esc(g.selectLabel)}<span class="sr-only"> — ${esc(
+                  >${esc(g.selectLabel)}<span class="sr-only">: ${esc(
                     tpl.name,
                   )}</span></a
                 >

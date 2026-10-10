@@ -106,7 +106,7 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
   return [
     {
       q: 'How is this different from asking a chatbot to rewrite my resume?',
-      a: 'A chatbot only sees what you paste in, and it doesn’t know what the job is looking for. Resume Graph reads the job post first, then asks you a few short questions about your work — the kind a good recruiter would ask. Your new resume is written from your own resume and your answers, so it stays specific and true to you.',
+      a: 'A chatbot only sees what you paste in, and it doesn’t know what the job is looking for. Resume Graph reads the job post first, then asks you a few short questions about your work, the kind a good recruiter would ask. Your new resume is written from your own resume and your answers, so it stays specific and true to you.',
     },
     {
       q: 'Who writes my resume?',
@@ -138,7 +138,7 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
     },
     {
       q: 'How many questions will it ask me?',
-      a: 'Only the ones it needs: one for each thing the job asks for that your resume doesn’t show yet. If your resume is already a close fit, it asks very little. There’s nothing to prepare — just answer in your own words.',
+      a: 'Only the ones it needs: one for each thing the job asks for that your resume doesn’t show yet. If your resume is already a close fit, it asks very little. There’s nothing to prepare. Just answer in your own words.',
     },
     {
       q: 'Can I just build and edit a resume, without tailoring it?',
@@ -161,7 +161,7 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
 export const PROBLEM = [
   {
     title: 'Each job uses its own words',
-    body: 'You wrote “month-end reporting.” The job post says “month-end close.” It’s the same experience — but a quick search may not find you.',
+    body: 'You wrote “month-end reporting.” The job post says “month-end close.” It’s the same experience, but a quick search may not find you.',
     fix: [1],
     read: 'keywords' as const,
   },
@@ -288,7 +288,7 @@ export const INTERVIEW_MOCK = {
   answerLabel: 'Your answer',
   answer:
     'I automated our bank reconciliations in NetSuite. The close went from 10 days to 6 over two quarters.',
-  note: 'That’s all it needs — this goes straight into your resume.',
+  note: 'That’s all it needs. This goes straight into your resume.',
 };
 
 export const AUDIT_MOCK = {
@@ -299,7 +299,7 @@ export const AUDIT_MOCK = {
     },
     {
       state: 'ok' as const,
-      text: 'Showed <em>close automation</em> — from your answers',
+      text: 'Showed <em>close automation</em>, from your answers',
     },
     {
       state: 'gap' as const,
@@ -379,7 +379,7 @@ export const HERO_DEMO = {
     answerLabel: 'Your answer',
     answer:
       'I automated our bank reconciliations in NetSuite. The close went from 10 days to 6.',
-    note: 'That’s all it needs — it goes straight into your resume.',
+    note: 'That’s all it needs. It goes straight into your resume.',
   },
   rewrite: {
     title: 'Your bullets, rewritten for this role',
@@ -469,7 +469,7 @@ export const HERO_VIDEO = {
   /* For search: the `VideoObject` in the home page's structured data. */
   name: 'How to tailor your resume to a job description with Resume Graph',
   description:
-    'Daniela, a senior accountant, pastes a job post, answers a few short questions, and gets a resume tailored to the job — then picks a template and writes the cover letter. Under two minutes.',
+    'Daniela, a senior accountant, pastes a job post, answers a few short questions, and gets a resume tailored to the job. Then she picks a template and writes the cover letter. Under two minutes.',
   uploadDate: '2026-10-09',
   duration: 'PT1M46S',
   language: 'en',
@@ -511,7 +511,7 @@ export const SHOWCASE = [
     step: '02',
     time: 'About five minutes',
     title: 'Answer a few short questions.',
-    body: 'Only about things the job wants that your resume doesn’t show yet. Answer in your own words — there’s nothing to prepare.',
+    body: 'Only about things the job wants that your resume doesn’t show yet. Answer in your own words. There’s nothing to prepare.',
     label:
       'Example: a short question about improving the month-end close, answered by the candidate with a concrete result: from 10 days to 6',
   },
@@ -520,9 +520,9 @@ export const SHOWCASE = [
     step: '03',
     time: 'Under two minutes',
     title: 'Get your tailored resume.',
-    body: 'A clear, easy-to-read resume written for this job — plus a short note on what changed and what you could still add.',
+    body: 'A clear, easy-to-read resume written for this job, plus a short note on what changed and what you could still add.',
     label:
-      'Example match report: two requirements now shown in the resume, one noted as still missing',
+      'Example match report: two requirements now shown in the resume, and one still missing',
   },
 ];
 
@@ -551,7 +551,7 @@ export const FIT = {
   ],
   before: 'Before',
   after: 'After',
-  foot: 'Either way, you see your match before and after — measured against that job post.',
+  foot: 'Either way, you see how well you match the job post, before and after.',
 };
 
 /**
@@ -669,7 +669,7 @@ export const COMPARISON = {
     ],
     [
       'Every line based on your own experience',
-      'Yes — your resume and your answers',
+      'Yes, from your resume and your answers',
       'Not always',
       'Yes',
     ],
@@ -703,7 +703,7 @@ export const PROOF = [
   },
   {
     title: 'It tells you what’s still missing',
-    body: 'If the job asks for something you haven’t shown, it says so and leaves it out. You decide what to add — so there are no surprises in the interview.',
+    body: 'If the job asks for something you haven’t shown, it says so and leaves it out. You decide what to add, so there are no surprises in the interview.',
     example: 'gaps',
   },
   {

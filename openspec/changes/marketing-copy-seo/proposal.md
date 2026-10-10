@@ -37,6 +37,16 @@ social tags, one H1, structured data, sitemap) and three gaps, all on the home p
 - **The docked player never covers the footer:** once the footer scrolls into view, the player
   rides up with it.
 
+- **Plain, natural copy:** no em dashes in the page's prose (the sample resumes keep theirs),
+  standard terms kept (ATS-safe, ATS-friendly, match report, matched resumes, credits); the
+  eyebrow is "Built for professionals"; the footer line is "A resume matched to every job you
+  apply for."
+- **Plus Jakarta Sans** replaces Inter, self-hosted, the same family the app uses.
+- **"Recommended", not "Most popular":** the featured plan is our recommendation; no usage data
+  backs a popularity claim.
+- **The walkthrough docks only after the visitor scrolls past it**, so on a phone it is seen in
+  place first; the phone's corner player is 46% of the width.
+
 ## Non-goals
 
 - No new section, no removed section, no new claim the product does not support.

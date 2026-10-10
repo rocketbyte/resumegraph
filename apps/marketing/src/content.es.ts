@@ -468,7 +468,7 @@ export const ES: SiteCopy = {
       title: 'Recibe tu currículum adaptado.',
       body: 'Un currículum claro y fácil de leer, escrito para este puesto, con una nota breve de qué cambió y qué podrías agregar.',
       label:
-        'Ejemplo de informe de coincidencia: dos requisitos que ahora muestra el currículum y uno señalado como pendiente',
+        'Ejemplo de informe de coincidencia: dos requisitos que ahora muestra el currículum y uno que aún falta',
     },
   ],
   /*
@@ -481,14 +481,14 @@ export const ES: SiteCopy = {
     eyebrow: 'Plantillas para cada profesión',
     heading:
       'Plantillas de currículum, todas fáciles de leer para el software de selección.',
-    lede: 'Diseños de una columna y de dos columnas, de clásicas a ejecutivas y creativas, todas compatibles con ATS para que el software de selección las lea bien. Elige una y empieza con ella.',
+    lede: 'Diseños de una columna y de dos columnas, de clásicas a ejecutivas y creativas, y todas compatibles con ATS, para que el software de selección las lea bien. Elige una y empieza con ella.',
     selectLabel: 'Elegir plantilla',
     prev: 'Plantillas anteriores',
     next: 'Más plantillas',
     selectFor: (template) => `Elegir la plantilla ${template}`,
     atsBadge: 'Compatible con ATS',
     atsBadgeFor: (template) =>
-      `Cómo funciona el formato compatible con ATS — ${template}`,
+      `Por qué la plantilla ${template} es compatible con ATS`,
     sections: {
       experience: 'Experiencia',
       skills: 'Habilidades técnicas',
@@ -620,7 +620,7 @@ export const ES: SiteCopy = {
     saving: (amount, percent) =>
       `Ahorras ${amount} (${percent} %) frente al pago mensual`,
     savingBase: 'La tarifa con la que se comparan los demás periodos.',
-    mostPopular: 'Más popular',
+    recommended: 'Recomendado',
     noSubscription: 'Sin suscripción',
     everythingIn: (plan) => `Todo lo de ${plan}, más`,
     startOn: (plan) => `Empezar con ${plan}`,
