@@ -8,6 +8,7 @@ import {
   CAREER_PROFILE,
   COMPARISON,
   HERO_DEMO,
+  HERO_VIDEO,
   FIT,
   INCLUDED,
   INTERVIEW_MOCK,
@@ -191,6 +192,13 @@ export interface SiteCopy {
   auditMock: {
     rows: readonly { state: 'ok' | 'gap'; text: string }[];
     foot: string;
+  };
+  /** The recorded walkthrough; absent where no cut exists in the language. */
+  heroVideo?: {
+    label: string;
+    close: string;
+    poster: string;
+    sources: readonly { src: string; media?: string }[];
   };
   heroDemo: {
     label: string;
@@ -432,6 +440,7 @@ const EN_COPY: SiteCopy = {
   interviewMock: { ...INTERVIEW_MOCK, title: 'Quick questions' },
   auditMock: AUDIT_MOCK,
   heroDemo: HERO_DEMO,
+  heroVideo: HERO_VIDEO,
   subscribe: {
     title: 'Know what’s new.',
     body: 'Occasional notes on new templates, new rules in the guide, and what changed.',

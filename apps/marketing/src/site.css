@@ -507,6 +507,15 @@ svg:not(:where(.tp *)) {
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
     gap: clamp(2.5rem, 4.5vw, 4rem);
   }
+  /* A video carries more than the markup demo at a glance, so it takes the
+     wider column and reaches into the gutter. */
+  .hero:has(.hero-video) {
+    width: min(86rem, 100%);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  }
+  .hero .hero-video {
+    margin-right: calc(-1 * clamp(0rem, 3vw, 3rem));
+  }
 }
 .hero__copy {
   display: grid;
@@ -623,6 +632,11 @@ svg:not(:where(.tp *)) {
   position: relative;
   isolation: isolate;
 }
+/* `isolation` makes the figure a stacking context, which would trap the docked
+   video's z-index inside it: later sections would paint over the player. */
+.hero__figure:has(.hero-video.is-docked) {
+  z-index: 60;
+}
 .hero__figure::before {
   content: '';
   position: absolute;
@@ -733,6 +747,94 @@ svg:not(:where(.tp *)) {
  * back. With the animations removed (reduced motion) a scene is complete, not
  * blank.
  */
+/*
+ * The recorded walkthrough. The frame holds the 16:9 space in the hero; when
+ * the page script adds `is-docked`, the video leaves it for the bottom-right
+ * corner and the frame stays, so nothing below moves.
+ */
+.hero-video {
+  --dock-w: min(30rem, 58vw);
+  margin: 0;
+}
+.hero-video__frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--m-page);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
+  box-shadow:
+    0 1px 3px rgba(16, 20, 24, 0.05),
+    0 30px 70px -30px rgba(16, 40, 80, 0.3);
+}
+.hero-video__media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--m-page);
+}
+.hero-video__close {
+  display: none;
+}
+.hero-video.is-docked .hero-video__frame {
+  overflow: visible;
+}
+.hero-video.is-docked .hero-video__media {
+  position: fixed;
+  z-index: 60;
+  right: max(var(--space-4), env(safe-area-inset-right));
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  width: var(--dock-w);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-mock);
+  box-shadow:
+    0 2px 6px rgba(16, 20, 24, 0.08),
+    0 24px 50px -20px rgba(16, 40, 80, 0.35);
+  animation: hero-video-dock 240ms ease-out;
+}
+.hero-video.is-docked .hero-video__close {
+  position: fixed;
+  z-index: 61;
+  right: calc(max(var(--space-4), env(safe-area-inset-right)) - 0.6rem);
+  bottom: calc(
+    max(var(--space-4), env(safe-area-inset-bottom)) + var(--dock-w) * 9 / 16 -
+      0.6rem
+  );
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  color: var(--m-ink);
+  background: var(--m-page);
+  border: 1px solid var(--m-line);
+  border-radius: var(--radius-full);
+  box-shadow: 0 2px 8px rgba(16, 20, 24, 0.15);
+  cursor: pointer;
+}
+.hero-video__close svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+@keyframes hero-video-dock {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-video.is-docked .hero-video__media {
+    animation: none;
+  }
+}
+
 .demo {
   --loop: 30s;
   --shift: 0s;

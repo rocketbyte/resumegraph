@@ -458,6 +458,21 @@ export const HERO_DEMO_SCORE = { before: 58, after: 89 };
 export const HERO_DEMO_TEMPLATE = 'executive';
 
 /**
+ * The recorded walkthrough in the English hero. Files are versioned by name, so
+ * `/media/**` can be served immutable; a new cut is a new `v`.
+ */
+export const HERO_VIDEO = {
+  label:
+    'Watch Resume Graph tailor Daniela’s resume to a Senior Accountant job, from sign-up to cover letter.',
+  close: 'Close video',
+  poster: '/media/demo-v1-poster.jpg',
+  sources: [
+    { src: '/media/demo-v1-720.mp4', media: '(max-width: 900px)' },
+    { src: '/media/demo-v1-1080.mp4' },
+  ],
+} as const;
+
+/**
  * The spine of the page: three steps, each one shown.
  *
  * This used to be three separate bands — a four-card capability grid, a

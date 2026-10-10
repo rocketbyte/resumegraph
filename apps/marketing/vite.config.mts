@@ -11,7 +11,7 @@ import {
   renderFooterColumns,
   renderPayMarks,
   renderSocialLinks,
-  renderHeroDemo,
+  renderHeroFigure,
   renderIncluded,
   renderCareerProfile,
   renderComparison,
@@ -512,7 +512,7 @@ async function renderPage(html: string, path: string): Promise<string> {
       '<!--INCLUDED-->',
       renderIncluded(catalog as unknown as LanguageCatalog, copy),
     )
-    .replace('<!--HERO_DEMO-->', renderHeroDemo(copy))
+    .replace('<!--HERO_DEMO-->', renderHeroFigure(copy))
     .replace(
       '<!--TEMPLATE_GALLERY-->',
       renderTemplateGallery(
