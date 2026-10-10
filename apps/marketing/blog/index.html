@@ -196,10 +196,13 @@
           document.addEventListener('DOMContentLoaded', init);
         else init();
       })();
-      /* The hero walkthrough: plays muted on arrival unless reduced motion is
-         asked for. While it plays and the hero is scrolled away, it docks to
-         the corner; scrolling back returns it. Closing it pauses it for the
-         visit. */
+      /* The hero walkthrough: plays muted once the page has loaded, unless
+         reduced motion is asked for, so its download never competes with the
+         first paint. While it plays and the visitor has scrolled past it, it
+         docks to the corner; scrolling back returns it. Below the fold, as on
+         a phone, it is seen in place first. Closing it pauses it for the
+         visit. When the footer comes into view, the docked player rides up
+         with it rather than covering it. */
       !(function () {
         function init() {
           var fig = document.querySelector('.hero-video');
@@ -211,10 +214,24 @@
             if (shut || !away) fig.classList.remove('is-docked');
             else if (!v.paused) fig.classList.add('is-docked');
           }
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          function start() {
             var started = v.play();
             if (started && started.catch) started.catch(function () {});
           }
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            if (document.readyState === 'complete') start();
+            else addEventListener('load', start);
+          }
+          var foot = document.querySelector('footer');
+          function lift() {
+            var over = foot
+              ? innerHeight - foot.getBoundingClientRect().top
+              : 0;
+            fig.style.setProperty('--dock-lift', Math.max(0, over) + 'px');
+          }
+          addEventListener('scroll', lift, { passive: true });
+          addEventListener('resize', lift);
+          lift();
           v.addEventListener('play', update);
           fig
             .querySelector('.hero-video__close')
@@ -226,7 +243,9 @@
           if ('IntersectionObserver' in window)
             new IntersectionObserver(
               function (es) {
-                away = es[0].intersectionRatio < 0.25;
+                away =
+                  es[0].intersectionRatio < 0.25 &&
+                  es[0].boundingClientRect.top < 0;
                 update();
               },
               { threshold: [0, 0.25, 1] },
@@ -276,8 +295,8 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Inter is served from this origin — see `src/fonts.css`. Only its latin
-      file is preloaded: one variable file carries every weight above the fold.
+      Plus Jakarta Sans is served from this origin — see `src/fonts.css`. Only its
+      latin file is preloaded: one variable file carries every weight above the fold.
       Preloading latin-ext as well would put the Spanish accents on the critical path to compete
       with the text nobody has scrolled to yet.
     -->
@@ -285,7 +304,7 @@
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/inter-latin.woff2"
+      href="/fonts/plus-jakarta-sans-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />

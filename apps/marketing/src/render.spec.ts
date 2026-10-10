@@ -351,7 +351,7 @@ describe('pricing section', () => {
     expect(featured).toEqual(
       offered.filter((e) => e.details.featured).map((e) => e.id),
     );
-    expect(html).toContain('Most popular');
+    expect(html).toContain('Recommended');
   });
 
   it('sends every paid CTA to the checkout for the entry it advertises', () => {
@@ -438,6 +438,39 @@ describe('structured data', () => {
   const node = (type: string) =>
     json['@graph'].find((n: { '@type': string }) => n['@type'] === type);
   const app = node('SoftwareApplication');
+
+  it('describes the hero walkthrough with the files the player loads', () => {
+    const video = node('VideoObject');
+    const hero = EN.heroVideo;
+    if (!hero) throw new Error('the English hero has a walkthrough');
+    const files = [hero.poster, ...hero.sources.map((s) => s.src)];
+    expect(video.duration).toMatch(/^PT(\d+M)?\d+S$/);
+    expect(video.uploadDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const url of [video.thumbnailUrl, video.contentUrl]) {
+      const path = new URL(url).pathname;
+      expect(files).toContain(path);
+      expect(existsSync(new URL(`../public${path}`, import.meta.url))).toBe(
+        true,
+      );
+    }
+  });
+
+  it('declares the narration’s language on every page that carries it', () => {
+    for (const l of Object.keys(LOCALES) as Locale[]) {
+      const ld = renderStructuredData(catalog, APP, LOCALES[l]);
+      expect(ld).toContain('"@type":"VideoObject"');
+      expect(ld).toContain(`"inLanguage":"${LOCALES[l].heroVideo?.language}"`);
+    }
+  });
+
+  it('describes no video where the page has none', () => {
+    expect(
+      renderStructuredData(catalog, APP, {
+        ...LOCALES.es,
+        heroVideo: undefined,
+      }),
+    ).not.toContain('VideoObject');
+  });
   const faq = node('FAQPage');
 
   it('describes the product with the canonical URL', () => {
@@ -637,26 +670,30 @@ describe('the demonstrated features', () => {
     expect(renderHeroDemo()).toContain(`tp--${HERO_DEMO_TEMPLATE}`);
   });
 
-  it('puts the walkthrough in the English hero, ready to play from the site', () => {
-    const figure = renderHeroFigure(LOCALES.en);
-    const video = LOCALES.en.heroVideo!;
-    expect(figure).toContain('<video');
-    expect(figure).toMatch(/<video[^>]*\bmuted\b[^>]*\bplaysinline\b/);
-    /* The page script starts it, so reduced motion can keep it still. */
-    expect(figure).not.toMatch(/<video[^>]*\bautoplay\b/);
-    expect(figure).toContain(`aria-label="${video.close}"`);
-    for (const file of [video.poster, ...video.sources.map((s) => s.src)]) {
-      expect(figure).toContain(file);
-      expect(
-        existsSync(new URL(`../public${file}`, import.meta.url)),
-        file,
-      ).toBe(true);
-    }
-  });
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'puts the walkthrough in the hero, ready to play from the site (%s)',
+    (l) => {
+      const figure = renderHeroFigure(LOCALES[l]);
+      const video = LOCALES[l].heroVideo;
+      if (!video) throw new Error('the hero has a walkthrough');
+      expect(figure).toContain('<video');
+      expect(figure).toMatch(/<video[^>]*\bmuted\b[^>]*\bplaysinline\b/);
+      /* The page script starts it, so reduced motion can keep it still. */
+      expect(figure).not.toMatch(/<video[^>]*\bautoplay\b/);
+      expect(figure).toContain(`aria-label="${video.close}"`);
+      for (const file of [video.poster, ...video.sources.map((s) => s.src)]) {
+        expect(figure).toContain(file);
+        expect(
+          existsSync(new URL(`../public${file}`, import.meta.url)),
+          file,
+        ).toBe(true);
+      }
+    },
+  );
 
-  it('keeps the markup demo where the walkthrough has no cut', () => {
-    expect(LOCALES.es.heroVideo).toBeUndefined();
-    expect(renderHeroFigure(LOCALES.es)).toBe(renderHeroDemo(LOCALES.es));
+  it('falls back to the markup demo on a page without a walkthrough', () => {
+    const copy = { ...LOCALES.es, heroVideo: undefined };
+    expect(renderHeroFigure(copy)).toBe(renderHeroDemo(copy));
   });
 
   it('adds no heading to the hero above the page sections', () => {
@@ -711,7 +748,7 @@ describe('the page ships only the fonts it sets', () => {
     const families = new Set(
       [...fontCss.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1]),
     );
-    expect([...families]).toEqual(['Inter']);
+    expect([...families]).toEqual(['Plus Jakarta Sans']);
     for (const family of families) expect(css).toContain(`'${family}'`);
   });
 
@@ -1275,7 +1312,7 @@ describe('the Spanish site is a site, not a translation layer', () => {
     }
     expect(es.ui.everythingIn('Free')).not.toBe(EN.ui.everythingIn('Free'));
     expect(es.ui.startOn('Pro')).not.toBe(EN.ui.startOn('Pro'));
-    expect(es.ui.mostPopular).not.toBe(EN.ui.mostPopular);
+    expect(es.ui.recommended).not.toBe(EN.ui.recommended);
     expect(es.coverageLabel.strong).not.toBe(EN.coverageLabel.strong);
   });
 
@@ -1289,11 +1326,11 @@ describe('the Spanish site is a site, not a translation layer', () => {
       renderFooterColumns(es),
       renderAffiliateExample(catalog, es),
     ].join('\n');
-    expect(html).toContain(es.ui.mostPopular);
+    expect(html).toContain(es.ui.recommended);
     expect(html).toContain(es.problem[0].title);
     expect(html).toContain(es.showcase[0].title);
     expect(html).toContain(es.heroDemo.result.receipt);
-    expect(html).not.toContain('Most popular');
+    expect(html).not.toContain('>Recommended<');
     expect(html).not.toContain('Everything in');
   });
 
@@ -1415,7 +1452,7 @@ describe('production hardening', () => {
 
   it.each(ALL)('%s preloads the faces that paint first', (name) => {
     const html = pageHtml(name);
-    expect(html).toContain('/fonts/inter-latin.woff2');
+    expect(html).toContain('/fonts/plus-jakarta-sans-latin.woff2');
     expect(html).toContain('rel="preload"');
     /* Preloading a font without `crossorigin` fetches it TWICE — the preload and
        the CSS request are treated as different resources. */
@@ -2302,9 +2339,9 @@ describe('the template gallery', () => {
       const name = TEMPLATES[id as keyof typeof TEMPLATES].name;
       /* The name, linking to the template's own example page. */
       expect(html).toContain(
-        `<h3 class="tpl__label"><a class="tpl__name" href="${
+        `<h3 class="tpl__title"><a class="tpl__name" href="${
           PAGE_PATHS[`example:${id}`][l]
-        }">${name}</a>`,
+        }">${name}</a></h3>`,
       );
     }
   });

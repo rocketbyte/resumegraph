@@ -29,12 +29,13 @@
   color-scheme: light;
 
   /*
-   * Inter, for this surface only, at every size: one family, set tight for
-   * headings and open for reading. `apps/web` is untouched by this override.
+   * Plus Jakarta Sans at every size, as in the app: one family, set a little
+   * tight for headings and open for reading. Its rounder, wider letters need
+   * less negative tracking than Inter did.
    */
   --font-sans:
-    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    Helvetica, Arial, sans-serif;
+    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
   --font-display: var(--font-sans);
 
   /* --- Local tokens (marketing only) --- */
@@ -511,7 +512,7 @@ svg:not(:where(.tp *)) {
      wider column and reaches into the gutter. */
   .hero:has(.hero-video) {
     width: min(86rem, 100%);
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   }
   .hero .hero-video {
     margin-right: calc(-1 * clamp(0rem, 3vw, 3rem));
@@ -534,7 +535,7 @@ svg:not(:where(.tp *)) {
 }
 .hero h1 {
   font-size: clamp(2.2rem, 3.9vw, 2.9rem);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 /* The promise in ink, the payoff in the brand's colour — one idea a line. */
 .hero h1 em {
@@ -754,6 +755,11 @@ svg:not(:where(.tp *)) {
  */
 .hero-video {
   --dock-w: min(30rem, 58vw);
+  /* `--dock-lift` is how far the footer has risen into view, set by the page
+     script, so the docked player rides up with it instead of covering it. */
+  --dock-bottom: calc(
+    max(var(--space-4), env(safe-area-inset-bottom)) + var(--dock-lift, 0px)
+  );
   margin: 0;
 }
 .hero-video__frame {
@@ -766,6 +772,12 @@ svg:not(:where(.tp *)) {
   box-shadow:
     0 1px 3px rgba(16, 20, 24, 0.05),
     0 30px 70px -30px rgba(16, 40, 80, 0.3);
+}
+/* On a phone the corner player keeps to a corner: under half the width. */
+@media (max-width: 40rem) {
+  .hero-video {
+    --dock-w: 46vw;
+  }
 }
 .hero-video__media {
   display: block;
@@ -784,7 +796,7 @@ svg:not(:where(.tp *)) {
   position: fixed;
   z-index: 60;
   right: max(var(--space-4), env(safe-area-inset-right));
-  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  bottom: var(--dock-bottom);
   width: var(--dock-w);
   height: auto;
   aspect-ratio: 16 / 9;
@@ -799,10 +811,7 @@ svg:not(:where(.tp *)) {
   position: fixed;
   z-index: 61;
   right: calc(max(var(--space-4), env(safe-area-inset-right)) - 0.6rem);
-  bottom: calc(
-    max(var(--space-4), env(safe-area-inset-bottom)) + var(--dock-w) * 9 / 16 -
-      0.6rem
-  );
+  bottom: calc(var(--dock-bottom) + var(--dock-w) * 9 / 16 - 0.6rem);
   display: grid;
   place-items: center;
   width: 1.75rem;
@@ -2050,7 +2059,7 @@ svg:not(:where(.tp *)) {
 .section h2:not(:where(.tp *)) {
   max-width: 24ch;
   font-size: clamp(1.75rem, 2.6vw, 2.2rem);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 
 /* --- the problem, as three beats --- */
@@ -2819,7 +2828,7 @@ a.proof__panel:hover {
      price at the old size broke out of the narrowest card in the grid. */
   font-size: 2.2rem;
   font-weight: var(--weight-semibold);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
 }
 /* The per-month qualifier is part of the price, not a caption — so it takes the
    readable muted value, never a subtle one. */
@@ -3103,7 +3112,7 @@ a.proof__panel:hover {
 }
 .legal h1 {
   font-size: clamp(2rem, 4vw, 2.75rem);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 .legal h1 em {
   font-style: normal;
@@ -3426,7 +3435,7 @@ a.proof__panel:hover {
   font-family: var(--font-display);
   font-size: 2.6rem;
   font-weight: var(--weight-semibold);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   line-height: 1;
   color: var(--m-ink);
 }
@@ -3932,6 +3941,11 @@ a.proof__panel:hover {
  * Template action goes to an origin that serves `noindex, nofollow`.
  */
 /* The name opens the template's example page — an indexable destination. */
+/* The heading is the name alone; the badge sits beside it, outside it. */
+.tpl__title {
+  margin: 0;
+  font: inherit;
+}
 .tpl__name {
   color: inherit;
   text-decoration: none;
@@ -4115,7 +4129,7 @@ a.proof__panel:hover {
 }
 .clg-hero h1 {
   font-size: clamp(2.2rem, 4.6vw, 3.2rem);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
   line-height: 1.1;
 }
 .clg-hero__lede {

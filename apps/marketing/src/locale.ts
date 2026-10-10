@@ -195,6 +195,13 @@ export interface SiteCopy {
   };
   /** The recorded walkthrough; absent where no cut exists in the language. */
   heroVideo?: {
+    name: string;
+    description: string;
+    /** ISO 8601 date and duration, as `VideoObject` wants them. */
+    uploadDate: string;
+    duration: string;
+    /** The narration's language, which is not always the page's. */
+    language: string;
     label: string;
     close: string;
     poster: string;
@@ -367,7 +374,7 @@ export interface SiteCopy {
     billedEvery: (amount: string, every: string) => string;
     saving: (amount: string, percent: string) => string;
     savingBase: string;
-    mostPopular: string;
+    recommended: string;
     noSubscription: string;
     everythingIn: (plan: string) => string;
     startOn: (plan: string) => string;
@@ -462,7 +469,7 @@ const EN_COPY: SiteCopy = {
   templateGallery: {
     eyebrow: 'Templates for every profession',
     heading: 'Resume templates, all easy for hiring software to read.',
-    lede: 'Single-column and two-column designs, from classic to executive and creative — all ATS-friendly, so hiring software can read them. Pick one and start from it.',
+    lede: 'Single-column and two-column designs, from classic to executive and creative. All are ATS-friendly, so hiring software can read them. Pick one and start from it.',
     selectLabel: 'Select Template',
     prev: 'Previous templates',
     next: 'More templates',
@@ -473,7 +480,7 @@ const EN_COPY: SiteCopy = {
      * label, so the destination is named for a screen reader rather than left
      * to a bare "ATS-safe" among four identical ones.
      */
-    atsBadgeFor: (template) => `How ATS-safe formatting works — ${template}`,
+    atsBadgeFor: (template) => `Why the ${template} template is ATS-safe`,
     sections: {
       experience: 'Experience',
       skills: 'Technical Skills',
@@ -493,7 +500,7 @@ const EN_COPY: SiteCopy = {
     saving: (amount, percent) =>
       `Saves ${amount} (${percent}%) against paying monthly`,
     savingBase: 'The rate the other terms are measured against.',
-    mostPopular: 'Most popular',
+    recommended: 'Recommended',
     noSubscription: 'No subscription',
     everythingIn: (plan) => `Everything in ${plan}, plus`,
     startOn: (plan) => `Start on ${plan}`,

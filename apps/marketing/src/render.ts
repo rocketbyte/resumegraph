@@ -250,7 +250,7 @@ function planCard(
   /* A plan sold at one flat price has no term to choose. */
   if (!terms.length) {
     return `<article class="plan${featured ? ' plan--featured' : ''}" data-plan="${esc(id)}">
-          ${featured ? `<span class="plan__flag">${esc(copy.ui.mostPopular)}</span>` : ''}
+          ${featured ? `<span class="plan__flag">${esc(copy.ui.recommended)}</span>` : ''}
           <div class="plan__head">
             <h3 class="plan__name">${esc(plan.name)}</h3>
             <p class="plan__tagline">${esc(tagline)}</p>
@@ -306,7 +306,7 @@ function planCard(
     .join('\n          ');
 
   return `<article class="plan${featured ? ' plan--featured' : ''}" data-plan="${esc(id)}">
-          ${featured ? `<span class="plan__flag">${esc(copy.ui.mostPopular)}</span>` : ''}
+          ${featured ? `<span class="plan__flag">${esc(copy.ui.recommended)}</span>` : ''}
           <div class="plan__head">
             <h3 class="plan__name">${esc(plan.name)}</h3>
             <p class="plan__tagline">${esc(tagline)}</p>
@@ -809,7 +809,7 @@ const CHECK =
   '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>';
 
 /**
- * The hero's figure: the recorded walkthrough where the language has one, the
+ * The hero's figure: the recorded walkthrough where the page has one, the
  * markup demo where it does not.
  */
 export function renderHeroFigure(copy: SiteCopy = EN): string {
@@ -835,7 +835,7 @@ export function renderHeroVideo(
     .join('\n              ');
   return `<figure class="hero-video">
           <div class="hero-video__frame">
-            <video class="hero-video__media" muted loop playsinline controls preload="metadata" poster="${esc(video.poster)}" aria-label="${esc(video.label)}">
+            <video class="hero-video__media" muted loop playsinline controls preload="none" poster="${esc(video.poster)}" aria-label="${esc(video.label)}">
               ${sources}
             </video>
             <button class="hero-video__close" type="button" aria-label="${esc(video.close)}">
@@ -1432,14 +1432,14 @@ export function renderTemplateGallery(
                   ${renderTemplatePaper(id, p, copy.lang)}
                 </div>
                 <a class="tpl__pick btn btn--primary btn--sm" href="${esc(href)}"
-                  >${esc(g.selectLabel)}<span class="sr-only"> — ${esc(
+                  >${esc(g.selectLabel)}<span class="sr-only">: ${esc(
                     tpl.name,
                   )}</span></a
                 >
               </div>
-              <h3 class="tpl__label"><a class="tpl__name" href="${esc(
+              <div class="tpl__label"><h3 class="tpl__title"><a class="tpl__name" href="${esc(
                 PAGE_PATHS[`example:${id}`][copy.lang],
-              )}">${esc(tpl.name)}</a>${
+              )}">${esc(tpl.name)}</a></h3>${
                 /*
                  * Derived, not decided here: a template earns the badge by
                  * declaring format guarantees in the catalog. One that declared
@@ -1453,7 +1453,7 @@ export function renderTemplateGallery(
                       g.atsBadge,
                     )}</a>`
                   : ''
-              }</h3>
+              }</div>
             </li>`;
     })
     .join('\n            ');
@@ -1909,7 +1909,7 @@ export function renderStructuredData(
   const orgId = `${new URL('/', SITE_URL).toString()}#organization`;
   const siteId = `${new URL('/', SITE_URL).toString()}#website`;
 
-  const graph = [
+  const graph: Record<string, unknown>[] = [
     {
       '@type': 'Organization',
       '@id': orgId,
@@ -1957,6 +1957,26 @@ export function renderStructuredData(
       })),
     },
   ];
+
+  /*
+   * The hero walkthrough, so the page can surface as a video result. Built from
+   * the constant the player reads: the thumbnail and file are the ones served.
+   */
+  const video = copy.heroVideo;
+  if (video) {
+    const full = video.sources.find((s) => !s.media) ?? video.sources[0];
+    graph.push({
+      '@type': 'VideoObject',
+      name: video.name,
+      description: video.description,
+      thumbnailUrl: new URL(video.poster, SITE_URL).toString(),
+      uploadDate: video.uploadDate,
+      duration: video.duration,
+      ...(full && { contentUrl: new URL(full.src, SITE_URL).toString() }),
+      inLanguage: video.language,
+      publisher: { '@id': orgId },
+    });
+  }
 
   const json = JSON.stringify({
     '@context': 'https://schema.org',

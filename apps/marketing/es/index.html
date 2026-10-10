@@ -196,10 +196,13 @@
           document.addEventListener('DOMContentLoaded', init);
         else init();
       })();
-      /* The hero walkthrough: plays muted on arrival unless reduced motion is
-         asked for. While it plays and the hero is scrolled away, it docks to
-         the corner; scrolling back returns it. Closing it pauses it for the
-         visit. */
+      /* The hero walkthrough: plays muted once the page has loaded, unless
+         reduced motion is asked for, so its download never competes with the
+         first paint. While it plays and the visitor has scrolled past it, it
+         docks to the corner; scrolling back returns it. Below the fold, as on
+         a phone, it is seen in place first. Closing it pauses it for the
+         visit. When the footer comes into view, the docked player rides up
+         with it rather than covering it. */
       !(function () {
         function init() {
           var fig = document.querySelector('.hero-video');
@@ -211,10 +214,24 @@
             if (shut || !away) fig.classList.remove('is-docked');
             else if (!v.paused) fig.classList.add('is-docked');
           }
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          function start() {
             var started = v.play();
             if (started && started.catch) started.catch(function () {});
           }
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            if (document.readyState === 'complete') start();
+            else addEventListener('load', start);
+          }
+          var foot = document.querySelector('footer');
+          function lift() {
+            var over = foot
+              ? innerHeight - foot.getBoundingClientRect().top
+              : 0;
+            fig.style.setProperty('--dock-lift', Math.max(0, over) + 'px');
+          }
+          addEventListener('scroll', lift, { passive: true });
+          addEventListener('resize', lift);
+          lift();
           v.addEventListener('play', update);
           fig
             .querySelector('.hero-video__close')
@@ -226,7 +243,9 @@
           if ('IntersectionObserver' in window)
             new IntersectionObserver(
               function (es) {
-                away = es[0].intersectionRatio < 0.25;
+                away =
+                  es[0].intersectionRatio < 0.25 &&
+                  es[0].boundingClientRect.top < 0;
                 update();
               },
               { threshold: [0, 0.25, 1] },
@@ -277,8 +296,8 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Inter is served from this origin — see `src/fonts.css`. Only its latin
-      file is preloaded: one variable file carries every weight above the fold.
+      Plus Jakarta Sans is served from this origin — see `src/fonts.css`. Only its
+      latin file is preloaded: one variable file carries every weight above the fold.
       Preloading latin-ext as well would put the Spanish accents on the critical path to compete
       with the text nobody has scrolled to yet.
     -->
@@ -286,7 +305,7 @@
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/inter-latin.woff2"
+      href="/fonts/plus-jakarta-sans-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
@@ -388,15 +407,15 @@
             </h1>
             <span class="hero__rule" aria-hidden="true"></span>
             <p class="lede">
-              Resume Graph lee la oferta como lo haría un reclutador. Te hace
-              unas preguntas sencillas y te ayuda a escribir un currículum que
-              muestra tu trabajo real, con las palabras que busca el puesto.
+              Pega la oferta. Responde unas preguntas rápidas sobre tu trabajo.
+              Recibe un currículum que muestra justo lo que busca el reclutador,
+              con tus propias palabras.
             </p>
             <div class="actions">
               <a
                 class="btn btn--primary btn--lg"
                 href="%APP_URL%/try/tailor?from=hero"
-                >Adaptar mi currículum — gratis</a
+                >Adaptar mi currículum gratis</a
               >
               <a class="hero__more" href="%APP_URL%/try?from=hero-create"
                 >Crear mi currículum <span aria-hidden="true">→</span></a
@@ -415,14 +434,17 @@
         <section class="section section--center" id="problema">
           <header class="section__head">
             <p class="section__eyebrow">Por qué adaptarlo</p>
-            <h2>Un buen currículum también puede pasar desapercibido.</h2>
+            <h2>
+              Tienes la experiencia. Tu currículum no la cuenta como la oferta
+              la pide.
+            </h2>
             <p class="lede">
-              Los reclutadores suelen recibir muchas postulaciones para un mismo
-              puesto, así que buscan y revisan rápido las palabras de la oferta.
+              Los reclutadores revisan decenas de postulaciones buscando las
+              palabras de su oferta.
             </p>
             <p class="lede">
-              Si tu currículum cuenta el mismo trabajo con otras palabras, tu
-              experiencia es fácil de pasar por alto.
+              Si describes el mismo trabajo de otra forma, te pasan por alto: no
+              porque no puedas hacerlo, sino porque no lo vieron.
             </p>
           </header>
           <div class="beats">
@@ -440,7 +462,7 @@
         >
           <header class="section__head">
             <p class="section__eyebrow">Cómo funciona</p>
-            <h2>Tres pasos sencillos. Unos diez minutos.</h2>
+            <h2>De la oferta a un currículum adaptado en unos diez minutos.</h2>
           </header>
           <div class="shows">
             <!--SHOWCASE-->
@@ -457,9 +479,7 @@
         >
           <header class="section__head">
             <p class="section__eyebrow">Desde donde empieces</p>
-            <h2>
-              Cuanto más lejos esté tu currículum de la oferta, más te ayuda.
-            </h2>
+            <h2>¿Cambias de puesto o de sector? Ahí es donde más te ayuda.</h2>
           </header>
           <!--FIT-->
         </section>
@@ -467,10 +487,11 @@
         <section class="section section--center" id="prueba">
           <header class="section__head">
             <p class="section__eyebrow">Sin sorpresas</p>
-            <h2>Cada línea sale de ti.</h2>
+            <h2>Tu experiencia, contada como se merece.</h2>
             <p class="lede">
-              Tu currículum se escribe solo con lo que compartes: tu currículum
-              y tus respuestas. Si falta algo, te lo dice.
+              Cada línea sale de tu currículum y tus respuestas. Si la oferta
+              pide algo que aún no has mostrado, te lo dice, para que lo envíes
+              sabiendo que es verdad.
             </p>
           </header>
           <div class="beats">
@@ -507,7 +528,7 @@
         >
           <header class="section__head">
             <p class="section__eyebrow">También incluido</p>
-            <h2>Todo lo demás para postularte.</h2>
+            <h2>Carta, traducción y PDF, a un clic de tu currículum.</h2>
             <p class="lede">
               Con tu currículum listo, el resto de la postulación está a unos
               pocos clics.
@@ -521,7 +542,9 @@
         <section class="section section--center" id="precios">
           <header class="section__head">
             <p class="section__eyebrow">Precios</p>
-            <h2>Planes sencillos. Empieza gratis.</h2>
+            <h2>
+              Empieza gratis. Mejora tu plan cuando tu búsqueda se acelere.
+            </h2>
             <p class="lede">
               Todas las plantillas, la edición ilimitada y tu perfil profesional
               están incluidos en todos los planes, también en el gratuito.
@@ -555,13 +578,12 @@
           <div class="closing__inner">
             <h2>Deja de enviar el mismo currículum a todas las ofertas.</h2>
             <p class="lede">
-              Muestra a cada reclutador justo lo que busca, con tu experiencia
-              real.
+              Tu próxima postulación merece un currículum escrito para ella.
             </p>
             <a
               class="btn btn--primary btn--lg"
               href="%APP_URL%/try/tailor?from=closing"
-              >Adaptar mi currículum — gratis</a
+              >Adaptar mi currículum gratis</a
             >
             <p class="closing__meta">
               Plan gratuito · sin tarjeta · nada que cancelar

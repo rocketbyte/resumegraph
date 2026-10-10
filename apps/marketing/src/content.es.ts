@@ -1,5 +1,5 @@
 import type { SiteCopy } from './locale.js';
-import type { FaqEntry } from './content.js';
+import { HERO_VIDEO, type FaqEntry } from './content.js';
 import { PREVIEWS_ES } from './gallery/previews.es.js';
 
 /**
@@ -33,6 +33,10 @@ function esFaq(freeLimit: number): FaqEntry[] {
     {
       q: '¿Quién escribe mi currículum?',
       a: 'Un modelo de IA escribe el primer borrador, usando solo tu currículum y tus respuestas. Si la oferta pide algo que no has mostrado, te lo indica en lugar de escribirlo. Tú lees y editas todo antes de enviarlo.',
+    },
+    {
+      q: '¿Notará el reclutador que lo escribió una IA?',
+      a: 'Suena a ti, porque se construye con tu currículum y tus respuestas, con tus palabras y según las convenciones que esperan los reclutadores. Revisas y editas cada línea antes de enviarlo.',
     },
     {
       q: '¿Cuánto tarda un currículum adaptado?',
@@ -280,6 +284,15 @@ export const ES: SiteCopy = {
     ],
     foot: 'Para que sepas en qué trabajar después.',
   },
+  heroVideo: {
+    ...HERO_VIDEO,
+    name: 'Cómo adaptar tu currículum a una oferta con Resume Graph',
+    description:
+      'Daniela, contadora sénior, pega una oferta, responde unas preguntas cortas y obtiene un currículum adaptado al puesto; luego elige una plantilla y escribe la carta de presentación. Video en inglés, menos de dos minutos.',
+    label:
+      'Mira cómo Resume Graph adapta el currículum de Daniela a una oferta de contadora sénior, desde el registro hasta la carta de presentación. Video en inglés.',
+    close: 'Cerrar video',
+  },
   heroDemo: {
     label:
       'Ejemplo en cinco pasos: se lee una oferta de contador sénior y se resaltan los términos que filtra; sus cinco requisitos se comparan con el currículum como fuerte, parcial o brecha, con una coincidencia del 58 %; se responde una pregunta sobre la automatización del cierre —pasó de 10 días a 6—; dos logros vagos se reescriben en concreto y con los términos de la oferta; y el currículum terminado se muestra en la plantilla Executive, con la coincidencia en 89 %, cuatro requisitos cubiertos y uno que todavía falta.',
@@ -455,7 +468,7 @@ export const ES: SiteCopy = {
       title: 'Recibe tu currículum adaptado.',
       body: 'Un currículum claro y fácil de leer, escrito para este puesto, con una nota breve de qué cambió y qué podrías agregar.',
       label:
-        'Ejemplo de informe de coincidencia: dos requisitos que ahora muestra el currículum y uno señalado como pendiente',
+        'Ejemplo de informe de coincidencia: dos requisitos que ahora muestra el currículum y uno que aún falta',
     },
   ],
   /*
@@ -468,14 +481,14 @@ export const ES: SiteCopy = {
     eyebrow: 'Plantillas para cada profesión',
     heading:
       'Plantillas de currículum, todas fáciles de leer para el software de selección.',
-    lede: 'Diseños de una columna y de dos columnas, de clásicas a ejecutivas y creativas, todas compatibles con ATS para que el software de selección las lea bien. Elige una y empieza con ella.',
+    lede: 'Diseños de una columna y de dos columnas, de clásicas a ejecutivas y creativas, y todas compatibles con ATS, para que el software de selección las lea bien. Elige una y empieza con ella.',
     selectLabel: 'Elegir plantilla',
     prev: 'Plantillas anteriores',
     next: 'Más plantillas',
     selectFor: (template) => `Elegir la plantilla ${template}`,
     atsBadge: 'Compatible con ATS',
     atsBadgeFor: (template) =>
-      `Cómo funciona el formato compatible con ATS — ${template}`,
+      `Por qué la plantilla ${template} es compatible con ATS`,
     sections: {
       experience: 'Experiencia',
       skills: 'Habilidades técnicas',
@@ -607,7 +620,7 @@ export const ES: SiteCopy = {
     saving: (amount, percent) =>
       `Ahorras ${amount} (${percent} %) frente al pago mensual`,
     savingBase: 'La tarifa con la que se comparan los demás periodos.',
-    mostPopular: 'Más popular',
+    recommended: 'Recomendado',
     noSubscription: 'Sin suscripción',
     everythingIn: (plan) => `Todo lo de ${plan}, más`,
     startOn: (plan) => `Empezar con ${plan}`,
