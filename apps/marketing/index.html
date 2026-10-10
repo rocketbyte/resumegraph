@@ -196,10 +196,12 @@
           document.addEventListener('DOMContentLoaded', init);
         else init();
       })();
-      /* The hero walkthrough: plays muted on arrival unless reduced motion is
-         asked for. While it plays and the hero is scrolled away, it docks to
+      /* The hero walkthrough: plays muted once the page has loaded, unless
+         reduced motion is asked for, so its download never competes with the
+         first paint. While it plays and the hero is scrolled away, it docks to
          the corner; scrolling back returns it. Closing it pauses it for the
-         visit. */
+         visit. When the footer comes into view, the docked player rides up
+         with it rather than covering it. */
       !(function () {
         function init() {
           var fig = document.querySelector('.hero-video');
@@ -211,10 +213,24 @@
             if (shut || !away) fig.classList.remove('is-docked');
             else if (!v.paused) fig.classList.add('is-docked');
           }
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          function start() {
             var started = v.play();
             if (started && started.catch) started.catch(function () {});
           }
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            if (document.readyState === 'complete') start();
+            else addEventListener('load', start);
+          }
+          var foot = document.querySelector('footer');
+          function lift() {
+            var over = foot
+              ? innerHeight - foot.getBoundingClientRect().top
+              : 0;
+            fig.style.setProperty('--dock-lift', Math.max(0, over) + 'px');
+          }
+          addEventListener('scroll', lift, { passive: true });
+          addEventListener('resize', lift);
+          lift();
           v.addEventListener('play', update);
           fig
             .querySelector('.hero-video__close')
@@ -386,16 +402,16 @@
       <section class="hero-band">
         <div class="hero">
           <div class="hero__copy">
-            <p class="hero__eyebrow">Built for professionals</p>
+            <p class="hero__eyebrow">For every job you apply to</p>
             <h1>
               A resume matched to every job.
               <em>Written to win the interview.</em>
             </h1>
             <span class="hero__rule" aria-hidden="true"></span>
             <p class="lede">
-              Resume Graph reads the job post the way a recruiter does. It asks
-              you a few simple questions, then helps you write a resume that
-              shows your real work — in the words the job is looking for.
+              Paste the job post. Answer a few quick questions about your work.
+              Get a resume that shows recruiters exactly what they’re looking
+              for — in your own words.
             </p>
             <div class="actions">
               <a
@@ -423,14 +439,17 @@
         <section class="section section--center" id="problem">
           <header class="section__head">
             <p class="section__eyebrow">Why tailoring matters</p>
-            <h2>A good resume can still get missed.</h2>
+            <h2>
+              You’re qualified. Your resume just doesn’t say it their way.
+            </h2>
             <p class="lede">
-              Recruiters often have many applications for one job, so they
-              search and skim for the words in the job post.
+              Recruiters scan dozens of applications for the words in their job
+              post.
             </p>
             <p class="lede">
-              When your resume describes the same work in different words, your
-              experience is easy to miss.
+              Describe the same work in different words, and you’re skipped —
+              not because you can’t do the job, but because they couldn’t see
+              it.
             </p>
           </header>
           <div class="beats">
@@ -452,7 +471,7 @@
         >
           <header class="section__head">
             <p class="section__eyebrow">How it works</p>
-            <h2>Three simple steps. About ten minutes.</h2>
+            <h2>From job post to tailored resume in about ten minutes.</h2>
           </header>
           <div class="shows">
             <!--SHOWCASE-->
@@ -469,7 +488,7 @@
         >
           <header class="section__head">
             <p class="section__eyebrow">Where you start</p>
-            <h2>The further your resume is from the job, the more it helps.</h2>
+            <h2>Changing roles or industries? That’s where it helps most.</h2>
           </header>
           <!--FIT-->
         </section>
@@ -481,10 +500,11 @@
         <section class="section section--center" id="proof">
           <header class="section__head">
             <p class="section__eyebrow">No surprises</p>
-            <h2>Every line comes from you.</h2>
+            <h2>Your experience, finally told the way it deserves.</h2>
             <p class="lede">
-              Your resume is written only from what you share: your resume and
-              your answers. If something is missing, it tells you.
+              Every line is written from your resume and your answers. When the
+              job asks for something you haven’t shown, it tells you — so you
+              send it knowing it’s true.
             </p>
           </header>
           <div class="beats">
@@ -537,7 +557,9 @@
         >
           <header class="section__head">
             <p class="section__eyebrow">Also included</p>
-            <h2>Everything else you need to apply.</h2>
+            <h2>
+              Cover letter, translation and PDF — a click from your resume.
+            </h2>
             <p class="lede">
               Once your resume is ready, the rest of your application takes just
               a few clicks.
@@ -552,7 +574,7 @@
         <section class="section section--center" id="pricing">
           <header class="section__head">
             <p class="section__eyebrow">Pricing</p>
-            <h2>Simple plans. Start for free.</h2>
+            <h2>Start free. Upgrade when your search picks up.</h2>
             <p class="lede">
               Every template, unlimited editing and your career profile are
               included on every plan — the free one too.
@@ -587,8 +609,7 @@
           <div class="closing__inner">
             <h2>Stop sending the same resume to every job.</h2>
             <p class="lede">
-              Show every recruiter exactly what they’re looking for, with your
-              real experience.
+              Your next application deserves a resume written for it.
             </p>
             <a
               class="btn btn--primary btn--lg"

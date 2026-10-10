@@ -1,5 +1,5 @@
 import type { SiteCopy } from './locale.js';
-import type { FaqEntry } from './content.js';
+import { HERO_VIDEO, type FaqEntry } from './content.js';
 import { PREVIEWS_ES } from './gallery/previews.es.js';
 
 /**
@@ -33,6 +33,10 @@ function esFaq(freeLimit: number): FaqEntry[] {
     {
       q: '¿Quién escribe mi currículum?',
       a: 'Un modelo de IA escribe el primer borrador, usando solo tu currículum y tus respuestas. Si la oferta pide algo que no has mostrado, te lo indica en lugar de escribirlo. Tú lees y editas todo antes de enviarlo.',
+    },
+    {
+      q: '¿Notará el reclutador que lo escribió una IA?',
+      a: 'Suena a ti, porque se construye con tu currículum y tus respuestas, con tus palabras y según las convenciones que esperan los reclutadores. Revisas y editas cada línea antes de enviarlo.',
     },
     {
       q: '¿Cuánto tarda un currículum adaptado?',
@@ -279,6 +283,15 @@ export const ES: SiteCopy = {
       },
     ],
     foot: 'Para que sepas en qué trabajar después.',
+  },
+  heroVideo: {
+    ...HERO_VIDEO,
+    name: 'Cómo adaptar tu currículum a una oferta con Resume Graph',
+    description:
+      'Daniela, contadora sénior, pega una oferta, responde unas preguntas cortas y obtiene un currículum adaptado al puesto; luego elige una plantilla y escribe la carta de presentación. Video en inglés, menos de dos minutos.',
+    label:
+      'Mira cómo Resume Graph adapta el currículum de Daniela a una oferta de contadora sénior, desde el registro hasta la carta de presentación. Video en inglés.',
+    close: 'Cerrar video',
   },
   heroDemo: {
     label:

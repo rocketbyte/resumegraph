@@ -113,6 +113,10 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
       a: 'An AI model writes the first draft, using only your resume and your answers. If the job asks for something you haven’t shown, it tells you instead of writing it in. You read and edit everything before you send it.',
     },
     {
+      q: 'Will recruiters be able to tell it was written with AI?',
+      a: 'It reads like you, because it’s built from your own resume and your answers, in your words, to the conventions recruiters expect. You review and edit every line before you send it.',
+    },
+    {
       q: 'How long does one tailored resume take?',
       a: 'About ten minutes. Most of that is you answering a few short questions, a sentence or two each. Reading the job post and writing the resume take under two minutes.',
     },
@@ -462,6 +466,13 @@ export const HERO_DEMO_TEMPLATE = 'executive';
  * `/media/**` can be served immutable; a new cut is a new `v`.
  */
 export const HERO_VIDEO = {
+  /* For search: the `VideoObject` in the home page's structured data. */
+  name: 'How to tailor your resume to a job description with Resume Graph',
+  description:
+    'Daniela, a senior accountant, pastes a job post, answers a few short questions, and gets a resume tailored to the job — then picks a template and writes the cover letter. Under two minutes.',
+  uploadDate: '2026-10-09',
+  duration: 'PT1M46S',
+  language: 'en',
   label:
     'Watch Resume Graph tailor Daniela’s resume to a Senior Accountant job, from sign-up to cover letter.',
   close: 'Close video',

@@ -1987,6 +1987,19 @@ single owning change so features never overlap:
   docking, its CSP hash updated; the CSP gains `media-src 'self'`. Spanish keeps the markup demo.
   Depends on #102. **Zero LLM spend; no PII.**
 
+## Phase 61 — Copy that speaks to the reader, and search hygiene
+
+| #   | Change               | Capabilities                | Status |
+| --- | -------------------- | --------------------------- | ------ |
+| 119 | `marketing-copy-seo` | (modifies `marketing-site`) | 🔨     |
+
+- `marketing-copy-seo`: the landing page's headings and leads name the reader's situation and
+  payoff instead of the mechanism (hero eyebrow and sub, problem, how, fit, proof, included,
+  pricing, closing), in English and Spanish, plus an FAQ entry on whether recruiters can tell AI
+  wrote it. SEO: a `VideoObject` for the hero walkthrough, playback deferred to the load event,
+  and template card headings that hold only the name. The Spanish page carries the walkthrough
+  too (Spanish labels; narration in English). Depends on #118. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

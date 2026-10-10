@@ -195,6 +195,13 @@ export interface SiteCopy {
   };
   /** The recorded walkthrough; absent where no cut exists in the language. */
   heroVideo?: {
+    name: string;
+    description: string;
+    /** ISO 8601 date and duration, as `VideoObject` wants them. */
+    uploadDate: string;
+    duration: string;
+    /** The narration's language, which is not always the page's. */
+    language: string;
     label: string;
     close: string;
     poster: string;
