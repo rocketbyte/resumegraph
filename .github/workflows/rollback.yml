@@ -5,16 +5,21 @@ name: Rollback
 # release recorded, then freezes production deploys until CI is dispatched with
 # `lift_freeze` (`release-versioning`, #120).
 #
-# Runbook: apps/api/README.md → "Releases and rollback". The default is a dry
-# run: it checks every artifact still exists and prints the plan, changing
-# nothing.
+# Runbook: apps/api/README.md → "Releases and rollback". The defaults roll back
+# to the release before the live one, as a dry run: it checks every artifact
+# still exists and prints the plan, changing nothing. Untick dry run to apply.
+run-name: >-
+  Rollback to ${{ inputs.release }}${{ inputs.dry_run && ' (dry run)' || '' }}
+  — ${{ inputs.reason }}
+
 on:
   workflow_dispatch:
     inputs:
       release:
-        description: Release to restore, e.g. v2026.10.13.1
+        description: Release to restore — `previous` (the one before the live one) or e.g. v2026.10.13.1
         required: true
         type: string
+        default: previous
       surfaces:
         description: What to restore
         type: choice
@@ -39,7 +44,7 @@ concurrency:
 
 jobs:
   rollback:
-    name: Rollback production to ${{ inputs.release }}
+    name: Rollback production
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -90,7 +95,16 @@ jobs:
           set -euo pipefail
           args=(rollback --env prod --to "${RELEASE}" --surfaces "${SURFACES}" --reason "${REASON}")
           if [ "${DRY_RUN}" = "true" ]; then args+=(--dry-run); fi
-          node tools/release/release.mjs "${args[@]}"
+          # The plan and outcome go on the run's summary page as well as the log.
+          status=0
+          node tools/release/release.mjs "${args[@]}" 2>&1 | tee rollback.log || status=$?
+          {
+            if [ "${DRY_RUN}" = "true" ]; then echo "### Rollback — dry run, nothing changed"; else echo "### Rollback"; fi
+            echo '```'
+            grep -v '^Updating traffic\|^Routing traffic\|^Done\.\|^URL:\|^Traffic:\|^  100%' rollback.log || true
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+          exit "${status}"
 
       - name: Remove credentials
         if: always()

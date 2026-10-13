@@ -26,6 +26,31 @@ export function isVersion(name) {
   return VERSION.test(name);
 }
 
+function versionKey(name) {
+  return VERSION.exec(name).slice(1).map(Number);
+}
+
+/**
+ * The release before `current`: the highest recorded release that sorts below
+ * it. After a rollback `current` is the restored release, so asking again goes
+ * one further back. Null when there is none.
+ */
+export function previousRelease(releases, current) {
+  const below = releases
+    .filter(isVersion)
+    .filter((r) => !current || compareVersions(r, current) < 0)
+    .sort(compareVersions);
+  return below.at(-1) ?? null;
+}
+
+export function compareVersions(a, b) {
+  const [x, y] = [versionKey(a), versionKey(b)];
+  for (let i = 0; i < x.length; i++) {
+    if (x[i] !== y[i]) return x[i] - y[i];
+  }
+  return 0;
+}
+
 /**
  * The revision a Cloud Run service (v2 resource) sends all of its traffic to.
  * A split is refused: a release names one revision per service, and a split
