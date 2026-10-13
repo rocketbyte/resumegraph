@@ -1,5 +1,5 @@
 /// <reference types='vitest' />
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
@@ -31,7 +31,28 @@ const sentryUpload = uploadingSourceMaps
     ]
   : [];
 
-export default defineConfig(() => ({
+/**
+ * `<meta name="cvgs-release">` when CI names the release (`release-versioning`,
+ * #120), so anyone can tell which release a tab is running. A meta element, not
+ * a script, so the CSP's script hash is untouched; absent locally and in tests.
+ */
+function releaseMeta(release: string | undefined): Plugin[] {
+  if (!release) return [];
+  return [
+    {
+      name: 'cvgs-release-meta',
+      transformIndexHtml: () => [
+        {
+          tag: 'meta',
+          attrs: { name: 'cvgs-release', content: release },
+          injectTo: 'head',
+        },
+      ],
+    },
+  ];
+}
+
+export default defineConfig(({ mode }) => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/web',
   // Load VITE_* vars from the workspace-root .env so one file drives both apps.
@@ -65,6 +86,11 @@ export default defineConfig(() => ({
     }),
     react(),
     ...sentryUpload,
+    ...releaseMeta(
+      loadEnv(mode, `${import.meta.dirname}/../..`, 'VITE_RELEASE_VERSION')[
+        'VITE_RELEASE_VERSION'
+      ],
+    ),
   ],
   /*
    * Compile-time flags the Sentry SDK checks around its own debug logging, so

@@ -2,7 +2,8 @@
   "projects": {
     "default": "resume-graph-stack",
     "dev": "demo-cvgs",
-    "prod": "resume-graph-stack"
+    "prod": "resume-graph-stack",
+    "staging": "resume-graph-stack-staging"
   },
   "targets": {
     "resume-graph-stack": {
@@ -12,6 +13,13 @@
         ],
         "app": [
           "resume-graph-app"
+        ]
+      }
+    },
+    "resume-graph-stack-staging": {
+      "hosting": {
+        "app": [
+          "resume-graph-stack-staging"
         ]
       }
     }
