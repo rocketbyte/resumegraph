@@ -26,8 +26,9 @@ update-traffic`
 - [x] 3.3 Deploy jobs: freeze check (or lift on request) before deploying; `route-latest` after the
       functions deploy
 - [x] 3.4 `release` job: snapshot to the releases bucket, tag, GitHub Release with the manifest
-- [x] 3.5 `rollback.yml`: dispatch inputs (release, surfaces, reason, dry_run), `production`
-      environment, runs `release.mjs rollback`
+- [x] 3.5 `rollback.yml`: dispatch inputs (release defaulting to `previous`, surfaces, reason,
+      dry_run), `production` environment, runs `release.mjs rollback`, plan on the run summary; each
+      GitHub Release and deploy summary links to it
 
 ## 4. End-to-end proof on `resume-graph-stack-staging`
 

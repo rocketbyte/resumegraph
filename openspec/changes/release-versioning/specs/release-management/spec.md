@@ -66,8 +66,8 @@ configured (local development, tests), the health response and the page SHALL be
 
 ### Requirement: A release can be restored in one action
 
-An operator SHALL be able to restore a named release with one workflow dispatch that, before
-changing anything, verifies every artifact in the target manifest still exists and refuses to
+An operator SHALL be able to restore a named release — or, by default, the release before the live
+one — with one workflow dispatch that, before changing anything, verifies every artifact in the target manifest still exists and refuses to
 proceed if any is missing. It SHALL then restore the application and marketing Hosting versions
 first, the API services' traffic second, and the rulesets last; verify that every service routes all
 traffic to the manifest's revision and that the API reports the target's API release; and record the
@@ -81,6 +81,16 @@ changing anything. A rollback SHALL NOT create a tag.
 - **THEN** the application, marketing site, every API service and both rulesets serve exactly what
   `v2026.10.13.1`'s manifest names, and the current pointer names `v2026.10.13.1` with the release
   it was rolled back from
+
+#### Scenario: Rolling back without naming a release
+
+- **WHEN** `v2026.10.13.3` is live and an operator rolls back without naming a release
+- **THEN** `v2026.10.13.2` is restored, and asking again after that restores `v2026.10.13.1`
+
+#### Scenario: Every release says how to return to it
+
+- **WHEN** a release is published
+- **THEN** its notes link to the rollback workflow and give the command that restores it
 
 #### Scenario: Missing artifact stops the rollback before it starts
 

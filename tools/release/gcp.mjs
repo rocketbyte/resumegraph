@@ -152,6 +152,20 @@ export function gcp(project, region) {
         { body: `${JSON.stringify(value, null, 2)}\n` },
       );
     },
+    async listNames(bucket, prefix) {
+      const names = [];
+      let pageToken;
+      do {
+        const page = await request(
+          project,
+          'GET',
+          `${STORAGE}/storage/v1/b/${bucket}/o?prefix=${encodeURIComponent(prefix)}&fields=items(name),nextPageToken${pageToken ? `&pageToken=${pageToken}` : ''}`,
+        );
+        names.push(...(page.items ?? []).map((i) => i.name));
+        pageToken = page.nextPageToken;
+      } while (pageToken);
+      return names;
+    },
     async remove(bucket, name) {
       await request(project, 'DELETE', object(bucket, name), {
         allow404: true,

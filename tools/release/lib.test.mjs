@@ -5,6 +5,7 @@ import {
   followsLatest,
   liveAfterRollback,
   nextVersion,
+  previousRelease,
   rollbackPlan,
   servingRevision,
 } from './lib.mjs';
@@ -30,6 +31,19 @@ test('the day is UTC', () => {
     nextVersion([], new Date('2026-10-13T23:30:00-05:00')),
     'v2026.10.14.1',
   );
+});
+
+test('previous is the highest release below the live one, by number not by text', () => {
+  const recorded = [
+    'v2026.10.13.1',
+    'v2026.10.13.2',
+    'v2026.10.13.10',
+    'v2026.10.12.4',
+  ];
+  assert.equal(previousRelease(recorded, 'v2026.10.13.10'), 'v2026.10.13.2');
+  // After rolling back to .2, previous goes one further.
+  assert.equal(previousRelease(recorded, 'v2026.10.13.2'), 'v2026.10.13.1');
+  assert.equal(previousRelease(recorded, 'v2026.10.12.4'), null);
 });
 
 test('the serving revision is the one holding all traffic, and a split is refused', () => {

@@ -510,9 +510,12 @@ deploy are recorded too, attributed to the release that did, so any release can 
 Which release is serving: `curl <api>/health` → `release`, `<meta name="cvgs-release">` in the
 SPA, the Hosting release message, or `current.json`.
 
-**Roll back** with **Actions → Rollback → Run workflow**: the release, what to restore (`all`,
-`app`, `marketing`), a reason, and `dry_run` (on by default — it checks every artifact still exists
-and prints the plan, changing nothing). A real run restores the SPA and marketing Hosting versions
+**Roll back** with **Actions → Rollback → Run workflow**. The release defaults to `previous` — the
+one before the live one; asking again goes one further back — so the button needs only a reason.
+Choose what to restore (`all`, `app`, `marketing`); `dry_run` is on by default — it checks every
+artifact still exists and prints the plan, changing nothing; run again with it off to apply. Every
+GitHub Release links to the workflow and gives the `gh workflow run` command that restores it, and
+each deploy's run summary links to the button. A real run restores the SPA and marketing Hosting versions
 first, then every API service's traffic, then the rulesets; verifies each and `/health`; records the
 event under `events/`; and **freezes production deploys**. It takes about a minute and rebuilds
 nothing. It refuses to start while a CI run on `main` is in progress.

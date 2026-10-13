@@ -5,7 +5,7 @@
  *
  *   next-version                       print the next vYYYY.MM.DD.N from git tags
  *   snapshot  --env --release --commit --deployed app,marketing [--render-digest] [--run-url] [--out]
- *   rollback  --env --to <release> [--surfaces all|app|marketing] [--reason] [--actor] [--dry-run]
+ *   rollback  --env --to <release|previous> [--surfaces all|app|marketing] [--reason] [--actor] [--dry-run]
  *   freeze-check --env                 fail while deploys are frozen
  *   unfreeze  --env [--actor]          lift the freeze
  *   route-latest --env                 send every API service to its newest revision
@@ -21,6 +21,7 @@ import {
   isVersion,
   liveAfterRollback,
   nextVersion,
+  previousRelease,
   rollbackPlan,
   servingRevision,
 } from './lib.mjs';
@@ -146,14 +147,26 @@ const commands = {
 
   async rollback() {
     const env = environment();
-    const to = args.to ?? '';
-    if (!isVersion(to)) fail('--to must be a release, vYYYY.MM.DD.N');
+    let to = args.to ?? '';
+    if (to !== 'previous' && !isVersion(to)) {
+      fail('--to must be a release (vYYYY.MM.DD.N) or "previous"');
+    }
     if (!['all', 'app', 'marketing'].includes(args.surfaces)) {
       fail('--surfaces must be all, app or marketing');
     }
+    const current = await env.api.readJson(env.bucket, CURRENT);
+    if (to === 'previous') {
+      const recorded = (await env.api.listNames(env.bucket, 'manifests/')).map(
+        (n) => n.replace(/^manifests\//, '').replace(/\.json$/, ''),
+      );
+      to = previousRelease(recorded, current?.release) ?? '';
+      if (!to)
+        fail(
+          `No release before ${current?.release ?? 'the live one'} is recorded.`,
+        );
+    }
     const target = await env.api.readJson(env.bucket, `manifests/${to}.json`);
     if (!target) fail(`No manifest for ${to} in gs://${env.bucket}/manifests/`);
-    const current = await env.api.readJson(env.bucket, CURRENT);
     const steps = rollbackPlan(target, current, args.surfaces);
 
     console.log(
