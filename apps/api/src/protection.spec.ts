@@ -62,6 +62,24 @@ describe('responses carry security headers', () => {
   });
 });
 
+describe('the health check names its release', () => {
+  it('reports the release CI deployed', async () => {
+    vi.stubEnv('CVGS_VERSION', 'v2026.10.13.1');
+    const res = await appFor().app.request('/health');
+    expect(await res.json()).toEqual({
+      status: 'ok',
+      service: 'cvgs-api',
+      release: 'v2026.10.13.1',
+    });
+  });
+
+  it('is unchanged where no release is set', async () => {
+    vi.stubEnv('CVGS_VERSION', '');
+    const res = await appFor().app.request('/health');
+    expect(await res.json()).toEqual({ status: 'ok', service: 'cvgs-api' });
+  });
+});
+
 describe('costly unmetered work is rate limited per account', () => {
   it('refuses the request over the limit with Retry-After', async () => {
     vi.stubEnv('CVGS_LIMIT_REWRITE_PER_HOUR', '2');

@@ -2000,6 +2000,20 @@ single owning change so features never overlap:
   and template card headings that hold only the name. The Spanish page carries the walkthrough
   too (Spanish labels; narration in English). Depends on #118. **Zero LLM spend; no PII.**
 
+## Phase 62 — Knowing what is live, and putting it back
+
+| #   | Change               | Capabilities               | Status |
+| --- | -------------------- | -------------------------- | ------ |
+| 120 | `release-versioning` | `release-management` (new) | 🔨     |
+
+- `release-versioning`: every production deploy is a calendar-versioned release
+  (`vYYYY.MM.DD.N`), tagged and published with a manifest of everything live — both Hosting
+  sites, every API revision, both rulesets, the render digest — stored in the project's releases
+  bucket. `/health` and the SPA report their release. One workflow restores a release across every
+  surface (SPA, then API, then rules), verifies it, and freezes deploys until the freeze is lifted.
+  SemVer for published contracts is recorded for `developer-api-v1`. Proven on
+  `resume-graph-stack-staging`. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and

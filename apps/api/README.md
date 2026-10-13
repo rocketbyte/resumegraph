@@ -319,6 +319,7 @@ Hosting caps proxied requests at 60s and the writer call runs 60–120s.
 | ------------------ | --------------------------------------------------- | -------------------------------------------------------------------------- |
 | `deploy`           | `hosting:app` + functions + Firestore/Storage rules | `apps/web`, `apps/api`, `libs/*`, rules, or hosting config changed         |
 | `deploy-marketing` | `hosting:marketing`                                 | `apps/marketing`, `libs/core`, `libs/ui-tokens`, or hosting config changed |
+| `release`          | the release manifest, tag and GitHub Release        | every production run that deployed something (see "Releases and rollback") |
 
 A `changes` job computes that from the pushed diff. `libs/core` triggers both — it is the domain
 for the app and the plan catalog the marketing page's pricing is generated from. When the range
@@ -496,6 +497,57 @@ node tools/load-test/run.mjs --api https://api-7yeus72tqa-uc.a.run.app \
 node tools/load-test/run.mjs --api https://api-7yeus72tqa-uc.a.run.app \
   --firebase-key AIzaSyDeo7IwU_rtMbLoPo9NJtJa03Nz3otwvro --users 50 --cleanup
 ```
+
+### Releases and rollback
+
+Every production deploy is a release named `vYYYY.MM.DD.N` (UTC date, per-day counter;
+`release-versioning`, #120). The `release` job in `ci.yml` records what is live — both Hosting
+sites, every API revision (`api`, `apiwork`, both sweeps), both rulesets, the render digest — as a
+manifest in `gs://resume-graph-stack-releases/manifests/<release>.json`, points `current.json` at
+it, then tags the commit and publishes a GitHub Release carrying the manifest. Surfaces a run did not
+deploy are recorded too, attributed to the release that did, so any release can be restored whole.
+
+Which release is serving: `curl <api>/health` → `release`, `<meta name="cvgs-release">` in the
+SPA, the Hosting release message, or `current.json`.
+
+**Roll back** with **Actions → Rollback → Run workflow**: the release, what to restore (`all`,
+`app`, `marketing`), a reason, and `dry_run` (on by default — it checks every artifact still exists
+and prints the plan, changing nothing). A real run restores the SPA and marketing Hosting versions
+first, then every API service's traffic, then the rulesets; verifies each and `/health`; records the
+event under `events/`; and **freezes production deploys**. It takes about a minute and rebuilds
+nothing. It refuses to start while a CI run on `main` is in progress.
+
+While frozen, every production deploy job fails before deploying and names the freeze. Once the fix
+is merged, lift it by dispatching **CI** with `lift_freeze: true`. Every functions deploy then routes
+each API service back to its newest revision: a rollback pins traffic to a revision, and
+`firebase deploy` leaves that pin in place — it reports success while the new revision serves
+nothing (confirmed on staging).
+
+**When a release cannot be restored in place** (the rollback names the missing artifact), dispatch
+**CI** with `ref: <release>`: it checks and deploys that commit as a new release.
+
+**Without GitHub Actions**, from a machine with access to the project:
+
+```sh
+node tools/release/release.mjs rollback --env prod --to v2026.10.13.1 --reason "…" --dry-run
+node tools/release/release.mjs rollback --env prod --to v2026.10.13.1 --reason "…"
+node tools/release/release.mjs unfreeze --env prod     # once the fix is out
+```
+
+**What a rollback does not undo:** documents written by the newer release, secrets, Firestore
+indexes, the render service image (its digest is in the manifest), and functions the target release
+did not have (they keep serving their current revision). That is why every release follows these
+rules:
+
+- The API serves the previous release's SPA — open tabs already depend on this.
+- Stored data changes expand, then contract: a release may not depend on a field it adds being
+  present, and stops writing a field only after a release has stopped reading it.
+- Security rules and indexes change additively; a removal is its own release.
+- Stored documents are parsed tolerantly — an unknown field is dropped, never rejected
+  (`schemas.spec.ts` holds the stored run to this).
+
+`--env staging` targets `resume-graph-stack-staging` (bucket `resume-graph-stack-staging-releases`);
+the flow was proven there end to end before production adopted it.
 
 ### Emulator and Java
 

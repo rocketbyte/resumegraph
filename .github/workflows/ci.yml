@@ -6,12 +6,37 @@ on:
       - main
   pull_request:
   # Force a deploy of both surfaces without pushing (e.g. after creating the
-  # app Hosting site, or to re-publish after a rollback).
+  # app Hosting site). Also how a production freeze is lifted after a rollback,
+  # and how an old release is rebuilt when it can no longer be restored in place
+  # (`release-versioning`, #120 — apps/api/README.md → "Releases and rollback").
   workflow_dispatch:
+    inputs:
+      lift_freeze:
+        description: Lift the production deploy freeze a rollback left
+        type: boolean
+        default: false
+      ref:
+        description: Release tag to rebuild and deploy as a new release (empty = main)
+        type: string
+        default: ''
 
 permissions:
   actions: read
   contents: read
+
+# Production runs are serialized so two of them cannot compute the same release
+# name, and so a deploy never overlaps another. Pull requests keep one group per
+# run, i.e. no serialization, as before.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.run_id) || 'ci-main' }}
+  cancel-in-progress: false
+
+env:
+  # The pinned render engine, folded into the export cache key and recorded in
+  # each release manifest. It MUST track what tools/deploy-render-service.sh
+  # last pushed: a stale digest here does not break rendering, it makes cached
+  # PDFs outlive the engine that produced them.
+  CVGS_RENDER_IMAGE_DIGEST: ${{ vars.CVGS_RENDER_IMAGE_DIGEST || 'sha256:391291ae749867bca156fbf4be491faa85bac2339d9504029db848785b8b2161' }}
 
 jobs:
   main:
@@ -21,6 +46,7 @@ jobs:
         with:
           filter: tree:0
           fetch-depth: 0
+          ref: ${{ inputs.ref || github.sha }}
 
       - uses: pnpm/action-setup@v4
 
@@ -54,7 +80,17 @@ jobs:
       # own head. PRs #20 and #21 both reported success having run ZERO tasks —
       # which is how five `tsc` errors reached main behind a green tick.
       - uses: nrwl/nx-set-shas@v4
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && inputs.ref == ''
+
+      # Rebuilding a release (`ref`) checks everything rather than a range: the
+      # range nx-set-shas derives belongs to main, not to the tag checked out.
+      # An empty range leaves format:check with nothing to do, which is right —
+      # the tag passed it when it was released.
+      - name: Resolve affected range (rebuild of a release)
+        if: inputs.ref != ''
+        run: |
+          echo "NX_BASE=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "NX_HEAD=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       # A pull request resolves its range against the branch it proposes to
       # merge INTO — the one base its own history cannot influence.
@@ -102,6 +138,12 @@ jobs:
 
       - run: pnpm nx format:check
       - run: pnpm nx affected -t lint typecheck test build
+        if: inputs.ref == ''
+      - run: pnpm nx run-many -t lint typecheck test build
+        if: inputs.ref != ''
+
+      # The release and rollback tooling is plain Node, outside Nx.
+      - run: node --test tools/release/
 
   # ---------------------------------------------------------------------------
   # Deploy to Firebase (prod) — Hosting (apps/web), the API function
@@ -164,6 +206,9 @@ jobs:
   #     firebase functions:secrets:set PAYPAL_CLIENT_ID
   #     firebase functions:secrets:set PAYPAL_CLIENT_SECRET
   #     firebase functions:secrets:set PAYPAL_WEBHOOK_ID
+  #   Releases (#120): the bucket `gs://resume-graph-stack-releases`, on which the
+  #   deploy service account holds roles/storage.objectAdmin. It holds the release
+  #   manifests, the live pointer and the freeze a rollback leaves.
   # ---------------------------------------------------------------------------
   # Which surface actually changed. The two Hosting targets deploy independently,
   # so a copy edit on the marketing site never rebuilds or republishes the API.
@@ -177,10 +222,28 @@ jobs:
     outputs:
       app: ${{ steps.filter.outputs.app }}
       marketing: ${{ steps.filter.outputs.marketing }}
+      release: ${{ steps.release.outputs.release }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          ref: ${{ inputs.ref || github.sha }}
+
+      # The release this run will be, named before deploying so the SPA and the
+      # API can carry it. Tagged only once every deploy has succeeded (`release`
+      # job), so a failed run leaves no tag and the next run reuses the number.
+      - id: release
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          if [ -n "${REF}" ] && ! [[ "${REF}" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]+$ ]]; then
+            echo "::error::ref must be a release tag (vYYYY.MM.DD.N), got '${REF}'."
+            exit 1
+          fi
+          release=$(node tools/release/release.mjs next-version)
+          echo "release=${release}" >> "$GITHUB_OUTPUT"
+          echo "This run releases ${release}${REF:+ (rebuild of ${REF})}."
 
       - id: filter
         env:
@@ -239,6 +302,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           filter: tree:0
+          ref: ${{ inputs.ref || github.sha }}
 
       - uses: pnpm/action-setup@v4
 
@@ -272,7 +336,11 @@ jobs:
           VITE_PAYPAL_CLIENT_ID: ${{ vars.VITE_PAYPAL_CLIENT_ID }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           VITE_SENTRY_TRACES_SAMPLE_RATE: ${{ vars.VITE_SENTRY_TRACES_SAMPLE_RATE }}
+          RELEASE: ${{ needs.changes.outputs.release }}
         run: |
+          # The commit checked out — not GITHUB_SHA, which is main's tip when a
+          # release tag is being rebuilt.
+          COMMIT=$(git rev-parse HEAD)
           {
             echo "VITE_API_BASE_URL=${VITE_API_BASE_URL}"
             echo "VITE_API_WORK_URL=${VITE_API_WORK_URL}"
@@ -286,8 +354,9 @@ jobs:
             echo "VITE_PAYPAL_CLIENT_ID=${VITE_PAYPAL_CLIENT_ID}"
             echo "VITE_SENTRY_DSN=${VITE_SENTRY_DSN}"
             echo "VITE_SENTRY_ENVIRONMENT=production"
-            echo "VITE_SENTRY_RELEASE=${GITHUB_SHA}"
+            echo "VITE_SENTRY_RELEASE=${COMMIT}"
             echo "VITE_SENTRY_TRACES_SAMPLE_RATE=${VITE_SENTRY_TRACES_SAMPLE_RATE}"
+            echo "VITE_RELEASE_VERSION=${RELEASE}"
           } > .env
 
       # Non-secret runtime config for the deployed function. `nx run api:package`
@@ -327,11 +396,8 @@ jobs:
           # fresh clone still exports rather than silently reporting itself
           # unavailable — the failure mode this file exists to prevent.
           CVGS_RENDER_URL: ${{ vars.CVGS_RENDER_URL || 'https://cvgs-render-vj3vuqcllq-uc.a.run.app' }}
-          # The pinned engine, folded into the artifact cache key. It MUST track
-          # what tools/deploy-render-service.sh last pushed: a stale digest here
-          # does not break rendering, it makes cached PDFs outlive the engine
-          # that produced them.
-          CVGS_RENDER_IMAGE_DIGEST: ${{ vars.CVGS_RENDER_IMAGE_DIGEST || 'sha256:391291ae749867bca156fbf4be491faa85bac2339d9504029db848785b8b2161' }}
+          # CVGS_RENDER_IMAGE_DIGEST, the pinned engine, is workflow-level env:
+          # the release manifest records it too.
           # Capacity (production-capacity, #98). The Firebase CLI refuses a
           # non-interactive deploy with an unset param, even one with a default,
           # so every param is written here. Sizing: docs/production-capacity.md.
@@ -346,15 +412,18 @@ jobs:
           CVGS_GUEST_ADDRESS_KEY: ${{ secrets.CVGS_GUEST_ADDRESS_KEY }}
           CVGS_GUEST_RUNS_PER_DAY: ${{ vars.CVGS_GUEST_RUNS_PER_DAY || '100' }}
           CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR: ${{ vars.CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR || '10' }}
+          RELEASE: ${{ needs.changes.outputs.release }}
         run: |
           set -euo pipefail
+          COMMIT=$(git rev-parse HEAD)
           {
             echo "CVGS_CORS_ORIGIN=${CVGS_CORS_ORIGIN}"
             echo "CVGS_RESUME_BUCKET=${CVGS_RESUME_BUCKET}"
             echo "CVGS_SENTRY_DSN=${CVGS_SENTRY_DSN}"
             echo "CVGS_SENTRY_ENVIRONMENT=production"
             echo "CVGS_SENTRY_TRACES_SAMPLE_RATE=${CVGS_SENTRY_TRACES_SAMPLE_RATE}"
-            echo "CVGS_RELEASE=${GITHUB_SHA}"
+            echo "CVGS_RELEASE=${COMMIT}"
+            echo "CVGS_VERSION=${RELEASE}"
             echo "PAYPAL_ENV=${PAYPAL_ENV}"
             echo "PAYPAL_PLAN_ID_STARTER=${PAYPAL_PLAN_ID_STARTER}"
             echo "PAYPAL_PLAN_ID_PRO_MONTHLY=${PAYPAL_PLAN_ID_PRO_MONTHLY}"
@@ -425,6 +494,23 @@ jobs:
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "${RUNNER_TEMP}/gcp-key.json"
 
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Authenticate gcloud
+        run: gcloud auth activate-service-account --key-file="${RUNNER_TEMP}/gcp-key.json"
+
+      # A rollback freezes production until someone lifts it, so this merge
+      # cannot silently undo it (`release-versioning`, #120).
+      - name: Deploy freeze
+        env:
+          LIFT: ${{ inputs.lift_freeze }}
+        run: |
+          if [ "${LIFT}" = "true" ]; then
+            node tools/release/release.mjs unfreeze --env prod
+          else
+            node tools/release/release.mjs freeze-check --env prod
+          fi
+
       # The APP hosting target + Functions + Firestore/Storage rules. Explicitly
       # NOT `hosting:marketing` — the marketing site has its own job, so the two
       # never publish each other. The functions predeploy hook
@@ -446,15 +532,22 @@ jobs:
       - name: Deploy
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-key.json
+          RELEASE: ${{ needs.changes.outputs.release }}
         run: |
           set -o pipefail
           pnpm exec firebase deploy --project prod --non-interactive --force \
-            --only hosting:app,functions,firestore,storage 2>&1 | tee deploy.log
+            --only hosting:app,functions,firestore,storage \
+            --message "${RELEASE}" 2>&1 | tee deploy.log
           if grep -qE 'failed to (update|create|delete) function' deploy.log; then
             echo "::error::firebase reported a failed function deploy and still exited 0."
             echo "::error::Production is now a new SPA against an old API. See the log above."
             exit 1
           fi
+
+      # A rollback pins each service to a revision, and a pin outlives the next
+      # deploy. Once the freeze is lifted the new code must actually serve.
+      - name: Route the API services to the newest revision
+        run: node tools/release/release.mjs route-latest --env prod
 
       # The deploy said it worked. This asks the deployed API.
       #
@@ -466,6 +559,7 @@ jobs:
       - name: Verify the deployed API serves this build's catalog
         env:
           API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          RELEASE: ${{ needs.changes.outputs.release }}
         run: |
           set -euo pipefail
           if [ -z "${API_BASE_URL}" ]; then
@@ -494,10 +588,19 @@ jobs:
             echo "::error::The chooser will show a template the API does not know, then drop it."
             exit 1
           fi
+          # And that it is this release, not a function left on the old one.
+          reported=$(curl -fsS --max-time 20 "${API_BASE_URL}/health" \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s).release ?? ''))")
+          if [ "${reported}" != "${RELEASE}" ]; then
+            echo "::error::The deployed API reports release '${reported}', expected ${RELEASE}."
+            exit 1
+          fi
 
       - name: Remove credentials
         if: always()
-        run: rm -f "${RUNNER_TEMP}/gcp-key.json"
+        run: |
+          gcloud auth revoke --all 2>/dev/null || true
+          rm -f "${RUNNER_TEMP}/gcp-key.json"
 
   # ---------------------------------------------------------------------------
   # Deploy the marketing site (apps/marketing) to the `marketing` Hosting target,
@@ -522,6 +625,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           filter: tree:0
+          ref: ${{ inputs.ref || github.sha }}
 
       - uses: pnpm/action-setup@v4
 
@@ -551,16 +655,111 @@ jobs:
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "${RUNNER_TEMP}/gcp-key.json"
 
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Authenticate gcloud
+        run: gcloud auth activate-service-account --key-file="${RUNNER_TEMP}/gcp-key.json"
+
+      - name: Deploy freeze
+        env:
+          LIFT: ${{ inputs.lift_freeze }}
+        run: |
+          if [ "${LIFT}" = "true" ]; then
+            node tools/release/release.mjs unfreeze --env prod
+          else
+            node tools/release/release.mjs freeze-check --env prod
+          fi
+
       - name: Deploy marketing hosting target
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/gcp-key.json
+          RELEASE: ${{ needs.changes.outputs.release }}
         run: >-
           pnpm exec firebase deploy --project prod --non-interactive --force
-          --only hosting:marketing
+          --only hosting:marketing --message "${RELEASE}"
 
       - name: Remove credentials
         if: always()
-        run: rm -f "${RUNNER_TEMP}/gcp-key.json"
+        run: |
+          gcloud auth revoke --all 2>/dev/null || true
+          rm -f "${RUNNER_TEMP}/gcp-key.json"
+
+  # ---------------------------------------------------------------------------
+  # The release (`release-versioning`, #120): once every deploy of this run has
+  # succeeded, record what is live — both Hosting sites, every API revision,
+  # both rulesets, the render digest — as the release manifest in
+  # gs://resume-graph-stack-releases, then tag the commit and publish a GitHub
+  # Release carrying it. A surface this run did not deploy is recorded too,
+  # attributed to the release that did, so any release can be restored whole by
+  # the Rollback workflow. Runbook: apps/api/README.md → "Releases and rollback".
+  # ---------------------------------------------------------------------------
+  release:
+    name: Release (prod)
+    needs: [changes, deploy, deploy-marketing]
+    if: >-
+      always() && needs.changes.result == 'success' &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') &&
+      (needs.deploy.result == 'success' || needs.deploy-marketing.result == 'success')
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: tree:0
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Write service account credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "${RUNNER_TEMP}/gcp-key.json"
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Authenticate gcloud
+        run: gcloud auth activate-service-account --key-file="${RUNNER_TEMP}/gcp-key.json"
+
+      - name: Record the release manifest
+        env:
+          RELEASE: ${{ needs.changes.outputs.release }}
+          APP: ${{ needs.deploy.result == 'success' && 'app' || '' }}
+          MARKETING: ${{ needs.deploy-marketing.result == 'success' && 'marketing' || '' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          node tools/release/release.mjs snapshot --env prod \
+            --release "${RELEASE}" --commit "$(git rev-parse HEAD)" \
+            --deployed "${APP},${MARKETING}" \
+            --render-digest "${CVGS_RENDER_IMAGE_DIGEST}" \
+            --run-url "${RUN_URL}" --out "${RUNNER_TEMP}/manifest.json"
+
+      # Re-running this job after a partial failure must not fail on the tag it
+      # already created: the manifest is replaced on the existing release.
+      - name: Tag and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ needs.changes.outputs.release }}
+        run: |
+          set -euo pipefail
+          cp "${RUNNER_TEMP}/manifest.json" manifest.json
+          if gh release view "${RELEASE}" >/dev/null 2>&1; then
+            gh release upload "${RELEASE}" manifest.json --clobber
+          else
+            gh release create "${RELEASE}" manifest.json \
+              --target "$(git rev-parse HEAD)" --title "${RELEASE}" --generate-notes
+          fi
+
+      - name: Remove credentials
+        if: always()
+        run: |
+          gcloud auth revoke --all 2>/dev/null || true
+          rm -f "${RUNNER_TEMP}/gcp-key.json"
 
   # ---------------------------------------------------------------------------
   # PR preview — deploys the SPA to an ephemeral Firebase Hosting **preview

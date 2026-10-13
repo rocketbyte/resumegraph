@@ -190,6 +190,24 @@ describe('ResumeObject', () => {
     expect(result.still_missing).toContain('terraform');
   });
 
+  it('reads a stored result carrying fields a later release added', () => {
+    // A rollback runs this release against documents the next one wrote
+    // (`release-versioning`, #120): an unknown field is dropped, not refused.
+    const stored = parse(TailoredResumeSchema, {
+      resume_object: {
+        ...minimal,
+        added_later: true,
+        experience: [{ ...minimal.experience[0], added_later: 1 }],
+      },
+      changes: [],
+      answer_placements: [],
+      still_missing: [],
+      added_later: 'x',
+    });
+    expect(stored.resume_object.name).toBe('Ada Lovelace');
+    expect(stored).not.toHaveProperty('added_later');
+  });
+
   it('gives the writer no way to express a candidate-only section', () => {
     // A section the pipeline cannot express is a section it cannot invent —
     // and the omission is what keeps the provider's JSON Schema unchanged, so

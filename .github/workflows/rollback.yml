@@ -1,0 +1,99 @@
+name: Rollback
+
+# Restores a production release across every surface — the SPA and marketing
+# Hosting versions, every API revision, both rulesets — from the manifest its
+# release recorded, then freezes production deploys until CI is dispatched with
+# `lift_freeze` (`release-versioning`, #120).
+#
+# Runbook: apps/api/README.md → "Releases and rollback". The default is a dry
+# run: it checks every artifact still exists and prints the plan, changing
+# nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Release to restore, e.g. v2026.10.13.1
+        required: true
+        type: string
+      surfaces:
+        description: What to restore
+        type: choice
+        options: [all, app, marketing]
+        default: all
+      reason:
+        description: Why (recorded with the rollback and the freeze)
+        required: true
+        type: string
+      dry_run:
+        description: Only check and print the plan
+        type: boolean
+        default: true
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: rollback-prod
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Rollback production to ${{ inputs.release }}
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: tools/release
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      # A deploy already past its freeze check would land after the rollback and
+      # undo it. Wait for it to finish, then roll back.
+      - name: No production deploy in flight
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          busy=$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow ci.yml --branch main \
+            --json status --jq '[.[] | select(.status != "completed")] | length')
+          if [ "${busy}" != "0" ]; then
+            echo "::error::A CI run on main is still in progress. Wait for it to finish, then roll back."
+            exit 1
+          fi
+
+      - name: Write service account credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT secret is not set."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "${RUNNER_TEMP}/gcp-key.json"
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Authenticate gcloud
+        run: gcloud auth activate-service-account --key-file="${RUNNER_TEMP}/gcp-key.json"
+
+      - name: Roll back
+        env:
+          RELEASE: ${{ inputs.release }}
+          SURFACES: ${{ inputs.surfaces }}
+          REASON: ${{ inputs.reason }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(rollback --env prod --to "${RELEASE}" --surfaces "${SURFACES}" --reason "${REASON}")
+          if [ "${DRY_RUN}" = "true" ]; then args+=(--dry-run); fi
+          node tools/release/release.mjs "${args[@]}"
+
+      - name: Remove credentials
+        if: always()
+        run: |
+          gcloud auth revoke --all 2>/dev/null || true
+          rm -f "${RUNNER_TEMP}/gcp-key.json"

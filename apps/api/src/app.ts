@@ -250,12 +250,16 @@ export function createApp(deps: RunsDeps): Hono {
   app.use('*', appCheck(deps.appCheck));
 
   /* `mode` lets the load-test driver refuse any target that is not a load-test
-     deployment — production never says it. */
+     deployment — production never says it. `release` is what a rollback checks
+     it restored (`release-versioning`, #120); CI sets it, nothing else does. */
   app.get('/health', (c) =>
     c.json({
       status: 'ok',
       service: 'cvgs-api',
       ...(process.env['CVGS_LOAD_TEST'] === '1' && { mode: 'load-test' }),
+      ...(process.env['CVGS_VERSION'] && {
+        release: process.env['CVGS_VERSION'],
+      }),
     }),
   );
 
