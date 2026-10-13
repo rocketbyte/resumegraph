@@ -143,7 +143,7 @@ jobs:
         if: inputs.ref != ''
 
       # The release and rollback tooling is plain Node, outside Nx.
-      - run: node --test tools/release/
+      - run: node --test tools/release/*.test.mjs
 
   # ---------------------------------------------------------------------------
   # Deploy to Firebase (prod) — Hosting (apps/web), the API function
