@@ -1,25 +1,36 @@
 # Weekly dependency updates (pnpm workspace and GitHub Actions).
 #
-# Minor and patch updates are grouped into one PR per ecosystem and kind, so
-# they arrive as a reviewable batch rather than a stream; each major version
-# gets its own PR, because a major can break. Security updates are opened as
-# soon as an advisory lands, regardless of this schedule. CI (tests, typecheck,
-# lint, `pnpm audit --audit-level=high`) runs on every Dependabot PR.
+# One pull request per ecosystem per week: every update — major, minor and
+# patch, production and development — is bundled into a single group, and
+# `open-pull-requests-limit: 1` keeps at most one version-update PR open per
+# ecosystem. While that PR is open, Dependabot refreshes it with newer versions
+# rather than opening another.
+#
+# Groups are scoped to one `updates` entry, so the two ecosystems below can
+# never share a PR: expect at most two per week — one for npm, one for Actions.
+#
+# Security updates are not bound by the schedule or the PR limit; they are
+# opened when an advisory lands. They are grouped too, so a burst of advisories
+# arrives as one PR per ecosystem. CI (tests, typecheck, lint,
+# `pnpm audit --audit-level=high`) runs on every Dependabot PR.
 version: 2
 updates:
+  # pnpm workspace: Dependabot's `npm` ecosystem reads pnpm-lock.yaml.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 10
+      time: '06:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 1
     groups:
-      production-minor-and-patch:
-        dependency-type: production
-        update-types: [minor, patch]
-      development-minor-and-patch:
-        dependency-type: development
-        update-types: [minor, patch]
+      npm-weekly:
+        applies-to: version-updates
+        patterns: ['*']
+      npm-security:
+        applies-to: security-updates
+        patterns: ['*']
     commit-message:
       prefix: chore(deps)
 
@@ -28,8 +39,15 @@ updates:
     schedule:
       interval: weekly
       day: monday
+      time: '06:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 1
     groups:
-      actions:
+      actions-weekly:
+        applies-to: version-updates
+        patterns: ['*']
+      actions-security:
+        applies-to: security-updates
         patterns: ['*']
     commit-message:
       prefix: chore(ci)
