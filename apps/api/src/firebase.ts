@@ -3,7 +3,13 @@ import { type Firestore, getFirestore } from 'firebase-admin/firestore';
 import { type Auth, getAuth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
 import { getAppCheck, type AppCheck } from 'firebase-admin/app-check';
-import type { Bucket } from '@google-cloud/storage';
+
+/**
+ * The bucket type `firebase-admin` actually returns, rather than one from a
+ * second copy of `@google-cloud/storage`: firebase-admin 14.5 moved to storage
+ * v8, and a v7 `Bucket` imported directly no longer matched it.
+ */
+type Bucket = ReturnType<ReturnType<typeof getStorage>['bucket']>;
 
 /**
  * Firebase Admin SDK initialization for `apps/api`. Initialized exactly once and
