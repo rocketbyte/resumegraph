@@ -52,9 +52,13 @@ jobs:
         with:
           sparse-checkout: tools/release
 
+      # setup-node v5 caches the `packageManager` from package.json (pnpm) by
+      # default, which needs pnpm on PATH. This job runs plain Node scripts and
+      # installs no pnpm, so caching is off.
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+          package-manager-cache: false
 
       # A deploy already past its freeze check would land after the rollback and
       # undo it. Wait for it to finish, then roll back.
