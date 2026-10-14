@@ -711,9 +711,13 @@ jobs:
           filter: tree:0
           ref: ${{ inputs.ref || github.sha }}
 
+      # setup-node v5 caches the `packageManager` from package.json (pnpm) by
+      # default, which needs pnpm on PATH. This job runs plain Node scripts and
+      # installs no pnpm, so caching is off.
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+          package-manager-cache: false
 
       - name: Write service account credentials
         env:
