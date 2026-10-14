@@ -1,10 +1,16 @@
 # Weekly dependency updates (pnpm workspace and GitHub Actions).
 #
-# One pull request per ecosystem per week: every update — major, minor and
-# patch, production and development — is bundled into a single group, and
+# One pull request per ecosystem per week: every minor and patch update —
+# production and development — is bundled into a single group, and
 # `open-pull-requests-limit: 1` keeps at most one version-update PR open per
 # ecosystem. While that PR is open, Dependabot refreshes it with newer versions
 # rather than opening another.
+#
+# Major versions are not proposed. Bundled, one breaking major turned the whole
+# batch red (TypeScript 7 broke Nx's project graph in #212) and, with the limit
+# at 1, blocked every minor and patch update behind it. A major is a migration:
+# it is planned as its own OpenSpec change. The ignore covers version updates
+# only — security updates are still opened, whatever version they need.
 #
 # Groups are scoped to one `updates` entry, so the two ecosystems below can
 # never share a PR: expect at most two per week — one for npm, one for Actions.
@@ -28,9 +34,13 @@ updates:
       npm-weekly:
         applies-to: version-updates
         patterns: ['*']
+        update-types: [minor, patch]
       npm-security:
         applies-to: security-updates
         patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: chore(deps)
 
@@ -46,8 +56,12 @@ updates:
       actions-weekly:
         applies-to: version-updates
         patterns: ['*']
+        update-types: [minor, patch]
       actions-security:
         applies-to: security-updates
         patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: chore(ci)
