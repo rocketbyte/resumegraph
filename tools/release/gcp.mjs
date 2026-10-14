@@ -77,17 +77,40 @@ export function gcp(project, region) {
     runService(name) {
       return request(project, 'GET', service(name));
     },
-    async revisionExists(name, revision) {
-      return (
-        (await request(
-          project,
-          'GET',
-          `${service(name)}/revisions/${revision}`,
-          {
-            allow404: true,
-          },
-        )) !== null
+    /**
+     * Whether a revision can serve again: it exists AND its image does. Cloud
+     * Run refuses traffic to a revision whose image was deleted ("Container
+     * import failed"), and the revision's own conditions can still read Ready
+     * until something tries — so the image is checked directly.
+     */
+    async revisionRestorable(name, revision) {
+      const r = await request(
+        project,
+        'GET',
+        `${service(name)}/revisions/${revision}`,
+        { allow404: true },
       );
+      if (r === null) return false;
+      const image = r.containers?.[0]?.image ?? '';
+      const m = /^([a-z0-9-]+-docker\.pkg\.dev)\/(.+)@(sha256:[0-9a-f]+)$/.exec(
+        image,
+      );
+      if (!m) return true;
+      const res = await fetch(`https://${m[1]}/v2/${m[2]}/manifests/${m[3]}`, {
+        method: 'HEAD',
+        headers: {
+          authorization: `Bearer ${accessToken()}`,
+          accept: [
+            'application/vnd.oci.image.index.v1+json',
+            'application/vnd.oci.image.manifest.v1+json',
+            'application/vnd.docker.distribution.manifest.list.v2+json',
+            'application/vnd.docker.distribution.manifest.v2+json',
+          ].join(', '),
+        },
+      });
+      if (res.status === 404) return false;
+      if (!res.ok) throw new Error(`HEAD ${image} → ${res.status}`);
+      return true;
     },
     /** gcloud is the documented way to move a Functions v2 service's traffic. */
     routeTraffic(name, revision) {
@@ -151,6 +174,14 @@ export function gcp(project, region) {
         `${STORAGE}/upload/storage/v1/b/${bucket}/o?uploadType=media&name=${encodeURIComponent(name)}`,
         { body: `${JSON.stringify(value, null, 2)}\n` },
       );
+    },
+    async cleanupPolicyIds(repository) {
+      const repo = await request(
+        project,
+        'GET',
+        `https://artifactregistry.googleapis.com/v1/projects/${project}/locations/${region}/repositories/${repository}`,
+      );
+      return Object.keys(repo.cleanupPolicies ?? {});
     },
     async listNames(bucket, prefix) {
       const names = [];

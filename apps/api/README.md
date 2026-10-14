@@ -526,6 +526,19 @@ each API service back to its newest revision: a rollback pins traffic to a revis
 `firebase deploy` leaves that pin in place — it reports success while the new revision serves
 nothing (confirmed on staging).
 
+**How far back, in place:** the live release and the **five before it** (production only). A Cloud
+Run revision can only serve again while its container image exists, and Firebase installs a cleanup
+rule on `gcf-artifacts` that deletes function images after a day. A second rule,
+`keep-last-6-function-images`, keeps the six newest images of each function (live + five), and
+anything older still goes after a day. The rollback's preflight checks each image, not just the
+revision, so an older target is refused before anything changes. Every production release warns if
+the keep rule has gone missing (a CLI that rewrites the policies would drop it); restore both rules
+with `gcloud artifacts repositories set-cleanup-policies gcf-artifacts --location us-central1
+--policy=<file> --no-dry-run`. The command **replaces** all rules, so the file must list Firebase's
+`firebase-functions-cleanup` (Delete, `olderThan: 86400s`, `tagState: ANY`) and the keep rule
+(Keep, `mostRecentVersions`, prefix `resume--graph--stack__us--central1__`, `keepCount: 6`).
+Hosting versions and rulesets are kept by Firebase indefinitely.
+
 **When a release cannot be restored in place** (the rollback names the missing artifact), dispatch
 **CI** with `ref: <release>`: it checks and deploys that commit as a new release.
 

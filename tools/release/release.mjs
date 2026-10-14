@@ -41,6 +41,10 @@ const ENVIRONMENTS = {
       storage: 'firebase.storage/resume-graph-stack.firebasestorage.app',
     },
     health: 'https://api-vj3vuqcllq-uc.a.run.app/health',
+    // Keeps the live function image and the five before it, so the last five
+    // releases restore in place; Firebase's own rule deletes the rest after a
+    // day. Production only. See apps/api/README.md → "Releases and rollback".
+    keepImagesPolicy: 'keep-last-6-function-images',
   },
   staging: {
     environment: 'staging',
@@ -77,6 +81,14 @@ const { positionals, values: args } = parseArgs({
     'dry-run': { type: 'boolean', default: false },
   },
 });
+
+function warn(message) {
+  console.error(
+    process.env['GITHUB_ACTIONS']
+      ? `::warning::${message}`
+      : `warning: ${message}`,
+  );
+}
 
 function fail(message) {
   console.error(
@@ -140,6 +152,16 @@ const commands = {
       manifest,
     );
     await env.api.writeJson(env.bucket, CURRENT, manifest);
+    if (env.keepImagesPolicy) {
+      const ids = await env.api.cleanupPolicyIds('gcf-artifacts');
+      if (!ids.includes(env.keepImagesPolicy)) {
+        warn(
+          `gcf-artifacts has lost the ${env.keepImagesPolicy} cleanup policy: ` +
+            'function images will be deleted after a day, and releases older than ' +
+            'that will only be restorable by rebuilding. Restore it (apps/api/README.md).',
+        );
+      }
+    }
     const text = `${JSON.stringify(manifest, null, 2)}\n`;
     if (args.out) writeFileSync(args.out, text);
     console.log(text);
@@ -180,7 +202,7 @@ const commands = {
         s.kind === 'hosting'
           ? await env.api.hostingVersionReady(s.version)
           : s.kind === 'run'
-            ? await env.api.revisionExists(s.service, s.revision)
+            ? await env.api.revisionRestorable(s.service, s.revision)
             : await env.api.rulesetExists(s.ruleset);
       if (!exists) missing.push(describeStep(s));
     }

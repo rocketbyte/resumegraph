@@ -123,9 +123,24 @@ rolled-back revision.
 
 ### Requirement: Releases remain restorable or rebuildable
 
-A previous release SHALL be restorable in place while its artifacts exist. When they do not, the
+A previous release SHALL be restorable in place while its artifacts exist. In production, the
+container images of the live API revisions and of the five deploys before them SHALL be retained,
+and older images SHALL NOT be kept beyond the platform's one-day cleanup. A rollback's preflight
+SHALL verify that each target revision's image still exists, not only the revision. Each production
+release SHALL warn when the retention rule is missing. When a release's artifacts are gone, the
 production workflow SHALL accept a release tag to deploy, which runs the normal checks and deploys
 that commit as a new release.
+
+#### Scenario: The previous five releases are always ready
+
+- **WHEN** production has deployed seven releases, each a week apart
+- **THEN** the latest release and the five before it can be restored in place, and the oldest one is
+  refused before anything changes, pointing at the rebuild path
+
+#### Scenario: A deleted image is caught before anything moves
+
+- **WHEN** a target revision exists but its image has been deleted
+- **THEN** the rollback changes nothing and reports that revision as missing
 
 #### Scenario: Rebuilding an old release
 
