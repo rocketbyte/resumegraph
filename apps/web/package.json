@@ -57,10 +57,10 @@
   },
   "dependencies": {
     "@cvgs/core": "workspace:*",
-    "@cvgs/resume-templates": "workspace:*",
     "@cvgs/ui-billing": "workspace:*",
     "@cvgs/ui-tokens": "workspace:*",
     "@paypal/react-paypal-js": "^10.6.0",
+    "@resumekit/react": "catalog:",
     "@sentry/react": "^10.76.2",
     "@tanstack/react-query": "^5.104.1",
     "firebase": "^12.19.0"

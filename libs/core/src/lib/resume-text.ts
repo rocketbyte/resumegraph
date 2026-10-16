@@ -1,7 +1,7 @@
-import { isUnfilled } from './collections.js';
-import { asResumeObject, type ResumeObject } from './resume.js';
+import { isUnfilled } from '@resumekit/schema';
+import { asResumeObject, type ResumeObject } from '@resumekit/schema';
 import type { TailoredResume } from './tailoring.js';
-import { applyPresentation, type ResumePresentation } from './template.js';
+import { applyPresentation, type ResumePresentation } from '@resumekit/schema';
 
 /**
  * Serialize a structured resume to ATS-paste-safe plain text: single column, no

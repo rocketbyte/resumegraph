@@ -7,9 +7,6 @@ export default [
   {
     ignores: [
       '**/dist',
-      // The built export bundle: minified third-party output, not source.
-      '**/dist-export',
-      '**/dist-static',
       '**/out-tsc',
       // Paraglide's compiled messages: generated from apps/web/messages.
       '**/src/paraglide',
@@ -27,7 +24,7 @@ export default [
           allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$'],
           depConstraints: [
             // --- scope boundaries (clean architecture) ---
-            // apps/web -> libs/core + the shared brand tokens + the document
+            // apps/web -> libs/core + the shared brand tokens (+ the document, `@resumekit/react`)
             {
               sourceTag: 'scope:web',
               onlyDependOnLibsWithTags: [
@@ -35,57 +32,22 @@ export default [
                 'scope:core',
                 'scope:design',
                 'scope:billing',
-                'scope:templates',
               ],
             },
-            // apps/render -> the document and the schemas it is drawn from, and
+            // apps/render -> the schemas the document is drawn from, and
             // nothing else. It is a renderer: it holds no state, reads no store,
             // and knows no account.
             {
               sourceTag: 'scope:render',
               onlyDependOnLibsWithTags: [
                 'scope:render',
-                'scope:templates',
                 'scope:core',
                 'scope:design',
-              ],
-            },
-            // libs/resume-templates -> the schemas and the tokens. The document
-            // is the one thing the editor and the PDF renderer share, so it must
-            // be drawable anywhere: the bans below are what keep it that way. A
-            // template that could reach a server SDK or an HTTP client would be
-            // a second application, and the fidelity the whole export rests on
-            // would be a test rather than a fact.
-            {
-              sourceTag: 'scope:templates',
-              onlyDependOnLibsWithTags: [
-                'scope:templates',
-                'scope:core',
-                'scope:design',
-              ],
-              bannedExternalImports: [
-                'firebase',
-                'firebase/*',
-                'firebase-admin',
-                'firebase-admin/*',
-                'firebase-functions',
-                'firebase-functions/*',
-                'hono',
-                // no data fetching: a document is drawn from what it is given
-                '@tanstack/*',
-                'axios',
-                // no routing: the document does not own navigation
-                'react-router',
-                'react-router-dom',
-                // no model SDK: nothing here writes a resume
-                'langchain',
-                '@langchain/*',
-                '@anthropic-ai/*',
               ],
             },
             // apps/marketing -> libs/core (the plan catalog) + tokens. It is a
             // static page: no API client, no auth, no agents. Templates only
-            // through their static renderer, at build time (see its eslint).
+            // through `@resumekit/react/static`, at build time (see its eslint).
             {
               sourceTag: 'scope:marketing',
               onlyDependOnLibsWithTags: [
@@ -93,7 +55,6 @@ export default [
                 'scope:core',
                 'scope:design',
                 'scope:billing',
-                'scope:templates',
               ],
             },
             // libs/ui-billing -> the catalog and the tokens, and nothing else.
@@ -125,12 +86,15 @@ export default [
                 'firebase-admin/*',
                 '@tanstack/*',
                 'axios',
+                '@resumekit/react',
+                '@resumekit/react/*',
               ],
             },
             // libs/ui-tokens -> nothing. CSS custom properties depend on no code.
             {
               sourceTag: 'scope:design',
               onlyDependOnLibsWithTags: ['scope:design'],
+              bannedExternalImports: ['@resumekit/react', '@resumekit/react/*'],
             },
             // apps/api -> libs/core + libs/agents
             {
@@ -140,6 +104,9 @@ export default [
                 'scope:core',
                 'scope:agents',
               ],
+              // The document is drawn only by the web app and the marketing site.
+              // The API ships its export bundle as an opaque asset, never an import.
+              bannedExternalImports: ['@resumekit/react', '@resumekit/react/*'],
             },
             // libs/agents -> libs/core (may use LangGraph, never Firebase/HTTP)
             {
@@ -154,6 +121,9 @@ export default [
                 // graph logic must stay provider-agnostic: no LLM SDK here
                 '@langchain/anthropic',
                 '@anthropic-ai/*',
+                // no document rendering in the graph
+                '@resumekit/react',
+                '@resumekit/react/*',
               ],
             },
             // libs/core -> nothing internal (framework-free domain layer, zod only)
@@ -168,6 +138,9 @@ export default [
                 'hono',
                 'langchain',
                 '@langchain/*',
+                // the schemas only; never the React document
+                '@resumekit/react',
+                '@resumekit/react/*',
               ],
             },
             // --- type boundaries ---

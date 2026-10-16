@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AnswerAttributionSchema, RoleOptionSchema } from './attribution.js';
 import { TailoredResumeSchema } from './tailoring.js';
-import { ResumePresentationSchema, TemplateIdSchema } from './template.js';
+import { ResumePresentationSchema, TemplateIdSchema } from '@resumekit/schema';
 import type { JobSpec } from './job.js';
 
 /**

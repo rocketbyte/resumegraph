@@ -25,8 +25,8 @@ import type {
 import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
 import { EditResume } from './EditResume.js';
 import { setLocale } from '../paraglide/runtime.js';
-import { TemplateDocument } from '@cvgs/resume-templates';
-import { preloadEditingLayer } from '@cvgs/resume-templates';
+import { TemplateDocument } from '@resumekit/react';
+import { preloadEditingLayer } from '@resumekit/react';
 
 /**
  * `/resumes/:id/editor`.

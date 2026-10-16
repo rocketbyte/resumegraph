@@ -650,7 +650,7 @@
 
 /*
  * The page geometry, the responsive scaling and the print isolation ship with
- * the document itself, in `@cvgs/resume-templates`. What is left here is the
+ * the document itself, in `@resumekit/react`. What is left here is the
  * canvas around it: the app's own chrome, removed when printing so the browser
  * lays nothing out around the sheet.
  */

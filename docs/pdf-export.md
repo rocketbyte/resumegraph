@@ -86,22 +86,20 @@ so the two cannot disagree. Everything else is one definition used twice.
 
 ## Testing locally
 
-### 1. Build the document bundle
+### 1. The document bundle
 
-```bash
-pnpm nx run resume-templates:build-export
-```
-
-Produces `libs/resume-templates/dist-export/{bundle.js,bundle.css}`. The API's
-build copies these into `apps/api/dist/assets/export/`, so a plain
-`pnpm nx build api` does this for you.
+The bundle ships prebuilt in `@resumekit/react`, at
+`apps/api/node_modules/@resumekit/react/dist/export-bundle/{bundle.js,bundle.css}`.
+The API's build copies it into `apps/api/dist/assets/export/`, so a plain
+`pnpm nx build api` does this for you. To change it, change resumekit and link it
+(`docs/resumekit.md`).
 
 Sanity-check that the fonts are inlined — this must print **73**: one per
 `@font-face` rule in `fonts/fonts.css`, imported once through `document.css`
 (`letter/letter.css` deliberately does not import it again):
 
 ```bash
-grep -o 'data:font/woff2' libs/resume-templates/dist-export/bundle.css | wc -l
+grep -o 'data:font/woff2' apps/api/node_modules/@resumekit/react/dist/export-bundle/bundle.css | wc -l
 ```
 
 ### 2. Run Gotenberg locally
@@ -121,11 +119,13 @@ In `apps/api/.env` (local, not `.env.deploy`):
 ```
 CVGS_RENDER_URL=http://localhost:3001
 CVGS_RENDER_IMAGE_DIGEST=local
-CVGS_EXPORT_ASSETS=<repo>/libs/resume-templates/dist-export
+CVGS_EXPORT_ASSETS=<repo>/apps/api/node_modules/@resumekit/react/dist/export-bundle
 ```
 
-`CVGS_EXPORT_ASSETS` points at the bundle directly so you don't have to rebuild
-the API artifact after every template edit.
+`CVGS_EXPORT_ASSETS` points at the installed bundle directly so you don't have to
+rebuild the API artifact. With resumekit linked (`pnpm dev:link`, see
+`docs/resumekit.md`), the same path resolves to your checkout: run `pnpm build` there
+after a template edit and the next export picks it up.
 
 Locally there is no metadata server, so the adapter sends no identity token and
 the call proceeds unauthenticated — which is correct against a container on
@@ -171,7 +171,6 @@ starts no browser.
 
 ```bash
 pnpm nx run api:test -- --run export
-pnpm nx run resume-templates:test
 
 # The real-browser fidelity suite. Skipped unless a Gotenberg is reachable,
 # which is why it does not run in CI by default.

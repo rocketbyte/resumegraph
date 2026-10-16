@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { FieldRegistryProvider } from '@cvgs/resume-templates';
+import { FieldRegistryProvider } from '@resumekit/react';
 import {
   type ResumeEdits,
   applyPresentation,
@@ -23,8 +23,8 @@ import {
   DocumentPresentationProvider,
   ZOOM_SETTLE_MS,
   preloadEditingLayer,
-} from '@cvgs/resume-templates';
-import { presentedResume } from '@cvgs/resume-templates';
+} from '@resumekit/react';
+import { presentedResume } from '@resumekit/react';
 import { TemplateEditor } from './TemplateEditor.js';
 import { editsFromFields, valuesFromRegistry } from './serialize.js';
 

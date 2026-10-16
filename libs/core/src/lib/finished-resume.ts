@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isUnfilled } from './collections.js';
+import { isUnfilled } from '@resumekit/schema';
 import {
   asResumeObject,
   CustomEntrySchema,
@@ -11,13 +11,13 @@ import {
   ResumeObjectSchema,
   SkillGroupSchema,
   type ResumeObject,
-} from './resume.js';
+} from '@resumekit/schema';
 import type { TailoredResume } from './tailoring.js';
 import {
   applyPresentation,
   withoutUnfilledAdditions,
   type ResumePresentation,
-} from './template.js';
+} from '@resumekit/schema';
 
 /** The entries of a list that are complete: typed into, and valid on their own. */
 function complete<T>(items: readonly unknown[], schema: z.ZodType<T>): T[] {

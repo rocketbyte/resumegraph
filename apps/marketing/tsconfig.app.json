@@ -13,9 +13,6 @@
   "include": ["src/**/*.ts"],
   "references": [
     {
-      "path": "../../libs/resume-templates/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/core/tsconfig.lib.json"
     }
   ]

@@ -5,7 +5,7 @@ import { createCareerProfileClient, createResumeClient } from '../api.js';
 import { useExportPdf } from '../features/template/useExportPdf.js';
 import { Link, useParams } from 'react-router-dom';
 import { asResumeObject, type ResumeObject } from '@cvgs/core';
-import { DocumentAutosaveProvider } from '@cvgs/resume-templates';
+import { DocumentAutosaveProvider } from '@resumekit/react';
 import type {
   AccountClient,
   CareerProfileClient,

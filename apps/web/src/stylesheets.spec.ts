@@ -136,6 +136,6 @@ describe('stylesheets', () => {
 describe('the document faces are eager', () => {
   it('declares them from the entry stylesheet, not only from document.css', () => {
     const entry = readFileSync(join(root, 'styles.css'), 'utf8');
-    expect(entry).toMatch(/@import\s+'@cvgs\/resume-templates\/fonts\.css'/);
+    expect(entry).toMatch(/@import\s+'@resumekit\/react\/fonts\.css'/);
   });
 });

@@ -1364,7 +1364,7 @@ export interface TemplateCatalog {
  * The template gallery: every template the product ships, as a filled résumé.
  *
  * These previews are marketing's OWN markup, not the real renderers, and that is
- * a decision rather than an oversight. `libs/resume-templates` is React plus
+ * a decision rather than an oversight. `@resumekit/react` is React plus
  * Craft.js, and its export test records what happens when you reach for the
  * obvious shortcut: `renderToStaticMarkup` "produces a document of exactly the
  * right shape with every field `undefined`, because Craft.js populates node

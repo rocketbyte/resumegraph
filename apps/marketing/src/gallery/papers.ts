@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import type { ResumeObject, TemplateId } from '@cvgs/core';
-import type { RenderStatic } from '@cvgs/resume-templates/static';
+import type { RenderStatic } from '@resumekit/react/static';
 import type { TemplatePreview } from './types.js';
 
 /**
@@ -24,7 +24,7 @@ let loaded: RenderStatic | undefined;
 /* Loaded on first use: Nx loads the Vite config, and so this module, before the renderer is built. */
 function renderer(): RenderStatic {
   loaded ??= (
-    createRequire(import.meta.url)('@cvgs/resume-templates/static') as {
+    createRequire(import.meta.url)('@resumekit/react/static') as {
       renderStatic: RenderStatic;
     }
   ).renderStatic;

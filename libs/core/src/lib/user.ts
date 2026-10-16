@@ -1,12 +1,5 @@
 import { z } from 'zod';
-
-/**
- * The languages the app is offered in. A closed set, so an account cannot
- * store one the app cannot speak; adding a language is adding it here and a
- * catalog in the app.
- */
-export const LocaleSchema = z.enum(['en', 'es']);
-export type Locale = z.infer<typeof LocaleSchema>;
+import { LocaleSchema } from '@resumekit/schema';
 
 /** Longest display name accepted. A cap, not a validation of what names look like. */
 export const MAX_NAME_LENGTH = 60;

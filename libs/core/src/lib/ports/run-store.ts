@@ -3,7 +3,7 @@ import type { GapReport } from '../gap.js';
 import type { TailoredResume } from '../tailoring.js';
 import type { InterviewAnswer, PersonalData } from '../pii.js';
 import type { RunSummary, RunSummaryPage } from '../runs-contract.js';
-import type { ResumePresentation } from '../template.js';
+import type { ResumePresentation } from '@resumekit/schema';
 import type { LanguageCode } from '../translation.js';
 
 export type RunStatus =

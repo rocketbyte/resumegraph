@@ -38,7 +38,10 @@ import type { ExportAssets } from './document.js';
  *   CVGS_RENDER_IT=http://localhost:3001 nx run api:test -- --run integration
  */
 const RENDER_URL = process.env['CVGS_RENDER_IT'] ?? '';
-const BUNDLE = join(__dirname, '../../../../libs/resume-templates/dist-export');
+const BUNDLE = join(
+  __dirname,
+  '../../node_modules/@resumekit/react/dist/export-bundle',
+);
 
 /**
  * Is a *Gotenberg* there — not merely something answering `/health`.

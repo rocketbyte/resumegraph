@@ -5,11 +5,12 @@ import type { ExportAssets } from './document.js';
 /**
  * The document bundle, read from the deployed artifact.
  *
- * Built by `resume-templates:build-export` and copied in by the API's build, so
- * the running function carries the same components the editor draws with. It is
- * an OPAQUE asset here: this app never imports a template, a React component or
- * a stylesheet, which is what keeps `apps/api` free of `scope:templates` and of
- * a UI framework it has no other use for.
+ * Shipped prebuilt in `@resumekit/react` (`dist/export-bundle`) and copied in by
+ * the API's build, so the running function carries the same components the
+ * editor draws with — the same package version, pinned once in the workspace
+ * catalog. It is an OPAQUE asset here: this app never imports a template, a React
+ * component or a stylesheet (lint bans `@resumekit/react` in `scope:api`), so it
+ * carries no UI framework it has no other use for.
  *
  * Read once and held. The files are ~1.4MB together and every export needs both,
  * so re-reading per request would be filesystem work repeated for no reason;
@@ -100,8 +101,9 @@ export function loadExportAssets(): ExportAssets | undefined {
   if (!root) {
     console.error(
       '[export] document bundle not found near ' +
-        `${__dirname}. Export will report itself unavailable. Build it with ` +
-        '`nx run resume-templates:build-export`.',
+        `${__dirname}. Export will report itself unavailable. Build the API ` +
+        '(`nx build api`), or point CVGS_EXPORT_ASSETS at ' +
+        '`@resumekit/react/dist/export-bundle`.',
     );
     return undefined;
   }

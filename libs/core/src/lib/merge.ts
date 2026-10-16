@@ -3,7 +3,7 @@ import {
   ResumeObjectSchema,
   type Experience,
   type ResumeObject,
-} from './resume.js';
+} from '@resumekit/schema';
 
 /**
  * Folding a resume into the career record (`profile-ingestion`, #41).

@@ -8,7 +8,7 @@ import {
 } from './plans.js';
 import { PurchaseViewSchema } from './purchase.js';
 import { UserProfileSchema } from './user.js';
-import { ResumeObjectSchema } from './resume.js';
+import { ResumeObjectSchema } from '@resumekit/schema';
 
 /**
  * Where a deletion stands. `pending` has not yet erased everything or removed

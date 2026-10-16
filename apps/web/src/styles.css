@@ -19,7 +19,7 @@
  * `PagedSheet` waits for `document.fonts.ready` as well, which covers the
  * fetch; this covers the window before the rule to fetch by even exists.
  */
-@import '@cvgs/resume-templates/fonts.css';
+@import '@resumekit/react/fonts.css';
 @import './ui/primitives.css';
 @import './ui/side-panel.css';
 

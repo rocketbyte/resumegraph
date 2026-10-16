@@ -1,4 +1,4 @@
-import type { ExportPayload } from '../export-contract.js';
+import type { ExportPayload } from '@resumekit/schema';
 
 /**
  * What a render is a function of.

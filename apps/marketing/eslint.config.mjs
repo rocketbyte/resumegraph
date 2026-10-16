@@ -11,16 +11,14 @@ export default [
         {
           paths: [
             {
-              name: '@cvgs/resume-templates',
-              message:
-                'Marketing may import only @cvgs/resume-templates/static.',
+              name: '@resumekit/react',
+              message: 'Marketing may import only @resumekit/react/static.',
             },
           ],
           patterns: [
             {
-              regex: '^@cvgs/resume-templates/(?!static$)',
-              message:
-                'Marketing may import only @cvgs/resume-templates/static.',
+              regex: '^@resumekit/react/(?!static$)',
+              message: 'Marketing may import only @resumekit/react/static.',
             },
           ],
         },

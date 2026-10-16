@@ -5,7 +5,7 @@ import {
   CANDIDATE_ONLY_FIELDS,
   ResumeObjectSchema,
   asResumeObject,
-} from './resume.js';
+} from '@resumekit/schema';
 import { TailoredResumeSchema } from './tailoring.js';
 import { parse, safeParse, ValidationError } from './errors.js';
 

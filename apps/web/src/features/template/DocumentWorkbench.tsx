@@ -11,7 +11,7 @@ import type {
   SectionSpaceId,
   TemplateId,
 } from '@cvgs/core';
-import type { SpaceTarget } from '@cvgs/resume-templates';
+import type { SpaceTarget } from '@resumekit/react';
 import { ControlRail } from './ControlRail.js';
 import { TemplateEditor } from './TemplateEditor.js';
 import type { TemplateClient } from '../../api.js';

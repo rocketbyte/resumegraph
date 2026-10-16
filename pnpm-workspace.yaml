@@ -2,6 +2,14 @@ packages:
   - 'apps/*'
   - 'libs/*'
 
+# One exact version of the resume builder for every surface, so the web app, the API and the
+# marketing site can never be built against different template catalogs. Both packages are
+# released together; bump them together. To work on resumekit from a local checkout, see
+# `pnpm dev:link` (docs/resumekit.md).
+catalog:
+  '@resumekit/schema': 0.1.0
+  '@resumekit/react': 0.1.0
+
 # Patched versions of vulnerable transitive dependencies (pnpm audit, Oct 2026).
 # Each pin stays inside the range its parent already accepts, except
 # @grpc/grpc-js under the web app's `firebase`: that copy is only loaded by the

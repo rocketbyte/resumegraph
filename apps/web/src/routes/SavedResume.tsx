@@ -37,7 +37,7 @@ import {
   SidePanelCard,
   SidePanelColumn,
 } from '../ui/index.js';
-import { TemplateDocument } from '@cvgs/resume-templates';
+import { TemplateDocument } from '@resumekit/react';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
 import { downloadResumeText } from '../features/template/downloadResume.js';
 import { MatchScoreCard } from '../components/MatchScoreCard.js';

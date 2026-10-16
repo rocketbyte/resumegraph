@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { shownResume } from './finished-resume.js';
 import { TailoredResumeSchema } from './tailoring.js';
-import type { ResumePresentation } from './template.js';
+import type { ResumePresentation } from '@resumekit/schema';
 
 const written = TailoredResumeSchema.parse({
   resume_object: {

@@ -11,54 +11,30 @@
     "targets": {
       "build": {
         "dependsOn": [
-          "^build",
-          {
-            "projects": [
-              "resume-templates"
-            ],
-            "target": "build-static"
-          }
+          "^build"
         ]
       },
       "test": {
         "dependsOn": [
-          "^build",
-          {
-            "projects": [
-              "resume-templates"
-            ],
-            "target": "build-static"
-          }
+          "^build"
         ]
       },
       "serve": {
         "dependsOn": [
-          "^build",
-          {
-            "projects": [
-              "resume-templates"
-            ],
-            "target": "build-static"
-          }
+          "^build"
         ]
       },
       "preview": {
         "dependsOn": [
-          "^build",
-          {
-            "projects": [
-              "resume-templates"
-            ],
-            "target": "build-static"
-          }
+          "^build"
         ]
       }
     }
   },
   "dependencies": {
     "@cvgs/core": "workspace:*",
-    "@cvgs/resume-templates": "workspace:*",
-    "@cvgs/ui-tokens": "workspace:*"
+    "@cvgs/ui-tokens": "workspace:*",
+    "@resumekit/react": "catalog:"
   },
   "devDependencies": {
     "@types/jsdom": "^27.0.0",

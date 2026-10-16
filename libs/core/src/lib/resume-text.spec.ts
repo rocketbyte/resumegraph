@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { TailoredResume } from './tailoring.js';
-import { asResumeObject } from './resume.js';
-import { resumeObjectToText, resumeToText } from './resume-text.js';
+import {
+  COLLECTIONS,
+  PLACEHOLDERS,
+  ResumeObjectSchema,
+  applyPresentation,
+  asResumeObject,
+  presentationEdits,
+  type ResumeEdits,
+  type ResumeObject,
+} from '@resumekit/schema';
+import { renderText, resumeObjectToText, resumeToText } from './resume-text.js';
 
 /**
  * Moved here from `apps/web` with `career-profile-core` (#39). The assertions
@@ -133,5 +142,56 @@ describe('a role carries where it was', () => {
      */
     expect(withRole({})).toContain('SRE — Acme (2020-01 – Present)');
     expect(withRole({})).not.toContain(', (');
+  });
+});
+
+const withEntries: ResumeObject = ResumeObjectSchema.parse({
+  name: 'Ada Lovelace',
+  contact: { email: 'ada@example.com' },
+  summary: 'Engineer.',
+  experience: [
+    {
+      company: 'Acme',
+      title: 'Engineer',
+      start: '2022-02',
+      end: 'Present',
+      bullets: ['Shipped a thing.'],
+    },
+    {
+      company: 'Beta',
+      title: 'Junior',
+      start: '2020-01',
+      end: '2022-01',
+      bullets: ['Learned a thing.'],
+    },
+  ],
+});
+
+const appended = (ref: string, entry: unknown): ResumeEdits => [
+  { kind: 'append', ref, section: 'experience', author: 'candidate', entry },
+];
+
+describe('a placeholder is an absence', () => {
+  it('omits an unfilled entry from the text export and reports it', () => {
+    const withDraft = applyPresentation(
+      withEntries,
+      appended('add-1', COLLECTIONS.experience.mint()),
+    );
+    const { text, omitted } = renderText(withDraft);
+    for (const guidance of Object.values(PLACEHOLDERS)) {
+      expect(text).not.toContain(guidance);
+    }
+    expect(omitted).toContain('1 unfilled experience entry');
+  });
+
+  it('keeps an entry the moment one field is filled', () => {
+    const edits = presentationEdits(
+      withEntries,
+      { 'experience.2.company': 'Real Employer Ltd' },
+      appended('add-1', COLLECTIONS.experience.mint()),
+    );
+    expect(renderText(applyPresentation(withEntries, edits)).text).toContain(
+      'Real Employer Ltd',
+    );
   });
 });

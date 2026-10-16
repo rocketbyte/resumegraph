@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useReducer, useRef, useState } from 'react';
 import { BrowserRouter } from 'react-router-dom';
-import { TemplateLocaleProvider } from '@cvgs/resume-templates';
+import { TemplateLocaleProvider } from '@resumekit/react';
 import { m, useLocale } from '../i18n/index.js';
 import { onAuthChange, signOut } from '../auth.js';
 import {

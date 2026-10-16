@@ -1,6 +1,6 @@
 import { roleKey, type AnswerAttribution } from './attribution.js';
 import { describeViolations, placementViolations } from './placement.js';
-import type { Experience, ResumeObject } from './resume.js';
+import type { Experience, ResumeObject } from '@resumekit/schema';
 
 const role = (over: Partial<Experience> = {}): Experience => ({
   company: 'Acme Corp',

@@ -63,11 +63,11 @@ jobs:
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level=high
 
-      # Templates compiled from a description (`<id>.template.yaml`) must match
-      # what the compiler generates: catches a hand edit to a generated file and
-      # a description changed without regenerating.
-      - name: Check generated templates
-        run: pnpm nx run resume-templates:check-templates
+      # `pnpm dev:link` points `@resumekit/*` at a local checkout through
+      # `link:` overrides. That is a developer's machine, never a commit: a
+      # pushed link would build against a path that does not exist here.
+      - name: No linked resumekit checkout
+        run: node tools/resumekit/link.mjs --check
 
       # Compute the affected range as NX_BASE/NX_HEAD, which EVERY `nx` command
       # below reads — `format:check` as much as `affected`.

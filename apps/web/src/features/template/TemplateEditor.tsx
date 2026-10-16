@@ -12,7 +12,7 @@ import {
   DateIssuesProvider,
   FieldRegistryProvider,
   useFieldRegistry,
-} from '@cvgs/resume-templates';
+} from '@resumekit/react';
 import { documentShapeKey } from '@cvgs/core';
 import type {
   DocumentStyle,
@@ -33,8 +33,8 @@ import {
   DocumentOverlayProvider,
   preloadEditingLayer,
   type SpaceTarget,
-} from '@cvgs/resume-templates';
-import '@cvgs/resume-templates/document.css';
+} from '@resumekit/react';
+import '@resumekit/react/document.css';
 import { editsFromFields } from './serialize.js';
 import { readAppliedCollapsed } from '../../shell/sidebarState.js';
 

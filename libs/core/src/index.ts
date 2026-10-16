@@ -1,10 +1,15 @@
 // @cvgs/core — framework-free domain layer (zod only).
+
+// The resume, the template catalog, the presentation overlay, collections, the
+// entry library and the export contract: published as `@resumekit/schema` so the
+// resume builder can be used outside this product, and re-exported unchanged.
+export * from '@resumekit/schema';
+
 export * from './lib/core.js';
 
 // Domain schemas + inferred types (single source of truth).
 export * from './lib/job.js';
 export * from './lib/gap.js';
-export * from './lib/resume.js';
 export * from './lib/tailoring.js';
 
 // 2026 recruiter/ATS knowledge base + the derived GUIDE digest.
@@ -36,13 +41,6 @@ export * from './lib/match-score.js';
 // A pasted job posting, rendered as readable prose and marked with the run's
 // own findings (pure, no LLM call).
 export * from './lib/job-posting.js';
-
-// Whether a résumé's dates read in the order a recruiter expects (pure).
-export * from './lib/resume-dates.js';
-
-// Resume templates + the presentation overlay (no LLM, no framework).
-export * from './lib/collections.js';
-export * from './lib/template.js';
 
 // Plain-text serialization of a resume (one definition; server and client).
 export * from './lib/resume-text.js';
@@ -86,14 +84,10 @@ export * from './lib/guest.js';
 
 // Ports (interfaces implemented by adapters).
 export * from './lib/ports/index.js';
-export * from './lib/export-contract.js';
 
 // The subscription lifecycle and the one availability rule (meter + UI).
 export * from './lib/billing/lifecycle.js';
 export * from './lib/billing/availability.js';
-
-// Entries of the career profile a resume does not carry yet (pure).
-export * from './lib/library.js';
 
 // Failed processes, audited for retry (process-failure-audit, #96).
 export * from './lib/failure.js';
