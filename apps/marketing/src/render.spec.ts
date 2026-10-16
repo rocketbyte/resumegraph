@@ -2513,9 +2513,9 @@ describe('the template gallery', () => {
   /* A panel without its template's sheet is an unstyled paper; a sheet without a panel is weight. */
   it('links the stylesheet of exactly the templates it shows', () => {
     const linked = paperSheets()
-      .map((spec) => /\/static\/([a-z-]+)\.css$/.exec(spec)?.[1])
+      .map((spec) => /\/templates\/([a-z-]+)\.css$/.exec(spec)?.[1])
       .filter((id): id is string => id !== undefined);
-    expect(paperSheets()).toContain('@resumekit/react/static.css');
+    expect(paperSheets()).toContain('@resumekit/static/templates.css');
     expect(linked.sort()).toEqual(
       Object.keys(EN.templateGallery.previews).sort(),
     );

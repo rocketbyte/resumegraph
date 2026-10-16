@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useSyncExternalStore } from 'react';
+import { Suspense, useSyncExternalStore } from 'react';
 import {
   DateIssuesProvider,
   FieldRegistryProvider,
@@ -466,54 +466,57 @@ function TemplateEditorImpl({
              * children are Craft's initial tree, so a `style` passed here would be
              * frozen at mount and the toolbar would appear to do nothing.
              */}
-            <PagedSheet
-              /*
-               * The spacing is in the key because it changes every distance on the
-               * page. The sheet's own observer would catch it — padding changes the
-               * flow's height — but a measurement that is certain to happen beats
-               * one that depends on an observer this file has already been bitten
-               * by.
-               */
-              measureKey={`${templateId}:${JSON.stringify([style, sectionSpacing, language])}`}
-              /*
-               * The editor is where a candidate reads their own corrections back, so
-               * the page is drawn as large as the canvas has room for — up to 15%,
-               * and only ever as much as fits without a horizontal scrollbar — with
-               * a control to take it further either way.
-               *
-               * Nowhere else asks for it. The saved-resume view and the export
-               * renderer take the default of 1, because a rendered page is the page.
-               */
-              maxZoom={1.15}
-              /* See `fitDelay` — a beat, but only when there is a collapse to
-               * wait out. */
-              fitDelayMs={fitDelay}
-            >
-              <DocumentTree
+            {/* A template loads on first use; the canvas mounts once it has. */}
+            <Suspense fallback={null}>
+              <PagedSheet
                 /*
-                 * The one thing that must be rebuilt, and the only thing that is.
-                 * The editor freezes its projection at mount, so an entry the
-                 * candidate adds — or the gap a removed one leaves — reaches the
-                 * page only through a new tree.
-                 *
-                 * Keyed on the document's SHAPE and not on the overlay: an
-                 * addition's words are stored inside its own `append` edit, so
-                 * serializing the overlay whole made every character typed into a
-                 * new role read as a structural change. The tree was rebuilt
-                 * mid-word and the field went out from under the candidate's caret —
-                 * which is what a lost focus while typing in a new entry actually
-                 * was. A shape changes a handful of times per document; a keystroke
-                 * never changes it.
+                 * The spacing is in the key because it changes every distance on the
+                 * page. The sheet's own observer would catch it — padding changes the
+                 * flow's height — but a measurement that is certain to happen beats
+                 * one that depends on an observer this file has already been bitten
+                 * by.
                  */
-                key={`${templateId}:${shape}`}
-                Document={Document}
-                presented={readPresented}
-                base={base}
-                onEditsChange={onEditsChange}
-                structural={snapshot}
-                onSelectionChange={onSelectionChange}
-              />
-            </PagedSheet>
+                measureKey={`${templateId}:${JSON.stringify([style, sectionSpacing, language])}`}
+                /*
+                 * The editor is where a candidate reads their own corrections back, so
+                 * the page is drawn as large as the canvas has room for — up to 15%,
+                 * and only ever as much as fits without a horizontal scrollbar — with
+                 * a control to take it further either way.
+                 *
+                 * Nowhere else asks for it. The saved-resume view and the export
+                 * renderer take the default of 1, because a rendered page is the page.
+                 */
+                maxZoom={1.15}
+                /* See `fitDelay` — a beat, but only when there is a collapse to
+                 * wait out. */
+                fitDelayMs={fitDelay}
+              >
+                <DocumentTree
+                  /*
+                   * The one thing that must be rebuilt, and the only thing that is.
+                   * The editor freezes its projection at mount, so an entry the
+                   * candidate adds — or the gap a removed one leaves — reaches the
+                   * page only through a new tree.
+                   *
+                   * Keyed on the document's SHAPE and not on the overlay: an
+                   * addition's words are stored inside its own `append` edit, so
+                   * serializing the overlay whole made every character typed into a
+                   * new role read as a structural change. The tree was rebuilt
+                   * mid-word and the field went out from under the candidate's caret —
+                   * which is what a lost focus while typing in a new entry actually
+                   * was. A shape changes a handful of times per document; a keystroke
+                   * never changes it.
+                   */
+                  key={`${templateId}:${shape}`}
+                  Document={Document}
+                  presented={readPresented}
+                  base={base}
+                  onEditsChange={onEditsChange}
+                  structural={snapshot}
+                  onSelectionChange={onSelectionChange}
+                />
+              </PagedSheet>
+            </Suspense>
           </DocumentSpacingProvider>
         </DocumentOverlayProvider>
       </DocumentPresentationProvider>

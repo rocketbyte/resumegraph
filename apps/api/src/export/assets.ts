@@ -5,7 +5,7 @@ import type { ExportAssets } from './document.js';
 /**
  * The document bundle, read from the deployed artifact.
  *
- * Shipped prebuilt in `@resumekit/react` (`dist/export-bundle`) and copied in by
+ * Shipped prebuilt in `@resumekit/export` and copied in by
  * the API's build, so the running function carries the same components the
  * editor draws with — the same package version, pinned once in the workspace
  * catalog. It is an OPAQUE asset here: this app never imports a template, a React
@@ -103,7 +103,7 @@ export function loadExportAssets(): ExportAssets | undefined {
       '[export] document bundle not found near ' +
         `${__dirname}. Export will report itself unavailable. Build the API ` +
         '(`nx build api`), or point CVGS_EXPORT_ASSETS at ' +
-        '`@resumekit/react/dist/export-bundle`.',
+        '`@resumekit/export/dist`.',
     );
     return undefined;
   }

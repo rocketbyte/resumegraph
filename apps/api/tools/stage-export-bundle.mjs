@@ -1,5 +1,5 @@
 /**
- * Copies the PDF document bundle out of `@resumekit/react` into
+ * Copies the PDF document bundle out of `@resumekit/export` into
  * `apps/api/.export-bundle/`, where the build's asset step picks it up.
  *
  * The build cannot copy it straight from the package: asset globbing skips
@@ -12,9 +12,9 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
 const pkg = createRequire(import.meta.url).resolve(
-  '@resumekit/react/package.json',
+  '@resumekit/export/package.json',
 );
-const from = join(dirname(pkg), 'dist/export-bundle');
+const from = join(dirname(pkg), 'dist');
 const to = join(import.meta.dirname, '..', '.export-bundle');
 
 if (!existsSync(join(from, 'bundle.js'))) {

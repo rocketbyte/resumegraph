@@ -43,10 +43,7 @@ import { FakeLlm, sampleTailored } from '../testing/fake-llm.js';
  *   CVGS_RENDER_IT=http://localhost:3001 nx run api:test -- --run integration
  */
 const RENDER_URL = process.env['CVGS_RENDER_IT'] ?? '';
-const BUNDLE = join(
-  __dirname,
-  '../../node_modules/@resumekit/react/dist/export-bundle',
-);
+const BUNDLE = join(__dirname, '../../node_modules/@resumekit/export/dist');
 
 /**
  * Assert we are talking to a *Gotenberg*, not merely to something that answers.

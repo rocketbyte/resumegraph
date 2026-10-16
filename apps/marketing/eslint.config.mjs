@@ -5,20 +5,25 @@ export default [
   {
     files: ['**/*.ts', '**/*.js'],
     rules: {
-      /* The site may use the template library only through its static renderer. */
+      /*
+       * The site draws templates only as static HTML, at build time, through
+       * `@resumekit/static`; the React library never reaches it.
+       */
       'no-restricted-imports': [
         'error',
         {
           paths: [
             {
               name: '@resumekit/react',
-              message: 'Marketing may import only @resumekit/react/static.',
+              message:
+                'Marketing renders templates through @resumekit/static only.',
             },
           ],
           patterns: [
             {
-              regex: '^@resumekit/react/(?!static$)',
-              message: 'Marketing may import only @resumekit/react/static.',
+              regex: '^@resumekit/react/',
+              message:
+                'Marketing renders templates through @resumekit/static only.',
             },
           ],
         },
