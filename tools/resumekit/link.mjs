@@ -4,14 +4,17 @@
  *
  *   pnpm dev:link     # ../resumekit, or RESUMEKIT_DIR
  *   pnpm dev:unlink
- *   node tools/resumekit/link.mjs --check   # fails if a link is present (CI)
+ *   node tools/resumekit/link.mjs --check    # fails if a link is present (CI)
+ *   node tools/resumekit/link.mjs --staged   # the same, for what is staged (pre-commit)
  *
  * A link is two `link:` overrides in pnpm-workspace.yaml, so every project that
  * depends on `@resumekit/*` gets the checkout, not just the root. Together with
  * the `@resumekit/source` condition (tsconfig.base.json, apps/web's Vite config)
  * an edit in the checkout reaches the dev server with no build and no reinstall.
  * The overrides change pnpm-workspace.yaml and the lockfile, so a link must never
- * be committed: CI runs `--check`.
+ * be committed: the pre-commit hook (.githooks/pre-commit) runs `--staged`, and
+ * CI runs `--check`. `--staged` reads the index, not the working tree, so other
+ * work can still be committed while linked.
  *
  * ONE COPY OF EACH SHARED PACKAGE. A linked package resolves its imports from
  * its own real path, so it would find the checkout's `zod` and `react`, not this
@@ -136,15 +139,32 @@ function restoreCopies(dir) {
 const [command = 'link'] = process.argv.slice(2);
 const text = readFileSync(WORKSPACE, 'utf8');
 
-if (command === '--check') {
+/** A file as it is staged for the next commit; empty when it is not tracked. */
+function staged(file) {
+  try {
+    return execFileSync('git', ['show', `:${file}`], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch {
+    return '';
+  }
+}
+
+if (command === '--check' || command === '--staged') {
+  const read =
+    command === '--staged'
+      ? staged
+      : (file) => readFileSync(join(ROOT, file), 'utf8');
   if (
-    linked(text) ||
-    /link:[^\n]*resumekit/.test(
-      readFileSync(join(ROOT, 'pnpm-lock.yaml'), 'utf8'),
-    )
+    linked(read('pnpm-workspace.yaml')) ||
+    /link:[^\n]*resumekit/.test(read('pnpm-lock.yaml'))
   ) {
     console.error(
-      'resumekit is linked to a local checkout. Run `pnpm dev:unlink` before committing.',
+      command === '--staged'
+        ? 'This commit would link resumekit to a local checkout. Unstage pnpm-workspace.yaml and pnpm-lock.yaml, or run `pnpm dev:unlink` first.'
+        : 'resumekit is linked to a local checkout. Run `pnpm dev:unlink` before committing.',
     );
     process.exit(1);
   }

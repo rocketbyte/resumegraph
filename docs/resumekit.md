@@ -52,13 +52,16 @@ reinstall. How it works:
 
 Things to know:
 
-- **`/static` and the PDF bundle are built artifacts.** After changing what they render, run
-  `pnpm build` in the checkout. The marketing build and the API pick the new output up from the
-  same link (`CVGS_EXPORT_ASSETS`, see `docs/pdf-export.md`).
+- **`/static` and the PDF bundle are built artifacts.** Keep `pnpm dev` running in the checkout:
+  it regenerates templates from their descriptions and rebuilds both on every save. The API
+  rereads the bundle on the next export (`CVGS_EXPORT_ASSETS`, see `docs/pdf-export.md`).
+  Restart `nx serve marketing` to pick up a rebuilt `/static`: it loads the renderer once.
 - **`pnpm install` inside the checkout** restores its own copies of the shared packages. Run
   `pnpm dev:link` again afterwards.
-- **`pnpm dev:unlink` before committing.** It restores `pnpm-workspace.yaml`, the lockfile and the
-  checkout. CI runs `node tools/resumekit/link.mjs --check` and fails on a committed link.
+- **A link is never committed.** `pnpm dev:unlink` restores `pnpm-workspace.yaml`, the lockfile
+  and the checkout. While linked you can still commit other work: the pre-commit hook
+  (`.githooks/pre-commit`, enabled by `pnpm install`) only refuses a commit that stages the
+  link, and CI runs `node tools/resumekit/link.mjs --check` as well.
 
 Ship the change from resumekit (a `feat:`/`fix:` PR there, then its release PR), then upgrade
 here.
