@@ -2014,6 +2014,19 @@ single owning change so features never overlap:
   SemVer for published contracts is recorded for `developer-api-v1`. Proven on
   `resume-graph-stack-staging`. **Zero LLM spend; no PII.**
 
+## Phase 63 — The builder as a public package
+
+| #   | Change                 | Capabilities                                                 | Status |
+| --- | ---------------------- | ------------------------------------------------------------ | ------ |
+| 121 | `resumekit-extraction` | `template-distribution` (new); modifies `template-rendering` | 🔨     |
+
+- `resumekit-extraction`: `libs/resume-templates` and the zod schemas it is typed against move, with
+  history, to the public `rocketbyte/resumekit` repo as `@resumekit/react` and `@resumekit/schema`
+  (MIT; ESM + types; peers for React and zod; Changesets; npm trusted publishing with provenance).
+  resumegraph pins both through a pnpm catalog, `libs/core` re-exports the schemas, and a
+  `@resumekit/source` export condition plus `pnpm dev:link` gives a no-build, no-reinstall loop
+  against a sibling checkout. Depends on #120. **Zero LLM spend; no PII.**
+
 ## Cross-cutting (woven through, not a single change)
 
 - **PII by default** — every change touching resume text or answers states its retention and
