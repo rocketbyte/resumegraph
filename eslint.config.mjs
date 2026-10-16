@@ -7,6 +7,8 @@ export default [
   {
     ignores: [
       '**/dist',
+      // The PDF bundle staged from @resumekit/react: minified third-party output.
+      '**/.export-bundle',
       '**/out-tsc',
       // Paraglide's compiled messages: generated from apps/web/messages.
       '**/src/paraglide',
