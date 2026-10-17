@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { Button } from './Button';
@@ -88,20 +88,19 @@ describe('Tabs', () => {
 });
 
 describe('Dialog', () => {
-  it('renders when open, traps initial focus, and closes on Escape', () => {
+  it('renders when open, traps initial focus, and closes on Escape', async () => {
     const onClose = vi.fn();
     render(
       <Dialog open title="Confirm" onClose={onClose}>
         <button type="button">Inside</button>
       </Dialog>,
     );
-    const dialog = screen.getByRole('dialog');
-    expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Inside' }),
+    const dialog = screen.getByRole('dialog', { name: 'Confirm' });
+    await waitFor(() =>
+      expect(dialog.contains(document.activeElement)).toBe(true),
     );
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledOnce();
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: 'Escape' });
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });
 
   it('renders nothing when closed', () => {
@@ -251,12 +250,12 @@ describe('a dialog escapes whatever opened it', () => {
       </div>,
     );
 
-    expect(document.body.querySelector('.ui-dialog__scrim')).toBeTruthy();
+    const dialog = screen.getByRole('dialog');
+    expect(document.body.contains(dialog)).toBe(true);
     expect(
-      container.querySelector('.ui-dialog__scrim'),
-      'inside a transformed ancestor the scrim is the size of that ancestor',
-    ).toBeNull();
-    expect(screen.getByRole('dialog')).toBeTruthy();
+      container.contains(dialog),
+      'inside a transformed ancestor the overlay is the size of that ancestor',
+    ).toBe(false);
   });
 
   /*
@@ -271,9 +270,7 @@ describe('a dialog escapes whatever opened it', () => {
         <p>Gone for good.</p>
       </Dialog>,
     );
-    expect(document.body.querySelector('.ui-dialog')?.className).not.toContain(
-      'ui-dialog--wide',
-    );
+    expect(screen.getByRole('dialog').className).toContain('sm:max-w-md');
     unmount();
 
     render(
@@ -286,7 +283,7 @@ describe('a dialog escapes whatever opened it', () => {
         <p>Paste the posting.</p>
       </Dialog>,
     );
-    expect(document.body.querySelector('.ui-dialog--wide')).toBeTruthy();
+    expect(screen.getByRole('dialog').className).toContain('sm:max-w-2xl');
   });
 
   it('renders nothing at all while it is shut', () => {
@@ -295,6 +292,6 @@ describe('a dialog escapes whatever opened it', () => {
         <p>Gone for good.</p>
       </Dialog>,
     );
-    expect(document.body.querySelector('.ui-dialog__scrim')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

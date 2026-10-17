@@ -40,6 +40,7 @@ const INCLUDES: Record<Catalog, readonly Line[]> = {
     m.plan_free_include_5,
     () => m.plan_free_include_6({ count: PLANS.free.translations }),
     m.plan_free_include_7,
+    m.plan_free_include_8,
   ],
   starter: [
     () => m.plan_starter_include_1({ count: PLANS.starter.limit }),
@@ -50,6 +51,7 @@ const INCLUDES: Record<Catalog, readonly Line[]> = {
     () => m.plan_starter_include_6({ count: PLANS.starter.translations }),
     m.plan_starter_include_7,
     m.plan_starter_include_8,
+    m.plan_starter_include_9,
   ],
   pro: [
     () => m.plan_pro_include_1({ count: PLANS.pro.limit }),
@@ -60,6 +62,7 @@ const INCLUDES: Record<Catalog, readonly Line[]> = {
     () => m.plan_pro_include_6({ count: PLANS.pro.translations }),
     m.plan_pro_include_7,
     m.plan_pro_include_8,
+    m.plan_pro_include_9,
   ],
   credits: [
     m.plan_credits_include_1,

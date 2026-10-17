@@ -1,6 +1,13 @@
 import {
   DATA_INVENTORY,
   PERSONAL_DATA_EXPORT_FORMAT,
+  toActivityEntry,
+  toApplicationView,
+  toInterviewRoundView,
+  toReminderView,
+  type ApplicationRecord,
+  type ApplicationStore,
+  type InterviewRoundStore,
   type CoverLetterView,
   type DataStore,
   type PersonalDataExport,
@@ -13,6 +20,9 @@ type ExportDeps = Pick<
   | 'profileStore'
   | 'runStore'
   | 'coverLetterStore'
+  | 'applicationStore'
+  | 'interviewRoundStore'
+  | 'reminderStore'
   | 'careerProfileStore'
   | 'subscriptionStore'
   | 'purchaseStore'
@@ -35,6 +45,51 @@ function kept(store: DataStore): string {
   }
 }
 
+/** Every page of a listing — an export reads all of it. */
+async function allPages<T>(
+  read: (cursor?: string) => Promise<{ items: T[]; next_cursor?: string }>,
+): Promise<T[]> {
+  const items: T[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await read(cursor);
+    items.push(...page.items);
+    cursor = page.next_cursor;
+  } while (cursor);
+  return items;
+}
+
+/** Each application, archived or not, with its whole activity log and its rounds. */
+async function exportApplications(
+  store: ApplicationStore,
+  rounds: InterviewRoundStore,
+  uid: string,
+) {
+  const allRounds = await rounds.listAllForOwner(uid);
+  const limit = 200;
+  const records: ApplicationRecord[] = [
+    ...(await allPages((cursor) =>
+      store.list(uid, { archived: false, limit, cursor }),
+    )),
+    ...(await allPages((cursor) =>
+      store.list(uid, { archived: true, limit, cursor }),
+    )),
+  ];
+  return Promise.all(
+    records.map(async (record) => ({
+      ...toApplicationView(record),
+      activity: (
+        await allPages((cursor) =>
+          store.listActivity(uid, record.id, { limit, cursor }),
+        )
+      ).map(toActivityEntry),
+      interviews: allRounds
+        .filter((r) => r.application_id === record.id)
+        .map(toInterviewRoundView),
+    })),
+  );
+}
+
 /**
  * Everything held about one account, as the owner's copy (`personal-data-export`,
  * #28). Built from the same owner-scoped reads the API serves, so it cannot
@@ -55,7 +110,7 @@ export async function buildPersonalDataExport(
       deps.subscriptionStore.get(uid),
       deps.purchaseStore.listByOwner(uid),
     ]);
-  const [runs, letters, versions] = await Promise.all([
+  const [runs, letters, versions, applications, reminders] = await Promise.all([
     Promise.all(summaries.map((s) => deps.runStore.get(s.run_id, uid))),
     Promise.all(
       letterSummaries.map((s) => deps.coverLetterStore.getById(uid, s.id)),
@@ -63,6 +118,8 @@ export async function buildPersonalDataExport(
     Promise.all(
       summaries.map((s) => deps.resumeVersionStore.listFull(s.run_id, uid)),
     ),
+    exportApplications(deps.applicationStore, deps.interviewRoundStore, uid),
+    deps.reminderStore.listAllForOwner(uid),
   ]);
 
   return {
@@ -74,6 +131,8 @@ export async function buildPersonalDataExport(
       .map((r) => ({ ...r }) as PersonalDataExport['runs'][number]),
     cover_letters: letters.filter((l): l is CoverLetterView => l !== null),
     career_profile: career,
+    applications,
+    reminders: reminders.map(toReminderView),
     resume_versions: versions.flat().map((v) => ({
       run_id: v.run_id,
       language: v.language,

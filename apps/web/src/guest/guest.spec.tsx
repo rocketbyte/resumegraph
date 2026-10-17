@@ -38,7 +38,11 @@ const usage: UsageView = {
 };
 const account: AccountClient = {
   getMe: async () => profile,
-  updateMe: async (input) => ({ ...profile, ...input }),
+  updateMe: async ({ weekly_application_goal: goal, ...input }) => ({
+    ...profile,
+    ...input,
+    ...(goal && { weekly_application_goal: goal }),
+  }),
   getUsage: async () => usage,
   deleteAccount: async () => ({ status: 'erased' }),
   exportData: async () => ({ blob: new Blob(['{}']), filename: 'data.json' }),

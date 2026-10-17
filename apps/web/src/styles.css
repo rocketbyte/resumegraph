@@ -1,7 +1,8 @@
 /* cv-graph-stack — global styles.
  * Design tokens + primitives own the look; this file holds only app-level layout
  * for the tailoring screen. All values come from tokens (no literals). */
-@import '@cvgs/ui-tokens/tokens.css';
+@import './theme.css';
+@import '@cvgs/ui-tokens/tokens.css' layer(legacy);
 /*
  * The resume's own typefaces, DECLARED EAGERLY — the rest of the document's
  * styles still ship with the document.
@@ -20,124 +21,124 @@
  * fetch; this covers the window before the rule to fetch by even exists.
  */
 @import '@resumekit/react/fonts.css';
-@import './ui/primitives.css';
-@import './ui/side-panel.css';
-
-.tailor {
-  max-width: var(--container-max);
-  margin: 0 auto;
-  padding: var(--space-5);
-}
-
-.app-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-5);
-}
-.app-header h1 {
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.01em;
-}
-.app-header p {
-  margin-top: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-.app-header__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-shrink: 0;
-}
-
-.layout {
-  display: grid;
-  grid-template-columns: minmax(320px, 420px) 1fr;
-  gap: var(--space-5);
-  align-items: start;
-}
-@media (max-width: 820px) {
-  .layout {
-    grid-template-columns: 1fr;
+@import './ui/primitives.css' layer(legacy);
+@import './ui/side-panel.css' layer(legacy);
+@layer legacy {
+  .tailor {
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: var(--space-5);
   }
-}
 
-.panel-heading {
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-muted);
-  font-weight: var(--weight-semibold);
-  margin-bottom: var(--space-2);
-}
+  .app-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-5);
+  }
+  .app-header h1 {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.01em;
+  }
+  .app-header p {
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .app-header__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-shrink: 0;
+  }
 
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(320px, 420px) 1fr;
+    gap: var(--space-5);
+    align-items: start;
+  }
+  @media (max-width: 820px) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+  }
 
-.muted {
-  color: var(--color-text-muted);
-}
-.or {
-  color: var(--color-text-subtle);
-  font-size: var(--text-sm);
-  text-align: center;
-  margin: var(--space-1) 0;
-}
+  .panel-heading {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+    font-weight: var(--weight-semibold);
+    margin-bottom: var(--space-2);
+  }
 
-/* Streaming writer progress */
-.progress {
-  white-space: pre-wrap;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  font-family: var(--font-mono);
-}
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
 
-/* Review: structured resume */
-.resume header h1 {
-  font-size: var(--text-2xl);
-}
-.resume .headline {
-  color: var(--color-text-muted);
-}
-.resume .contact {
-  color: var(--color-text-subtle);
-  font-size: var(--text-sm);
-}
-.resume h2 {
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-muted);
-  margin: var(--space-4) 0 var(--space-2);
-}
-.resume .experience h3 {
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-}
-.resume .dates {
-  color: var(--color-text-subtle);
-  font-size: var(--text-sm);
-}
-.resume ul {
-  margin: var(--space-1) 0;
-  padding-left: var(--space-5);
-}
-.audit {
-  margin-top: var(--space-5);
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--space-3);
-}
-.missing li {
-  color: var(--color-warning);
-}
+  .muted {
+    color: var(--color-text-muted);
+  }
+  .or {
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
+    text-align: center;
+    margin: var(--space-1) 0;
+  }
 
-/*
+  /* Streaming writer progress */
+  .progress {
+    white-space: pre-wrap;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-family: var(--font-mono);
+  }
+
+  /* Review: structured resume */
+  .resume header h1 {
+    font-size: var(--text-2xl);
+  }
+  .resume .headline {
+    color: var(--color-text-muted);
+  }
+  .resume .contact {
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
+  }
+  .resume h2 {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+    margin: var(--space-4) 0 var(--space-2);
+  }
+  .resume .experience h3 {
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+  }
+  .resume .dates {
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
+  }
+  .resume ul {
+    margin: var(--space-1) 0;
+    padding-left: var(--space-5);
+  }
+  .audit {
+    margin-top: var(--space-5);
+    border-top: 1px solid var(--color-border);
+    padding-top: var(--space-3);
+  }
+  .missing li {
+    color: var(--color-warning);
+  }
+
+  /*
  * Visible to a screen reader, not to the eye.
  *
  * Moved here from the editor's stylesheet, where it had no business being: it
@@ -146,18 +147,18 @@
  * every `sr-only` string — including the save-state announcement — rendered on
  * screen.
  */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
-/*
+  /*
  * Scrollbars, at the canvas's values.
  *
  * A 10px track with a pill thumb inset by a 3px transparent border — the border
@@ -165,28 +166,29 @@
  * rather than filling it. Firefox gets the standard properties; neither is a
  * fallback for the other, so both are declared.
  */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-scrollbar) transparent;
-}
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--color-scrollbar);
-  border-radius: 99px;
-  border: 3px solid transparent;
-  background-clip: content-box;
-}
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-scrollbar);
+    border-radius: 99px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
 
-/*
+  /*
  * reCAPTCHA's floating corner badge (App Check), hidden. Google allows it when
  * its text notice is shown in the user flow instead — the sign-in page does.
  */
-.grecaptcha-badge {
-  visibility: hidden;
+  .grecaptcha-badge {
+    visibility: hidden;
+  }
 }

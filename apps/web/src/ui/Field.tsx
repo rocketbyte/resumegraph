@@ -5,7 +5,9 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from 'react';
-import { cx } from './cx.js';
+import { Input as ShadInput } from '@/components/ui/input';
+import { Textarea as ShadTextarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 
 export interface FieldProps {
   label: ReactNode;
@@ -45,27 +47,27 @@ export function Field({
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className={cx('ui-field', className)}>
+    <div className={cn('grid gap-2', className)}>
       {labelAction ? (
-        <div className="ui-field__label-row">
-          <label className="ui-field__label" htmlFor={id}>
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-sm font-medium leading-none" htmlFor={id}>
             {label}
           </label>
           {labelAction}
         </div>
       ) : (
-        <label className="ui-field__label" htmlFor={id}>
+        <label className="text-sm font-medium leading-none" htmlFor={id}>
           {label}
         </label>
       )}
       {children({ id, describedBy, invalid: Boolean(error) })}
       {hint && (
-        <span id={hintId} className="ui-field__hint">
+        <span id={hintId} className="text-xs text-muted-foreground">
           {hint}
         </span>
       )}
       {error && (
-        <span id={errorId} className="ui-field__error" role="alert">
+        <span id={errorId} className="text-xs text-destructive" role="alert">
           {error}
         </span>
       )}
@@ -83,9 +85,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   ref,
 ) {
   return (
-    <input
+    <ShadInput
       ref={ref}
-      className={cx('ui-input', invalid && 'ui-input--invalid', className)}
+      className={className}
       aria-invalid={invalid || undefined}
       {...rest}
     />
@@ -100,13 +102,9 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   function Textarea({ invalid, className, ...rest }, ref) {
     return (
-      <textarea
+      <ShadTextarea
         ref={ref}
-        className={cx(
-          'ui-textarea',
-          invalid && 'ui-textarea--invalid',
-          className,
-        )}
+        className={className}
         aria-invalid={invalid || undefined}
         {...rest}
       />

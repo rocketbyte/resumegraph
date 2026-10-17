@@ -1,21 +1,23 @@
-.billing-banner {
-  margin: 0 0 var(--space-4);
-}
+@layer legacy {
+  .billing-banner {
+    margin: 0 0 var(--space-4);
+  }
 
-.usage-gate {
-  margin-block: var(--space-3);
-}
-.usage-gate--account {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
+  .usage-gate {
+    margin-block: var(--space-3);
+  }
+  .usage-gate--account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
 
-.billing-banner a,
-.usage-gate a {
-  color: inherit;
-  font-weight: 600;
-  text-decoration: underline;
+  .billing-banner a,
+  .usage-gate a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+  }
 }

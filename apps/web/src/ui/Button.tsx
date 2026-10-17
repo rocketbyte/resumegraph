@@ -1,6 +1,6 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { cx } from './cx.js';
-import { Loader } from './Loader.js';
+import { Button as ShadButton } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { m } from '../i18n/index.js';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -9,12 +9,26 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** Busy: disabled, announced, and the leading icon becomes a spinner. */
   loading?: boolean;
   iconLeft?: ReactNode;
   iconRight?: ReactNode;
 }
 
-/** Token-styled button. `loading` shows the pulse loader and disables interaction. */
+const VARIANT = {
+  primary: 'default',
+  secondary: 'outline',
+  ghost: 'ghost',
+  danger: 'destructive',
+} as const;
+
+const SIZE = { sm: 'sm', md: 'default', lg: 'lg' } as const;
+
+/**
+ * The app's button, drawn by shadcn/ui (`web-redesign`, #123). Kept as an
+ * adapter so every screen moves to the new look without changing its call
+ * sites; new code may use `@/components/ui/button` directly.
+ */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   function Button(
     {
@@ -24,7 +38,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       iconLeft,
       iconRight,
       disabled,
-      className,
       children,
       type = 'button',
       ...rest
@@ -32,27 +45,20 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) {
     return (
-      <button
+      <ShadButton
         ref={ref}
         type={type}
-        className={cx(
-          'ui-btn',
-          `ui-btn--${variant}`,
-          `ui-btn--${size}`,
-          className,
-        )}
+        variant={VARIANT[variant]}
+        size={SIZE[size]}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
+        data-variant={variant}
         {...rest}
       >
-        {loading ? (
-          <Loader variant="pulse" size="xs" label={m.common_loading()} />
-        ) : (
-          iconLeft
-        )}
+        {loading ? <Spinner aria-label={m.common_loading()} /> : iconLeft}
         {children}
         {!loading && iconRight}
-      </button>
+      </ShadButton>
     );
   },
 );

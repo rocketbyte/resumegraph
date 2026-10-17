@@ -11,6 +11,7 @@ import type { RunView, UsageView, UserProfile } from '@cvgs/core';
 import { AppShell } from './AppShell';
 import type {
   AccountClient,
+  ApplicationClient,
   BillingClient,
   CoverLetterClient,
   ResumeClient,
@@ -34,7 +35,11 @@ const usage: UsageView = {
 function stubAccount(overrides: Partial<AccountClient> = {}): AccountClient {
   return {
     getMe: async () => profile,
-    updateMe: async (input) => ({ ...profile, ...input }),
+    updateMe: async ({ weekly_application_goal: goal, ...input }) => ({
+      ...profile,
+      ...input,
+      ...(goal && { weekly_application_goal: goal }),
+    }),
     getUsage: async () => usage,
     deleteAccount: async () => ({ status: 'erased' }),
     exportData: async () => ({ blob: new Blob(['{}']), filename: 'data.json' }),
@@ -118,9 +123,27 @@ function stubBilling(overrides: Partial<BillingClient> = {}): BillingClient {
   };
 }
 
+function stubApplications(
+  upNext: { active?: number; overdue?: number; today?: number } = {},
+): ApplicationClient {
+  return {
+    documentLinks: async () => [],
+    upNext: async () => ({
+      overdue: [],
+      today: [],
+      week: [],
+      counts: { overdue: upNext.overdue ?? 0, today: upNext.today ?? 0 },
+      active_applications: upNext.active ?? 0,
+    }),
+    list: async () => ({ items: [] }),
+    schedule: async () => [],
+  } as unknown as ApplicationClient;
+}
+
 function renderShell(
   opts: {
     client?: AccountClient;
+    applicationClient?: ApplicationClient;
     signOut?: () => Promise<void>;
     path?: string;
     sessionEmail?: () => string | undefined;
@@ -136,6 +159,7 @@ function renderShell(
         resumeClient={stubResumes}
         coverClient={stubCover}
         billingClient={opts.billingClient ?? stubBilling()}
+        applicationClient={opts.applicationClient ?? stubApplications()}
         signOut={opts.signOut ?? vi.fn(async () => undefined)}
         sessionEmail={opts.sessionEmail ?? (() => undefined)}
         initialDestination={opts.initialDestination}
@@ -164,23 +188,28 @@ describe('AppShell', () => {
     const signOut = vi.fn(async () => undefined);
     renderShell({ signOut });
     const trigger = await screen.findByRole('button', { name: 'Account menu' });
-    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Settings' })).toBeNull();
 
     fireEvent.click(trigger);
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy();
-    const menu = document.getElementById(
-      trigger.getAttribute('aria-controls')!,
-    )!;
+    const menu = await screen.findByRole('menu');
     expect(
-      within(menu).getByRole('link', { name: 'Upgrade' }).getAttribute('href'),
+      within(menu)
+        .getByRole('menuitem', { name: 'Settings' })
+        .getAttribute('href'),
+    ).toBe('/preferences');
+    expect(
+      within(menu)
+        .getByRole('menuitem', { name: 'Upgrade' })
+        .getAttribute('href'),
     ).toBe('/upgrade');
 
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('menuitem', { name: 'Settings' })).toBeNull(),
+    );
 
     fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
     expect(signOut).toHaveBeenCalled();
   });
 
@@ -195,14 +224,14 @@ describe('AppShell', () => {
     renderShell();
     await screen.findByRole('link', { name: /Documents/ });
 
-    const label = [...document.querySelectorAll('.shell__nav-label')].find(
+    const label = [...document.querySelectorAll('[data-nav-label]')].find(
       (l) => l.textContent === 'Assessments',
     );
     expect(label).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Assessments/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Assessments/ })).toBeNull();
 
-    const row = label?.closest('.shell__nav-link') as HTMLElement;
+    const row = label?.closest('[data-nav-row]') as HTMLElement;
     expect(row.tagName).toBe('SPAN');
     expect(row.textContent).toMatch(/soon/i);
   });
@@ -212,7 +241,7 @@ describe('AppShell', () => {
     renderShell();
     await screen.findByRole('link', { name: /Documents/ });
 
-    const labels = [...document.querySelectorAll('.shell__nav-label')].map(
+    const labels = [...document.querySelectorAll('[data-nav-label]')].map(
       (l) => l.textContent,
     );
     expect(labels).toContain('Documents');
@@ -230,7 +259,7 @@ describe('AppShell', () => {
      */
     renderShell();
     await screen.findByRole('link', { name: /Documents/ });
-    const labels = [...document.querySelectorAll('.shell__nav-label')].map(
+    const labels = [...document.querySelectorAll('[data-nav-label]')].map(
       (l) => l.textContent,
     );
     expect(labels.indexOf('Career profile')).toBeGreaterThan(
@@ -367,8 +396,8 @@ describe('AppShell', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Account menu' }),
     );
-    expect(screen.getByText('Appearance')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Dark' })).toBeTruthy();
+    expect(await screen.findByText('Appearance')).toBeTruthy();
+    expect(screen.getByRole('menuitemradio', { name: 'Dark' })).toBeTruthy();
   });
 
   it('derives a display name from the email without inventing a job title', async () => {
@@ -378,7 +407,7 @@ describe('AppShell', () => {
   });
 
   it('routes to a section without a full reload', async () => {
-    renderShell();
+    renderShell({ path: '/resumes' });
     fireEvent.click(await screen.findByRole('link', { name: 'Cover letters' }));
     expect(
       await screen.findByRole('heading', { name: 'Cover letters' }),
@@ -419,6 +448,38 @@ describe('AppShell', () => {
       await screen.findByRole('heading', { name: /my documents/i }),
     ).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
+  });
+
+  it('lands on Applications while a job search is running', async () => {
+    renderShell({
+      path: '/',
+      applicationClient: stubApplications({ active: 2 }),
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Applications', level: 1 }),
+    ).toBeTruthy();
+  });
+
+  it('an explicit address wins over the landing rule', async () => {
+    renderShell({
+      path: '/resumes',
+      applicationClient: stubApplications({ active: 2 }),
+    });
+    expect(
+      await screen.findByRole('heading', { name: /my documents/i }),
+    ).toBeTruthy();
+  });
+
+  it('counts what needs attention beside Applications, and says so', async () => {
+    renderShell({
+      path: '/resumes',
+      applicationClient: stubApplications({ overdue: 1, today: 2 }),
+    });
+    expect(
+      await screen.findByRole('link', {
+        name: 'Applications, 3 need attention',
+      }),
+    ).toBeTruthy();
   });
 
   it('redirects an unknown path to Documents', async () => {
@@ -586,7 +647,7 @@ describe('AppShell — the requested destination (#26)', () => {
     await screen.findByRole('heading', { name: 'Cover letters' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }));
     expect(await screen.findByLabelText('First name')).toBeTruthy();
 
     // A re-render (auth state re-reported, a fetch landing) must not re-apply

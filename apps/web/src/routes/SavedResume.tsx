@@ -29,6 +29,7 @@ import { useResumeTranslation } from '../features/translation/useResumeTranslati
 import { useExportPdf } from '../features/template/useExportPdf.js';
 import {
   Alert,
+  Button,
   Card,
   cx,
   Icon,
@@ -47,6 +48,10 @@ import { AddToProfileAction } from '../features/profile/AddToProfileAction.js';
 import { relativeTime } from '../relativeTime.js';
 import { statusLabel } from '../documentStatus.js';
 import { useHeaderLead } from './headerLead.js';
+import {
+  useLinksFor,
+  useTrackRun,
+} from '../features/applications/documentLinks.js';
 import './saved-resume.css';
 import { m, rich } from '../i18n/index.js';
 
@@ -461,6 +466,41 @@ export function SavedResume({
 }
 
 /**
+ * The application this resume was written for: open it, or start tracking it
+ * (#125). Nothing at all outside the shell, where there is no tracker.
+ */
+function ApplicationAction({ runId }: { runId: string }) {
+  const [application] = useLinksFor('resume', runId);
+  const trackRun = useTrackRun();
+  const [busy, setBusy] = useState(false);
+  if (application) {
+    return (
+      <Link
+        to={`/applications/${encodeURIComponent(application.application_id)}`}
+        className="ui-btn ui-btn--secondary ui-btn--md"
+      >
+        <Icon name="board" size={16} />
+        {m.track_open_application()}
+      </Link>
+    );
+  }
+  if (!trackRun) return null;
+  return (
+    <Button
+      variant="secondary"
+      loading={busy}
+      onClick={() => {
+        setBusy(true);
+        void trackRun(runId).finally(() => setBusy(false));
+      }}
+    >
+      <Icon name="board" size={16} />
+      {m.track_this_application()}
+    </Button>
+  );
+}
+
+/**
  * What the resume is, what it was tailored for, and what can be done with it.
  *
  * The role and company are on the run and were going unused — for a candidate
@@ -625,6 +665,9 @@ function PreviewHeader({
            */}
           {run.result && (
             <>
+              {!scratch && id && run.status === 'done' && (
+                <ApplicationAction runId={id} />
+              )}
               <DownloadMenu
                 canExport={canExport}
                 exporting={exportStatus.state === 'running'}

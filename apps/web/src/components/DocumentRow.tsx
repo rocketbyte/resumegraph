@@ -11,6 +11,7 @@ import { Badge } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
+import { ApplicationChip } from '../features/applications/documentLinks.js';
 import { DocumentQuickAction } from './DocumentQuickAction.js';
 import { m } from '../i18n/index.js';
 
@@ -79,6 +80,7 @@ export function DocumentRow({
           {role ??
             (run.origin === 'scratch' ? m.row_blank() : m.row_tailored())}
         </span>
+        <ApplicationChip kind="resume" id={run.run_id} />
       </div>
 
       <span className="library-row__score">

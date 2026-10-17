@@ -1,5 +1,8 @@
 import { z } from 'zod';
+import { ActivityEntrySchema, ApplicationViewSchema } from './application.js';
 import { CareerProfileSchema } from './career-profile.js';
+import { InterviewRoundViewSchema } from './interview-round.js';
+import { ReminderViewSchema } from './reminder.js';
 import { CoverLetterViewSchema } from './cover-letter.js';
 import {
   PlanIdSchema,
@@ -89,6 +92,17 @@ export const PersonalDataExportSchema = z.object({
   runs: z.array(ExportedRunSchema),
   cover_letters: z.array(CoverLetterViewSchema),
   career_profile: CareerProfileSchema.nullable(),
+  /** Every tracked application, archived ones included, with its log (#122) and rounds (#126). */
+  applications: z
+    .array(
+      ApplicationViewSchema.extend({
+        activity: z.array(ActivityEntrySchema),
+        interviews: z.array(InterviewRoundViewSchema).default([]),
+      }),
+    )
+    .default([]),
+  /** Every reminder, done or open, with or without an application (#127). */
+  reminders: z.array(ReminderViewSchema).default([]),
   /** Every language each resume was translated to (#100). */
   resume_versions: z
     .array(

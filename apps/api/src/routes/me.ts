@@ -67,6 +67,9 @@ export function meRoutes(deps: RunsDeps): Hono {
     }
     // The app language: absent leaves it as it was, like every field here.
     if (parsed.data.locale !== undefined) next.locale = parsed.data.locale;
+    const goal = parsed.data.weekly_application_goal;
+    if (goal === null) delete next.weekly_application_goal;
+    else if (goal !== undefined) next.weekly_application_goal = goal;
 
     return c.json(await deps.profileStore.upsert(next));
   });

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type {
@@ -8,7 +14,12 @@ import type {
   TailoredResume,
 } from '@cvgs/core';
 import { TailorWorkspace } from './TailorWorkspace';
-import type { CareerProfileClient, TailorClient } from '../../api';
+import type {
+  ApplicationClient,
+  CareerProfileClient,
+  TailorClient,
+} from '../../api';
+import { DocumentLinksProvider } from '../applications/documentLinks';
 
 const POSTING =
   'Senior SRE at Globex. Requirements: 5+ years running Kubernetes in production, Terraform, on-call ownership, incident reviews, and observability with Prometheus and Grafana. Nice to have: Go, AWS, and calm during outages.';
@@ -640,5 +651,60 @@ describe('tailoring a document from the library', () => {
       await screen.findByRole('region', { name: 'Resume and job intake' }),
     ).toBeTruthy();
     expect(screen.getByLabelText('Job posting')).toBeTruthy();
+  });
+});
+
+describe('tailoring for a tracked application (#125)', () => {
+  it("starts from the application's posting and does not send it back", async () => {
+    const base = mockClient();
+    const createRun = vi.fn(base.createRun);
+    const intakeJob = vi.fn(base.intakeJob);
+    const applications = {
+      get: vi.fn(async () => ({
+        id: 'a1',
+        company: 'Globex',
+        posting_text: POSTING,
+      })),
+      documentLinks: vi.fn(async () => []),
+    } as unknown as ApplicationClient;
+
+    render(
+      <MemoryRouter initialEntries={['/resumes/new?application=a1']}>
+        <DocumentLinksProvider client={applications}>
+          <Routes>
+            <Route
+              path="/resumes/new"
+              element={
+                <TailorWorkspace
+                  client={{ ...base, createRun, intakeJob }}
+                  profileClient={mockProfileClient()}
+                />
+              }
+            />
+          </Routes>
+        </DocumentLinksProvider>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByText(/From your Globex application/),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        (screen.getByLabelText('Job posting') as HTMLTextAreaElement).value,
+      ).toBe(POSTING),
+    );
+    uploadResume();
+    fireEvent.click(
+      screen.getByRole('button', { name: /continue to interview/i }),
+    );
+
+    await waitFor(() =>
+      expect(createRun).toHaveBeenCalledWith({
+        resume_text: 'text',
+        application_id: 'a1',
+      }),
+    );
+    expect(intakeJob).not.toHaveBeenCalled();
   });
 });

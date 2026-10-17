@@ -82,6 +82,22 @@ export * from './lib/intake.js';
 // Guests: limits and contracts for working before sign-up (#117).
 export * from './lib/guest.js';
 
+// Job applications the candidate tracks, their stages and activity (#122).
+export * from './lib/application.js';
+export * from './lib/applications-contract.js';
+
+// Interview rounds, the schedule and calendar files (#126).
+export * from './lib/time-zone.js';
+export * from './lib/interview-round.js';
+export * from './lib/ics.js';
+
+// Reminders, suggested next steps and Up next (#127).
+export * from './lib/reminder.js';
+export * from './lib/suggestions.js';
+
+// Job-search insights, derived from the tracker (#128).
+export * from './lib/insights.js';
+
 // Ports (interfaces implemented by adapters).
 export * from './lib/ports/index.js';
 

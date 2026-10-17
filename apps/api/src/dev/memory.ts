@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import {
+  type ActivityRecord,
+  type ApplicationRecord,
+  type ApplicationStore,
+  type Page,
   currentPeriod,
   rollUsage,
   toRunSummary,
@@ -34,10 +38,20 @@ import {
   type SubscriptionStore,
   type Usage,
   type UserProfile,
+  type InterviewRound,
+  type InterviewRoundStore,
+  type Reminder,
+  type ReminderStore,
 } from '@cvgs/core';
 import type { UsageCounters } from '../metering/counters.js';
 import type { PaymentState } from '../payments/state.js';
 import { windowOf } from '../metering/rate-limit.js';
+import {
+  byNewest as bySortNewest,
+  decodeSortCursor,
+  encodeSortCursor,
+  type SortCursor,
+} from '../adapters/application-page.js';
 import { byNewest, pageOf } from '../adapters/run-page.js';
 
 /**
@@ -678,4 +692,270 @@ function assertFirestoreStorable(value: unknown, inArray = false): void {
   } else if (value !== null && typeof value === 'object') {
     for (const item of Object.values(value)) assertFirestoreStorable(item);
   }
+}
+
+/** Page an already-filtered list the way the Firestore store pages a query. */
+function pageInMemory<T>(
+  items: T[],
+  key: (item: T) => SortCursor,
+  limit: number,
+  cursor: string | undefined,
+): Page<T> {
+  const sorted = [...items].sort((a, b) => bySortNewest(key(a), key(b)));
+  const after = cursor ? decodeSortCursor(cursor) : null;
+  const rest = after
+    ? sorted.filter((item) => bySortNewest(key(item), after) > 0)
+    : sorted;
+  const page = rest.slice(0, limit);
+  const last = page.at(-1);
+  return rest.length > limit && last
+    ? { items: page, next_cursor: encodeSortCursor(key(last)) }
+    : { items: page };
+}
+
+export function createInMemoryApplicationStore(): ApplicationStore {
+  const records = new Map<string, ApplicationRecord>();
+  const activity = new Map<string, ActivityRecord>();
+  const owned = (id: string, owner_id: string) => {
+    const record = records.get(id);
+    return record && record.owner_id === owner_id ? record : null;
+  };
+  const dropActivity = (match: (e: ActivityRecord) => boolean) => {
+    let count = 0;
+    for (const [id, entry] of activity) {
+      if (match(entry)) {
+        activity.delete(id);
+        count++;
+      }
+    }
+    return count;
+  };
+  const copy = <T>(value: T): T => structuredClone(value);
+
+  return {
+    async create(record, entries) {
+      if (records.has(record.id)) throw new Error('already exists');
+      records.set(record.id, copy(record));
+      for (const entry of entries) activity.set(entry.id, copy(entry));
+    },
+    async get(owner_id, id) {
+      const record = owned(id, owner_id);
+      return record ? copy(record) : null;
+    },
+    async list(owner_id, { archived, limit, cursor }) {
+      const mine = [...records.values()].filter(
+        (r) => r.owner_id === owner_id && r.archived === archived,
+      );
+      const page = pageInMemory(
+        mine,
+        (r) => ({ sort: r.updated_at, id: r.id }),
+        limit,
+        cursor,
+      );
+      return { ...page, items: page.items.map(copy) };
+    },
+    async mutate(owner_id, id, fn) {
+      const current = owned(id, owner_id);
+      if (!current) return null;
+      const decision = fn(copy(current));
+      if (decision === 'unchanged') return copy(current);
+      records.set(id, copy(decision.next));
+      for (const entry of decision.put ?? [])
+        activity.set(entry.id, copy(entry));
+      for (const entryId of decision.remove ?? []) activity.delete(entryId);
+      return copy(decision.next);
+    },
+    async countActive(owner_id) {
+      return [...records.values()].filter(
+        (r) => r.owner_id === owner_id && !r.archived,
+      ).length;
+    },
+    async getActivity(owner_id, application_id, entry_id) {
+      const entry = activity.get(entry_id);
+      return entry &&
+        entry.owner_id === owner_id &&
+        entry.application_id === application_id
+        ? copy(entry)
+        : null;
+    },
+    async listActivity(owner_id, application_id, { limit, cursor }) {
+      const mine = [...activity.values()].filter(
+        (e) => e.owner_id === owner_id && e.application_id === application_id,
+      );
+      const page = pageInMemory(
+        mine,
+        (e) => ({ sort: e.at, id: e.id }),
+        limit,
+        cursor,
+      );
+      return { ...page, items: page.items.map(copy) };
+    },
+    async remove(owner_id, id) {
+      if (!owned(id, owner_id)) return false;
+      dropActivity((e) => e.owner_id === owner_id && e.application_id === id);
+      records.delete(id);
+      return true;
+    },
+    async removeAllForOwner(owner_id) {
+      let count = 0;
+      for (const [id, record] of records) {
+        if (record.owner_id === owner_id) {
+          records.delete(id);
+          count++;
+        }
+      }
+      return count;
+    },
+    async removeAllActivityForOwner(owner_id) {
+      return dropActivity((e) => e.owner_id === owner_id);
+    },
+  };
+}
+
+export function createInMemoryInterviewRoundStore(): InterviewRoundStore {
+  const rounds = new Map<string, InterviewRound>();
+  const copy = <T>(value: T): T => structuredClone(value);
+  const mine = (owner_id: string) =>
+    [...rounds.values()]
+      .filter((r) => r.owner_id === owner_id)
+      .sort(
+        (a, b) =>
+          a.starts_at.localeCompare(b.starts_at) || a.id.localeCompare(b.id),
+      );
+  const owned = (id: string, owner_id: string) => {
+    const round = rounds.get(id);
+    return round && round.owner_id === owner_id ? round : null;
+  };
+  const dropWhere = (match: (r: InterviewRound) => boolean) => {
+    let count = 0;
+    for (const [id, round] of rounds) {
+      if (match(round)) {
+        rounds.delete(id);
+        count++;
+      }
+    }
+    return count;
+  };
+  return {
+    async create(round) {
+      if (rounds.has(round.id)) throw new Error('already exists');
+      rounds.set(round.id, copy(round));
+    },
+    async get(owner_id, id) {
+      const round = owned(id, owner_id);
+      return round ? copy(round) : null;
+    },
+    async listForApplication(owner_id, application_id) {
+      return mine(owner_id)
+        .filter((r) => r.application_id === application_id)
+        .map(copy);
+    },
+    async listInWindow(owner_id, from, to) {
+      return mine(owner_id)
+        .filter((r) => r.starts_at >= from && r.starts_at < to)
+        .map(copy);
+    },
+    async listAllForOwner(owner_id) {
+      return mine(owner_id).map(copy);
+    },
+    async update(owner_id, id, fn) {
+      const current = owned(id, owner_id);
+      if (!current) return null;
+      const next = fn(copy(current));
+      if (next === 'unchanged') return copy(current);
+      rounds.set(id, copy(next));
+      return copy(next);
+    },
+    async remove(owner_id, id) {
+      if (!owned(id, owner_id)) return false;
+      rounds.delete(id);
+      return true;
+    },
+    async removeForApplication(owner_id, application_id) {
+      return dropWhere(
+        (r) => r.owner_id === owner_id && r.application_id === application_id,
+      );
+    },
+    async removeAllForOwner(owner_id) {
+      return dropWhere((r) => r.owner_id === owner_id);
+    },
+  };
+}
+
+export function createInMemoryReminderStore(): ReminderStore {
+  const reminders = new Map<string, Reminder>();
+  const copy = <T>(value: T): T => structuredClone(value);
+  const mine = (owner_id: string) =>
+    [...reminders.values()]
+      .filter((r) => r.owner_id === owner_id)
+      .sort(
+        (a, b) =>
+          a.due_sort.localeCompare(b.due_sort) || a.id.localeCompare(b.id),
+      );
+  const owned = (id: string, owner_id: string) => {
+    const r = reminders.get(id);
+    return r && r.owner_id === owner_id ? r : null;
+  };
+  const dropWhere = (match: (r: Reminder) => boolean) => {
+    let count = 0;
+    for (const [id, r] of reminders) {
+      if (match(r)) {
+        reminders.delete(id);
+        count++;
+      }
+    }
+    return count;
+  };
+  return {
+    async create(reminder) {
+      if (reminders.has(reminder.id)) throw new Error('already exists');
+      reminders.set(reminder.id, copy(reminder));
+    },
+    async get(owner_id, id) {
+      const r = owned(id, owner_id);
+      return r ? copy(r) : null;
+    },
+    async listOpen(owner_id) {
+      return mine(owner_id)
+        .filter((r) => r.status === 'open')
+        .map(copy);
+    },
+    async listInWindow(owner_id, from, to) {
+      return mine(owner_id)
+        .filter((r) => r.due_sort >= from && r.due_sort < to)
+        .map(copy);
+    },
+    async listForApplication(owner_id, application_id) {
+      return mine(owner_id)
+        .filter((r) => r.application_id === application_id)
+        .map(copy);
+    },
+    async listAllForOwner(owner_id) {
+      return mine(owner_id).map(copy);
+    },
+    async countOpen(owner_id) {
+      return mine(owner_id).filter((r) => r.status === 'open').length;
+    },
+    async update(owner_id, id, fn) {
+      const current = owned(id, owner_id);
+      if (!current) return null;
+      const next = fn(copy(current));
+      if (next === 'unchanged') return copy(current);
+      reminders.set(id, copy(next));
+      return copy(next);
+    },
+    async remove(owner_id, id) {
+      if (!owned(id, owner_id)) return false;
+      reminders.delete(id);
+      return true;
+    },
+    async removeForApplication(owner_id, application_id) {
+      return dropWhere(
+        (r) => r.owner_id === owner_id && r.application_id === application_id,
+      );
+    },
+    async removeAllForOwner(owner_id) {
+      return dropWhere((r) => r.owner_id === owner_id);
+    },
+  };
 }

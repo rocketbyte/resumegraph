@@ -8,6 +8,9 @@ import { sentryTracer, traceStore } from './telemetry.js';
 import { createInMemoryRunStore } from './testing/in-memory-run-store.js';
 import { createTestMetering } from './testing/in-memory-meter.js';
 import {
+  createInMemoryApplicationStore,
+  createInMemoryInterviewRoundStore,
+  createInMemoryReminderStore,
   createInMemoryCareerProfileStore,
   createInMemoryFailureLog,
 } from './dev/memory.js';
@@ -397,6 +400,112 @@ describe('the trace actually contains the work', () => {
     expect(JSON.stringify(captured)).not.toContain(NAME);
     expect(JSON.stringify(captured)).not.toContain(EMPLOYER);
     expect(JSON.stringify(errors)).not.toContain(NAME);
+  });
+
+  it('records application work without its content', async () => {
+    const SECRET = {
+      title: 'zzsecrettitlezz',
+      company: 'zzsecretcompanyzz',
+      posting: 'zzsecretpostingzz',
+      note: 'zzsecretnotezz',
+      tag: 'zzsecrettagzz',
+      prep: 'zzsecretprepzz',
+      reflection: 'zzsecretreflectionzz',
+      round: 'zzsecretroundzz',
+      place: 'zzsecretplacezz',
+      meeting: 'https://meet.example.com/zzsecretmeetingzz',
+      reminder: 'zzsecretreminderzz',
+    };
+    const metering = createTestMetering();
+    const app = createApp(
+      buildDeps({
+        llm: new FakeLlm([]),
+        applicationStore: traceStore(
+          'applications',
+          createInMemoryApplicationStore(),
+        ),
+        interviewRoundStore: traceStore(
+          'interview_rounds',
+          createInMemoryInterviewRoundStore(),
+        ),
+        reminderStore: traceStore('reminders', createInMemoryReminderStore()),
+        routing,
+        meter: metering.meter,
+        usageView: metering.usageView,
+        owner: () => 'user-1',
+      }),
+    );
+    const send = (method: string, path: string, body: unknown) =>
+      app.request(path, {
+        method,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+    await Sentry.startSpan(
+      { name: 'applications', forceTransaction: true },
+      async () => {
+        const created = await send('POST', '/applications', {
+          title: SECRET.title,
+          company: SECRET.company,
+          posting_text: SECRET.posting,
+          tags: [SECRET.tag],
+          compensation: { currency: 'EUR', period: 'year', asked: 987_654 },
+        });
+        const { id } = (await created.json()) as { id: string };
+        await send('PUT', `/applications/${id}/stage`, { stage: 'applied' });
+        await send('POST', `/applications/${id}/notes`, { text: SECRET.note });
+        const scheduled = await send('POST', `/applications/${id}/interviews`, {
+          kind: 'technical',
+          title: SECRET.round,
+          starts_at: '2026-10-20T15:00:00.000Z',
+          time_zone: 'America/Chicago',
+          location: SECRET.place,
+          meeting_url: SECRET.meeting,
+          prep_notes: SECRET.prep,
+        });
+        const round = (await scheduled.json()) as { id: string };
+        await app.request(`/interviews/${round.id}`, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json', 'if-match': '"v1"' },
+          body: JSON.stringify({
+            status: 'completed',
+            reflection: SECRET.reflection,
+          }),
+        });
+        await send('POST', '/reminders', {
+          title: SECRET.reminder,
+          application_id: id,
+          due: { date: '2026-10-20' },
+        });
+        await app.request(
+          '/schedule?from=2026-10-01T00:00:00.000Z&to=2026-11-01T00:00:00.000Z',
+        );
+        await app.request('/up-next?tz=UTC');
+        // The refused path: a validation error must not carry the input.
+        await send('POST', '/applications', {
+          title: SECRET.title,
+          company: SECRET.company,
+          posting_url: `javascript:${SECRET.note}`,
+        });
+      },
+    );
+    await Sentry.flush(2000);
+
+    expect(
+      captured.some((s) => s.name === 'firestore applications.mutate'),
+    ).toBe(true);
+    expect(
+      captured.some((s) => s.name === 'firestore interview_rounds.update'),
+    ).toBe(true);
+    expect(captured.some((s) => s.name === 'firestore reminders.create')).toBe(
+      true,
+    );
+    const recorded = JSON.stringify(captured) + JSON.stringify(errors);
+    for (const value of Object.values(SECRET)) {
+      expect(recorded).not.toContain(value);
+    }
+    expect(recorded).not.toContain('987654');
   });
 
   it('truncates a long string attribute rather than transmitting it', async () => {

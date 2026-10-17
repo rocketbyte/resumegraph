@@ -1,6 +1,6 @@
 {
   "projects": {
-    "default": "resume-graph-stack",
+    "default": "demo-cvgs",
     "dev": "demo-cvgs",
     "prod": "resume-graph-stack",
     "staging": "resume-graph-stack-staging"

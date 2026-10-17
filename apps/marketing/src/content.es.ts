@@ -91,6 +91,8 @@ const PLAN_LINES_ES: Record<string, string> = {
     'Un coach en cada currículum, para ayudarte a mostrar la experiencia que pide la oferta',
   'A match report: what the job asks for, and what your resume already shows':
     'Un informe de coincidencia: lo que pide la oferta y lo que tu currículum ya muestra',
+  'Track every application on a board, free':
+    'Organiza todas tus postulaciones en un tablero, gratis',
   'Your career profile, with your whole work history in one place':
     'Tu perfil profesional, con toda tu trayectoria en un solo lugar',
   'Every resume template, with unlimited edits':

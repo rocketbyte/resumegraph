@@ -65,7 +65,11 @@ export interface UseRun {
   runId: string | null;
   error: string | null;
   signedOut: boolean;
-  start(resume: ResumeIntakeRequest | null, jobText: string): Promise<void>;
+  start(
+    resume: ResumeIntakeRequest | null,
+    jobText: string,
+    application?: { id: string; edited: boolean },
+  ): Promise<void>;
   /**
    * Pick up a run whose interview was never finished.
    *
@@ -163,7 +167,12 @@ export function useRun(client: TailorClient): UseRun {
   );
 
   const start = useCallback(
-    async (resume: ResumeIntakeRequest | null, jobText: string) => {
+    async (
+      resume: ResumeIntakeRequest | null,
+      jobText: string,
+      /** Tailoring for a tracked application (#125); `edited` when the posting was changed here. */
+      application?: { id: string; edited: boolean },
+    ) => {
       setPhase('analyzing');
       setError(null);
       setSignedOut(false);
@@ -175,10 +184,15 @@ export function useRun(client: TailorClient): UseRun {
          * buy nothing.
          */
         const intake = resume ? await client.intakeResume(resume) : null;
-        const { job_text } = await client.intakeJob({ job_text: jobText });
+        /* The application's own posting is not sent back: the server reads it. */
+        const job_text =
+          application && !application.edited
+            ? undefined
+            : (await client.intakeJob({ job_text: jobText })).job_text;
         const run = await client.createRun({
           ...(intake ? { resume_text: intake.resume_text } : {}),
-          job_text,
+          ...(job_text !== undefined && { job_text }),
+          ...(application && { application_id: application.id }),
         });
         runId.current = run.run_id;
         setRunIdValue(run.run_id);

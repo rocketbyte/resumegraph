@@ -209,7 +209,7 @@ CVGS_RENDER_IMAGE_DIGEST=sha256:...
 Then deploy the function:
 
 ```bash
-pnpm nx build api && firebase deploy --only functions:api
+pnpm nx build api && firebase deploy --project prod --only functions:api
 ```
 
 The two deploy independently: deploying one leaves the other's artifact

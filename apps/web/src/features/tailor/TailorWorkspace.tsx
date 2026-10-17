@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { DEFAULT_TEMPLATE_ID, type CareerProfile } from '@cvgs/core';
 import {
   createCareerProfileClient,
@@ -25,6 +30,7 @@ import {
 import { UsageGate } from '../billing/UsageGate.js';
 import { presentedResumeText } from './resumeText.js';
 import { InterviewDialog } from './InterviewDialog.js';
+import { useDocumentLinks } from '../applications/documentLinks.js';
 import './tailor.css';
 import { m } from '../../i18n/index.js';
 
@@ -91,8 +97,46 @@ export function TailorWorkspace({
     if (run.phase === 'interview') setCoachOpen(true);
   }, [run.phase]);
 
+  /*
+   * Tailoring for a tracked application (#125): its posting fills the job box,
+   * and the run is linked to it by the server. Without the shell's client (a
+   * bare test render) the mode is simply off.
+   */
+  const [search] = useSearchParams();
+  const applicationId = search.get('application');
+  const links = useDocumentLinks();
+  const [application, setApplication] = useState<{
+    id: string;
+    posting: string;
+    company: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!applicationId || !links.client) return;
+    let alive = true;
+    links.client
+      .get(applicationId)
+      .then(
+        (view) =>
+          alive &&
+          view &&
+          setApplication({
+            id: view.id,
+            posting: view.posting_text ?? '',
+            company: view.company,
+          }),
+      )
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [applicationId, links.client]);
+
   /* A written resume is reviewed where it lives: its own page. */
   const navigate = useNavigate();
+  const { refresh: refreshLinks } = links;
+  useEffect(() => {
+    if (run.phase === 'review' && application) refreshLinks();
+  }, [run.phase, application, refreshLinks]);
   useEffect(() => {
     if (run.phase === 'review' && run.runId) {
       navigate(`/resumes/${run.runId}`, {
@@ -216,9 +260,30 @@ export function TailorWorkspace({
               <IntakePanel
                 record={record}
                 allowCreate={allowCreate}
+                job={
+                  application
+                    ? {
+                        text: application.posting,
+                        caption: m.track_intake_from({
+                          company: application.company,
+                        }),
+                      }
+                    : undefined
+                }
                 onContinue={(resume, jobText) => {
                   if (runAvailable?.allowed === false) return;
-                  void run.start(resume, jobText);
+                  void run.start(
+                    resume,
+                    jobText,
+                    application
+                      ? {
+                          id: application.id,
+                          edited:
+                            !application.posting ||
+                            jobText !== application.posting,
+                        }
+                      : undefined,
+                  );
                 }}
               />
             </>

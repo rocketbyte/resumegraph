@@ -107,6 +107,8 @@ const CAREER_PROFILE =
   'Your career profile, with your whole work history in one place';
 const TEMPLATES = 'Every resume template, with unlimited edits';
 const PLAIN_TEXT = 'Copy or download your resume as ATS-safe plain text';
+/* The job-search tracker (#122–#124): on every plan, never metered. */
+const JOB_TRACKER = 'Track every application on a board, free';
 /* `template_export`: the designed resume and its cover letters, as files. */
 const DESIGNED_EXPORT =
   'Export your designed resume and cover letters, ready to print';
@@ -153,6 +155,7 @@ export const PLANS = {
       TEMPLATES,
       translationsOnce(FREE.translations),
       PLAIN_TEXT,
+      JOB_TRACKER,
     ],
   },
   /*
@@ -183,6 +186,7 @@ export const PLANS = {
       translationsPerMonth(STARTER.translations),
       DESIGNED_EXPORT,
       PLAIN_TEXT,
+      JOB_TRACKER,
     ],
   },
   pro: {
@@ -221,6 +225,7 @@ export const PLANS = {
       translationsPerMonth(PRO.translations),
       DESIGNED_EXPORT,
       PLAIN_TEXT,
+      JOB_TRACKER,
     ],
   },
 } as const;

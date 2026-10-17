@@ -1,270 +1,272 @@
-/*
+@layer legacy {
+  /*
  * The library's two layouts and its date groups (library-density).
  * Tokens only.
  */
 
-.library {
-  display: grid;
-  gap: var(--space-6);
-}
+  .library {
+    display: grid;
+    gap: var(--space-6);
+  }
 
-.library-group {
-  display: grid;
-  gap: var(--space-3);
-}
-.library .library-group__title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-text-subtle);
-}
-.library-group__count {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-2);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  letter-spacing: 0;
-}
+  .library-group {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .library .library-group__title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--color-text-subtle);
+  }
+  .library-group__count {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    letter-spacing: 0;
+  }
 
-/* --- The layout toggle, drawn like the segmented filter beside it --- */
+  /* --- The layout toggle, drawn like the segmented filter beside it --- */
 
-.layout-toggle {
-  display: inline-flex;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-2);
-}
-.layout-toggle__opt {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  min-height: 2.25rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-.layout-toggle__opt:hover {
-  color: var(--color-text);
-}
-.layout-toggle__opt--on {
-  background: var(--color-surface);
-  color: var(--color-accent);
-  box-shadow: var(--shadow-sm);
-}
+  .layout-toggle {
+    display: inline-flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-2);
+  }
+  .layout-toggle__opt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+  .layout-toggle__opt:hover {
+    color: var(--color-text);
+  }
+  .layout-toggle__opt--on {
+    background: var(--color-surface);
+    color: var(--color-accent);
+    box-shadow: var(--shadow-sm);
+  }
 
-/* --- Compact grid --- */
+  /* --- Compact grid --- */
 
-/*
+  /*
  * More columns, and a miniature cropped to the top of the page. The template
  * draws its content there, so the crop keeps everything that tells two
  * documents apart and drops the blank paper that made every card look alike.
  */
-.library--grid .resume-list {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-  gap: var(--space-3);
-}
-.library--grid .ui-card.doc-card {
-  gap: var(--space-2);
-  padding: var(--space-3);
-}
-.library--grid .doc-card__preview,
-.library--grid .doc-new__page {
-  aspect-ratio: 8.5 / 4.5;
-}
-.library--grid .doc-new__page {
-  align-self: stretch;
-  width: 100%;
-}
-.library--grid .doc-card__title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: var(--text-sm);
-}
-.library--grid .doc-card__meta {
-  font-size: var(--text-xs);
-}
-.library--grid .doc-card__foot {
-  padding-top: var(--space-2);
-}
-
-/* --- List --- */
-
-.library-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-}
-.library-rows > li + li {
-  border-top: 1px solid var(--color-border);
-}
-
-.library-row {
-  position: relative;
-  display: grid;
-  /* Fixed tracks, so every row's columns line up under the one above. */
-  grid-template-columns: 2rem minmax(0, 1fr) 8rem 7.5rem 6.5rem 9.5rem;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: 3.5rem;
-  padding: var(--space-2) var(--space-4);
-  transition: background var(--dur-fast) var(--ease-out);
-}
-.library-row:hover {
-  background: var(--color-surface-2);
-}
-.library-rows > li:first-child .library-row {
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-}
-.library-rows > li:last-child .library-row {
-  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
-}
-.library-rows > li:only-child .library-row {
-  border-radius: var(--radius-xl);
-}
-
-.library-row__thumb {
-  width: 2rem;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-}
-.library-row__thumb .thumb__pad {
-  padding: 3px;
-  gap: 2px;
-}
-
-.library-row__main {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.library-row__open,
-.library-row__title {
-  overflow: hidden;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--color-text);
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The whole row is the title's link; the actions are raised above it. */
-.library-row__open::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.library-row__open:focus-visible {
-  outline: none;
-}
-.library-row:has(.library-row__open:focus-visible) {
-  outline: 2px solid var(--color-focus-ring, var(--color-accent));
-  outline-offset: -2px;
-}
-.library-row__sub {
-  overflow: hidden;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.library-row__date {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.library-row__actions {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-.library-row__actions .doc-menu {
-  margin-left: 0;
-}
-
-/* The list's own "New resume" line. */
-.library-row--new {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.library-row__new {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.library-row__new::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.library-row__new-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 2rem;
-  height: 2rem;
-  border: 1px dashed var(--color-accent-line, var(--color-border));
-  border-radius: var(--radius-sm);
-  color: var(--color-accent);
-}
-.library-row .library-row__alt {
-  position: relative;
-  z-index: 1;
-  justify-self: end;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-@media (max-width: 48rem) {
-  .library-row {
-    grid-template-columns: 2rem minmax(0, 1fr) auto auto;
-    min-height: 3.25rem;
+  .library--grid .resume-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
     gap: var(--space-3);
   }
-  .library-row__score,
+  .library--grid .ui-card.doc-card {
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+  .library--grid .doc-card__preview,
+  .library--grid .doc-new__page {
+    aspect-ratio: 8.5 / 4.5;
+  }
+  .library--grid .doc-new__page {
+    align-self: stretch;
+    width: 100%;
+  }
+  .library--grid .doc-card__title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: var(--text-sm);
+  }
+  .library--grid .doc-card__meta {
+    font-size: var(--text-xs);
+  }
+  .library--grid .doc-card__foot {
+    padding-top: var(--space-2);
+  }
+
+  /* --- List --- */
+
+  .library-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+  }
+  .library-rows > li + li {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .library-row {
+    position: relative;
+    display: grid;
+    /* Fixed tracks, so every row's columns line up under the one above. */
+    grid-template-columns: 2rem minmax(0, 1fr) 8rem 7.5rem 6.5rem 9.5rem;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 3.5rem;
+    padding: var(--space-2) var(--space-4);
+    transition: background var(--dur-fast) var(--ease-out);
+  }
+  .library-row:hover {
+    background: var(--color-surface-2);
+  }
+  .library-rows > li:first-child .library-row {
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+  .library-rows > li:last-child .library-row {
+    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  }
+  .library-rows > li:only-child .library-row {
+    border-radius: var(--radius-xl);
+  }
+
+  .library-row__thumb {
+    width: 2rem;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+  }
+  .library-row__thumb .thumb__pad {
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .library-row__main {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .library-row__open,
+  .library-row__title {
+    overflow: hidden;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    color: var(--color-text);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The whole row is the title's link; the actions are raised above it. */
+  .library-row__open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .library-row__open:focus-visible {
+    outline: none;
+  }
+  .library-row:has(.library-row__open:focus-visible) {
+    outline: 2px solid var(--color-focus-ring, var(--color-accent));
+    outline-offset: -2px;
+  }
+  .library-row__sub {
+    overflow: hidden;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .library-row__date {
-    display: none;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  .library-row__status:empty {
-    display: none;
+  .library-row__actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
   }
-  .library-row__actions .doc-card__cover {
-    font-size: 0;
-    gap: 0;
+  .library-row__actions .doc-menu {
+    margin-left: 0;
   }
-  .library-row.library-row--new {
-    grid-template-columns: minmax(0, 1fr);
+
+  /* The list's own "New resume" line. */
+  .library-row--new {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
-  .library-row--new .library-row__alt {
-    display: none;
+  .library-row__new {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .library-row__new::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .library-row__new-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border: 1px dashed var(--color-accent-line, var(--color-border));
+    border-radius: var(--radius-sm);
+    color: var(--color-accent);
+  }
+  .library-row .library-row__alt {
+    position: relative;
+    z-index: 1;
+    justify-self: end;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  @media (max-width: 48rem) {
+    .library-row {
+      grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+      min-height: 3.25rem;
+      gap: var(--space-3);
+    }
+    .library-row__score,
+    .library-row__date {
+      display: none;
+    }
+    .library-row__status:empty {
+      display: none;
+    }
+    .library-row__actions .doc-card__cover {
+      font-size: 0;
+      gap: 0;
+    }
+    .library-row.library-row--new {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .library-row--new .library-row__alt {
+      display: none;
+    }
   }
 }

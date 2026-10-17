@@ -11,6 +11,7 @@ import { Badge, Card } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
+import { ApplicationChip } from '../features/applications/documentLinks.js';
 import { DocumentQuickAction } from './DocumentQuickAction.js';
 import { m } from '../i18n/index.js';
 
@@ -162,6 +163,7 @@ export function DocumentCard({
         </p>
         {/* A document named after its date needs it said once. */}
         {!title.includes(date) && <p className="doc-card__meta">{date}</p>}
+        <ApplicationChip kind="resume" id={run.run_id} />
       </div>
 
       {/* Status on the left, the card's actions on the right. */}

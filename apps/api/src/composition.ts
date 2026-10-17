@@ -16,6 +16,9 @@ import type {
   GuestSessionStore,
   PersonalDataExport,
   ResumeVersionStore,
+  ApplicationStore,
+  InterviewRoundStore,
+  ReminderStore,
   CoverLetterStore,
   DocumentRenderer,
   PendingMergeStore,
@@ -36,6 +39,9 @@ import type {
 import { createAnthropicLlm } from './adapters/anthropic-llm.js';
 import { createLoadTestLlm, readLoadTestLatency } from './dev/load-test-llm.js';
 import { createFirestoreRunStore } from './adapters/firestore-run-store.js';
+import { createFirestoreApplicationStore } from './adapters/firestore-application-store.js';
+import { createFirestoreInterviewRoundStore } from './adapters/firestore-interview-round-store.js';
+import { createFirestoreReminderStore } from './adapters/firestore-reminder-store.js';
 import { createFirestoreCoverLetterStore } from './adapters/firestore-cover-letter-store.js';
 import { createFirestoreProfileStore } from './adapters/firestore-profile-store.js';
 import { createFirestoreCareerProfileStore } from './adapters/firestore-career-profile-store.js';
@@ -80,6 +86,9 @@ import {
 import {
   createInMemoryCareerProfileStore,
   createInMemoryPendingMergeStore,
+  createInMemoryApplicationStore,
+  createInMemoryInterviewRoundStore,
+  createInMemoryReminderStore,
   createInMemoryCoverLetterStore,
   createInMemoryFileStore,
   createInMemoryPaymentState,
@@ -165,6 +174,12 @@ export interface RunsDeps {
   pipeline: Pipeline;
   runStore: RunStore;
   coverLetterStore: CoverLetterStore;
+  /** The job applications the candidate tracks, and their logs (#122). */
+  applicationStore: ApplicationStore;
+  /** Interview rounds on those applications (#126). */
+  interviewRoundStore: InterviewRoundStore;
+  /** The owner's reminders (#127). */
+  reminderStore: ReminderStore;
   profileStore: ProfileStore;
   /** The candidate's career record — NOT `profileStore`, which is the account. */
   careerProfileStore: CareerProfileStore;
@@ -234,6 +249,9 @@ export interface DepOverrides {
   llm?: LlmPort;
   runStore?: RunStore;
   coverLetterStore?: CoverLetterStore;
+  applicationStore?: ApplicationStore;
+  interviewRoundStore?: InterviewRoundStore;
+  reminderStore?: ReminderStore;
   profileStore?: ProfileStore;
   careerProfileStore?: CareerProfileStore;
   pendingMergeStore?: PendingMergeStore;
@@ -321,6 +339,33 @@ export function deployedMisconfiguration(
   // hand out unlimited billable runs.
   if (env['CVGS_LOAD_TEST'] === '1' && env['CVGS_LLM'] !== 'fake') {
     return 'CVGS_LOAD_TEST=1 in a deployed runtime without CVGS_LLM=fake';
+  }
+  return null;
+}
+
+/** The Firebase projects that hold real users' data (`.firebaserc`: `prod`). */
+export const PRODUCTION_PROJECTS: readonly string[] = ['resume-graph-stack'];
+
+/**
+ * The mirror of {@link deployedMisconfiguration}: a server running on a
+ * developer's machine must never read or write production data. It may use the
+ * in-memory stores, the emulators, or a named non-production project (staging);
+ * an unset project is refused too, because the Admin SDK would fall back to
+ * whatever project the machine's default credentials name.
+ */
+export function localProductionAccess(
+  env: NodeJS.ProcessEnv = process.env,
+): string | null {
+  if (env['K_SERVICE'] ?? env['FUNCTION_TARGET']) return null;
+  if (env['CVGS_STORE'] === 'memory' || env['FIRESTORE_EMULATOR_HOST']) {
+    return null;
+  }
+  const project = env['GOOGLE_CLOUD_PROJECT'] ?? env['GCLOUD_PROJECT'];
+  if (!project) {
+    return 'a local server with real Firestore needs GOOGLE_CLOUD_PROJECT set to a non-production project';
+  }
+  if (PRODUCTION_PROJECTS.includes(project)) {
+    return `a local server must not use the production project (${project}); use CVGS_STORE=memory, the emulators, or staging`;
   }
   return null;
 }
@@ -522,6 +567,25 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
         ? createInMemoryCoverLetterStore()
         : createFirestoreCoverLetterStore()),
   );
+  const applicationStore = traceStore(
+    'applications',
+    overrides.applicationStore ??
+      (memory
+        ? createInMemoryApplicationStore()
+        : createFirestoreApplicationStore()),
+  );
+  const interviewRoundStore = traceStore(
+    'interview_rounds',
+    overrides.interviewRoundStore ??
+      (memory
+        ? createInMemoryInterviewRoundStore()
+        : createFirestoreInterviewRoundStore()),
+  );
+  const reminderStore = traceStore(
+    'reminders',
+    overrides.reminderStore ??
+      (memory ? createInMemoryReminderStore() : createFirestoreReminderStore()),
+  );
   const profileStore = traceStore(
     'profiles',
     overrides.profileStore ??
@@ -587,6 +651,11 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
   const erasers: Erasers = {
     runs: (uid) => runStore.removeAllForOwner(uid),
     cover_letters: (uid) => coverLetterStore.removeAllForOwner(uid),
+    applications: (uid) => applicationStore.removeAllForOwner(uid),
+    application_activity: (uid) =>
+      applicationStore.removeAllActivityForOwner(uid),
+    interview_rounds: (uid) => interviewRoundStore.removeAllForOwner(uid),
+    reminders: (uid) => reminderStore.removeAllForOwner(uid),
     career_profiles: async (uid) => {
       const existed = (await careerProfileStore.get(uid)) !== null;
       await careerProfileStore.remove(uid);
@@ -696,6 +765,9 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     }),
     runStore,
     coverLetterStore,
+    applicationStore,
+    interviewRoundStore,
+    reminderStore,
     profileStore,
     careerProfileStore,
     pendingMergeStore,
@@ -789,6 +861,9 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
           profileStore,
           runStore,
           coverLetterStore,
+          applicationStore,
+          interviewRoundStore,
+          reminderStore,
           careerProfileStore,
           subscriptionStore,
           purchaseStore,

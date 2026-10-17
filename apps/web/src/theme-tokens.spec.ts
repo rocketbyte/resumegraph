@@ -179,7 +179,7 @@ describe('theme tokens', () => {
  * answer differently per theme, and this is the one place that cannot.
  */
 describe('theme ownership', () => {
-  it('lets no stylesheet outside the token library set a colour token', () => {
+  it('lets no stylesheet outside the token library or the app theme set a colour token', () => {
     const roots = [
       resolve(process.cwd(), 'src'),
       resolve(process.cwd(), 'apps/web/src'),
@@ -198,6 +198,10 @@ describe('theme ownership', () => {
 
     const offenders: string[] = [];
     for (const sheet of sheets) {
+      /* The web app's theme, generated from its shadcn preset, owns the app's
+         colours (`web-redesign`, #123) — including the bridge that maps the
+         old token names onto it. Nothing else may. */
+      if (sheet.endsWith(`src${'/'}theme.css`)) continue;
       const css = readFileSync(sheet, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       // Every `:root { … }` block in the file, however it is qualified.
       for (const [, body] of css.matchAll(/:root[^{]*\{([^}]*)\}/g)) {

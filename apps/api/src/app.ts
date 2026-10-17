@@ -5,6 +5,9 @@ import { secureHeaders } from 'hono/secure-headers';
 import { sentry } from '@sentry/hono/node';
 import { HTTPException } from 'hono/http-exception';
 import {
+  ApplicationLimitError,
+  ApplicationVersionConflictError,
+  applicationEtag,
   LlmIncompleteOutputError,
   LlmValidationExhaustedError,
   MisconfiguredError,
@@ -41,6 +44,10 @@ import { intakeRoutes } from './routes/intake.js';
 import { billingRoutes } from './routes/billing.js';
 import { paymentsWebhookRoutes } from './routes/payments-webhook.js';
 import { guestRoutes } from './routes/guest.js';
+import { applicationRoutes } from './routes/applications.js';
+import { interviewRoutes } from './routes/interviews.js';
+import { reminderRoutes } from './routes/reminders.js';
+import { insightsRoutes } from './routes/insights.js';
 import type { RunsDeps } from './composition.js';
 import { APP_CHECK_HEADER, appCheck } from './app-check.js';
 
@@ -285,6 +292,10 @@ export function createApp(deps: RunsDeps): Hono {
   app.route('/', runsRoutes(deps));
   app.route('/', exportRoutes(deps));
   app.route('/', coverLetterRoutes(deps));
+  app.route('/', applicationRoutes(deps));
+  app.route('/', interviewRoutes(deps));
+  app.route('/', reminderRoutes(deps));
+  app.route('/', insightsRoutes(deps));
   app.route('/', billingRoutes(deps));
   app.route('/', guestRoutes(deps));
 
@@ -336,6 +347,17 @@ export function createApp(deps: RunsDeps): Hono {
     }
     if (err instanceof UnsupportedMediaTypeError) {
       return c.json({ error: 'unsupported_media_type' }, 415);
+    }
+    if (err instanceof ApplicationVersionConflictError) {
+      // The edit was made against an older version; the client reloads.
+      c.header('ETag', applicationEtag(err.current_version));
+      return c.json(
+        { error: 'version_conflict', version: err.current_version },
+        412,
+      );
+    }
+    if (err instanceof ApplicationLimitError) {
+      return c.json({ error: 'limit_reached', limit: err.limit }, 409);
     }
     const reference = await deps.reportFailure(err, {
       process: 'request',

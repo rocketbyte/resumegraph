@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type {
@@ -410,7 +416,12 @@ describe('the cover letter for a job', () => {
     // In the footer row with the status and the menu, not below them.
     const foot = write.closest('.doc-card__foot');
     expect(foot, 'it sits in the footer row').toBeTruthy();
-    expect(foot?.querySelector('.doc-menu'), 'beside the menu').toBeTruthy();
+    expect(
+      within(foot as HTMLElement).getByRole('button', {
+        name: /more for staff sre/i,
+      }),
+      'beside the menu',
+    ).toBeTruthy();
   });
 
   it('marks a written letter differently from one still to write', async () => {
@@ -591,11 +602,10 @@ describe('deleting a document', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
 
     const confirm = await screen.findByRole('button', { name: 'Delete' });
-    expect(confirm.className).toMatch(/ui-btn--danger/);
-    expect(confirm.className).not.toMatch(/ui-btn--primary/);
-    expect(screen.getByRole('button', { name: 'Cancel' }).className).toMatch(
-      /ui-btn--secondary/,
-    );
+    expect(confirm.dataset['variant']).toBe('danger');
+    expect(
+      screen.getByRole('button', { name: 'Cancel' }).dataset['variant'],
+    ).toBe('secondary');
   });
 
   it('keeps it when the candidate backs out', async () => {

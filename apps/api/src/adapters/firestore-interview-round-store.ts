@@ -1,0 +1,91 @@
+import type { InterviewRound, InterviewRoundStore } from '@cvgs/core';
+import { getDb } from '../firebase.js';
+import { stored } from './firestore-application-store.js';
+import { deleteMatching } from './firestore-erase.js';
+
+const COLLECTION = 'interview_rounds';
+
+const soonest = (a: InterviewRound, b: InterviewRound) =>
+  a.starts_at.localeCompare(b.starts_at) || a.id.localeCompare(b.id);
+
+/**
+ * `InterviewRoundStore` backed by Firestore (`interview_rounds/{id}`, carrying
+ * `owner_id` and `application_id`). Indexed on `owner_id + starts_at` for the
+ * schedule; an application's rounds are capped at fifty, so they are read whole.
+ */
+export function createFirestoreInterviewRoundStore(): InterviewRoundStore {
+  const rounds = () => getDb().collection(COLLECTION);
+  const owned = (round: InterviewRound | undefined, owner_id: string) =>
+    round && round.owner_id === owner_id ? round : null;
+
+  return {
+    async create(round) {
+      await rounds().doc(round.id).create(stored(round));
+    },
+
+    async get(owner_id, id) {
+      const snap = await rounds().doc(id).get();
+      return owned(snap.data() as InterviewRound | undefined, owner_id);
+    },
+
+    async listForApplication(owner_id, application_id) {
+      const snap = await rounds()
+        .where('owner_id', '==', owner_id)
+        .where('application_id', '==', application_id)
+        .get();
+      return snap.docs.map((d) => d.data() as InterviewRound).sort(soonest);
+    },
+
+    async listInWindow(owner_id, from, to) {
+      const snap = await rounds()
+        .where('owner_id', '==', owner_id)
+        .where('starts_at', '>=', from)
+        .where('starts_at', '<', to)
+        .orderBy('starts_at')
+        .get();
+      return snap.docs.map((d) => d.data() as InterviewRound);
+    },
+
+    async listAllForOwner(owner_id) {
+      const snap = await rounds().where('owner_id', '==', owner_id).get();
+      return snap.docs.map((d) => d.data() as InterviewRound).sort(soonest);
+    },
+
+    async update(owner_id, id, fn) {
+      const ref = rounds().doc(id);
+      return getDb().runTransaction(async (tx) => {
+        const current = owned(
+          (await tx.get(ref)).data() as InterviewRound | undefined,
+          owner_id,
+        );
+        if (!current) return null;
+        const next = fn(current);
+        if (next === 'unchanged') return current;
+        tx.set(ref, stored(next));
+        return next;
+      });
+    },
+
+    async remove(owner_id, id) {
+      const ref = rounds().doc(id);
+      if (
+        !owned((await ref.get()).data() as InterviewRound | undefined, owner_id)
+      )
+        return false;
+      await ref.delete();
+      return true;
+    },
+
+    async removeForApplication(owner_id, application_id) {
+      return deleteMatching(
+        rounds()
+          .where('owner_id', '==', owner_id)
+          .where('application_id', '==', application_id),
+      );
+    },
+
+    async removeAllForOwner(owner_id) {
+      return deleteMatching(rounds().where('owner_id', '==', owner_id));
+    },
+  };
+}

@@ -270,7 +270,9 @@ describe('Account settings — cancelling', () => {
     );
     expect(onCancelSubscription).not.toHaveBeenCalled();
 
-    const [, confirm] = screen.getAllByRole('button', {
+    // The page behind a modal is hidden from assistive technology, so the
+    // confirmation is the only "Cancel subscription" left to press.
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', {
       name: /cancel subscription/i,
     });
     fireEvent.click(confirm);

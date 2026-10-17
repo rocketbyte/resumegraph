@@ -52,7 +52,7 @@ Hosting serves two sites from this project:
 | `marketing` | `resume-graph-stack` | `resumegraph.io`     | `apps/marketing` |
 | `app`       | `resume-graph-app`   | `app.resumegraph.io` | `apps/web`       |
 
-`firebase deploy --only hosting:marketing` publishes a copy change without touching the product,
+`firebase deploy --project prod --only hosting:marketing` publishes a copy change without touching the product,
 and `--only hosting:app` the reverse. CI builds both and deploys both.
 
 **Operator steps, once** (a targeted deploy fails until the site exists):
@@ -279,13 +279,13 @@ every build.
 ```sh
 pnpm nx run api:package     # prune + workspace_modules + .env  (the predeploy hook runs this)
 pnpm nx build web
-firebase deploy
+firebase deploy --project prod
 ```
 
-`firebase deploy` also applies `firestore.indexes.json`, which declares the **TTL policies** for
+`firebase deploy --project prod` also applies `firestore.indexes.json`, which declares the **TTL policies** for
 `rate_limits` (`expires_at`) and `process_failures` (`expires_ttl`). Until they exist nothing in
 those collections is deleted and the 30-day retention of failure records is not enforced. To apply
-them alone: `firebase deploy --only firestore:indexes`.
+them alone: `firebase deploy --project prod --only firestore:indexes`.
 
 `CVGS_CORS_ORIGIN` is required outside dev. Without it the API refuses to serve a wildcard
 origin and the SPA cannot reach it; the error names the variable in the function logs.
@@ -418,7 +418,7 @@ gcloud iam service-accounts keys create key.json --iam-account "$SA"   # paste k
 ```
 
 The `iam.serviceAccountUser` role lets the deployer act as the Functions runtime service account;
-`secretmanager.admin` lets `firebase deploy` grant that runtime account access to the bound
+`secretmanager.admin` lets `firebase deploy --project prod` grant that runtime account access to the bound
 secrets; `cloudscheduler.admin` lets it create the job behind `accountDeletionSweep` (#28). The
 deployer cannot enable APIs, so a project owner enables Cloud Scheduler once:
 `gcloud services enable cloudscheduler.googleapis.com --project "$PROJECT"`. (For a keyless setup, use Workload Identity Federation with
@@ -482,7 +482,7 @@ API_MAX_INSTANCES=20
 WORK_MAX_INSTANCES=40
 CVGS_LIMIT_REWRITE_PER_HOUR=100000
 ENV
-FUNCTIONS_DISCOVERY_TIMEOUT=60 pnpm exec firebase deploy --only functions,firestore \
+FUNCTIONS_DISCOVERY_TIMEOUT=60 pnpm exec firebase deploy --project prod --only functions,firestore \
   --project resume-graph-stack-staging --non-interactive --force
 cp -p /tmp/env.deploy.prod apps/api/.env.deploy
 ```
@@ -523,7 +523,7 @@ nothing. It refuses to start while a CI run on `main` is in progress.
 While frozen, every production deploy job fails before deploying and names the freeze. Once the fix
 is merged, lift it by dispatching **CI** with `lift_freeze: true`. Every functions deploy then routes
 each API service back to its newest revision: a rollback pins traffic to a revision, and
-`firebase deploy` leaves that pin in place — it reports success while the new revision serves
+`firebase deploy --project prod` leaves that pin in place — it reports success while the new revision serves
 nothing (confirmed on staging).
 
 **How far back, in place:** the live release and the **five before it** (production only). A Cloud

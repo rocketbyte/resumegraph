@@ -1,0 +1,136 @@
+/*
+ * The web app's components (`web-redesign`, #123): Tailwind v4 and shadcn/ui,
+ * wearing the product's own design tokens (`@cvgs/ui-tokens`) — its type
+ * (Plus Jakarta Sans), azure accent, warm neutrals and radii, in both themes.
+ * The shadcn variables below are aliases of those tokens: change a value in
+ * the token library, never here.
+ */
+/* Cascade order: the old hand-written CSS sits in `legacy`, ABOVE Tailwind's
+   reset but BELOW its components and utilities, so a new component always wins
+   over an old global rule while unmigrated screens keep their look. The resume
+   builder's own CSS is unlayered and wins over all of it, as it must. */
+@layer theme, base, legacy, components, utilities;
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+/* Dark mode follows the app's own preference controller (`ui/theme.ts`), which
+   sets `data-theme` on <html> before first paint — not shadcn's `.dark` class. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* The tokens switch with `data-theme` themselves, so one mapping serves both. */
+:root {
+  --background: var(--color-bg);
+  --foreground: var(--color-text);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-text);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-text);
+  --primary: var(--color-accent);
+  --primary-foreground: var(--color-on-accent);
+  --secondary: var(--color-surface-2);
+  --secondary-foreground: var(--color-text);
+  --muted: var(--color-surface-2);
+  --muted-foreground: var(--color-text-muted);
+  --accent: var(--color-accent-weak);
+  --accent-foreground: var(--color-accent-ink);
+  --destructive: var(--color-danger);
+  --border: var(--color-border);
+  --input: var(--color-border-strong);
+  --ring: var(--color-focus-ring);
+  --chart-1: var(--color-accent);
+  --chart-2: var(--color-accent-alt);
+  --chart-3: var(--color-success);
+  --chart-4: var(--color-warning);
+  --chart-5: var(--color-danger);
+  /* Insights marks (#128): the accent, validated with the dataviz checks. */
+  --series-1: #0c6ade;
+  --series-2: #eb6834;
+  /* The token scale's button radius; the rest of the scale is derived. */
+  --radius: 14px;
+  --sidebar: var(--color-surface);
+  --sidebar-foreground: var(--color-text);
+  --sidebar-primary: var(--color-accent);
+  --sidebar-primary-foreground: var(--color-on-accent);
+  --sidebar-accent: var(--color-accent-weak);
+  --sidebar-accent-foreground: var(--color-accent-ink);
+  --sidebar-border: var(--color-border);
+  --sidebar-ring: var(--color-focus-ring);
+}
+
+[data-theme='dark'] {
+  /* Their own dark steps, validated against the dark surface. */
+  --series-1: #298aff;
+  --series-2: #d95926;
+}
+
+@theme inline {
+  /* `font-sans`, `font-serif` and `font-mono` read the tokens' own variables
+     (Plus Jakarta Sans, loaded in index.html), which outrank Tailwind's
+     defaults by layer order; headings take the tokens' display stack. */
+  --font-heading: var(--font-display);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* The old link default (`:where(a)` in the legacy tokens) colours every anchor
+   accent-blue, which beats the colour a component's link only inherits. A link
+   rendered by a component — every one carries `data-slot` — takes its
+   component's colour instead; an explicit text utility still wins over this.
+   A link styled as a button (`buttonVariants`, marked `group/button`) too. */
+@layer components {
+  a[data-slot],
+  a[data-slot]:hover,
+  a.group\/button,
+  a.group\/button:hover {
+    color: inherit;
+  }
+}

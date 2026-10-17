@@ -15,6 +15,11 @@ import {
 } from '@cvgs/core';
 import type { CoverLetterInput, WriterAnswer } from '@cvgs/agents';
 import type { RunsDeps } from '../composition.js';
+import {
+  applicationsHolding,
+  linkDocumentTo,
+  unlinkDocumentEverywhere,
+} from './application-links.js';
 import { exportSubjectPrefix } from '../export/cache.js';
 
 /** In dev, include the error message in the response to aid debugging. */
@@ -55,6 +60,17 @@ function logUsage(
  */
 export function coverLetterRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
+
+  async function linkLetterWithItsRun(
+    owner: string,
+    run_id: string,
+    letter_id: string,
+  ) {
+    const holding = await applicationsHolding(deps, owner, 'resume', run_id);
+    for (const app of holding) {
+      await linkDocumentTo(deps, owner, app.id, 'cover_letter', letter_id);
+    }
+  }
 
   /*
    * One letter, streamed: the writer's deltas, then the saved letter. The
@@ -116,6 +132,19 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
             target_role: postedTitle(input.job_spec.title),
             letter,
           });
+          /* A letter joins the applications its resume is in (#125). After the
+             letter is stored: a failed link is reported, never a lost letter. */
+          if (run_id) {
+            await linkLetterWithItsRun(owner, run_id, saved.id).catch(
+              (error: unknown) =>
+                deps.reportFailure(error, {
+                  process: 'cover_letter.generate',
+                  step: 'link_application',
+                  subjectId: saved.id,
+                  ownerId: owner,
+                }),
+            );
+          }
           await stream.writeSSE({
             event: 'result',
             data: JSON.stringify(saved),
@@ -288,6 +317,15 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
     const removed = await deps.coverLetterStore.remove(owner, id);
     if (!removed) return c.json({ error: 'not_found' }, 404);
     await deps.fileStore.deletePrefix(exportSubjectPrefix(owner, id));
+    await unlinkDocumentEverywhere(deps, owner, 'cover_letter', id).catch(
+      (error: unknown) =>
+        deps.reportFailure(error, {
+          process: 'request',
+          step: 'unlink_application',
+          subjectId: id,
+          ownerId: owner,
+        }),
+    );
     return c.body(null, 204);
   });
 

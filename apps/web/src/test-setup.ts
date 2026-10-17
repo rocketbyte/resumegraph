@@ -47,3 +47,22 @@ beforeEach(() => {
   setLocale('en', { reload: false });
   markLocaleUnsaved(null);
 });
+
+/*
+ * jsdom implements no `matchMedia`; components that read media queries (the
+ * toaster's theme, the mobile breakpoint) get a wide, light, no-preference
+ * screen — what every test here was written against.
+ */
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }) as MediaQueryList;
+}

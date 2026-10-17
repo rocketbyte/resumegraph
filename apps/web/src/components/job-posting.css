@@ -1,39 +1,40 @@
-/*
+@layer legacy {
+  /*
  * The job posting, read back inside a dialog (preview-job-posting).
  *
  * Token-only. Two jobs: set a pasted posting as readable prose, and mark the
  * analyst's keywords with what the run concluded about them.
  */
 
-.posting__title {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
+  .posting__title {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
 
-/*
+  /*
  * The role, under the dialog's own title.
  *
  * Explicitly the interface family and weight: it sits inside an `h2`, which the
  * global rule sets in `--font-display` at heading weight, and a role rendered
  * that way competes with the sentence above it for the same job.
  */
-.posting__subtitle {
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-  letter-spacing: normal;
-  color: var(--color-text-muted);
-}
+  .posting__subtitle {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-regular);
+    letter-spacing: normal;
+    color: var(--color-text-muted);
+  }
 
-.posting__loading {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-}
+  .posting__loading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+  }
 
-/*
+  /*
  * The key to the marks, stated in words.
  *
  * Not decoration and not optional: the two marks differ by colour, and colour
@@ -41,7 +42,7 @@
  * rather than compressing, because a legend squeezed onto one line is a legend
  * nobody reads.
  */
-/*
+  /*
  * PINNED, for the same reason the dialog's title is.
  *
  * It is a key, and a key that scrolls away is available exactly while the
@@ -50,21 +51,21 @@
  * pixels above them. It is the only thing in the body that is chrome rather
  * than posting, so it is the only thing that stays.
  */
-.posting__legend {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  margin: 0 0 var(--space-5);
-  padding-block: var(--space-1) var(--space-4);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-  font-size: var(--text-xs, 0.75rem);
-}
+  .posting__legend {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0 0 var(--space-5);
+    padding-block: var(--space-1) var(--space-4);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--text-xs, 0.75rem);
+  }
 
-/*
+  /*
  * The posting itself.
  *
  * `overflow-wrap: anywhere` is the rule that makes "no horizontal scrolling"
@@ -76,76 +77,76 @@
  * The measure is capped independently of the panel: at full width 46rem of this
  * size would run past a comfortable line, and a posting is read top to bottom.
  */
-.posting__text {
-  max-width: 62ch;
-  /* Stated rather than inherited. The posting is the app's own prose, in the
+  .posting__text {
+    max-width: 62ch;
+    /* Stated rather than inherited. The posting is the app's own prose, in the
      app's own family — not document typography like the resume beneath it. */
-  font-family: var(--font-sans);
-  color: var(--color-text);
-  font-size: var(--text-sm);
-  /* Looser than the app's default. This is the only place in the product where
+    font-family: var(--font-sans);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    /* Looser than the app's default. This is the only place in the product where
      somebody reads several hundred words in one sitting. */
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
 
-.posting__text p {
-  margin: 0 0 var(--space-5);
-}
+  .posting__text p {
+    margin: 0 0 var(--space-5);
+  }
 
-.posting__text > :last-child {
-  margin-bottom: 0;
-}
+  .posting__text > :last-child {
+    margin-bottom: 0;
+  }
 
-/*
+  /*
  * A label the posting's author wrote — `Requirements:`, `What you'll do:`.
  *
  * Set as a heading rather than as bold prose because it IS one: the posting is
  * a document, and its own structure is most of what makes it skimmable.
  */
-/*
+  /*
  * Noticeably more space ABOVE than below.
  *
  * A section label belongs to what follows it, and equal margins make it float
  * between two blocks belonging to neither. This is what turns a wall of text
  * into something skimmable, which is most of why the labels are detected at all.
  */
-.posting__heading {
-  margin: var(--space-6) 0 var(--space-3);
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  color: var(--color-text);
-}
+  .posting__heading {
+    margin: var(--space-6) 0 var(--space-3);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    color: var(--color-text);
+  }
 
-.posting__heading:first-child {
-  margin-top: 0;
-}
+  .posting__heading:first-child {
+    margin-top: 0;
+  }
 
-.posting__list {
-  margin: 0 0 var(--space-5);
-  padding-left: var(--space-5);
-}
+  .posting__list {
+    margin: 0 0 var(--space-5);
+    padding-left: var(--space-5);
+  }
 
-.posting__list li {
-  margin-bottom: var(--space-3);
-}
+  .posting__list li {
+    margin-bottom: var(--space-3);
+  }
 
-.posting__list li::marker {
-  color: var(--color-text-muted);
-}
+  .posting__list li::marker {
+    color: var(--color-text-muted);
+  }
 
-/*
+  /*
  * A requirement's keyword, where the posting states it.
  *
  * `<mark>` for the semantics, restyled completely: the browser default is a
  * yellow highlight that means nothing here and reads the same in both themes,
  * which is the opposite of what these two marks need to do.
  */
-.posting__mark {
-  border-radius: var(--radius-sm, 3px);
-  font-weight: var(--weight-medium, 500);
-  background: transparent;
-  /*
+  .posting__mark {
+    border-radius: var(--radius-sm, 3px);
+    font-weight: var(--weight-medium, 500);
+    background: transparent;
+    /*
    * The tint is drawn WIDER than the word without taking that width in the
    * layout — the negative margin gives back exactly what the padding took.
    *
@@ -155,26 +156,26 @@
    * original text, punctuation drifting away from the word it belongs to is the
    * highlight editing the document.
    */
-  padding: 0.1em 0.2em;
-  margin-inline: -0.2em;
-  /*
+    padding: 0.1em 0.2em;
+    margin-inline: -0.2em;
+    /*
    * A mark that wraps gets its rounding and its tint on BOTH fragments. Without
    * it the background is drawn once across the break, so the end of the first
    * line and the start of the second lose their corners — and at this measure
    * a multi-word keyword wraps often.
    */
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
 
-/* "Your resume evidences this" — the same green the score's movement and the
+  /* "Your resume evidences this" — the same green the score's movement and the
    tick beside a change already use, so one meaning has one colour. */
-.posting__mark--evidenced {
-  background: var(--color-success-weak);
-  color: var(--color-success-ink);
-}
+  .posting__mark--evidenced {
+    background: var(--color-success-weak);
+    color: var(--color-success-ink);
+  }
 
-/*
+  /*
  * "Still a gap" — carried by an UNDERLINE as well as by colour.
  *
  * The tint alone would leave the two marks distinguishable only by hue, which
@@ -182,10 +183,11 @@
  * repair. The underline is the non-colour cue, and it is the one on the gap
  * rather than on the covered mark because the gap is the thing worth finding.
  */
-.posting__mark--gap {
-  color: var(--color-warning-ink);
-  text-decoration: underline;
-  text-decoration-style: wavy;
-  text-decoration-thickness: from-font;
-  text-underline-offset: 0.2em;
+  .posting__mark--gap {
+    color: var(--color-warning-ink);
+    text-decoration: underline;
+    text-decoration-style: wavy;
+    text-decoration-thickness: from-font;
+    text-underline-offset: 0.2em;
+  }
 }

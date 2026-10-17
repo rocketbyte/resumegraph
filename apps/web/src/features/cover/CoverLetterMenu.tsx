@@ -1,8 +1,6 @@
-import { Link } from 'react-router-dom';
 import type { CoverLetterSummary } from '@cvgs/core';
 import type { CoverLetterClient } from '../../api.js';
-import { ItemMenu } from '../../components/ItemMenu.js';
-import { Icon } from '../../ui/index.js';
+import { ItemMenu, ItemMenuItem } from '../../components/ItemMenu.js';
 import { m } from '../../i18n/index.js';
 
 export interface CoverLetterMenuProps {
@@ -40,31 +38,16 @@ export function CoverLetterMenu({
       }}
       deleteNotice={<p>{m.letter_delete_notice()}</p>}
     >
-      {(close) => (
+      {() => (
         <>
-          <button
-            type="button"
-            role="menuitem"
-            className="doc-menu__item"
-            onClick={() => {
-              close();
-              onOpen(letter.id);
-            }}
-          >
-            <Icon name="mail" size={16} />
+          <ItemMenuItem icon="mail" onSelect={() => onOpen(letter.id)}>
             {m.menu_open()}
-          </button>
+          </ItemMenuItem>
           {/* A letter from a posting was written from no resume. */}
           {letter.run_id && (
-            <Link
-              to={`/resumes/${letter.run_id}`}
-              role="menuitem"
-              className="doc-menu__item"
-              onClick={close}
-            >
-              <Icon name="description" size={16} />
+            <ItemMenuItem icon="description" to={`/resumes/${letter.run_id}`}>
               {m.letter_open_resume()}
-            </Link>
+            </ItemMenuItem>
           )}
         </>
       )}

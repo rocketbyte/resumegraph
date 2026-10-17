@@ -5,6 +5,7 @@ import {
   CoverLetterMenu,
   type CoverLetterMenuProps,
 } from './CoverLetterMenu.js';
+import { ApplicationChip } from '../applications/documentLinks.js';
 import { m } from '../../i18n/index.js';
 
 export type CoverLetterItemProps = Omit<CoverLetterMenuProps, 'title'> & {
@@ -63,6 +64,7 @@ export function CoverLetterCard(props: CoverLetterItemProps) {
           </button>
         </p>
         <p className="doc-card__meta">{documentDate(letter.created_at)}</p>
+        <ApplicationChip kind="cover_letter" id={letter.id} />
       </div>
       <div className="doc-card__foot">
         {resumeTitle && (
@@ -103,6 +105,7 @@ export function CoverLetterRow(props: CoverLetterItemProps) {
             ? m.letter_from({ title: resumeTitle })
             : m.letter_cover_letter()}
         </span>
+        <ApplicationChip kind="cover_letter" id={letter.id} />
       </div>
       <span className="library-row__score" />
       <span className="library-row__status" />

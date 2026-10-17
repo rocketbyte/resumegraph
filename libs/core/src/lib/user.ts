@@ -23,6 +23,8 @@ export const UserProfileSchema = z.object({
   last_name: z.string().max(MAX_NAME_LENGTH).optional(),
   /** The app language the owner chose. Absent means never chosen. */
   locale: LocaleSchema.optional(),
+  /** Applications a week the owner aims for (#128); absent means no goal. */
+  weekly_application_goal: z.number().int().min(1).max(100).optional(),
   created_at: z.string(),
 });
 export type UserProfile = z.infer<typeof UserProfileSchema>;
@@ -45,6 +47,14 @@ export const UpdateProfileRequestSchema = z
     last_name: z.string().trim().max(MAX_NAME_LENGTH).optional(),
     /** The app language. Absent leaves it unchanged. */
     locale: LocaleSchema.optional(),
+    /** A weekly application goal; `null` clears it. */
+    weekly_application_goal: z
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .nullable()
+      .optional(),
   })
   .strict();
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequestSchema>;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   resumeObjectToText,
   type CareerProfile,
@@ -33,6 +33,8 @@ export interface IntakePanelProps {
   onContinue(resume: ResumeIntakeRequest | null, jobText: string): void;
   /** Offer typing a resume in beside uploading one. On by default. */
   allowCreate?: boolean;
+  /** A posting to start from — a tracked application's (#125) — and where it came from. */
+  job?: { text: string; caption: string };
 }
 
 /** Left panel: upload a CV or reuse a tailored one + the job details, then Continue. */
@@ -41,9 +43,15 @@ export function IntakePanel({
   record,
   onContinue,
   allowCreate = true,
+  job,
 }: IntakePanelProps) {
   const [file, setFile] = useState<File | null>(null);
-  const [jobText, setJobText] = useState('');
+  const [jobText, setJobText] = useState(job?.text ?? '');
+  /* The posting can arrive after the panel mounts; it fills an untouched box. */
+  const given = job?.text;
+  useEffect(() => {
+    if (given) setJobText((current) => current || given);
+  }, [given]);
   /** A resume typed in here rather than uploaded. */
   const [built, setBuilt] = useState<ResumeObject | null>(null);
   const [building, setBuilding] = useState(false);
@@ -292,6 +300,7 @@ export function IntakePanel({
 
         <GlassPanel className="intake__col">
           <h2 className="intake__title">{m.intake_target_job()}</h2>
+          {job && <p className="intake__hint">{job.caption}</p>}
           <Textarea
             aria-label={m.intake_job_description()}
             rows={16}

@@ -1,4 +1,4 @@
-/// <reference types='vitest' />
+/// <reference types='vitest/config' />
 import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -6,8 +6,10 @@ import {
   loadEnv,
   searchForWorkspaceRoot,
   type Plugin,
+  type UserConfig,
 } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 
@@ -78,7 +80,33 @@ function releaseMeta(release: string | undefined): Plugin[] {
   ];
 }
 
-export default defineConfig(({ mode }) => ({
+/** The Firebase projects that hold real users' data (`.firebaserc`: `prod`). */
+const PRODUCTION_PROJECTS = ['resume-graph-stack'];
+
+/**
+ * The dev server never signs anyone into production: a local app pointed at
+ * the real project would read and write real accounts. Production builds are
+ * unaffected — only `vite` serving on a developer's machine is refused.
+ */
+function refuseProductionInDev(command: string, mode: string) {
+  if (command !== 'serve' || process.env['VITEST']) return;
+  const project = loadEnv(mode, `${import.meta.dirname}/../..`, 'VITE_')[
+    'VITE_FIREBASE_PROJECT_ID'
+  ];
+  if (project && PRODUCTION_PROJECTS.includes(project)) {
+    throw new Error(
+      `The dev server must not use the production Firebase project (${project}). ` +
+        'Use the emulator project (demo-cvgs) or staging; see .env.example.',
+    );
+  }
+}
+
+export default defineConfig(({ command, mode }) => {
+  refuseProductionInDev(command, mode);
+  return config(mode);
+});
+
+const config = (mode: string): UserConfig => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/web',
   // Load VITE_* vars from the workspace-root .env so one file drives both apps.
@@ -117,6 +145,8 @@ export default defineConfig(({ mode }) => ({
       emitTsDeclarations: true,
     }),
     react(),
+    // Tailwind v4 and the shadcn/ui theme (`web-redesign`, #123).
+    tailwindcss(),
     ...sentryUpload,
     ...releaseMeta(
       loadEnv(mode, `${import.meta.dirname}/../..`, 'VITE_RELEASE_VERSION')[
@@ -141,6 +171,8 @@ export default defineConfig(({ mode }) => ({
    * is: a linked checkout has its own copies, and two Reacts break every hook.
    */
   resolve: {
+    // `@/…` is how the shadcn/ui components import each other (components.json).
+    alias: [{ find: /^@\//, replacement: `${import.meta.dirname}/src/` }],
     conditions: [
       '@cvgs/source',
       '@resumekit/source',
@@ -210,4 +242,4 @@ export default defineConfig(({ mode }) => ({
       provider: 'v8' as const,
     },
   },
-}));
+});

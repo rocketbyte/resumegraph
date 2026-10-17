@@ -40,7 +40,13 @@ export const CreateRunRequestSchema = z.object({
    * server refuses rather than guessing when it does not.
    */
   resume_text: z.string().min(1).optional(),
-  job_text: z.string().min(1),
+  /**
+   * The posting. Optional only when `application_id` names an application
+   * whose saved posting the server uses instead (#125); refused otherwise.
+   */
+  job_text: z.string().min(1).optional(),
+  /** Tailor for this tracked application, and link the run to it. */
+  application_id: z.string().min(1).max(128).optional(),
 });
 export type CreateRunRequest = z.infer<typeof CreateRunRequestSchema>;
 

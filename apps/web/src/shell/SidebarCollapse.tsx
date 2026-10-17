@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import {
   applyToDocument,
   readCollapsed,
@@ -260,10 +261,24 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
    */
   const claim = useMemo(() => ({ setClaimed }), []);
 
+  /*
+   * shadcn's sidebar is DRIVEN by this state rather than keeping its own: the
+   * choice, the claim, the shortcut and the remembering all live here, so the
+   * rail cannot disagree with them.
+   */
+  const onOpenChange = useCallback(
+    (open: boolean) => {
+      if (open === collapsed) toggle();
+    },
+    [collapsed, toggle],
+  );
+
   return (
     <SidebarClaimContext.Provider value={claim}>
       <SidebarCollapseContext.Provider value={value}>
-        {children}
+        <SidebarProvider open={!collapsed} onOpenChange={onOpenChange}>
+          {children}
+        </SidebarProvider>
       </SidebarCollapseContext.Provider>
     </SidebarClaimContext.Provider>
   );

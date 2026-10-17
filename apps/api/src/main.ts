@@ -7,7 +7,11 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { defineInt, defineSecret } from 'firebase-functions/params';
 import { flush } from '@sentry/hono/node';
 import { createApp } from './app.js';
-import { buildDeps, deployedMisconfiguration } from './composition.js';
+import {
+  buildDeps,
+  deployedMisconfiguration,
+  localProductionAccess,
+} from './composition.js';
 
 /**
  * Runtime credentials, delivered from Secret Manager.
@@ -237,6 +241,12 @@ const underFunctionsRuntime = Boolean(
   process.env['K_SERVICE'] ?? process.env['FUNCTION_TARGET'],
 );
 if (!underFirebaseCli && !process.env['VITEST'] && !underFunctionsRuntime) {
+  /* Never production data from a developer's machine. */
+  const unsafe = localProductionAccess();
+  if (unsafe) {
+    console.error(`[api] refusing to start: ${unsafe}. See .env.example.`);
+    process.exit(1);
+  }
   const port = Number(process.env['PORT'] ?? 3000);
   serve({ fetch: app.fetch, port }, (info) => {
     console.log(`cvgs-api listening on http://localhost:${info.port}`);

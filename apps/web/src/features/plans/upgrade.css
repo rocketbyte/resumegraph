@@ -1,4 +1,5 @@
-/*
+@layer legacy {
+  /*
  * The upgrade page (plans-pricing-page).
  *
  * The one screen rendered OUTSIDE the app's rail, so it owns the whole viewport
@@ -6,73 +7,73 @@
  * Tokens only — this file introduces none.
  */
 
-.upgrade {
-  --upgrade-column: 64rem;
-  min-height: 100vh;
-  /*
+  .upgrade {
+    --upgrade-column: 64rem;
+    min-height: 100vh;
+    /*
    * Its own ground: there is no shell card underneath this page. A faint wash
    * of the accent behind the options draws the eye to them without tinting
    * the cards themselves.
    */
-  background:
-    radial-gradient(
-      60rem 26rem at 50% -6rem,
-      color-mix(in srgb, var(--color-accent) 10%, transparent),
-      transparent 70%
-    ),
-    var(--color-bg);
-  color: var(--color-text);
-  overflow-y: auto;
-  padding: var(--space-5) var(--space-5) var(--space-8);
-}
+    background:
+      radial-gradient(
+        60rem 26rem at 50% -6rem,
+        color-mix(in srgb, var(--color-accent) 10%, transparent),
+        transparent 70%
+      ),
+      var(--color-bg);
+    color: var(--color-text);
+    overflow-y: auto;
+    padding: var(--space-5) var(--space-5) var(--space-8);
+  }
 
-/*
+  /*
  * The top line: the way out (`BackBar`, shared with checkout) and the reader's
  * own numbers, at the page's full width. `BackBar` carries its own bottom
  * margin for pages that use it alone, so the bar cancels it.
  */
-.upgrade__bar {
-  max-width: var(--upgrade-column);
-  margin: 0 auto var(--space-6);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-.upgrade__bar .ui-backbar {
-  margin: 0;
-}
+  .upgrade__bar {
+    max-width: var(--upgrade-column);
+    margin: 0 auto var(--space-6);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+  }
+  .upgrade__bar .ui-backbar {
+    margin: 0;
+  }
 
-/* --- The pitch --- */
+  /* --- The pitch --- */
 
-/*
+  /*
  * Centred over a centred grid: the options no longer span the page, so the
  * pitch and the cards share one axis rather than two left edges.
  */
-.upgrade__head {
-  max-width: 40rem;
-  margin: 0 auto var(--space-6);
-  text-align: center;
-}
-.upgrade__title {
-  font-size: clamp(var(--text-xl), 1.2rem + 1.6vw, var(--text-3xl));
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-  line-height: var(--leading-tight);
-  margin-bottom: var(--space-3);
-  text-wrap: balance;
-}
-.upgrade__lede {
-  margin-inline: auto;
-  max-width: 52ch;
-  font-size: var(--text-base);
-  color: var(--color-text-muted);
-  line-height: 1.55;
-  text-wrap: pretty;
-}
+  .upgrade__head {
+    max-width: 40rem;
+    margin: 0 auto var(--space-6);
+    text-align: center;
+  }
+  .upgrade__title {
+    font-size: clamp(var(--text-xl), 1.2rem + 1.6vw, var(--text-3xl));
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+    margin-bottom: var(--space-3);
+    text-wrap: balance;
+  }
+  .upgrade__lede {
+    margin-inline: auto;
+    max-width: 52ch;
+    font-size: var(--text-base);
+    color: var(--color-text-muted);
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
 
-/*
+  /*
  * The reader's own numbers, as a pill in the top bar.
  *
  * A neutral surface rather than a warning tone: it carries good news as often
@@ -80,50 +81,50 @@
  * as a problem. Only the DOT changes with the state, and even that is
  * decorative — the words say everything.
  */
-.upgrade__context {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-full);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  line-height: 1.4;
-}
-.upgrade__context strong {
-  color: var(--color-text);
-  font-weight: var(--weight-semibold);
-}
-.upgrade__context-dot {
-  flex: none;
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: var(--radius-full);
-  background: var(--color-text-subtle);
-}
-/* Out, or nearly. Amber states a fact about the balance; it is not an alarm. */
-.upgrade__context--out .upgrade__context-dot,
-.upgrade__context--low .upgrade__context-dot {
-  background: var(--color-warning);
-}
-.upgrade__context--ok .upgrade__context-dot {
-  background: var(--color-success-ink);
-}
+  .upgrade__context {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-full);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    line-height: 1.4;
+  }
+  .upgrade__context strong {
+    color: var(--color-text);
+    font-weight: var(--weight-semibold);
+  }
+  .upgrade__context-dot {
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: var(--radius-full);
+    background: var(--color-text-subtle);
+  }
+  /* Out, or nearly. Amber states a fact about the balance; it is not an alarm. */
+  .upgrade__context--out .upgrade__context-dot,
+  .upgrade__context--low .upgrade__context-dot {
+    background: var(--color-warning);
+  }
+  .upgrade__context--ok .upgrade__context-dot {
+    background: var(--color-success-ink);
+  }
 
-/* The page's closing line. */
-.upgrade__footnote {
-  max-width: var(--upgrade-column);
-  margin: var(--space-6) auto 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  text-align: center;
-}
+  /* The page's closing line. */
+  .upgrade__footnote {
+    max-width: var(--upgrade-column);
+    margin: var(--space-6) auto 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
 
-/* --- The options --- */
+  /* --- The options --- */
 
-/*
+  /*
  * Compact cards with room between them, centred as a group.
  *
  * Each column is capped rather than stretched across the page: three prices a
@@ -135,121 +136,125 @@
  * `.plan__spacer` collects the slack above the button rather than letting it
  * spread between a short list's rows.
  */
-.upgrade__plans {
-  max-width: var(--upgrade-column);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 19.5rem));
-  justify-content: center;
-  gap: var(--space-5);
-  align-items: stretch;
-  margin-top: var(--space-6);
-}
+  .upgrade__plans {
+    max-width: var(--upgrade-column);
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, 16.5rem), 19.5rem)
+    );
+    justify-content: center;
+    gap: var(--space-5);
+    align-items: stretch;
+    margin-top: var(--space-6);
+  }
 
-.upgrade .plan {
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
-  transition:
-    transform 160ms ease,
-    box-shadow 160ms ease;
-}
-.upgrade .plan:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
-}
-.upgrade .plan--featured {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--color-accent) 6%, var(--color-surface)),
-    var(--color-surface) 14rem
-  );
-  box-shadow: var(--shadow-lg);
-}
-@media (prefers-reduced-motion: reduce) {
   .upgrade .plan {
-    transition: none;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-md);
+    transition:
+      transform 160ms ease,
+      box-shadow 160ms ease;
   }
   .upgrade .plan:hover {
-    transform: none;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
   }
-}
+  .upgrade .plan--featured {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-accent) 6%, var(--color-surface)),
+      var(--color-surface) 14rem
+    );
+    box-shadow: var(--shadow-lg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .upgrade .plan {
+      transition: none;
+    }
+    .upgrade .plan:hover {
+      transform: none;
+    }
+  }
 
-.upgrade .plan__name {
-  font-size: var(--text-lg);
-}
-.upgrade .plan__tagline {
-  font-size: var(--text-xs);
-  line-height: 1.5;
-}
-.upgrade .plan__amount {
-  font-size: var(--text-2xl);
-}
-.upgrade .plan__includes {
-  gap: var(--space-2);
-  font-size: calc((var(--text-xs) + var(--text-sm)) / 2);
-}
-.upgrade .plan__includes li {
-  grid-template-columns: 1.1rem 1fr;
-  gap: var(--space-2);
-  line-height: 1.55;
-}
-.upgrade .plan__includes svg {
-  width: 0.65rem;
-  height: 0.65rem;
-  padding: 0.225rem;
-}
-.upgrade .plan__term {
-  font-size: var(--text-xs);
-  padding-block: 0.4rem;
-}
-.upgrade .plan__qty-panel {
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
-}
-.upgrade .plan__total {
-  flex-wrap: wrap;
-  column-gap: var(--space-2);
-}
-.upgrade .plan__total-amount {
-  font-size: var(--text-lg);
-}
-.upgrade .plan__total-for {
-  font-size: var(--text-xs);
-}
-.upgrade .plan__note--boxed {
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-xs);
-}
+  .upgrade .plan__name {
+    font-size: var(--text-lg);
+  }
+  .upgrade .plan__tagline {
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+  .upgrade .plan__amount {
+    font-size: var(--text-2xl);
+  }
+  .upgrade .plan__includes {
+    gap: var(--space-2);
+    font-size: calc((var(--text-xs) + var(--text-sm)) / 2);
+  }
+  .upgrade .plan__includes li {
+    grid-template-columns: 1.1rem 1fr;
+    gap: var(--space-2);
+    line-height: 1.55;
+  }
+  .upgrade .plan__includes svg {
+    width: 0.65rem;
+    height: 0.65rem;
+    padding: 0.225rem;
+  }
+  .upgrade .plan__term {
+    font-size: var(--text-xs);
+    padding-block: 0.4rem;
+  }
+  .upgrade .plan__qty-panel {
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+  }
+  .upgrade .plan__total {
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+  }
+  .upgrade .plan__total-amount {
+    font-size: var(--text-lg);
+  }
+  .upgrade .plan__total-for {
+    font-size: var(--text-xs);
+  }
+  .upgrade .plan__note--boxed {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-xs);
+  }
 
-/*
+  /*
  * "Everything in Free, plus:" — the line that lets the list below be only the
  * difference. Sits tight to that list so the two read as one block.
  */
-.plan__inherits {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-text);
-  margin-bottom: calc(var(--space-3) * -1);
-}
+  .plan__inherits {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-text);
+    margin-bottom: calc(var(--space-3) * -1);
+  }
 
-.upgrade__grandfathered {
-  max-width: 44rem;
-  margin: var(--space-6) auto 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  text-align: center;
-}
+  .upgrade__grandfathered {
+    max-width: 44rem;
+    margin: var(--space-6) auto 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
 
-/*
+  /*
  * `--space-7` is not on the scale. Naming it made the whole shorthand invalid,
  * and the page ran edge to edge on every phone.
  */
-@media (max-width: 700px) {
-  .upgrade {
-    padding: var(--space-4) var(--space-4) var(--space-8);
-  }
-  .upgrade__head {
-    margin-bottom: var(--space-5);
+  @media (max-width: 700px) {
+    .upgrade {
+      padding: var(--space-4) var(--space-4) var(--space-8);
+    }
+    .upgrade__head {
+      margin-bottom: var(--space-5);
+    }
   }
 }

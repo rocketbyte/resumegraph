@@ -54,6 +54,10 @@ import {
   type WriterAnswer,
 } from '@cvgs/agents';
 import type { RunsDeps } from '../composition.js';
+import {
+  linkDocumentTo,
+  unlinkDocumentEverywhere,
+} from './application-links.js';
 import { callerIsGuest } from '../auth.js';
 import { guestMayStartBlank } from '../metering/guest-limit.js';
 import { modelBusyResponse } from './model-busy.js';
@@ -404,6 +408,20 @@ export function runsRoutes(deps: RunsDeps): Hono {
     // Every language it was translated to is the same resume, and goes with it.
     await deps.resumeVersionStore.removeByRun(id, owner);
     await deps.runStore.remove(id, owner);
+    /* No application may still point at what was deleted (#125). */
+    await Promise.all([
+      unlinkDocumentEverywhere(deps, owner, 'resume', id),
+      ...letters.map((letter) =>
+        unlinkDocumentEverywhere(deps, owner, 'cover_letter', letter),
+      ),
+    ]).catch((error: unknown) =>
+      deps.reportFailure(error, {
+        process: 'request',
+        step: 'unlink_application',
+        subjectId: id,
+        ownerId: owner,
+      }),
+    );
     return c.body(null, 204);
   });
 
@@ -517,6 +535,22 @@ export function runsRoutes(deps: RunsDeps): Hono {
      * answered does not spend an allowance on its way to a refusal, the
      * ordering `POST /career-profile/sources` already uses.
      */
+    /*
+     * The posting: the request's own text, else the saved posting of the
+     * application it names (#125) — read here, server-side, so a posting the
+     * candidate already pasted is never round-tripped through the client.
+     * Resolved before reserving, like the resume source below.
+     */
+    const applicationId = parsed.data.application_id;
+    const application = applicationId
+      ? await deps.applicationStore.get(owner, applicationId)
+      : null;
+    if (applicationId && !application) {
+      return c.json({ error: 'not_found' }, 404);
+    }
+    const jobText = parsed.data.job_text ?? application?.posting_text;
+    if (!jobText?.trim()) return c.json({ error: 'no_posting' }, 400);
+
     const record = await grounding(owner);
     const resumeText =
       parsed.data.resume_text ??
@@ -531,19 +565,30 @@ export function runsRoutes(deps: RunsDeps): Hono {
     const run = await deps.runStore.create({
       owner_id: owner,
       resume_text: resumeText,
-      job_text: parsed.data.job_text,
+      job_text: jobText,
       ...(parsed.data.resume_text === undefined && {
         resume_source: 'career_profile' as const,
       }),
     });
-    return analyze(
-      c,
-      owner,
-      run,
-      resumeText,
-      parsed.data.job_text,
-      reservation,
-    );
+    if (application) {
+      /* After the run exists: a failed link must not fail the run. Tracking
+         the run again later is idempotent and repairs it. */
+      await linkDocumentTo(
+        deps,
+        owner,
+        application.id,
+        'resume',
+        run.run_id,
+      ).catch((error: unknown) =>
+        deps.reportFailure(error, {
+          process: 'run.analyze',
+          step: 'link_application',
+          subjectId: run.run_id,
+          ownerId: owner,
+        }),
+      );
+    }
+    return analyze(c, owner, run, resumeText, jobText, reservation);
   });
 
   /**

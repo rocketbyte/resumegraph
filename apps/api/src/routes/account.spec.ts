@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  NewApplicationSchema,
+  newApplicationRecord,
   PersonalDataExportSchema,
   type AccountDeletionResponse,
   type PersonalDataExport,
@@ -7,6 +9,7 @@ import {
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import {
+  createInMemoryApplicationStore,
   createInMemoryCareerProfileStore,
   createInMemoryCoverLetterStore,
   createInMemoryDeletionLedger,
@@ -26,6 +29,7 @@ function setup() {
   const stores = {
     runStore: createInMemoryRunStore(),
     coverLetterStore: createInMemoryCoverLetterStore(),
+    applicationStore: createInMemoryApplicationStore(),
     careerProfileStore: createInMemoryCareerProfileStore(),
     pendingMergeStore: createInMemoryPendingMergeStore(),
     profileStore: createInMemoryProfileStore(),
@@ -82,6 +86,21 @@ async function populate(t: ReturnType<typeof setup>, uid: string) {
     new Uint8Array([2]),
   );
   await t.fileStore.put(`resumes/${uid}/legacy`, new Uint8Array([3]));
+  const application = newApplicationRecord(
+    NewApplicationSchema.parse({ title: 'Analyst', company: `Acme ${uid}` }),
+    { id: `app-${uid}`, owner_id: uid },
+    new Date(),
+  );
+  await t.applicationStore.create(application, [
+    {
+      id: `note-${uid}`,
+      owner_id: uid,
+      application_id: application.id,
+      at: application.created_at,
+      kind: 'note',
+      text: `NOTE OF ${uid}`,
+    },
+  ]);
   await t.deps.meter.reserve(uid);
   return { run, letter };
 }
@@ -113,12 +132,21 @@ describe('DELETE /me', () => {
     });
     expect(await t.runStore.listByOwner('user-1')).toEqual([]);
     expect(await t.coverLetterStore.listByOwner('user-1')).toEqual([]);
+    expect(await t.applicationStore.get('user-1', 'app-user-1')).toBeNull();
+    expect(
+      await t.applicationStore.getActivity(
+        'user-1',
+        'app-user-1',
+        'note-user-1',
+      ),
+    ).toBeNull();
     expect(await t.profileStore.get('user-1')).toBeNull();
     expect(t.fileStore.keys().filter((k) => k.includes('user-1'))).toEqual([]);
     expect(t.identityDirectory.removed.has('user-1')).toBe(true);
     expect((await t.deps.usageView('user-1')).used).toBe(0);
 
     expect(await t.runStore.listByOwner('user-2')).toHaveLength(1);
+    expect(await t.applicationStore.get('user-2', 'app-user-2')).not.toBeNull();
     expect(t.fileStore.keys().filter((k) => k.includes('user-2'))).toHaveLength(
       3,
     );
