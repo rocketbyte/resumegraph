@@ -9,7 +9,7 @@ import {
 import './add-to-profile.css';
 import { m } from '../../i18n/index.js';
 import { IconArrowRight, IconCheck, IconSparkles } from '@tabler/icons-react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 
 export interface AddToProfileActionProps {
   runId: string;
@@ -57,7 +57,7 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
           <p className="add-profile__text">{m.atp_created_text()}</p>
           <div className="add-profile__actions">
             <Link
-              className="ui-btn ui-btn--primary ui-btn--sm"
+              className={buttonVariants({ size: 'sm' })}
               to="/global-resume"
             >
               {m.atp_open_profile()}
@@ -74,7 +74,7 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
           <p className="add-profile__text">{m.atp_proposed_text()}</p>
           <div className="add-profile__actions">
             <Link
-              className="ui-btn ui-btn--primary ui-btn--sm"
+              className={buttonVariants({ size: 'sm' })}
               to="/global-resume"
             >
               {m.atp_review()}

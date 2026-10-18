@@ -18,7 +18,7 @@ import {
   IconDeviceFloppy,
   IconUpload,
 } from '@tabler/icons-react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 
 export interface GlobalResumeProps {
@@ -102,10 +102,7 @@ export function GlobalResume({
           mood="working"
           title={m.career_empty_title()}
           action={
-            <Link
-              to="/resumes/new"
-              className="ui-btn ui-btn--primary ui-btn--md"
-            >
+            <Link to="/resumes/new" className={buttonVariants()}>
               {m.career_empty_cta()}
               <IconArrowRight size={18} />
             </Link>

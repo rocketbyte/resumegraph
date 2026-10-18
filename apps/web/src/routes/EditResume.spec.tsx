@@ -1419,8 +1419,10 @@ describe('the export entitlement', () => {
     renderRoute({ result: RESUME }, { plan: 'pro' });
     click(await screen.findByRole('button', { name: /Download/ }));
 
-    const word = screen.getByText('Word (.docx)').closest('button');
-    expect(word).toHaveProperty('disabled', true);
+    const word = (await screen.findByText('Word (.docx)')).closest(
+      '[role="menuitem"]',
+    );
+    expect(word?.getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByText(/Not available yet/)).toBeTruthy();
   });
 

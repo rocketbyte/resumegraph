@@ -223,14 +223,15 @@ describe('the badge, and the guarantees behind it', () => {
   });
 
   it('lists that template’s guarantees in full when the badge is operated', async () => {
-    const { container } = renderRail({ selected: 'executive' });
+    renderRail({ selected: 'executive' });
     await card('Executive');
 
     fireEvent.click(
       screen.getByRole('button', { name: /Executive: 1 column/ }),
     );
 
-    const listed = Array.from(container.querySelectorAll('.rail__ats li')).map(
+    const popover = await screen.findByRole('dialog');
+    const listed = Array.from(popover.querySelectorAll('.rail__ats li')).map(
       (li) => li.textContent,
     );
     expect(listed).toEqual([...TEMPLATES.executive.ats]);
@@ -238,12 +239,13 @@ describe('the badge, and the guarantees behind it', () => {
 
   it('opens the guarantees of the badge that was pressed, not the selected one', async () => {
     // Each card carries its own, so a candidate can compare before choosing.
-    const { container } = renderRail({ selected: 'harvard' });
+    renderRail({ selected: 'harvard' });
     await card('Cobalt');
 
     fireEvent.click(screen.getByRole('button', { name: /Cobalt: 2 columns/ }));
 
-    const listed = Array.from(container.querySelectorAll('.rail__ats li')).map(
+    const popover = await screen.findByRole('dialog');
+    const listed = Array.from(popover.querySelectorAll('.rail__ats li')).map(
       (li) => li.textContent,
     );
     expect(listed).toEqual([...TEMPLATES.cobalt.ats]);
@@ -257,10 +259,12 @@ describe('the badge, and the guarantees behind it', () => {
     fireEvent.click(badge);
     expect(badge.getAttribute('aria-expanded')).toBe('true');
 
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(badge.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' });
+    await waitFor(() =>
+      expect(badge.getAttribute('aria-expanded')).toBe('false'),
+    );
     // Otherwise focus is left on a node that no longer exists and the next Tab
     // restarts from the top of the page.
-    expect(document.activeElement).toBe(badge);
+    await waitFor(() => expect(document.activeElement).toBe(badge));
   });
 });

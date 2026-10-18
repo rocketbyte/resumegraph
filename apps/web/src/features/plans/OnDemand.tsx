@@ -11,6 +11,7 @@ import {
 } from '@cvgs/core';
 import { creditGrants, formatMoney } from '../../i18n/core-text.js';
 import { m } from '../../i18n/index.js';
+import { buttonVariants } from '@/components/ui/button';
 
 export interface OnDemandProps {
   quantity: number;
@@ -168,7 +169,7 @@ export function OnDemand({
           </p>
           <button
             type="button"
-            className="ui-btn ui-btn--secondary ui-btn--sm"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
             onClick={() => onQuantity(more)}
           >
             {m.plans_take_more({ count: more })}
@@ -189,7 +190,7 @@ export function OnDemand({
           {onChooseSubscription && (
             <button
               type="button"
-              className="ui-btn ui-btn--secondary ui-btn--sm"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
               onClick={onChooseSubscription}
             >
               {m.plans_compare({ plan: planDetails(plan).name })}

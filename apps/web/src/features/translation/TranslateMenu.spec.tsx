@@ -58,8 +58,8 @@ describe('TranslateMenu', () => {
     const { onSelect, menu } = open();
     const current = within(menu)
       .getAllByRole('menuitemradio')
-      .find((i) => i.getAttribute('lang') === 'es') as HTMLButtonElement;
-    expect(current.disabled).toBe(true);
+      .find((i) => i.getAttribute('lang') === 'es') as HTMLElement;
+    expect(current.getAttribute('aria-disabled')).toBe('true');
 
     fireEvent.click(
       within(menu)

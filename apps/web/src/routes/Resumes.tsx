@@ -33,6 +33,7 @@ import { Card, EmptyState, LoadingState } from '../ui/index.js';
 import { m, rich } from '../i18n/index.js';
 import { IconArrowRight } from '@tabler/icons-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { buttonVariants } from '@/components/ui/button';
 
 export interface ResumesProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -379,10 +380,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
             mood="greeting"
             title={m.lib_empty_first_title()}
             action={
-              <Link
-                to="/resumes/new"
-                className="ui-btn ui-btn--primary ui-btn--md"
-              >
+              <Link to="/resumes/new" className={buttonVariants()}>
                 {m.lib_empty_first_cta()}
                 <IconArrowRight size={18} />
               </Link>

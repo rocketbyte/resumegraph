@@ -59,7 +59,7 @@ import {
   IconPencil,
   IconWand,
 } from '@tabler/icons-react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 
 export interface SavedResumeProps {
@@ -205,7 +205,7 @@ export function SavedResume({
               <p>{m.saved_questions_waiting()}</p>
               <Link
                 {...interviewLink(id as string)}
-                className="ui-btn ui-btn--primary ui-btn--md"
+                className={buttonVariants()}
               >
                 <IconMessages size={16} />
                 {m.saved_answer_now()}
@@ -285,7 +285,7 @@ export function SavedResume({
               once={usage ? !planRenews(usage.plan) : undefined}
               onOpen={translation.refresh}
               onSelect={(language) => void translation.switchTo(language)}
-              triggerClassName="ui-btn preview__language"
+              triggerClassName={cn(buttonVariants(), 'preview__language')}
               labelledBy="preview-language"
             />
           </div>
@@ -484,7 +484,7 @@ function ApplicationAction({ runId }: { runId: string }) {
     return (
       <Link
         to={`/applications/${encodeURIComponent(application.application_id)}`}
-        className="ui-btn ui-btn--secondary ui-btn--md"
+        className={buttonVariants({ variant: 'outline' })}
       >
         <IconLayoutKanban size={16} />
         {m.track_open_application()}
@@ -679,7 +679,10 @@ function PreviewHeader({
                 canExport={canExport}
                 exporting={exportStatus.state === 'running'}
                 label={m.saved_export()}
-                triggerClassName="ui-btn ui-btn--secondary ui-btn--md preview__export"
+                triggerClassName={cn(
+                  buttonVariants({ variant: 'outline' }),
+                  'preview__export',
+                )}
                 onExportPdf={() => exportPdf(run)}
                 onExportText={() =>
                   downloadResumeText(
@@ -689,10 +692,7 @@ function PreviewHeader({
                   )
                 }
               />
-              <Link
-                to={`/resumes/${id}/editor`}
-                className="ui-btn ui-btn--primary ui-btn--md"
-              >
+              <Link to={`/resumes/${id}/editor`} className={buttonVariants()}>
                 <IconPencil size={16} />
                 {m.common_edit()}
               </Link>

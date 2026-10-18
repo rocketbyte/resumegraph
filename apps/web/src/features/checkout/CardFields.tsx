@@ -9,6 +9,8 @@ import {
 import type { PayPalCardFieldsStateObject } from '@paypal/react-paypal-js';
 import { themeController } from '../../ui/theme.js';
 import { m } from '../../i18n/index.js';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /**
  * Each field below is a document served by the provider and embedded as a
@@ -153,7 +155,7 @@ export function CardFields({ disabled }: CardFieldsProps) {
 
       <button
         type="button"
-        className="ui-btn ui-btn--primary card-fields__submit"
+        className={cn(buttonVariants(), 'card-fields__submit')}
         disabled={disabled || busy || !ready}
         onClick={async () => {
           if (!cardFieldsForm) return;

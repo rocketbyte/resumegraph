@@ -19,7 +19,7 @@ import {
   purchaseLabel,
 } from '../i18n/core-text.js';
 import { IconCheck } from '@tabler/icons-react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 export interface BillingSectionProps {
@@ -288,7 +288,7 @@ export function BillingSection({
                   new tab, bookmarked, and returned from with the back button. */}
               <Link
                 to="/upgrade"
-                className="ui-btn ui-btn--secondary ui-btn--sm"
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
                 {m.plan_see_plans()}
               </Link>

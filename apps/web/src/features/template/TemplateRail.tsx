@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   TEMPLATES,
   resolveTemplates,
@@ -10,6 +10,11 @@ import { TEMPLATE_THUMBS } from './thumbnails.js';
 import { templateAtsLine, templateDescription } from '../../i18n/core-text.js';
 import { m } from '../../i18n/index.js';
 import { IconCheck } from '@tabler/icons-react';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 
 export interface TemplateRailProps {
   selected: TemplateId;
@@ -67,60 +72,26 @@ function renderable(templates: OfferedTemplate[]): OfferedTemplate[] {
  *
  * A button and a panel rather than `<details>`, because the trigger has to say
  * two things at once — the template's column structure, and that it opens the
- * guarantees — and a `<summary>` can only be one string. Escape and click-away
- * close it, and focus returns to the badge.
+ * guarantees — and a `<summary>` can only be one string. The popover closes on
+ * Escape and click-away and returns focus to the badge.
  */
 function GuaranteeBadge({ template }: { template: OfferedTemplate }) {
-  const [open, setOpen] = useState(false);
-  const badge = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setOpen(false);
-      // Back to the control that opened it — otherwise focus is left on a node
-      // that no longer exists and the next Tab starts from the top of the page.
-      badge.current?.focus();
-    };
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (panel.current?.contains(target) || badge.current?.contains(target)) {
-        return;
-      }
-      setOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onDown);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onDown);
-    };
-  }, [open]);
-
   return (
     <span className="tcard__ats">
-      <button
-        ref={badge}
-        type="button"
-        className="tcard__cols"
-        aria-expanded={open}
-        aria-label={m.tpl_screener_label({
-          name: template.name,
-          columns: columnLabel(template),
-        })}
-        onClick={() => setOpen((v) => !v)}
-      >
-        {columnLabel(template)}
-      </button>
-
-      {open && (
-        <div
-          ref={panel}
-          className="tcard__pop"
-          role="dialog"
+      <Popover>
+        <PopoverTrigger
+          className="tcard__cols"
+          aria-label={m.tpl_screener_label({
+            name: template.name,
+            columns: columnLabel(template),
+          })}
+        >
+          {columnLabel(template)}
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
           aria-label={m.tpl_screener_dialog({ name: template.name })}
+          className="tcard__pop"
         >
           <p className="tcard__pop-title">{m.tpl_screener()}</p>
           <ul className="rail__ats">
@@ -131,8 +102,8 @@ function GuaranteeBadge({ template }: { template: OfferedTemplate }) {
               </li>
             ))}
           </ul>
-        </div>
-      )}
+        </PopoverContent>
+      </Popover>
     </span>
   );
 }
