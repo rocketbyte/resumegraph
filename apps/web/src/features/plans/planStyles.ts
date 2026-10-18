@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  */
 export function planCard(featured = false): string {
   return cn(
-    'relative flex flex-col gap-(--space-4) rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface) p-(--space-5) shadow-(--shadow-md) transition-[transform,box-shadow] duration-160 ease-[ease] hover:border-(--color-border-strong) motion-reduce:transition-none',
+    'relative flex flex-col gap-(--space-4) rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface) p-(--space-5) shadow-(--shadow-md) transition-[transform,box-shadow] duration-160 ease-[ease] hover:border-(--color-border-hover) motion-reduce:transition-none',
     featured && 'border-[1.5px] border-(--color-accent)',
   );
 }

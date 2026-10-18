@@ -246,7 +246,7 @@ export function ApplicationCard(
         APPLICATION_CARD,
         isDragging && 'opacity-40',
         draggable &&
-          'cursor-grab touch-manipulation hover:border-(--color-border-strong) max-[719px]:cursor-auto',
+          'cursor-grab touch-manipulation hover:border-(--color-border-hover) max-[719px]:cursor-auto',
       )}
       {...(draggable ? listeners : {})}
     >

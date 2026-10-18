@@ -190,7 +190,7 @@ export function TemplateRail({
             >
               <button
                 type="button"
-                className="relative flex flex-col items-stretch gap-[0.25rem] w-full text-inherit bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-md,_0.5rem)] cursor-pointer [transition:border-color_120ms_ease,_transform_120ms_ease] p-[0.25rem] hover:border-(--color-border-strong) hover:[transform:translateY(-1px)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[2px] aria-pressed:border-(--color-accent) aria-pressed:shadow-[0_0_0_1px_var(--color-accent)]"
+                className="relative flex flex-col items-stretch gap-[0.25rem] w-full text-inherit bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-md,_0.5rem)] cursor-pointer [transition:border-color_120ms_ease,_transform_120ms_ease] p-[0.25rem] hover:border-(--color-border-hover) hover:[transform:translateY(-1px)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[2px] aria-pressed:border-(--color-accent) aria-pressed:shadow-[0_0_0_1px_var(--color-accent)]"
                 aria-pressed={template.id === selected}
                 onClick={() => onSelect(template.id)}
               >

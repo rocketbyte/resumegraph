@@ -116,6 +116,9 @@
    * floor to meet, so nothing that bounds a control moves with this.
    */
   --color-border: #e6e6ea;
+  /* A hovered card's outline: a step past the hairline, well short of the
+     control boundary (#138). */
+  --color-border-hover: #d4d4da;
   --color-border-strong: var(--neutral-450);
   --color-text: #18181b;
   /*
@@ -458,6 +461,7 @@
   --color-surface-3: #2a2e33;
   --color-surface-4: #33383e;
   --color-border: #2c2f36;
+  --color-border-hover: #3a3e46;
   /* Was #5a5d6b — only 2.59:1 against the dark surface, under the 3:1 needed
      to identify a control's edge. Now 3.47:1. */
   --color-border-strong: #6b7182;
