@@ -1,6 +1,20 @@
 import { m } from '../../i18n/index.js';
 import { IconPlus } from '@tabler/icons-react';
 import { Card } from '@/components/Card';
+import {
+  NEW_BUTTON,
+  NEW_CARD,
+  NEW_LABEL,
+  NEW_LEDE,
+  NEW_MARK,
+  NEW_PAGE,
+  ROW_MAIN,
+  ROW_NEW,
+  ROW_NEW_BUTTON,
+  ROW_NEW_MARK,
+  ROW_SUB,
+  ROW_TITLE,
+} from '@/features/library/libraryStyles';
 
 /**
  * The way into a new letter, first in the library — the same tile and row
@@ -15,39 +29,39 @@ export function NewLetterEntry({
 }) {
   if (variant === 'row') {
     return (
-      <div className="library-row library-row--new">
+      <div className={ROW_NEW}>
         <button
           type="button"
-          className="library-row__new"
+          className={ROW_NEW_BUTTON}
           onClick={onStart}
           aria-label={m.letter_write_new()}
         >
-          <span className="library-row__new-mark" aria-hidden="true">
+          <span className={ROW_NEW_MARK} aria-hidden="true">
             <IconPlus size={18} />
           </span>
-          <span className="library-row__main">
-            <span className="library-row__title">{m.letter_new()}</span>
-            <span className="library-row__sub">{m.letter_new_lede()}</span>
+          <span className={ROW_MAIN}>
+            <span className={ROW_TITLE}>{m.letter_new()}</span>
+            <span className={ROW_SUB}>{m.letter_new_lede()}</span>
           </span>
         </button>
       </div>
     );
   }
   return (
-    <Card interactive className="doc-card doc-card--new">
+    <Card interactive className={NEW_CARD}>
       <button
         type="button"
-        className="doc-new"
+        className={NEW_BUTTON}
         onClick={onStart}
         aria-label={m.letter_write_new()}
       >
-        <span className="doc-card__preview doc-new__page">
-          <span className="doc-new__mark" aria-hidden="true">
+        <span className={NEW_PAGE}>
+          <span className={NEW_MARK} aria-hidden="true">
             <IconPlus size={26} />
           </span>
         </span>
-        <span className="doc-new__label">{m.letter_new()}</span>
-        <span className="doc-new__lede">{m.letter_new_lede()}</span>
+        <span className={NEW_LABEL}>{m.letter_new()}</span>
+        <span className={NEW_LEDE}>{m.letter_new_lede()}</span>
       </button>
     </Card>
   );

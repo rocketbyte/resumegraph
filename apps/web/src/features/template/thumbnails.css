@@ -789,4 +789,10 @@
     height: 4px;
     background: #8b0a3a;
   }
+
+  /* A library row's 2rem thumbnail: a tighter pad. */
+  [data-slot='row-thumb'] .thumb__pad {
+    padding: 3px;
+    gap: 2px;
+  }
 }

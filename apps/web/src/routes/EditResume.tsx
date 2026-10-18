@@ -29,6 +29,7 @@ import { Alert } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
 import { LoadingState } from '@/components/LoadingState';
 import { Card } from '@/components/Card';
+import { PAGE_TITLE } from '@/components/pageHeader';
 
 export interface EditResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -205,8 +206,8 @@ export function EditResume({
   if (!base || !presented) {
     return (
       <div className="section">
-        <header className="section__head">
-          <h1>{m.editor_title()}</h1>
+        <header>
+          <h1 className={PAGE_TITLE}>{m.editor_title()}</h1>
         </header>
         <Card>
           <p className="muted">

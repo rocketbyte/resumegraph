@@ -15,6 +15,15 @@ import { DocumentQuickAction } from './DocumentQuickAction.js';
 import { m } from '../i18n/index.js';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/Card';
+import {
+  DOC_CARD,
+  DOC_FOOT,
+  DOC_META,
+  DOC_OPEN,
+  DOC_PREVIEW,
+  DOC_SCORE,
+  DOC_TITLE,
+} from '@/features/library/libraryStyles';
 
 export interface DocumentCardProps {
   run: RunSummary;
@@ -109,8 +118,8 @@ export function DocumentCard({
   const date = documentDate(run.created_at);
   const title = titleOf(run);
   return (
-    <Card interactive className="doc-card">
-      <div className="doc-card__preview">
+    <Card interactive className={DOC_CARD}>
+      <div data-slot="card-preview" className={DOC_PREVIEW}>
         <Thumb />
         {/*
           The TAILORED resume's match once the run has produced one, the
@@ -119,7 +128,7 @@ export function DocumentCard({
           must not read as the same measurement.
         */}
         {(run.match_score_after ?? run.match_score) != null && (
-          <span className="doc-card__score">
+          <span className={DOC_SCORE}>
             <Badge>
               {run.match_score_after != null
                 ? m.score_match({ score: run.match_score_after })
@@ -130,7 +139,7 @@ export function DocumentCard({
       </div>
 
       <div>
-        <p className="doc-card__title">
+        <p className={DOC_TITLE}>
           {/*
            * The link is the TITLE, and it stretches over the whole card with a
            * pseudo-element (`.doc-card__open::after`) so pressing anywhere opens
@@ -150,7 +159,8 @@ export function DocumentCard({
           <Link
             to={to}
             onClick={resumable ? interviewLink(run.run_id).onClick : undefined}
-            className="doc-card__open"
+            data-slot="card-open"
+            className={DOC_OPEN}
             aria-label={
               failed
                 ? m.card_retry_for({ title })
@@ -163,12 +173,12 @@ export function DocumentCard({
           </Link>
         </p>
         {/* A document named after its date needs it said once. */}
-        {!title.includes(date) && <p className="doc-card__meta">{date}</p>}
+        {!title.includes(date) && <p className={DOC_META}>{date}</p>}
         <ApplicationChip kind="resume" id={run.run_id} />
       </div>
 
       {/* Status on the left, the card's actions on the right. */}
-      <div className="doc-card__foot">
+      <div className={DOC_FOOT}>
         {/* "Ready" is every finished card's state; only a state that asks
             for something earns the space. */}
         {run.status !== 'done' && (

@@ -65,7 +65,7 @@ export function AuthPage({
             <strong>Resume Graph</strong>
           </a>
 
-          <Card className="auth-card">
+          <Card className="w-full rounded-[1.6rem] border-(--lp-line) bg-white px-(--space-5) py-(--space-6) shadow-[0_24px_60px_-36px_rgba(16,20,24,0.28)] max-[420px]:px-(--space-4) max-[420px]:py-(--space-5)">
             {view === 'signin' ? (
               <SignInForm
                 actions={actions}

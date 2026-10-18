@@ -108,7 +108,7 @@ export function RenameDialog({
             <FieldDescription>{m.rename_hint()}</FieldDescription>
           </Field>
           {failed && (
-            <p role="alert" className="doc-menu__error">
+            <p role="alert" className="m-0 text-(--color-danger)">
               {m.rename_failed()}
             </p>
           )}

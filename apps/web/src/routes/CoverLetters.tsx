@@ -38,6 +38,13 @@ import { IconArrowRight } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/LoadingState';
 import { EmptyState } from '@/components/EmptyState';
+import {
+  PAGE_BACK,
+  PAGE_HEAD,
+  PAGE_LEDE,
+  PAGE_TITLE,
+  PAGE_TOOLS,
+} from '@/components/pageHeader';
 
 export interface CoverLettersProps {
   /** Injectable for tests; default to the real fetch-backed clients. */
@@ -166,18 +173,18 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
 
   return (
     <div className="section">
-      <header className="section__head resumes-head">
+      <header className={PAGE_HEAD}>
         <div>
-          <h1>
+          <h1 className={PAGE_TITLE}>
             {view === 'archived' ? m.covers_title_archived() : m.covers_title()}
           </h1>
-          <p className="muted">
+          <p className={PAGE_LEDE}>
             {view === 'archived' ? (
               <>
                 {m.lib_archived_lede()}{' '}
                 <button
                   type="button"
-                  className="resumes-head__back"
+                  className={PAGE_BACK}
                   onClick={() => setView('active')}
                 >
                   {m.covers_back()}
@@ -188,7 +195,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
             )}
           </p>
         </div>
-        <div className="resumes-head__tools">
+        <div className={PAGE_TOOLS}>
           <LayoutToggle layout={layout} onChange={chooseLayout} />
           <LibraryViewsMenu view={view} onView={setView} />
         </div>

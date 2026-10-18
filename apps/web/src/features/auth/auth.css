@@ -356,26 +356,6 @@
     }
   }
 
-  /*
- * The three rules below CHAIN the primitive's class (`.ui-card.auth-card`).
- * Overriding a primitive from a feature sheet at equal specificity leaves the
- * winner up to which file the bundler emitted last — which is not the same in
- * dev and in a production build. Chaining makes it a specificity decision.
- */
-  .ui-card.auth-card {
-    width: 100%;
-    padding: var(--space-6) var(--space-5);
-    border: 1px solid var(--lp-line);
-    border-radius: 1.6rem;
-    background: #ffffff;
-    box-shadow: 0 24px 60px -36px rgba(16, 20, 24, 0.28);
-  }
-  @media (max-width: 420px) {
-    .ui-card.auth-card {
-      padding: var(--space-5) var(--space-4);
-    }
-  }
-
   /* Three plain facts on one quiet line, separated by a rendered middot rather
    than by a character in the copy — so each fact stays one string. */
   .auth-page__trust {

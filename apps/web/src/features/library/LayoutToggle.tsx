@@ -50,14 +50,19 @@ export function LayoutToggle({
   onChange: (layout: Layout) => void;
 }) {
   return (
-    <div className="layout-toggle" role="group" aria-label={m.layout_label()}>
+    <div
+      className="inline-flex gap-(--space-1) rounded-lg bg-(--color-surface-2) p-(--space-1)"
+      role="group"
+      aria-label={m.layout_label()}
+    >
       {(['grid', 'list'] as const).map((option) => (
         <button
           key={option}
           type="button"
           className={cn(
-            'layout-toggle__opt',
-            layout === option && 'layout-toggle__opt--on',
+            'inline-flex min-h-9 w-9 cursor-pointer items-center justify-center rounded-(--radius-md) bg-transparent p-0 text-(--color-text-muted) hover:text-(--color-text)',
+            layout === option &&
+              'bg-(--color-surface) text-(--color-accent) shadow-(--shadow-sm)',
           )}
           aria-pressed={layout === option}
           aria-label={option === 'grid' ? m.layout_grid() : m.layout_list()}

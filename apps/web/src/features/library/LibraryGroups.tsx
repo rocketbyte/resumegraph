@@ -2,8 +2,14 @@ import { useMemo, type ReactNode } from 'react';
 
 import { groupByRecency } from './groups.js';
 import type { Layout } from './LayoutToggle.js';
-import './library.css';
-import { cn } from '@/lib/utils';
+import {
+  CARD_LIST,
+  LIBRARY,
+  LIBRARY_GROUP,
+  LIBRARY_GROUP_COUNT,
+  LIBRARY_GROUP_TITLE,
+  ROW_LIST,
+} from './libraryStyles.js';
 
 export interface LibraryGroupsProps<T extends { created_at: string }> {
   items: readonly T[];
@@ -30,18 +36,18 @@ export function LibraryGroups<T extends { created_at: string }>({
   const groups = useMemo(() => groupByRecency(items), [items]);
 
   return (
-    <div className={cn('library', `library--${layout}`)}>
+    <div className={LIBRARY}>
       {groups.map((group, index) => (
         <section
           key={group.key}
-          className="library-group"
+          className={LIBRARY_GROUP}
           aria-label={group.label}
         >
-          <h2 className="library-group__title">
+          <h2 className={LIBRARY_GROUP_TITLE}>
             {group.label}
-            <span className="library-group__count">{group.items.length}</span>
+            <span className={LIBRARY_GROUP_COUNT}>{group.items.length}</span>
           </h2>
-          <ul className={layout === 'grid' ? 'resume-list' : 'library-rows'}>
+          <ul className={layout === 'grid' ? CARD_LIST : ROW_LIST}>
             {index === 0 && lead && <li>{lead}</li>}
             {group.items.map((item) => (
               <li key={keyOf(item)}>

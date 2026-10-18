@@ -128,52 +128,6 @@
     justify-content: flex-end;
   }
 
-  /* --- Resume library --- */
-  .resumes-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-4);
-    flex-wrap: wrap;
-  }
-  /*
- * The library's title and filter hold still; the cards are what scroll.
- *
- * `sticky` against `.shell__body`, the scrollport, as `.preview__head` does.
- * This screen opens with bare text, so it keeps the routed top padding — the
- * negative margins pull the band up and out over that padding and the padding
- * puts the text back where it was, so the header renders on the same line as
- * before and, once pinned, covers the card from its top edge rather than
- * leaving a strip the cards show through above it. The bottom margin hands
- * back the extra padding, which sits inside the section gap, so the first row
- * of cards does not move either.
- *
- * The ground colour, because `.shell__body` paints none of its own.
- *
- * Above the drawer breakpoint only, for the same reason as the preview: below
- * it the floating toggle owns the top-left corner and a phone has no height to
- * spend on pinned chrome.
- */
-  @media (min-width: 901px) {
-    .resumes-head {
-      position: sticky;
-      top: 0;
-      z-index: 3;
-      margin: calc(var(--space-6) * -1) calc(var(--space-5) * -1)
-        calc(var(--space-4) * -1);
-      padding: var(--space-6) var(--space-5) var(--space-4);
-      background: var(--color-bg);
-    }
-  }
-  .resume-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-    gap: var(--space-4);
-  }
-
   /* --- Create a resume from scratch (no file to upload) --- */
   .intake__built {
     display: flex;

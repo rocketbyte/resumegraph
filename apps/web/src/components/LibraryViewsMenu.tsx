@@ -36,7 +36,10 @@ export function LibraryViewsMenu({ view, onView }: LibraryViewsMenuProps) {
             size="icon"
             aria-label={m.views_more()}
             title={m.views_more()}
-            className={cn('library-views__trigger', archived && 'text-primary')}
+            className={cn(
+              'min-h-10 cursor-pointer bg-(--color-surface-2) p-0 text-(--color-text-muted)',
+              archived && 'text-primary',
+            )}
           />
         }
       >

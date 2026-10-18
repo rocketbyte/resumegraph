@@ -10,6 +10,7 @@ import {
   IconSparkles,
   IconTarget,
 } from '@tabler/icons-react';
+import { QUICK_ACTION } from '@/features/library/libraryStyles';
 
 export interface DocumentQuickActionProps {
   run: RunSummary;
@@ -41,7 +42,8 @@ export function DocumentQuickAction({
       <Link
         to={link.to}
         onClick={link.onClick}
-        className="doc-card__cover"
+        data-slot="quick-action"
+        className={QUICK_ACTION}
         aria-label={m.card_retry_for({ title })}
       >
         <IconArrowRight size={16} />
@@ -59,7 +61,8 @@ export function DocumentQuickAction({
             ? `/cover-letters?letter=${coverLetter.id}`
             : `/cover-letters?run=${run.run_id}`
         }
-        className="doc-card__cover"
+        data-slot="quick-action"
+        className={QUICK_ACTION}
         aria-label={
           coverLetter
             ? m.quick_view_letter_for({ title })
@@ -78,7 +81,8 @@ export function DocumentQuickAction({
       <>
         <button
           type="button"
-          className="doc-card__cover"
+          data-slot="quick-action"
+          className={QUICK_ACTION}
           aria-label={m.quick_tailor_for({ title })}
           title={m.quick_tailor_title()}
           onClick={() => setTailoring(true)}

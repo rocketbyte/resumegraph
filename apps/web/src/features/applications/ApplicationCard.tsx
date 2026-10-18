@@ -38,6 +38,7 @@ import {
 import { salaryText, stageLabel, workModeLabel } from './labels.js';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import '@/components/card.css';
 
 /** Something on this application is overdue or due today (#127). */
 function DueMarker({ applicationId }: { applicationId: string }) {

@@ -47,6 +47,7 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { PAGE_LEDE, PAGE_TITLE } from '@/components/pageHeader';
 
 export interface PreferencesProps {
   profile: UserProfile | null;
@@ -168,9 +169,9 @@ export function Preferences({
 
   return (
     <div className="section max-w-[68rem]">
-      <header className="section__head">
-        <h1>{m.settings_title()}</h1>
-        <p className="muted">{m.settings_lede()}</p>
+      <header>
+        <h1 className={PAGE_TITLE}>{m.settings_title()}</h1>
+        <p className={PAGE_LEDE}>{m.settings_lede()}</p>
       </header>
 
       {/* Who this is, at a glance, with the way out beside it. */}

@@ -1,6 +1,5 @@
 import { forwardRef, type HTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
-import './card.css';
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   /** Adds hover lift + pointer affordance for clickable cards. */
@@ -16,8 +15,9 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     <div
       ref={ref}
       className={cn(
-        'ui-card',
-        interactive && 'ui-card--interactive',
+        'rounded-lg border border-(--color-border) bg-(--color-surface) p-(--space-5) shadow-(--shadow-sm)',
+        interactive &&
+          'cursor-pointer transition-[translate,box-shadow] duration-(--dur-base) ease-(--ease-out) hover:-translate-y-[2px] hover:shadow-(--shadow-md)',
         className,
       )}
       {...rest}

@@ -17,7 +17,7 @@ const cardPreview = (summary: RunSummary) => {
       <DocumentCard run={summary} />
     </MemoryRouter>,
   );
-  return container.querySelector('.doc-card__preview');
+  return container.querySelector('[data-slot=card-preview]');
 };
 
 describe('DocumentCard', () => {

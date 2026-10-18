@@ -76,6 +76,13 @@ import { m } from '../i18n/index.js';
 import { Alert } from '@/components/ui/alert';
 import { LoadingState } from '@/components/LoadingState';
 import { EmptyState } from '@/components/EmptyState';
+import { cn } from '@/lib/utils';
+import {
+  PAGE_HEAD,
+  PAGE_LEDE,
+  PAGE_TITLE,
+  PAGE_TOOLS,
+} from '@/components/pageHeader';
 
 export interface ApplicationsProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -305,14 +312,14 @@ export function Applications({
   };
 
   const header = (
-    <header className="section__head resumes-head">
+    <header className={PAGE_HEAD}>
       <div>
-        <h1>
+        <h1 className={PAGE_TITLE}>
           {archivedView === 'archived'
             ? m.track_title_archived()
             : m.track_title()}
         </h1>
-        <p className="muted">
+        <p className={PAGE_LEDE}>
           {archivedView === 'archived' ? (
             <>
               {m.lib_archived_lede()}{' '}
@@ -329,7 +336,7 @@ export function Applications({
           )}
         </p>
       </div>
-      <div className="resumes-head__tools w-full sm:w-auto">
+      <div className={cn(PAGE_TOOLS, 'w-full sm:w-auto')}>
         <InputGroup className="min-w-0 flex-1 sm:w-64 sm:flex-none">
           <InputGroupInput
             type="search"

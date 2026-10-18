@@ -144,7 +144,7 @@ export function TailorToJobDialog({
            * control on the card is free — so it is separated by a rule and carries
            * its own emphasis.
            */}
-          <p className="tailor-job__cost">
+          <p className="mt-(--space-4) border-t border-(--color-border) pt-(--space-3) text-(--color-text)">
             <strong>{m.tailor_job_cost()}</strong> {m.tailor_job_cost_rest()}
           </p>
         </DialogBody>

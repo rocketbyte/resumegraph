@@ -36,6 +36,13 @@ import { buttonVariants } from '@/components/ui/button';
 import { LoadingState } from '@/components/LoadingState';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
+import {
+  PAGE_BACK,
+  PAGE_HEAD,
+  PAGE_LEDE,
+  PAGE_TITLE,
+  PAGE_TOOLS,
+} from '@/components/pageHeader';
 
 export interface ResumesProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -303,9 +310,9 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
 
   return (
     <div className="section">
-      <header className="section__head resumes-head">
+      <header className={PAGE_HEAD}>
         <div>
-          <h1>
+          <h1 className={PAGE_TITLE}>
             {view === 'archived' ? m.lib_title_archived() : m.lib_title()}
           </h1>
           {/*
@@ -314,7 +321,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            * page shipped — the screen was telling a candidate looking at a
            * document they wrote themselves that the product had tailored it.
            */}
-          <p className="muted">
+          <p className={PAGE_LEDE}>
             {query ? (
               m.lib_matching({ query: params.get('q') ?? '' })
             ) : view === 'archived' ? (
@@ -322,7 +329,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
                 {m.lib_archived_lede()}{' '}
                 <button
                   type="button"
-                  className="resumes-head__back"
+                  className={PAGE_BACK}
                   onClick={() => setView('active')}
                 >
                   {m.lib_back_to_mine()}
@@ -335,7 +342,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
         </div>
         {/* Tailoring is reached from the sidebar's own row, so this screen
             does not repeat it as a second control for one destination. */}
-        <div className="resumes-head__tools">
+        <div className={PAGE_TOOLS}>
           <ToggleGroup
             variant="outline"
             spacing={0}
