@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Alert, Button } from '../../ui/index.js';
+import { Alert } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
+import { Button } from '@/components/ui/button';
 
 export interface VerifyEmailBannerProps {
   email: string;
@@ -60,7 +61,7 @@ export function VerifyEmailBanner({
         </Button>
         <Button
           size="sm"
-          variant="secondary"
+          variant="outline"
           disabled={busy}
           onClick={() =>
             void act(async () => {

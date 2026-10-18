@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Dialog, Field, Textarea } from '../ui/index.js';
+import { Dialog, Field, Textarea } from '../ui/index.js';
 import { m, rich } from '../i18n/index.js';
 import { MIN_POSTING_CHARS } from './IntakePanel.js';
+import { Button } from '@/components/ui/button';
 
 export interface TailorToJobDialogProps {
   open: boolean;
@@ -82,10 +83,10 @@ export function TailorToJobDialog({
       title={m.tailor_job_title()}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             {m.common_cancel()}
           </Button>
-          <Button variant="primary" disabled={!ready} onClick={start}>
+          <Button disabled={!ready} onClick={start}>
             {m.tailor_job_start()}
           </Button>
         </>

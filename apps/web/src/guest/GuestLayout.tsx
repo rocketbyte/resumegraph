@@ -5,7 +5,7 @@ import { BillingProvider } from '../features/billing/BillingProvider.js';
 import { AccountPromptProvider } from '../features/billing/accountPrompt.js';
 import { ScreenActionSlotProvider } from '../shell/ScreenActions.js';
 import { HeaderLeadProvider } from '../routes/headerLead.js';
-import { BrandMark, Button, LoadingState } from '../ui/index.js';
+import { BrandMark, LoadingState } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 import {
   GuestSignUpDialog,
@@ -13,6 +13,7 @@ import {
 } from './GuestSignUpDialog.js';
 import './guest.css';
 import { IconPlus, IconWand } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface GuestLayoutProps {
   /** Injectable for tests. */

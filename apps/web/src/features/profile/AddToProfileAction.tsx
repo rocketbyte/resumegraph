@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CareerProfileClient } from '../../api.js';
-import { Button, Loader } from '../../ui/index.js';
+import { Loader } from '../../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -9,6 +9,7 @@ import {
 import './add-to-profile.css';
 import { m } from '../../i18n/index.js';
 import { IconArrowRight, IconCheck, IconSparkles } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface AddToProfileActionProps {
   runId: string;
@@ -102,7 +103,7 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
           )}
           <div className="add-profile__actions">
             <Button
-              variant="secondary"
+              variant="outline"
               size="sm"
               disabled={state === 'adding' || spent}
               onClick={() => void add()}

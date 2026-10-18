@@ -6,7 +6,6 @@ export {
 } from './theme.js';
 export { ThemeToggle } from './ThemeToggle.js';
 export { BrandMark } from './BrandMark.js';
-export { Button } from './Button.js';
 export { Loader } from './Loader.js';
 export { Field, Input, Textarea } from './Field.js';
 export { Card } from './Card.js';

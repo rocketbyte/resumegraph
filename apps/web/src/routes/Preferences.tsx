@@ -14,7 +14,6 @@ import { SettingsRow, SettingsSection } from './SettingsSection.js';
 import {
   Avatar,
   Badge,
-  Button,
   Field,
   Input,
   SegmentedControl,
@@ -43,6 +42,7 @@ import {
   IconPalette,
   IconUser,
 } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface PreferencesProps {
   profile: UserProfile | null;
@@ -189,7 +189,7 @@ export function Preferences({
             )}
           </p>
         </div>
-        <Button variant="secondary" size="sm" onClick={() => void signOut()}>
+        <Button variant="outline" size="sm" onClick={() => void signOut()}>
           <IconLogout size={16} />
           {m.account_sign_out()}
         </Button>
@@ -358,7 +358,7 @@ export function Preferences({
                   detail={m.settings_export_data_detail()}
                 >
                   <Button
-                    variant="secondary"
+                    variant="outline"
                     size="sm"
                     loading={exporting === 'working'}
                     disabled={exporting === 'working'}
@@ -392,7 +392,7 @@ export function Preferences({
                 detail={m.settings_delete_account_detail()}
               >
                 <Button
-                  variant="danger"
+                  variant="destructive"
                   size="sm"
                   disabled={!onDeleteAccount}
                   onClick={() => setConfirmDelete(true)}

@@ -15,7 +15,7 @@ import {
   type RoleOption,
 } from '@cvgs/core';
 import type { UseRun } from '../../hooks/useRun.js';
-import { Badge, Button, Dialog, Textarea } from '../../ui/index.js';
+import { Badge, Dialog, Textarea } from '../../ui/index.js';
 import { ruleStatement } from '../../i18n/core-text.js';
 import './interview.css';
 import { m, rich } from '../../i18n/index.js';
@@ -28,6 +28,7 @@ import {
   IconCheck,
   IconWand,
 } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface InterviewDialogProps {
   run: UseRun;
@@ -408,7 +409,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
       </>
     ) : view === 'leaving' ? (
       <>
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           {m.coach_leave()}
         </Button>
         <Button onClick={() => setLeaving(false)}>{m.coach_keep()}</Button>
@@ -416,7 +417,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
     ) : view === 'error' ? (
       <>
         <Button
-          variant={run.canRetry ? 'secondary' : 'primary'}
+          variant={run.canRetry ? 'outline' : 'default'}
           onClick={onClose}
         >
           {m.common_close()}

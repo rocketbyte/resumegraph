@@ -5,13 +5,14 @@ import {
   type CoverLetterView,
 } from '@cvgs/core';
 import type { CoverLetterClient } from '../../api.js';
-import { Button, Dialog } from '../../ui/index.js';
+import { Dialog } from '../../ui/index.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
 import { DownloadLetterButton } from './DownloadLetterButton.js';
 import { LetterEditor } from './LetterEditor.js';
 import { LetterSheet } from './LetterSheet.js';
 import { m } from '../../i18n/index.js';
 import { IconPencil } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface LetterDialogProps {
   /** The letter to show, or null when closed. */
@@ -85,7 +86,7 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
         </p>
       )}
       <Button
-        variant="secondary"
+        variant="outline"
         disabled={saving}
         onClick={() => {
           setEditing(false);
@@ -103,7 +104,7 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
 
   const readFooter = letter && (
     <>
-      <Button variant="secondary" onClick={() => setEditing(true)}>
+      <Button variant="outline" onClick={() => setEditing(true)}>
         <IconPencil size={16} />
         {m.common_edit()}
       </Button>

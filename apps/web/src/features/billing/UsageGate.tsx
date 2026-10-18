@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import type { Availability, MeteredOperation } from '@cvgs/core';
-import { Alert, Button } from '../../ui/index.js';
+import { Alert } from '../../ui/index.js';
 import { useAccountPrompt } from './accountPrompt.js';
 import { PROVIDER_BILLING_URL } from './BillingNotices.js';
 import './billing.css';
 import { m, rich } from '../../i18n/index.js';
+import { Button } from '@/components/ui/button';
 
 const SPENT: Record<MeteredOperation, () => string> = {
   run: m.gate_spent_run,

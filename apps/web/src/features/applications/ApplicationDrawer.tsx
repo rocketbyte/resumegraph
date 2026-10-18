@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
-import { Alert, Button, Field, Input } from '../../ui/index.js';
+import { Alert, Field, Input } from '../../ui/index.js';
 import { getLocale } from '../../paraglide/runtime.js';
 import { m } from '../../i18n/index.js';
 import {
@@ -46,6 +46,7 @@ import {
   workModeLabel,
 } from './labels.js';
 import { stageTone } from './stageTone.js';
+import { Button } from '@/components/ui/button';
 
 interface Form {
   title: string;

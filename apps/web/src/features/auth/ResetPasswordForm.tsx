@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Button, Field, Input } from '../../ui/index.js';
+import { Field, Input } from '../../ui/index.js';
 import type { AuthActions } from './actions.js';
 import { m } from '../../i18n/index.js';
 import { IconArrowLeft, IconMail } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface ResetPasswordFormProps {
   actions: AuthActions;
@@ -44,7 +45,7 @@ export function ResetPasswordForm({ actions, onBack }: ResetPasswordFormProps) {
           <h2>{m.auth_reset_sent_title()}</h2>
           <p className="muted">{m.auth_reset_sent_body()}</p>
         </header>
-        <Button variant="secondary" size="lg" onClick={onBack}>
+        <Button variant="outline" size="lg" onClick={onBack}>
           {m.auth_back_to_signin()}
         </Button>
       </div>

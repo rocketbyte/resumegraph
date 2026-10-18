@@ -7,7 +7,6 @@ import type {
 } from '../api.js';
 import {
   Alert,
-  Button,
   Dialog,
   EmptyState,
   Loader,
@@ -25,6 +24,7 @@ import {
   IconDeviceFloppy,
   IconUpload,
 } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -245,7 +245,7 @@ export function GlobalResume({
       */}
       <div className="profile-retention">
         <Button
-          variant="secondary"
+          variant="outline"
           size="sm"
           onClick={() => setConfirmingDelete(true)}
         >
@@ -260,7 +260,7 @@ export function GlobalResume({
         footer={
           <>
             <Button
-              variant="secondary"
+              variant="outline"
               onClick={() => setConfirmingDelete(false)}
             >
               {m.menu_keep()}
@@ -268,7 +268,7 @@ export function GlobalResume({
             {/* Danger, not the accent: the accent is what every other primary
                 action in the product uses for "yes, go on". */}
             <Button
-              variant="danger"
+              variant="destructive"
               onClick={() => {
                 setConfirmingDelete(false);
                 void p.remove();

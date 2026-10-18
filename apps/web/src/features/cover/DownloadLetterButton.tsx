@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import type { CoverLetterView } from '@cvgs/core';
 import { ExportError, type CoverLetterClient } from '../../api.js';
-import { Button } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
 import { IconDownload } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 /** A file name from the letter's own words, never from an id. */
 function fileName(letter: CoverLetterView): string {
@@ -72,7 +72,7 @@ export function DownloadLetterButton({
         </p>
       )}
       <Button
-        variant="secondary"
+        variant="outline"
         disabled={state === 'running'}
         onClick={() => void download()}
       >

@@ -29,7 +29,6 @@ import { useResumeTranslation } from '../features/translation/useResumeTranslati
 import { useExportPdf } from '../features/template/useExportPdf.js';
 import {
   Alert,
-  Button,
   Card,
   LoadingState,
   SidePanelCard,
@@ -61,6 +60,7 @@ import {
   IconPencil,
   IconWand,
 } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface SavedResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -494,7 +494,7 @@ function ApplicationAction({ runId }: { runId: string }) {
   if (!trackRun) return null;
   return (
     <Button
-      variant="secondary"
+      variant="outline"
       loading={busy}
       onClick={() => {
         setBusy(true);

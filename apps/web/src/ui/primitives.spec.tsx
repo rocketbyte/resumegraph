@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
-import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Dropzone } from './Dropzone';
 import { LoadingState } from './LoadingState';
@@ -11,21 +10,6 @@ import { Stepper } from './Stepper';
 import { ScoreRing } from './ScoreRing';
 import { SegmentedControl, type SegmentOption } from './SegmentedControl';
 import { IconChecklist, IconMessages, IconUpload } from '@tabler/icons-react';
-
-describe('Button', () => {
-  it('shows a spinner and disables while loading', () => {
-    render(
-      <Button loading onClick={vi.fn()}>
-        Save
-      </Button>,
-    );
-    const btn = screen.getByRole('button', {
-      name: /save/i,
-    }) as HTMLButtonElement;
-    expect(btn.disabled).toBe(true);
-    expect(screen.getByRole('status')).toBeTruthy();
-  });
-});
 
 describe('Field', () => {
   it('wires aria-invalid and aria-describedby to the control when in error', () => {

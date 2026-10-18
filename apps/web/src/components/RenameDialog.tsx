@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { DOCUMENT_NAME_MAX } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
-import { Button, Dialog, Field, Input } from '../ui/index.js';
+import { Dialog, Field, Input } from '../ui/index.js';
 import { m } from '../i18n/index.js';
+import { Button } from '@/components/ui/button';
 
 export interface RenameDialogProps {
   open: boolean;
@@ -78,15 +79,10 @@ export function RenameDialog({
       title={m.rename_title()}
       footer={
         <>
-          <Button variant="secondary" disabled={busy} onClick={onClose}>
+          <Button variant="outline" disabled={busy} onClick={onClose}>
             {m.common_cancel()}
           </Button>
-          <Button
-            variant="primary"
-            disabled={busy}
-            loading={busy}
-            onClick={() => void submit()}
-          >
+          <Button disabled={busy} loading={busy} onClick={() => void submit()}>
             {m.common_save()}
           </Button>
         </>

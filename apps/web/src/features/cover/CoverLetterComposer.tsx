@@ -10,7 +10,7 @@ import {
 } from '@cvgs/core';
 import { NoCareerProfileError, type CoverLetterClient } from '../../api.js';
 import { documentDate, titleOf } from '../../documentTitle.js';
-import { Badge, Button, Dialog, Field, Input } from '../../ui/index.js';
+import { Badge, Dialog, Field, Input } from '../../ui/index.js';
 import { TEMPLATE_THUMBS } from '../template/thumbnails.js';
 import { UsageGate } from '../billing/UsageGate.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
@@ -26,6 +26,7 @@ import {
   IconFileText,
   IconSparkles,
 } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 type Step = 'source' | 'details' | 'writing' | 'letter';
 type Tab = 'resume' | 'posting';
@@ -163,7 +164,7 @@ export function CoverLetterComposer({
   const footer =
     step === 'source' ? (
       <>
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           {m.common_cancel()}
         </Button>
         {tab === 'posting' && (
@@ -181,7 +182,7 @@ export function CoverLetterComposer({
       </>
     ) : step === 'details' ? (
       <>
-        <Button variant="secondary" onClick={() => go('source')}>
+        <Button variant="outline" onClick={() => go('source')}>
           <IconArrowLeft size={16} />
           {m.common_back()}
         </Button>

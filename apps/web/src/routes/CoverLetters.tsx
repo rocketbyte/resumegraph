@@ -11,7 +11,7 @@ import {
   type CoverLetterClient,
   type ResumeClient,
 } from '../api.js';
-import { Button, EmptyState, LoadingState } from '../ui/index.js';
+import { EmptyState, LoadingState } from '../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -36,6 +36,7 @@ import { titleOf } from '../documentTitle.js';
 import '../features/cover/cover.css';
 import { m } from '../i18n/index.js';
 import { IconArrowRight } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface CoverLettersProps {
   /** Injectable for tests; default to the real fetch-backed clients. */

@@ -22,7 +22,7 @@ import type {
   ApplicationSummary,
   ClosedStage,
 } from '@cvgs/core';
-import { Button, Dialog } from '../../ui/index.js';
+import { Dialog } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
 import {
   BOARD_COLUMNS,
@@ -41,6 +41,7 @@ import { stageTone } from './stageTone.js';
 import { stageLabel } from './labels.js';
 import { cn } from '@/lib/utils';
 import { IconSelector } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 /**
  * The keyboard lifts a card only from its handle. Without this, Enter on the
@@ -375,7 +376,7 @@ export function ApplicationBoard({
               {CLOSED_REASONS.map((reason) => (
                 <Button
                   key={reason}
-                  variant="secondary"
+                  variant="outline"
                   onClick={() => chooseReason(reason)}
                 >
                   {stageLabel(reason)}

@@ -1,5 +1,6 @@
-import { Alert, Button } from '../ui/index.js';
+import { Alert } from '../ui/index.js';
 import { m } from '../i18n/index.js';
+import { Button } from '@/components/ui/button';
 
 export interface AppCrashProps {
   /** Re-mounts the tree. The boundary supplies this. */
@@ -22,7 +23,7 @@ export function AppCrash({ onRetry }: AppCrashProps) {
       </Alert>
       <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem' }}>
         <Button onClick={onRetry}>{m.crash_retry()}</Button>
-        <Button variant="secondary" onClick={() => window.location.reload()}>
+        <Button variant="outline" onClick={() => window.location.reload()}>
           {m.crash_reload()}
         </Button>
       </div>

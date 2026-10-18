@@ -9,9 +9,10 @@ import {
   NoPostingError,
   type ResumeClient,
 } from '../api.js';
-import { Alert, Button, Dialog, Loader } from '../ui/index.js';
+import { Alert, Dialog, Loader } from '../ui/index.js';
 import './job-posting.css';
 import { m } from '../i18n/index.js';
+import { Button } from '@/components/ui/button';
 
 export interface JobPostingDialogProps {
   open: boolean;
@@ -102,7 +103,7 @@ export function JobPostingDialog({
          * it is not for a document somebody scrolls, where the scrim may be
          * off-screen above and ESC is not a thing most people reach for.
          */
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           {m.common_close()}
         </Button>
       }

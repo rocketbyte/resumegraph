@@ -4,7 +4,6 @@ import {
   type CheckoutItem,
   type PlanId,
 } from '@cvgs/core';
-import { Button } from '../../ui/index.js';
 import { OnDemand } from './OnDemand.js';
 import { PlanLine } from './PlanLine.js';
 import {
@@ -15,6 +14,7 @@ import {
 } from '../../i18n/core-text.js';
 import { m } from '../../i18n/index.js';
 import { IconCheck } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface CreditsCardProps {
   quantity: number;
@@ -104,12 +104,13 @@ export function CreditsCard({
 
       <Button
         className="plan__cta"
-        variant="secondary"
-        /* Names what it buys and for how much, not a bare verb. */
-        aria-label={m.plans_buy_credits_label({
-          count: quantity,
-          price: formatMoney(creditsAmountCents(quantity)),
-        })}
+        variant="outline"
+        /* Names what it buys and for how much, not a bare verb. */ aria-label={m.plans_buy_credits_label(
+          {
+            count: quantity,
+            price: formatMoney(creditsAmountCents(quantity)),
+          },
+        )}
         onClick={() => onStart({ kind: 'credits', quantity })}
       >
         {m.plans_buy_resumes({ count: quantity })}

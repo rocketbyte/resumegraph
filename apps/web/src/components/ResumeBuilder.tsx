@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { Experience, ResumeObject } from '@cvgs/core';
-import { Button, Field, Input, Textarea } from '../ui/index.js';
+import { Field, Input, Textarea } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 import { IconCheck, IconPlus } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 /** One role as the form holds it — bullets stay a single textarea until submit. */
 interface RoleDraft {
@@ -270,7 +271,7 @@ export function ResumeBuilder({
 
       <div className="builder__actions">
         <Button
-          variant="secondary"
+          variant="outline"
           onClick={() => setRoles((rs) => [...rs, emptyRole()])}
         >
           <IconPlus size={18} />

@@ -7,7 +7,7 @@ import {
   type PurchaseView,
   type UsageView,
 } from '@cvgs/core';
-import { Badge, Button, Dialog } from '../ui/index.js';
+import { Badge, Dialog } from '../ui/index.js';
 import { SettingsRow } from './SettingsSection.js';
 import { m, formatDate as formatDay } from '../i18n/index.js';
 import {
@@ -19,6 +19,7 @@ import {
   purchaseLabel,
 } from '../i18n/core-text.js';
 import { IconCheck } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface BillingSectionProps {
   usage: UsageView | null;
@@ -296,7 +297,7 @@ export function BillingSection({
           /* The plan card is where a failed usage lookup is recoverable — it
              degrades to a retry rather than a blank panel. */
           <SettingsRow label={m.billing_load_failed()}>
-            <Button variant="secondary" size="sm" onClick={onRetryUsage}>
+            <Button variant="outline" size="sm" onClick={onRetryUsage}>
               {m.common_retry()}
             </Button>
           </SettingsRow>
@@ -346,7 +347,7 @@ export function BillingSection({
         <p className="muted">{m.billing_extras_unaffected()}</p>
         <div className="dialog-actions">
           <Button
-            variant="secondary"
+            variant="outline"
             onClick={() => setConfirmCancel(false)}
             disabled={busy?.kind === 'cancel'}
           >

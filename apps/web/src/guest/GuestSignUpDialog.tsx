@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { signInWithEmail } from '../auth.js';
 import { authErrorMessage } from '../features/auth/authErrors.js';
-import { Button, Dialog, Field, Input } from '../ui/index.js';
+import { Dialog, Field, Input } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 import {
   AccountExistsError,
@@ -11,6 +11,7 @@ import {
   linkWithGoogle,
 } from './session.js';
 import './guest.css';
+import { Button } from '@/components/ui/button';
 
 /** What the prompt does to the account, injectable so tests avoid Firebase. */
 export interface GuestAccountActions {
@@ -166,7 +167,7 @@ export function GuestSignUpDialog({
             {!exists && (
               <>
                 <Button
-                  variant="secondary"
+                  variant="outline"
                   disabled={busy}
                   onClick={() => void attempt(() => actions.linkWithGoogle())}
                 >

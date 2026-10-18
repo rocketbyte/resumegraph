@@ -5,7 +5,8 @@ import { useRun } from '../hooks/useRun.js';
 import { IntakePanel } from '../components/IntakePanel.js';
 import { InterviewDialog } from '../features/tailor/InterviewDialog.js';
 import { ResumeView } from '../components/ResumeView.js';
-import { Alert, Button, Card, Loader, ThemeToggle } from '../ui/index.js';
+import { Alert, Card, Loader, ThemeToggle } from '../ui/index.js';
+import { Button } from '@/components/ui/button';
 
 /**
  * Auth actions the screen needs, injectable so tests drive them without touching
@@ -58,7 +59,7 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
           <div className="app-header__actions">
             <ThemeToggle />
             {signedIn === false && (
-              <Button variant="secondary" onClick={() => void auth.signIn()}>
+              <Button variant="outline" onClick={() => void auth.signIn()}>
                 Sign in with Google
               </Button>
             )}

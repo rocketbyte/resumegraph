@@ -4,9 +4,10 @@ import type {
   MergeConflict,
   MergeProposal,
 } from '@cvgs/core';
-import { Alert, Button, GlassPanel, Loader } from '../../ui/index.js';
+import { Alert, GlassPanel, Loader } from '../../ui/index.js';
 import { m, rich } from '../../i18n/index.js';
 import { IconBulb, IconCheck, IconFileText } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 const FIELD_LABEL: Record<MergeConflict['field'], () => string> = {
   company: m.merge_field_company,
@@ -165,7 +166,7 @@ export function MergeReview({
 
       <div className="merge-review__actions">
         {/* Discarding is as easy as applying. */}
-        <Button variant="secondary" onClick={onDiscard} disabled={busy}>
+        <Button variant="outline" onClick={onDiscard} disabled={busy}>
           {m.merge_discard()}
         </Button>
         <Button

@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Field, Input, Tabs } from '../../ui/index.js';
+import { Alert, Field, Input, Tabs } from '../../ui/index.js';
 import type { AuthActions } from './actions.js';
 import { authErrorMessage, isEmailAlreadyInUse } from './authErrors.js';
 import { GoogleMark } from './GoogleMark.js';
 import { m } from '../../i18n/index.js';
 import { IconEye, IconEyeOff } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 type Mode = 'signin' | 'create';
 
@@ -106,12 +107,12 @@ export function SignInForm({
 
       <Button
         className="auth-form__provider"
-        variant="secondary"
+        variant="outline"
         size="lg"
-        iconLeft={<GoogleMark />}
         onClick={() => void run(() => actions.signInWithGoogle())}
         disabled={busy}
       >
+        <GoogleMark />
         {m.auth_google()}
       </Button>
 

@@ -1,8 +1,9 @@
 import { useLayoutEffect } from 'react';
-import { BrandMark, Button } from '../ui/index.js';
+import { BrandMark } from '../ui/index.js';
 import { themeController } from '../ui/theme.js';
 import { m } from '../i18n/index.js';
 import './launch.css';
+import { Button } from '@/components/ui/button';
 
 /** Where the launch is: working, failed, or at a guest limit. */
 export type LaunchState = 'launching' | 'failed' | 'limit';
@@ -57,7 +58,7 @@ export function LaunchScreen({
           <p>{m.gate_account_required()}</p>
           <div className="launch__actions">
             <Button onClick={onCreateAccount}>{m.gate_create_account()}</Button>
-            <Button variant="secondary" onClick={onOpenResumes}>
+            <Button variant="outline" onClick={onOpenResumes}>
               {m.guest_open_resumes()}
             </Button>
           </div>

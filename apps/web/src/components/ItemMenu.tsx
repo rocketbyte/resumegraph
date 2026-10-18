@@ -21,9 +21,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Button } from '../ui/index.js';
 import type { Icon as TablerIcon } from '@tabler/icons-react';
 import { m } from '../i18n/index.js';
+import { Button } from '@/components/ui/button';
 
 export interface ItemMenuProps {
   /** What the item is called — names the trigger and the delete question. */
@@ -210,14 +210,14 @@ export function ItemMenu({
           <AlertDialogFooter>
             {/* The way out is the calm one; the irreversible one is red. */}
             <Button
-              variant="secondary"
+              variant="outline"
               disabled={busy}
               onClick={() => setConfirming(false)}
             >
               {m.menu_keep()}
             </Button>
             <Button
-              variant="danger"
+              variant="destructive"
               disabled={busy}
               loading={busy}
               onClick={() => void remove()}

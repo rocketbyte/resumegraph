@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { AccountDeletionResponse } from '@cvgs/core';
-import { Button, Dialog, Field, Input } from '../ui/index.js';
+import { Dialog, Field, Input } from '../ui/index.js';
 import './delete-account.css';
 import { m } from '../i18n/index.js';
 import { ReauthenticationFailedError, type SignInMethod } from '../auth.js';
 import { ReauthenticationRequiredError } from '../api.js';
 import { IconDownload } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface DeleteAccountDialogProps {
   open: boolean;
@@ -94,11 +95,11 @@ export function DeleteAccountDialog({
       title={m.delete_title()}
       footer={
         <div className="dialog-actions">
-          <Button variant="secondary" disabled={deleting} onClick={onClose}>
+          <Button variant="outline" disabled={deleting} onClick={onClose}>
             {m.delete_keep()}
           </Button>
           <Button
-            variant="danger"
+            variant="destructive"
             disabled={!ready || deleting}
             loading={deleting}
             onClick={() => void submit()}
@@ -132,12 +133,8 @@ export function DeleteAccountDialog({
               <strong>{m.delete_export_first()}</strong>
               <span>{m.delete_export_detail()}</span>
             </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              iconLeft={<IconDownload size={16} />}
-              onClick={onExport}
-            >
+            <Button variant="outline" size="sm" onClick={onExport}>
+              <IconDownload size={16} />
               {m.settings_export_data()}
             </Button>
           </div>

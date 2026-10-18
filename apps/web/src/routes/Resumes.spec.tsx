@@ -602,10 +602,10 @@ describe('deleting a document', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
 
     const confirm = await screen.findByRole('button', { name: 'Delete' });
-    expect(confirm.dataset['variant']).toBe('danger');
+    expect(confirm.dataset['variant']).toBe('destructive');
     expect(
       screen.getByRole('button', { name: 'Cancel' }).dataset['variant'],
-    ).toBe('secondary');
+    ).toBe('outline');
   });
 
   it('keeps it when the candidate backs out', async () => {

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { AddSourceRequest, RunSummary } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../../api.js';
-import { Button, Dropzone, GlassPanel, Loader } from '../../ui/index.js';
+import { Dropzone, GlassPanel, Loader } from '../../ui/index.js';
 import { formatDate, m } from '../../i18n/index.js';
 import { IconFileText, IconUpload } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 async function fileToBase64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());

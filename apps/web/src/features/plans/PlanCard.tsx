@@ -10,7 +10,6 @@ import {
   type PlanId,
   type SubscriptionView,
 } from '@cvgs/core';
-import { Button } from '../../ui/index.js';
 import { PlanLine } from './PlanLine.js';
 import { TermPrice, TermTabs } from './TermTabs.js';
 import {
@@ -22,6 +21,7 @@ import {
 } from '../../i18n/core-text.js';
 import { formatDate as formatDay, m } from '../../i18n/index.js';
 import { IconCheck, IconSparkles } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface PlanCardProps {
   id: PlanId;
@@ -296,7 +296,7 @@ export function PlanCard({
           </p>
           {/* Undoing is revising back onto the held term, before it bills. */}
           <Button
-            variant="secondary"
+            variant="outline"
             className="plan__cta"
             onClick={() => void switchTerm()}
             disabled={switching}
