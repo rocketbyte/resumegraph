@@ -32,12 +32,12 @@ export function LibraryViewsMenu({ view, onView }: LibraryViewsMenuProps) {
       <DropdownMenuTrigger
         render={
           <Button
-            variant="ghost"
-            size="icon"
+            variant="outline"
+            size="icon-lg"
             aria-label={m.views_more()}
             title={m.views_more()}
             className={cn(
-              'min-h-10 cursor-pointer bg-(--color-surface-2) p-0 text-(--color-text-muted)',
+              'cursor-pointer rounded-[12px] text-(--color-text-muted) dark:border-border',
               archived && 'text-primary',
             )}
           />

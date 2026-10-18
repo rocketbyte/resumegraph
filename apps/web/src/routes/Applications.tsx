@@ -380,7 +380,7 @@ export function Applications({
           onView={(v) => setParam({ archived: v === 'archived' ? '1' : null })}
         />
         {archivedView === 'active' && (
-          <Button onClick={() => go('/applications/new')}>
+          <Button size="lg" onClick={() => go('/applications/new')}>
             <IconPlus />
             {m.track_add()}
           </Button>

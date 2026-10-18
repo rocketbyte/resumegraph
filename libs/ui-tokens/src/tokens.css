@@ -93,18 +93,17 @@
    * The private ramps stay for anything that has not been restyled yet.
    */
   /*
-   * A soft, faintly cool ground — not near-white. Every surface above it is a
+   * A soft khaki-beige ground — not near-white. Every surface above it is a
    * rounded card, and cards only read as cards when the ground is a step down
    * from them: at #fdfdfd the frame between them disappeared.
    */
-  --color-bg: #f8f9fb;
+  --color-bg: oklch(0.965 0.014 85);
   --color-surface: oklch(0.995 0.004 75);
   /* Layered container ramp — a panel on a panel steps up, never invents a color.
-     The canvas tints these toward the accent rather than toward grey, which is
-     most of why its chrome reads warm instead of technical. */
-  --color-surface-2: oklch(0.965 0.016 256);
-  --color-surface-3: oklch(0.945 0.02 256);
-  --color-surface-4: oklch(0.92 0.02 262);
+     The steps share the ground's beige hue, so hover and muted fills stay warm. */
+  --color-surface-2: oklch(0.95 0.016 85);
+  --color-surface-3: oklch(0.93 0.018 85);
+  --color-surface-4: oklch(0.905 0.02 85);
   /* `border` is decorative separation (cards, panels, dividers) and has no
      contrast minimum; `border-strong` bounds interactive controls and does. */
   /*
@@ -268,8 +267,7 @@
      inside it. Not the document's own paper, which is white in both themes
      because it is paper. */
   --color-canvas: #fffdfd;
-  /* --color-canvas-sunken: oklch(0.988 0.01 70); */
-  --color-canvas-sunken: #f8f9fb;
+  --color-canvas-sunken: oklch(0.975 0.01 85);
 
   /* A blue-tinted surface: the current nav row, the plan card, the identity
      row, the score panel. `-tint` is a row INSIDE one of those, `-tile` a tile
