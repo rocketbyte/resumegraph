@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import {
   CLOSED_STAGES,
@@ -28,13 +27,7 @@ import {
 import { m } from '../../i18n/index.js';
 import { NextRoundChip } from '../interviews/nextRounds.js';
 import { useDueApplications } from '../reminders/upNext.js';
-import {
-  daysInStage,
-  isQuiet,
-  monogram,
-  monogramHue,
-  salaryFigure,
-} from './board.js';
+import { daysInStage, isQuiet, salaryFigure } from './board.js';
 import { salaryText, stageLabel, workModeLabel } from './labels.js';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -114,13 +107,6 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
   return (
     <>
       <div className="flex items-start gap-(--space-2)">
-        <span
-          className="inline-flex size-8 flex-none items-center justify-center rounded-(--radius-sm) bg-[hsl(var(--mono-hue)_70%_92%)] text-(length:--text-sm) font-bold text-[hsl(var(--mono-hue)_45%_30%)] dark:bg-[hsl(var(--mono-hue)_35%_22%)] dark:text-[hsl(var(--mono-hue)_70%_82%)]"
-          style={{ '--mono-hue': monogramHue(item.company) } as CSSProperties}
-          aria-hidden="true"
-        >
-          {monogram(item.company)}
-        </span>
         <div className="flex min-w-0 flex-1 flex-col">
           <button
             type="button"

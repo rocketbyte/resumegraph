@@ -165,7 +165,7 @@ function Column({
           <span className="text-(length:--text-sm) font-semibold [writing-mode:vertical-rl]">
             {stageLabel(id)}
           </span>
-          <span className="min-w-6 rounded-(--radius-full) bg-(--color-surface-3) px-(--space-2) text-center text-(length:--text-xs) leading-6 font-semibold text-(--color-text-muted)">
+          <span className="text-(length:--text-xs) font-medium text-(--color-text-subtle) tabular-nums">
             {items.length}
           </span>
           <span className="sr-only">{m.track_closed_show()}</span>
@@ -190,7 +190,7 @@ function Column({
           {stageLabel(id)}
         </h2>
         <span
-          className="min-w-6 rounded-(--radius-full) bg-(--color-surface-3) px-(--space-2) text-center text-(length:--text-xs) leading-6 font-semibold text-(--color-text-muted)"
+          className="text-(length:--text-xs) font-medium text-(--color-text-subtle) tabular-nums"
           aria-hidden="true"
         >
           {items.length}
@@ -347,7 +347,7 @@ export function ApplicationBoard({
       )}
       <div
         className={cn(
-          'grid min-h-[calc(100dvh-var(--topbar-h)-12rem)] auto-cols-[16.5rem] grid-flow-col snap-x snap-proximity items-start gap-(--space-3) overflow-x-auto overscroll-x-contain pb-(--space-3)',
+          'grid min-h-48 flex-1 auto-cols-[16.5rem] grid-flow-col snap-x snap-proximity items-stretch gap-(--space-3) overflow-x-auto overscroll-x-contain pb-(--space-3)',
           /* The whole pipeline on a wide screen; a narrow one scrolls. */
           !closedOpen && 'grid-cols-[repeat(6,minmax(13.5rem,1fr))_3.25rem]',
           'max-[719px]:min-h-0 max-[719px]:auto-cols-[88%] max-[719px]:grid-cols-none max-[719px]:snap-mandatory',

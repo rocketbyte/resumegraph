@@ -15,7 +15,6 @@ import {
   type UsageView,
   type UserProfile,
 } from '@resumegraph/core';
-import { Badge } from '@/components/ui/badge';
 import {
   Sidebar as SidebarRoot,
   SidebarContent,
@@ -245,12 +244,9 @@ export function Sidebar({
                             >
                               {item.label}
                             </span>
-                            <Badge
-                              variant="secondary"
-                              className="ml-auto group-data-[collapsible=icon]:hidden"
-                            >
+                            <span className="ml-auto text-xs text-(--color-text-subtle) group-data-[collapsible=icon]:hidden">
                               {m.nav_soon()}
-                            </Badge>
+                            </span>
                           </span>
                         ) : (
                           <SidebarMenuButton
@@ -304,8 +300,8 @@ export function Sidebar({
           />
         </SidebarFooter>
       </nav>
-      {/* The handle docked on the rail's edge, centred on its height. */}
-      <ShellToggle className="absolute top-1/2 right-[calc(var(--app-frame)-1rem)] z-10 hidden size-8 -translate-y-1/2 rounded-full border bg-card text-(--color-text-subtle) hover:border-primary hover:bg-card hover:text-primary md:inline-flex" />
+      {/* The handle floats beside the rail, level with the brand. */}
+      <ShellToggle className="absolute top-8 right-[calc(var(--app-frame)-2.5rem)] z-10 hidden size-8 rounded-full border bg-card text-(--color-text-subtle) hover:border-primary hover:bg-card hover:text-primary md:inline-flex" />
       {/* A mouse affordance on the edge; the keyboard has the toggle and ⌘B. */}
       <SidebarRail
         aria-hidden="true"

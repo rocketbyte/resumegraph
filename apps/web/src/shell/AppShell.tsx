@@ -457,7 +457,12 @@ function ShellLayout({
               screen that has none, and then it is not there at all.
             */}
               <div className={SCREEN_ACTIONS} ref={setActionSlot} />
-              <main className={SHELL_MAIN}>
+              <main
+                className={cn(
+                  SHELL_MAIN,
+                  'md:ps-[calc(var(--space-5)+1.25rem)]',
+                )}
+              >
                 {emailVerification?.pending() && (
                   <VerifyEmailBanner
                     email={profile?.email ?? sessionEmail() ?? ''}
