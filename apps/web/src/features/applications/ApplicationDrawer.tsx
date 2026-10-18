@@ -293,11 +293,11 @@ export function ApplicationDrawer({
           <SheetTitle className="font-heading text-lg">
             {base ? m.track_form_edit_title() : m.track_form_add_title()}
           </SheetTitle>
-          <SheetDescription>
-            {base
-              ? m.track_close_lede({ title: base.title, company: base.company })
-              : m.track_form_add_description()}
-          </SheetDescription>
+          {base && (
+            <SheetDescription>
+              {m.track_close_lede({ title: base.title, company: base.company })}
+            </SheetDescription>
+          )}
         </SheetHeader>
 
         <form
