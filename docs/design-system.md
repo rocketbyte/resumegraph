@@ -18,8 +18,7 @@ component change:
 
 `apps/web/src/theme.css` maps each shadcn variable (`--primary`, `--background`, …) onto a token
 (`--color-accent`, `--color-bg`, …). To change a colour, change the token in
-`libs/ui-tokens/src/tokens.css`; the components and the remaining hand-written screens follow
-together. The fonts are loaded from Google Fonts in `apps/web/index.html`.
+`libs/ui-tokens/src/tokens.css`; every component follows. The fonts are loaded from Google Fonts in `apps/web/index.html`.
 
 ## Working with components
 
@@ -32,6 +31,19 @@ together. The fonts are loaded from Google Fonts in `apps/web/index.html`.
   controller is `lib/theme.ts`. Do not add a second API over a library component or hand-roll
   behaviour a library provides (menus, popovers, tabs, dismissal, toasts).
 - Class names merge through `cn()` (`src/lib/utils.ts`).
+- Styling is utilities only (`web-tailwind-styles`, #137). The app has two stylesheets:
+  `styles.css` (the entry: theme, tokens, the resume's typefaces) and `theme.css` (the token
+  mapping, theme animations, the base layer). A component never imports a stylesheet of its own.
+  - Values come from the tokens: `gap-(--space-4)`, `text-(length:--text-sm)`,
+    `text-(--color-text-muted)`. `--space-N` is not Tailwind's spacing scale.
+  - A keyframe animation is a `--animate-*` theme entry in `theme.css`, used as `animate-*`.
+  - A long or shared class list is a constant beside its component (`PAGE` in
+    `components/page.ts`, `SHELL_MAIN` in `shell/shellStyles.ts`), written as a plain string so
+    Tailwind's scanner sees every class — never assembled from template pieces.
+  - A parent that styles a child it does not render finds it by `data-slot`
+    (`has-[[data-slot=side-panel]]:…`), not by a class name.
+  - Breakpoints in one rule set use one unit (`max-[56.25rem]`, not a mix of px and rem), or
+    Tailwind cannot order them.
 - Dark mode follows the app's preference controller (`data-theme` on `<html>`), mapped to
   Tailwind's `dark:` variant — not shadcn's `.dark` class.
 - The resume builder (`@resumekit/react`) is out of scope: Tailwind's base layer was verified
