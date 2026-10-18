@@ -1,6 +1,5 @@
 import { m } from '../i18n/index.js';
 import { cn } from '@/lib/utils';
-import './score-ring.css';
 
 export interface ScoreRingProps {
   /** 0–100. */
@@ -25,14 +24,17 @@ export function ScoreRing({
 
   return (
     <div
-      className={cn('ui-score-ring', className)}
+      className={cn(
+        'relative inline-flex flex-none items-center justify-center',
+        className,
+      )}
       style={{ width: size, height: size }}
       role="img"
       aria-label={m.score_label({ label, pct })}
     >
       <svg width={size} height={size} aria-hidden="true">
         <circle
-          className="ui-score-ring__track"
+          className="stroke-(--color-surface-4)"
           cx={size / 2}
           cy={size / 2}
           r={r}
@@ -40,7 +42,7 @@ export function ScoreRing({
           strokeWidth={stroke}
         />
         <circle
-          className="ui-score-ring__value"
+          className="stroke-(--color-accent) transition-[stroke-dashoffset] duration-(--dur-slow) ease-(--ease-out)"
           cx={size / 2}
           cy={size / 2}
           r={r}
@@ -52,7 +54,10 @@ export function ScoreRing({
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </svg>
-      <span className="ui-score-ring__text" aria-hidden="true">
+      <span
+        className="absolute font-heading text-(length:--text-lg) font-bold"
+        aria-hidden="true"
+      >
         {pct}%
       </span>
     </div>

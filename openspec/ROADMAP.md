@@ -2066,6 +2066,7 @@ search** (Applications · Calendar), above Workspace.
 | 134 | `web-one-component-library`       | modifies `design-system`                                                                                         | 🔨     |
 | 135 | `web-behaviour-tests`             | modifies `monorepo-workspace`                                                                                    | 🔨     |
 | 136 | `workspace-typescript-and-name`   | modifies `monorepo-workspace`                                                                                    | 🔨     |
+| 137 | `web-tailwind-styles`             | modifies `design-system`                                                                                         | 🔨     |
 
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free

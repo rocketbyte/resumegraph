@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 import { planDetails, type UsageView } from '@resumegraph/core';
 import { useBilling } from './BillingProvider.js';
 import { describeTransition, formatDay } from './transitions.js';
-import './billing.css';
 import { m, rich } from '../../i18n/index.js';
 import { Alert } from '@/components/ui/alert';
 import { toast } from 'sonner';
 
 /** Where a PayPal subscriber updates the card or balance a subscription charges. */
+const BANNER =
+  'mb-(--space-4) [&_a]:font-semibold [&_a]:text-inherit [&_a]:underline';
+
 export const PROVIDER_BILLING_URL = 'https://www.paypal.com/myaccount/autopay/';
 
 /**
@@ -38,7 +40,7 @@ export function BillingNotices() {
   return (
     <>
       {subscription?.status === 'past_due' && (
-        <Alert variant="warning" className="billing-banner">
+        <Alert variant="warning" className={BANNER}>
           <span>
             <strong>{m.notice_past_due()}</strong>{' '}
             {formatDay(subscription.payment_retry_at)
@@ -54,7 +56,7 @@ export function BillingNotices() {
         </Alert>
       )}
       {subscription?.status === 'suspended' && (
-        <Alert variant="destructive" className="billing-banner">
+        <Alert variant="destructive" className={BANNER}>
           <span>
             <strong>{m.notice_suspended()}</strong>{' '}
             {rich(m.notice_suspended_body, {

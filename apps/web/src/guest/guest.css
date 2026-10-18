@@ -227,15 +227,6 @@
     border-radius: var(--radius-lg);
     background: var(--guest-head-ink);
   }
-  /* The tile is white in both themes, so the mark keeps its light version. */
-  [data-theme='dark'] .guest-frame__lockup .brand-mark {
-    --bm-sheet-from: #d8e7fc;
-    --bm-sheet-to: #dbe8fa;
-    --bm-edge: #b7d1f7;
-    --bm-dot: #6f87ff;
-    --bm-halo: #7f93ff;
-    --bm-halo-opacity: 0.45;
-  }
   .guest-frame__lockup-mark svg {
     width: 1.5rem;
     height: 1.5rem;

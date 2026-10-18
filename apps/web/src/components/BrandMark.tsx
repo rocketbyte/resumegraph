@@ -8,7 +8,6 @@ import {
   SHEET_TRANSFORM,
 } from './brand-geometry.js';
 import { cn } from '@/lib/utils';
-import './brand-mark.css';
 
 /**
  * The product's logo (6a, "Refined") — the same one the landing page shows.
@@ -23,7 +22,7 @@ import './brand-mark.css';
  *
  * The sheet and the dot follow the theme — a pale sheet in light, a charcoal
  * sheet with a white dot in dark, the two versions the design draws — through
- * the `--bm-*` colours in `brand-mark.css`. The bars' blue is the same in both.
+ * the colours below. The bars' blue is the same in both.
  * Ids are made per instance, because the rail and the sign-in panel can both be
  * on screen and two marks sharing a gradient id paint with one another's.
  */
@@ -33,35 +32,52 @@ export interface BrandMarkProps {
    * text, which is the usual case — then it is decoration and is hidden.
    */
   label?: string;
+  /** `light` keeps the light version in both themes, for a mark on a white tile. */
+  tone?: 'theme' | 'light';
   className?: string;
 }
 
-export function BrandMark({ label, className }: BrandMarkProps) {
+export function BrandMark({
+  label,
+  tone = 'theme',
+  className,
+}: BrandMarkProps) {
   const id = `brand-${useId().replace(/[^\w-]/g, '')}`;
   return (
     <svg
       viewBox={BRAND_VIEWBOX}
-      className={cn('brand-mark', className)}
+      className={cn('block size-full overflow-visible', className)}
       {...(label
         ? { role: 'img', 'aria-label': label }
         : { 'aria-hidden': true, focusable: false })}
     >
-      <BrandMarkArt id={id} />
+      <BrandMarkArt id={id} dark={tone === 'theme'} />
     </svg>
   );
 }
 
 /**
- * The drawing itself, for a host that brings its own `<svg>`. Class names on
- * each part are what the loader animates.
+ * The drawing itself, for a host that brings its own `<svg>`.
  */
-function BrandMarkArt({ id }: { id: string }) {
+function BrandMarkArt({ id, dark }: { id: string; dark: boolean }) {
   return (
     <>
       <defs>
         <linearGradient id={`${id}-sheet`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" className="brand-mark__sheet-from" />
-          <stop offset="1" className="brand-mark__sheet-to" />
+          <stop
+            offset="0"
+            className={cn(
+              '[stop-color:#d8e7fc]',
+              dark && 'dark:[stop-color:#48494f]',
+            )}
+          />
+          <stop
+            offset="1"
+            className={cn(
+              '[stop-color:#dbe8fa]',
+              dark && 'dark:[stop-color:#35363b]',
+            )}
+          />
         </linearGradient>
         <linearGradient
           id={`${id}-bar`}
@@ -84,7 +100,7 @@ function BrandMarkArt({ id }: { id: string }) {
         </filter>
       </defs>
       <path
-        className="brand-mark__sheet"
+        className={cn('stroke-[#b7d1f7]', dark && 'dark:stroke-[#75767d]')}
         transform={SHEET_TRANSFORM}
         fill={`url(#${id}-sheet)`}
         strokeWidth="2.5"
@@ -94,7 +110,6 @@ function BrandMarkArt({ id }: { id: string }) {
         {BARS.map((bar, i) => (
           <rect
             key={i}
-            className={`brand-mark__bar brand-mark__bar--${i + 1}`}
             x={bar.x}
             y={bar.y}
             width={bar.width}
@@ -104,13 +119,21 @@ function BrandMarkArt({ id }: { id: string }) {
         ))}
       </g>
       <circle
-        className="brand-mark__halo"
+        className={cn(
+          'fill-[#7f93ff] opacity-45',
+          dark && 'dark:fill-[#9fb0ff] dark:opacity-55',
+        )}
         cx={DOT.cx}
         cy={DOT.cy}
         r={DOT.halo}
         filter={`url(#${id}-blur)`}
       />
-      <circle className="brand-mark__dot" cx={DOT.cx} cy={DOT.cy} r={DOT.r} />
+      <circle
+        className={cn('fill-[#6f87ff]', dark && 'dark:fill-white')}
+        cx={DOT.cx}
+        cy={DOT.cy}
+        r={DOT.r}
+      />
     </>
   );
 }

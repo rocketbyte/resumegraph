@@ -86,7 +86,7 @@ function GuestBrand() {
   return (
     <div className="guest-frame__lockup">
       <span className="guest-frame__lockup-mark">
-        <BrandMark />
+        <BrandMark tone="light" />
       </span>
       <strong className="guest-frame__lockup-name">{m.app_name()}</strong>
     </div>

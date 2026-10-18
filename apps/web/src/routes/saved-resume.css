@@ -182,33 +182,6 @@
     background: var(--gradient-accent-soft);
   }
 
-  /*
- * The score card brings its OWN panel — a `GlassPanel` with its own padding and
- * background. Nested inside this one that made a panel within a panel: the
- * usable width dropped by another 32px, so the ring and its label could no
- * longer sit side by side and "Tailored match score" broke across three lines;
- * and the inner panel's glass painted over the gradient, so the stat tiles
- * below it appeared to belong to a different card.
- *
- * Neutralised here rather than changed in the component: it is shared with the
- * live review, where the panel it draws is correct.
- */
-  .preview__score .aside-card {
-    padding: 0;
-    background: none;
-    border: 0;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-  /* Ring and label side by side, with the label free to use what is left. */
-  .preview__score .aside-card--score {
-    gap: 15px;
-  }
-  .preview__score .aside-card--score > div {
-    min-width: 0;
-  }
-
   .preview__stats {
     display: flex;
     gap: 8px;

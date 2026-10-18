@@ -1,6 +1,5 @@
 import type { HTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
-import './glass-panel.css';
 
 export interface GlassPanelProps extends HTMLAttributes<HTMLDivElement> {
   /** Adds the accent rule down the leading edge (the design's Target Job card). */
@@ -19,9 +18,9 @@ export function GlassPanel({
   return (
     <div
       className={cn(
-        'ui-glass',
-        accentEdge && 'ui-glass--accent-edge',
-        flush && 'ui-glass--flush',
+        'rounded-lg border border-(--panel-glass-border) bg-(--panel-glass-bg) p-(--space-5) shadow-(--shadow-sm) [backdrop-filter:var(--panel-blur)]',
+        accentEdge && 'border-l-4 border-l-(--color-accent)',
+        flush && 'p-0',
         className,
       )}
       {...rest}
