@@ -10,8 +10,13 @@ import {
   type UserProfile,
 } from '@resumegraph/core';
 import { BillingSection } from './BillingSection.js';
-import { SettingsRow, SettingsSection } from './SettingsSection.js';
-import './settings.css';
+import {
+  SETTINGS_CARD,
+  SETTINGS_CARD_DANGER,
+  SETTINGS_CARD_ROWS,
+  SettingsRow,
+  SettingsSection,
+} from './SettingsSection.js';
 import { signOut as realSignOut, type SignInMethod } from '../auth.js';
 import { TooManyAttemptsError } from '../api.js';
 import { DeleteAccountDialog } from './DeleteAccountDialog.js';
@@ -162,23 +167,23 @@ export function Preferences({
   const plan = usage ? planDetails(usage.plan) : null;
 
   return (
-    <div className="section settings">
+    <div className="section max-w-[68rem]">
       <header className="section__head">
         <h1>{m.settings_title()}</h1>
         <p className="muted">{m.settings_lede()}</p>
       </header>
 
       {/* Who this is, at a glance, with the way out beside it. */}
-      <div className="settings__hero">
+      <div className="flex flex-wrap items-center gap-(--space-4) rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface) p-(--space-5)">
         <Avatar className="size-14 text-xl">
           <AvatarFallback>{initials(profile?.email || name)}</AvatarFallback>
         </Avatar>
-        <div className="settings__hero-text">
-          <p className="settings__hero-name">
+        <div className="grid min-w-[12rem] flex-1 gap-(--space-1)">
+          <p className="flex flex-wrap items-center gap-(--space-2) text-(length:--text-lg) font-bold tracking-(--tracking-snug)">
             {name}
             {plan && <Badge>{plan.name}</Badge>}
           </p>
-          <p className="settings__hero-meta">
+          <p className="text-(length:--text-sm) wrap-anywhere text-(--color-text-muted)">
             {profile?.email ?? m.nav_signed_in()}
             {profile?.created_at && (
               <>
@@ -196,13 +201,16 @@ export function Preferences({
         </Button>
       </div>
 
-      <div className="settings__layout">
-        <nav className="settings__nav" aria-label={m.settings_nav()}>
+      <div className="grid grid-cols-[13rem_minmax(0,1fr)] items-start gap-(--space-6) max-[60rem]:grid-cols-1 max-[60rem]:gap-(--space-4)">
+        <nav
+          className="sticky top-(--space-4) grid gap-[2px] max-[60rem]:static max-[60rem]:flex max-[60rem]:gap-(--space-2) max-[60rem]:overflow-x-auto max-[60rem]:[scrollbar-width:none]"
+          aria-label={m.settings_nav()}
+        >
           {TOPICS.map((topic) => (
             <button
               key={topic.id}
               type="button"
-              className="settings__nav-item"
+              className="flex cursor-pointer items-center gap-(--space-3) rounded-(--radius-md) bg-transparent px-[12px] py-[9px] text-left text-(length:--text-sm) font-medium text-(--color-text-muted) transition-[background-color,color] duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-surface) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-accent) max-[60rem]:flex-none max-[60rem]:rounded-(--radius-full) max-[60rem]:border max-[60rem]:border-(--color-border) max-[60rem]:bg-(--color-surface)"
               onClick={() => jumpTo(topic.id)}
             >
               <topic.icon size={16} />
@@ -211,15 +219,15 @@ export function Preferences({
           ))}
         </nav>
 
-        <div className="settings__content">
+        <div className="grid min-w-0 gap-(--space-6)">
           <SettingsSection
             id="settings-profile"
             icon={IconUser}
             title={m.settings_profile()}
             description={m.settings_profile_desc()}
           >
-            <div className="settings__card">
-              <div className="settings__fields">
+            <div className={SETTINGS_CARD}>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-(--space-4)">
                 <Field>
                   <FieldLabel>{m.settings_first_name()}</FieldLabel>
                   <Input
@@ -244,7 +252,7 @@ export function Preferences({
                 </Field>
                 {/* Shown, not editable: the address is the sign-in identity, and
                     changing it is an authentication operation, not a profile write. */}
-                <div className="settings__field-wide">
+                <div className="col-span-full">
                   <Field>
                     <FieldLabel>{m.settings_email()}</FieldLabel>
                     <Input value={profile?.email ?? ''} readOnly disabled />
@@ -255,15 +263,18 @@ export function Preferences({
                 </div>
               </div>
 
-              <div className="settings__footer">
+              <div className="-mx-(--space-5) -mb-(--space-5) flex flex-wrap items-center justify-end gap-(--space-3) rounded-b-(--radius-xl) border-t border-(--color-border) bg-(--color-canvas-sunken) px-(--space-5) py-(--space-3)">
                 {save === 'saved' && (
-                  <p className="settings__note" role="status">
+                  <p
+                    className="mr-auto text-(length:--text-sm) text-(--color-text-muted)"
+                    role="status"
+                  >
                     {m.settings_profile_saved()}
                   </p>
                 )}
                 {save === 'error' && (
                   <p
-                    className="settings__note settings__note--error"
+                    className="mr-auto text-(length:--text-sm) text-(--color-danger)"
                     role="alert"
                   >
                     {m.settings_profile_error()}
@@ -303,7 +314,7 @@ export function Preferences({
             title={m.settings_preferences()}
             description={m.settings_preferences_desc()}
           >
-            <div className="settings__card settings__card--rows">
+            <div className={SETTINGS_CARD_ROWS}>
               <SettingsRow
                 label={m.settings_app_language()}
                 detail={m.settings_app_language_detail()}
@@ -326,7 +337,7 @@ export function Preferences({
               </SettingsRow>
               {unsavedLocale === locale && (
                 <p
-                  className="settings__note settings__note--error"
+                  className="mr-auto text-(length:--text-sm) text-(--color-danger)"
                   role="alert"
                 >
                   {m.settings_language_unsaved()}
@@ -347,7 +358,7 @@ export function Preferences({
             title={m.settings_data()}
             description={m.settings_data_desc()}
           >
-            <div className="settings__card settings__card--rows">
+            <div className={SETTINGS_CARD_ROWS}>
               {onExportData && (
                 <SettingsRow
                   label={m.settings_export_data()}
@@ -367,7 +378,7 @@ export function Preferences({
               )}
               {exporting === 'error' && (
                 <p
-                  className="settings__note settings__note--error"
+                  className="mr-auto text-(length:--text-sm) text-(--color-danger)"
                   role="alert"
                 >
                   {m.settings_export_error()}
@@ -375,14 +386,14 @@ export function Preferences({
               )}
               {exporting === 'limited' && (
                 <p
-                  className="settings__note settings__note--error"
+                  className="mr-auto text-(length:--text-sm) text-(--color-danger)"
                   role="alert"
                 >
                   {m.settings_export_limited()}
                 </p>
               )}
             </div>
-            <div className="settings__card settings__card--danger">
+            <div className={SETTINGS_CARD_DANGER}>
               <SettingsRow
                 label={m.settings_delete_account()}
                 detail={m.settings_delete_account_detail()}

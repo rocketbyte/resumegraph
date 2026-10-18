@@ -7,7 +7,7 @@ import {
   type PurchaseView,
   type UsageView,
 } from '@resumegraph/core';
-import { SettingsRow } from './SettingsSection.js';
+import { SETTINGS_CARD, SettingsRow } from './SettingsSection.js';
 import { m, formatDate as formatDay } from '../i18n/index.js';
 import {
   billingTermName,
@@ -123,30 +123,35 @@ export function BillingSection({
 
   return (
     <>
-      <div className="settings__card billing-plan">
+      <div className={SETTINGS_CARD}>
         {plan && usage ? (
           <>
-            <div className="billing-plan__head">
-              <div className="billing-plan__identity">
-                <Badge className="billing-plan__tag">
+            <div className="flex flex-wrap items-start justify-between gap-(--space-4)">
+              <div className="grid justify-items-start gap-(--space-1)">
+                <Badge className="mb-(--space-1) tracking-(--tracking-caps) uppercase">
                   {m.billing_current_plan()}
                 </Badge>
-                <h3 className="billing-plan__name">{plan.name}</h3>
-                <p className="settings__row-detail">
+                <h3 className="text-(length:--text-xl) font-bold tracking-(--tracking-snug)">
+                  {plan.name}
+                </h3>
+                <p className="text-(length:--text-sm) text-(--color-text-muted)">
                   {planTagline(usage.plan)}
                 </p>
               </div>
-              <div className="billing-plan__price">
-                <p className="billing-plan__amount">
+              <div className="grid gap-(--space-1) text-right max-[48rem]:text-left">
+                <p className="text-(length:--text-lg) font-semibold">
                   {formatMoney(
                     billing?.per_month_cents ?? plan.price_cents,
                     plan.currency,
                   )}
-                  <span className="muted"> / {cadenceName()}</span>
+                  <span className="muted text-(length:--text-sm) font-normal">
+                    {' '}
+                    / {cadenceName()}
+                  </span>
                 </p>
                 {/* The figure that appears on a statement, and how often. */}
                 {billing && !complimentary && (
-                  <p className="settings__row-detail">
+                  <p className="text-(length:--text-sm) text-(--color-text-muted)">
                     {m.billing_billed_every({
                       amount: formatMoney(billing.billed_cents, plan.currency),
                       months: billing.months,
@@ -157,12 +162,15 @@ export function BillingSection({
             </div>
 
             {grandfathered && (
-              <p className="billing-plan__note" role="status">
+              <p
+                className="text-(length:--text-sm) text-(--color-text-muted)"
+                role="status"
+              >
                 {m.billing_retired({ plan: plan.name })}
               </p>
             )}
 
-            <div className="billing-plan__usage">
+            <div className="grid gap-(--space-2) rounded-lg bg-(--color-canvas-sunken) p-(--space-4) text-(length:--text-sm)">
               <p>
                 {/* The same unit the rail and the credits line use. */}
                 {m.billing_usage({
@@ -177,7 +185,7 @@ export function BillingSection({
                 })}
               </p>
               <div
-                className="billing-plan__meter"
+                className="h-[6px] overflow-hidden rounded-(--radius-full) bg-(--color-surface-3)"
                 role="img"
                 aria-label={m.billing_usage_label({
                   used: usage.used,
@@ -185,14 +193,14 @@ export function BillingSection({
                 })}
               >
                 <span
-                  className="billing-plan__meter-fill"
+                  className="block h-full rounded-(--radius-full) bg-(--color-accent) transition-[width] duration-(--dur-base) ease-(--ease-out)"
                   style={{
                     width: `${Math.min(100, (usage.used / Math.max(1, usage.limit)) * 100)}%`,
                   }}
                 />
               </div>
               {usage.credits > 0 && (
-                <p className="billing-plan__credits">
+                <p className="text-(--color-text-muted) [&_strong]:text-(--color-text)">
                   <strong>{m.billing_extra({ count: usage.credits })}</strong>{' '}
                   {m.billing_extra_note()}
                 </p>
@@ -201,21 +209,24 @@ export function BillingSection({
 
             {/* One line for where the subscription stands, never two. */}
             {complimentary ? (
-              <p className="billing-plan__status" role="status">
+              <p
+                className="text-(length:--text-sm) text-(--color-text-muted)"
+                role="status"
+              >
                 {endsOn
                   ? m.billing_complimentary_until({ date: endsOn })
                   : m.billing_complimentary()}
               </p>
             ) : subscription?.status === 'suspended' ? (
               <p
-                className="billing-plan__status billing-plan__status--warn"
+                className="text-(length:--text-sm) font-medium text-(--color-warning-ink)"
                 role="status"
               >
                 {m.billing_suspended()}
               </p>
             ) : subscription?.status === 'past_due' ? (
               <p
-                className="billing-plan__status billing-plan__status--warn"
+                className="text-(length:--text-sm) font-medium text-(--color-warning-ink)"
                 role="status"
               >
                 {m.billing_past_due()}{' '}
@@ -225,13 +236,16 @@ export function BillingSection({
               </p>
             ) : pendingCancel && endsOn ? (
               <p
-                className="billing-plan__status billing-plan__status--warn"
+                className="text-(length:--text-sm) font-medium text-(--color-warning-ink)"
                 role="status"
               >
                 {m.billing_cancelled_until({ plan: plan.name, date: endsOn })}
               </p>
             ) : pending && pendingBilling ? (
-              <p className="billing-plan__status" role="status">
+              <p
+                className="text-(length:--text-sm) text-(--color-text-muted)"
+                role="status"
+              >
                 {endsOn
                   ? m.billing_renews_term_on({
                       date: endsOn,
@@ -254,28 +268,37 @@ export function BillingSection({
             ) : (
               subscription?.status === 'active' &&
               endsOn && (
-                <p className="billing-plan__status">
+                <p className="text-(length:--text-sm) text-(--color-text-muted)">
                   {m.billing_renews_on({ date: endsOn })}
                 </p>
               )
             )}
 
-            <div className="billing-plan__includes-block">
-              <p className="billing-plan__label">{m.billing_included()}</p>
-              <ul className="billing-plan__includes">
+            <div className="grid gap-(--space-2)">
+              <p className="text-(length:--text-xs) font-semibold tracking-(--tracking-caps) uppercase text-(--color-text-subtle)">
+                {m.billing_included()}
+              </p>
+              <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-x-(--space-5) gap-y-(--space-2) p-0 text-(length:--text-sm) text-(--color-text-muted)">
                 {planIncludes(usage.plan).map((item) => (
-                  <li key={item}>
-                    <IconCheck size={14} aria-hidden="true" />
+                  <li
+                    key={item}
+                    className="flex items-start gap-(--space-2) leading-[1.45]"
+                  >
+                    <IconCheck
+                      size={14}
+                      aria-hidden="true"
+                      className="mt-[0.2em] flex-none text-(--color-accent)"
+                    />
                     {item}
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="settings__footer">
+            <div className="-mx-(--space-5) -mb-(--space-5) flex flex-wrap items-center justify-end gap-(--space-3) rounded-b-(--radius-xl) border-t border-(--color-border) bg-(--color-canvas-sunken) px-(--space-5) py-(--space-3)">
               {error && (
                 <p
-                  className="settings__note settings__note--error"
+                  className="mr-auto text-(length:--text-sm) text-(--color-danger)"
                   role="alert"
                 >
                   {error}
@@ -309,35 +332,40 @@ export function BillingSection({
             </Button>
           </SettingsRow>
         ) : (
-          <p className="settings__row-detail">{m.billing_loading()}</p>
+          <p className="text-(length:--text-sm) text-(--color-text-muted)">
+            {m.billing_loading()}
+          </p>
         )}
       </div>
 
-      <div className="settings__card">
-        <h3 className="settings__card-title">{m.billing_history()}</h3>
+      <div className={SETTINGS_CARD}>
+        <h3 className="text-(length:--text-sm) font-semibold">
+          {m.billing_history()}
+        </h3>
         {purchases && purchases.length > 0 ? (
-          <ul className="billing-history">
+          <ul className="m-0 grid list-none p-0 text-(length:--text-sm)">
             {purchases.map((p) => (
-              <li key={p.id} className="billing-history__row">
-                <span className="billing-history__item">
-                  {purchaseLabel(p.item)}
-                </span>
-                <span className="billing-history__date">
+              <li
+                key={p.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-(--space-4) border-t border-(--color-border) py-(--space-3) first:border-t-0 first:pt-0 max-[48rem]:grid-cols-[minmax(0,1fr)_auto]"
+              >
+                <span className="">{purchaseLabel(p.item)}</span>
+                <span className="text-(--color-text-muted) max-[48rem]:row-[2] max-[48rem]:text-(length:--text-xs)">
                   {formatDay(p.created_at)}
                 </span>
-                <span className="billing-history__amount">
+                <span className="inline-flex min-w-[5.5rem] items-center justify-end gap-(--space-2) font-medium tabular-nums">
                   {formatMoney(p.amount_cents, p.currency)}
                   {p.status === 'refunded' && (
-                    <Badge className="billing-history__refunded">
-                      {m.billing_refunded()}
-                    </Badge>
+                    <Badge className="">{m.billing_refunded()}</Badge>
                   )}
                 </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="settings__row-detail">{m.billing_no_purchases()}</p>
+          <p className="text-(length:--text-sm) text-(--color-text-muted)">
+            {m.billing_no_purchases()}
+          </p>
         )}
       </div>
 
@@ -361,7 +389,7 @@ export function BillingSection({
                 : m.billing_cancel_period()}
             </p>
             <p className="muted">{m.billing_extras_unaffected()}</p>
-            <div className="dialog-actions">
+            <div className="mt-(--space-4) flex justify-end gap-(--space-2)">
               <Button
                 variant="outline"
                 onClick={() => setConfirmCancel(false)}
