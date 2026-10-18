@@ -57,23 +57,27 @@ brand mark and "Resume Graph" at `--text-xl`, "Tailor to a job" as an accent pil
 with a rule, the current row on `--color-accent-surface`, the plan and account as one card, and the
 collapse handle docked on the rail's edge. Style it with token utilities in `shell/Sidebar.tsx`.
 
-## Avo, the buddy
+## The buddy
 
-`components/buddy/Buddy.tsx` is an animated avocado that shows what the app is doing. Pick the mood
-for the moment:
+`components/buddy/Buddy.tsx` is an animated character that shows what the app is doing. Two are
+drawn with the same moods: `Avo.tsx`, an avocado, and `Mole.tsx`, a mole dressed like a person
+(round glasses always; headphones, a bow tie, a necktie, a miner's hard hat or a party hat by mood).
+`Buddy` renders the one in use — currently the mole. The laptop, desk, notepad and the other props
+are shared (`props.tsx`), drawn on the same 140×140 canvas so either body lines up with them. Pick
+the mood for the moment:
 
-| Mood        | Scene                                      | Where it is used                               |
-| ----------- | ------------------------------------------ | ---------------------------------------------- |
-| `wave`      | waves hello                                | empty states by default, leaving the coach     |
-| `greeting`  | sways, smiling eyes, waves with a twinkle  | first documents screen, the coach's welcome    |
-| `thinking`  | thought bubble                             | analysing a posting, coach loading, no results |
-| `typing`    | at a laptop                                | writing a resume (tailoring)                   |
-| `writing`   | pencil on a notepad, tongue out            | answering the coach, empty cover letters       |
-| `working`   | filling in a page beside it                | translating a resume, empty career profile     |
-| `hustle`    | headband and sweat, lifting a document box | the coach writing your resume                  |
-| `office`    | at a desk with monitor and coffee          | empty job tracker                              |
-| `celebrate` | jumps with sparks                          | something the candidate waited for is done     |
-| `idle`      | breathes and blinks                        | the coach's avatar, a quiet presence           |
+| Mood        | Scene                                        | Where it is used                               |
+| ----------- | -------------------------------------------- | ---------------------------------------------- |
+| `wave`      | waves hello                                  | empty states by default, leaving the coach     |
+| `greeting`  | sways, smiling eyes, waves with a twinkle    | first documents screen, the coach's welcome    |
+| `thinking`  | thought bubble                               | analysing a posting, coach loading, no results |
+| `typing`    | at a laptop                                  | writing a resume (tailoring)                   |
+| `writing`   | pencil on a notepad, tongue out              | answering the coach, empty cover letters       |
+| `working`   | filling in a page beside it                  | translating a resume, empty career profile     |
+| `hustle`    | headband or hard hat, lifting a document box | the coach writing your resume                  |
+| `office`    | at a desk with monitor and coffee            | empty job tracker                              |
+| `celebrate` | jumps with sparks                            | something the candidate waited for is done     |
+| `idle`      | breathes and blinks                          | the coach's avatar, a quiet presence           |
 
 `EmptyState` takes a `mood` (default `wave`) so each screen can give Avo its own scene.
 
