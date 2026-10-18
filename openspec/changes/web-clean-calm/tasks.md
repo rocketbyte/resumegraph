@@ -1,6 +1,6 @@
 ## 1. Tokens
 
-- [x] 1.1 Neutral scale, text ramp and borders in `libs/ui-tokens`; Inter as the interface face
+- [x] 1.1 Neutral scale, text ramp and borders in `libs/ui-tokens`; Figtree as the interface face
 - [x] 1.2 shadcn mapping in `theme.css`: neutral `--accent`, 8px `--radius`
 
 ## 2. Components

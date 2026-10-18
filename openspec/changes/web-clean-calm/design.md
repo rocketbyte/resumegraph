@@ -20,7 +20,7 @@ card) maps to neutral `surface-3`.
 
 ## Type
 
-Inter (variable, 400–700) from Google Fonts, as the current face is loaded. `PAGE_TITLE` is
+Figtree (400–700) from Google Fonts, as the current face is loaded; Inter is the first fallback. `PAGE_TITLE` is
 `1.5rem/1.2`, semibold, `-0.015em`. Section labels in the sidebar are 11px medium, subtle,
 uppercase with `0.06em`.
 

@@ -14,7 +14,8 @@ hairlines instead of shadows, so every screen reads as one family.
 - **Colour.** The light theme's grounds, surfaces, fills and borders become one neutral grey scale
   (no beige or blue tint). The accent blue stays for primary actions, links, focus and progress;
   hover, selection and the current navigation row use neutral fills.
-- **Type.** The interface face becomes Inter (documents keep Source Serif 4). Page titles are
+- **Type.** The interface face becomes Figtree — warm, open letterforms that stay crisp at UI
+  sizes (documents keep Source Serif 4). Page titles are
   24px semibold with slight negative tracking; body text 14px.
 - **Shape.** Radii tighten to 6px (small), 8px (controls), 12px (cards and panels). Cards are
   outlined by a hairline and carry no resting shadow.
@@ -30,7 +31,7 @@ None.
 
 ### Modified Capabilities
 
-- `design-system`: the web app's look is one calm family (neutral scale, single accent, Inter,
+- `design-system`: the web app's look is one calm family (neutral scale, single accent, Figtree,
   tight radii, hairlines).
 
 ## Impact

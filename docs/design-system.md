@@ -11,7 +11,7 @@ product's own design tokens from `libs/ui-tokens`. The look is **clean and calm*
 
 | Setting | Value                                                                             |
 | ------- | --------------------------------------------------------------------------------- |
-| Fonts   | Inter (interface), Source Serif 4 (documents)                                     |
+| Fonts   | Figtree (interface), Source Serif 4 (documents)                                   |
 | Colours | one neutral grey scale; the accent blue only for primary actions, links and focus |
 | Radius  | 6px small, 8px controls (`--radius: 8px`), 12px cards and panels                  |
 | Depth   | hairline borders; no resting shadow on cards                                      |
