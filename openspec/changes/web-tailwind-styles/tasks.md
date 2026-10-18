@@ -12,4 +12,4 @@
 
 ## 4. Checks
 
-- [ ] 4.1 `pnpm nx run-many -t test,typecheck,lint,build -p web`, the spec typecheck, `pnpm nx format:check`
+- [x] 4.1 `pnpm nx run-many -t test,typecheck,lint,build -p web`, the spec typecheck, `pnpm nx format:check`
