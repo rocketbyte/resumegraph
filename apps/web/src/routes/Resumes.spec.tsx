@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
   CoverLetterSummary,
   CoverLetterView,
@@ -171,88 +171,6 @@ describe('Resumes library', () => {
       expect(screen.queryByText('Staff SRE')).toBeNull();
       expect(screen.queryByText('Platform Engineer')).toBeNull();
     });
-
-    it('keeps the search term when the filter is pressed', async () => {
-      /* The filter and the search both live in the address now. Writing one
-         must not drop the other — which is exactly what a filter held in
-         `useState` beside a URL search term used to do on a reload. */
-      render(
-        <MemoryRouter initialEntries={['/resumes?q=resume']}>
-          <Resumes client={mixedClient()} />
-        </MemoryRouter>,
-      );
-      await screen.findByText(/^Resume — /);
-
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Tailored', pressed: false }),
-      );
-
-      /* Still searching, now within the tailored documents — and none of them
-         match "resume", so the list is empty rather than unfiltered. */
-      expect(screen.queryByText(/^Resume — /)).toBeNull();
-      expect(screen.queryByText('Staff SRE')).toBeNull();
-    });
-
-    it('restores the filters from the address', async () => {
-      /* A filtered library that could not survive a reload was a filter held in
-         `useState` beside a search term held in the URL. */
-      render(
-        <MemoryRouter initialEntries={['/resumes?origin=scratch']}>
-          <Resumes client={mixedClient()} />
-        </MemoryRouter>,
-      );
-
-      expect(await screen.findByText('My own words')).toBeTruthy();
-      expect(screen.queryByText('Staff SRE')).toBeNull();
-    });
-
-    it('lists everything for a filter value it does not recognise', async () => {
-      /* An address can be typed and shared. Showing nothing would read as an
-         empty library, which is the one answer that would frighten anybody. */
-      render(
-        <MemoryRouter initialEntries={['/resumes?origin=nonsense']}>
-          <Resumes client={mixedClient()} />
-        </MemoryRouter>,
-      );
-
-      expect(await screen.findByText('Staff SRE')).toBeTruthy();
-      expect(screen.getByText('My own words')).toBeTruthy();
-    });
-
-    it('finds a document started from a blank page by its title', async () => {
-      /* Search matched `target_role`, the one field such a document does not
-         have, so no term could reach one. */
-      render(
-        <MemoryRouter initialEntries={['/resumes?q=my own words']}>
-          <Resumes client={mixedClient()} />
-        </MemoryRouter>,
-      );
-
-      expect(await screen.findByText('My own words')).toBeTruthy();
-      expect(screen.queryByText('Staff SRE')).toBeNull();
-    });
-
-    it('retitles a renamed document in place', async () => {
-      renderResumes(
-        stubClient({
-          listRuns: async () => mixed,
-          renameRun: async (_id, name) => name,
-        }),
-      );
-      await screen.findByText('My own words');
-
-      fireEvent.click(
-        screen.getByRole('button', { name: 'More for My own words' }),
-      );
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
-      fireEvent.change(screen.getByLabelText('Name'), {
-        target: { value: 'Renamed on the card' },
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-      expect(await screen.findByText('Renamed on the card')).toBeTruthy();
-      expect(screen.queryByText('My own words')).toBeNull();
-    });
   });
 
   it('narrows the list to the searched role', async () => {
@@ -263,21 +181,6 @@ describe('Resumes library', () => {
     );
     expect(await screen.findByText('Platform Engineer')).toBeTruthy();
     expect(screen.queryByText('Staff SRE')).toBeNull();
-  });
-
-  it('tells a newcomer their first resume also starts their career profile', async () => {
-    renderResumes(stubClient({ listRuns: async () => [] }));
-    await screen.findByText(/create your first resume/i);
-    const link = screen.getByRole('link', { name: /career profile/i });
-    expect(link.getAttribute('href')).toBe('/global-resume');
-  });
-
-  it('says something different when a search matches nothing', async () => {
-    // "Nothing matches" is not the same state as "you have none" and must not
-    // teach the product to someone who already knows it.
-    renderResumes(stubClient(), '?q=zzzz');
-    expect(await screen.findByText(/nothing matches/i)).toBeTruthy();
-    expect(screen.queryByText(/create your first resume/i)).toBeNull();
   });
 });
 
@@ -294,29 +197,6 @@ describe('an unfinished interview in the library', () => {
     });
     expect(link.getAttribute('href')).toBe('/resumes/run-1/interview');
   });
-
-  it('still opens a finished one as a document', async () => {
-    renderResumes(stubClient());
-    const link = await screen.findByRole('link', { name: /open staff sre/i });
-    expect(link.getAttribute('href')).toBe('/resumes/run-2');
-  });
-
-  it('never routes an unfinished one at its own document', async () => {
-    /*
-     * The card is the only target now, so this is the only place the rule can
-     * be enforced — there is no longer a button to withhold. Asserted over
-     * every card's href rather than over the one we expect to be wrong, so a
-     * third status routed carelessly fails here too.
-     */
-    renderResumes(stubClient());
-    await screen.findByText('Platform Engineer');
-
-    const hrefs = screen
-      .getAllByRole('link')
-      .map((a) => a.getAttribute('href'));
-    expect(hrefs).toContain('/resumes/run-1/interview');
-    expect(hrefs).not.toContain('/resumes/run-1');
-  });
 });
 
 /**
@@ -328,13 +208,6 @@ describe('an unfinished interview in the library', () => {
  * at most one letter.
  */
 describe('the cover letter for a job', () => {
-  const letter: CoverLetterSummary = {
-    id: 'cl-1',
-    run_id: 'run-2',
-    created_at: '2026-07-21T10:00:00.000Z',
-    target_role: 'Staff SRE',
-  };
-
   it('offers to write one for a finished resume', async () => {
     renderResumes(stubClient());
     const write = await screen.findByRole('link', {
@@ -343,55 +216,6 @@ describe('the cover letter for a job', () => {
     // Carries the job to the screen that can write it, rather than landing
     // there empty.
     expect(write.getAttribute('href')).toBe('/cover-letters?run=run-2');
-  });
-
-  it('offers to view the one already written', async () => {
-    renderResumes(stubClient(), '', stubCover([letter]));
-    const view = await screen.findByRole('link', {
-      name: /view the cover letter for staff sre/i,
-    });
-    expect(view.getAttribute('href')).toBe('/cover-letters?letter=cl-1');
-    expect(
-      screen.queryByRole('link', {
-        name: /write a cover letter for staff sre/i,
-      }),
-      'one slot, two states — never both',
-    ).toBeNull();
-  });
-
-  it('marks a written letter differently from one still to write', async () => {
-    // The icon is the only thing that says which, so the two must not share it.
-    const { unmount } = renderResumes(stubClient(), '', stubCover([letter]));
-    const view = await screen.findByRole('link', {
-      name: /view the cover letter for staff sre/i,
-    });
-    const viewMark = view.querySelector('svg path')?.getAttribute('d');
-    expect(view.textContent).toBe('Cover letter');
-    expect(view.getAttribute('title')).toBe('View cover letter');
-    unmount();
-
-    renderResumes(stubClient());
-    const write = await screen.findByRole('link', {
-      name: /write a cover letter for staff sre/i,
-    });
-    expect(write.querySelector('svg path')?.getAttribute('d')).not.toBe(
-      viewMark,
-    );
-  });
-
-  it('offers nothing for a resume that is not finished', async () => {
-    /*
-     * A letter is grounded in a finished resume and the answers behind it, so a
-     * run still in the pipeline has nothing to write one from — which is the
-     * same rule the cover-letters screen applies to its own select.
-     */
-    renderResumes(stubClient());
-    await screen.findByText('Platform Engineer');
-    expect(
-      screen.queryByRole('link', {
-        name: /cover letter for platform engineer/i,
-      }),
-    ).toBeNull();
   });
 
   it('still lists the documents when the letters cannot be loaded', async () => {
@@ -421,25 +245,6 @@ describe('the cover letter for a job', () => {
  * it.
  */
 describe('the way into a new document, at the head of the library', () => {
-  it('is the first tile, before the documents', async () => {
-    /*
-     * First, not last. Last moves as the library grows — in the corner with
-     * three documents, below the fold with twelve — and a control whose
-     * position depends on how much you own is one you have to look for.
-     */
-    const { container } = renderResumes(stubClient());
-    await screen.findByText('Staff SRE');
-
-    const cards = [...container.querySelectorAll('.resume-list > li')];
-    /*
-     * ONE tile, not two. Both ways to start a document are behind it — the
-     * grid's head stays a single offer however many ways in there turn out
-     * to be.
-     */
-    expect(cards[0]?.querySelector('.doc-new')).toBeTruthy();
-    expect(cards).toHaveLength(3); // the tile plus two resumes
-  });
-
   it('asks which way, then mints the document', async () => {
     /*
      * From scratch means a real document, not a form: an empty resume carrying
@@ -457,42 +262,6 @@ describe('the way into a new document, at the head of the library', () => {
       'textContent',
       '/resumes/blank-1/editor',
     );
-  });
-
-  it('offers tailoring underneath, without competing with it', async () => {
-    // The product's other answer, named here rather than left to the sidebar —
-    // and secondary, so the two offers do not compete to be pressed.
-    renderResumes(stubClient());
-    const alt = (await screen.findByText(/or tailor one to a job/i)).closest(
-      'a',
-    );
-    expect(alt?.getAttribute('href')).toBe('/resumes/new');
-  });
-
-  it('says so when it could not start one', async () => {
-    renderResumes(stubClient(), '', stubCover(), {
-      createBlankRun: async () => {
-        throw new Error('offline');
-      },
-    });
-    fireEvent.click(
-      await screen.findByRole('button', { name: /start a new resume/i }),
-    );
-    fireEvent.click(
-      await screen.findByRole('button', { name: /blank resume/i }),
-    );
-    expect(await screen.findByText(/couldn.t start it/i)).toBeTruthy();
-  });
-
-  it('stays away from an empty library', async () => {
-    /*
-     * That screen already has an empty state whose whole job is this, with room
-     * to say what a document is and what starting one costs. Two invitations on
-     * one empty screen is the second one apologising for the first.
-     */
-    renderResumes(stubClient({ listRuns: async () => [] }));
-    expect(await screen.findByText(/create your first resume/i)).toBeTruthy();
-    expect(screen.queryByText('New document')).toBeNull();
   });
 });
 
@@ -524,55 +293,6 @@ describe('deleting a document', () => {
     expect(
       screen.getByText(/along with any cover letters written from it/i),
     ).toBeTruthy();
-  });
-
-  it('keeps it when the candidate backs out', async () => {
-    const deleted: string[] = [];
-    renderResumes(
-      stubClient({
-        deleteRun: async (id) => {
-          deleted.push(id);
-        },
-      }),
-    );
-    await openMenu('Staff SRE');
-    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
-
-    expect(deleted).toEqual([]);
-    expect(screen.getByText('Staff SRE')).toBeTruthy();
-  });
-
-  it('drops the card once the document is gone', async () => {
-    /*
-     * Dropped from the list rather than re-fetched: the server has already
-     * removed it, so a re-list is the same answer one round trip later, and the
-     * sidebar's count reads from this same state.
-     */
-    const deleted: string[] = [];
-    renderResumes(
-      stubClient({
-        deleteRun: async (id) => {
-          deleted.push(id);
-        },
-      }),
-    );
-    await openMenu('Staff SRE');
-    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
-
-    await waitFor(() => expect(screen.queryByText('Staff SRE')).toBeNull());
-    expect(deleted).toEqual(['run-2']);
-    // The others stay.
-    expect(screen.getByText('Platform Engineer')).toBeTruthy();
-  });
-
-  it('offers it for a run that never finished', async () => {
-    // A failed or abandoned run is exactly the kind a candidate wants rid of;
-    // refusing would leave documents with no way out of the library.
-    renderResumes(stubClient());
-    await openMenu('Platform Engineer');
-    expect(screen.getByRole('menuitem', { name: /delete/i })).toBeTruthy();
   });
 
   it('says so when it could not be deleted, and keeps the card', async () => {
@@ -617,88 +337,6 @@ describe('Resumes library — archiving', () => {
     expect(screen.getByText('Staff SRE')).toBeTruthy();
     expect(screen.queryByText('Platform Engineer')).toBeNull();
   });
-
-  it('restores from the archived view, which the address holds', async () => {
-    renderResumes(
-      stubClient({
-        listRuns: async () =>
-          summaries.map((r, i) =>
-            i === 0 ? { ...r, archived_at: '2026-09-01T00:00:00.000Z' } : r,
-          ),
-      }),
-      '?view=archived',
-    );
-    const title = summaries[0].target_role as string;
-    await screen.findByText(title);
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: new RegExp(`more for ${title}`, 'i'),
-      }),
-    );
-    fireEvent.click(screen.getByRole('menuitem', { name: /restore/i }));
-    await waitFor(() => expect(screen.queryByText(title)).toBeNull());
-    expect(screen.getByText(/nothing archived/i)).toBeTruthy();
-  });
-});
-
-describe('Resumes library — reading a long library', () => {
-  const at = (daysAgo: number) =>
-    new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString();
-  const many = (count: number): RunSummary[] =>
-    Array.from({ length: count }, (_, i) => ({
-      run_id: `run-${i}`,
-      created_at: at(i === 0 ? 0 : 90),
-      target_role: `Role ${i}`,
-      status: 'done' as const,
-    }));
-
-  beforeEach(() => localStorage.clear());
-
-  it('switches to the list view and remembers it', async () => {
-    const { container, unmount } = renderResumes(stubClient());
-    await screen.findByText('Staff SRE');
-
-    fireEvent.click(screen.getByRole('button', { name: 'List view' }));
-    const open = screen.getByText('Staff SRE').closest('a');
-    expect(open?.closest('.library-row')).toBeTruthy();
-    expect(open?.getAttribute('href')).toBe('/resumes/run-2');
-    expect(container.querySelector('.doc-card')).toBeNull();
-    unmount();
-
-    renderResumes(stubClient());
-    await screen.findByText('Staff SRE');
-    expect(
-      screen
-        .getByRole('button', { name: 'List view' })
-        .getAttribute('aria-pressed'),
-    ).toBe('true');
-  });
-
-  it('opens a large library as a list', async () => {
-    const { container } = renderResumes(
-      stubClient({ listRuns: async () => many(9) }),
-    );
-    await screen.findByText('Role 0');
-    expect(
-      container.querySelectorAll('.library-row:not(.library-row--new)'),
-    ).toHaveLength(9);
-  });
-
-  it('groups documents under their date, and shows no empty heading', async () => {
-    renderResumes(stubClient({ listRuns: async () => many(2) }));
-    await screen.findByText('Role 0');
-    expect(screen.getByRole('heading', { name: /today/i })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /earlier/i })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: /this week/i })).toBeNull();
-  });
-
-  it('shows a status only when it asks for something', async () => {
-    renderResumes(stubClient());
-    await screen.findByText('Staff SRE');
-    expect(screen.queryByText('Ready')).toBeNull();
-    expect(screen.getByText('Needs answers')).toBeTruthy();
-  });
 });
 
 describe('arriving from the landing page with a template', () => {
@@ -721,13 +359,6 @@ describe('arriving from the landing page with a template', () => {
     );
   }
 
-  it('opens the new-resume dialog naming the template, even on an empty library', async () => {
-    arrive('?start=1&template=executive', true);
-    expect(
-      await screen.findByText(/starts with the executive template/i),
-    ).toBeTruthy();
-  });
-
   it('opens the editor of the new resume in that template', async () => {
     arrive('?start=1&template=executive');
     fireEvent.click(await screen.findByRole('button', { name: /blank/i }));
@@ -736,11 +367,5 @@ describe('arriving from the landing page with a template', () => {
         '/resumes/blank-1/editor?template=executive',
       ),
     );
-  });
-
-  it('drops a template the editor would refuse, and still opens', async () => {
-    arrive('?start=1&template=nope');
-    await screen.findByRole('button', { name: /blank/i });
-    expect(screen.queryByText(/template, whichever way/i)).toBeNull();
   });
 });

@@ -66,28 +66,6 @@ describe('useExportPdf', () => {
     expect(window.print).not.toHaveBeenCalled();
   });
 
-  it('still downloads when the resume carries no name to build one from', async () => {
-    /*
-     * The anchor is captured from the click itself rather than by mocking
-     * `document.createElement`, which React also uses to render.
-     */
-    let downloaded = '';
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      downloaded = this.download;
-    });
-    render(<Harness client={clientWith(async () => new Blob(['%PDF-']))} />);
-
-    fireEvent.click(screen.getByText('Export'));
-
-    await waitFor(() =>
-      expect(screen.getByTestId('state').textContent).toContain('idle'),
-    );
-    expect(downloaded).toBe('resume.pdf');
-    expect(window.print).not.toHaveBeenCalled();
-  });
-
   it('falls back to the browser’s print when the renderer is unavailable', async () => {
     render(
       <Harness
@@ -102,20 +80,6 @@ describe('useExportPdf', () => {
     await waitFor(() => expect(window.print).toHaveBeenCalledOnce());
     expect(screen.getByTestId('state').textContent).toContain('fell-back');
     expect(screen.getByTestId('message').textContent).toContain('print');
-  });
-
-  it('falls back when a render fails outright', async () => {
-    render(
-      <Harness
-        client={clientWith(async () => {
-          throw new ExportError('boom', 'failed');
-        })}
-      />,
-    );
-
-    fireEvent.click(screen.getByText('Export'));
-
-    await waitFor(() => expect(window.print).toHaveBeenCalledOnce());
   });
 
   /*

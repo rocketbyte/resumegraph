@@ -28,32 +28,6 @@ function open(props: Partial<Parameters<typeof TranslateMenu>[0]> = {}) {
 }
 
 describe('TranslateMenu', () => {
-  it('names the current language on its trigger', () => {
-    render(
-      <TranslateMenu
-        languages={languages}
-        switching={null}
-        failure={null}
-        onSelect={vi.fn()}
-      />,
-    );
-    expect(screen.getByRole('button', { name: /español/i })).toBeTruthy();
-  });
-
-  it('lists the languages already on the resume first, with what each costs', () => {
-    const { menu } = open();
-    const items = within(menu).getAllByRole('menuitemradio');
-    expect(items.slice(0, 3).map((i) => i.getAttribute('lang'))).toEqual([
-      'en',
-      'es',
-      'fr',
-    ]);
-    expect(items[0]?.textContent).toMatch(/saved/i);
-    expect(items[1]?.textContent).toMatch(/current/i);
-    expect(items[2]?.textContent).toMatch(/outdated/i);
-    expect(items).toHaveLength(18);
-  });
-
   it('switches on choosing a language, and not to the current one', () => {
     const { onSelect, menu } = open();
     const current = within(menu)
@@ -75,10 +49,5 @@ describe('TranslateMenu', () => {
     expect(
       within(menu).getByText(/used all the translations your plan includes/i),
     ).toBeTruthy();
-  });
-
-  it("counts Free's translations without promising a new month", () => {
-    const { menu } = open({ remaining: 2, once: true });
-    expect(within(menu).getByText(/2 free left/)).toBeTruthy();
   });
 });

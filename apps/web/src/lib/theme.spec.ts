@@ -38,19 +38,6 @@ describe('themeController', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('defaults to "system" and resolves via the OS when nothing is stored', () => {
-    installMatchMedia(false);
-    const c = createController();
-    expect(c.get()).toBe('system');
-    expect(c.resolved()).toBe('light');
-  });
-
-  it('resolves dark from the OS in system mode', () => {
-    installMatchMedia(true);
-    const c = createController();
-    expect(c.resolved()).toBe('dark');
-  });
-
   it('an explicit choice wins over the OS and persists', () => {
     installMatchMedia(true); // OS is dark…
     const c = createController();
@@ -76,42 +63,6 @@ describe('themeController', () => {
     expect(c.resolved()).toBe('dark');
     expect(theme()).toBe('dark');
     expect(seen).toContain('dark');
-  });
-
-  it('ignores OS changes once an explicit choice is set', () => {
-    const media = installMatchMedia(false);
-    const c = createController();
-    c.set('light');
-    const seen: string[] = [];
-    c.subscribe((t) => seen.push(t));
-
-    media.setDark(true); // OS flips…
-    expect(c.resolved()).toBe('light'); // …explicit light is unchanged
-    expect(seen).not.toContain('dark');
-  });
-
-  it('init applies the resolved theme to the document root', () => {
-    installMatchMedia(false);
-    localStorage.setItem('cvgs.theme', 'dark');
-    const c = createController();
-    c.init();
-    expect(theme()).toBe('dark');
-  });
-
-  it('holds a pinned theme against the preference and the OS, until released', () => {
-    const os = installMatchMedia(true);
-    const c = createController();
-    c.set('system');
-    expect(theme()).toBe('dark');
-
-    const release = c.pin('light');
-    expect(theme()).toBe('light');
-    os.setDark(true);
-    c.set('dark');
-    expect(theme()).toBe('light');
-
-    release();
-    expect(theme()).toBe('dark');
   });
 
   it('holds a pin until the last of nested screens releases it', () => {

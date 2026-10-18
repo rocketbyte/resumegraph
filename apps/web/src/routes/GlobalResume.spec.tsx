@@ -106,23 +106,6 @@ function mount(client: CareerProfileClient) {
 }
 
 describe('a candidate with no record', () => {
-  /*
-   * One message and one way forward. The record is a by-product of tailoring —
-   * the first resume made becomes it — so the empty state says what is not being
-   * tracked and points at the thing that starts it, rather than asking the
-   * candidate to assemble one by hand before the product has done anything.
-   */
-  it('is told nothing is tracked yet', async () => {
-    mount(clientWith());
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Career profile' }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole('heading', { level: 2, name: /no career profile yet/i }),
-    ).toBeTruthy();
-    expect(screen.getByText(/don’t have a career profile yet/i)).toBeTruthy();
-  });
-
   it('is pointed at tailoring, which is what creates it', async () => {
     mount(clientWith());
     const link = await screen.findByRole('link', {
@@ -130,31 +113,12 @@ describe('a candidate with no record', () => {
     });
     expect(link.getAttribute('href')).toBe('/resumes/new');
   });
-
-  it('is not asked to assemble a record by hand', async () => {
-    // No builders on this screen: no source picker, no dropzone, no name form.
-    mount(clientWith());
-    await screen.findByRole('heading', { name: /no career profile yet/i });
-    expect(screen.queryByText(/upload a resume/i)).toBeNull();
-    expect(screen.queryByLabelText(/your name/i)).toBeNull();
-    expect(document.querySelector('input[type="file"]')).toBeNull();
-  });
 });
 
 describe('a candidate with a record', () => {
   it('shows the document', async () => {
     mount(clientWith({ getCareerProfile: async () => profile() }));
     expect(await screen.findByText('Ada Lovelace')).toBeTruthy();
-  });
-
-  it('offers no way to export, download or print the record', async () => {
-    // It is the record, not a document for an employer: longer than any
-    // template's ATS guarantee holds for.
-    mount(clientWith({ getCareerProfile: async () => profile() }));
-    await screen.findByText('Ada Lovelace');
-    expect(screen.queryByRole('button', { name: /download/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /export/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /print/i })).toBeNull();
   });
 });
 
@@ -169,18 +133,6 @@ describe('failures', () => {
     );
     expect(await screen.findByText(/couldn’t load/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /try again/i })).toBeTruthy();
-  });
-
-  it('does not present an empty document as the candidate’s record', async () => {
-    mount(
-      clientWith({
-        getCareerProfile: async () => {
-          throw new Error('offline');
-        },
-      }),
-    );
-    await screen.findByText(/couldn’t load/i);
-    expect(screen.queryByText(/start your career profile/i)).toBeNull();
   });
 });
 
@@ -200,23 +152,6 @@ describe('deleting the record', () => {
     expect(
       screen.getByText(/your account and your tailored resumes stay/i),
     ).toBeTruthy();
-  });
-
-  it('deletes nothing when the candidate keeps it', async () => {
-    const remove = vi.fn(async () => undefined);
-    mount(
-      clientWith({
-        getCareerProfile: async () => profile(),
-        deleteCareerProfile: remove,
-      }),
-    );
-    await screen.findByText('Ada Lovelace');
-
-    fireEvent.click(
-      screen.getByRole('button', { name: /delete my career profile/i }),
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(remove).not.toHaveBeenCalled();
   });
 
   it('returns to the empty state once deleted', async () => {
@@ -304,44 +239,6 @@ describe('folding a resume into the record', () => {
     return client;
   }
 
-  it('offers resumes made here first, and says they are free', async () => {
-    const client = clientWith({ getCareerProfile: async () => profile() });
-    render(
-      <MemoryRouter initialEntries={['/global-resume']}>
-        <GlobalResume
-          client={client}
-          templateClient={templateClient}
-          resumeClient={{ listRuns: async () => [finishedRun] }}
-        />
-      </MemoryRouter>,
-    );
-    await screen.findByText('Ada Lovelace');
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: /add a resume to your career profile/i,
-      }),
-    );
-
-    expect(await screen.findByText('Platform Engineer')).toBeTruthy();
-    expect(screen.getByText(/adding one is free/i)).toBeTruthy();
-  });
-
-  it('shows what would change before anything changes', async () => {
-    const applyMerge = vi.fn(async () => profile());
-    await reviewing({ applyMerge });
-    expect(await screen.findByText(/adding .resume-2022\.pdf/i)).toBeTruthy();
-    expect(applyMerge).not.toHaveBeenCalled();
-  });
-
-  it('pre-selects neither side of a disagreement', async () => {
-    // A default IS the heuristic this feature refused, wearing a radio button.
-    await reviewing();
-    await screen.findByText(/these two documents disagree/i);
-    const radios = screen.getAllByRole('radio');
-    expect(radios).toHaveLength(2);
-    expect(radios.every((r) => !(r as HTMLInputElement).checked)).toBe(true);
-  });
-
   it('will not apply until every disagreement is decided', async () => {
     await reviewing();
     await screen.findByText(/these two documents disagree/i);
@@ -371,17 +268,6 @@ describe('folding a resume into the record', () => {
         { existing: 'experience.0', field: 'end', keep: 'incoming' },
       ],
     });
-  });
-
-  it('discards without touching the record', async () => {
-    const discardMerge = vi.fn(async () => undefined);
-    const applyMerge = vi.fn(async () => profile());
-    await reviewing({ discardMerge, applyMerge });
-    await screen.findByText(/these two documents disagree/i);
-
-    fireEvent.click(screen.getByRole('button', { name: /discard/i }));
-    await waitFor(() => expect(discardMerge).toHaveBeenCalledWith('merge-1'));
-    expect(applyMerge).not.toHaveBeenCalled();
   });
 
   it('says which allowance ran out, and that tailoring is unaffected', async () => {

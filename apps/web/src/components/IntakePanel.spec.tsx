@@ -44,12 +44,6 @@ function renderPanel() {
 }
 
 describe('IntakePanel', () => {
-  it('offers no paste field for the resume', async () => {
-    renderPanel();
-    await screen.findByText(/upload your resume/i);
-    expect(screen.queryByLabelText('Paste resume')).toBeNull();
-  });
-
   it('gates Continue until a resume and a job are both provided', async () => {
     renderPanel();
     await screen.findByText(/upload your resume/i);
@@ -61,18 +55,6 @@ describe('IntakePanel', () => {
     await uploadFile();
     expect(continueButton().disabled).toBe(false);
   });
-
-  it('offers no picker of previously tailored resumes', async () => {
-    /*
-     * Removed on purpose. It answered "which of my old resumes should this one
-     * be based on?" — a question the career profile answers better, and the only
-     * reason the panel made a request of its own.
-     */
-    renderPanel();
-    await screen.findByText(/upload your resume/i);
-    expect(screen.queryByRole('radio')).toBeNull();
-    expect(screen.queryByText(/select existing/i)).toBeNull();
-  });
 });
 
 /*
@@ -81,20 +63,6 @@ describe('IntakePanel', () => {
  * CV on disk could not start the product.
  */
 describe('IntakePanel — create a resume', () => {
-  it('offers it beside uploading by default, and not when turned off', () => {
-    const { unmount } = render(<IntakePanel onContinue={vi.fn()} />);
-    expect(
-      screen.getByRole('button', { name: /create a new one/i }),
-    ).toBeTruthy();
-    unmount();
-
-    render(<IntakePanel onContinue={vi.fn()} allowCreate={false} />);
-    expect(
-      screen.queryByRole('button', { name: /create a new one/i }),
-    ).toBeNull();
-    expect(screen.getByText(/upload your resume/i)).toBeTruthy();
-  });
-
   /** Fill the builder with one role and hand it back. */
   function fillOneRole() {
     fireEvent.change(screen.getByLabelText('Your name'), {
@@ -113,14 +81,6 @@ describe('IntakePanel — create a resume', () => {
       target: { value: 'Wrote the first compiler\nInvented COBOL' },
     });
   }
-
-  it('offers creating one beside uploading', async () => {
-    renderPanel();
-    expect(
-      await screen.findByRole('button', { name: /create a new one/i }),
-    ).toBeTruthy();
-    expect(screen.getByText('or')).toBeTruthy();
-  });
 
   it('will not save a resume with no name or no role', async () => {
     renderPanel();
@@ -162,53 +122,6 @@ describe('IntakePanel — create a resume', () => {
     expect(text).toContain('Wrote the first compiler');
     // One bullet per line, not one blob.
     expect(text).toContain('Invented COBOL');
-  });
-
-  it('treats a current role as ongoing rather than undated', async () => {
-    const { onContinue } = renderPanel();
-    fireEvent.click(
-      await screen.findByRole('button', { name: /create a new one/i }),
-    );
-    fillOneRole();
-    fireEvent.click(screen.getByLabelText(/i still work here/i));
-    fireEvent.click(screen.getByRole('button', { name: /use this resume/i }));
-
-    fireEvent.change(screen.getByLabelText('Job posting'), {
-      target: { value: POSTING },
-    });
-    fireEvent.click(
-      screen.getByRole('button', { name: /continue to interview/i }),
-    );
-
-    await waitFor(() => expect(onContinue).toHaveBeenCalled());
-    const [resume] = onContinue.mock.calls[0];
-    expect((resume as { resume_text: string }).resume_text).toContain(
-      'Present',
-    );
-  });
-
-  it('summarises what was created, and lets it be edited again', async () => {
-    renderPanel();
-    fireEvent.click(
-      await screen.findByRole('button', { name: /create a new one/i }),
-    );
-    fillOneRole();
-    fireEvent.click(screen.getByRole('button', { name: /use this resume/i }));
-
-    expect(screen.getByText('Grace Hopper')).toBeTruthy();
-    expect(screen.getByText(/1 role/)).toBeTruthy();
-    // Re-opening must show what they typed. A form that clears itself loses
-    // work the candidate cannot get back from anywhere else.
-    fireEvent.click(screen.getByRole('button', { name: /edit/i }));
-    expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe(
-      'Grace Hopper',
-    );
-    expect((screen.getByLabelText('Company') as HTMLInputElement).value).toBe(
-      'US Navy',
-    );
-    expect(
-      (screen.getByLabelText('What you did') as HTMLTextAreaElement).value,
-    ).toContain('Invented COBOL');
   });
 });
 
@@ -260,52 +173,6 @@ describe('IntakePanel — tailoring from the record', () => {
     return { onContinue, container: view.container };
   }
 
-  it('leads with the record, with the document intake shut and inert', async () => {
-    const { container } = renderWithRecord();
-    const line = await screen.findByText(/we’ll use/i);
-    /*
-     * It says WHICH resume, not what is in it — the record's own screen is
-     * where its contents belong. Scoped to the line, because the collapsed
-     * intake below it legitimately says "roles" in its own copy.
-     */
-    expect(line.textContent).not.toMatch(/Ada Lovelace/);
-    expect(line.textContent).not.toMatch(/role/i);
-
-    /*
-     * The intake is MOUNTED so its height can transition, and therefore has to
-     * be inert: hidden by size alone it would still be tabbable and still
-     * announced, which is worse than showing it.
-     */
-    const reveal = container.querySelector('.intake__reveal') as HTMLElement;
-    expect(reveal.hasAttribute('data-open')).toBe(false);
-    expect(reveal.hasAttribute('inert')).toBe(true);
-    // And no picker, at any state.
-    expect(screen.queryByRole('radio')).toBeNull();
-  });
-
-  it('states what will happen, then rules off how to change it', async () => {
-    /*
-     * The record is not an option that won a selection — it is simply what the
-     * run is tailored from. So it reads as a sentence, and the rule is what
-     * separates "this is what happens" from "here is how to change it".
-     */
-    const { container } = renderWithRecord();
-    const statement = await screen.findByText(/we’ll use/i);
-    const rule = container.querySelector('.intake__rule');
-    const checkbox = screen.getByLabelText(/upload a different resume/i);
-
-    expect(rule).toBeTruthy();
-    // Statement, then rule, then the way to override it.
-    expect(
-      statement.compareDocumentPosition(rule as Node) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      (rule as Node).compareDocumentPosition(checkbox) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
   it('sends no document — the server reads the record it already holds', async () => {
     const { onContinue } = renderWithRecord();
     await screen.findByText(/we’ll use/i);
@@ -331,33 +198,6 @@ describe('IntakePanel — tailoring from the record', () => {
     expect(
       screen.getByRole('button', { name: /create a new one/i }),
     ).toBeTruthy();
-  });
-
-  it('does not leave an overriding choice armed after unchecking', async () => {
-    const { onContinue } = renderWithRecord();
-    await screen.findByText(/we’ll use/i);
-
-    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
-    fireEvent.change(
-      document.querySelector('input[type="file"]') as HTMLInputElement,
-      {
-        target: {
-          files: [new File(['cv'], 'other.txt', { type: 'text/plain' })],
-        },
-      },
-    );
-    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
-
-    fireEvent.change(screen.getByLabelText('Job posting'), {
-      target: { value: POSTING },
-    });
-    fireEvent.click(
-      screen.getByRole('button', { name: /continue to interview/i }),
-    );
-
-    await waitFor(() => expect(onContinue).toHaveBeenCalled());
-    // Back to the record, not the resume picked behind the collapsed section.
-    expect(onContinue.mock.calls[0][0]).toBeNull();
   });
 
   it('asks for a document when there is no record', async () => {

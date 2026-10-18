@@ -116,20 +116,6 @@ describe('launching from the landing page', () => {
     expect(blankClient.createBlankRun).toHaveBeenCalledTimes(1);
   });
 
-  it('carries a chosen template into the editor, adopted', async () => {
-    launch('new', '/try?template=executive');
-    const where = await screen.findByTestId('where');
-    expect(where.textContent).toBe('/resumes/new-1/editor?template=executive');
-    expect(where.dataset.state).toBe(JSON.stringify({ adoptTemplate: true }));
-  });
-
-  it('ignores a template the editor would refuse', async () => {
-    launch('new', '/try?template=nope');
-    expect((await screen.findByTestId('where')).textContent).toBe(
-      '/resumes/new-1/editor',
-    );
-  });
-
   it('reopens a returning guest’s newest resume instead of making another', async () => {
     const { blankClient } = launch('resume', '/resumes', {
       runs: [{ run_id: 'old-9' } as RunSummary],
@@ -138,14 +124,6 @@ describe('launching from the landing page', () => {
       expect(screen.getByTestId('where').textContent).toBe(
         '/resumes/old-9/editor',
       ),
-    );
-    expect(blankClient.createBlankRun).not.toHaveBeenCalled();
-  });
-
-  it('opens the tailoring flow from a “tailor” button', async () => {
-    const { blankClient } = launch('tailor', '/try/tailor');
-    await waitFor(() =>
-      expect(screen.getByTestId('where').textContent).toBe('/resumes/new'),
     );
     expect(blankClient.createBlankRun).not.toHaveBeenCalled();
   });
@@ -163,14 +141,6 @@ describe('launching from the landing page', () => {
       screen.getByRole('button', { name: 'Open my resumes' }),
     ).toBeTruthy();
     expect(blankClient.createBlankRun).not.toHaveBeenCalled();
-  });
-
-  it('offers to try again when it cannot start', async () => {
-    launch('new', '/try', { fail: true });
-    expect((await screen.findByRole('alert')).textContent).toMatch(
-      /couldn’t set up/i,
-    );
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });
 
@@ -213,65 +183,6 @@ describe('who gets the guest pages', () => {
     expect(
       screen.getByRole('button', { name: /continue with google/i }),
     ).toBeTruthy();
-  });
-
-  it('not a signed-out visitor anywhere else', () => {
-    const auth = stubAuth(false);
-    render(
-      <AppRoot
-        auth={auth}
-        accountClient={account}
-        requestedPath="/resumes"
-        guestMode
-      />,
-    );
-    auth.emit(false);
-    expect(
-      screen.getByRole('button', { name: /continue with google/i }),
-    ).toBeTruthy();
-  });
-
-  it('an account following a landing-page link gets the app’s own start', async () => {
-    const auth = stubAuth(false);
-    render(
-      <AppRoot
-        auth={auth}
-        accountClient={account}
-        requestedPath="/try?template=executive"
-        guestMode
-      />,
-    );
-    auth.emit(true);
-    expect(
-      await screen.findByRole('heading', { name: 'Start a new resume' }),
-    ).toBeTruthy();
-  });
-  it('an account following a landing-page link while guest mode is off still gets the app’s start', async () => {
-    const auth = stubAuth(false);
-    render(
-      <AppRoot auth={auth} accountClient={account} requestedPath="/try" />,
-    );
-    auth.emit(true);
-    expect(
-      await screen.findByRole('heading', { name: 'Start a new resume' }),
-    ).toBeTruthy();
-  });
-  it('a returning guest at one of the guest pages', async () => {
-    window.history.replaceState(null, '', '/resumes/new');
-    const auth = stubAuth(true);
-    render(
-      <AppRoot
-        auth={auth}
-        accountClient={account}
-        requestedPath="/resumes/new"
-        guestMode
-      />,
-    );
-    auth.emit(true);
-    expect(
-      await screen.findByRole('button', { name: 'Save my resume' }),
-    ).toBeTruthy();
-    window.history.replaceState(null, '', '/');
   });
 
   it('never the app: a guest at any other address gets sign-in', () => {

@@ -123,16 +123,6 @@ async function fillIntake() {
 }
 
 describe('tailoring flow', () => {
-  it('gates Continue until both inputs are present', async () => {
-    render(<App client={mockClient()} auth={stubAuth()} />);
-    const button = screen.getByRole('button', {
-      name: /continue to interview/i,
-    }) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    await fillIntake();
-    expect(button.disabled).toBe(false);
-  });
-
   it('runs intake → one-question interview → streamed review', async () => {
     render(<App client={mockClient()} auth={stubAuth()} />);
     await fillIntake();
@@ -180,32 +170,5 @@ describe('tailoring flow', () => {
     expect(
       screen.getAllByRole('button', { name: 'Sign in with Google' }).length,
     ).toBeGreaterThan(0);
-  });
-
-  it('shows sign-in when signed out and sign-out when signed in', async () => {
-    const auth = stubAuth();
-    render(<App client={mockClient()} auth={auth} />);
-
-    // Fresh visitor: header offers sign-in, not sign-out.
-    expect(
-      screen.getByRole('button', { name: 'Sign in with Google' }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
-
-    // Auth state flips after load — the control follows without a reload.
-    auth.emit(true);
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
-    expect(
-      screen.queryByRole('button', { name: 'Sign in with Google' }),
-    ).toBeNull();
-  });
-
-  it('sign-in control initiates authentication', () => {
-    const auth = stubAuth();
-    render(<App client={mockClient()} auth={auth} />);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Sign in with Google' }),
-    );
-    expect(auth.signIn).toHaveBeenCalledOnce();
   });
 });

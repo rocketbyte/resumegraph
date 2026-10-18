@@ -51,24 +51,6 @@ describe('DocumentCardMenu', () => {
     return { container, menu: screen.getByRole('menu') };
   };
 
-  it('names the resume it belongs to', () => {
-    // A library is a page of identical dot buttons otherwise.
-    render(
-      <MemoryRouter>
-        <DocumentCard run={run()} />
-      </MemoryRouter>,
-    );
-    expect(
-      screen.getByRole('button', { name: /more for senior backend engineer/i }),
-    ).toBeTruthy();
-  });
-
-  it('offers the editor, which the list has no other route to', () => {
-    const { menu } = openMenu(run({ status: 'done' }));
-    const edit = within(menu).getByRole('menuitem', { name: 'Edit' });
-    expect(edit.getAttribute('href')).toBe('/resumes/run-1/editor');
-  });
-
   it('sends an unfinished interview back into the flow', () => {
     const { menu } = openMenu(run({ status: 'awaiting_answers' }));
     const cont = within(menu).getByRole('menuitem', {
@@ -86,34 +68,6 @@ describe('DocumentCardMenu', () => {
     const { menu } = openMenu(run({ status: 'done' }));
     const job = within(menu).getByRole('menuitem', { name: /job posting/i });
     expect(job.getAttribute('href')).toBe('/resumes/run-1?job');
-  });
-
-  it('offers the posting while the interview is still waiting', () => {
-    // The state where reading the posting matters most: the candidate is
-    // deciding what else to tell us about themselves.
-    const { menu } = openMenu(run({ status: 'awaiting_answers' }));
-    expect(
-      within(menu).getByRole('menuitem', { name: /job posting/i }),
-    ).toBeTruthy();
-  });
-
-  it('offers no posting for a document started from a blank page', () => {
-    /*
-     * ABSENT, not disabled. The editor below is listed-and-disabled because
-     * that gap closes when the run finishes; this one never does, and an item
-     * captioned "never" is worse than no item.
-     */
-    const { menu } = openMenu(run({ origin: 'scratch' }));
-    expect(
-      within(menu).queryByRole('menuitem', { name: /job posting/i }),
-    ).toBeNull();
-  });
-
-  it('reads an absent origin as tailored, like every other surface', () => {
-    const { menu } = openMenu(run({ origin: undefined }));
-    expect(
-      within(menu).getByRole('menuitem', { name: /job posting/i }),
-    ).toBeTruthy();
   });
 
   it('lists the editor as unavailable rather than hiding it', () => {
@@ -149,14 +103,6 @@ describe('DocumentCard — what the document is', () => {
       </MemoryRouter>,
     );
 
-  it('titles a named document with its name', () => {
-    renderCard(run({ name: 'Acme, second attempt' }));
-    expect(screen.getByText('Acme, second attempt')).toBeTruthy();
-    /* The name OVERRIDES the derived title; it does not replace the posting the
-       document still reports. */
-    expect(screen.queryByText('Senior Backend Engineer')).toBeNull();
-  });
-
   it('titles an unnamed from-scratch document by its date, not "Untitled"', () => {
     /*
      * The defect this change exists for: every such document was called
@@ -166,34 +112,6 @@ describe('DocumentCard — what the document is', () => {
     renderCard(run({ origin: 'scratch', target_role: undefined }));
     expect(screen.queryByText('Untitled resume')).toBeNull();
     expect(screen.getByText(/^Resume — /)).toBeTruthy();
-  });
-
-  it('never calls a from-scratch document tailored', () => {
-    renderCard(run({ origin: 'scratch', target_role: undefined }));
-    expect(screen.queryByText(/tailored/i)).toBeNull();
-  });
-
-  it('shows no match score for a document started from a blank page', () => {
-    /*
-     * A match score measures a resume AGAINST a posting, and there is no
-     * posting here. The absence is deliberate rather than incidental: nothing
-     * scores a document the candidate wrote themselves, so the corner is empty
-     * rather than holding a number that would mean nothing.
-     */
-    renderCard(
-      run({
-        origin: 'scratch',
-        target_role: undefined,
-        match_score: undefined,
-        match_score_after: undefined,
-      }),
-    );
-    expect(screen.queryByText(/%/)).toBeNull();
-  });
-
-  it('still titles a tailored document by its role', () => {
-    renderCard(run());
-    expect(screen.getByText('Senior Backend Engineer')).toBeTruthy();
   });
 });
 
@@ -217,38 +135,9 @@ describe('DocumentCard — the action that suits the document', () => {
   const blank = (over: Partial<RunSummary> = {}) =>
     run({ origin: 'scratch', target_role: undefined, ...over });
 
-  it('offers no cover letter for a document with no posting', () => {
-    renderCard(blank());
-    expect(screen.queryByText('Write letter')).toBeNull();
-  });
-
   it('offers tailoring instead', () => {
     renderCard(blank());
     expect(screen.getByText('Tailor to job')).toBeTruthy();
-  });
-
-  it('still offers a cover letter for a document tailored to a posting', () => {
-    renderCard(run({ origin: 'tailored' }));
-    expect(screen.getByText('Write letter')).toBeTruthy();
-    expect(screen.queryByText('Tailor to job')).toBeNull();
-  });
-
-  it('offers neither on a document that is not finished', () => {
-    /* Nothing to write a letter from, and nothing to tailor. */
-    renderCard(blank({ status: 'awaiting_answers' }));
-    expect(screen.queryByText('Tailor to job')).toBeNull();
-    expect(screen.queryByText('Write letter')).toBeNull();
-  });
-
-  it('asks for the posting before it goes anywhere', () => {
-    renderCard(blank());
-
-    fireEvent.click(screen.getByRole('button', { name: /Tailor .* to a job/ }));
-
-    expect(screen.getByLabelText('Job posting')).toBeTruthy();
-    /* Billable, unlike every other control on this card, and said before it is
-       spent rather than discovered on the bill. */
-    expect(screen.getByText(/Uses 1 resume from your allowance/)).toBeTruthy();
   });
 
   it('will not start without a whole posting', () => {

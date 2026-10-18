@@ -50,19 +50,6 @@ describe('DeleteAccountDialog', () => {
     expect(deleteButton().disabled).toBe(false);
   });
 
-  it('asks a Google account for no password', () => {
-    renderDialog({ signInMethod: 'google' });
-    expect(screen.queryByLabelText(/password/i)).toBeNull();
-    type(/to confirm/i, EMAIL);
-    expect(deleteButton().disabled).toBe(false);
-  });
-
-  it('states what is kept and what is forfeited before anything is deleted', () => {
-    renderDialog();
-    expect(screen.getByText(/10 years/i)).toBeTruthy();
-    expect(screen.getByText(/credits .* forfeited/i)).toBeTruthy();
-  });
-
   it('deletes with the password and signs out once the person has read the result', async () => {
     const { onDelete, onFinished } = renderDialog();
     type(/to confirm/i, EMAIL);

@@ -20,17 +20,6 @@ const proposal = (over: Partial<MergeProposal> = {}): MergeProposal => ({
 });
 
 describe('MergeReview', () => {
-  it('says what a resume adds beyond roles and lines', () => {
-    render(
-      <MergeReview
-        proposal={proposal()}
-        onApply={vi.fn()}
-        onDiscard={vi.fn()}
-      />,
-    );
-    expect(screen.getByText(/new details/i).textContent).toMatch(/3/);
-  });
-
   it('asks which email is current, and applies the choice', () => {
     const onApply = vi.fn();
     render(

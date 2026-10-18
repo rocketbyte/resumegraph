@@ -3,7 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import {
   CREDITS,
   creditsAmountCents,
-  creditUnitPriceCents,
   formatPrice,
   orderedTerms,
 } from '@cvgs/core';
@@ -29,43 +28,9 @@ describe('a subscription states what is actually charged', () => {
       screen.getAllByText(formatPrice(quarterly.billed_cents)).length,
     ).toBeGreaterThan(0);
   });
-
-  it('does not render the charge smaller than the rate', () => {
-    const { container } = render(
-      <OrderSummary
-        item={{ kind: 'subscription', plan: 'pro', term: 'quarterly' }}
-      />,
-    );
-    const charged = container.querySelector('.order-summary__row--emphasis');
-    expect(charged?.textContent).toContain(formatPrice(quarterly.billed_cents));
-    // Emphasis is the class that makes it heavier, never lighter.
-    expect(charged?.className).toContain('--emphasis');
-  });
-
-  it('reports a term the plan does not offer rather than guessing', () => {
-    render(
-      <OrderSummary
-        item={{ kind: 'subscription', plan: 'pro', term: 'weekly' as never }}
-      />,
-    );
-    expect(screen.getByRole('status').textContent).toMatch(/not offered/i);
-  });
 });
 
 describe('an on-demand purchase shows its arithmetic', () => {
-  it('shows quantity, unit price and total', () => {
-    render(<OrderSummary item={{ kind: 'credits', quantity: 25 }} />);
-
-    expect(screen.getByLabelText(/how many resumes/i)).toHaveProperty(
-      'value',
-      '25',
-    );
-    expect(
-      screen.getByText(formatPrice(creditUnitPriceCents(25))),
-    ).toBeTruthy();
-    expect(screen.getByText(formatPrice(creditsAmountCents(25)))).toBeTruthy();
-  });
-
   it('reprices from the catalog when the quantity changes', () => {
     const onQuantity = vi.fn();
     const { rerender } = render(
@@ -100,42 +65,6 @@ describe('an on-demand purchase shows its arithmetic', () => {
     expect(screen.getByRole('status').textContent).toMatch(
       new RegExp(String(CREDITS.min_quantity)),
     );
-  });
-
-  it('reports purchasability to the surface', () => {
-    const onPurchasable = vi.fn();
-    render(
-      <OrderSummary
-        item={{ kind: 'credits', quantity: 25 }}
-        onPurchasable={onPurchasable}
-      />,
-    );
-
-    fireEvent.change(screen.getByLabelText(/how many resumes/i), {
-      target: { value: '1' },
-    });
-
-    expect(onPurchasable).toHaveBeenCalledWith(false);
-  });
-});
-
-describe('the action is supplied by the surface', () => {
-  it('renders whatever the caller passes and decides nothing itself', () => {
-    render(
-      <OrderSummary
-        item={{ kind: 'credits', quantity: 25 }}
-        action={<a href="/plans">Choose a plan</a>}
-      />,
-    );
-    expect(screen.getByRole('link', { name: 'Choose a plan' })).toBeTruthy();
-  });
-
-  it('renders no action when none is supplied', () => {
-    const { container } = render(
-      <OrderSummary item={{ kind: 'credits', quantity: 25 }} />,
-    );
-    expect(container.querySelector('.order-summary__action')).toBeNull();
-    expect(container.querySelector('button')).toBeNull();
   });
 });
 

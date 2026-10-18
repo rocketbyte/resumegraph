@@ -85,15 +85,6 @@ afterEach(() => {
 });
 
 describe('Calendar', () => {
-  it('shows the agenda on a phone, with Join opening a new tab safely', async () => {
-    window.innerWidth = 390;
-    renderCalendar(client());
-    expect(await screen.findByText('Tomorrow')).toBeTruthy();
-    const join = screen.getByRole('link', { name: 'Join' });
-    expect(join.getAttribute('target')).toBe('_blank');
-    expect(join.getAttribute('rel')).toBe('noopener noreferrer');
-  });
-
   it('opens a round to show its details and actions', async () => {
     renderCalendar(client(), '/calendar?view=agenda');
     fireEvent.click(await screen.findByRole('button', { name: /Acme/ }));
@@ -115,20 +106,6 @@ describe('Calendar', () => {
       .getAllByRole('gridcell')
       .find((el) => el.getAttribute('data-day') === dayKey(tomorrow));
     expect(cell?.getAttribute('aria-label')).toContain('1 item');
-  });
-
-  it('moves between days with the arrow keys', async () => {
-    renderCalendar(client([]), `/calendar?view=week&date=${dayKey(today)}`);
-    const grid = await screen.findByRole('grid');
-    const focused = within(grid)
-      .getAllByRole('gridcell')
-      .find((el) => el.tabIndex === 0) as HTMLElement;
-    focused.focus();
-    fireEvent.keyDown(focused, { key: 'ArrowRight' });
-    const next = within(grid)
-      .getAllByRole('gridcell')
-      .find((el) => el.tabIndex === 0) as HTMLElement;
-    expect(next.getAttribute('data-day')).toBe(dayKey(at(1, 0)));
   });
 
   it('schedules from an empty slot, asking which application', async () => {

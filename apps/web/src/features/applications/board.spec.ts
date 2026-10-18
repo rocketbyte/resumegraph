@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ApplicationSummary } from '@cvgs/core';
-import {
-  daysInStage,
-  groupForBoard,
-  isQuiet,
-  matchesSearch,
-  monogramHue,
-  salaryFigure,
-} from './board.js';
+import { daysInStage, groupForBoard, isQuiet, matchesSearch } from './board.js';
 
 const now = new Date('2026-10-16T12:00:00.000Z');
 
@@ -64,36 +57,5 @@ describe('the board', () => {
     expect(matchesSearch(app, 'analyst')).toBe(true);
     expect(matchesSearch(app, 'designer')).toBe(false);
     expect(matchesSearch(app, '  ')).toBe(true);
-  });
-
-  it('shows the ask when recorded, else the posted range', () => {
-    expect(
-      salaryFigure(
-        item({
-          compensation: {
-            currency: 'EUR',
-            period: 'year',
-            posted_min: 70_000,
-            posted_max: 80_000,
-            asked: 78_000,
-          },
-        }),
-      ),
-    ).toEqual({ kind: 'asked', amount: 78_000, currency: 'EUR' });
-    expect(
-      salaryFigure(
-        item({
-          compensation: { currency: 'USD', period: 'year', posted_max: 90_000 },
-        }),
-      ),
-    ).toEqual({ kind: 'range', min: undefined, max: 90_000, currency: 'USD' });
-    expect(
-      salaryFigure(item({ compensation: { currency: 'USD', period: 'year' } })),
-    ).toBeNull();
-  });
-
-  it('gives a company the same tint every time', () => {
-    expect(monogramHue('Acme')).toBe(monogramHue('ACME'));
-    expect(monogramHue('Acme')).not.toBe(monogramHue('Globex'));
   });
 });

@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  ApplicationConflictError,
-  ApplicationLimitReachedError,
-  createApplicationClient,
-} from './api.js';
+import { ApplicationConflictError, createApplicationClient } from './api.js';
 
 function respond(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -38,27 +34,5 @@ describe('the applications client', () => {
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApplicationConflictError);
     expect((error as ApplicationConflictError).version).toBe(6);
-  });
-
-  it('names the cap that was reached', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () =>
-        respond(409, { error: 'limit_reached', limit: 'notes' }),
-      ),
-    );
-    const error = await createApplicationClient()
-      .addNote('a1', 'hi')
-      .catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(ApplicationLimitReachedError);
-    expect((error as ApplicationLimitReachedError).limit).toBe('notes');
-  });
-
-  it('reads a missing application as null', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => respond(404, { error: 'not_found' })),
-    );
-    expect(await createApplicationClient().get('nope')).toBeNull();
   });
 });

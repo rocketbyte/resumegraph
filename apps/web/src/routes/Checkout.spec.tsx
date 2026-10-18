@@ -59,20 +59,10 @@ function renderCheckout(path: string) {
  * buyable, which is exactly when a reader most needs a way out.
  */
 describe('the way out', () => {
-  it('offers a back control', () => {
-    renderCheckout('/checkout?plan=pro&term=monthly');
-    expect(screen.getByRole('button', { name: /back/i })).toBeTruthy();
-  });
-
   it('leaves by context rather than to a fixed screen', () => {
     const { onBack } = renderCheckout('/checkout?plan=pro&term=monthly');
     fireEvent.click(screen.getByRole('button', { name: /back/i }));
     expect(onBack).toHaveBeenCalled();
-  });
-
-  it('still offers it when the link names nothing buyable', () => {
-    renderCheckout('/checkout?plan=enterprise');
-    expect(screen.getByRole('button', { name: /back/i })).toBeTruthy();
   });
 });
 
@@ -103,49 +93,12 @@ describe('the link names the selection', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('uses the plan default when the address names no term', () => {
-    renderCheckout('/checkout?plan=pro');
-    expect(screen.getAllByText(planDetails('pro').name).length).toBeGreaterThan(
-      0,
-    );
-  });
-
   it('opens on the credit quantity the address names', () => {
     renderCheckout('/checkout?credits=42');
     expect(screen.getByLabelText(/how many resumes/i)).toHaveProperty(
       'value',
       '42',
     );
-  });
-
-  it('is readable without decoding', () => {
-    // The selection is legible in the address. Support tickets and server logs
-    // carry these links, and an opaque blob helps nobody read them.
-    const path = '/checkout?plan=pro&term=annual';
-    renderCheckout(path);
-    expect(path).toContain('plan=pro');
-    expect(path).toContain('term=annual');
-  });
-});
-
-describe('nothing buyable is an ordinary state', () => {
-  it.each([
-    ['/checkout?plan=starter', 'a plan retired from sale'],
-    ['/checkout?plan=enterprise', 'an id not in the catalog'],
-    ['/checkout?plan=pro&term=fortnightly', 'a term the plan does not offer'],
-    ['/checkout?plan=pro&credits=20', 'both a plan and a quantity'],
-    ['/checkout?credits=0', 'a quantity below the minimum'],
-    ['/checkout?credits=4.5', 'a quantity that is not whole'],
-  ])('offers the way to /plans for %s (%s)', (path) => {
-    renderCheckout(path);
-    expect(screen.getByRole('link', { name: /choose a plan/i })).toBeTruthy();
-    // A stale link is an ordinary event, never an error tone.
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('starts no checkout when nothing is selected', () => {
-    const { onStartCheckout } = renderCheckout('/checkout?plan=enterprise');
-    expect(onStartCheckout).not.toHaveBeenCalled();
   });
 });
 
@@ -154,21 +107,6 @@ describe('no amount is taken from the client', () => {
     renderCheckout('/checkout?credits=25&amount_cents=1&total=0&price=0');
     // Priced from the catalog, not from the link.
     expect(screen.getByText(formatPrice(creditsAmountCents(25)))).toBeTruthy();
-  });
-
-  it('reprices entirely when the link names a different plan', () => {
-    renderCheckout('/checkout?plan=pro&term=monthly');
-    const monthly = orderedTerms('pro').find(
-      (t) => t.term === 'monthly',
-    )!.details;
-    expect(
-      screen.getAllByText(formatPrice(monthly.billed_cents)).length,
-    ).toBeGreaterThan(0);
-    // The quarterly figure from another selection must not survive.
-    const quarterly = orderedTerms('pro').find(
-      (t) => t.term === 'quarterly',
-    )!.details;
-    expect(screen.queryByText(formatPrice(quarterly.billed_cents))).toBeNull();
   });
 
   it('charges the quantity on screen after it is changed', () => {

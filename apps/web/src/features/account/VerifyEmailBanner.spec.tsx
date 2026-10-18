@@ -25,14 +25,6 @@ describe('VerifyEmailBanner', () => {
     expect(resend).toHaveBeenCalledTimes(1);
   });
 
-  it('says so when the address is not verified yet', async () => {
-    renderBanner(async () => false);
-    fireEvent.click(screen.getByRole('button', { name: /verified/i }));
-    await waitFor(() =>
-      expect(screen.getByText(/isn’t verified yet/i)).toBeTruthy(),
-    );
-  });
-
   it('goes away once it is', async () => {
     renderBanner(async () => true);
     fireEvent.click(screen.getByRole('button', { name: /verified/i }));

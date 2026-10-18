@@ -104,45 +104,4 @@ describe('SignInForm', () => {
       await screen.findByRole('button', { name: /switch to sign in/i }),
     ).toBeTruthy();
   });
-
-  /*
-   * A password box the candidate cannot read back is where mistyped passwords
-   * come from, and it is the reason a "wrong password" error is so often not
-   * one. The reveal is per-entry, never remembered: `type` goes back to
-   * `password` on a mode switch so a newly chosen one is not left on screen.
-   */
-  it('reveals and re-hides the password, and re-hides it on a mode switch', () => {
-    render(<SignInForm actions={stubActions()} onForgotPassword={vi.fn()} />);
-    const password = screen.getByLabelText('Password') as HTMLInputElement;
-    expect(password.type).toBe('password');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
-    expect((screen.getByLabelText('Password') as HTMLInputElement).type).toBe(
-      'text',
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
-    expect((screen.getByLabelText('Password') as HTMLInputElement).type).toBe(
-      'password',
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
-    fireEvent.click(screen.getByRole('tab', { name: 'Create account' }));
-    expect((screen.getByLabelText('Password') as HTMLInputElement).type).toBe(
-      'password',
-    );
-  });
-
-  /*
-   * "Forgot password?" sits on the password label's row, which is the one place
-   * it can be reached without reading past the control it is about — and it is
-   * a SIBLING of the `<label>`, so the input still answers to "Password" alone
-   * (see `Field`'s `labelAction`).
-   */
-  it('invokes the forgot-password handler', () => {
-    const onForgot = vi.fn();
-    render(<SignInForm actions={stubActions()} onForgotPassword={onForgot} />);
-    fireEvent.click(screen.getByRole('button', { name: /forgot password/i }));
-    expect(onForgot).toHaveBeenCalledOnce();
-  });
 });

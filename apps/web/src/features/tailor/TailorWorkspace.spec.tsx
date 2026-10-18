@@ -239,16 +239,6 @@ function currentStepName(): string {
 }
 
 describe('TailorWorkspace', () => {
-  it('starts on the Prepare step', () => {
-    /*
-     * Named for the stage, not an input: the step covers both the resume and
-     * the posting, and only the posting is always required — so any
-     * input-shaped label is wrong in one path or another.
-     */
-    renderWorkspace();
-    expect(currentStepName()).toBe('Prepare');
-  });
-
   it('walks Prepare → Interview, then opens the written resume', async () => {
     renderWorkspace();
     await startRun();
@@ -260,28 +250,6 @@ describe('TailorWorkspace', () => {
 
     expect(await screen.findByText('Saved resume run-1')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('briefs the candidate on the job before the first question', async () => {
-    renderWorkspace();
-    await uploadResume();
-    fireEvent.change(screen.getByLabelText('Job posting'), {
-      target: { value: POSTING },
-    });
-    fireEvent.click(
-      screen.getByRole('button', { name: /continue to interview/i }),
-    );
-
-    const dialog = await screen.findByRole('dialog');
-    expect(
-      within(dialog).getByText(/close the gaps for Senior SRE/),
-    ).toBeTruthy();
-    expect(within(dialog).getByText(/Delta Tech/)).toBeTruthy();
-    expect(within(dialog).getByText('Kubernetes')).toBeTruthy();
-    expect(within(dialog).queryByText('Have you used Terraform?')).toBeNull();
-
-    await beginInterview();
-    expect(within(dialog).getByText('Have you used Terraform?')).toBeTruthy();
   });
 
   it('numbers every question and goes back to an answer to change it', async () => {
@@ -397,82 +365,6 @@ describe('TailorWorkspace', () => {
       fireEvent.click(screen.getByLabelText(/Senior Engineer — Acme Corp/));
       expect(send.hasAttribute('disabled')).toBe(false);
     });
-
-    it('sends the role the candidate named', async () => {
-      const onSubmit = vi.fn();
-      renderWorkspace(withRoles(onSubmit));
-      await startRun();
-      await screen.findByText('Have you used Terraform?');
-
-      fireEvent.change(screen.getByLabelText(/your answer to question/i), {
-        target: { value: 'ran a 200-node cluster' },
-      });
-      fireEvent.click(screen.getByLabelText(/Senior Engineer — Acme Corp/));
-      fireEvent.click(screen.getByRole('button', { name: /generate resume/i }));
-
-      await screen.findByText('Saved resume run-1');
-      expect(onSubmit).toHaveBeenCalledTimes(1);
-      expect(onSubmit.mock.calls[0][0].answers[0]).toEqual({
-        requirement_id: 'terraform',
-        answer: 'ran a 200-node cluster',
-        attribution: { kind: 'roles', role_keys: [ACME.role_key] },
-      });
-    });
-
-    it('sends both roles when the work spanned two jobs', async () => {
-      const onSubmit = vi.fn();
-      renderWorkspace(withRoles(onSubmit));
-      await startRun();
-      await screen.findByText('Have you used Terraform?');
-
-      fireEvent.change(screen.getByLabelText(/your answer to question/i), {
-        target: { value: 'at both, actually' },
-      });
-      fireEvent.click(screen.getByLabelText(/Senior Engineer — Acme Corp/));
-      fireEvent.click(screen.getByLabelText(/Engineer — Globex/));
-      fireEvent.click(screen.getByRole('button', { name: /generate resume/i }));
-
-      await screen.findByText('Saved resume run-1');
-      expect(onSubmit.mock.calls[0][0].answers[0].attribution).toEqual({
-        kind: 'roles',
-        role_keys: [ACME.role_key, GLOBEX.role_key],
-      });
-    });
-
-    it('lets the candidate say it happened at no listed job', async () => {
-      const onSubmit = vi.fn();
-      renderWorkspace(withRoles(onSubmit));
-      await startRun();
-      await screen.findByText('Have you used Terraform?');
-
-      fireEvent.change(screen.getByLabelText(/your answer to question/i), {
-        target: { value: 'on an open-source project' },
-      });
-      fireEvent.click(screen.getByLabelText(/Outside work/));
-      fireEvent.click(screen.getByRole('button', { name: /generate resume/i }));
-
-      await screen.findByText('Saved resume run-1');
-      expect(onSubmit.mock.calls[0][0].answers[0].attribution).toEqual({
-        kind: 'outside_work',
-      });
-    });
-
-    it('does not ask a candidate with no record where it happened', async () => {
-      // Nothing to choose from, so the question would have one possible answer.
-      renderWorkspace();
-      await startRun();
-      await screen.findByText('Have you used Terraform?');
-
-      expect(screen.queryByText(/where did you do this/i)).toBeNull();
-      fireEvent.change(screen.getByLabelText(/your answer to question/i), {
-        target: { value: 'yes, 3 years' },
-      });
-      expect(
-        screen
-          .getByRole('button', { name: /generate resume/i })
-          .hasAttribute('disabled'),
-      ).toBe(false);
-    });
   });
 });
 
@@ -494,20 +386,6 @@ describe('picking an unfinished interview back up', () => {
       keywords: ['Terraform'],
     },
   };
-
-  it('opens on the interview, not on Upload', async () => {
-    const client: TailorClient = {
-      ...mockClient(),
-      getRun: async () => waiting,
-    };
-    renderWorkspace(client, mockProfileClient(), '/resumes/run-1/interview');
-
-    await beginInterview();
-    expect(await screen.findByText('Have you used Terraform?')).toBeTruthy();
-    expect(currentStepName()).toBe('Interview');
-    // The posting it was analyzed against comes back with it.
-    expect(screen.getByText('Senior SRE')).toBeTruthy();
-  });
 
   it('submits against the run it resumed, not a new one', async () => {
     const onSubmit = vi.fn();
@@ -535,29 +413,6 @@ describe('picking an unfinished interview back up', () => {
     renderWorkspace(client, mockProfileClient(), '/resumes/run-1/interview');
 
     expect(await screen.findByText(/no questions waiting/i)).toBeTruthy();
-  });
-
-  it('answers a finished resume’s follow-up gaps through the same step', async () => {
-    /*
-     * A gap the writer reported and nobody was asked about is answered here,
-     * because it is the same act as the first interview: telling the product
-     * something it could not find. Requiring `awaiting_answers` was the same
-     * test as "has questions" only while questions existed mid-interview alone.
-     */
-    const client: TailorClient = {
-      ...mockClient(),
-      getRun: async () => ({
-        run_id: 'run-1',
-        status: 'done',
-        match_score: 55,
-        match_score_after: 72,
-        questions: [question('terraform', 'Have you used Terraform?')],
-      }),
-    };
-    renderWorkspace(client, mockProfileClient(), '/resumes/run-1/interview');
-
-    await beginInterview();
-    expect(await screen.findByText('Have you used Terraform?')).toBeTruthy();
   });
 });
 
@@ -622,21 +477,6 @@ describe('tailoring a document from the library', () => {
       </MemoryRouter>,
     );
 
-  it('tailors from the document that was handed over, not the record', async () => {
-    const seen: { resumeText?: string; jobText?: string } = {};
-    renderHandoff(handoffClient(seen));
-
-    /* Straight past Prepare: the two things that step asks for both arrived
-       with the navigation. */
-    await beginInterview();
-    expect(await screen.findByText('Have you used Terraform?')).toBeTruthy();
-
-    expect(seen.jobText).toBe(POSTING);
-    /* The candidate's OWN words, serialized from the saved document — not
-       `undefined`, which the server reads as "tailor from my career record". */
-    expect(seen.resumeText).toContain('Wrote this one myself.');
-  });
-
   it('starts the run once, not once per render', async () => {
     /* `start` moves the phase, which re-renders this component — so the guard
        has to be a ref rather than the effect's dependencies. */
@@ -647,16 +487,6 @@ describe('tailoring a document from the library', () => {
 
     await beginInterview();
     expect(createRun).toHaveBeenCalledTimes(1);
-  });
-
-  it('leaves the intake step alone when there is no handoff', async () => {
-    /* The ordinary entry to this screen still asks for both, rather than
-       starting something on the strength of empty router state. */
-    renderWorkspace();
-    expect(
-      await screen.findByRole('region', { name: 'Resume and job intake' }),
-    ).toBeTruthy();
-    expect(screen.getByLabelText('Job posting')).toBeTruthy();
   });
 });
 

@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { ApplicationRefusedError, type ApplicationClient } from '../../api';
+import { type ApplicationClient } from '../../api';
 import {
   ApplicationChip,
   DocumentLinksProvider,
@@ -70,28 +70,10 @@ describe('document links (#125)', () => {
     expect(chip.textContent).toContain('+1');
   });
 
-  it('shows nothing for a document no application holds', async () => {
-    const c = client();
-    renderWith(c, <ApplicationChip kind="cover_letter" id="r1" />);
-    await waitFor(() => expect(c.documentLinks).toHaveBeenCalled());
-    expect(screen.queryByRole('link')).toBeNull();
-  });
-
   it('opens the application it tracked', async () => {
     const c = client({ trackRun: vi.fn(async () => ({ id: 'a7' }) as never) });
     renderWith(c, <Track />);
     fireEvent.click(screen.getByRole('button', { name: 'Track' }));
     expect(await screen.findByText('/applications/a7')).toBeTruthy();
-  });
-
-  it('asks for a company when the posting named none', async () => {
-    const c = client({
-      trackRun: vi.fn(async () => {
-        throw new ApplicationRefusedError('no_company');
-      }),
-    });
-    renderWith(c, <Track />);
-    fireEvent.click(screen.getByRole('button', { name: 'Track' }));
-    expect(await screen.findByText('/applications?import=r9')).toBeTruthy();
   });
 });

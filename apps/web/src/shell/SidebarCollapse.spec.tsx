@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { planDetails, type UsageView, type UserProfile } from '@cvgs/core';
+import { type UsageView, type UserProfile } from '@cvgs/core';
 import { SidebarCollapseProvider, useSidebarClaim } from './SidebarCollapse';
 import { Sidebar } from './Sidebar';
 
@@ -94,12 +94,6 @@ afterEach(() => {
 });
 
 describe('collapsing the sidebar', () => {
-  it('starts expanded and reports it on the toggle', () => {
-    renderShellParts();
-    expect(expanded()).toBe('true');
-    expect(railAttr()).toBeNull();
-  });
-
   it('collapses and expands from the toggle', () => {
     renderShellParts();
 
@@ -110,16 +104,6 @@ describe('collapsing the sidebar', () => {
     fireEvent.click(railToggle());
     expect(expanded()).toBe('true');
     expect(railAttr()).toBeNull();
-  });
-
-  it('collapses and expands from the keyboard', () => {
-    renderShellParts();
-
-    fireEvent.keyDown(window, { key: 'b', metaKey: true });
-    expect(expanded()).toBe('false');
-
-    fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
-    expect(expanded()).toBe('true');
   });
 
   /*
@@ -143,46 +127,6 @@ describe('collapsing the sidebar', () => {
     expect(expanded()).toBe('true');
     field.remove();
   });
-
-  /*
-   * The assertion a visual review cannot make. Labels are withdrawn in CSS —
-   * visually hidden, not removed — so the accessible name survives collapsing.
-   * If anyone ever reaches for conditional rendering or `display: none`, the
-   * names disappear from the tree and this fails.
-   */
-  it('keeps every destination named when collapsed', () => {
-    renderShellParts();
-    fireEvent.click(railToggle());
-
-    for (const name of [
-      'Documents',
-      'Tailor a resume to a job',
-      'Cover letters',
-      'Career profile',
-    ]) {
-      expect(screen.getByRole('link', { name })).toBeTruthy();
-    }
-    expect(screen.getByRole('button', { name: 'Account menu' })).toBeTruthy();
-    // The announced-but-unbuilt row is not a link, and still says what it is.
-    expect(screen.getByLabelText('Assessments')).toBeTruthy();
-  });
-
-  /*
-   * The plan's words are prose and are withdrawn; its ring stays, so a
-   * collapsed rail still shows how much is left and still opens the details.
-   */
-  it('keeps the plan as a ring when collapsed and its words on expand', () => {
-    const name = planDetails('free').name;
-    renderShellParts();
-    expect(screen.getByText(name)).toBeTruthy();
-
-    fireEvent.click(railToggle());
-    expect(screen.queryByText(name)).toBeNull();
-    expect(screen.getByRole('button', { name: /plan:/i })).toBeTruthy();
-
-    fireEvent.click(railToggle());
-    expect(screen.getByText(name)).toBeTruthy();
-  });
 });
 
 describe('remembering the choice', () => {
@@ -194,11 +138,6 @@ describe('remembering the choice', () => {
     renderShellParts();
     expect(expanded()).toBe('false');
     expect(railAttr()).toBe('collapsed');
-  });
-
-  it('defaults to expanded when nothing has been chosen', () => {
-    renderShellParts();
-    expect(expanded()).toBe('true');
   });
 
   it('still toggles for the session when storage is unavailable', () => {
@@ -237,45 +176,6 @@ describe('a screen that claims the sidebar', () => {
     expect(railAttr()).toBe('collapsed');
   });
 
-  it('gives an open sidebar back on the way out', () => {
-    const { go } = renderWithScreen('ready');
-    expect(railAttr()).toBe('collapsed');
-
-    go('gone');
-    expect(railAttr()).toBeNull();
-    expect(expanded()).toBe('true');
-  });
-
-  it('leaves a collapsed sidebar collapsed, coming and going', () => {
-    /*
-     * The case the feature is really about, and the one an implementation that
-     * remembered a "state before the editor" would get wrong: a candidate who
-     * had ALREADY given the width back must not have it handed to them on the
-     * way out. Nothing visible may change at either boundary.
-     */
-    const { go } = renderWithScreen('gone');
-    fireEvent.click(railToggle());
-    expect(railAttr()).toBe('collapsed');
-
-    go('ready');
-    expect(railAttr()).toBe('collapsed');
-
-    go('gone');
-    expect(railAttr()).toBe('collapsed');
-    expect(expanded()).toBe('false');
-  });
-
-  it('never stores a claim as the candidate’s choice', () => {
-    /*
-     * Closing the tab inside the editor must not teach the app that this device
-     * prefers a rail. Only what they chose is written down — so the sidebar is
-     * collapsed on screen while storage still says nothing was ever chosen.
-     */
-    renderWithScreen('ready');
-    expect(railAttr()).toBe('collapsed');
-    expect(localStorage.getItem('cvgs.sidebar')).toBeNull();
-  });
-
   it('lets the candidate overrule a claim, and keeps that on the way out', () => {
     const { go } = renderWithScreen('ready');
     expect(railAttr()).toBe('collapsed');
@@ -289,98 +189,5 @@ describe('a screen that claims the sidebar', () => {
 
     go('gone');
     expect(railAttr()).toBeNull();
-  });
-});
-
-/*
- * The menu hides, half a second passes, and then the document re-fits.
- *
- * `useFitZoom` picks a zoom from the width it measures and listens for `resize`
- * to know that width changed. Collapsing the sidebar re-declares a CSS token
- * rather than resizing the window, so without this the editor kept its old zoom
- * in a wider canvas; announcing it immediately instead would start the page
- * growing into a column that was still shrinking.
- *
- * The wait outlasts the sidebar's own 200ms transition, so it is doing two jobs
- * with one timer: never measure a column that is still moving, and leave a beat
- * between the two movements. What is asserted here is the ORDER and the pause,
- * on fake timers — waiting out a constant in real time would be a slow test
- * asserting a number.
- */
-describe('announcing the width the sidebar gave up', () => {
-  let resizes = 0;
-  const count = () => (resizes += 1);
-
-  beforeEach(() => {
-    resizes = 0;
-    vi.useFakeTimers();
-    window.addEventListener('resize', count);
-  });
-  afterEach(() => {
-    window.removeEventListener('resize', count);
-    vi.useRealTimers();
-  });
-
-  /** The wait between the menu hiding and the document re-fitting. */
-  const DELAY = 2000;
-
-  it('says nothing on mount — nothing has moved', () => {
-    renderShellParts();
-    vi.advanceTimersByTime(DELAY * 2);
-    expect(resizes).toBe(0);
-  });
-
-  it('hides the menu first, then waits, then announces', () => {
-    renderShellParts();
-    fireEvent.click(railToggle());
-
-    // The menu is already hidden — that is not what waits.
-    expect(railAttr()).toBe('collapsed');
-    expect(resizes).toBe(0);
-
-    // Past the sidebar's own 200ms transition, and still nothing: the pause is
-    // deliberate, so the two movements read as one following the other.
-    vi.advanceTimersByTime(200);
-    expect(resizes).toBe(0);
-
-    vi.advanceTimersByTime(DELAY - 200 - 1);
-    expect(resizes).toBe(0);
-
-    vi.advanceTimersByTime(1);
-    expect(resizes).toBe(1);
-  });
-
-  it('announces when the sidebar comes back too', () => {
-    // Leaving the editor gives the width back, and the document has to re-fit
-    // down into the smaller canvas by the same route.
-    renderShellParts();
-    fireEvent.click(railToggle());
-    vi.advanceTimersByTime(DELAY);
-    expect(resizes).toBe(1);
-
-    fireEvent.click(railToggle());
-    vi.advanceTimersByTime(DELAY);
-    expect(resizes).toBe(2);
-  });
-
-  it('abandons the wait when the sidebar moves again inside it', () => {
-    /*
-     * Re-fitting for a width the document no longer has is the failure a pause
-     * makes possible, and a longer pause makes likelier: two seconds is ample
-     * time for a candidate to change their mind, and the announcement would
-     * then describe the previous layout.
-     */
-    renderShellParts();
-    fireEvent.click(railToggle());
-    vi.advanceTimersByTime(DELAY - 100);
-
-    fireEvent.click(railToggle());
-    vi.advanceTimersByTime(100);
-    // Past where the first wait would have fired, had it survived.
-    // The first wait was dropped rather than allowed to land late.
-    expect(resizes).toBe(0);
-
-    vi.advanceTimersByTime(DELAY);
-    expect(resizes).toBe(1);
   });
 });

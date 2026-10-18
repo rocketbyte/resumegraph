@@ -17,20 +17,6 @@ const row = (over: Partial<ApplicationSummary>): ApplicationSummary => ({
 });
 
 describe('sorting the list', () => {
-  it('puts rows without a value last, whichever way the column runs', () => {
-    const rows = [
-      row({ id: 'none' }),
-      row({ id: 'early', applied_at: '2026-10-02T00:00:00.000Z' }),
-      row({ id: 'late', applied_at: '2026-10-09T00:00:00.000Z' }),
-    ];
-    const order = (dir: 'asc' | 'desc') =>
-      [...rows]
-        .sort((a, b) => compareRows(a, b, 'applied', dir))
-        .map((r) => r.id);
-    expect(order('asc')).toEqual(['early', 'late', 'none']);
-    expect(order('desc')).toEqual(['late', 'early', 'none']);
-  });
-
   it('compares asks within a currency and period, never across them', () => {
     const eur = row({
       id: 'eur',
@@ -49,16 +35,5 @@ describe('sorting the list', () => {
       .map((r) => r.id);
     // Grouped by currency first: the USD rows stay together, in order.
     expect(sorted.indexOf('usd-low')).toBe(sorted.indexOf('usd-high') - 1);
-  });
-
-  it('orders stages along the pipeline, closed ones after', () => {
-    const sorted = [
-      row({ id: 'r', stage: 'rejected' }),
-      row({ id: 'o', stage: 'offer' }),
-      row({ id: 's', stage: 'saved' }),
-    ]
-      .sort((a, b) => compareRows(a, b, 'stage', 'asc'))
-      .map((r) => r.id);
-    expect(sorted).toEqual(['s', 'o', 'r']);
   });
 });

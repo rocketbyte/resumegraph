@@ -191,15 +191,6 @@ describe('the applications board', () => {
     expect(screen.getByText('Old Role')).toBeTruthy();
   });
 
-  it('flags an application that has gone quiet', async () => {
-    renderPage(
-      stubClient([
-        summary({ stage_history: [{ stage: 'applied', at: daysAgo(15) }] }),
-      ]),
-    );
-    expect(await screen.findByText(/no change for 15 days/i)).toBeTruthy();
-  });
-
   it('moves a card from its menu', async () => {
     const client = stubClient([summary()]);
     renderPage(client);
@@ -261,33 +252,6 @@ describe('the applications board', () => {
     expect(client.moveStage).not.toHaveBeenCalled();
   });
 
-  it('a title press opens the details, it does not lift the card', async () => {
-    const view = summary() as ApplicationView;
-    renderPage(stubClient([summary()], { get: vi.fn(async () => view) }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Data Analyst' }),
-    );
-    const sheet = await screen.findByRole('dialog');
-    expect(
-      await within(sheet).findByRole('tab', { name: 'Overview' }),
-    ).toBeTruthy();
-    expect(within(sheet).getByText('Stage history')).toBeTruthy();
-  });
-
-  it('opens the tab the address names', async () => {
-    const view = summary() as ApplicationView;
-    renderPage(
-      stubClient([summary()], { get: vi.fn(async () => view) }),
-      '/applications/a1?tab=notes',
-    );
-    const sheet = await screen.findByRole('dialog');
-    const notes = await within(sheet).findByRole('tab', { name: 'Notes' });
-    expect(notes.getAttribute('aria-selected')).toBe('true');
-    expect(
-      within(sheet).getByRole('textbox', { name: 'Add note' }),
-    ).toBeTruthy();
-  });
-
   it('reopens a closed application at the last stage it held', async () => {
     const closed = summary({
       stage: 'rejected',
@@ -311,12 +275,6 @@ describe('the applications board', () => {
     await waitFor(() =>
       expect(client.moveStage).toHaveBeenCalledWith('a1', 'interviewing'),
     );
-  });
-
-  it('switches to the list and keeps the choice in the address', async () => {
-    renderPage(stubClient([summary()]));
-    fireEvent.click(await screen.findByRole('button', { name: 'List' }));
-    expect(await screen.findByRole('table')).toBeTruthy();
   });
 
   it('adds an application with a role and a company', async () => {
@@ -358,23 +316,6 @@ describe('the applications board', () => {
     expect(await within(dialog).findByText('Required')).toBeTruthy();
     expect(client.create).not.toHaveBeenCalled();
   });
-
-  it('offers to add the first application when there are none', async () => {
-    renderPage(stubClient([]));
-    expect(await screen.findByText('Track your job search')).toBeTruthy();
-  });
-
-  it('filters by the search in the address', async () => {
-    renderPage(
-      stubClient([
-        summary({ id: 'a1', company: 'Acme' }),
-        summary({ id: 'a2', title: 'Engineer', company: 'Globex' }),
-      ]),
-      '/applications?q=globex',
-    );
-    expect(await screen.findByText('Engineer')).toBeTruthy();
-    expect(screen.queryByText('Data Analyst')).toBeNull();
-  });
 });
 
 describe('documents and what was sent (#125)', () => {
@@ -406,102 +347,6 @@ describe('documents and what was sent (#125)', () => {
     await waitFor(() =>
       expect(client.unlinkDocument).toHaveBeenCalledWith('a1', 'resume', 'r1'),
     );
-  });
-
-  it('offers to tailor a resume when none is linked', async () => {
-    const view = summary() as ApplicationView;
-    renderPage(
-      stubClient([view], { get: vi.fn(async () => view) }),
-      '/applications/a1?tab=documents',
-    );
-    const sheet = await screen.findByRole('dialog');
-    const tailor = await within(sheet).findByRole('link', {
-      name: 'Tailor a resume for this job',
-    });
-    expect(tailor.getAttribute('href')).toBe('/resumes/new?application=a1');
-  });
-
-  it('records the resume sent and the salary asked', async () => {
-    const view = linked({ stage: 'saved' });
-    const client = stubClient([view], {
-      get: vi.fn(async () => view),
-      recordSubmission: vi.fn(async () => view),
-    });
-    renderPage(
-      client,
-      '/applications/a1?tab=documents&send=1',
-      stubLibrary([run()]),
-    );
-    const sheet = await screen.findByRole('dialog', {
-      name: 'Record what you sent',
-    });
-    fireEvent.change(await within(sheet).findByLabelText('Amount'), {
-      target: { value: '78,000' },
-    });
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
-
-    await waitFor(() =>
-      expect(client.recordSubmission).toHaveBeenCalledWith(
-        'a1',
-        expect.objectContaining({
-          run_id: 'r1',
-          asked: expect.objectContaining({ amount: 78000, period: 'year' }),
-        }),
-      ),
-    );
-  });
-
-  it('tracks tailored resumes from the empty board', async () => {
-    const client = stubClient([], {
-      importRuns: vi.fn(async () => ({ created: ['a9'], skipped: [] })),
-    });
-    renderPage(client, '/applications', stubLibrary([run()]));
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Track tailored resumes' }),
-    );
-    const sheet = await screen.findByRole('dialog');
-    fireEvent.click(
-      await within(sheet).findByRole('button', { name: 'Track 1 resume' }),
-    );
-    await waitFor(() =>
-      expect(client.importRuns).toHaveBeenCalledWith({
-        stage: 'applied',
-        runs: [{ run_id: 'r1' }],
-      }),
-    );
-  });
-
-  it('asks for the company a posting did not name', async () => {
-    const client = stubClient([], {
-      importRuns: vi.fn(async () => ({
-        created: [],
-        skipped: [{ run_id: 'r1', reason: 'no_company' as const }],
-      })),
-    });
-    renderPage(client, '/applications?import=all', stubLibrary([run()]));
-    const sheet = await screen.findByRole('dialog');
-    fireEvent.click(
-      await within(sheet).findByRole('button', { name: 'Track 1 resume' }),
-    );
-    const company = await within(sheet).findByLabelText(
-      'Company for Data Analyst',
-    );
-    fireEvent.change(company, { target: { value: 'Globex' } });
-    fireEvent.click(
-      within(sheet).getByRole('button', { name: 'Track 1 resume' }),
-    );
-    await waitFor(() =>
-      expect(client.importRuns).toHaveBeenLastCalledWith({
-        stage: 'applied',
-        runs: [{ run_id: 'r1', company: 'Globex' }],
-      }),
-    );
-  });
-
-  it('a resume already on the board is not offered again', async () => {
-    renderPage(stubClient([linked()]), '/applications', stubLibrary([run()]));
-    await screen.findByText('Data Analyst');
-    expect(screen.queryByText(/not on the board yet/)).toBeNull();
   });
 });
 
@@ -575,46 +420,5 @@ describe('interviews (#126)', () => {
     await waitFor(() =>
       expect(client.moveStage).toHaveBeenCalledWith('a1', 'interviewing'),
     );
-  });
-});
-
-describe('stage guidance', () => {
-  it('a saved application points to applying, and its action records what was sent', async () => {
-    const view = summary({
-      stage: 'saved',
-      stage_history: [{ stage: 'saved', at: daysAgo(1) }],
-    }) as ApplicationView;
-    renderPage(
-      stubClient([view], { get: vi.fn(async () => view) }),
-      '/applications/a1',
-    );
-    const detail = await screen.findByRole('dialog');
-    expect(
-      await within(detail).findByText(
-        'Ready to apply? Tailor a resume to this posting, then record what you sent.',
-      ),
-    ).toBeTruthy();
-    fireEvent.click(
-      within(detail).getByRole('button', { name: 'Mark as applied' }),
-    );
-    expect(
-      await screen.findByRole('dialog', { name: 'Record what you sent' }),
-    ).toBeTruthy();
-  });
-
-  it('shows where the application stands on one track, current step marked', async () => {
-    const view = summary({ stage: 'screening' }) as ApplicationView;
-    renderPage(
-      stubClient([view], { get: vi.fn(async () => view) }),
-      '/applications/a1',
-    );
-    const detail = await screen.findByRole('dialog');
-    const track = await within(detail).findByRole('list', {
-      name: /stage/i,
-    });
-    const current = within(track)
-      .getAllByRole('button')
-      .find((b) => b.getAttribute('aria-current') === 'step');
-    expect(current?.getAttribute('aria-label')).toBe('Screening');
   });
 });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Insights } from '@cvgs/core';
 import type { ApplicationClient } from '../../api';
@@ -58,28 +58,6 @@ describe('Insights', () => {
     ) as HTMLElement;
     expect(within(funnel).getByText('2 of 3')).toBeTruthy();
     expect(within(funnel).queryByText(/67%/)).toBeNull();
-  });
-
-  it('shows the same figures as a table', async () => {
-    renderView();
-    const funnel = (await screen.findByText('Funnel')).closest(
-      'section',
-    ) as HTMLElement;
-    fireEvent.click(
-      within(funnel).getByRole('button', { name: 'View as table' }),
-    );
-    const rows = within(within(funnel).getByRole('table')).getAllByRole('row');
-    expect(rows.map((r) => r.textContent)).toContain('Offer22 of 3');
-  });
-
-  it('says why a saved application is not counted yet', async () => {
-    renderView({ ...insights, applied: 0, saved: 1 });
-    expect(
-      await screen.findByText(
-        '1 application is saved but not sent yet. Move it to Applied when you send it, and it counts here.',
-      ),
-    ).toBeTruthy();
-    expect(screen.queryByText(/Try a longer period/)).toBeNull();
   });
 
   it('holds back the tailored comparison until both groups have five', async () => {

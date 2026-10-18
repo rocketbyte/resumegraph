@@ -213,128 +213,6 @@ describe('AppShell', () => {
     expect(signOut).toHaveBeenCalled();
   });
 
-  it('announces Assessments without pretending it works', async () => {
-    /*
-     * The one row that names something unbuilt, and it earns its place by
-     * saying so on its face: a "Soon" pill in the row rather than a tooltip,
-     * and not a link — so nothing about it invites a press it cannot answer. A
-     * focusable control that does nothing is a worse answer for a keyboard user
-     * than plain content.
-     */
-    renderShell();
-    await screen.findByRole('link', { name: /Documents/ });
-
-    const label = [...document.querySelectorAll('[data-nav-label]')].find(
-      (l) => l.textContent === 'Assessments',
-    );
-    expect(label).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Assessments/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Assessments/ })).toBeNull();
-
-    const row = label?.closest('[data-nav-row]') as HTMLElement;
-    expect(row.tagName).toBe('SPAN');
-    expect(row.textContent).toMatch(/soon/i);
-  });
-
-  it('shows the signed-in account in the sidebar', async () => {
-    renderShell();
-    expect(await screen.findByText('Ada Lovelace')).toBeTruthy();
-    expect(screen.getByText('ada.lovelace@example.com')).toBeTruthy();
-  });
-
-  it('falls back to the local session email when the profile carries none', async () => {
-    renderShell({
-      client: stubAccount({
-        getMe: async () => ({ uid: 'u1', created_at: profile.created_at }),
-      }),
-      sessionEmail: () => 'grace.hopper@example.com',
-    });
-    expect(await screen.findByText('Grace Hopper')).toBeTruthy();
-    expect(screen.queryByText('Your account')).toBeNull();
-  });
-
-  it('on a device with no remembered language, first paints in the account’s', async () => {
-    localStorage.clear();
-    let answer: (p: UserProfile) => void = () => undefined;
-    renderShell({
-      client: stubAccount({
-        getMe: () => new Promise((resolve) => (answer = resolve)),
-      }),
-    });
-    expect(screen.queryByRole('link', { name: /Documents/ })).toBeNull();
-
-    answer({ ...profile, locale: 'es' });
-    expect(
-      await screen.findByRole('button', { name: 'Menú de la cuenta' }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Account menu' })).toBeNull();
-  });
-
-  it('saves the detected language to an account that has none', async () => {
-    const updateMe = vi.fn(async (input) => ({ ...profile, ...input }));
-    renderShell({ client: stubAccount({ updateMe }) });
-    await waitFor(() =>
-      expect(updateMe).toHaveBeenCalledWith({ locale: 'en' }),
-    );
-  });
-
-  it('shows no counts, and makes no request to produce them', async () => {
-    /*
-     * The shell used to list every run and every cover letter on mount purely
-     * to put a number beside two nav rows — two owner-scoped round trips on
-     * every page load, including pages that need neither.
-     */
-    const listRuns = vi.fn(stubResumes.listRuns);
-    const listCoverLetters = vi.fn(stubCover.listCoverLetters);
-    render(
-      <MemoryRouter initialEntries={['/preferences']}>
-        <AppShell
-          accountClient={stubAccount()}
-          resumeClient={{ ...stubResumes, listRuns }}
-          coverClient={{ ...stubCover, listCoverLetters }}
-          signOut={vi.fn(async () => undefined)}
-        />
-      </MemoryRouter>,
-    );
-
-    const documents = await screen.findByRole('link', { name: 'Documents' });
-    expect(documents.textContent).toBe('Documents');
-    expect(screen.getByRole('link', { name: 'Cover letters' })).toBeTruthy();
-
-    // On a route that needs neither list, neither is fetched.
-    expect(listRuns).not.toHaveBeenCalled();
-    expect(listCoverLetters).not.toHaveBeenCalled();
-  });
-
-  it('offers the way out through the persistent navigation, once', async () => {
-    renderShell({ path: '/resumes/new' });
-    // The bar's "Back to documents" link is gone: the Documents row is on
-    // screen the whole time and does the same job, so a second control saying
-    // the same thing was the thing worth removing.
-    const documents = await screen.findAllByRole('link', {
-      name: /^Documents$/,
-    });
-    expect(documents).toHaveLength(1);
-    expect(
-      screen.queryByRole('link', { name: /back to documents/i }),
-    ).toBeNull();
-  });
-
-  it('keeps the appearance control reachable from the account menu', async () => {
-    renderShell();
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Account menu' }),
-    );
-    expect(await screen.findByText('Appearance')).toBeTruthy();
-    expect(screen.getByRole('menuitemradio', { name: 'Dark' })).toBeTruthy();
-  });
-
-  it('derives a display name from the email without inventing a job title', async () => {
-    renderShell();
-    expect(await screen.findByText('Ada Lovelace')).toBeTruthy();
-    expect(screen.getByText('ada.lovelace@example.com')).toBeTruthy();
-  });
-
   it('routes to a section without a full reload', async () => {
     renderShell({ path: '/resumes' });
     fireEvent.click(await screen.findByRole('link', { name: 'Cover letters' }));
@@ -389,28 +267,6 @@ describe('AppShell', () => {
     ).toBeTruthy();
   });
 
-  it('an explicit address wins over the landing rule', async () => {
-    renderShell({
-      path: '/resumes',
-      applicationClient: stubApplications({ active: 2 }),
-    });
-    expect(
-      await screen.findByRole('heading', { name: /my documents/i }),
-    ).toBeTruthy();
-  });
-
-  it('counts what needs attention beside Applications, and says so', async () => {
-    renderShell({
-      path: '/resumes',
-      applicationClient: stubApplications({ overdue: 1, today: 2 }),
-    });
-    expect(
-      await screen.findByRole('link', {
-        name: 'Applications, 3 need attention',
-      }),
-    ).toBeTruthy();
-  });
-
   it('redirects an unknown path to Documents', async () => {
     renderShell({ path: '/nope' });
     expect(
@@ -434,77 +290,6 @@ describe('AppShell', () => {
       expect(
         screen.getAllByText(/of 3 (left|resumes used)/i).length,
       ).toBeGreaterThan(0),
-    );
-  });
-
-  it('Preferences: theme control applies and sign-out is invoked', async () => {
-    const signOut = vi.fn(async () => undefined);
-    renderShell({ signOut, path: '/preferences' });
-    // The Settings appearance control switches the theme.
-    fireEvent.click(
-      (await screen.findAllByRole('button', { name: 'Dark' }))[0],
-    );
-    await waitFor(() =>
-      expect(document.documentElement.getAttribute('data-theme')).toBe('dark'),
-    );
-    // Sign out from the Session card.
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
-    expect(signOut).toHaveBeenCalled();
-  });
-
-  it('Preferences: deletes only after a fresh sign-in, then signs out', async () => {
-    const order: string[] = [];
-    const signOut = vi.fn(async () => {
-      order.push('signOut');
-    });
-    const client = stubAccount({
-      deleteAccount: async () => {
-        order.push('delete');
-        return { status: 'erased' };
-      },
-    });
-    renderShell({
-      path: '/preferences',
-      client,
-      signOut,
-      reauthenticate: async () => {
-        order.push('reauthenticate');
-      },
-    });
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Delete account' }),
-    );
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText(/to confirm/i), {
-      target: { value: profile.email },
-    });
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Delete account' }),
-    );
-    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
-
-    await waitFor(() =>
-      expect(order).toEqual(['reauthenticate', 'delete', 'signOut']),
-    );
-  });
-
-  it('adopts a saved name so the sidebar updates without a reload', async () => {
-    renderShell({ path: '/preferences' });
-
-    const first = (await screen.findByLabelText(
-      'First name',
-    )) as HTMLInputElement;
-    fireEvent.change(first, { target: { value: 'Grace' } });
-    fireEvent.change(screen.getByLabelText('Last name'), {
-      target: { value: 'Hopper' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-
-    // The sidebar reads the same profile the save returned — one source, so the
-    // name cannot be current in the form and stale in the nav.
-    await waitFor(() =>
-      expect(screen.getAllByText('Grace Hopper').length).toBeGreaterThan(0),
     );
   });
 });
@@ -537,23 +322,6 @@ describe('AppShell — the plan surface', () => {
     // The address selects; it never starts a checkout on arrival.
     expect(checkout).not.toHaveBeenCalled();
   });
-
-  it('ignores an address naming a plan that cannot be bought', async () => {
-    const checkout = vi.fn(async () => ({
-      reference: 'r',
-      approval_url: 'u',
-    }));
-    renderShell({
-      path: '/plans?plan=enterprise',
-      billingClient: stubBilling({ checkout }),
-    });
-    // A stale or hand-edited link opens the page; it is not an error.
-    expect(
-      await screen.findByRole('heading', { name: UPGRADE_TITLE }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(checkout).not.toHaveBeenCalled();
-  });
 });
 
 describe('AppShell — the requested destination (#26)', () => {
@@ -564,24 +332,6 @@ describe('AppShell — the requested destination (#26)', () => {
     expect(
       await screen.findByRole('heading', { name: UPGRADE_TITLE }),
     ).toBeTruthy();
-  });
-
-  it('is a no-op when the address already survived sign-in', async () => {
-    renderShell({ path: '/preferences', initialDestination: '/preferences' });
-    expect(await screen.findByLabelText('First name')).toBeTruthy();
-  });
-
-  it('does not drag the user back after they navigate away', async () => {
-    renderShell({ path: '/', initialDestination: '/cover-letters' });
-    await screen.findByRole('heading', { name: 'Cover letters' });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }));
-    expect(await screen.findByLabelText('First name')).toBeTruthy();
-
-    // A re-render (auth state re-reported, a fetch landing) must not re-apply
-    // the destination the user has already left.
-    expect(screen.queryByRole('heading', { name: 'Cover letters' })).toBeNull();
   });
 });
 

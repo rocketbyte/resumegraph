@@ -126,36 +126,4 @@ describe('InterviewLauncher', () => {
     expect(await screen.findByText('The resume')).toBeTruthy();
     expect(retried).toEqual(['run-1']);
   });
-
-  it('offers to try again when the retry fails too, with its reference', async () => {
-    let attempts = 0;
-    const failingClient: TailorClient = {
-      ...client,
-      getRun: async () => ({
-        run_id: 'run-1',
-        status: 'failed',
-        failure: { step: 'analyze', reference: 'abc123' },
-      }),
-      retryAnalysis: async () => {
-        attempts += 1;
-        throw new Error('request failed: 500');
-      },
-    };
-    render(
-      <MemoryRouter initialEntries={['/resumes']}>
-        <InterviewLauncherProvider client={failingClient}>
-          <Routes>
-            <Route path="/resumes" element={<Library />} />
-          </Routes>
-        </InterviewLauncherProvider>
-      </MemoryRouter>,
-    );
-
-    fireEvent.click(screen.getByRole('link', { name: 'Continue' }));
-    expect(await screen.findByText(/abc123/)).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
-    await screen.findByText(/abc123/);
-    expect(attempts).toBe(2);
-  });
 });

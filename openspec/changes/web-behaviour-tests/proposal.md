@@ -24,6 +24,9 @@ catching user-facing defects.
   Escape, dialog dismissal), test an internal hook, or scan source files (`Upgrade`, `Upgrade.plans`,
   `AppShell`, `SidebarCollapse`, `PlanChip`, `Resumes`, `ControlRail`, `Preferences`, `Checkout`,
   `DocumentCard`, `StartResumeDialog`).
+- Reduce every remaining suite to its minimum: per screen, the main path, its main failure and the
+  business rules that screen owns (money, permissions, saving, privacy); per logic module, its core
+  rules. Edge-case variations and alternate wordings of a covered rule are removed.
 - Keep behaviour tests: routes and flows driven through roles and text, plus unit tests of modules
   with real rules (PII scrubbing, SSE parsing, the theme controller, catalogs, billing transitions).
 

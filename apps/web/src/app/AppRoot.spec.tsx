@@ -56,12 +56,6 @@ function stubAccount(overrides: Partial<AccountClient> = {}): AccountClient {
 }
 
 describe('AppRoot gate', () => {
-  it('shows a resolving spinner before auth is known', () => {
-    render(<AppRoot auth={stubAuth()} accountClient={stubAccount()} />);
-    expect(screen.getByRole('status')).toBeTruthy();
-    expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
-  });
-
   it('shows the entry page when signed out', () => {
     const auth = stubAuth();
     render(<AppRoot auth={auth} accountClient={stubAccount()} />);

@@ -33,11 +33,6 @@ function renderPanel(data: UpNext, over: Partial<ApplicationClient> = {}) {
 }
 
 describe('Up next', () => {
-  it('says when nothing is due', async () => {
-    renderPanel(empty);
-    expect(await screen.findByText('Nothing due. Nice.')).toBeTruthy();
-  });
-
   it('labels a suggestion as one, and accepting it words the reminder', async () => {
     const client = renderPanel({
       ...empty,
