@@ -284,7 +284,7 @@ export function Calendar({ client: injected }: CalendarProps) {
       </div>
 
       {failed ? (
-        <div className="flex items-center gap-3 rounded-xl border p-4 text-sm">
+        <div className="flex items-center gap-3 rounded-xl border bg-card p-4 text-sm">
           {m.track_load_failed()}
           <Button
             variant="outline"
@@ -401,9 +401,9 @@ function DayGrid({
       role="grid"
       aria-label={m.cal_grid_label()}
       onKeyDown={move}
-      className="overflow-hidden rounded-xl border"
+      className="overflow-hidden rounded-xl border bg-card"
     >
-      <div role="row" className="grid grid-cols-7 border-b bg-muted/40">
+      <div role="row" className="grid grid-cols-7 border-b">
         {weekdays.map((d) => (
           <div
             key={dayKey(d)}
@@ -443,7 +443,7 @@ function DayGrid({
                 className={cn(
                   'group/day relative grid content-start gap-1 p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                   view === 'month' ? 'min-h-28' : 'min-h-72',
-                  outside && 'bg-muted/30 text-muted-foreground',
+                  outside && 'text-muted-foreground',
                 )}
               >
                 <div className="flex items-center justify-between">
@@ -560,7 +560,7 @@ function Agenda({
               {(byDay.get(key) ?? []).map((item) => (
                 <li
                   key={itemKey(item)}
-                  className="flex items-center gap-3 rounded-xl border p-3"
+                  className="flex items-center gap-3 rounded-xl border bg-card p-3"
                 >
                   <ItemChip item={item} client={client} wide />
                   {item.type === 'interview' &&
