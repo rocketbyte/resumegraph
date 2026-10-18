@@ -35,11 +35,12 @@ due today.
 
 ### Requirement: The sidebar counts what needs attention
 
-The Applications entry in the sidebar SHALL show the number of overdue and today's items when it is
-above zero, SHALL show nothing when it is zero, and SHALL include the count in its accessible name.
-The count SHALL be refreshed when the app regains focus and periodically while it is visible.
+The Applications entry in the sidebar SHALL include the number of overdue and today's items in its
+accessible name when it is above zero, and SHALL NOT show a visible count. The count SHALL be
+refreshed when the app regains focus and periodically while it is visible.
 
 #### Scenario: Three things today
 
 - **WHEN** the owner has one overdue item and two due today
-- **THEN** the Applications entry shows 3 and is announced with three items needing attention
+- **THEN** the Applications entry is announced with three items needing attention and shows no
+  number

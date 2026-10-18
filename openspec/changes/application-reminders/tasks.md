@@ -29,7 +29,7 @@
       state, per-item actions; suggestions labelled as suggested.
 - [x] 3.3 `apps/web`: `NextSteps` in Overview (At a glance is folded into Overview, #124); due
       marker on cards from the shell's one Up-next read.
-- [x] 3.4 `apps/web`: sidebar count (focus + 5-minute visible refresh, accessible name).
+- [x] 3.4 `apps/web`: sidebar count in the accessible name only, no visible number (focus + 5-minute visible refresh).
 - [x] 3.5 `apps/web`: calendar reminder items and popover actions.
 - [x] 3.6 `apps/web`: `AppRoot` landing rule with the loading state; update `AppRoot.spec.tsx` and
       `AppShell.spec.tsx`.

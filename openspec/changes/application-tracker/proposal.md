@@ -78,7 +78,7 @@ frame under its inputs.
 - Making Applications the landing section. That waits for #127, which gives the page an "Up next"
   strip worth landing on.
 - Company logos. Fetching a logo by company name is a third-party request carrying what the
-  candidate is applying to; a monogram costs nothing and leaks nothing.
+  candidate is applying to; the card is text only.
 - Bulk actions (multi-select, bulk move, bulk archive).
 - Custom columns, card fields or swimlanes.
 - A mobile drag experience beyond what the "Move to…" menu offers; on narrow screens the board is

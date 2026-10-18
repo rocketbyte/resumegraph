@@ -21,7 +21,7 @@
 
 - [x] 3.1 `apps/web`: add `@dnd-kit/core` and `@dnd-kit/utilities` at exact versions (no `sortable`: a
       column is ordered by activity, never by hand); `ApplicationCard`
-      (monogram with a name-derived tint, compact salary via `Intl.NumberFormat`, days in stage with
+      (text only, compact salary via `Intl.NumberFormat`, days in stage with
       the 14-day warning icon).
 - [x] 3.2 `apps/web`: `ApplicationBoard` — six stage columns + collapsible Closed, pointer/touch/
       keyboard sensors, localized live-region announcements, drop-on-Closed reason menu.

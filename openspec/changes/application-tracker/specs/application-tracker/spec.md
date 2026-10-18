@@ -23,11 +23,12 @@ else the board on wide viewports and the list on narrow ones.
 ### Requirement: The board has one column per pipeline stage and keeps closed applications aside
 
 The board SHALL show one column per pipeline stage — Saved, Applied, Screening, Interviewing,
-Offer, Accepted — each with its count, and one **Closed** column holding rejected, withdrawn and
-no-response applications, collapsed by default to its count. A card in Closed SHALL name its
+Offer, Accepted — each announcing its count to assistive technology, with no visible count — and
+one **Closed** column holding rejected, withdrawn and no-response applications, collapsed by
+default. A card in Closed SHALL name its
 reason. Cards within a column SHALL be ordered by most recent activity.
 
-A card SHALL show the role, company, a monogram derived from the company name, location or work
+A card SHALL show the role, company, location or work
 mode when known, the salary the candidate asked for when recorded and otherwise the posted range
 when known, the interest rating when set, and the number of days
 in the current stage. After fourteen days in Applied or Screening, the days figure SHALL take the
@@ -37,8 +38,8 @@ notes, and the board SHALL NOT fetch a company logo or make any third-party requ
 #### Scenario: Closed applications are out of the way
 
 - **WHEN** the owner opens the board with rejected and active applications
-- **THEN** active cards are in their stage columns and the rejected ones are counted in a collapsed
-  Closed column, each naming its reason once it is expanded
+- **THEN** active cards are in their stage columns and the rejected ones are in a collapsed Closed
+  column, each naming its reason once it is expanded
 
 #### Scenario: The card shows the ask
 

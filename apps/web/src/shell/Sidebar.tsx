@@ -23,7 +23,6 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
@@ -274,11 +273,6 @@ export function Sidebar({
                             <item.icon />
                             <span data-nav-label="">{item.label}</span>
                           </SidebarMenuButton>
-                        )}
-                        {!item.soon && Boolean(item.count) && (
-                          <SidebarMenuBadge aria-hidden="true">
-                            {item.count}
-                          </SidebarMenuBadge>
                         )}
                       </SidebarMenuItem>
                     ))}

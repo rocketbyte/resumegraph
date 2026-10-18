@@ -61,8 +61,7 @@ Saved (4)      Applied (7)     Screening (2)   Interviewing (3)  Offer (1)  Acce
 └───────────┘  └───────────┘
 ```
 
-- A card shows: monogram (first letter of the company on a tint derived from the name — stable,
-  not random), role, company, location or work mode, the salary — **your ask** ("Asked €78k") when recorded,
+- A card shows text only — no monogram or logo: role, company, location or work mode, the salary — **your ask** ("Asked €78k") when recorded,
   else the posted range — compacted per locale
   (`Intl.NumberFormat` with `notation: 'compact'`), days in the current stage, interest. #125 adds
   document glyphs; #126 the next-interview chip; #127 a due marker.
@@ -71,7 +70,7 @@ Saved (4)      Applied (7)     Screening (2)   Interviewing (3)  Offer (1)  Acce
   or Screening — the point at which a follow-up is conventional and #127's suggestion fires.
 - Columns sort by last activity, newest first. There is no manual ordering within a column: a
   stored rank would be a write per drag for a preference nobody asked for.
-- **Closed** is collapsed into a narrow column showing its count; expanding it lists cards with
+- **Closed** is collapsed into a narrow column (no visible count — counts are announced, not shown); expanding it lists cards with
   their reason (Rejected / Withdrawn / No response) as a badge. It is collapsed because a candidate
   ten weeks in has more closed applications than open ones, and they are not what the board is
   for.

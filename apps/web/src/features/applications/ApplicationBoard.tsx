@@ -165,9 +165,6 @@ function Column({
           <span className="text-(length:--text-sm) font-semibold [writing-mode:vertical-rl]">
             {stageLabel(id)}
           </span>
-          <span className="text-(length:--text-xs) font-medium text-(--color-text-subtle) tabular-nums">
-            {items.length}
-          </span>
           <span className="sr-only">{m.track_closed_show()}</span>
         </button>
       </section>
@@ -189,12 +186,6 @@ function Column({
         <h2 className="m-0 text-(length:--text-sm) font-semibold">
           {stageLabel(id)}
         </h2>
-        <span
-          className="text-(length:--text-xs) font-medium text-(--color-text-subtle) tabular-nums"
-          aria-hidden="true"
-        >
-          {items.length}
-        </span>
         {onToggle && (
           <button
             type="button"
@@ -340,7 +331,6 @@ export function ApplicationBoard({
                 className={cn('size-1.5 rounded-full', stageTone(id).dot)}
               />
               {stageLabel(id)}
-              <span className="text-muted-foreground">{board[id].length}</span>
             </button>
           ))}
         </nav>
