@@ -5,15 +5,16 @@ import {
   type RunSummary,
 } from '@cvgs/core';
 import { documentDate, titleOf } from '../documentTitle.js';
-import { statusLabel, STATUS_TONE } from '../documentStatus.js';
+import { statusLabel, STATUS_VARIANT } from '../documentStatus.js';
 import type { ResumeClient } from '../api.js';
-import { Badge, Card } from '../ui/index.js';
+import { Card } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
 import { ApplicationChip } from '../features/applications/documentLinks.js';
 import { DocumentQuickAction } from './DocumentQuickAction.js';
 import { m } from '../i18n/index.js';
+import { Badge } from '@/components/ui/badge';
 
 export interface DocumentCardProps {
   run: RunSummary;
@@ -119,7 +120,7 @@ export function DocumentCard({
         */}
         {(run.match_score_after ?? run.match_score) != null && (
           <span className="doc-card__score">
-            <Badge tone="accent">
+            <Badge>
               {run.match_score_after != null
                 ? m.score_match({ score: run.match_score_after })
                 : m.score_before({ score: run.match_score ?? 0 })}
@@ -171,7 +172,7 @@ export function DocumentCard({
         {/* "Ready" is every finished card's state; only a state that asks
             for something earns the space. */}
         {run.status !== 'done' && (
-          <Badge tone={STATUS_TONE[run.status]}>
+          <Badge variant={STATUS_VARIANT[run.status]}>
             {statusLabel(run.status)}
           </Badge>
         )}

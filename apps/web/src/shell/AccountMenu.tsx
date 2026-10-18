@@ -22,6 +22,7 @@ import { SidebarMenuButton } from '@/components/ui/sidebar';
 import { themeController, type ThemePref } from '../ui/theme.js';
 import { signOut as realSignOut } from '../auth.js';
 import { m } from '../i18n/index.js';
+import { initials } from '@/lib/initials';
 
 export interface AccountMenuProps {
   name: string;
@@ -29,19 +30,6 @@ export interface AccountMenuProps {
   signOut?: () => Promise<void>;
   onNavigate?: () => void;
   collapsed?: boolean;
-}
-
-/** Two letters for the avatar: the name's initials, else the email's first letter. */
-export function initials(text: string): string {
-  const words = text
-    .replace(/@.*/, '')
-    .split(/[\s._-]+/)
-    .filter(Boolean);
-  const letters =
-    words.length > 1
-      ? words[0][0] + words[1][0]
-      : (words[0] ?? '?').slice(0, 2);
-  return letters.toLocaleUpperCase();
 }
 
 function useThemePref() {

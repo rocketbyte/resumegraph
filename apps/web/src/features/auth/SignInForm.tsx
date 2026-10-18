@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Field, Input, Tabs } from '../../ui/index.js';
+import { Field, Input, Tabs } from '../../ui/index.js';
 import type { AuthActions } from './actions.js';
 import { authErrorMessage, isEmailAlreadyInUse } from './authErrors.js';
 import { GoogleMark } from './GoogleMark.js';
 import { m } from '../../i18n/index.js';
 import { IconEye, IconEyeOff } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 
 type Mode = 'signin' | 'create';
 
@@ -186,7 +187,7 @@ export function SignInForm({
         </Field>
 
         {error && (
-          <Alert tone="danger">
+          <Alert variant="destructive">
             {error}
             {suggestSignIn && (
               <>

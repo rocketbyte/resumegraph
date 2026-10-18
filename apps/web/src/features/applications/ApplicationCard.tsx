@@ -7,7 +7,6 @@ import {
   type ApplicationStage,
   type ApplicationSummary,
 } from '@cvgs/core';
-import { Badge } from '../../ui/index.js';
 import { ItemMenu, ItemMenuItem } from '../../components/ItemMenu.js';
 import {
   IconArrowRight,
@@ -38,6 +37,7 @@ import {
 } from './board.js';
 import { salaryText, stageLabel, workModeLabel } from './labels.js';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 /** Something on this application is overdue or due today (#127). */
 function DueMarker({ applicationId }: { applicationId: string }) {
@@ -181,7 +181,9 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
 
       <div className="app-card__foot">
         {isClosedStage(item.stage) && (
-          <Badge tone={item.stage === 'rejected' ? 'danger' : 'neutral'}>
+          <Badge
+            variant={item.stage === 'rejected' ? 'destructive' : 'secondary'}
+          >
             {stageLabel(item.stage)}
           </Badge>
         )}

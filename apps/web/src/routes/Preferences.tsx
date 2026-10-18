@@ -11,14 +11,7 @@ import {
 } from '@cvgs/core';
 import { BillingSection } from './BillingSection.js';
 import { SettingsRow, SettingsSection } from './SettingsSection.js';
-import {
-  Avatar,
-  Badge,
-  Field,
-  Input,
-  SegmentedControl,
-  ThemeToggle,
-} from '../ui/index.js';
+import { Field, Input, SegmentedControl, ThemeToggle } from '../ui/index.js';
 import './settings.css';
 import { signOut as realSignOut, type SignInMethod } from '../auth.js';
 import { TooManyAttemptsError } from '../api.js';
@@ -43,6 +36,9 @@ import {
   IconUser,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { initials } from '@/lib/initials';
 
 export interface PreferencesProps {
   profile: UserProfile | null;
@@ -171,11 +167,13 @@ export function Preferences({
 
       {/* Who this is, at a glance, with the way out beside it. */}
       <div className="settings__hero">
-        <Avatar name={profile?.email || name} size="3.5rem" />
+        <Avatar className="size-14 text-xl">
+          <AvatarFallback>{initials(profile?.email || name)}</AvatarFallback>
+        </Avatar>
         <div className="settings__hero-text">
           <p className="settings__hero-name">
             {name}
-            {plan && <Badge tone="accent">{plan.name}</Badge>}
+            {plan && <Badge>{plan.name}</Badge>}
           </p>
           <p className="settings__hero-meta">
             {profile?.email ?? m.nav_signed_in()}

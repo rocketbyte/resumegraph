@@ -5,8 +5,9 @@ import { useRun } from '../hooks/useRun.js';
 import { IntakePanel } from '../components/IntakePanel.js';
 import { InterviewDialog } from '../features/tailor/InterviewDialog.js';
 import { ResumeView } from '../components/ResumeView.js';
-import { Alert, Card, Loader, ThemeToggle } from '../ui/index.js';
+import { Card, Loader, ThemeToggle } from '../ui/index.js';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 
 /**
  * Auth actions the screen needs, injectable so tests drive them without touching
@@ -83,7 +84,7 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
         <Card className="right">
           {run.signedOut && (
             <div className="stack" role="alert">
-              <Alert tone="warning">Please sign in to continue.</Alert>
+              <Alert variant="warning">Please sign in to continue.</Alert>
               <Button onClick={() => void auth.signIn()}>
                 Sign in with Google
               </Button>
@@ -122,7 +123,9 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
           )}
 
           {run.phase === 'error' && !run.signedOut && (
-            <Alert tone="danger">Something went wrong: {run.error}</Alert>
+            <Alert variant="destructive">
+              Something went wrong: {run.error}
+            </Alert>
           )}
         </Card>
       </div>

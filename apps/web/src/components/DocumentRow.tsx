@@ -5,15 +5,15 @@ import {
   type RunSummary,
 } from '@cvgs/core';
 import { documentDate, titleOf } from '../documentTitle.js';
-import { statusLabel, STATUS_TONE } from '../documentStatus.js';
+import { statusLabel, STATUS_VARIANT } from '../documentStatus.js';
 import type { ResumeClient } from '../api.js';
-import { Badge } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
 import { ApplicationChip } from '../features/applications/documentLinks.js';
 import { DocumentQuickAction } from './DocumentQuickAction.js';
 import { m } from '../i18n/index.js';
+import { Badge } from '@/components/ui/badge';
 
 export interface DocumentRowProps {
   run: RunSummary;
@@ -85,7 +85,7 @@ export function DocumentRow({
 
       <span className="library-row__score">
         {score != null && (
-          <Badge tone="accent">
+          <Badge>
             {run.match_score_after != null
               ? m.score_match({ score })
               : m.score_before({ score })}
@@ -95,7 +95,7 @@ export function DocumentRow({
 
       <span className="library-row__status">
         {run.status !== 'done' && (
-          <Badge tone={STATUS_TONE[run.status]}>
+          <Badge variant={STATUS_VARIANT[run.status]}>
             {statusLabel(run.status)}
           </Badge>
         )}

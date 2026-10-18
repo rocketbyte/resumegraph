@@ -12,7 +12,7 @@ import type {
   ResumeClient,
   TemplateClient,
 } from '../api.js';
-import { Alert, Card, Loader, LoadingState } from '../ui/index.js';
+import { Card, Loader, LoadingState } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { useSidebarClaim } from '../shell/SidebarCollapse.js';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
@@ -26,6 +26,7 @@ import {
 import '../features/template/designer.css';
 import { m, rich } from '../i18n/index.js';
 import { IconCheck, IconDeviceFloppy, IconPencil } from '@tabler/icons-react';
+import { Alert } from '@/components/ui/alert';
 
 export interface EditResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -184,7 +185,7 @@ export function EditResume({
   if (loadFailed) {
     return (
       <div className="section">
-        <Alert tone="danger">{m.saved_load_failed()}</Alert>
+        <Alert variant="destructive">{m.saved_load_failed()}</Alert>
       </div>
     );
   }

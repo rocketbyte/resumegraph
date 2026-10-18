@@ -5,7 +5,7 @@ import {
   type LanguageState,
   type ResumeLanguages,
 } from '@cvgs/core';
-import { Alert, Loader, useDismiss } from '../../ui/index.js';
+import { Loader, useDismiss } from '../../ui/index.js';
 import { m, useLocale } from '../../i18n/index.js';
 import type { TranslationFailure } from './useResumeTranslation.js';
 // The export menu's frame (`.dl`), imported here rather than assumed loaded.
@@ -14,6 +14,7 @@ import './translate-menu.css';
 import { useAccountPrompt } from '../billing/accountPrompt.js';
 import { cn } from '@/lib/utils';
 import { IconCheck, IconLanguage } from '@tabler/icons-react';
+import { Alert } from '@/components/ui/alert';
 
 export interface TranslateMenuProps {
   languages: ResumeLanguages | null;
@@ -180,7 +181,7 @@ export function TranslateMenu({
 
               {failure && (
                 <Alert
-                  tone={failure === 'quota' ? 'warning' : 'danger'}
+                  variant={failure === 'quota' ? 'warning' : 'destructive'}
                   className="tr__alert"
                 >
                   {failure === 'quota'

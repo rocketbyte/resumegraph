@@ -10,6 +10,10 @@ const alertVariants = cva(
         default: 'bg-card text-card-foreground',
         destructive:
           'bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current',
+        success:
+          'border-emerald-600/30 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100',
+        warning:
+          'border-amber-500/40 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100',
       },
     },
     defaultVariants: {
@@ -18,6 +22,7 @@ const alertVariants = cva(
   },
 );
 
+/** Problems interrupt (`alert`); information waits its turn (`status`). */
 function Alert({
   className,
   variant,
@@ -26,7 +31,9 @@ function Alert({
   return (
     <div
       data-slot="alert"
-      role="alert"
+      role={
+        variant === 'destructive' || variant === 'warning' ? 'alert' : 'status'
+      }
       className={cn(alertVariants({ variant }), className)}
       {...props}
     />

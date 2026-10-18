@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Alert } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 
 export interface VerifyEmailBannerProps {
   email: string;
@@ -42,7 +42,7 @@ export function VerifyEmailBanner({
   }
 
   return (
-    <Alert tone="warning" className="verify-email">
+    <Alert variant="warning" className="verify-email">
       <p>{m.verify_email_banner({ email })}</p>
       {note && (
         <p>

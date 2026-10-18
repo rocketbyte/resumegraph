@@ -7,7 +7,7 @@ import {
   type PurchaseView,
   type UsageView,
 } from '@cvgs/core';
-import { Badge, Dialog } from '../ui/index.js';
+import { Dialog } from '../ui/index.js';
 import { SettingsRow } from './SettingsSection.js';
 import { m, formatDate as formatDay } from '../i18n/index.js';
 import {
@@ -20,6 +20,7 @@ import {
 } from '../i18n/core-text.js';
 import { IconCheck } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 export interface BillingSectionProps {
   usage: UsageView | null;
@@ -121,7 +122,7 @@ export function BillingSection({
           <>
             <div className="billing-plan__head">
               <div className="billing-plan__identity">
-                <Badge tone="accent" className="billing-plan__tag">
+                <Badge className="billing-plan__tag">
                   {m.billing_current_plan()}
                 </Badge>
                 <h3 className="billing-plan__name">{plan.name}</h3>

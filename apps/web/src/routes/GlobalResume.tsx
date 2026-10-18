@@ -5,13 +5,7 @@ import type {
   ResumeClient,
   TemplateClient,
 } from '../api.js';
-import {
-  Alert,
-  Dialog,
-  EmptyState,
-  Loader,
-  LoadingState,
-} from '../ui/index.js';
+import { Dialog, EmptyState, Loader, LoadingState } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { AddSourcePanel } from '../features/profile/AddSourcePanel.js';
 import { MergeReview } from '../features/profile/MergeReview.js';
@@ -25,6 +19,7 @@ import {
   IconUpload,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -76,7 +71,7 @@ export function GlobalResume({
   if (p.load === 'failed') {
     return (
       <div className="section">
-        <Alert tone="danger">
+        <Alert variant="destructive">
           {m.career_load_failed()}{' '}
           <button type="button" className="linklike" onClick={p.reload}>
             {m.common_try_again()}
@@ -204,11 +199,11 @@ export function GlobalResume({
       )}
 
       {p.ingestError === 'quota_exceeded' && (
-        <Alert tone="warning">{m.career_quota()}</Alert>
+        <Alert variant="warning">{m.career_quota()}</Alert>
       )}
 
       {p.ingestError === 'failed' && (
-        <Alert tone="danger">
+        <Alert variant="destructive">
           {m.career_add_failed()}{' '}
           <button
             type="button"
@@ -221,7 +216,7 @@ export function GlobalResume({
       )}
 
       {p.save === 'conflict' && (
-        <Alert tone="warning">
+        <Alert variant="warning">
           {rich(m.career_conflict, {
             reload: (
               <button type="button" className="linklike" onClick={p.reload}>
@@ -233,7 +228,7 @@ export function GlobalResume({
       )}
 
       {p.save === 'error' && (
-        <Alert tone="danger">{m.career_save_failed()}</Alert>
+        <Alert variant="destructive">{m.career_save_failed()}</Alert>
       )}
 
       {/*

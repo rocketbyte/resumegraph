@@ -39,19 +39,19 @@ export function statusLabel(status: RunStatus): string {
 }
 
 /**
- * The badge tone for each state.
+ * The badge variant for each state.
  *
  * `awaiting_answers` is the only state that is WAITING ON THE CANDIDATE, so it
  * is the only one that gets the warning tone — a colour used for everything
  * would tell nobody anything. The two in-flight states are neutral because
  * there is nothing to do about them but wait.
  */
-export const STATUS_TONE = {
+export const STATUS_VARIANT = {
   done: 'success',
   awaiting_answers: 'warning',
-  analyzing: 'neutral',
-  writing: 'accent',
-  failed: 'danger',
+  analyzing: 'secondary',
+  writing: 'default',
+  failed: 'destructive',
 } as const;
 
 /**

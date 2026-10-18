@@ -35,7 +35,7 @@ import {
   createResumeClient,
   type ApplicationClient,
 } from '../api.js';
-import { Alert, EmptyState, LoadingState } from '../ui/index.js';
+import { EmptyState, LoadingState } from '../ui/index.js';
 import {
   LibraryViewsMenu,
   type LibraryView,
@@ -74,6 +74,7 @@ import {
 } from '../features/applications/useLibrary.js';
 import '../features/applications/applications.css';
 import { m } from '../i18n/index.js';
+import { Alert } from '@/components/ui/alert';
 
 export interface ApplicationsProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -385,7 +386,7 @@ export function Applications({
     body = <LoadingState label={m.track_loading()} />;
   } else if (state.status === 'failed') {
     body = (
-      <Alert tone="danger" className="flex items-center gap-3">
+      <Alert variant="destructive" className="flex items-center gap-3">
         {m.track_load_failed()}
         <Button variant="outline" size="sm" onClick={() => void reload()}>
           {m.track_retry()}

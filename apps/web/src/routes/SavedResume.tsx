@@ -28,7 +28,6 @@ import { TranslateMenu } from '../features/translation/TranslateMenu.js';
 import { useResumeTranslation } from '../features/translation/useResumeTranslation.js';
 import { useExportPdf } from '../features/template/useExportPdf.js';
 import {
-  Alert,
   Card,
   LoadingState,
   SidePanelCard,
@@ -61,6 +60,7 @@ import {
   IconWand,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 
 export interface SavedResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -165,7 +165,7 @@ export function SavedResume({
   if (error) {
     return (
       <div className="section">
-        <Alert tone="danger">{m.saved_load_failed()}</Alert>
+        <Alert variant="destructive">{m.saved_load_failed()}</Alert>
       </div>
     );
   }

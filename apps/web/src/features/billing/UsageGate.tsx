@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
 import type { Availability, MeteredOperation } from '@cvgs/core';
-import { Alert } from '../../ui/index.js';
 import { useAccountPrompt } from './accountPrompt.js';
 import { PROVIDER_BILLING_URL } from './BillingNotices.js';
 import './billing.css';
 import { m, rich } from '../../i18n/index.js';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 
 const SPENT: Record<MeteredOperation, () => string> = {
   run: m.gate_spent_run,
@@ -38,7 +38,7 @@ export function UsageGate({
   /* A guest has made what a guest may make: no counts, just the way on. */
   if (availability.reason === 'account_required') {
     return (
-      <Alert tone="info" className="usage-gate usage-gate--account">
+      <Alert className="usage-gate usage-gate--account">
         <span>{m.gate_account_required()}</span>
         {requestAccount && (
           <Button size="sm" onClick={requestAccount}>
@@ -51,7 +51,7 @@ export function UsageGate({
 
   if (availability.reason === 'plan_suspended') {
     return (
-      <Alert tone="warning" className="usage-gate">
+      <Alert variant="warning" className="usage-gate">
         <span>
           {rich(m.gate_suspended, {
             resolve: (
@@ -66,7 +66,7 @@ export function UsageGate({
   }
   if (availability.reason === 'grant_spent') {
     return (
-      <Alert tone="info" className="usage-gate">
+      <Alert className="usage-gate">
         <span>
           {GRANT_SPENT[operation]()}{' '}
           {operation === 'run'
@@ -81,7 +81,7 @@ export function UsageGate({
     );
   }
   return (
-    <Alert tone="info" className="usage-gate">
+    <Alert className="usage-gate">
       <span>
         {SPENT[operation]()}{' '}
         {operation === 'run'

@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
-import { Alert, Field, Input } from '../../ui/index.js';
+import { Field, Input } from '../../ui/index.js';
 import { getLocale } from '../../paraglide/runtime.js';
 import { m } from '../../i18n/index.js';
 import {
@@ -47,6 +47,7 @@ import {
 } from './labels.js';
 import { stageTone } from './stageTone.js';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 
 interface Form {
   title: string;
@@ -306,7 +307,7 @@ export function ApplicationDrawer({
           onSubmit={submit}
           noValidate
         >
-          {failure && <Alert tone="danger">{failure}</Alert>}
+          {failure && <Alert variant="destructive">{failure}</Alert>}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={m.track_form_role()} error={errors.title}>
               {({ id, describedBy, invalid }) => (

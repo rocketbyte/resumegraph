@@ -1,6 +1,6 @@
 import type { TailoredResume } from '@cvgs/core';
-import { Badge } from '../ui/index.js';
 import { m } from '../i18n/index.js';
+import { Badge } from '@/components/ui/badge';
 
 export interface ResumeViewProps {
   resume: TailoredResume;
@@ -101,7 +101,7 @@ export function ResumeView({ resume, showAudit = true }: ResumeViewProps) {
                 }}
               >
                 {resume.still_missing.map((m, i) => (
-                  <Badge key={i} tone="warning">
+                  <Badge key={i} variant="warning">
                     {m}
                   </Badge>
                 ))}

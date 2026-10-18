@@ -10,7 +10,7 @@ import {
 } from '@cvgs/core';
 import { NoCareerProfileError, type CoverLetterClient } from '../../api.js';
 import { documentDate, titleOf } from '../../documentTitle.js';
-import { Badge, Dialog, Field, Input } from '../../ui/index.js';
+import { Dialog, Field, Input } from '../../ui/index.js';
 import { TEMPLATE_THUMBS } from '../template/thumbnails.js';
 import { UsageGate } from '../billing/UsageGate.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
@@ -27,6 +27,7 @@ import {
   IconSparkles,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 type Step = 'source' | 'details' | 'writing' | 'letter';
 type Tab = 'resume' | 'posting';
@@ -311,9 +312,7 @@ export function CoverLetterComposer({
                             <span className="composer-list__title">
                               {titleOf(run)}
                             </span>
-                            {score != null && (
-                              <Badge tone="accent">{score}%</Badge>
-                            )}
+                            {score != null && <Badge>{score}%</Badge>}
                             <span className="composer-list__date">
                               {documentDate(run.created_at)}
                             </span>

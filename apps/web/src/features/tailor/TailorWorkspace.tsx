@@ -14,7 +14,7 @@ import {
 } from '../../api.js';
 import { useRun, type Phase } from '../../hooks/useRun.js';
 import { IntakePanel } from '../../components/IntakePanel.js';
-import { Alert, GlassPanel, Stepper, type StepItem } from '../../ui/index.js';
+import { GlassPanel, Stepper, type StepItem } from '../../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -28,6 +28,7 @@ import { m } from '../../i18n/index.js';
 import { Buddy } from '@/components/buddy/Buddy';
 import { IconChecklist, IconFileText, IconMessages } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 
 /*
  * The first step is named for the STAGE, not for an action or an input.
@@ -320,7 +321,7 @@ export function TailorWorkspace({
 
           {run.phase === 'error' && (
             <>
-              <Alert tone="danger">{run.error}</Alert>
+              <Alert variant="destructive">{run.error}</Alert>
               {run.canRetry && (
                 <Button onClick={run.retry}>{m.common_try_again()}</Button>
               )}

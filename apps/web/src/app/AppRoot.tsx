@@ -12,8 +12,9 @@ import {
 import { LaunchScreen } from '../guest/LaunchScreen.js';
 import { AuthPage } from '../features/auth/AuthPage.js';
 import { AppShell } from '../shell/AppShell.js';
-import { Alert, LoadingState } from '../ui/index.js';
+import { LoadingState } from '../ui/index.js';
 import type { AccountClient } from '../api.js';
+import { Alert } from '@/components/ui/alert';
 
 /** Auth actions the gate needs, injectable so tests avoid Firebase. */
 export interface GateAuth {
@@ -118,7 +119,7 @@ export function AppRoot({
   if (authError) {
     return (
       <div className="app-loading">
-        <Alert tone="danger">
+        <Alert variant="destructive">
           {m.app_auth_unavailable({ detail: authError })}
         </Alert>
       </div>

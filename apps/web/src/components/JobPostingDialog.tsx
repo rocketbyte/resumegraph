@@ -9,10 +9,11 @@ import {
   NoPostingError,
   type ResumeClient,
 } from '../api.js';
-import { Alert, Dialog, Loader } from '../ui/index.js';
+import { Dialog, Loader } from '../ui/index.js';
 import './job-posting.css';
 import { m } from '../i18n/index.js';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 
 export interface JobPostingDialogProps {
   open: boolean;
@@ -121,7 +122,7 @@ export function JobPostingDialog({
       {error === 'missing' ? (
         <p className="muted">{m.posting_missing()}</p>
       ) : error === 'failed' ? (
-        <Alert tone="danger">{m.posting_failed()}</Alert>
+        <Alert variant="destructive">{m.posting_failed()}</Alert>
       ) : !job ? (
         <p className="posting__loading">
           <Loader

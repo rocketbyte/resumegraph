@@ -15,7 +15,7 @@ import {
   type RoleOption,
 } from '@cvgs/core';
 import type { UseRun } from '../../hooks/useRun.js';
-import { Badge, Dialog, Textarea } from '../../ui/index.js';
+import { Dialog, Textarea } from '../../ui/index.js';
 import { ruleStatement } from '../../i18n/core-text.js';
 import './interview.css';
 import { m, rich } from '../../i18n/index.js';
@@ -29,6 +29,7 @@ import {
   IconWand,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 export interface InterviewDialogProps {
   run: UseRun;
@@ -501,10 +502,10 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                   <div className="coach-ask">
                     <p className="coach-ask__req">
                       <Badge
-                        tone={
+                        variant={
                           question.priority === 'must_have'
                             ? 'warning'
-                            : 'neutral'
+                            : 'secondary'
                         }
                       >
                         {question.priority === 'must_have'

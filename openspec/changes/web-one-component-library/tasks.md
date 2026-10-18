@@ -1,7 +1,7 @@
 ## 1. Icons and actions (apps/web)
 
 - [x] 1.1 Replace `<Icon name>` with direct Tabler imports; icon-naming data holds components
-- [ ] 1.2 Add `loading` to the shadcn `Button`; migrate legacy `Button` call sites
+- [x] 1.2 Add `loading` to the shadcn `Button`; migrate legacy `Button` call sites
 - [ ] 1.3 Migrate `Alert` (add `success`/`warning`), `Badge`, `Card`, `GlassPanel`, `Avatar`
 
 ## 2. Forms and overlays (apps/web)

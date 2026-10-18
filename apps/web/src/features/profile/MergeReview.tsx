@@ -4,10 +4,11 @@ import type {
   MergeConflict,
   MergeProposal,
 } from '@cvgs/core';
-import { Alert, GlassPanel, Loader } from '../../ui/index.js';
+import { GlassPanel, Loader } from '../../ui/index.js';
 import { m, rich } from '../../i18n/index.js';
 import { IconBulb, IconCheck, IconFileText } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 
 const FIELD_LABEL: Record<MergeConflict['field'], () => string> = {
   company: m.merge_field_company,
@@ -159,7 +160,7 @@ export function MergeReview({
       )}
 
       {unresolved.length > 0 && (
-        <Alert tone="warning">
+        <Alert variant="warning">
           {m.merge_unresolved({ count: unresolved.length })}
         </Alert>
       )}
