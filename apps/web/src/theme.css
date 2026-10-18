@@ -109,6 +109,31 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Keyframes utilities cannot express, as theme animations (`animate-*`). */
+@theme {
+  --animate-composer-in: composer-in 200ms var(--ease-out) both;
+  --animate-composer-back: composer-back 200ms var(--ease-out) both;
+  --animate-letter-draft: letter-draft 1.4s ease-in-out infinite;
+
+  @keyframes composer-in {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+  }
+  @keyframes composer-back {
+    from {
+      opacity: 0;
+      transform: translateX(-12px);
+    }
+  }
+  @keyframes letter-draft {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

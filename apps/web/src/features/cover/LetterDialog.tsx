@@ -88,7 +88,10 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
   const editFooter = (
     <>
       {saveFailed && (
-        <p className="composer-error" role="alert">
+        <p
+          className="text-(length:--text-sm) text-(--color-danger)"
+          role="alert"
+        >
           {m.letter_save_failed()}
         </p>
       )}
@@ -140,7 +143,10 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
         </DialogHeader>
         <DialogBody>
           {failed ? (
-            <p className="composer-error" role="alert">
+            <p
+              className="text-(length:--text-sm) text-(--color-danger)"
+              role="alert"
+            >
               {m.letter_load_failed()}
             </p>
           ) : letter ? (
@@ -153,7 +159,10 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
               />
             )
           ) : (
-            <p className="composer-writing__status" role="status">
+            <p
+              className="text-(length:--text-sm) text-(--color-text-muted)"
+              role="status"
+            >
               {m.letter_opening()}
             </p>
           )}

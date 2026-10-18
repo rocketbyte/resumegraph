@@ -38,6 +38,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { ROW_THUMB } from '@/features/library/libraryStyles';
 
 type Step = 'source' | 'details' | 'writing' | 'letter';
 type Tab = 'resume' | 'posting';
@@ -230,18 +231,31 @@ export function CoverLetterComposer({
           </DialogTitle>
         </DialogHeader>
         <DialogBody>
-          <ol className="composer-steps" aria-label={m.composer_steps()}>
+          <ol
+            className="mt-0 mb-(--space-4) flex list-none items-center gap-(--space-2) p-0 text-(length:--text-xs) font-semibold text-(--color-text-subtle)"
+            aria-label={m.composer_steps()}
+          >
             {STEPS.map((label, i) => (
               <li
                 key={i}
                 className={cn(
-                  'composer-steps__step',
-                  i < index && 'composer-steps__step--done',
-                  i === index && 'composer-steps__step--on',
+                  'inline-flex items-center gap-(--space-2)',
+                  i > 0 &&
+                    "before:mr-(--space-1) before:h-px before:w-6 before:bg-(--color-border) before:content-['']",
+                  i === index && 'text-(--color-text)',
                 )}
                 aria-current={i === index ? 'step' : undefined}
               >
-                <span className="composer-steps__dot" aria-hidden="true">
+                <span
+                  className={cn(
+                    'inline-flex size-5 items-center justify-center rounded-(--radius-full) bg-(--color-surface-2) text-[0.6875rem] text-(--color-text-muted)',
+                    i < index &&
+                      'bg-(--color-accent-weak) text-(--color-accent)',
+                    i === index &&
+                      'bg-(--color-accent) text-(--color-on-accent)',
+                  )}
+                  aria-hidden="true"
+                >
                   {i < index ? <IconCheck size={12} /> : i + 1}
                 </span>
                 {label()}
@@ -253,12 +267,15 @@ export function CoverLetterComposer({
             key={step}
             ref={stage}
             tabIndex={-1}
-            className={cn('composer-stage', back && 'composer-stage--back')}
+            className={cn(
+              'grid animate-composer-in gap-(--space-4) outline-none motion-reduce:animate-none',
+              back && 'animate-composer-back',
+            )}
           >
             {step === 'source' && (
               <>
                 <div
-                  className="composer-tabs"
+                  className="inline-flex gap-(--space-1) justify-self-start rounded-lg bg-(--color-surface-2) p-(--space-1)"
                   role="tablist"
                   aria-label={m.composer_from_tabs()}
                 >
@@ -274,8 +291,9 @@ export function CoverLetterComposer({
                       role="tab"
                       aria-selected={tab === value}
                       className={cn(
-                        'composer-tabs__tab',
-                        tab === value && 'composer-tabs__tab--on',
+                        'cursor-pointer rounded-(--radius-md) bg-transparent px-(--space-4) py-(--space-2) text-(length:--text-sm) font-medium text-(--color-text-muted)',
+                        tab === value &&
+                          'bg-(--color-surface) text-(--color-text) shadow-(--shadow-sm)',
                       )}
                       onClick={() => setTab(value)}
                     >
@@ -286,7 +304,7 @@ export function CoverLetterComposer({
 
                 {tab === 'resume' ? (
                   runs.length === 0 ? (
-                    <p className="composer-empty">
+                    <p className="text-(length:--text-sm) text-(--color-text-muted)">
                       {rich(m.composer_no_runs, {
                         link: (
                           <Link to="/resumes/new" onClick={onClose}>
@@ -305,7 +323,7 @@ export function CoverLetterComposer({
                           onChange={(e) => setFilter(e.target.value)}
                         />
                       )}
-                      <ul className="composer-list">
+                      <ul className="m-0 grid max-h-80 list-none overflow-y-auto rounded-lg border border-(--color-border) p-0 *:not-first:border-t *:not-first:border-(--color-border)">
                         {shown.map((run) => {
                           const Thumb =
                             TEMPLATE_THUMBS[
@@ -317,23 +335,24 @@ export function CoverLetterComposer({
                             <li key={run.run_id}>
                               <button
                                 type="button"
-                                className="composer-list__row"
+                                className="grid w-full cursor-pointer grid-cols-[2rem_minmax(0,1fr)_auto_6rem_1rem] items-center gap-(--space-3) bg-transparent px-(--space-3) py-(--space-2) text-left text-(--color-text-muted) transition-[background] duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-surface-2) hover:text-(--color-accent) focus-visible:bg-(--color-surface-2) focus-visible:text-(--color-accent) max-[40rem]:grid-cols-[2rem_minmax(0,1fr)_auto_1rem]"
                                 onClick={() => {
                                   setSource({ kind: 'resume', run });
                                   go('details');
                                 }}
                               >
                                 <span
-                                  className="library-row__thumb"
+                                  className={ROW_THUMB}
+                                  data-slot="row-thumb"
                                   aria-hidden="true"
                                 >
                                   <Thumb />
                                 </span>
-                                <span className="composer-list__title">
+                                <span className="overflow-hidden text-(length:--text-sm) font-semibold text-ellipsis whitespace-nowrap text-(--color-text)">
                                   {titleOf(run)}
                                 </span>
                                 {score != null && <Badge>{score}%</Badge>}
-                                <span className="composer-list__date">
+                                <span className="text-right text-(length:--text-xs) text-(--color-text-muted) max-[40rem]:hidden">
                                   {documentDate(run.created_at)}
                                 </span>
                                 <IconArrowRight size={16} />
@@ -343,7 +362,7 @@ export function CoverLetterComposer({
                         })}
                       </ul>
                       {shown.length === 0 && (
-                        <p className="composer-empty">
+                        <p className="text-(length:--text-sm) text-(--color-text-muted)">
                           {m.composer_no_match()}
                         </p>
                       )}
@@ -353,7 +372,7 @@ export function CoverLetterComposer({
                   <Field>
                     <FieldLabel>{m.composer_posting()}</FieldLabel>
                     <Textarea
-                      className="composer-posting"
+                      className="resize-y"
                       rows={9}
                       maxLength={MAX_POSTING_CHARS}
                       value={posting}
@@ -368,8 +387,8 @@ export function CoverLetterComposer({
             )}
 
             {step === 'details' && source && (
-              <div className="composer-details">
-                <div className="composer-chosen">
+              <div className="grid gap-(--space-4)">
+                <div className="flex items-center gap-(--space-2) rounded-(--radius-md) bg-(--color-surface-2) px-(--space-3) py-(--space-2) text-(length:--text-sm) text-(--color-text)">
                   {source.kind === 'resume' ? (
                     <IconFileText size={16} />
                   ) : (
@@ -382,7 +401,7 @@ export function CoverLetterComposer({
                   </span>
                   <button
                     type="button"
-                    className="composer-chosen__change"
+                    className="ms-auto cursor-pointer bg-transparent p-0 text-(--color-accent)"
                     onClick={() => go('source')}
                   >
                     {m.composer_change()}
@@ -414,7 +433,10 @@ export function CoverLetterComposer({
                 </Field>
 
                 {error === 'profile' && (
-                  <p className="composer-error" role="alert">
+                  <p
+                    className="text-(length:--text-sm) text-(--color-danger)"
+                    role="alert"
+                  >
                     {rich(m.composer_err_profile, {
                       link: (
                         <Link to="/global-resume" onClick={onClose}>
@@ -425,7 +447,10 @@ export function CoverLetterComposer({
                   </p>
                 )}
                 {error === 'failed' && (
-                  <p className="composer-error" role="alert">
+                  <p
+                    className="text-(length:--text-sm) text-(--color-danger)"
+                    role="alert"
+                  >
                     {m.composer_err_failed()}
                   </p>
                 )}
@@ -434,24 +459,27 @@ export function CoverLetterComposer({
             )}
 
             {step === 'writing' && (
-              <div className="composer-writing">
-                <div className="letter-sheet-frame">
+              <div className="grid justify-items-center gap-(--space-3)">
+                <div className="flex w-full min-w-0 justify-center rounded-(--radius-md) bg-[color-mix(in_oklab,var(--color-border)_32%,var(--color-surface))] p-(--space-6)">
                   <div
-                    className="letter-sheet-page letter-sheet--draft"
+                    className="rounded-[2px] shadow-[0_0_0_1px_rgb(0_0_0/6%),0_2px_4px_rgb(0_0_0/10%),0_16px_32px_-8px_rgb(0_0_0/22%)] dark:shadow-[0_0_0_1px_rgb(255_255_255/12%),0_18px_36px_-10px_rgb(0_0_0/70%)] box-border flex min-h-[11in] w-[8.5in] flex-col gap-[14pt] bg-white p-[1in] [zoom:0.55]"
                     aria-hidden="true"
                   >
                     {[30, 22, 0, 94, 100, 88, 97, 64, 0, 91, 99, 72].map(
                       (width, i) => (
                         <span
                           key={i}
-                          className="letter-sheet__bar"
+                          className="block h-[9pt] animate-letter-draft rounded-[4pt] bg-[linear-gradient(90deg,#eef0f3_25%,#e2e5ea_50%,#eef0f3_75%)] bg-size-[200%_100%] motion-reduce:animate-none"
                           style={{ width: `${width}%` }}
                         />
                       ),
                     )}
                   </div>
                 </div>
-                <p className="composer-writing__status" role="status">
+                <p
+                  className="text-(length:--text-sm) text-(--color-text-muted)"
+                  role="status"
+                >
                   {reading ? m.composer_reading() : m.composer_writing()}
                 </p>
               </div>
@@ -460,7 +488,9 @@ export function CoverLetterComposer({
             {step === 'letter' && result && (
               <>
                 <LetterSheet letter={result.letter} date={result.created_at} />
-                <p className="composer-ai-note">{m.composer_ai_note()}</p>
+                <p className="mt-(--space-3) mb-0 text-center text-(length:--text-xs) text-(--color-text-subtle)">
+                  {m.composer_ai_note()}
+                </p>
               </>
             )}
           </div>

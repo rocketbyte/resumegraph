@@ -32,7 +32,6 @@ import {
 } from '../features/library/LayoutToggle.js';
 import { LibraryGroups } from '../features/library/LibraryGroups.js';
 import { titleOf } from '../documentTitle.js';
-import '../features/cover/cover.css';
 import { m } from '../i18n/index.js';
 import { IconArrowRight } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';

@@ -62,12 +62,18 @@ export function DownloadLetterButton({
   return (
     <>
       {state === 'gated' && (
-        <p className="composer-error" role="alert">
+        <p
+          className="text-(length:--text-sm) text-(--color-danger)"
+          role="alert"
+        >
           {m.letter_download_gated()}
         </p>
       )}
       {state === 'failed' && (
-        <p className="composer-error" role="alert">
+        <p
+          className="text-(length:--text-sm) text-(--color-danger)"
+          role="alert"
+        >
           {m.letter_download_failed()}
         </p>
       )}

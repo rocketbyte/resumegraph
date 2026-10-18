@@ -52,8 +52,8 @@ export function LetterEditor({ letter, onChange }: LetterEditorProps) {
   };
 
   return (
-    <div className="letter-edit">
-      <div className="letter-edit__row">
+    <div className="grid gap-(--space-5) px-(--space-2) pt-(--space-5) pb-(--space-2) max-[40rem]:px-0 max-[40rem]:pt-(--space-4) max-[40rem]:pb-0">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-(--space-5) max-[40rem]:grid-cols-[minmax(0,1fr)] max-[40rem]:gap-(--space-4)">
         <Field>
           <FieldLabel>{m.letter_your_name()}</FieldLabel>
           <Input
@@ -80,7 +80,7 @@ export function LetterEditor({ letter, onChange }: LetterEditorProps) {
       <Field>
         <FieldLabel>{m.letter_body()}</FieldLabel>
         <Textarea
-          className="letter-edit__body"
+          className="resize-y font-serif"
           value={body}
           rows={18}
           onChange={(e) => {
