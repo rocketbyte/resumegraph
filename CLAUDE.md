@@ -143,6 +143,35 @@ Full reference: `apps/api/README.md` ("Errors and Sentry", "Failed processes and
   (e.g. `TailorClient`), also run `pnpm exec tsc -b apps/web/tsconfig.spec.json`.
 - Anything that calls the real model spends money — get approval first.
 
+## Writing tests
+
+The suite is deliberately small (`web-behaviour-tests`, #135): a test exists to catch a defect a user
+or the business would notice, and must survive a refactor that keeps behaviour. Before adding one,
+ask "what user-visible failure does this catch that no existing test does?" — if there is no answer,
+don't write it.
+
+- **Test behaviour, not construction.** Drive a screen the way a user does (roles, labels, text) and
+  assert what they see or the request it sends. Never assert class names, `data-*` styling hooks,
+  DOM nesting, CSS or source text read from disk, render counts, or a component's internal state.
+- **One screen, a few tests:** its main path, its main failure, and the rules it owns (money,
+  permissions, saving, privacy). Not one test per wording, per variant, or per edge of the same rule.
+- **Unit tests only for modules with real rules** — pricing and billing state, PII scrubbing,
+  security headers, parsing, scheduling/time zones, conflict handling, catalog consistency. A
+  formatting helper, a one-line mapper, or a hook used by one screen is covered through that screen.
+- **Don't test dependencies.** shadcn/Base UI (Escape, arrow keys, focus return, portals), sonner,
+  react-dropzone and `@resumekit/react` (rendering, pagination, editing kit DOM) have their own
+  suites. A thin wrapper over a library component gets no spec of its own.
+- **Don't test copy or styling.** No assertions that text is short, avoids words, or is emphasised;
+  no layout or theme-token checks. Visual changes are verified by looking, not by a test.
+- **Fake at the boundary, not inside.** Screens take injected clients (`client`, `resumes`, …);
+  pass a small fake. Use `vi.mock` only for what cannot be injected (payment provider SDK,
+  Firebase). Never mock a module of our own to reach into a component.
+- **No duplicates.** If a route test already proves it, a component test of the same thing is
+  removed, and vice versa — keep the one closest to the user.
+- **A bug fix may add one regression test** at the level the user hit it, only when the existing
+  tests could not have caught it.
+- When the user says not to add tests for a change, add none.
+
 ## Resume templates (resumekit)
 
 - **The resume builder is a separate, public package**: `@resumekit/react` (templates, editing
