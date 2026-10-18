@@ -232,10 +232,10 @@ export function Calendar({ client: injected }: CalendarProps) {
 
   return (
     <div className="section">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header className="section__head resumes-head">
         <div>
-          <h1 className="page-title">{m.nav_calendar()}</h1>
-          <p className="page-lede">{m.cal_lede()}</p>
+          <h1>{m.nav_calendar()}</h1>
+          <p className="muted">{m.cal_lede()}</p>
         </div>
         <Button onClick={() => setScheduling({ date: todayKey, time: '' })}>
           <IconPlus />

@@ -305,14 +305,14 @@ export function Applications({
   };
 
   const header = (
-    <header className="flex flex-wrap items-end justify-between gap-4">
+    <header className="section__head resumes-head">
       <div>
-        <h1 className="page-title">
+        <h1>
           {archivedView === 'archived'
             ? m.track_title_archived()
             : m.track_title()}
         </h1>
-        <p className="page-lede">
+        <p className="muted">
           {archivedView === 'archived' ? (
             <>
               {m.lib_archived_lede()}{' '}
@@ -329,7 +329,7 @@ export function Applications({
           )}
         </p>
       </div>
-      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
+      <div className="resumes-head__tools w-full sm:w-auto">
         <InputGroup className="min-w-0 flex-1 sm:w-64 sm:flex-none">
           <InputGroupInput
             type="search"
