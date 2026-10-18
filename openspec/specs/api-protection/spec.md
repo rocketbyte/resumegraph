@@ -1,8 +1,11 @@
 # api-protection Specification
 
 ## Purpose
+
 TBD - created by archiving change api-protection. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Request bodies are bounded before they are read
 
 The API SHALL refuse a request body larger than its route's limit before reading it into memory,
@@ -103,4 +106,3 @@ When `CVGS_REQUIRE_VERIFIED_EMAIL=1`, the API SHALL refuse every request that cr
 
 - **WHEN** the flag is on and an unverified password account calls `DELETE /me`
 - **THEN** the deletion proceeds
-

@@ -1,8 +1,11 @@
 # developer-api Specification
 
 ## Purpose
+
 TBD - created by archiving change developer-api-v1. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: The API is offered as a versioned surface under /v1
 
 The system SHALL serve a public API under the `/v1` path that mounts the same route handlers as the
@@ -170,4 +173,3 @@ inventory before they are written.
 
 - **WHEN** an account with active keys is deleted
 - **THEN** its keys stop working before any of its data is erased
-

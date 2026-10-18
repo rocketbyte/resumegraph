@@ -1,8 +1,11 @@
 # account-deletion Specification
 
 ## Purpose
+
 TBD - created by archiving change pii-retention-deletion. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: The owner can delete their account
 
 The API SHALL expose `DELETE /me`. A successful request SHALL erase every store the data
@@ -82,4 +85,3 @@ On confirmation the app SHALL re-authenticate the person when the server asks, c
 
 - **WHEN** the dialog is open and the typed text is not the account's email address
 - **THEN** the delete button is disabled
-

@@ -1,8 +1,11 @@
 # data-retention Specification
 
 ## Purpose
+
 TBD - created by archiving change pii-retention-deletion. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Every store of account data is declared in one inventory
 
 `libs/core` SHALL export a data inventory with one entry per store that holds data about an
@@ -92,4 +95,3 @@ after the account was deleted.
 - **WHEN** an account with a purchase is deleted
 - **THEN** the purchase remains with an `expires_ttl` ten years after the deletion
 - **AND** no record keyed to that uid holds an email, a name, or résumé content
-

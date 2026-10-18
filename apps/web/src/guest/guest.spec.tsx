@@ -338,7 +338,10 @@ describe('the guest sign-up prompt', () => {
       linkWithEmail: vi.fn(async () => {
         throw new AccountExistsError('password');
       }),
-      guestToken: vi.fn(async () => (order.push('token'), 'guest-token')),
+      guestToken: vi.fn(async () => {
+        order.push('token');
+        return 'guest-token';
+      }),
       signInWithEmail: vi.fn(async () => void order.push('sign-in')),
       claim: vi.fn(async () => void order.push('claim')),
     });

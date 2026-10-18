@@ -40,7 +40,10 @@
       "lint": {
         "dependsOn": [
           "i18n-compile"
-        ]
+        ],
+        "options": {
+          "max-warnings": 0
+        }
       },
       "test": {
         "dependsOn": [

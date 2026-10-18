@@ -2049,19 +2049,20 @@ each one. Nothing is uploaded or stored as a file: the documents of an applicati
 are the resumes and letters the product generated, linked by id. One new sidebar group, **Job
 search** (Applications · Calendar), above Workspace.
 
-| #   | Change                   | Capabilities                                                                                                     | Status |
-| --- | ------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------ |
-| 122 | `job-applications-core`  | `job-applications` (new)                                                                                         | 🔨     |
-| 123 | `web-redesign`           | modifies `design-system`                                                                                         | ✅     |
-| 124 | `application-tracker`    | `application-tracker` (new); modifies `app-shell`                                                                | 🔨     |
-| 125 | `application-documents`  | modifies `job-applications`, `application-tracker`, `runs-api`, `resume-library`, `cover-letter`, `tailoring-ux` | 🔨     |
-| 126 | `interview-schedule`     | `interview-schedule` (new); modifies `application-tracker`                                                       | 🔨     |
-| 127 | `application-reminders`  | `application-reminders` (new); modifies `interview-schedule`, `application-tracker`, `app-shell`                 | 🔨     |
-| 128 | `job-search-insights`    | `job-search-insights` (new)                                                                                      | 🔨     |
-| 129 | `calendar-feed`          | modifies `interview-schedule`                                                                                    | ✅     |
-| 130 | `developer-api-v1`       | `developer-api` (new)                                                                                            | ✅     |
-| 131 | `web-classic-look-buddy` | modifies `design-system`                                                                                         | 🔨     |
-| 132 | `web-dead-code-cleanup`  | modifies `design-system`                                                                                         | 🔨     |
+| #   | Change                            | Capabilities                                                                                                     | Status |
+| --- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------ |
+| 122 | `job-applications-core`           | `job-applications` (new)                                                                                         | 🔨     |
+| 123 | `web-redesign`                    | modifies `design-system`                                                                                         | ✅     |
+| 124 | `application-tracker`             | `application-tracker` (new); modifies `app-shell`                                                                | 🔨     |
+| 125 | `application-documents`           | modifies `job-applications`, `application-tracker`, `runs-api`, `resume-library`, `cover-letter`, `tailoring-ux` | 🔨     |
+| 126 | `interview-schedule`              | `interview-schedule` (new); modifies `application-tracker`                                                       | 🔨     |
+| 127 | `application-reminders`           | `application-reminders` (new); modifies `interview-schedule`, `application-tracker`, `app-shell`                 | 🔨     |
+| 128 | `job-search-insights`             | `job-search-insights` (new)                                                                                      | 🔨     |
+| 129 | `calendar-feed`                   | modifies `interview-schedule`                                                                                    | ✅     |
+| 130 | `developer-api-v1`                | `developer-api` (new)                                                                                            | ✅     |
+| 131 | `web-classic-look-buddy`          | modifies `design-system`                                                                                         | 🔨     |
+| 132 | `web-dead-code-cleanup`           | modifies `design-system`                                                                                         | 🔨     |
+| 133 | `web-maintainability-foundations` | modifies `monorepo-workspace`                                                                                    | 🔨     |
 
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
@@ -2079,6 +2080,10 @@ accepted`, closed as `rejected | withdrawn | no_response`. One pure rule in `lib
   rail on the shadcn `Sidebar`. Adds **Avo**, an animated avocado buddy (inline SVG + CSS, no
   dependency) that waves on empty states and thinks, types and works during long waits. Visual
   only: no data, API or model change.
+- `web-maintainability-foundations`: `api.ts` split by domain into `src/api/` behind the same
+  import point, one class-name helper (`cn`), and zero lint warnings with the web lint target
+  failing on any warning. First of four phases (then one component library, oversized screens
+  split, CSS to utilities).
 - `web-dead-code-cleanup`: removes what nothing uses — legacy components and CSS now drawn by
   shadcn, unused shadcn components and strings, `@dnd-kit/utilities` and the direct
   `@google-cloud/storage`, and `libs/ui-billing` (its `OrderSummary` moves into checkout).

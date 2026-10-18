@@ -1,4 +1,4 @@
-import { cx } from './cx.js';
+import { cn } from '@/lib/utils';
 
 export interface SegmentOption<T extends string> {
   value: T;
@@ -27,7 +27,7 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   return (
     <div
-      className={cx('ui-segmented', className)}
+      className={cn('ui-segmented', className)}
       role="radiogroup"
       aria-label={ariaLabel}
     >

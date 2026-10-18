@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change auth-accounts. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: API verifies the Firebase ID token
 
 The API SHALL resolve the caller's owner id by verifying a Firebase ID token supplied as
@@ -97,4 +99,3 @@ any of these methods produces an ID token the existing verifier resolves to a `u
 
 - **WHEN** any password method is invoked
 - **THEN** the password is passed only to the Firebase SDK and is not stored or logged by the app
-

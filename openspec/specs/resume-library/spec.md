@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change web-resume-workspace. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Opening a saved resume shows its review
 
 Selecting an entry in the Resumes section SHALL open that run's review, fetching the full run for
@@ -274,4 +276,3 @@ posting. A document started from a blank page SHALL be reachable by search.
 - **WHEN** the user searches for a term matching the displayed title of a document started from a
   blank page
 - **THEN** that document is listed
-

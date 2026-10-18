@@ -1,8 +1,11 @@
 # interview-schedule Specification
 
 ## Purpose
+
 TBD - created by archiving change calendar-feed. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: The owner can subscribe a calendar app to their interviews
 
 The owner SHALL be able to turn on one private calendar subscription, choose its detail level,
@@ -63,4 +66,3 @@ address SHALL return not found.
 
 - **WHEN** the owner's calendar app fetched the feed ten minutes ago
 - **THEN** the setting shows that it was last read about ten minutes ago
-

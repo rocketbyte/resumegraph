@@ -1,5 +1,5 @@
 import { forwardRef, type HTMLAttributes } from 'react';
-import { cx } from './cx.js';
+import { cn } from '@/lib/utils';
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   /** Adds hover lift + pointer affordance for clickable cards. */
@@ -14,7 +14,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   return (
     <div
       ref={ref}
-      className={cx(
+      className={cn(
         'ui-card',
         interactive && 'ui-card--interactive',
         className,

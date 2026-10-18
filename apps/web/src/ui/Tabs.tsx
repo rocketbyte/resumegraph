@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { cx } from './cx.js';
+import { cn } from '@/lib/utils';
 
 export interface TabItem {
   id: string;
@@ -39,7 +39,7 @@ export function Tabs({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={cx('ui-tabs__list', className)}
+      className={cn('ui-tabs__list', className)}
     >
       {tabs.map((t, i) => {
         const selected = t.id === value;

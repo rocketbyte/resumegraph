@@ -10,21 +10,14 @@ import {
 } from '@cvgs/core';
 import { NoCareerProfileError, type CoverLetterClient } from '../../api.js';
 import { documentDate, titleOf } from '../../documentTitle.js';
-import {
-  Badge,
-  Button,
-  Dialog,
-  Field,
-  Icon,
-  Input,
-  cx,
-} from '../../ui/index.js';
+import { Badge, Button, Dialog, Field, Icon, Input } from '../../ui/index.js';
 import { TEMPLATE_THUMBS } from '../template/thumbnails.js';
 import { UsageGate } from '../billing/UsageGate.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
 import { DownloadLetterButton } from './DownloadLetterButton.js';
 import { LetterSheet } from './LetterSheet.js';
 import { m, rich } from '../../i18n/index.js';
+import { cn } from '@/lib/utils';
 
 type Step = 'source' | 'details' | 'writing' | 'letter';
 type Tab = 'resume' | 'posting';
@@ -214,7 +207,7 @@ export function CoverLetterComposer({
         {STEPS.map((label, i) => (
           <li
             key={i}
-            className={cx(
+            className={cn(
               'composer-steps__step',
               i < index && 'composer-steps__step--done',
               i === index && 'composer-steps__step--on',
@@ -233,7 +226,7 @@ export function CoverLetterComposer({
         key={step}
         ref={stage}
         tabIndex={-1}
-        className={cx('composer-stage', back && 'composer-stage--back')}
+        className={cn('composer-stage', back && 'composer-stage--back')}
       >
         {step === 'source' && (
           <>
@@ -253,7 +246,7 @@ export function CoverLetterComposer({
                   type="button"
                   role="tab"
                   aria-selected={tab === value}
-                  className={cx(
+                  className={cn(
                     'composer-tabs__tab',
                     tab === value && 'composer-tabs__tab--on',
                   )}

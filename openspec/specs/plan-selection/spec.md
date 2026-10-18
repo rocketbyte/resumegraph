@@ -1,8 +1,11 @@
 # plan-selection Specification
 
 ## Purpose
+
 TBD - created by archiving change plans-pricing-page. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Plan selection is one linkable page
 
 The app SHALL present plan selection as a routed page at its own address, and every entry point
@@ -334,4 +337,3 @@ reduction SHALL be a reduction against a price the catalog actually defines.
 
 - **WHEN** a price is presented as reduced
 - **THEN** the price it is reduced from is one the catalog defines
-

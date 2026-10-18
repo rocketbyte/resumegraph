@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change web-app-shell. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Preferences screen shows account and plan
 
 The account screen SHALL display the signed-in user's account identity (email) and their plan with
@@ -189,4 +191,3 @@ the date — scoped to the caller.
 
 - **WHEN** a user with no purchases opens the account screen
 - **THEN** the history area states that there are no purchases yet
-

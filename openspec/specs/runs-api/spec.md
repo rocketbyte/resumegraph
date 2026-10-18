@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change runs-api. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Create-run endpoint runs analyze and returns the batched form
 
 `apps/api` SHALL expose `POST /runs` that validates a `CreateRunRequest` (resume text + job
@@ -492,4 +494,3 @@ A run created without a supplied document SHALL be marked as written from the ca
 
 - **WHEN** a resume is written from a document the person supplied
 - **THEN** nothing is carried from the record
-

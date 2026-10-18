@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { cx } from './cx.js';
+import { cn } from '@/lib/utils';
 
 export interface AvatarProps {
   /** Full name / label used for initials and alt text. */
@@ -31,7 +31,7 @@ export function Avatar({
   } as CSSProperties;
   return (
     <span
-      className={cx('ui-avatar', className)}
+      className={cn('ui-avatar', className)}
       style={style}
       aria-hidden={!name}
     >

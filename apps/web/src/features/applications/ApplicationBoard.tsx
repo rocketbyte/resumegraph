@@ -22,7 +22,7 @@ import type {
   ApplicationSummary,
   ClosedStage,
 } from '@cvgs/core';
-import { Button, Dialog, Icon, cx } from '../../ui/index.js';
+import { Button, Dialog, Icon } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
 import {
   BOARD_COLUMNS,
@@ -39,6 +39,7 @@ import {
 } from './ApplicationCard.js';
 import { stageTone } from './stageTone.js';
 import { stageLabel } from './labels.js';
+import { cn } from '@/lib/utils';
 
 /**
  * The keyboard lifts a card only from its handle. Without this, Enter on the
@@ -135,7 +136,7 @@ function Column({
       <section
         id={`app-col-${id}`}
         ref={setNodeRef}
-        className={cx('app-col app-col--collapsed', isOver && 'app-col--over')}
+        className={cn('app-col app-col--collapsed', isOver && 'app-col--over')}
         aria-label={label}
       >
         <button
@@ -157,13 +158,13 @@ function Column({
   return (
     <section
       id={`app-col-${id}`}
-      className={cx('app-col', isOver && 'app-col--over')}
+      className={cn('app-col', isOver && 'app-col--over')}
       data-stage={id}
       aria-label={label}
     >
       <header className="app-col__head">
         <span
-          className={cx('size-2 shrink-0 rounded-full', stageTone(id).dot)}
+          className={cn('size-2 shrink-0 rounded-full', stageTone(id).dot)}
           aria-hidden="true"
         />
         <h2 className="app-col__name">{stageLabel(id)}</h2>
@@ -307,7 +308,7 @@ export function ApplicationBoard({
             >
               <span
                 aria-hidden="true"
-                className={cx('size-1.5 rounded-full', stageTone(id).dot)}
+                className={cn('size-1.5 rounded-full', stageTone(id).dot)}
               />
               {stageLabel(id)}
               <span className="text-muted-foreground">{board[id].length}</span>
@@ -316,7 +317,7 @@ export function ApplicationBoard({
         </nav>
       )}
       <div
-        className={cx('app-board', closedOpen && 'app-board--closed-open')}
+        className={cn('app-board', closedOpen && 'app-board--closed-open')}
         role="region"
         aria-label={m.track_board_label()}
       >

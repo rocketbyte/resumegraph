@@ -1,8 +1,11 @@
 # resume-translation Specification
 
 ## Purpose
+
 TBD - created by archiving change resume-translation. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: A resume can be switched to another language from its preview
 
 The preview SHALL offer a Translate menu listing the supported languages by their own names, marking the current language, languages saved for the current content, and outdated ones. Choosing a language SHALL make the resume in that language the main resume shown by the preview, the editor and the export, keeping its template, style and spacing.
@@ -38,4 +41,3 @@ The translation SHALL send only translatable text: it SHALL never send or alter 
 
 - **WHEN** one bullet was edited since the last translation to a language
 - **THEN** regenerating that language sends only that bullet to the model
-

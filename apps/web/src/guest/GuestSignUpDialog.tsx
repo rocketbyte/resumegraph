@@ -154,10 +154,10 @@ export function GuestSignUpDialog({
           <Button
             loading={busy}
             disabled={busy || !step.signInExisting}
-            onClick={() =>
-              step.signInExisting &&
-              void attempt(() => signInAndClaim(step.signInExisting!))
-            }
+            onClick={() => {
+              const existing = step.signInExisting;
+              if (existing) void attempt(() => signInAndClaim(existing));
+            }}
           >
             {m.guest_sign_in_keep()}
           </Button>

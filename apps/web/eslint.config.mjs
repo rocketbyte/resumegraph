@@ -6,7 +6,14 @@ export default [
   ...baseConfig,
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
-    // Override or add rules here
     rules: {},
+  },
+  {
+    // In a test, `!` on a lookup is the assertion: if the thing is missing the
+    // test fails on that line, which is what it is for.
+    files: ['**/*.spec.ts', '**/*.spec.tsx'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
   },
 ];

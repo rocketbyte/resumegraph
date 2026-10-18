@@ -15,11 +15,12 @@ import {
   type RoleOption,
 } from '@cvgs/core';
 import type { UseRun } from '../../hooks/useRun.js';
-import { Badge, Button, cx, Dialog, Icon, Textarea } from '../../ui/index.js';
+import { Badge, Button, Dialog, Icon, Textarea } from '../../ui/index.js';
 import { ruleStatement } from '../../i18n/core-text.js';
 import './interview.css';
 import { m, rich } from '../../i18n/index.js';
 import { Buddy } from '@/components/buddy/Buddy';
+import { cn } from '@/lib/utils';
 
 export interface InterviewDialogProps {
   run: UseRun;
@@ -149,7 +150,7 @@ function Brief({
 function StepMark({ n, done }: { n: number; done: boolean }) {
   return (
     <span
-      className={cx('coach-mark', done && 'coach-mark--done')}
+      className={cn('coach-mark', done && 'coach-mark--done')}
       aria-hidden="true"
     >
       {done ? <Icon name="check" size={12} /> : n}
@@ -192,7 +193,7 @@ function WhereDidThisHappen({
           return (
             <label
               key={role.role_key}
-              className={cx('coach-role', on && 'coach-role--on')}
+              className={cn('coach-role', on && 'coach-role--on')}
             >
               <input
                 type="checkbox"
@@ -218,7 +219,7 @@ function WhereDidThisHappen({
           return (
             <label
               key={option.kind}
-              className={cx('coach-pill', on && 'coach-pill--on')}
+              className={cn('coach-pill', on && 'coach-pill--on')}
               title={option.detail()}
             >
               <input
@@ -438,13 +439,13 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
       }
       size="wide"
       closable={view !== 'writing' && view !== 'loading'}
-      className={cx('coach-dialog', `coach-dialog--${width}`)}
+      className={cn('coach-dialog', `coach-dialog--${width}`)}
       footer={footer}
     >
       <AutoHeight>
         <div
           key={view === 'ask' ? `ask-${cursor}` : view}
-          className={cx('coach-stage', backwards && 'coach-stage--back')}
+          className={cn('coach-stage', backwards && 'coach-stage--back')}
         >
           {view === 'loading' && (
             <div className="coach-center" aria-live="polite">
@@ -471,7 +472,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                   {questions.map((q, i) => (
                     <span
                       key={q.requirement_id}
-                      className={cx(
+                      className={cn(
                         'coach-progress__seg',
                         i < cursor && 'coach-progress__seg--done',
                         i === cursor && 'coach-progress__seg--on',
@@ -549,7 +550,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                     placeholder={m.coach_placeholder()}
                   />
                   <p
-                    className={cx(
+                    className={cn(
                       'coach-answer__nudge',
                       nudge?.good && 'coach-answer__nudge--good',
                     )}

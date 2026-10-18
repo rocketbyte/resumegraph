@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change resume-ingestion. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Resume intake accepts paste or upload and returns text
 
 The API SHALL expose `POST /intake/resume` that accepts either pasted resume text or an uploaded
@@ -36,4 +38,3 @@ store's retention and deletion rules.
 
 - **WHEN** a résumé is ingested
 - **THEN** no object is written to the file store
-

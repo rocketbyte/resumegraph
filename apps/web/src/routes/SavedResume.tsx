@@ -31,7 +31,6 @@ import {
   Alert,
   Button,
   Card,
-  cx,
   Icon,
   LoadingState,
   SidePanelCard,
@@ -54,6 +53,7 @@ import {
 import './saved-resume.css';
 import { m, rich } from '../i18n/index.js';
 import { Buddy } from '@/components/buddy/Buddy';
+import { cn } from '@/lib/utils';
 
 export interface SavedResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -250,7 +250,7 @@ export function SavedResume({
   const scratch = run.origin === 'scratch';
 
   return (
-    <div className={cx('section', 'preview', scratch && 'preview--solo')}>
+    <div className={cn('section', 'preview', scratch && 'preview--solo')}>
       <PreviewHeader run={run} id={id} canExport={canExport} client={client} />
 
       {/* A page on its own ground, the way the editor presents the same
@@ -283,7 +283,7 @@ export function SavedResume({
             />
           </div>
           <div
-            className={cx(
+            className={cn(
               'preview__page',
               translation.switching && 'preview__page--translating',
             )}

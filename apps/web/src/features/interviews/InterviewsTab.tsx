@@ -345,13 +345,16 @@ function RoundCard({
               {m.round_download_ics()}
             </DropdownMenuItem>
             <DropdownMenuItem
-              render={
+              render={(props) => (
                 <a
+                  {...props}
                   href={googleCalendarUrl(round, view, appUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                />
-              }
+                >
+                  {props.children}
+                </a>
+              )}
             >
               <IconCalendarPlus />
               {m.round_google()}

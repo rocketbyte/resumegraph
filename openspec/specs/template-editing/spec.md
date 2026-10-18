@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change resume-template-editor. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: An edit is stored as a domain overlay, never as an editor tree
 
 The persisted result of editing SHALL be a **presentation**: a template identifier plus a **list of
@@ -635,4 +637,3 @@ motion, they SHALL be instantaneous rather than merely shortened.
 
 - **WHEN** the candidate's system asks for reduced motion
 - **THEN** the editor's transitions complete instantaneously
-

@@ -7,7 +7,7 @@ import {
   SHEET_PATH,
   SHEET_TRANSFORM,
 } from './brand-geometry.js';
-import { cx } from './cx.js';
+import { cn } from '@/lib/utils';
 
 /**
  * The product's logo (6a, "Refined") — the same one the landing page shows.
@@ -40,7 +40,7 @@ export function BrandMark({ label, className }: BrandMarkProps) {
   return (
     <svg
       viewBox={BRAND_VIEWBOX}
-      className={cx('brand-mark', className)}
+      className={cn('brand-mark', className)}
       {...(label
         ? { role: 'img', 'aria-label': label }
         : { 'aria-hidden': true, focusable: false })}

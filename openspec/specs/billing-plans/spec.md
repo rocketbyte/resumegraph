@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change usage-metering-billing. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Plan catalog with per-plan run limits
 
 `libs/core` SHALL define a plan catalog mapping each subscription plan id to a monthly run limit
@@ -387,4 +389,3 @@ the server enforce one number.
 
 - **WHEN** an account holds credits
 - **THEN** they are spent only after the monthly allowance and they do not expire
-

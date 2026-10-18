@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change executive-template. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: The catalog offers more than one template, each with its own guarantees
 
 The catalog SHALL contain more than one template, and each SHALL state **its own** ATS guarantees
@@ -415,4 +417,3 @@ card's accessible name SHALL remain its template's name.
 
 - **WHEN** a template's card is read by a screen reader
 - **THEN** it is announced by its template's name, and the miniature contributes no separate label
-

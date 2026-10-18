@@ -1,8 +1,11 @@
 # personal-data-export Specification
 
 ## Purpose
+
 TBD - created by archiving change pii-retention-deletion. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: The owner can download everything held about them
 
 The API SHALL expose `GET /me/export`, returning one JSON document as an attachment. The
@@ -54,4 +57,3 @@ saves the export as a file.
 
 - **WHEN** the person presses "Download your data"
 - **THEN** the app requests `GET /me/export` and saves the response as a `.json` file
-

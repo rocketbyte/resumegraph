@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change sentry-observability. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Unhandled failures are reported with their context
 
 Both runtime surfaces SHALL report failures to an error-tracking service, each report carrying the
@@ -242,4 +244,3 @@ non-production environment SHALL be assumed.
 
 - **WHEN** a failure is reported from the deployed browser application
 - **THEN** its stack trace resolves to the original source rather than to minified output
-

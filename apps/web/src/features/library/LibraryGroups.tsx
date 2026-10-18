@@ -1,8 +1,9 @@
 import { useMemo, type ReactNode } from 'react';
-import { cx } from '../../ui/index.js';
+
 import { groupByRecency } from './groups.js';
 import type { Layout } from './LayoutToggle.js';
 import './library.css';
+import { cn } from '@/lib/utils';
 
 export interface LibraryGroupsProps<T extends { created_at: string }> {
   items: readonly T[];
@@ -29,7 +30,7 @@ export function LibraryGroups<T extends { created_at: string }>({
   const groups = useMemo(() => groupByRecency(items), [items]);
 
   return (
-    <div className={cx('library', `library--${layout}`)}>
+    <div className={cn('library', `library--${layout}`)}>
       {groups.map((group, index) => (
         <section
           key={group.key}

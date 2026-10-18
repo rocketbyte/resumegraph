@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change payments-checkout. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: A provider-agnostic payment port
 
 `libs/core` SHALL define a `PaymentPort` covering starting a checkout, confirming an approved one,
@@ -289,4 +291,3 @@ be keyed by **plan and term**.
 
 - **WHEN** the API starts
 - **THEN** no plan or product is created at the provider
-

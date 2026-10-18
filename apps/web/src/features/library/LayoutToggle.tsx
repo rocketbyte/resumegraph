@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Icon, cx } from '../../ui/index.js';
+import { Icon } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
+import { cn } from '@/lib/utils';
 
 export type Layout = 'grid' | 'list';
 
@@ -54,7 +55,7 @@ export function LayoutToggle({
         <button
           key={option}
           type="button"
-          className={cx(
+          className={cn(
             'layout-toggle__opt',
             layout === option && 'layout-toggle__opt--on',
           )}

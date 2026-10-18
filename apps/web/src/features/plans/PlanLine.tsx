@@ -18,7 +18,7 @@ export function PlanLine({ text }: { text: string }) {
    * that would pick the `2` out of "ATS-safe" style copy and emphasise noise.
    */
   const match = /^(\d[\d,]*)\s+(.+)$/.exec(text);
-  if (!match) return <>{text}</>;
+  if (!match) return text;
 
   return (
     <>

@@ -5,7 +5,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { cx } from './cx.js';
+import { cn } from '@/lib/utils';
 
 export interface DropzoneProps {
   /** Called with the chosen file (drop or browse). */
@@ -57,7 +57,7 @@ export function Dropzone({
       role="button"
       tabIndex={0}
       aria-label={label}
-      className={cx(
+      className={cn(
         'ui-dropzone',
         over && 'ui-dropzone--over',
         hasFile && 'ui-dropzone--has-file',

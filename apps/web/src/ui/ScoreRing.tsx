@@ -1,5 +1,5 @@
-import { cx } from './cx.js';
 import { m } from '../i18n/index.js';
+import { cn } from '@/lib/utils';
 
 export interface ScoreRingProps {
   /** 0–100. */
@@ -24,7 +24,7 @@ export function ScoreRing({
 
   return (
     <div
-      className={cx('ui-score-ring', className)}
+      className={cn('ui-score-ring', className)}
       style={{ width: size, height: size }}
       role="img"
       aria-label={m.score_label({ label, pct })}

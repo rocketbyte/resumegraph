@@ -1,8 +1,11 @@
 # failure-audit Specification
 
 ## Purpose
+
 TBD - created by archiving change process-failure-audit. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Every failed process leaves an audit record
 
 The system SHALL record every failure it reports for a process — a run's analysis, rewrite or
@@ -92,4 +95,3 @@ SHALL show it so the candidate can quote it.
 
 - **WHEN** a PDF export fails and the candidate chooses "Try again"
 - **THEN** the same export is requested again
-

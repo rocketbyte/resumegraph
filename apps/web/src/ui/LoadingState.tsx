@@ -1,6 +1,6 @@
-import { cx } from './cx.js';
 import { Loader } from './Loader.js';
 import { m } from '../i18n/index.js';
+import { cn } from '@/lib/utils';
 
 export interface LoadingStateProps {
   /** Announced to assistive tech; never drawn. Defaults to "Loading". */
@@ -38,7 +38,7 @@ export function LoadingState({
   className,
 }: LoadingStateProps) {
   return (
-    <div className={cx('ui-loading', className)}>
+    <div className={cn('ui-loading', className)}>
       <Loader variant="writing" size="xl" label={label} />
     </div>
   );

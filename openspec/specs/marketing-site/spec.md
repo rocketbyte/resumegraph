@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change public-marketing-site. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: A public commercial page explains and sells the product
 
 The system SHALL serve a public page, reachable without authentication, that states what the
@@ -189,4 +191,3 @@ minimum age.
 
 - **WHEN** the English and Spanish terms pages are built
 - **THEN** each states that deletion cancels a subscription and forfeits unused credits
-

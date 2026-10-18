@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { cx, Icon, type IconName } from '../ui/index.js';
+import { Icon, type IconName } from '../ui/index.js';
+import { cn } from '@/lib/utils';
 
 export interface SettingsSectionProps {
   /** The anchor the section list on the left scrolls to. */
@@ -27,7 +28,7 @@ export function SettingsSection({
   return (
     <section
       id={id}
-      className={cx('settings__section', tone && `settings__section--${tone}`)}
+      className={cn('settings__section', tone && `settings__section--${tone}`)}
       aria-label={title}
     >
       <div className="settings__intro">

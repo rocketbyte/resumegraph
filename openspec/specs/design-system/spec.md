@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change web-design-system. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Semantic design tokens drive all styling
 
 The design system SHALL define its visual decisions as CSS custom properties — color, typography,
@@ -136,4 +138,3 @@ state transitions remain unchanged.
 
 - **WHEN** the re-skinned tailoring flow runs intake → interview → review
 - **THEN** the same states and transitions occur as before, now rendered via the design system
-

@@ -1,8 +1,11 @@
 # production-capacity Specification
 
 ## Purpose
+
 TBD - created by archiving change production-capacity. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Long work and quick requests run on separate instance classes
 
 The API SHALL be deployed as two functions serving the same application: `api`, for quick requests, and `apiWork`, for model calls, file extraction and rendering. Their instance bounds SHALL be deploy-time parameters. The web client SHALL send long work to the work function's URL when it is configured, and to the base URL otherwise.
@@ -58,4 +61,3 @@ The repository SHALL include a script that creates uptime checks on both functio
 
 - **WHEN** the script is run against a project with an email address
 - **THEN** it creates or updates the uptime checks and alert policies, and prints what it created
-

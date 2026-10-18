@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change agent-pipeline. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Fixed three-node pipeline
 
 `libs/agents` SHALL implement a fixed LangGraph.js graph with exactly three LLM-backed
@@ -277,4 +279,3 @@ segment SHALL be unaffected.
 
 - **WHEN** `analyze(resume, job)` returns a `GapReport`
 - **THEN** that report retains `resume_proof` and `question` on every match
-

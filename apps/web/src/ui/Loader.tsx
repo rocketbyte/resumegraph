@@ -1,8 +1,8 @@
 import { useId, type CSSProperties } from 'react';
 import { BrandMarkArt } from './BrandMark.js';
 import { BRAND_VIEWBOX } from './brand-geometry.js';
-import { cx } from './cx.js';
 import { m } from '../i18n/index.js';
+import { cn } from '@/lib/utils';
 
 /**
  * What the wait is for, drawn with the logo.
@@ -55,7 +55,7 @@ export function Loader({
   return (
     <span
       role={decorative ? undefined : 'status'}
-      className={cx('ui-loader', `ui-loader--${variant}`, className)}
+      className={cn('ui-loader', `ui-loader--${variant}`, className)}
       style={{ '--loader-size': SIZES[size] } as CSSProperties}
     >
       <svg

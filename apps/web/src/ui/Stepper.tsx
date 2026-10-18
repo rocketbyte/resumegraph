@@ -1,6 +1,6 @@
-import { cx } from './cx.js';
 import { Icon, type IconName } from './Icon.js';
 import { m } from '../i18n/index.js';
+import { cn } from '@/lib/utils';
 
 export interface StepItem {
   label: string;
@@ -31,7 +31,7 @@ export function Stepper({
         return (
           <li
             key={step.label}
-            className={cx('ui-stepper__step', `ui-stepper__step--${state}`)}
+            className={cn('ui-stepper__step', `ui-stepper__step--${state}`)}
             aria-current={state === 'current' ? 'step' : undefined}
           >
             <span className="ui-stepper__marker">

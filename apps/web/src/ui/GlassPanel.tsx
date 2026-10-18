@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react';
-import { cx } from './cx.js';
+import { cn } from '@/lib/utils';
 
 export interface GlassPanelProps extends HTMLAttributes<HTMLDivElement> {
   /** Adds the accent rule down the leading edge (the design's Target Job card). */
@@ -17,7 +17,7 @@ export function GlassPanel({
 }: GlassPanelProps) {
   return (
     <div
-      className={cx(
+      className={cn(
         'ui-glass',
         accentEdge && 'ui-glass--accent-edge',
         flush && 'ui-glass--flush',

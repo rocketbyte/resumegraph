@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { cx } from './cx.js';
+import { cn } from '@/lib/utils';
 
 export interface SidePanelProps {
   /** Names the panel as a landmark. Required: it is a region, not decoration. */
@@ -49,7 +49,7 @@ export function SidePanelColumn({
     <div
       role="region"
       aria-label={label}
-      className={cx('side-column', `side-column--${side}`, className)}
+      className={cn('side-column', `side-column--${side}`, className)}
     >
       {children}
     </div>
@@ -73,7 +73,7 @@ export function SidePanelCard({
   className,
 }: SidePanelCardProps) {
   return (
-    <div className={cx('side-card', grow && 'side-card--grow', className)}>
+    <div className={cn('side-card', grow && 'side-card--grow', className)}>
       {header && <div className="side-card__head">{header}</div>}
       {grow ? <ScrollingBody>{children}</ScrollingBody> : children}
     </div>
@@ -111,7 +111,7 @@ function ScrollingBody({ children }: { children: ReactNode }) {
   return (
     <div
       ref={body}
-      className={cx('side-card__body', more && 'side-card__body--more')}
+      className={cn('side-card__body', more && 'side-card__body--more')}
     >
       {children}
     </div>
@@ -164,7 +164,7 @@ export function SidePanel({
     <div
       id={id}
       role="region"
-      className={cx('side-panel', `side-panel--${side}`, className)}
+      className={cn('side-panel', `side-panel--${side}`, className)}
       aria-label={label}
       /* Focusable, so a skip link can land here rather than only near here. */
       tabIndex={-1}

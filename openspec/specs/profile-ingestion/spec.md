@@ -1,8 +1,11 @@
 # profile-ingestion Specification
 
 ## Purpose
+
 TBD - created by archiving change global-resume-sync. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Adding a resume adds the resume its owner sees
 
 Adding a finished run to the career record SHALL merge the resume with the owner's edits applied and only finished entries kept, not the writer's unedited draft.
@@ -39,4 +42,3 @@ When both the record and the incoming resume state a name, email, phone or locat
 
 - **WHEN** the record holds one email and the resume another
 - **THEN** the proposal lists an email conflict with both values, and applying with `keep: incoming` updates the record
-

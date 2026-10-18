@@ -245,51 +245,48 @@ export function TailorWorkspace({
         <Stepper steps={steps()} current={current} />
       </div>
 
-      {current === 0 && (
-        <>
-          {run.phase === 'analyzing' ? (
-            <GlassPanel className="tailor-ws__working" aria-live="polite">
-              {/* Decorative: the panel is the live region and the caption below
+      {current === 0 &&
+        (run.phase === 'analyzing' ? (
+          <GlassPanel className="tailor-ws__working" aria-live="polite">
+            {/* Decorative: the panel is the live region and the caption below
                   is what gets announced. */}
-              <Buddy mood="thinking" size={120} />
-              <p>{m.tailor_analyzing()}</p>
-            </GlassPanel>
-          ) : (
-            <>
-              <UsageGate operation="run" availability={runAvailable} />
-              <IntakePanel
-                record={record}
-                allowCreate={allowCreate}
-                job={
+            <Buddy mood="thinking" size={120} />
+            <p>{m.tailor_analyzing()}</p>
+          </GlassPanel>
+        ) : (
+          <>
+            <UsageGate operation="run" availability={runAvailable} />
+            <IntakePanel
+              record={record}
+              allowCreate={allowCreate}
+              job={
+                application
+                  ? {
+                      text: application.posting,
+                      caption: m.track_intake_from({
+                        company: application.company,
+                      }),
+                    }
+                  : undefined
+              }
+              onContinue={(resume, jobText) => {
+                if (runAvailable?.allowed === false) return;
+                void run.start(
+                  resume,
+                  jobText,
                   application
                     ? {
-                        text: application.posting,
-                        caption: m.track_intake_from({
-                          company: application.company,
-                        }),
+                        id: application.id,
+                        edited:
+                          !application.posting ||
+                          jobText !== application.posting,
                       }
-                    : undefined
-                }
-                onContinue={(resume, jobText) => {
-                  if (runAvailable?.allowed === false) return;
-                  void run.start(
-                    resume,
-                    jobText,
-                    application
-                      ? {
-                          id: application.id,
-                          edited:
-                            !application.posting ||
-                            jobText !== application.posting,
-                        }
-                      : undefined,
-                  );
-                }}
-              />
-            </>
-          )}
-        </>
-      )}
+                    : undefined,
+                );
+              }}
+            />
+          </>
+        ))}
 
       {current === 1 && run.currentQuestion && (
         <GlassPanel className="coach-page">

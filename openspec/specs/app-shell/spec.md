@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change web-app-shell. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Authenticated shell provides persistent navigation
 
 When a user is signed in, the app SHALL present a persistent navigation shell with a top bar and a
@@ -427,4 +429,3 @@ being told separately.
 - **WHEN** the sidebar collapses
 - **THEN** the layout beside it follows from the same width token, with no second width declared
   elsewhere
-

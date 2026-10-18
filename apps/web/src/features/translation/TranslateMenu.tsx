@@ -5,13 +5,14 @@ import {
   type LanguageState,
   type ResumeLanguages,
 } from '@cvgs/core';
-import { Alert, cx, Icon, Loader, useDismiss } from '../../ui/index.js';
+import { Alert, Icon, Loader, useDismiss } from '../../ui/index.js';
 import { m, useLocale } from '../../i18n/index.js';
 import type { TranslationFailure } from './useResumeTranslation.js';
 // The export menu's frame (`.dl`), imported here rather than assumed loaded.
 import '../template/controls.css';
 import './translate-menu.css';
 import { useAccountPrompt } from '../billing/accountPrompt.js';
+import { cn } from '@/lib/utils';
 
 export interface TranslateMenuProps {
   languages: ResumeLanguages | null;
@@ -94,7 +95,7 @@ export function TranslateMenu({
         type="button"
         role="menuitemradio"
         aria-checked={state === 'current'}
-        className={cx('tr__item', state && `tr__item--${state}`)}
+        className={cn('tr__item', state && `tr__item--${state}`)}
         disabled={switching !== null || state === 'current'}
         onClick={() => onSelect(language.code)}
         lang={language.code}
@@ -121,7 +122,7 @@ export function TranslateMenu({
     <div className="dl tr" ref={root}>
       <button
         type="button"
-        className={cx('dl__trigger', triggerClassName)}
+        className={cn('dl__trigger', triggerClassName)}
         aria-haspopup="menu"
         aria-describedby={labelledBy}
         aria-expanded={open}

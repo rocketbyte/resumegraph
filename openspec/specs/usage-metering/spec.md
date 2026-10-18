@@ -3,7 +3,9 @@
 ## Purpose
 
 TBD - created by archiving change usage-metering-billing. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Per-plan run cap enforced atomically at run creation
 
 The `UsageMeter.reserve` SHALL enforce the caller's per-plan monthly run cap within a single
@@ -139,4 +141,3 @@ A translation that calls the model SHALL reserve one unit of a `translation` all
 
 - **WHEN** the allowance is spent and the owner chooses a saved, current version
 - **THEN** the switch succeeds
-

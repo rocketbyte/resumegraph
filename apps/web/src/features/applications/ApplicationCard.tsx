@@ -7,7 +7,7 @@ import {
   type ApplicationStage,
   type ApplicationSummary,
 } from '@cvgs/core';
-import { Badge, Icon, cx } from '../../ui/index.js';
+import { Badge, Icon } from '../../ui/index.js';
 import { ItemMenu, ItemMenuItem } from '../../components/ItemMenu.js';
 import {
   IconArrowRight,
@@ -32,6 +32,7 @@ import {
   salaryFigure,
 } from './board.js';
 import { salaryText, stageLabel, workModeLabel } from './labels.js';
+import { cn } from '@/lib/utils';
 
 /** Something on this application is overdue or due today (#127). */
 function DueMarker({ applicationId }: { applicationId: string }) {
@@ -177,7 +178,7 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
           </Badge>
         )}
         <span
-          className={cx('app-card__days', quiet && 'app-card__days--quiet')}
+          className={cn('app-card__days', quiet && 'app-card__days--quiet')}
           title={quiet ? m.track_quiet({ days }) : undefined}
         >
           <Icon name={quiet ? 'flag' : 'clock'} size={14} />
@@ -235,7 +236,7 @@ export function ApplicationCard(
   return (
     <article
       ref={setNodeRef}
-      className={cx(
+      className={cn(
         'ui-card app-card',
         isDragging && 'app-card--placeholder',
         draggable && 'app-card--draggable',
