@@ -1,0 +1,48 @@
+/* The brand mark (see `BrandMark.tsx`). In the `legacy` layer, where styles.css used to import it. */
+@layer legacy {
+  /*
+   * --- Brand mark ---
+   *
+   * `BrandMark` fills whatever box its host gives it.
+   */
+  .brand-mark {
+    /* 6a's light version: a pale blue sheet with a hairline edge and a blue dot. */
+    --bm-sheet-from: #d8e7fc;
+    --bm-sheet-to: #dbe8fa;
+    --bm-edge: #b7d1f7;
+    --bm-dot: #6f87ff;
+    --bm-halo: #7f93ff;
+    --bm-halo-opacity: 0.45;
+  }
+  .brand-mark {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  /* Its dark version: a charcoal sheet and a white dot. */
+  [data-theme='dark'] .brand-mark {
+    --bm-sheet-from: #48494f;
+    --bm-sheet-to: #35363b;
+    --bm-edge: #75767d;
+    --bm-dot: #ffffff;
+    --bm-halo: #9fb0ff;
+    --bm-halo-opacity: 0.55;
+  }
+  .brand-mark__sheet-from {
+    stop-color: var(--bm-sheet-from);
+  }
+  .brand-mark__sheet-to {
+    stop-color: var(--bm-sheet-to);
+  }
+  .brand-mark__sheet {
+    stroke: var(--bm-edge);
+  }
+  .brand-mark__dot {
+    fill: var(--bm-dot);
+  }
+  .brand-mark__halo {
+    fill: var(--bm-halo);
+    opacity: var(--bm-halo-opacity);
+  }
+}

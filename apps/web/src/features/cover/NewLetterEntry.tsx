@@ -1,6 +1,6 @@
-import { Card } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
 import { IconPlus } from '@tabler/icons-react';
+import { Card } from '@/components/Card';
 
 /**
  * The way into a new letter, first in the library — the same tile and row

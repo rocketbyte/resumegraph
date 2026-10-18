@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createBlankRunClient, type BlankRunClient } from '../api.js';
-import { Card } from '../ui/index.js';
 import { StartResumeDialog } from './StartResumeDialog.js';
 import { m } from '../i18n/index.js';
 import { editorPath } from '../routes/documentRoutes.js';
 import { IconArrowRight, IconPlus } from '@tabler/icons-react';
+import { Card } from '@/components/Card';
 
 export interface NewDocumentCardProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */

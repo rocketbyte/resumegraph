@@ -21,8 +21,6 @@
  * fetch; this covers the window before the rule to fetch by even exists.
  */
 @import '@resumekit/react/fonts.css';
-@import './ui/primitives.css' layer(legacy);
-@import './ui/side-panel.css' layer(legacy);
 @layer legacy {
   .tailor {
     max-width: var(--container-max);

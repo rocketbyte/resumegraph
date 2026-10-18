@@ -1,5 +1,6 @@
 import type { HTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
+import './glass-panel.css';
 
 export interface GlassPanelProps extends HTMLAttributes<HTMLDivElement> {
   /** Adds the accent rule down the leading edge (the design's Target Job card). */

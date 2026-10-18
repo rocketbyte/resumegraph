@@ -14,7 +14,6 @@ import {
 } from '../../api.js';
 import { useRun, type Phase } from '../../hooks/useRun.js';
 import { IntakePanel } from '../../components/IntakePanel.js';
-import { GlassPanel, Stepper, type StepItem } from '../../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -29,6 +28,8 @@ import { Buddy } from '@/components/buddy/Buddy';
 import { IconChecklist, IconFileText, IconMessages } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
+import { GlassPanel } from '@/components/GlassPanel';
+import { Stepper, type StepItem } from '@/components/Stepper';
 
 /*
  * The first step is named for the STAGE, not for an action or an input.

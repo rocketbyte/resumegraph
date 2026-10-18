@@ -25,6 +25,12 @@ together. The fonts are loaded from Google Fonts in `apps/web/index.html`.
 
 - Components are source files in `apps/web/src/components/ui`, added with
   `pnpm dlx shadcn@4.21.4 add <name>` from `apps/web`. They are ours to edit.
+- There is one component library (`web-one-component-library`, #134): `components/ui` holds the
+  shadcn/Base UI components; `components/` holds app components composed from them (`EmptyState`,
+  `LoadingState`, `Dropzone` on `react-dropzone`, `Stepper`, `ScoreRing`, `BrandMark`, `SidePanel`,
+  `ThemeToggle`). Icons are Tabler components imported directly, toasts are sonner, and the theme
+  controller is `lib/theme.ts`. Do not add a second API over a library component or hand-roll
+  behaviour a library provides (menus, popovers, tabs, dismissal, toasts).
 - Class names merge through `cn()` (`src/lib/utils.ts`).
 - Dark mode follows the app's preference controller (`data-theme` on `<html>`), mapped to
   Tailwind's `dark:` variant — not shadcn's `.dark` class.

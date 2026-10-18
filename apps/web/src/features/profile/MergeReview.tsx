@@ -4,12 +4,12 @@ import type {
   MergeConflict,
   MergeProposal,
 } from '@cvgs/core';
-import { GlassPanel } from '../../ui/index.js';
 import { m, rich } from '../../i18n/index.js';
 import { IconBulb, IconCheck, IconFileText } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
+import { GlassPanel } from '@/components/GlassPanel';
 
 const FIELD_LABEL: Record<MergeConflict['field'], () => string> = {
   company: m.merge_field_company,
@@ -129,7 +129,7 @@ export function MergeReview({
                     <input
                       type="radio"
                       name={id}
-                      className="ui-visually-hidden"
+                      className="sr-only"
                       checked={choices[id] === side}
                       onChange={() => setChoices((c) => ({ ...c, [id]: side }))}
                     />

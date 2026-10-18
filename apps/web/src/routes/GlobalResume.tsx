@@ -5,7 +5,6 @@ import type {
   ResumeClient,
   TemplateClient,
 } from '../api.js';
-import { EmptyState } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { AddSourcePanel } from '../features/profile/AddSourcePanel.js';
 import { MergeReview } from '../features/profile/MergeReview.js';
@@ -30,6 +29,7 @@ import {
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { LoadingState } from '@/components/LoadingState';
+import { EmptyState } from '@/components/EmptyState';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */

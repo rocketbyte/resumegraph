@@ -1,7 +1,7 @@
-import { BrandMark } from '../../ui/index.js';
 import { m, useLocale } from '../../i18n/index.js';
 import { landingUrl } from './landingUrl.js';
 import { IconCheck } from '@tabler/icons-react';
+import { BrandMark } from '@/components/BrandMark';
 
 /**
  * The signed-out panel: the brand and one sentence, on a warm ground.

@@ -5,10 +5,11 @@ import { useRun } from '../hooks/useRun.js';
 import { IntakePanel } from '../components/IntakePanel.js';
 import { InterviewDialog } from '../features/tailor/InterviewDialog.js';
 import { ResumeView } from '../components/ResumeView.js';
-import { Card, ThemeToggle } from '../ui/index.js';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
+import { Card } from '@/components/Card';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 /**
  * Auth actions the screen needs, injectable so tests drive them without touching

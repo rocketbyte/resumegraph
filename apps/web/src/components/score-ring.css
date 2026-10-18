@@ -1,0 +1,24 @@
+/* The match ring (see `ScoreRing.tsx`). In the `legacy` layer, where styles.css used to import it. */
+@layer legacy {
+  /* ---------- ScoreRing ---------- */
+  .ui-score-ring {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+  .ui-score-ring__track {
+    stroke: var(--color-surface-4);
+  }
+  .ui-score-ring__value {
+    stroke: var(--color-accent);
+    transition: stroke-dashoffset var(--dur-slow) var(--ease-out);
+  }
+  .ui-score-ring__text {
+    position: absolute;
+    font-family: var(--font-display);
+    font-weight: var(--weight-bold);
+    font-size: var(--text-lg);
+  }
+}

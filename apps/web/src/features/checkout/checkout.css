@@ -36,9 +36,6 @@
     justify-content: space-between;
     gap: var(--space-4);
   }
-  .checkout__bar .ui-backbar {
-    margin: 0;
-  }
 
   .checkout-status {
     display: flex;

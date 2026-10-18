@@ -31,13 +31,13 @@ import {
   SidebarSeparator,
   useSidebar,
 } from '@/components/ui/sidebar';
-import { BrandMark } from '../ui/BrandMark.js';
 import { AccountMenu } from './AccountMenu.js';
 import { PlanChip } from './PlanChip.js';
 import { ShellToggle } from './ShellControls.js';
 import { useSidebarCollapse } from './SidebarCollapse.js';
 import { m } from '../i18n/index.js';
 import { useAttentionCount } from '../features/reminders/upNext.js';
+import { BrandMark } from '@/components/BrandMark';
 
 export interface SidebarProps {
   usage: UsageView | null;

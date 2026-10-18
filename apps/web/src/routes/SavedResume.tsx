@@ -27,7 +27,6 @@ import {
 import { TranslateMenu } from '../features/translation/TranslateMenu.js';
 import { useResumeTranslation } from '../features/translation/useResumeTranslation.js';
 import { useExportPdf } from '../features/template/useExportPdf.js';
-import { Card, SidePanelCard, SidePanelColumn } from '../ui/index.js';
 import { TemplateDocument } from '@resumekit/react';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
 import { downloadResumeText } from '../features/template/downloadResume.js';
@@ -57,6 +56,8 @@ import {
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { LoadingState } from '@/components/LoadingState';
+import { Card } from '@/components/Card';
+import { SidePanelCard, SidePanelColumn } from '@/components/SidePanel';
 
 export interface SavedResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */

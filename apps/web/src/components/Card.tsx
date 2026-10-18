@@ -1,5 +1,6 @@
 import { forwardRef, type HTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
+import './card.css';
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   /** Adds hover lift + pointer affordance for clickable cards. */

@@ -230,13 +230,6 @@
     font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
-  /* On a board the menu sits at a card's top, so it drops down, not up. */
-  .app-card .doc-menu__list {
-    top: calc(100% + var(--space-1));
-    bottom: auto;
-    max-height: 22rem;
-    overflow-y: auto;
-  }
 
   .app-card__meta {
     display: flex;

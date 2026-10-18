@@ -1,5 +1,6 @@
 import { m } from '../i18n/index.js';
 import { cn } from '@/lib/utils';
+import './score-ring.css';
 
 export interface ScoreRingProps {
   /** 0–100. */

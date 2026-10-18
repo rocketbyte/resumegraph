@@ -27,12 +27,12 @@ import {
 } from '@cvgs/core';
 import type { Locale } from '@cvgs/core';
 import type { TemplateClient } from '../../api.js';
-import { SidePanel } from '../../ui/index.js';
 import { TemplateRail } from './TemplateRail.js';
 import { ALIGNMENTS, AlignIcon, InkSwatches } from './controls.js';
 import { densityName, themeText } from '../../i18n/core-text.js';
 import './designer.css';
 import { LOCALE_NAMES, locales, m } from '../../i18n/index.js';
+import { SidePanel } from '@/components/SidePanel';
 
 /**
  * The rail: every control that governs how the document looks, in one column

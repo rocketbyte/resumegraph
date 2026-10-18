@@ -498,10 +498,7 @@
     position: relative;
     display: block;
   }
-  /* Room for the reveal control, so a long password never runs under it. */
-  .ui-input.auth-password__input {
-    padding-inline-end: 2.75rem;
-  }
+
   .auth-password__reveal {
     position: absolute;
     inset-inline-end: var(--space-2);

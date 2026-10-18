@@ -12,7 +12,6 @@ import type {
   ResumeClient,
   TemplateClient,
 } from '../api.js';
-import { Card } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { useSidebarClaim } from '../shell/SidebarCollapse.js';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
@@ -29,6 +28,7 @@ import { IconCheck, IconDeviceFloppy, IconPencil } from '@tabler/icons-react';
 import { Alert } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
 import { LoadingState } from '@/components/LoadingState';
+import { Card } from '@/components/Card';
 
 export interface EditResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */

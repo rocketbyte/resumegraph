@@ -42,21 +42,6 @@
       var(--ring-inset);
   }
 
-  .profile-retention .ui-btn {
-    width: 100%;
-    justify-content: center;
-    /* Reads as a peer of the panel above: same rounding, same glass, same lift. */
-    padding: 11px;
-    border-radius: var(--radius-lg);
-    background: var(--panel-glass-bg, var(--color-surface));
-    backdrop-filter: var(--panel-blur);
-    -webkit-backdrop-filter: var(--panel-blur);
-    color: var(--color-danger-ink);
-    box-shadow:
-      0 1px 3px oklch(0.4 0.03 60 / 0.1),
-      inset 0 0 0 1px var(--color-danger-weak);
-  }
-
   /*
  * Below the breakpoint the panel is an ordinary block again, so this is too —
  * a fixed card pinned to the corner of a phone covers the document it is about.

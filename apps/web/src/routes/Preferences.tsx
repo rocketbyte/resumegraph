@@ -11,7 +11,6 @@ import {
 } from '@cvgs/core';
 import { BillingSection } from './BillingSection.js';
 import { SettingsRow, SettingsSection } from './SettingsSection.js';
-import { ThemeToggle } from '../ui/index.js';
 import './settings.css';
 import { signOut as realSignOut, type SignInMethod } from '../auth.js';
 import { TooManyAttemptsError } from '../api.js';
@@ -42,6 +41,7 @@ import { initials } from '@/lib/initials';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 export interface PreferencesProps {
   profile: UserProfile | null;

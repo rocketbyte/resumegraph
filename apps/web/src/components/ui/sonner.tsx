@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { themeController, type ThemePref } from '@/ui/theme';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 import {
   IconCircleCheck,
@@ -8,6 +7,7 @@ import {
   IconAlertOctagon,
   IconLoader,
 } from '@tabler/icons-react';
+import { themeController, type ThemePref } from '@/lib/theme';
 
 const Toaster = ({ ...props }: ToasterProps) => {
   // The app's own preference controller, not next-themes: one source of truth.

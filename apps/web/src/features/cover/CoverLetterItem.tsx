@@ -1,12 +1,12 @@
 import type { CoverLetterSummary } from '@cvgs/core';
 import { documentDate } from '../../documentTitle.js';
-import { Card } from '../../ui/index.js';
 import {
   CoverLetterMenu,
   type CoverLetterMenuProps,
 } from './CoverLetterMenu.js';
 import { ApplicationChip } from '../applications/documentLinks.js';
 import { m } from '../../i18n/index.js';
+import { Card } from '@/components/Card';
 
 export type CoverLetterItemProps = Omit<CoverLetterMenuProps, 'title'> & {
   /** The resume it was written from, when that resume is known. */

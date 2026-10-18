@@ -1,6 +1,7 @@
 import { IconCheck, type Icon as TablerIcon } from '@tabler/icons-react';
 import { m } from '../i18n/index.js';
 import { cn } from '@/lib/utils';
+import './stepper.css';
 
 export interface StepItem {
   label: string;
@@ -40,7 +41,7 @@ export function Stepper({
             </span>
             <span className="ui-stepper__label">
               {step.label}
-              <span className="ui-visually-hidden">
+              <span className="sr-only">
                 {state === 'done'
                   ? m.step_completed()
                   : state === 'current'

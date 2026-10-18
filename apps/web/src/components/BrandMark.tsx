@@ -8,6 +8,7 @@ import {
   SHEET_TRANSFORM,
 } from './brand-geometry.js';
 import { cn } from '@/lib/utils';
+import './brand-mark.css';
 
 /**
  * The product's logo (6a, "Refined") — the same one the landing page shows.
@@ -22,7 +23,7 @@ import { cn } from '@/lib/utils';
  *
  * The sheet and the dot follow the theme — a pale sheet in light, a charcoal
  * sheet with a white dot in dark, the two versions the design draws — through
- * the `--bm-*` colours in `primitives.css`. The bars' blue is the same in both.
+ * the `--bm-*` colours in `brand-mark.css`. The bars' blue is the same in both.
  * Ids are made per instance, because the rail and the sign-in panel can both be
  * on screen and two marks sharing a gradient id paint with one another's.
  */

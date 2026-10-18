@@ -117,7 +117,7 @@
   /*
  * The rail IS a `SidePanel` now — fixed, vertically centred, blurred, rounded,
  * with chrome that stays and a middle that scrolls. Every one of those
- * properties moved to `ui/side-panel.css`, because the shape is not specific to
+ * properties moved to `components/side-panel.css`, because the shape is not specific to
  * a resume and a second screen wanting one should not rebuild it.
  *
  * What stays here is only what is specific to THIS panel's contents.

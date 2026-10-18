@@ -35,7 +35,6 @@ import {
   createResumeClient,
   type ApplicationClient,
 } from '../api.js';
-import { EmptyState } from '../ui/index.js';
 import {
   LibraryViewsMenu,
   type LibraryView,
@@ -76,6 +75,7 @@ import '../features/applications/applications.css';
 import { m } from '../i18n/index.js';
 import { Alert } from '@/components/ui/alert';
 import { LoadingState } from '@/components/LoadingState';
+import { EmptyState } from '@/components/EmptyState';
 
 export interface ApplicationsProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */

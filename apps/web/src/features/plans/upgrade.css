@@ -35,9 +35,6 @@
     gap: var(--space-4);
     flex-wrap: wrap;
   }
-  .upgrade__bar .ui-backbar {
-    margin: 0;
-  }
 
   /* --- The pitch --- */
 

@@ -1,7 +1,7 @@
 /*
  * The sidebar's collapsed flag (shell-collapsible-sidebar, #49). UI-free.
  *
- * Modelled on `ui/theme.ts`, which already owns exactly this problem: read,
+ * Modelled on `lib/theme.ts`, which already owns exactly this problem: read,
  * write and default a device-local preference behind ONE module, so nothing
  * else in the app touches `localStorage`, and apply it to the document root as
  * an attribute so CSS — not React — decides what the layout does with it.

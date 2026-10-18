@@ -7,10 +7,10 @@ import {
   usePayPalCardFields,
 } from '@paypal/react-paypal-js';
 import type { PayPalCardFieldsStateObject } from '@paypal/react-paypal-js';
-import { themeController } from '../../ui/theme.js';
 import { m } from '../../i18n/index.js';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { themeController } from '@/lib/theme';
 
 /**
  * Each field below is a document served by the provider and embedded as a

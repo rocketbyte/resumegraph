@@ -1,6 +1,4 @@
 import { useEffect, useState } from 'react';
-import { BrandMark, Card } from '../../ui/index.js';
-import { themeController } from '../../ui/theme.js';
 import { realAuthActions, type AuthActions } from './actions.js';
 import { SignInForm } from './SignInForm.js';
 import { ResetPasswordForm } from './ResetPasswordForm.js';
@@ -16,6 +14,9 @@ import {
   rich,
   useLocale,
 } from '../../i18n/index.js';
+import { BrandMark } from '@/components/BrandMark';
+import { Card } from '@/components/Card';
+import { themeController } from '@/lib/theme';
 
 export interface AuthPageProps {
   /** Injectable for tests; defaults to the real Firebase-backed actions. */

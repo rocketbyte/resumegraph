@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { themeController, type ThemePref } from './theme.js';
+import { themeController, type ThemePref } from '@/lib/theme';
 import { m } from '../i18n/index.js';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 

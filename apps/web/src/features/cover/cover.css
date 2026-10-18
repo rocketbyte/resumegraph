@@ -371,17 +371,6 @@
     gap: var(--space-5);
   }
 
-  .letter-edit .ui-input {
-    padding: var(--space-3) var(--space-4);
-    border-color: var(--color-border);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
-  }
-
-  .letter-edit .ui-input:hover:not(:focus) {
-    border-color: var(--color-border-strong);
-  }
-
   .letter-edit__body {
     /* Tall enough to hold a letter, and set like one: revising prose in a
      cramped slot is a different act from writing it. */

@@ -52,7 +52,7 @@ describe('stylesheets', () => {
      *   import './x.css'                — side effect, the common case
      *   import styles from './x.css'    — a CSS module
      *   @import './x.css'               — from inside another stylesheet,
-     *                                     which is how `primitives.css` is
+     *                                     which is how a sheet can be
      *                                     reached and how this test first
      *                                     reported a false positive
      */
@@ -77,11 +77,10 @@ describe('stylesheets', () => {
   /*
    * A class worn by BOTH a link and a button neutralises the button's chrome.
    *
-   * This has now shipped twice, caught by eye both times. `.doc-card__cover` is
-   * the one action slot on a library card — an `<a>` for a cover letter, a
-   * `<button>` for "Tailor to job", which must ask for the posting before there
-   * is anywhere to go. `.doc-menu__item` is a row in that card's menu — anchors
-   * for "Open" and "Edit design", buttons for "Rename" and "Delete".
+   * This shipped twice, caught by eye both times. `.doc-card__cover` is the one
+   * action slot on a library card — an `<a>` for a cover letter, a `<button>`
+   * for "Tailor to job", which must ask for the posting before there is anywhere
+   * to go. (The card's menu, the other offender, is now the shadcn dropdown.)
    *
    * Both times the rule was written for the anchor and set only `color`, so the
    * button arrived as the browser draws one: grey `ButtonFace` behind muted
@@ -93,7 +92,7 @@ describe('stylesheets', () => {
    * Types cannot see CSS and jsdom applies no UA stylesheet, so the declaration
    * is the only place this is checkable without a real browser.
    */
-  it.each(['.doc-card__cover', '.doc-menu__item'])(
+  it.each(['.doc-card__cover'])(
     '%s neutralises the UA button chrome it shares with a link',
     (selector) => {
       const css = readFileSync(join(root, 'shell/shell.css'), 'utf8');

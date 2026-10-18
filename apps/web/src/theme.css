@@ -14,7 +14,7 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-/* Dark mode follows the app's own preference controller (`ui/theme.ts`), which
+/* Dark mode follows the app's own preference controller (`lib/theme.ts`), which
    sets `data-theme` on <html> before first paint — not shadcn's `.dark` class. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 

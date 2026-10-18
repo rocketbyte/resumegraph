@@ -2,9 +2,9 @@ import { useLayoutEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { EditResume, SavedResume } from '../routes/documentRoutes.js';
 import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
-import { themeController } from '../ui/theme.js';
 import { LaunchPage } from './LaunchPage.js';
 import { GuestLayout } from './GuestLayout.js';
+import { themeController } from '@/lib/theme';
 
 /**
  * The guest pages (`guest-try-before-signup`, #117), standalone and outside the

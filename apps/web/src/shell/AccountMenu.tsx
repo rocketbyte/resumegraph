@@ -19,10 +19,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
-import { themeController, type ThemePref } from '../ui/theme.js';
 import { signOut as realSignOut } from '../auth.js';
 import { m } from '../i18n/index.js';
 import { initials } from '@/lib/initials';
+import { themeController, type ThemePref } from '@/lib/theme';
 
 export interface AccountMenuProps {
   name: string;

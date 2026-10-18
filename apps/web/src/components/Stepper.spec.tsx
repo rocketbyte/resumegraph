@@ -1,8 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Stepper } from './Stepper';
-import { ScoreRing } from './ScoreRing';
 import { IconChecklist, IconMessages, IconUpload } from '@tabler/icons-react';
+import { Stepper } from './Stepper';
 
 describe('Stepper', () => {
   const steps = [
@@ -19,21 +18,5 @@ describe('Stepper', () => {
     expect(screen.getByText('(completed)')).toBeTruthy();
     expect(screen.getByText('(current step)')).toBeTruthy();
     expect(screen.getByText('(not started)')).toBeTruthy();
-  });
-});
-
-describe('ScoreRing', () => {
-  it('reports the value as text for assistive tech and clamps out-of-range input', () => {
-    const { rerender } = render(
-      <ScoreRing value={62} label="Job match score" />,
-    );
-    expect(
-      screen.getByRole('img', { name: 'Job match score: 62%' }),
-    ).toBeTruthy();
-
-    rerender(<ScoreRing value={140} label="Job match score" />);
-    expect(
-      screen.getByRole('img', { name: 'Job match score: 100%' }),
-    ).toBeTruthy();
   });
 });

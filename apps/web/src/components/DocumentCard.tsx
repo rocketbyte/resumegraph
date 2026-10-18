@@ -7,7 +7,6 @@ import {
 import { documentDate, titleOf } from '../documentTitle.js';
 import { statusLabel, STATUS_VARIANT } from '../documentStatus.js';
 import type { ResumeClient } from '../api.js';
-import { Card } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
@@ -15,6 +14,7 @@ import { ApplicationChip } from '../features/applications/documentLinks.js';
 import { DocumentQuickAction } from './DocumentQuickAction.js';
 import { m } from '../i18n/index.js';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/Card';
 
 export interface DocumentCardProps {
   run: RunSummary;

@@ -14,5 +14,5 @@
 
 ## 3. Removal and checks
 
-- [ ] 3.1 Move `BrandMark`, `ScoreRing`, `Stepper`, `EmptyState`, theme controller to their homes; delete `src/ui` and `primitives.css`
-- [ ] 3.2 Run `pnpm nx run-many -t test,typecheck,lint,build -p web`, the spec typecheck and format check
+- [x] 3.1 Move `BrandMark`, `ScoreRing`, `Stepper`, `EmptyState`, `ThemeToggle`, `Card`, `GlassPanel`, `SidePanel` to `components/` (each with its own CSS in the legacy layer) and the theme controller to `lib/theme.ts`; delete `src/ui` and `primitives.css`; prune feature CSS left behind by the old menus
+- [x] 3.2 Run `pnpm nx run-many -t test,typecheck,lint,build -p web`, the spec typecheck and format check

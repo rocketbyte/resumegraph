@@ -1,9 +1,9 @@
 import { useLayoutEffect } from 'react';
-import { BrandMark } from '../ui/index.js';
-import { themeController } from '../ui/theme.js';
 import { m } from '../i18n/index.js';
 import './launch.css';
 import { Button } from '@/components/ui/button';
+import { BrandMark } from '@/components/BrandMark';
+import { themeController } from '@/lib/theme';
 
 /** Where the launch is: working, failed, or at a guest limit. */
 export type LaunchState = 'launching' | 'failed' | 'limit';

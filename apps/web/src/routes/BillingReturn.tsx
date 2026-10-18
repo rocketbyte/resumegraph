@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { PaymentDeclinedError, type UsageView } from '@cvgs/core';
 import { useBilling } from '../features/billing/BillingProvider.js';
-import { GlassPanel } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { GlassPanel } from '@/components/GlassPanel';
 
 export interface BillingReturnProps {
   /**

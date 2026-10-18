@@ -1,7 +1,8 @@
-import { GlassPanel, ScoreRing } from '../ui/index.js';
 import './match-score.css';
 import { m } from '../i18n/index.js';
 import { IconArrowRight } from '@tabler/icons-react';
+import { GlassPanel } from '@/components/GlassPanel';
+import { ScoreRing } from '@/components/ScoreRing';
 
 export interface MatchScoreCardProps {
   /** The ORIGINAL resume's match, as `gap_analyst` judged it. */

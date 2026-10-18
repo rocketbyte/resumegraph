@@ -6,10 +6,10 @@ import * as ReactDOM from 'react-dom/client';
 import * as Sentry from '@sentry/react';
 import AppRoot from './app/AppRoot';
 import { AppCrash } from './app/AppCrash';
-import { themeController } from './ui/theme';
 import { adoptUrlLocale, applyDocumentLanguage } from './i18n';
 import { installAnalyticsFilter } from './analytics';
 import './styles.css';
+import { themeController } from '@/lib/theme';
 
 initTelemetry();
 

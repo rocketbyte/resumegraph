@@ -1,5 +1,5 @@
 /* In the `legacy` layer so feature sheets that restyle a drop zone
-   (`.start-choice.ui-dropzone`) still win, as they did over primitives.css. */
+   (`.start-choice.ui-dropzone`) still win over these base rules. */
 @layer legacy {
   .ui-dropzone {
     display: flex;

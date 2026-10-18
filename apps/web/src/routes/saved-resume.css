@@ -421,11 +421,6 @@
   .preview__language:hover:not(:disabled) {
     background: var(--color-surface-2);
   }
-  /* Opens under the control, aligned to it, not to the page's right edge. */
-  .preview__toolbar .dl__menu {
-    right: auto;
-    left: 0;
-  }
 
   @media print {
     .preview__toolbar {

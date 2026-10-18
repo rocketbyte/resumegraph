@@ -5,7 +5,6 @@ import {
   type ResumeIntakeRequest,
   type ResumeObject,
 } from '@cvgs/core';
-import { GlassPanel } from '../ui/index.js';
 import { ResumeBuilder } from './ResumeBuilder.js';
 import { m, rich } from '../i18n/index.js';
 import {
@@ -18,6 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dropzone } from '@/components/Dropzone';
+import { GlassPanel } from '@/components/GlassPanel';
 
 /**
  * Below this a paste is a title or a fragment, not a posting: there are no
@@ -304,7 +304,7 @@ export function IntakePanel({
             <IconArrowRight size={14} />
             <IconArrowLeft size={14} />
           </span>
-          <span className="ui-visually-hidden">{m.intake_combine()}</span>
+          <span className="sr-only">{m.intake_combine()}</span>
         </div>
 
         <GlassPanel className="intake__col">
