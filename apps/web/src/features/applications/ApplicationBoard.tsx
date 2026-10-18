@@ -49,6 +49,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { APPLICATION_CARD } from './ApplicationCard.js';
 
 /**
  * The keyboard lifts a card only from its handle. Without this, Enter on the
@@ -100,6 +101,11 @@ const columnCoordinates: KeyboardCoordinateGetter = (
   };
 };
 
+/* A stage's column; dark mode keeps its sunken ground even under a drop. */
+const COLUMN =
+  'flex min-h-48 snap-start flex-col rounded-lg border border-transparent bg-[color-mix(in_oklab,var(--color-surface-2)_55%,var(--color-canvas))] transition-[border-color,background] duration-(--dur-fast) ease-(--ease-out) motion-reduce:transition-none dark:bg-(--color-canvas-sunken)';
+const COLUMN_OVER = 'border-(--color-accent-line) bg-(--color-accent-tint)';
+
 /** The pointer decides where a pointer drop lands; the nearest column decides for a keyboard. */
 const collision: CollisionDetection = (args) => {
   if (!args.pointerCoordinates) return closestCenter(args);
@@ -145,19 +151,23 @@ function Column({
       <section
         id={`app-col-${id}`}
         ref={setNodeRef}
-        className={cn('app-col app-col--collapsed', isOver && 'app-col--over')}
+        className={cn(COLUMN, 'max-[719px]:min-h-0', isOver && COLUMN_OVER)}
         aria-label={label}
       >
         <button
           type="button"
-          className="app-col__expand"
+          className="inline-flex size-full cursor-pointer flex-col items-center justify-center gap-(--space-2) rounded-(--radius-sm) bg-transparent py-(--space-3) text-(--color-text-muted) hover:bg-(--color-surface-2) hover:text-(--color-text)"
           aria-expanded="false"
           onClick={onToggle}
           title={m.track_closed_show()}
         >
           <IconSelector size={18} />
-          <span className="app-col__vertical">{stageLabel(id)}</span>
-          <span className="app-col__count">{items.length}</span>
+          <span className="text-(length:--text-sm) font-semibold [writing-mode:vertical-rl]">
+            {stageLabel(id)}
+          </span>
+          <span className="min-w-6 rounded-(--radius-full) bg-(--color-surface-3) px-(--space-2) text-center text-(length:--text-xs) leading-6 font-semibold text-(--color-text-muted)">
+            {items.length}
+          </span>
           <span className="sr-only">{m.track_closed_show()}</span>
         </button>
       </section>
@@ -167,23 +177,28 @@ function Column({
   return (
     <section
       id={`app-col-${id}`}
-      className={cn('app-col', isOver && 'app-col--over')}
+      className={cn(COLUMN, isOver && COLUMN_OVER)}
       data-stage={id}
       aria-label={label}
     >
-      <header className="app-col__head">
+      <header className="flex items-center gap-(--space-2) px-(--space-3) pt-(--space-3) pb-(--space-2)">
         <span
           className={cn('size-2 shrink-0 rounded-full', stageTone(id).dot)}
           aria-hidden="true"
         />
-        <h2 className="app-col__name">{stageLabel(id)}</h2>
-        <span className="app-col__count" aria-hidden="true">
+        <h2 className="m-0 text-(length:--text-sm) font-semibold">
+          {stageLabel(id)}
+        </h2>
+        <span
+          className="min-w-6 rounded-(--radius-full) bg-(--color-surface-3) px-(--space-2) text-center text-(length:--text-xs) leading-6 font-semibold text-(--color-text-muted)"
+          aria-hidden="true"
+        >
           {items.length}
         </span>
         {onToggle && (
           <button
             type="button"
-            className="app-col__collapse"
+            className="ms-auto inline-flex size-[28px] cursor-pointer items-center justify-center rounded-(--radius-sm) bg-transparent text-(--color-text-muted) hover:bg-(--color-surface-2) hover:text-(--color-text)"
             aria-expanded="true"
             aria-label={m.track_closed_hide()}
             title={m.track_closed_hide()}
@@ -193,10 +208,15 @@ function Column({
           </button>
         )}
       </header>
-      <div ref={setNodeRef} className="app-col__body">
+      <div
+        ref={setNodeRef}
+        className="flex min-h-16 flex-1 flex-col gap-(--space-2) px-(--space-2) pb-(--space-2)"
+      >
         {children}
         {items.length === 0 && (
-          <p className="app-col__empty">{m.track_column_empty()}</p>
+          <p className="m-0 rounded-(--radius-md) border border-dashed border-(--color-border) px-(--space-2) py-(--space-4) text-center text-(length:--text-sm) text-(--color-text-subtle)">
+            {m.track_column_empty()}
+          </p>
         )}
       </div>
     </section>
@@ -326,7 +346,12 @@ export function ApplicationBoard({
         </nav>
       )}
       <div
-        className={cn('app-board', closedOpen && 'app-board--closed-open')}
+        className={cn(
+          'grid min-h-[calc(100dvh-var(--topbar-h)-12rem)] auto-cols-[16.5rem] grid-flow-col snap-x snap-proximity items-start gap-(--space-3) overflow-x-auto overscroll-x-contain pb-(--space-3)',
+          /* The whole pipeline on a wide screen; a narrow one scrolls. */
+          !closedOpen && 'grid-cols-[repeat(6,minmax(13.5rem,1fr))_3.25rem]',
+          'max-[719px]:min-h-0 max-[719px]:auto-cols-[88%] max-[719px]:grid-cols-none max-[719px]:snap-mandatory',
+        )}
         role="region"
         aria-label={m.track_board_label()}
       >
@@ -355,7 +380,12 @@ export function ApplicationBoard({
 
       <DragOverlay dropAnimation={null}>
         {dragging && (
-          <article className="ui-card app-card app-card--overlay">
+          <article
+            className={cn(
+              APPLICATION_CARD,
+              'rotate-[1.5deg] cursor-grabbing shadow-(--shadow-lg) motion-reduce:rotate-0',
+            )}
+          >
             <CardFace item={dragging} now={now} {...actions} />
           </article>
         )}
@@ -380,7 +410,7 @@ export function ApplicationBoard({
                     company: closing.company,
                   })}
                 </p>
-                <div className="app-close-reasons">
+                <div className="mt-(--space-4) flex flex-wrap gap-(--space-2)">
                   {CLOSED_REASONS.map((reason) => (
                     <Button
                       key={reason}

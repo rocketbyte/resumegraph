@@ -38,7 +38,6 @@ import {
 import { salaryText, stageLabel, workModeLabel } from './labels.js';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
-import '@/components/card.css';
 
 /** Something on this application is overdue or due today (#127). */
 function DueMarker({ applicationId }: { applicationId: string }) {
@@ -50,6 +49,9 @@ function DueMarker({ applicationId }: { applicationId: string }) {
     </span>
   );
 }
+
+export const APPLICATION_CARD =
+  'relative flex flex-none flex-col gap-(--space-2) rounded-(--radius-md) border border-(--color-border) bg-(--color-surface) p-(--space-3) shadow-(--shadow-sm)';
 
 /** How many resumes and letters an application holds, as two small glyphs. */
 export function DocumentGlyphs({
@@ -111,23 +113,25 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
 
   return (
     <>
-      <div className="app-card__head">
+      <div className="flex items-start gap-(--space-2)">
         <span
-          className="app-card__mono"
+          className="inline-flex size-8 flex-none items-center justify-center rounded-(--radius-sm) bg-[hsl(var(--mono-hue)_70%_92%)] text-(length:--text-sm) font-bold text-[hsl(var(--mono-hue)_45%_30%)] dark:bg-[hsl(var(--mono-hue)_35%_22%)] dark:text-[hsl(var(--mono-hue)_70%_82%)]"
           style={{ '--mono-hue': monogramHue(item.company) } as CSSProperties}
           aria-hidden="true"
         >
           {monogram(item.company)}
         </span>
-        <div className="app-card__id">
+        <div className="flex min-w-0 flex-1 flex-col">
           <button
             type="button"
-            className="app-card__title"
+            className="cursor-pointer bg-transparent p-0 text-left leading-(--leading-snug) font-semibold wrap-anywhere text-(--color-text) hover:text-(--color-accent) focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color-mix(in_oklab,var(--ring)_55%,transparent)]"
             onClick={() => actions.onEdit(item)}
           >
             {item.title}
           </button>
-          <span className="app-card__company">{item.company}</span>
+          <span className="text-(length:--text-sm) wrap-anywhere text-(--color-text-muted)">
+            {item.company}
+          </span>
         </div>
         <ItemMenu
           title={item.title}
@@ -167,20 +171,22 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
       </div>
 
       {(where.length > 0 || salary) && (
-        <div className="app-card__meta">
+        <div className="flex flex-wrap gap-x-(--space-3) gap-y-(--space-1) text-(length:--text-xs) text-(--color-text-muted)">
           {where.length > 0 && (
-            <span className="app-card__where">
+            <span className="inline-flex items-center gap-(--space-1)">
               <IconMapPin size={14} />
               {where.join(' · ')}
             </span>
           )}
           {salary && (
-            <span className="app-card__salary">{salaryText(salary)}</span>
+            <span className="font-semibold text-(--color-text)">
+              {salaryText(salary)}
+            </span>
           )}
         </div>
       )}
 
-      <div className="app-card__foot">
+      <div className="flex min-h-7 flex-wrap items-center gap-(--space-2) text-(length:--text-xs) text-(--color-text-subtle)">
         {isClosedStage(item.stage) && (
           <Badge
             variant={item.stage === 'rejected' ? 'destructive' : 'secondary'}
@@ -189,7 +195,10 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
           </Badge>
         )}
         <span
-          className={cn('app-card__days', quiet && 'app-card__days--quiet')}
+          className={cn(
+            'inline-flex items-center gap-(--space-1)',
+            quiet && 'font-semibold text-(--color-warning-ink)',
+          )}
           title={quiet ? m.track_quiet({ days }) : undefined}
         >
           {quiet ? <IconFlag size={14} /> : <IconClock size={14} />}
@@ -206,7 +215,7 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
         </span>
         {item.interest !== undefined && (
           <span
-            className="app-card__interest"
+            className="tracking-[1px] text-(--amber-500)"
             aria-label={m.track_interest({ value: item.interest })}
           >
             {'★'.repeat(item.interest)}
@@ -218,7 +227,7 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
         {handle && (
           <button
             type="button"
-            className="app-card__handle"
+            className="ms-auto inline-flex size-[28px] cursor-grab items-center justify-center rounded-(--radius-sm) bg-transparent p-0 text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--color-focus-ring)"
             ref={handle.ref}
             data-drag-handle=""
             aria-label={`${m.track_move_to()}: ${item.title}, ${item.company}`}
@@ -248,9 +257,10 @@ export function ApplicationCard(
     <article
       ref={setNodeRef}
       className={cn(
-        'ui-card app-card',
-        isDragging && 'app-card--placeholder',
-        draggable && 'app-card--draggable',
+        APPLICATION_CARD,
+        isDragging && 'opacity-40',
+        draggable &&
+          'cursor-grab touch-manipulation hover:border-(--color-border-strong) max-[719px]:cursor-auto',
       )}
       {...(draggable ? listeners : {})}
     >

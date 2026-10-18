@@ -71,7 +71,6 @@ import {
   useLibrary,
   type ApplicationLibrary,
 } from '../features/applications/useLibrary.js';
-import '../features/applications/applications.css';
 import { m } from '../i18n/index.js';
 import { Alert } from '@/components/ui/alert';
 import { LoadingState } from '@/components/LoadingState';
