@@ -1,18 +1,5 @@
 @layer legacy {
   /*
- * The plans page and its cards (plans-pricing-page).
- *
- * Class names are shared with `apps/marketing/src/site.css` on purpose: the two
- * surfaces render the same catalog from two runtimes (React here, a build-time
- * HTML string there), and the names are what keeps them looking like one product.
- * Tokens only — this file introduces none.
- */
-
-  .plans__lede {
-    font-size: var(--text-sm);
-  }
-
-  /*
  * `auto-fit` means the count comes from the catalog rather than from here — a
  * third sellable plan would lay itself out without an edit.
  *
@@ -249,20 +236,11 @@
     width: 100%;
     justify-content: center;
   }
-  .plan__current {
-    align-self: center;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-caps);
-  }
+
   .plan__note {
     font-size: var(--text-sm);
     color: var(--color-text-muted);
     text-align: center;
-  }
-
-  .plans__error {
-    font-size: var(--text-sm);
-    color: var(--color-danger, var(--color-warning));
   }
 
   .plan__current-tag {
@@ -344,11 +322,6 @@
     font-size: var(--text-sm);
     color: var(--color-text-muted);
   }
-  .plan__saving {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-semibold);
-    color: var(--color-accent);
-  }
 
   /* ---------------------------------------------------------------------------
  * On demand.
@@ -362,11 +335,7 @@
     font-size: var(--text-sm);
     color: var(--color-text-muted);
   }
-  .plan__qty {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
+
   .plan__slider {
     flex: 1;
     min-width: 0;

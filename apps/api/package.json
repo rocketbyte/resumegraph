@@ -178,7 +178,6 @@
   "dependencies": {
     "@cvgs/agents": "workspace:*",
     "@cvgs/core": "workspace:*",
-    "@google-cloud/storage": "^7.22.0",
     "@hono/node-server": "^2.1.4",
     "@langchain/anthropic": "^1.5.12",
     "@sentry/hono": "10.76.2",

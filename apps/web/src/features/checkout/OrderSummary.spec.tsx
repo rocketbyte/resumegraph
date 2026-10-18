@@ -9,7 +9,7 @@ import {
   formatPrice,
   orderedTerms,
 } from '@cvgs/core';
-import { OrderSummary } from './order-summary.js';
+import { OrderSummary } from './OrderSummary.js';
 
 /*
  * Read from disk, not imported: several rules below are about what the file
@@ -18,7 +18,7 @@ import { OrderSummary } from './order-summary.js';
  * project directory, and jsdom leaves `import.meta.url` a non-file URL.
  */
 const source = readFileSync(
-  join(process.cwd(), 'src/lib/order-summary.tsx'),
+  join(process.cwd(), 'src/features/checkout/OrderSummary.tsx'),
   'utf8',
 );
 
@@ -191,7 +191,7 @@ describe('every figure is derived from the catalog', () => {
   });
 });
 
-describe('the library stays presentation', () => {
+describe('the summary stays presentation', () => {
   it('imports no provider SDK, router, or data client', () => {
     const imports = [...source.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
     for (const spec of imports) {

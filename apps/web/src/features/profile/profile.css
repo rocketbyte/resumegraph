@@ -1,45 +1,5 @@
 @layer legacy {
   /*
- * The Global resume screen (`global-resume-surface`, #40).
- *
- * The document itself is styled by the template's own stylesheet and by
- * `designer.css`; everything here is the chrome around it — the empty state, the
- * provenance panel, and the retention statement.
- */
-
-  .profile-empty {
-    max-width: 44rem;
-  }
-
-  .profile-start {
-    padding: var(--space-6);
-  }
-
-  .profile-start__title {
-    margin: 0 0 var(--space-2);
-    font-size: var(--text-lg);
-  }
-
-  .profile-start__lede {
-    margin: 0 0 var(--space-5);
-    color: var(--color-text-muted);
-  }
-
-  .profile-start__form {
-    display: grid;
-    gap: var(--space-4);
-    justify-items: start;
-  }
-
-  .profile-start__form > * {
-    width: 100%;
-  }
-
-  .profile-start__form button {
-    width: auto;
-  }
-
-  /*
  * Floating, in the same right-hand column as the control panel and beneath it.
  *
  * It used to be a full-width band in the flow under the document — which put a
@@ -255,11 +215,5 @@
     gap: var(--space-3);
     justify-content: flex-end;
     margin-top: var(--space-4);
-  }
-
-  .profile-empty__next {
-    margin-top: var(--space-4);
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
   }
 }

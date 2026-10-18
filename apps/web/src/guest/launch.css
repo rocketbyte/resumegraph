@@ -23,7 +23,6 @@
   font-size: var(--text-lg);
   letter-spacing: var(--tracking-snug);
 }
-.launch__brand .ui-brand-mark,
 .launch__brand svg {
   width: 2rem;
   height: 2rem;

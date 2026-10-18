@@ -1,5 +1,5 @@
 import type { BillingTerm } from '@cvgs/core';
-import type { OrderSummaryLabels } from '@cvgs/ui-billing';
+import type { OrderSummaryLabels } from './OrderSummary.js';
 import { m } from '../../i18n/index.js';
 import { creditGrants, formatMoney } from '../../i18n/core-text.js';
 

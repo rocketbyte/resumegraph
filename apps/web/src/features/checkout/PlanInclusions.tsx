@@ -33,8 +33,8 @@ export interface PlanInclusionsProps {
  * refuses to honour — which is the whole reason the copy is not written locally
  * where it would be free to be more exciting than the product.
  *
- * It lives in `apps/web` rather than in `libs/ui-billing` on purpose. The
- * summary in that library is deliberately figure-only: it is the component
+ * It is a separate component from `OrderSummary` on purpose. The summary is
+ * deliberately figure-only: it is the component
  * whose job is to be trusted about money, and giving it a marketing surface
  * would make "what does this cost" and "why is it good" one component's
  * problem. Here they are neighbours, which is what a checkout page is.

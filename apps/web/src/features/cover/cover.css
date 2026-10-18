@@ -371,25 +371,14 @@
     gap: var(--space-5);
   }
 
-  /* Quieter labels than a settings form's: the letter is the loud thing here. */
-  .letter-edit .ui-field__label {
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-  }
-
-  .letter-edit .ui-input,
-  .letter-edit .ui-textarea {
+  .letter-edit .ui-input {
     padding: var(--space-3) var(--space-4);
     border-color: var(--color-border);
     border-radius: var(--radius-lg);
     box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
   }
 
-  .letter-edit .ui-input:hover:not(:focus),
-  .letter-edit .ui-textarea:hover:not(:focus) {
+  .letter-edit .ui-input:hover:not(:focus) {
     border-color: var(--color-border-strong);
   }
 
@@ -402,10 +391,6 @@
     font-size: var(--text-base);
     line-height: 1.7;
     resize: vertical;
-  }
-
-  .letter-edit .ui-field__hint {
-    padding-left: var(--space-1);
   }
 
   @media (max-width: 40rem) {

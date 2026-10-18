@@ -7,7 +7,6 @@ import { Dropzone } from './Dropzone';
 import { LoadingState } from './LoadingState';
 import { Field, Input } from './Field';
 import { Tabs } from './Tabs';
-import { ChatBubble } from './ChatBubble';
 import { Stepper } from './Stepper';
 import { ScoreRing } from './ScoreRing';
 import { SegmentedControl, type SegmentOption } from './SegmentedControl';
@@ -110,29 +109,6 @@ describe('Dialog', () => {
       </Dialog>,
     );
     expect(container.firstChild).toBeNull();
-  });
-});
-
-describe('ChatBubble', () => {
-  it('exposes the author as text, not by alignment or color alone', () => {
-    render(
-      <ChatBubble author="candidate" label="Your answer">
-        three years of Terraform
-      </ChatBubble>,
-    );
-    // The label is visually hidden for the candidate but must still be readable.
-    expect(screen.getByText('Your answer')).toBeTruthy();
-    expect(screen.getByText('three years of Terraform')).toBeTruthy();
-  });
-
-  it('shows the coach label and its meta line visibly', () => {
-    render(
-      <ChatBubble author="coach" label="Question 2 of 5" meta="Terraform">
-        What have you shipped?
-      </ChatBubble>,
-    );
-    expect(screen.getByText('Question 2 of 5')).toBeTruthy();
-    expect(screen.getByText('Terraform')).toBeTruthy();
   });
 });
 

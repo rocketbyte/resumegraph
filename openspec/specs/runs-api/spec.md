@@ -3,9 +3,7 @@
 ## Purpose
 
 TBD - created by archiving change runs-api. Update Purpose after archive.
-
 ## Requirements
-
 ### Requirement: Create-run endpoint runs analyze and returns the batched form
 
 `apps/api` SHALL expose `POST /runs` that validates a `CreateRunRequest` (resume text + job
@@ -190,15 +188,14 @@ Anthropic SDK SHALL appear only in this adapter — never in `libs/agents` or `l
 The validation error raised for non-conforming output SHALL carry the rejected value so the
 caller's repair loop can re-prompt with it.
 
-The adapter SHALL set an ephemeral prompt-cache breakpoint on the **last user content block**,
-so that the cached prefix spans the tool schema, the system prompt, and the request body.
-Placing the breakpoint on the system block instead would leave the cacheable prefix below the
-model's minimum cacheable length and silently cache nothing. The adapter SHALL additionally
+The adapter SHALL set an ephemeral prompt-cache breakpoint on the **system block**, so that the
+system prompt and the output schema — identical for every user of a node — form one cache entry
+shared across candidates. It SHALL also set a breakpoint on the **last user content block**, so
+that a repair re-sending the same request reads the whole prefix. The adapter SHALL additionally
 honor an `LlmMessage`'s `cacheBreakpoint` flag, marking that message's content so a
-caller-declared stable prefix is reusable across runs. The adapter SHALL NOT request an
-extended cache TTL; the default ephemeral lifetime is used, because the reuse this targets —
-repair attempts within a single node — occurs within seconds, and resume text is personal data
-that MUST NOT be held provider-side longer than the mechanism requires.
+caller-declared stable prefix is reusable across runs. The adapter SHALL NOT request an extended
+cache TTL; the default ephemeral lifetime is used, because resume text is personal data that
+MUST NOT be held provider-side longer than the mechanism requires.
 
 The adapter SHALL report the provider's cache-read and cache-creation token counts in the usage
 it returns.
@@ -209,16 +206,21 @@ it returns.
 - **THEN** the Anthropic SDK is imported only by the adapter, and `libs/agents`/`libs/core` do
   not import it
 
-#### Scenario: Cache breakpoint spans the whole request prefix
+#### Scenario: The shared prefix is cached for every user
 
 - **WHEN** the adapter issues a structured call
-- **THEN** the cache breakpoint is set on the final user content block, not on the system block
+- **THEN** the system block carries a cache breakpoint, and so does the final user content block
 
 #### Scenario: A declared stable boundary gets its own breakpoint
 
 - **WHEN** a message carries `cacheBreakpoint`
-- **THEN** that message's content is marked in addition to the final block, and the system
-  block remains unmarked
+- **THEN** that message's content is marked in addition to the system block and the final block
+
+#### Scenario: A different candidate reads the shared prefix
+
+- **WHEN** two calls on the same node and model, for different candidates, are made within the
+  cache lifetime
+- **THEN** the second call's usage reports cache-read tokens covering the system prompt and schema
 
 #### Scenario: Repeat call within the cache lifetime reads the prefix
 
@@ -353,3 +355,141 @@ so there is no code path through which an edit value could reach a span.
 - **WHEN** a presentation is stored with tracing enabled
 - **THEN** the recorded span attributes name the collection and the operation, and contain no path
   and no edit value
+
+### Requirement: A run carries the name its owner gave it
+
+A run record SHALL carry an optional `name`: candidate-authored text titling the document. The run
+listing and the single-run response SHALL both project it, and the single-run response SHALL also
+carry the document's creation date, so that every surface deriving a title from that date derives
+the same one. The field SHALL be optional in both, so
+a run stored before the field existed, and a client that predates it, parse unchanged — and an
+absent name SHALL mean the document is titled by what its origin already implies, never that the
+document is untitled data.
+
+A run's `name` SHALL NOT replace `target_role` or `job`: a renamed tailored run SHALL still report
+the posting it was written against.
+
+#### Scenario: A named run reports its name
+
+- **WHEN** an owner lists runs or fetches one that has been named
+- **THEN** the response carries that name
+
+#### Scenario: A run stored before the field parses unchanged
+
+- **WHEN** a run with no stored name is listed or fetched
+- **THEN** the response omits the name and is otherwise unchanged
+
+#### Scenario: The single-run response carries the creation date
+
+- **WHEN** an owner fetches one of their runs
+- **THEN** the response carries when the document was created, so a screen deriving a title from
+  that date cannot disagree with the library about what the document is called
+
+#### Scenario: A rename leaves the posting alone
+
+- **WHEN** a run tailored to a posting is renamed
+- **THEN** its target role and job summary are unchanged
+
+### Requirement: Storing a name is owner-scoped, validated, and unmetered
+
+An endpoint SHALL accept a new name for a single run. It SHALL reject an unauthenticated caller,
+SHALL reject a caller who does not own the run, and SHALL NOT reveal whether a run it does not own
+exists. The name SHALL be validated against the domain schema — trimmed, length-bounded, free of
+control characters — and an invalid name SHALL be rejected without partially writing the run. An
+empty name SHALL clear the stored name. The endpoint SHALL NOT consume any usage allowance and
+SHALL NOT call a model. It SHALL write only the name, never a field the pipeline owns.
+
+#### Scenario: An owner names their run
+
+- **WHEN** the owner submits a valid name for their run
+- **THEN** the name is stored and the run's other fields are unchanged
+
+#### Scenario: A non-owner is refused
+
+- **WHEN** a signed-in caller submits a name for a run they do not own
+- **THEN** the request is refused and the response does not disclose that the run exists
+
+#### Scenario: An over-long name is refused
+
+- **WHEN** a caller submits a name longer than the permitted length
+- **THEN** the request is refused and no part of the run is written
+
+#### Scenario: An empty name clears the stored name
+
+- **WHEN** the owner submits an empty name
+- **THEN** the stored name is cleared and the document is titled by its derived title
+
+#### Scenario: Naming is unmetered
+
+- **WHEN** a run is named
+- **THEN** no usage is metered and no model is called
+
+### Requirement: A run started from a blank page is a named document
+
+A run minted from the blank page SHALL be a document the candidate can title, on the same terms as
+one tailored to a posting, without being asked for a name before the document exists. Minting SHALL
+remain a single action that consumes no usage allowance.
+
+#### Scenario: Minting stays one action
+
+- **WHEN** a candidate starts a document from a blank page
+- **THEN** the document is created and opened without a name being requested first
+- **AND** no usage allowance is consumed
+
+#### Scenario: A blank document can be named afterwards
+
+- **WHEN** the owner names a document that was started from a blank page
+- **THEN** the name is stored for it
+
+### Requirement: Name telemetry records no name
+
+Tracing a naming request SHALL record the run identifier and the outcome, and SHALL NOT record the
+name. No span attribute, log line, or error report SHALL carry candidate-authored name text.
+
+#### Scenario: A traced rename carries no name
+
+- **WHEN** a naming request is traced
+- **THEN** the recorded attributes carry the run id and outcome but no name text
+
+#### Scenario: A rejected name is not echoed into telemetry
+
+- **WHEN** a naming request is refused for an invalid name
+- **THEN** the error recorded carries no part of the submitted name
+
+### Requirement: Listing reads summaries, not documents
+
+A run SHALL store its own summary, kept current by the run store on create and update. Listing an owner's runs SHALL read only the stored summaries. A run without one SHALL be summarized from the full record and backfilled when first listed.
+
+#### Scenario: A listing does not read résumé text
+
+- **WHEN** an owner's runs are listed
+- **THEN** the store reads only each run's `summary` field
+
+#### Scenario: A run written before summaries existed
+
+- **WHEN** a run with no `summary` is listed
+- **THEN** it appears with the same summary as before, and its summary is written for next time
+
+### Requirement: Runs can be listed a page at a time
+
+`GET /runs` SHALL accept `limit` (1–100) and `cursor`. With `limit` it SHALL answer `{ items, next_cursor }`, newest first, where `next_cursor` is absent on the last page. Without `limit` it SHALL answer the full array, as before.
+
+#### Scenario: Paging through three runs two at a time
+
+- **WHEN** an owner with three runs requests `?limit=2`, then the returned cursor
+- **THEN** the first page holds the two newest with a cursor, and the second holds the oldest with none
+
+### Requirement: A resume written from the career record keeps the record
+
+A run created without a supplied document SHALL be marked as written from the career record. When its resume is written, it SHALL fill the contact details and links the writer left out from the record. It SHALL also carry the record's candidate-only sections and renamed headings as editable additions in the run's first presentation. Tailored content SHALL stay as written.
+
+#### Scenario: The phone, links and languages survive
+
+- **WHEN** a resume is written from a record holding a phone, a link and a language, and the writer drops the phone and the link
+- **THEN** the stored resume holds the phone and the link, and its presentation adds the language
+
+#### Scenario: A supplied document is left alone
+
+- **WHEN** a resume is written from a document the person supplied
+- **THEN** nothing is carried from the record
+

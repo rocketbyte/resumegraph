@@ -5,7 +5,7 @@ import {
   type Checkout as StartedCheckout,
   type CheckoutItem,
 } from '@cvgs/core';
-import { OrderSummary } from '@cvgs/ui-billing';
+import { OrderSummary } from '../features/checkout/OrderSummary.js';
 import { BackBar } from '../ui/index.js';
 import { CheckoutAssurances } from '../features/checkout/CheckoutAssurances.js';
 import { CheckoutPayment } from '../features/checkout/CheckoutPayment.js';

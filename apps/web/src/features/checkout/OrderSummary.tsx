@@ -26,9 +26,9 @@ const TERM_CADENCE: Record<BillingTerm, string> = {
 };
 
 /**
- * Every word the summary prints. The library is shared and carries no catalog
- * of its own, so a surface that speaks another language passes its words in;
- * the English defaults are what a surface that passes nothing gets.
+ * Every word the summary prints. The summary carries no message catalog of its
+ * own, so the page passes its words in (`orderSummaryLabels.ts`); the English
+ * defaults are what a caller that passes nothing gets.
  */
 export interface OrderSummaryLabels {
   title: string;

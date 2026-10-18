@@ -2,7 +2,7 @@
   /*
  * The checkout page.
  *
- * Tokens only. The order summary brings its own styling from `libs/ui-billing`;
+ * Tokens only. The order summary brings its own styling (`order-summary.css`);
  * everything here is the page around it and the value column beside it.
  */
 
@@ -345,10 +345,7 @@
     font-size: var(--text-sm);
     font-weight: var(--weight-semibold);
   }
-  .checkout-pay__submit {
-    width: 100%;
-    justify-content: center;
-  }
+
   /* A separator between two real choices, so neither reads as the fallback. */
   .checkout-pay__or {
     display: flex;

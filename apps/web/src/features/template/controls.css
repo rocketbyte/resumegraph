@@ -1,46 +1,4 @@
 @layer legacy {
-  /*
- * The formatting toolbar and the paged canvas.
- *
- * Chrome, so it is themed with design-system tokens — unlike the document
- * inside it, which is paper and takes none of them.
- */
-
-  /*
- * ── The editor's control primitives ───────────────────────────────────────
- *
- * Named `controls.css` because that is what it styles. It was `toolbar.css`
- * while a toolbar existed; #47 moved the formatting controls into the rail and
- * #48 moved save and export into the shell's bar, and the file kept its old
- * name and its old importer — `ActionBar.tsx`.
- *
- * Deleting that component therefore deleted the ONLY import of this file, and
- * every rule below silently stopped applying: the ink swatches became 16×6px
- * unstyled buttons, the stepper and the segmented control lost their sizing,
- * and `.sr-only` text became visible on screen. Nothing failed — the classes
- * were still in the markup, and CSS has no way to say a rule was expected.
- *
- * So it is imported by the modules that USE it — `controls.tsx` for the
- * primitives, `DownloadMenu.tsx` for the export menu — rather than by whichever
- * component happens to sit near it. `stylesheets.spec.ts` fails if any
- * stylesheet in this app loses its last importer again.
- */
-
-  .fmt {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md, 0.5rem);
-    box-shadow: var(--elevation-1, 0 1px 3px rgb(0 0 0 / 10%));
-  }
-
   .fmt__select {
     height: 1.875rem;
     padding: 0 var(--space-2);
@@ -156,17 +114,6 @@
     box-shadow:
       0 0 0 2px var(--color-surface),
       0 0 0 4px var(--color-accent);
-  }
-
-  /* ── Actions at the end of the bar ──────────────────────────────────────── */
-
-  .fmt__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    /* Pushed to the end: save and export are where a document editor puts them,
-     and the formatting groups keep their natural width. */
-    margin-left: auto;
   }
 
   /*

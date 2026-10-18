@@ -17,9 +17,6 @@
     },
     {
       "path": "./apps/marketing"
-    },
-    {
-      "path": "./libs/ui-billing"
     }
   ],
   "compilerOptions": {}

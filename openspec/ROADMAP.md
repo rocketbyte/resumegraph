@@ -1038,7 +1038,7 @@ single owning change so features never overlap:
 | `libs/resume-templates` (documents, CSS, paginator)         | `resume-pdf-export` (38)       | `apps/web` and `apps/render` render from one source; geometry defined by `editor-performance` (34)            |
 | `DocumentRenderer` → Cloud Run headless-Chromium            | `resume-pdf-export` (38)       | port in `libs/core`; called by `apps/api`; artifacts' deletion added to (28)                                  |
 | `CoverLetterStore` → Firestore adapter                      | `cover-letter-generation` (18) | port in `libs/core`; retention added to (28)                                                                  |
-| `libs/ui-billing` (priced-selection components)             | `checkout-page` (51)           | `OrderSummary` here; the plan **card** added by `billing-components-lib` (52)                                 |
+| `libs/ui-billing` (priced-selection components)             | `checkout-page` (51)           | removed by `web-dead-code-cleanup` (132): `OrderSummary` lives in `apps/web` checkout; #52 must be rescoped   |
 | `design-system` tokens (`libs/ui-tokens`) + primitives      | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
 | `UsageMeter` → Firestore counters + credit balance          | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18); credit fallback added by (25)                |
 | `PaymentPort` → PayPal adapter + plan-id mapping            | `payments-checkout` (25)       | account settings (16/21); the mapping is config, never catalog data                                           |
@@ -2049,17 +2049,19 @@ each one. Nothing is uploaded or stored as a file: the documents of an applicati
 are the resumes and letters the product generated, linked by id. One new sidebar group, **Job
 search** (Applications · Calendar), above Workspace.
 
-| #   | Change                  | Capabilities                                                                                                     | Status |
-| --- | ----------------------- | ---------------------------------------------------------------------------------------------------------------- | ------ |
-| 122 | `job-applications-core` | `job-applications` (new)                                                                                         | 🔨     |
-| 123 | `web-redesign`          | modifies `design-system`                                                                                         | ✅     |
-| 124 | `application-tracker`   | `application-tracker` (new); modifies `app-shell`                                                                | 🔨     |
-| 125 | `application-documents` | modifies `job-applications`, `application-tracker`, `runs-api`, `resume-library`, `cover-letter`, `tailoring-ux` | 🔨     |
-| 126 | `interview-schedule`    | `interview-schedule` (new); modifies `application-tracker`                                                       | 🔨     |
-| 127 | `application-reminders` | `application-reminders` (new); modifies `interview-schedule`, `application-tracker`, `app-shell`                 | 🔨     |
-| 128 | `job-search-insights`   | `job-search-insights` (new)                                                                                      | 🔨     |
-| 129 | `calendar-feed`         | modifies `interview-schedule`                                                                                    | ✅     |
-| 130 | `developer-api-v1`      | `developer-api` (new)                                                                                            | ✅     |
+| #   | Change                   | Capabilities                                                                                                     | Status |
+| --- | ------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------ |
+| 122 | `job-applications-core`  | `job-applications` (new)                                                                                         | 🔨     |
+| 123 | `web-redesign`           | modifies `design-system`                                                                                         | ✅     |
+| 124 | `application-tracker`    | `application-tracker` (new); modifies `app-shell`                                                                | 🔨     |
+| 125 | `application-documents`  | modifies `job-applications`, `application-tracker`, `runs-api`, `resume-library`, `cover-letter`, `tailoring-ux` | 🔨     |
+| 126 | `interview-schedule`     | `interview-schedule` (new); modifies `application-tracker`                                                       | 🔨     |
+| 127 | `application-reminders`  | `application-reminders` (new); modifies `interview-schedule`, `application-tracker`, `app-shell`                 | 🔨     |
+| 128 | `job-search-insights`    | `job-search-insights` (new)                                                                                      | 🔨     |
+| 129 | `calendar-feed`          | modifies `interview-schedule`                                                                                    | ✅     |
+| 130 | `developer-api-v1`       | `developer-api` (new)                                                                                            | ✅     |
+| 131 | `web-classic-look-buddy` | modifies `design-system`                                                                                         | 🔨     |
+| 132 | `web-dead-code-cleanup`  | modifies `design-system`                                                                                         | 🔨     |
 
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
@@ -2072,6 +2074,15 @@ accepted`, closed as `rejected | withdrawn | no_response`. One pure rule in `lib
   activity log. Edits carry `version` (a stale one is a `409`); stage moves do not. `ApplicationStore`
   → Firestore. Guests refused. **Zero LLM spend; PII: notes, salary, pasted posting — until
   deleted, erased with the account, exported.**
+- `web-classic-look-buddy`: the web app keeps the product's classic look (Plus Jakarta Sans,
+  azure, warm neutrals — the theme stays aliased to `@cvgs/ui-tokens`) and draws origin/main's
+  rail on the shadcn `Sidebar`. Adds **Avo**, an animated avocado buddy (inline SVG + CSS, no
+  dependency) that waves on empty states and thinks, types and works during long waits. Visual
+  only: no data, API or model change.
+- `web-dead-code-cleanup`: removes what nothing uses — legacy components and CSS now drawn by
+  shadcn, unused shadcn components and strings, `@dnd-kit/utilities` and the direct
+  `@google-cloud/storage`, and `libs/ui-billing` (its `OrderSummary` moves into checkout).
+  `billing-components-lib` (#52) must be rescoped before it is applied.
 - `web-redesign`: the web app's whole interface rebuilt on **Tailwind v4 + shadcn/ui (Base UI)** from
   the owner's preset `b3dQRyNXeb` (Vega · Mauve · Sky · Inter/Geist · Tabler icons) — a new look,
   not the old one preserved. Shell on shadcn `Sidebar`; menus, dialogs, sheets, forms, toasts and

@@ -3,9 +3,7 @@
 ## Purpose
 
 TBD - created by archiving change web-app-shell. Update Purpose after archive.
-
 ## Requirements
-
 ### Requirement: Authenticated shell provides persistent navigation
 
 When a user is signed in, the app SHALL present a persistent navigation shell with a top bar and a
@@ -14,6 +12,11 @@ the plan, and icon-labelled links to the primary sections — Documents, Tailor 
 Settings — with the active section indicated by both an icon treatment and a background, not by
 color alone. The shell SHALL be responsive, collapsing the sidebar into a drawer on narrow
 viewports.
+
+On wide viewports the sidebar SHALL additionally be **collapsible to an icon rail**, so that a
+candidate who knows the destinations can give the width back to the screen they came for. The
+**expanded** sidebar SHALL be unchanged by this: a candidate who never collapses it SHALL see what
+they saw before.
 
 The sidebar SHALL link only to sections that exist. Sections that are not built SHALL NOT appear
 as navigation entries.
@@ -28,6 +31,18 @@ as navigation entries.
 
 - **WHEN** the viewport is narrow
 - **THEN** the sidebar collapses into a drawer reachable from the top bar
+
+#### Scenario: The sidebar can be reduced to an icon rail
+
+- **WHEN** a candidate collapses the sidebar on a wide viewport
+- **THEN** the sidebar narrows to a rail of icons and the space it gave up is taken by the content
+  beside it
+
+#### Scenario: Expanded is exactly what it was
+
+- **WHEN** the sidebar is expanded
+- **THEN** its width, spacing, type and active-section treatment are unchanged from before it could
+  collapse
 
 #### Scenario: Active section is not indicated by color alone
 
@@ -92,33 +107,47 @@ the same destination as one who authenticates on arrival.
 
 ### Requirement: Section routing
 
-The shell SHALL route between Documents, Tailor to Job, Cover letters, and Settings without full
-page reloads, and SHALL redirect unknown paths to Documents.
+The shell SHALL route the primary sections — Documents, Tailor to Job, Cover letters, Global
+resume, and Settings — and SHALL redirect an unknown path to the landing section.
 
-The shell SHALL additionally treat **plan selection as an addressable destination**: a dedicated
-path SHALL present the plan selection surface over the section beneath it, and leaving that surface
-SHALL return the user to where they were rather than to a default section. The path SHALL accept a
-parameter naming a single catalog entry.
+The shell SHALL additionally route the **plan selection page** at its own address, rendering it as
+a routed screen like any other section rather than as an overlay on the section beneath it. The
+shell SHALL NOT hold the catalog, an emphasis rule, or any purchase behavior of its own; it routes
+to the page and owns nothing about what the page presents.
 
-#### Scenario: Selecting a section routes to it
+The plan selection address SHALL be reachable while signed in, SHALL survive authentication when a
+signed-out visitor arrives at it, and SHALL be a normal history entry so that leaving it goes back
+to where the user came from.
 
-- **WHEN** the user selects a sidebar section
-- **THEN** the shell renders that section's content without a full page reload
+#### Scenario: Sections are routed
 
-#### Scenario: Unknown path redirects
+- **WHEN** a user navigates to a primary section
+- **THEN** the shell renders that section
 
-- **WHEN** the user navigates to an unrecognized path
-- **THEN** the app redirects to Documents
+#### Scenario: An unknown path redirects to the landing section
 
-#### Scenario: The plan surface has its own address
+- **WHEN** a user navigates to a path the shell does not know
+- **THEN** they are redirected to the landing section
 
-- **WHEN** the user navigates to the plan selection path
-- **THEN** the plan selection surface is presented over the current section
+#### Scenario: Plan selection is a routed screen
 
-#### Scenario: Dismissing the plan surface returns the user
+- **WHEN** the plan selection address is opened
+- **THEN** the shell renders the plan selection page as a routed screen, not as an overlay
 
-- **WHEN** the user dismisses the plan selection surface
-- **THEN** the shell returns to the view that was beneath it, without a full page reload
+#### Scenario: The shell owns nothing about the catalog
+
+- **WHEN** the shell renders
+- **THEN** it presents no plan, price, or purchase control of its own
+
+#### Scenario: The address survives sign-in
+
+- **WHEN** a signed-out visitor arrives at the plan selection address and authenticates
+- **THEN** they arrive at the plan selection page rather than the landing section
+
+#### Scenario: Leaving goes back
+
+- **WHEN** a user opens plan selection from a section and then leaves it
+- **THEN** they return to the section they came from
 
 ### Requirement: Dashboard landing with primary action and quota
 
@@ -259,95 +288,143 @@ SHALL expose resume text or interview answers.
 - **THEN** each is a card with its role, recency, status, and score where known, and none exposes
   resume text or interview answers
 
-### Requirement: Plan selection is a single shared surface
+### Requirement: The shell's bar carries the current screen's actions
 
-The app SHALL present plan selection in exactly one surface, shown as a modal over the current
-view, and every entry point that offers to change or buy a plan SHALL open that same surface. A
-second, differently-shaped list of the same catalog SHALL NOT be presented elsewhere in the app.
+The application shell's top bar SHALL provide a place for the **current screen's own primary
+actions**, so that a screen with actions does not have to draw a second bar of its own above its
+content.
 
-The surface SHALL present each subscription plan and each one-time product from the catalog, in
-the catalog's price-ascending order, each showing its name, tagline, price, billing cadence, and
-what it includes, with the catalog's featured plan visually emphasized and recurring charges
-distinguishable from single charges.
+The actions SHALL be presented before the account controls, which belong to the shell rather than
+to the screen.
 
-The caller's current plan SHALL be identified as current and SHALL NOT be offered for purchase.
-The surface SHALL be dismissible without making any purchase.
+A screen with no actions SHALL leave no gap where they would be.
 
-#### Scenario: Every entry point opens the same surface
+A screen SHALL supply its actions without every screen between it and the shell having to carry
+them: a screen that has none SHALL need no knowledge of the mechanism.
 
-- **WHEN** the user chooses to change plan from any entry point in the app
-- **THEN** the same plan selection surface is presented
+Actions rendered outside a shell — in a test, or a standalone surface — SHALL be rendered in place
+rather than discarded, so that a screen's controls cannot silently disappear when it is mounted
+somewhere unexpected.
 
-#### Scenario: Plans are presented cheapest first
+#### Scenario: A screen's actions appear in the shell's bar
 
-- **WHEN** the plan selection surface is presented
-- **THEN** the plans appear in the catalog's price-ascending order
+- **WHEN** a screen supplies primary actions
+- **THEN** they appear in the shell's top bar, before the account controls, and the screen draws no
+  bar of its own
 
-#### Scenario: Each plan states who it is for and what it includes
+#### Scenario: A screen without actions leaves no gap
 
-- **WHEN** a plan is presented
-- **THEN** its name, tagline, price, cadence, and inclusions are shown from the catalog
+- **WHEN** a screen supplies no actions
+- **THEN** the bar shows no empty space where they would be
 
-#### Scenario: The featured plan is emphasized
+#### Scenario: Actions survive being rendered outside the shell
 
-- **WHEN** the catalog marks a plan as featured
-- **THEN** that plan is presented with visible emphasis over the others
+- **WHEN** a screen supplying actions is rendered without a shell around it
+- **THEN** its actions are rendered in place rather than dropped
 
-#### Scenario: Recurring and one-time are distinguishable
+### Requirement: A collapsed sidebar keeps every destination named
 
-- **WHEN** the surface presents subscription plans alongside one-time products
-- **THEN** each entry states whether it is a recurring charge or a single charge
+When the sidebar is collapsed, each navigation entry SHALL retain an **accessible name** naming the
+section it leads to. The label SHALL leave the screen; it SHALL NOT leave the accessibility tree.
 
-#### Scenario: The current plan is not purchasable
+Content that is prose rather than a destination — the plan chip, the per-section counts — MAY be
+withdrawn entirely when collapsed, and SHALL return when the sidebar is expanded.
 
-- **WHEN** the caller's current plan is presented
-- **THEN** it is marked as current and offers no purchase action
+The collapsed state SHALL be conveyed to assistive technology by the control that toggles it,
+rather than only by the sidebar's appearance.
 
-#### Scenario: Dismissing buys nothing
+#### Scenario: A collapsed entry is still named
 
-- **WHEN** the user dismisses the surface
-- **THEN** no checkout is started and the caller's plan is unchanged
+- **WHEN** the sidebar is collapsed
+- **THEN** every navigation entry still exposes the name of its section, and no entry is an
+  unlabelled icon
 
-### Requirement: A plan named in the address is selected and pursued
+#### Scenario: Prose is withdrawn, not renamed
 
-When the address names a single purchasable catalog entry, the app SHALL act on that choice rather
-than ask for it again: it SHALL start a checkout for that entry and send the user to the provider's
-approval flow without requiring a further selection.
+- **WHEN** the sidebar is collapsed
+- **THEN** the plan chip and the section counts are absent rather than truncated, and expanding
+  restores them
 
-The app SHALL do so only when the entry is purchasable, only when the caller does not already hold
-it, and only once per arrival. When the caller's entitlements are not yet known, the app SHALL wait
-rather than decide. When the address names no usable entry, the surface SHALL open with nothing
-selected, which SHALL NOT be presented as an error.
+#### Scenario: The toggle reports the state it produces
 
-A failure to start the checkout SHALL leave the surface usable and SHALL state that nothing was
-charged.
+- **WHEN** the toggle control is read by assistive technology
+- **THEN** it reports whether the sidebar is currently expanded or collapsed
 
-#### Scenario: A named plan goes straight to approval
+### Requirement: The sidebar's width is remembered on the device
 
-- **WHEN** a signed-in user arrives at the plan address naming a purchasable plan they do not hold
-- **THEN** a checkout is started for that plan and they are sent to the provider's approval flow
+The collapsed-or-expanded choice SHALL persist across reloads on that device, and SHALL default to
+**expanded** when nothing has been chosen.
 
-#### Scenario: A plan the caller already holds is not re-purchased
+It SHALL be stored locally rather than on the account, because the useful answer differs between a
+candidate's laptop and their desktop.
 
-- **WHEN** the address names the caller's current plan
-- **THEN** no checkout is started and the surface shows that plan as current
+Storage being unavailable SHALL NOT break the shell: the sidebar SHALL apply the choice for the
+session and continue.
 
-#### Scenario: An unknown or non-purchasable entry opens the surface
+#### Scenario: The choice survives a reload
 
-- **WHEN** the address names an entry that is unknown or cannot be purchased
-- **THEN** the surface opens with nothing selected and reports no error
+- **WHEN** a candidate collapses the sidebar and reloads
+- **THEN** it is still collapsed
 
-#### Scenario: The decision waits for entitlements
+#### Scenario: A candidate who has never chosen sees the sidebar expanded
 
-- **WHEN** the address names a plan and the caller's current plan is not yet known
-- **THEN** no checkout is started until it is known
+- **WHEN** no choice has been stored
+- **THEN** the sidebar is expanded
 
-#### Scenario: Checkout is started once per arrival
+#### Scenario: Unavailable storage degrades to the session
 
-- **WHEN** the plan surface is presented more than once for a single arrival
-- **THEN** at most one checkout is started
+- **WHEN** local storage cannot be written
+- **THEN** the sidebar still collapses and expands for the current session, and the shell renders
+  normally
 
-#### Scenario: A failed start says nothing was charged
+### Requirement: Collapsing is reachable by control and by keyboard
 
-- **WHEN** starting the checkout fails
-- **THEN** the surface remains usable and states that nothing was charged
+The shell SHALL offer a **control** that toggles the sidebar, placed where it is present on every
+authenticated screen, and SHALL additionally accept a **keyboard shortcut** for the same action.
+
+The control SHALL exist independently of the shortcut, so the feature is discoverable without
+knowing it — and so a collapsed sidebar is always escapable.
+
+The shortcut SHALL NOT fire while the candidate is typing into a field.
+
+#### Scenario: The sidebar toggles from a control
+
+- **WHEN** a candidate operates the toggle in the top bar
+- **THEN** the sidebar collapses, and operating it again expands it
+
+#### Scenario: The sidebar toggles from the keyboard
+
+- **WHEN** a candidate presses the shortcut
+- **THEN** the sidebar collapses, and pressing it again expands it
+
+#### Scenario: The shortcut does not steal a keystroke
+
+- **WHEN** a candidate types the shortcut's key while focus is in a text field
+- **THEN** the character is typed and the sidebar does not move
+
+#### Scenario: A collapsed sidebar is never a trap
+
+- **WHEN** the sidebar is collapsed on any authenticated screen
+- **THEN** the control that expands it is present on that screen
+
+### Requirement: The shell adds no dependency to collapse
+
+The collapsing sidebar SHALL be built from the design system already in the repository. It SHALL
+NOT introduce a CSS framework, a component library, or an icon package, and SHALL NOT increase the
+shipped bundle.
+
+A single width token SHALL carry the collapsed and expanded measurements, so that every consumer of
+that token — the shell grid, the narrow-viewport drawer, the editor's layout — follows without
+being told separately.
+
+#### Scenario: No dependency is added
+
+- **WHEN** the change is applied
+- **THEN** the project's dependencies are unchanged
+
+#### Scenario: One token carries the width
+
+- **WHEN** the sidebar collapses
+- **THEN** the layout beside it follows from the same width token, with no second width declared
+  elsewhere
+

@@ -275,12 +275,11 @@ jobs:
           # that lib — the pagination reset that had exported résumés breaking a
           # page early — passed CI on main and then deployed nothing at all,
           # which is the one failure this job can have that looks like success.
-          # `ui-billing` was missing for the same reason and is app-only.
           #
           # Marketing's list stays shorter on purpose: `scope:marketing` may not
-          # depend on `scope:templates` or `scope:billing`, so adding them there
-          # would republish the site for a lib it cannot import.
-          if echo "${CHANGED}" | grep -Eq '^(apps/(web|api)/|libs/(core|agents|ui-tokens|resume-templates|ui-billing)/|firestore\.|storage\.rules|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)'; then
+          # depend on `scope:templates`, so adding it there would republish the
+          # site for a lib it cannot import.
+          if echo "${CHANGED}" | grep -Eq '^(apps/(web|api)/|libs/(core|agents|ui-tokens|resume-templates)/|firestore\.|storage\.rules|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)'; then
             app=true
           fi
           if echo "${CHANGED}" | grep -Eq '^(apps/marketing/|libs/(core|ui-tokens)/|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)'; then

@@ -16,17 +16,7 @@
     font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-snug);
   }
-  .tailor-ws__back {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    margin-bottom: var(--space-2);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-  .tailor-ws__back:hover {
-    color: var(--color-accent);
-  }
+
   .tailor-ws__lede {
     margin-top: var(--space-2);
     max-width: 44rem;
@@ -132,55 +122,6 @@
     height: 1px;
     background: var(--color-border);
   }
-  /* Previously provided resumes: a single-select chip list, newest first. */
-  .intake__sources {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .intake__source {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    max-width: 100%;
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-full);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    cursor: pointer;
-    transition:
-      background var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out),
-      color var(--dur-fast) var(--ease-out);
-  }
-  .intake__source:hover {
-    background: var(--color-surface-3);
-    color: var(--color-text);
-  }
-  /* Selected differs by icon, weight, and border as well as hue, so it survives a
-   monochrome render and a color-vision deficiency. */
-  .intake__source--selected {
-    border-color: var(--color-accent);
-    background: var(--color-accent-weak);
-    color: var(--color-accent);
-    font-weight: var(--weight-semibold);
-  }
-  /* The radio itself is visually hidden, so the ring has to come from the label. */
-  .intake__source:focus-within {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-  }
-  .intake__source-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 
   .intake__actions {
     display: flex;
@@ -231,22 +172,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
     gap: var(--space-4);
-  }
-  .resume-row {
-    display: block;
-    color: inherit;
-  }
-  .resume-row__main {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-  .resume-row__meta {
-    display: flex;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
-    flex-wrap: wrap;
   }
 
   /* --- Create a resume from scratch (no file to upload) --- */

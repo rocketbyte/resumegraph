@@ -1,14 +1,4 @@
 @layer legacy {
-  /*
- * Account deletion (#28). Owned by the dialog, so it looks the same wherever it
- * opens. One column, neutral throughout: the facts in a single summary, and the
- * only colour on the one irreversible button.
- */
-  .delete-account-dialog.ui-dialog {
-    max-width: 36rem;
-    padding: var(--space-6);
-  }
-
   .delete-account {
     display: grid;
     gap: var(--space-5);
@@ -90,9 +80,6 @@
     margin-top: var(--space-5);
   }
   @media (max-width: 30rem) {
-    .delete-account-dialog.ui-dialog {
-      padding: var(--space-5);
-    }
     .delete-account-dialog .dialog-actions > * {
       flex: 1 1 100%;
     }
