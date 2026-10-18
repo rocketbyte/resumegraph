@@ -15,7 +15,7 @@ import type {
   CoverLetterSummary,
   DocumentKind,
   RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

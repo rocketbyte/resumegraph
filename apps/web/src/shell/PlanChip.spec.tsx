@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { type UsageView } from '@cvgs/core';
+import { type UsageView } from '@resumegraph/core';
 import { PlanChip } from './PlanChip.js';
 
 /** Render the line, and open its details the way a reader would. */

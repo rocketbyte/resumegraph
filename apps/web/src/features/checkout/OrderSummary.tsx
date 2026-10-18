@@ -10,7 +10,7 @@ import {
   planDetails,
   type BillingTerm,
   type CheckoutItem,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import './order-summary.css';
 
 const TERM_LABELS: Record<BillingTerm, string> = {

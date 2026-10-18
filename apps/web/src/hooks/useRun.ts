@@ -7,7 +7,7 @@ import {
   type ResumeIntakeRequest,
   type RunView,
   type TailoredResume,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   RunFailedError,
   ServiceBusyError,

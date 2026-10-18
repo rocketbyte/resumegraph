@@ -16,7 +16,7 @@ import {
   type ApplicationView,
   type InterviewRoundView,
   type NewInterviewRound,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {

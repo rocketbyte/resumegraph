@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { chronologyWarnings } from '@cvgs/core';
+import { chronologyWarnings } from '@resumegraph/core';
 import type {
   DocumentStyle,
   FieldFormat,
@@ -10,7 +10,7 @@ import type {
   ResumeSectionSpacing,
   SectionSpaceId,
   TemplateId,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { SpaceTarget } from '@resumekit/react';
 import { ControlRail } from './ControlRail.js';
 import { TemplateEditor } from './TemplateEditor.js';

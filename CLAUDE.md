@@ -185,7 +185,7 @@ don't write it.
   `RESUMEKIT_DIR`) → edits there reach `nx serve web` live, no build, no reinstall.
   `pnpm dev` in the checkout rebuilds `/static` and the PDF bundle on save. `pnpm dev:unlink`
   before committing the lockfile; the pre-commit hook and CI refuse a committed link.
-- `libs/core` re-exports `@resumekit/schema`; import resume types from `@cvgs/core` as before.
+- `libs/core` re-exports `@resumekit/schema`; import resume types from `@resumegraph/core` as before.
   `CoverLetterSchema` (the writer's structured output) stays in core; the package only knows a
   letter's shape (`Letter`).
 

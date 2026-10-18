@@ -7,7 +7,7 @@ import {
   EXPORT_PAGES_GLOBAL,
   type ResumeObject,
   type ResumePresentation,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createGotenbergRenderer } from '../adapters/gotenberg-renderer.js';
 import type { ExportAssets } from './document.js';
 

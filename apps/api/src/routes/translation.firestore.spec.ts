@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LlmPort, ResumeLanguages } from '@cvgs/core';
+import type { LlmPort, ResumeLanguages } from '@resumegraph/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createFirestoreRunStore } from '../adapters/firestore-run-store.js';

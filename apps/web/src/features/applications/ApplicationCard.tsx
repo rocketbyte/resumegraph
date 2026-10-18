@@ -6,7 +6,7 @@ import {
   isClosedStage,
   type ApplicationStage,
   type ApplicationSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { ItemMenu, ItemMenuItem } from '../../components/ItemMenu.js';
 import {
   IconArrowRight,

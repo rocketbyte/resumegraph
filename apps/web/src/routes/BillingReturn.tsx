@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PaymentDeclinedError, type UsageView } from '@cvgs/core';
+import { PaymentDeclinedError, type UsageView } from '@resumegraph/core';
 import { useBilling } from '../features/billing/BillingProvider.js';
 import { m } from '../i18n/index.js';
 import { Button } from '@/components/ui/button';

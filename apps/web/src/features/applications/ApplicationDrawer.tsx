@@ -13,7 +13,7 @@ import {
   type PayPeriod,
   type PipelineStage,
   type WorkMode,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { IconChevronDown } from '@tabler/icons-react';
 import {
   Select,

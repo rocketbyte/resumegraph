@@ -1,5 +1,5 @@
 {
-  "name": "@cvgs/core",
+  "name": "@resumegraph/core",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@cvgs/source": "./src/index.ts",
+      "@resumegraph/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"

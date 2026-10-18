@@ -1,4 +1,4 @@
-import type { FinancialRecordHold, LegalHoldStore } from '@cvgs/core';
+import type { FinancialRecordHold, LegalHoldStore } from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 
 /**

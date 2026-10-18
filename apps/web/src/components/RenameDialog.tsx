@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DOCUMENT_NAME_MAX } from '@cvgs/core';
+import { DOCUMENT_NAME_MAX } from '@resumegraph/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
 import { m } from '../i18n/index.js';
 import { Button } from '@/components/ui/button';

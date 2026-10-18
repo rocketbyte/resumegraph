@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { GUEST_LIMITS } from '@cvgs/core';
+import { GUEST_LIMITS } from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 import { callerIsGuest } from '../auth.js';
 import { guestMayStartBlank } from '../metering/guest-limit.js';

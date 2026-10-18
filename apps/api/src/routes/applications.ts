@@ -35,7 +35,7 @@ import {
   type ActivityRecord,
   type ApplicationRecord,
   type StageChangeRefusal,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { z } from 'zod';
 
 /** An activity entry's own fields, before it is placed in a log. */

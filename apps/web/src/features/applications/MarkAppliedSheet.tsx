@@ -4,7 +4,7 @@ import {
   type ApplicationView,
   type PayPeriod,
   type SubmissionRequest,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';

@@ -5,7 +5,7 @@ import {
   creditsAmountCents,
   formatPrice,
   orderedTerms,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { OrderSummary } from './OrderSummary.js';
 
 describe('a subscription states what is actually charged', () => {

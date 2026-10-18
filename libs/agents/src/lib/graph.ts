@@ -5,7 +5,7 @@ import type {
   JobSpec,
   ResumeObject,
   TailoredResume,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   AnalyzeState,
   type AnalyzeStateType,

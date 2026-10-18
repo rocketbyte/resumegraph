@@ -6,7 +6,7 @@ import type {
   ApplicationView,
   DocumentKind,
   SubmissionRequest,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { ApplicationClient } from '../../api.js';
 
 export type ApplicationState =

@@ -9,7 +9,7 @@ import {
   type ErasableStore,
   type FinancialRecordHold,
   type IdentityDirectory,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { ReportFailure } from '../failures.js';
 
 /** Every store the identity directory does not own — it is removed last, separately. */

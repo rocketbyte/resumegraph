@@ -24,8 +24,8 @@ import {
   type ResumeEdits,
   type TemplateId,
   type ThemeId,
-} from '@cvgs/core';
-import type { Locale } from '@cvgs/core';
+} from '@resumegraph/core';
+import type { Locale } from '@resumegraph/core';
 import type { TemplateClient } from '../../api.js';
 import { TemplateRail } from './TemplateRail.js';
 import { ALIGNMENTS, AlignIcon, InkSwatches } from './controls.js';
@@ -393,7 +393,7 @@ interface TypeSectionProps {
  * which decision 1 records as the price of the reversal rather than leaving it
  * to be rediscovered.
  *
- * Every control is populated from the catalogs in `@cvgs/core`, so there is no
+ * Every control is populated from the catalogs in `@resumegraph/core`, so there is no
  * font, ink or size here the domain has not vetted — a candidate cannot express
  * a document the product would have to disown.
  */

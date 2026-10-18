@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Hono } from 'hono';
-import { UnauthorizedError } from '@cvgs/core';
+import { UnauthorizedError } from '@resumegraph/core';
 
 const { verifyIdToken } = vi.hoisted(() => ({ verifyIdToken: vi.fn() }));
 vi.mock('../firebase.js', () => ({

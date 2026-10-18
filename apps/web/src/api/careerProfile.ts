@@ -5,7 +5,7 @@ import {
   type ApplyMergeRequest,
   type MergeProposal,
   type PutCareerProfileRequest,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { BASE, WORK, authHeaders, jsonRequest } from './http.js';
 
 /**

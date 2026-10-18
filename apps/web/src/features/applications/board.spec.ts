@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ApplicationSummary } from '@cvgs/core';
+import type { ApplicationSummary } from '@resumegraph/core';
 import { daysInStage, groupForBoard, isQuiet, matchesSearch } from './board.js';
 
 const now = new Date('2026-10-16T12:00:00.000Z');

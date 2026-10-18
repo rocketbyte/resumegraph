@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { planDetails, planRenews, type UsageView } from '@cvgs/core';
+import { planDetails, planRenews, type UsageView } from '@resumegraph/core';
 import { Button } from '@/components/ui/button';
 import {
   Popover,

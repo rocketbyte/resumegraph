@@ -4,7 +4,7 @@ import {
   type LanguageCode,
   type LanguageState,
   type ResumeLanguages,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { m, useLocale } from '../../i18n/index.js';
 import type { TranslationFailure } from './useResumeTranslation.js';
 // The export menu's frame (`.dl`), imported here rather than assumed loaded.

@@ -2,7 +2,7 @@ import type {
   PutFileOptions,
   ResumeFileStore,
   StoredFileRef,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { getBucket } from '../firebase.js';
 
 /**

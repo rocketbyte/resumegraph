@@ -1,4 +1,4 @@
-import type { GuestSessionStore, IdentityDirectory } from '@cvgs/core';
+import type { GuestSessionStore, IdentityDirectory } from '@resumegraph/core';
 import type { AccountDeletion } from './deletion.js';
 import type { ReportFailure, ResolveFailure } from '../failures.js';
 

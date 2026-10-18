@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import type { RunSummary, UsageView, UserProfile } from '@cvgs/core';
+import type { RunSummary, UsageView, UserProfile } from '@resumegraph/core';
 import { AppRoot, type GateAuth } from '../app/AppRoot';
 import type { AccountClient, BlankRunClient, ResumeClient } from '../api';
 import { AccountExistsError } from './session';

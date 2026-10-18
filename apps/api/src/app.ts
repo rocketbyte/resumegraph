@@ -24,11 +24,11 @@ import {
   ReauthenticationRequiredError,
   UnauthorizedError,
   UnsupportedMediaTypeError,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   InvalidMergePlanError,
   SemanticRepairExhaustedError,
-} from '@cvgs/agents';
+} from '@resumegraph/agents';
 import { Sentry } from './telemetry.js';
 import { runsRoutes } from './routes/runs.js';
 import { exportRoutes } from './routes/export.js';

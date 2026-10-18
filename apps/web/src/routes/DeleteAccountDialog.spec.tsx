@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { AccountDeletionResponse } from '@cvgs/core';
+import type { AccountDeletionResponse } from '@resumegraph/core';
 import { DeleteAccountDialog } from './DeleteAccountDialog';
 import { ReauthenticationFailedError } from '../auth.js';
 

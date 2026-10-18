@@ -1,4 +1,4 @@
-import type { ProfileStore, UserProfile } from '@cvgs/core';
+import type { ProfileStore, UserProfile } from '@resumegraph/core';
 
 /** In-memory `ProfileStore` for offline tests. */
 export function createInMemoryProfileStore(): ProfileStore {

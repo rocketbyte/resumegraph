@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { PaymentDeclinedError } from '@cvgs/core';
+import { PaymentDeclinedError } from '@resumegraph/core';
 import { BillingReturn } from './BillingReturn';
 
 const renderReturn = (

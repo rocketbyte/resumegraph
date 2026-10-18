@@ -22,7 +22,7 @@ import {
   type ResumePresentation,
   type ResumeVersion,
   type RunRecord,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 import { stableJson } from '../export/cache.js';
 import { modelBusyResponse } from './model-busy.js';

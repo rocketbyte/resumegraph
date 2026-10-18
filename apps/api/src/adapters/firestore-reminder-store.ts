@@ -1,5 +1,5 @@
 import type { Query } from 'firebase-admin/firestore';
-import type { Reminder, ReminderStore } from '@cvgs/core';
+import type { Reminder, ReminderStore } from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 import { stored } from './firestore-application-store.js';
 import { deleteMatching } from './firestore-erase.js';

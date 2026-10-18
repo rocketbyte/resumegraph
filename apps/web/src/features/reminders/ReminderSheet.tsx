@@ -4,7 +4,7 @@ import {
   zonedWallTimeToInstant,
   type NewReminder,
   type ReminderView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';

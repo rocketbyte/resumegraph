@@ -1,4 +1,5 @@
-import baseConfig from '../../eslint.config.mjs';
+import * as jsoncParser from 'jsonc-eslint-parser';
+import baseConfig from '../../eslint.config';
 
 export default [
   ...baseConfig,
@@ -19,7 +20,7 @@ export default [
       ],
     },
     languageOptions: {
-      parser: await import('jsonc-eslint-parser'),
+      parser: jsoncParser,
     },
   },
   {

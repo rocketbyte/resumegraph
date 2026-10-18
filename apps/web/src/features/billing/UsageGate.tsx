@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { Availability, MeteredOperation } from '@cvgs/core';
+import type { Availability, MeteredOperation } from '@resumegraph/core';
 import { useAccountPrompt } from './accountPrompt.js';
 import { PROVIDER_BILLING_URL } from './BillingNotices.js';
 import './billing.css';

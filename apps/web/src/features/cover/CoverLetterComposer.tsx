@@ -7,7 +7,7 @@ import {
   type CoverLetterView,
   type LetterNotes,
   type RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { NoCareerProfileError, type CoverLetterClient } from '../../api.js';
 import { documentDate, titleOf } from '../../documentTitle.js';
 import { TEMPLATE_THUMBS } from '../template/thumbnails.js';

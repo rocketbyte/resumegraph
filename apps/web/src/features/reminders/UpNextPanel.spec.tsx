@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import type { UpNext } from '@cvgs/core';
+import type { UpNext } from '@resumegraph/core';
 import type { ApplicationClient } from '../../api';
 import { UpNextPanel } from './UpNextPanel';
 import { UpNextProvider } from './upNext';

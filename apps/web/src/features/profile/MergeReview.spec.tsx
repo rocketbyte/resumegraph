@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { MergeProposal } from '@cvgs/core';
+import type { MergeProposal } from '@resumegraph/core';
 import { MergeReview } from './MergeReview';
 
 const proposal = (over: Partial<MergeProposal> = {}): MergeProposal => ({

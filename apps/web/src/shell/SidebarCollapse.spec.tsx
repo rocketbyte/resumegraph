@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type UsageView, type UserProfile } from '@cvgs/core';
+import { type UsageView, type UserProfile } from '@resumegraph/core';
 import { SidebarCollapseProvider, useSidebarClaim } from './SidebarCollapse';
 import { Sidebar } from './Sidebar';
 

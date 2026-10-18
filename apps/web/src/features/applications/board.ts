@@ -6,7 +6,7 @@ import {
   type ApplicationSummary,
   type ClosedStage,
   type PipelineStage,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /** The board's columns: the pipeline, then one column for every closed stage. */
 export type ColumnId = PipelineStage | 'closed';

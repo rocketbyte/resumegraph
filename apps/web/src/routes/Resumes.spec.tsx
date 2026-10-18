@@ -6,7 +6,7 @@ import type {
   CoverLetterView,
   RunSummary,
   RunView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Resumes } from './Resumes';
 import type { BlankRunClient, CoverLetterClient, ResumeClient } from '../api';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ApplicationSummary } from '@cvgs/core';
+import type { ApplicationSummary } from '@resumegraph/core';
 import { compareRows } from './ApplicationList.js';
 
 const row = (over: Partial<ApplicationSummary>): ApplicationSummary => ({

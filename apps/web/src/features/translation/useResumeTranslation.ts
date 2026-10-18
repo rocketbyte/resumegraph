@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { LanguageCode, ResumeLanguages } from '@cvgs/core';
+import type { LanguageCode, ResumeLanguages } from '@resumegraph/core';
 import {
   ServiceBusyError,
   TranslationQuotaError,

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DATA_INVENTORY } from '@cvgs/core';
+import { DATA_INVENTORY } from '@resumegraph/core';
 
 /**
  * The data inventory in `libs/core` is only a source of truth if nothing can

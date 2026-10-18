@@ -3,7 +3,7 @@ import {
   type EditValue,
   type ResumeEdits,
   type ResumeObject,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * The one place Craft.js's serialized format is read.

@@ -8,7 +8,7 @@ import {
   type UpdateProfileRequest,
   type UsageView,
   type UserProfile,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { BillingSection } from './BillingSection.js';
 import { SettingsRow, SettingsSection } from './SettingsSection.js';
 import './settings.css';

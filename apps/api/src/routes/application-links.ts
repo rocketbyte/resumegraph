@@ -7,7 +7,7 @@ import {
   type ApplicationRecord,
   type DocumentKind,
   type DocumentLinkIndexEntry,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 
 type Deps = Pick<RunsDeps, 'applicationStore'>;

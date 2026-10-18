@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Experience, ResumeObject } from '@cvgs/core';
+import type { Experience, ResumeObject } from '@resumegraph/core';
 import { m } from '../i18n/index.js';
 import { IconCheck, IconPlus } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';

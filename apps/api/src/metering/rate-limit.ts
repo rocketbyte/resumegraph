@@ -1,4 +1,4 @@
-import { RateLimitedError, type RateLimiter } from '@cvgs/core';
+import { RateLimitedError, type RateLimiter } from '@resumegraph/core';
 
 /** The window a moment falls in, aligned to the epoch so every instance agrees. */
 export function windowOf(

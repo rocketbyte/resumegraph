@@ -9,7 +9,7 @@ import {
   type RunView,
   type SubmitAnswersRequest,
   type TailoredResume,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { parseSse } from '../sse.js';
 import {
   TooManyAttemptsError,

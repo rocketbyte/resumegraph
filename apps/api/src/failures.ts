@@ -17,7 +17,7 @@ import {
   type FailureLog,
   type FailureProcess,
   type RetryKind,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Sentry } from './telemetry.js';
 
 /**

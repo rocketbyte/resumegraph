@@ -8,7 +8,7 @@ import {
   planDetails,
   type BillingTerm,
   type PlanId,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { creditGrants, formatMoney } from '../../i18n/core-text.js';
 import { m } from '../../i18n/index.js';
 import { buttonVariants } from '@/components/ui/button';

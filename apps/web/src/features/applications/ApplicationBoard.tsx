@@ -21,7 +21,7 @@ import type {
   ApplicationStage,
   ApplicationSummary,
   ClosedStage,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { m } from '../../i18n/index.js';
 import {
   BOARD_COLUMNS,

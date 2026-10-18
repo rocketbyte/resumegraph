@@ -1,4 +1,4 @@
-import type { SpanAttributes, Tracer } from '@cvgs/core';
+import type { SpanAttributes, Tracer } from '@resumegraph/core';
 
 export interface RecordedSpan {
   name: string;

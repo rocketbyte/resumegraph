@@ -1,4 +1,4 @@
-import type { RunSummary, RunSummaryPage } from '@cvgs/core';
+import type { RunSummary, RunSummaryPage } from '@resumegraph/core';
 
 /** Where a page ended: the last item's sort key. Opaque to callers. */
 interface Cursor {

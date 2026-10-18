@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { IconTarget } from '@tabler/icons-react';
-import type { Insights, InsightsPeriod, Rate } from '@cvgs/core';
+import type { Insights, InsightsPeriod, Rate } from '@resumegraph/core';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {

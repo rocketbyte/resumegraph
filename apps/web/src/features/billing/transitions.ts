@@ -1,4 +1,4 @@
-import { planDetails, type UsageView } from '@cvgs/core';
+import { planDetails, type UsageView } from '@resumegraph/core';
 import { billingTermName } from '../../i18n/core-text.js';
 import { m, formatDate } from '../../i18n/index.js';
 

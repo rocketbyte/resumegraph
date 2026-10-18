@@ -42,7 +42,7 @@ import {
   type InterviewRoundStore,
   type Reminder,
   type ReminderStore,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { UsageCounters } from '../metering/counters.js';
 import type { PaymentState } from '../payments/state.js';
 import { windowOf } from '../metering/rate-limit.js';

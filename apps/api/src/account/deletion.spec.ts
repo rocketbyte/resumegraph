@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ERASABLE_STORES } from '@cvgs/core';
+import { ERASABLE_STORES } from '@resumegraph/core';
 import {
   createInMemoryDeletionLedger,
   createInMemoryFinancialHold,

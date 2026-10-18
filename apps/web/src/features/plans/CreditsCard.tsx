@@ -3,7 +3,7 @@ import {
   type BillingTerm,
   type CheckoutItem,
   type PlanId,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { OnDemand } from './OnDemand.js';
 import { PlanLine } from './PlanLine.js';
 import {

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createCareerProfileClient, createResumeClient } from '../api.js';
 import { useExportPdf } from '../features/template/useExportPdf.js';
 import { Link, useParams } from 'react-router-dom';
-import { asResumeObject, type ResumeObject } from '@cvgs/core';
+import { asResumeObject, type ResumeObject } from '@resumegraph/core';
 import { DocumentAutosaveProvider } from '@resumekit/react';
 import type {
   AccountClient,

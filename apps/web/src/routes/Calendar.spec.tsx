@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ScheduleItem } from '@cvgs/core';
+import type { ScheduleItem } from '@resumegraph/core';
 import { Calendar } from './Calendar';
 import type { ApplicationClient } from '../api';
 import { dayKey } from '../features/interviews/rounds';

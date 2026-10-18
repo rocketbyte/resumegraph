@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAN_LIMITS, type PaymentEvent } from '@cvgs/core';
+import { PLAN_LIMITS, type PaymentEvent } from '@resumegraph/core';
 import {
   createInMemoryPaymentState,
   createInMemoryPurchaseStore,

@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import {
   RECENT_SIGN_IN_SECONDS,
   ReauthenticationRequiredError,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 
 /**

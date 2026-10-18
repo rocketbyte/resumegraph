@@ -1,5 +1,8 @@
 import type { Context } from 'hono';
-import { MODEL_BUSY_RETRY_AFTER_SECONDS, ModelBusyError } from '@cvgs/core';
+import {
+  MODEL_BUSY_RETRY_AFTER_SECONDS,
+  ModelBusyError,
+} from '@resumegraph/core';
 
 /**
  * The response for a model call the provider refused for capacity, or null for

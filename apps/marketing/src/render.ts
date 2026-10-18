@@ -4,7 +4,7 @@ import type {
   PlanId,
   PlanTerm,
   TermSaving,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { checkoutUrl, creditsUrl, planUrl, templateUrl } from './app-url.js';
 import {
   EN,
@@ -48,10 +48,10 @@ import {
  */
 
 /**
- * What these renderers need from `@cvgs/core`, passed in rather than imported.
+ * What these renderers need from `@resumegraph/core`, passed in rather than imported.
  *
  * Nx loads `vite.config.mts` while computing the project graph — before any
- * project is built — and a static import of `@cvgs/core` there resolves to the
+ * project is built — and a static import of `@resumegraph/core` there resolves to the
  * package's `dist` entry, which does not exist on a clean checkout. Taking the
  * catalog as an argument keeps the package out of the config's load-time graph.
  */
@@ -642,7 +642,7 @@ const PROOF_EXAMPLE: Record<
 /**
  * The rulebook's size, read from it, and a few of its rules with their
  * articles. The rulebook is passed in, like the pricing catalog: this module is
- * loaded with the Vite config, before `@cvgs/core` is built.
+ * loaded with the Vite config, before `@resumegraph/core` is built.
  */
 function renderRules(kb: Rulebook, copy: SiteCopy): string {
   const { rules } = kb;
@@ -1029,7 +1029,7 @@ export function renderShowcase(copy: SiteCopy = EN): string {
 
 /* --------------------------------------------------------- included ------ */
 
-/** The slice of `@cvgs/core` the included band reads. */
+/** The slice of `@resumegraph/core` the included band reads. */
 export interface LanguageCatalog {
   TRANSLATION_LANGUAGES: readonly { code: string; name: string }[];
 }
@@ -1353,7 +1353,7 @@ export function renderSocialLinks(copy: SiteCopy = EN): string {
 /* ------------------------------------------------- template gallery ------ */
 
 /**
- * What the gallery needs from `@cvgs/core`, passed in, never imported — the
+ * What the gallery needs from `@resumegraph/core`, passed in, never imported — the
  * same reason `PricingCatalog` and `Rulebook` are passed in above.
  */
 export interface TemplateCatalog {
@@ -1470,7 +1470,7 @@ export function renderTemplateGallery(
 
 /* ------------------------------------------------------------- blog ------ */
 
-/** What the blog renderers need from `@cvgs/core`, passed in, never imported. */
+/** What the blog renderers need from `@resumegraph/core`, passed in, never imported. */
 export interface Rulebook {
   version: string;
   rules: readonly {

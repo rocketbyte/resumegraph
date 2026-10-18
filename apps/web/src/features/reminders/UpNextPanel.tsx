@@ -12,7 +12,7 @@ import {
   IconTrash,
   IconVideo,
 } from '@tabler/icons-react';
-import type { ReminderView, Suggestion, UpNextItem } from '@cvgs/core';
+import type { ReminderView, Suggestion, UpNextItem } from '@resumegraph/core';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {

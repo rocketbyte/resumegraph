@@ -1,4 +1,4 @@
-import type { RunSummary } from '@cvgs/core';
+import type { RunSummary } from '@resumegraph/core';
 import { m } from './i18n/index.js';
 
 export type RunStatus = RunSummary['status'];

@@ -4,7 +4,7 @@ import {
   type ApplicationRecord,
   type ApplicationStore,
   type Page,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 import { deleteMatching } from './firestore-erase.js';
 import { decodeSortCursor, encodeSortCursor } from './application-page.js';

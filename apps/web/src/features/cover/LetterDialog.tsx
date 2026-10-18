@@ -3,7 +3,7 @@ import {
   letterPrintedDate,
   type CoverLetterEdit,
   type CoverLetterView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { CoverLetterClient } from '../../api.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
 import { DownloadLetterButton } from './DownloadLetterButton.js';

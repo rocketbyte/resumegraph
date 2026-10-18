@@ -5,9 +5,9 @@ import {
   makeResumeTranslator,
   type ModelRouting,
   type Pipeline,
-} from '@cvgs/agents';
+} from '@resumegraph/agents';
 import type { Context } from 'hono';
-import { MANUAL_PROVIDER, MisconfiguredError } from '@cvgs/core';
+import { MANUAL_PROVIDER, MisconfiguredError } from '@resumegraph/core';
 import type {
   CareerProfileStore,
   DeletionLedger,
@@ -35,7 +35,7 @@ import type {
   SubscriptionStore,
   UsageMeter,
   UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createAnthropicLlm } from './adapters/anthropic-llm.js';
 import { createLoadTestLlm, readLoadTestLatency } from './dev/load-test-llm.js';
 import { createFirestoreRunStore } from './adapters/firestore-run-store.js';

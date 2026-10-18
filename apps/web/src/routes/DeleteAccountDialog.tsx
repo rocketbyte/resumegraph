@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AccountDeletionResponse } from '@cvgs/core';
+import type { AccountDeletionResponse } from '@resumegraph/core';
 import './delete-account.css';
 import { m } from '../i18n/index.js';
 import { ReauthenticationFailedError, type SignInMethod } from '../auth.js';

@@ -31,7 +31,7 @@ import {
   type ApplicationStage,
   type ApplicationView,
   type RunJobView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,

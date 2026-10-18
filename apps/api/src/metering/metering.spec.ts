@@ -3,7 +3,7 @@ import {
   PLAN_LIMITS,
   type Subscription,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';

@@ -1,4 +1,4 @@
-import type { CoverLetterSummary } from '@cvgs/core';
+import type { CoverLetterSummary } from '@resumegraph/core';
 import type { CoverLetterClient } from '../../api.js';
 import { ItemMenu, ItemMenuItem } from '../../components/ItemMenu.js';
 import { m } from '../../i18n/index.js';

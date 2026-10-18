@@ -4,7 +4,7 @@ import type {
   CoverLetterSummary,
   CoverLetterView,
   RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   createCoverLetterClient,
   createResumeClient,

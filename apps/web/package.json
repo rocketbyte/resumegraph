@@ -1,5 +1,5 @@
 {
-  "name": "@cvgs/web",
+  "name": "@resumegraph/web",
   "version": "0.0.1",
   "private": true,
   "nx": {
@@ -60,8 +60,8 @@
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
-    "@cvgs/core": "workspace:*",
-    "@cvgs/ui-tokens": "workspace:*",
+    "@resumegraph/core": "workspace:*",
+    "@resumegraph/ui-tokens": "workspace:*",
     "@dnd-kit/core": "6.3.1",
     "@paypal/react-paypal-js": "^10.6.0",
     "@resumekit/react": "catalog:",

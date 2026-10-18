@@ -33,7 +33,7 @@ ${urls.join('\n')}
 `;
 }
 
-/** The slice of `@cvgs/core` the summary counts from. */
+/** The slice of `@resumegraph/core` the summary counts from. */
 export interface SummaryCatalog {
   TEMPLATES: Record<string, unknown>;
   TRANSLATION_LANGUAGES: readonly unknown[];

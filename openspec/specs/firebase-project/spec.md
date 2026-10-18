@@ -82,7 +82,7 @@ changes are never world-readable.
 ### Requirement: Monorepo libraries bundle into one function artifact
 
 Building `apps/api` for deploy SHALL produce a single self-contained function artifact that
-includes the workspace libraries it imports (`@cvgs/core`, `@cvgs/agents`) with a pruned
+includes the workspace libraries it imports (`@resumegraph/core`, `@resumegraph/agents`) with a pruned
 lockfile, so the deployed function has no unresolved workspace dependencies.
 
 The deploy hook SHALL invoke the target that produces that artifact. A hook that runs only the
@@ -93,7 +93,7 @@ module resolution — the artifact mechanism existing is not sufficient if nothi
 
 - **WHEN** `apps/api` is built for deploy
 - **THEN** the artifact contains the imported workspace libraries and a pruned lockfile with no
-  unresolved `@cvgs/*` references
+  unresolved `@resumegraph/*` references
 
 #### Scenario: The deploy hook produces a runnable artifact
 

@@ -12,7 +12,7 @@ import {
   type DataStore,
   type PersonalDataExport,
   type RunRecord,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 
 type ExportDeps = Pick<

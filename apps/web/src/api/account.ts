@@ -4,7 +4,7 @@ import {
   type UsageView,
   type UserProfile,
   type AccountDeletionResponse,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   TooManyAttemptsError,
   BASE,

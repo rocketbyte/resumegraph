@@ -1,5 +1,5 @@
 import { afterEach, vi } from 'vitest';
-import type { LlmPort } from '@cvgs/core';
+import type { LlmPort } from '@resumegraph/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryFailureLog } from '../dev/memory.js';

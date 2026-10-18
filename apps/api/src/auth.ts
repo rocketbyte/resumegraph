@@ -4,7 +4,7 @@ import {
   AppCheckFailedError,
   EmailUnverifiedError,
   GUEST_SIGN_IN_PROVIDER,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * Resolves the caller's owner id. Injected seam: `auth-accounts` (#7) replaces the

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { PLANS, TEMPLATES, type PlanId, type TemplateId } from '@cvgs/core';
+import {
+  PLANS,
+  TEMPLATES,
+  type PlanId,
+  type TemplateId,
+} from '@resumegraph/core';
 import { setLocale } from '../paraglide/runtime.js';
 import {
   planIncludes,

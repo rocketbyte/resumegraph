@@ -4,7 +4,7 @@ import type {
   RunJobView,
   RunSummary,
   RunView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /** The library reads an application needs to name and offer its documents. */
 export interface ApplicationLibrary {

@@ -4,7 +4,7 @@ import {
   parseCheckoutIntent,
   type Checkout as StartedCheckout,
   type CheckoutItem,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { OrderSummary } from '../features/checkout/OrderSummary.js';
 import { CheckoutAssurances } from '../features/checkout/CheckoutAssurances.js';
 import { CheckoutPayment } from '../features/checkout/CheckoutPayment.js';

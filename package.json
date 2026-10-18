@@ -1,5 +1,5 @@
 {
-  "name": "@cvgs/source",
+  "name": "@resumegraph/source",
   "version": "0.0.0",
   "license": "UNLICENSED",
   "packageManager": "pnpm@10.33.0",

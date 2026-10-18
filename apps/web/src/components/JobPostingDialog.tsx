@@ -3,7 +3,7 @@ import {
   annotatePosting,
   type PostingBlock,
   type RunJobView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   createResumeClient,
   NoPostingError,

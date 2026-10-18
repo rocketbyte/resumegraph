@@ -16,7 +16,7 @@
     "skipLibCheck": true,
     "strict": true,
     "target": "es2022",
-    "customConditions": ["@cvgs/source", "@resumekit/source"],
+    "customConditions": ["@resumegraph/source", "@resumekit/source"],
     "noUncheckedSideEffectImports": false,
     "types": ["*"]
   }

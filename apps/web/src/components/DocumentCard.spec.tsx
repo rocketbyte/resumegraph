@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import type { RunSummary } from '@cvgs/core';
+import type { RunSummary } from '@resumegraph/core';
 import { DocumentCard } from './DocumentCard.js';
 
 const run = (over: Partial<RunSummary> = {}): RunSummary => ({

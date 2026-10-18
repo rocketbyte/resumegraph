@@ -17,7 +17,7 @@ import {
   type ActivityRecord,
   type InterviewRound,
   type ScheduleItem,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { z } from 'zod';
 import type { RunsDeps } from '../composition.js';
 import { allApplications } from './application-links.js';

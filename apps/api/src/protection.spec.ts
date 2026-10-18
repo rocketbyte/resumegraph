@@ -1,5 +1,5 @@
 import { afterEach, vi } from 'vitest';
-import type { RateLimiter } from '@cvgs/core';
+import type { RateLimiter } from '@resumegraph/core';
 import { createApp } from './app.js';
 import {
   buildDeps,

@@ -17,7 +17,7 @@ import {
   type Usage,
   type UsageMeter,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { UsageCounters } from './counters.js';
 
 /**

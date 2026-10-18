@@ -18,7 +18,7 @@ import {
   TEMPLATES,
   TRANSLATION_LANGUAGES,
   TemplateIdSchema,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   faqEntries,
   HERO_DEMO_TEMPLATE,

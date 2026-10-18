@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { letterDate, type CoverLetter } from '@cvgs/core';
+import { letterDate, type CoverLetter } from '@resumegraph/core';
 import { LetterDocument } from '@resumekit/react';
 
 /** US Letter at 96 CSS px per inch — the page the resume templates use. */

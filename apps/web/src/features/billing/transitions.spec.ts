@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SubscriptionView, UsageView } from '@cvgs/core';
+import type { SubscriptionView, UsageView } from '@resumegraph/core';
 import { describeTransition } from './transitions';
 
 const view = (subscription: Partial<SubscriptionView> | null): UsageView => ({

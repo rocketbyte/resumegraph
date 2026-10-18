@@ -4,7 +4,7 @@ import {
   languageEnglishName,
   type LanguageCode,
   type LlmMessage,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { callWithRepair } from './structured.js';
 import { nodeSpan, usageAttributes } from './node-span.js';
 import type { PipelineDeps } from './state.js';

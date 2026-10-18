@@ -4,7 +4,7 @@ import {
   type ImportRunsResult,
   type PipelineStage,
   type RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';

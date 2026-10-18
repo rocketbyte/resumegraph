@@ -2,7 +2,7 @@ import {
   SUPPORTED_RESUME_TYPES,
   UnauthorizedError,
   type ResumeIntakeResponse,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { WORK, authHeaders, jsonRequest } from './http.js';
 
 /**

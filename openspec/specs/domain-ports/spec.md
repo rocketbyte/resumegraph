@@ -99,7 +99,7 @@ recorded values, so that free text cannot be transmitted through this interface.
 #### Scenario: Pipeline code reports steps without an SDK
 
 - **WHEN** the pipeline source is inspected
-- **THEN** it reports step boundaries through the `Tracer` interface from `@cvgs/core` and imports
+- **THEN** it reports step boundaries through the `Tracer` interface from `@resumegraph/core` and imports
   no observability SDK
 
 #### Scenario: The default is inert

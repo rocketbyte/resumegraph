@@ -1,4 +1,4 @@
-import type { TailoredResume } from '@cvgs/core';
+import type { TailoredResume } from '@resumegraph/core';
 import { m } from '../i18n/index.js';
 import { Badge } from '@/components/ui/badge';
 

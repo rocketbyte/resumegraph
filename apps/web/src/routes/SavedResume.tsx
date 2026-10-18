@@ -13,7 +13,7 @@ import {
   planRenews,
   type RunView,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   createAccountClient,
   createCareerProfileClient,

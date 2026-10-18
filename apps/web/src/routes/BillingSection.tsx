@@ -6,7 +6,7 @@ import {
   planTerms,
   type PurchaseView,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { SettingsRow } from './SettingsSection.js';
 import { m, formatDate as formatDay } from '../i18n/index.js';
 import {

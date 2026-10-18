@@ -19,7 +19,7 @@
  * inside one container width (--page), and vertical rhythm is a multiple of the
  * token spacing scale.
  */
-@import '@cvgs/ui-tokens/tokens.css';
+@import '@resumegraph/ui-tokens/tokens.css';
 @import './fonts.css';
 
 :root {

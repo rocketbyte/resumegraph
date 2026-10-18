@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { ResumeLanguages, RunView } from '@cvgs/core';
+import type { ResumeLanguages, RunView } from '@resumegraph/core';
 import { SavedResume } from './SavedResume';
 import type { AccountClient, ResumeClient, TranslationClient } from '../api.js';
 

@@ -14,7 +14,7 @@ import {
   profileDisplayName,
   type UsageView,
   type UserProfile,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Badge } from '@/components/ui/badge';
 import {
   Sidebar as SidebarRoot,

@@ -1,5 +1,5 @@
 {
-  "name": "@cvgs/api",
+  "name": "@resumegraph/api",
   "version": "0.0.1",
   "private": true,
   "nx": {
@@ -176,8 +176,8 @@
     ]
   },
   "dependencies": {
-    "@cvgs/agents": "workspace:*",
-    "@cvgs/core": "workspace:*",
+    "@resumegraph/agents": "workspace:*",
+    "@resumegraph/core": "workspace:*",
     "@hono/node-server": "^2.1.4",
     "@langchain/anthropic": "^1.5.12",
     "@sentry/hono": "10.76.2",

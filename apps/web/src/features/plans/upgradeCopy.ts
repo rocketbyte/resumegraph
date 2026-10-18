@@ -1,4 +1,4 @@
-import { planDetails, planLimit } from '@cvgs/core';
+import { planDetails, planLimit } from '@resumegraph/core';
 import { m } from '../../i18n/index.js';
 
 /**

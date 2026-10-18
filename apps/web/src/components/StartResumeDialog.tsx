@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { SUPPORTED_RESUME_TYPES } from '@cvgs/core';
+import { SUPPORTED_RESUME_TYPES } from '@resumegraph/core';
 import { ImportError, type BlankRunClient } from '../api.js';
 import {
   useAvailability,

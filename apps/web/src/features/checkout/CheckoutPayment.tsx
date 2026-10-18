@@ -8,7 +8,7 @@ import {
   PaymentDeclinedError,
   type Checkout,
   type CheckoutItem,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { CheckoutRefusedError } from '../../api.js';
 import { CardFields } from './CardFields.js';
 import { processorNote } from './checkoutCopy.js';

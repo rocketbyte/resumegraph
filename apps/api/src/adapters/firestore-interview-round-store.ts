@@ -1,4 +1,4 @@
-import type { InterviewRound, InterviewRoundStore } from '@cvgs/core';
+import type { InterviewRound, InterviewRoundStore } from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 import { stored } from './firestore-application-store.js';
 import { deleteMatching } from './firestore-erase.js';

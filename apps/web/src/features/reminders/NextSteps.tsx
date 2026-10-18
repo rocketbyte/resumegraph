@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { IconPlus } from '@tabler/icons-react';
-import type { ApplicationView, ReminderView, UpNextItem } from '@cvgs/core';
+import type {
+  ApplicationView,
+  ReminderView,
+  UpNextItem,
+} from '@resumegraph/core';
 import { Button } from '@/components/ui/button';
 import type { ApplicationClient } from '../../api.js';
 import { m } from '../../i18n/index.js';

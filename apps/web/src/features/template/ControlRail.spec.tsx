@@ -6,7 +6,7 @@ import {
   resolveTemplates,
   type DocumentStyle,
   type FieldFormat,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { ControlRail } from './ControlRail.js';
 
 /**

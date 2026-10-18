@@ -4,7 +4,7 @@ import {
   EXPORT_STATE_GLOBAL,
   isLetterPayload,
   type ExportPayload,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * The document bundle: the same components, stylesheets, geometry and paginator

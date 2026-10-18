@@ -9,7 +9,7 @@ import {
   type TemplateId,
   type ThemeId,
   type Purchase,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { m } from '../paraglide/messages.js';
 import { getLocale } from '../paraglide/runtime.js';
 

@@ -9,7 +9,7 @@ import {
   PLANS,
   planTerms,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Upgrade } from './Upgrade';
 import { checkoutPath } from '../features/plans/checkoutPath.js';
 

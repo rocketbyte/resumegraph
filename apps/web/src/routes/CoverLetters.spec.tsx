@@ -6,7 +6,7 @@ import type {
   CoverLetterSummary,
   CoverLetterView,
   RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { CoverLetters } from './CoverLetters';
 import {
   NoCareerProfileError,

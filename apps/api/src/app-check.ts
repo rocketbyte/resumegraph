@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from 'hono';
-import { AppCheckFailedError } from '@cvgs/core';
+import { AppCheckFailedError } from '@resumegraph/core';
 import { APP_CHECK_VALID } from './auth.js';
 
 /**

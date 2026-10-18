@@ -9,7 +9,7 @@ import {
   type PlanDetails,
   type PlanId,
   type SubscriptionView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { PlanLine } from './PlanLine.js';
 import { TermPrice, TermTabs } from './TermTabs.js';
 import {

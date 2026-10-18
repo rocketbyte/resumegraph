@@ -28,7 +28,7 @@ import {
   type Suggestion,
   type UpNext,
   type UpNextItem,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 import { allApplications } from './application-links.js';
 

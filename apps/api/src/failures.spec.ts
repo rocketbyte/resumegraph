@@ -4,7 +4,7 @@ import {
   RateLimitedError,
   UnauthorizedError,
   type FailureLog,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createApp } from './app.js';
 import { buildDeps, type RunsDeps } from './composition.js';
 import { createInMemoryFailureLog } from './dev/memory.js';

@@ -164,7 +164,7 @@ const config = (mode: string): UserConfig => ({
     __SENTRY_DEBUG__: false,
   },
   /*
-   * Workspace libs (@cvgs/*) resolve to their TS source through the shared
+   * Workspace libs (@resumegraph/*) resolve to their TS source through the shared
    * condition. `@resumekit/source` does the same for a LINKED resumekit
    * checkout; the published packages do not carry it, so an install from the
    * registry resolves their built `dist`. One React and one zod, whichever it
@@ -174,7 +174,7 @@ const config = (mode: string): UserConfig => ({
     // `@/…` is how the shadcn/ui components import each other (components.json).
     alias: [{ find: /^@\//, replacement: `${import.meta.dirname}/src/` }],
     conditions: [
-      '@cvgs/source',
+      '@resumegraph/source',
       '@resumekit/source',
       'module',
       'browser',

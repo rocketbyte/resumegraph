@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Insights } from '@cvgs/core';
+import type { Insights } from '@resumegraph/core';
 import type { ApplicationClient } from '../../api';
 import { InsightsView } from './InsightsView';
 

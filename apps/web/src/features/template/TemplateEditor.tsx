@@ -13,7 +13,7 @@ import {
   FieldRegistryProvider,
   useFieldRegistry,
 } from '@resumekit/react';
-import { documentShapeKey } from '@cvgs/core';
+import { documentShapeKey } from '@resumegraph/core';
 import type {
   DocumentStyle,
   ResumeEdits,
@@ -22,7 +22,7 @@ import type {
   ResumeSectionSpacing,
   SectionSpaceId,
   TemplateId,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   TEMPLATE_RENDERERS,
   PagedSheet,

@@ -18,7 +18,7 @@ import {
   type ApplicationStage,
   type ApplicationSummary,
   type ApplicationView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Button } from '@/components/ui/button';
 import {
   InputGroup,

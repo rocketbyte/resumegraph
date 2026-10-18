@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { CoverLetterView } from '@cvgs/core';
+import type { CoverLetterView } from '@resumegraph/core';
 import { ExportError } from '../../api.js';
 import { DownloadLetterButton } from './DownloadLetterButton.js';
 

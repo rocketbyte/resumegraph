@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { planDetails, type UsageView } from '@cvgs/core';
+import { planDetails, type UsageView } from '@resumegraph/core';
 import { useBilling } from './BillingProvider.js';
 import { describeTransition, formatDay } from './transitions.js';
 import './billing.css';

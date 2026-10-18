@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { PaymentDeclinedError } from '@cvgs/core';
+import { PaymentDeclinedError } from '@resumegraph/core';
 import { CheckoutRefusedError } from '../../api.js';
 import { CheckoutPayment } from './CheckoutPayment.js';
 

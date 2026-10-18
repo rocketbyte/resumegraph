@@ -4,7 +4,7 @@ import {
   orderedTerms,
   PLANS,
   type PlanId,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { plansLeftAlone, plansToProvision } from './provisioning.js';
 
 describe('what gets provisioned at the provider', () => {

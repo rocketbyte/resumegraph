@@ -2,7 +2,7 @@ import {
   MAX_NAME_LENGTH,
   UnauthorizedError,
   type UserProfile,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
@@ -13,7 +13,7 @@ import {
   sampleJobSpec,
 } from '../testing/fake-llm.js';
 import type { OwnerResolver } from '../auth.js';
-import type { ProfileStore } from '@cvgs/core';
+import type { ProfileStore } from '@resumegraph/core';
 
 function app(
   owner: OwnerResolver,

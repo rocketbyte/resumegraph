@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { UpNext, UpNextItem } from '@cvgs/core';
+import type { UpNext, UpNextItem } from '@resumegraph/core';
 import type { ApplicationClient } from '../../api.js';
 import { viewerZone } from '../interviews/rounds.js';
 

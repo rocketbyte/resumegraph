@@ -4,7 +4,7 @@ import {
   UnauthorizedError,
   type UsageView,
   type UserProfile,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { AppRoot, type GateAuth } from './AppRoot';
 import type { AccountClient } from '../api';
 

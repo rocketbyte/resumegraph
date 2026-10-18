@@ -6,7 +6,7 @@ import {
   formatPrice,
   orderedTerms,
   planDetails,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Checkout } from './Checkout.js';
 
 /*

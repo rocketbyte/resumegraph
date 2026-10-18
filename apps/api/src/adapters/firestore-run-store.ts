@@ -10,7 +10,7 @@ import {
   type RunRecord,
   type RunStore,
   type RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   FieldPath,
   FieldValue,

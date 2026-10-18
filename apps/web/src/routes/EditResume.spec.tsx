@@ -6,13 +6,13 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { cheapestPlanGranting, resolveTemplates } from '@cvgs/core';
+import { cheapestPlanGranting, resolveTemplates } from '@resumegraph/core';
 import type {
   PutPresentationRequest,
   ResumePresentation,
   RunView,
   UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
 import { EditResume } from './EditResume.js';
 import { preloadEditingLayer } from '@resumekit/react';

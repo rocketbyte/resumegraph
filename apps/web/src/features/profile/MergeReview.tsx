@@ -3,7 +3,7 @@ import type {
   ConflictResolution,
   MergeConflict,
   MergeProposal,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { m, rich } from '../../i18n/index.js';
 import { IconBulb, IconCheck, IconFileText } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';

@@ -1,4 +1,4 @@
-import type { Purchase, PurchaseStore, PurchaseView } from '@cvgs/core';
+import type { Purchase, PurchaseStore, PurchaseView } from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 
 const COLLECTION = 'purchases';

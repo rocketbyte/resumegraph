@@ -4,7 +4,7 @@ import {
   type CoverLetter,
   type ResumeObject,
   type ResumePresentation,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * How long a rendered artifact survives.

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, act } from '@testing-library/react';
 import { vi } from 'vitest';
-import { UnauthorizedError, type TailoredResume } from '@cvgs/core';
+import { UnauthorizedError, type TailoredResume } from '@resumegraph/core';
 import App, { type AuthControls } from './app';
 import type { TailorClient } from '../api';
 

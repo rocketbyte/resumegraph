@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CoverLetter } from '@cvgs/core';
+import type { CoverLetter } from '@resumegraph/core';
 import { coverLetterMessages, makeCoverLetterWriter } from './cover-letter.js';
 import { FakeLlm, sampleJobSpec } from './testing/fake-llm.js';
 

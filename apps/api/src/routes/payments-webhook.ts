@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { WebhookVerificationError } from '@cvgs/core';
+import { WebhookVerificationError } from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 
 /**

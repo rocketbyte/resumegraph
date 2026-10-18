@@ -1,4 +1,8 @@
-import type { PaymentPort, Subscription, SubscriptionStore } from '@cvgs/core';
+import type {
+  PaymentPort,
+  Subscription,
+  SubscriptionStore,
+} from '@resumegraph/core';
 import type { ApplyPaymentEvent } from '../payments/apply.js';
 
 const INTERVAL_MS = 10 * 60_000;

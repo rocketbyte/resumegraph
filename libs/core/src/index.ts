@@ -1,4 +1,4 @@
-// @cvgs/core — framework-free domain layer (zod only).
+// @resumegraph/core — framework-free domain layer (zod only).
 
 // The resume, the template catalog, the presentation overlay, collections, the
 // entry library and the export contract: published as `@resumekit/schema` so the

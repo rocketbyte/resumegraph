@@ -13,7 +13,7 @@ import {
   type JobSummary,
   type Question,
   type RoleOption,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { UseRun } from '../../hooks/useRun.js';
 import { ruleStatement } from '../../i18n/core-text.js';
 import './interview.css';

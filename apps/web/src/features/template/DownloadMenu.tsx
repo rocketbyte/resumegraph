@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { cheapestPlanGranting } from '@cvgs/core';
+import { cheapestPlanGranting } from '@resumegraph/core';
 import './controls.css';
 import { m } from '../../i18n/index.js';
 import { useAccountPrompt } from '../billing/accountPrompt.js';

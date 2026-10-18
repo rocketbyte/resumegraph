@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as Sentry from '@sentry/hono/node';
-import { createPipeline } from '@cvgs/agents';
-import { UnauthorizedError } from '@cvgs/core';
+import { createPipeline } from '@resumegraph/agents';
+import { UnauthorizedError } from '@resumegraph/core';
 import { createApp } from './app.js';
 import { buildDeps, type RunsDeps } from './composition.js';
 import { sentryTracer, traceStore } from './telemetry.js';

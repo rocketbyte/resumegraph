@@ -1,4 +1,4 @@
-import type { ResumeEdits, RunView } from '@cvgs/core';
+import type { ResumeEdits, RunView } from '@resumegraph/core';
 import { presentedResumeText, resumeFileName } from '../tailor/resumeText.js';
 
 /**

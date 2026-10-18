@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InsightsSchema } from '@cvgs/core';
+import { InsightsSchema } from '@resumegraph/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import {

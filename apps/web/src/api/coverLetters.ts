@@ -4,7 +4,7 @@ import {
   type CoverLetterEdit,
   type CoverLetterView,
   type LetterNotes,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { parseSse } from '../sse.js';
 import {
   BASE,

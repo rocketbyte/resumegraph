@@ -5,7 +5,7 @@ import {
   resolveTemplates,
   type CareerProfile,
   type ResumeObject,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type {
   AddSourceResult,
   CareerProfileClient,

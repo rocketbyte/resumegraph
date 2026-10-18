@@ -2,7 +2,7 @@ import {
   UnauthorizedError,
   type LanguageCode,
   type ResumeLanguages,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   WORK,
   ServiceBusyError,

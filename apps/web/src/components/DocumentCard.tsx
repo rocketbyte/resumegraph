@@ -3,7 +3,7 @@ import {
   DEFAULT_TEMPLATE_ID,
   type CoverLetterSummary,
   type RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { documentDate, titleOf } from '../documentTitle.js';
 import { statusLabel, STATUS_VARIANT } from '../documentStatus.js';
 import type { ResumeClient } from '../api.js';

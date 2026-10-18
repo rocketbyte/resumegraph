@@ -64,7 +64,7 @@ compound requirements and marks `must_have` only when absence would reject the r
 `gap_analyst` is strict (evidence `strong` requires explicit resume proof, not an adjacent
 skill), drafts exactly one question per weak requirement, and never assumes the candidate
 lacks experience; `writer` covers every groundable `must_have` using the posting's keywords
-verbatim. The single shared `GUIDE` constant from `@cvgs/core` SHALL be injected into every
+verbatim. The single shared `GUIDE` constant from `@resumegraph/core` SHALL be injected into every
 node's system prompt.
 
 Fidelity SHALL extend to the **field-level guidance** the prototype carried on its structured
@@ -84,7 +84,7 @@ surface, not incidental documentation.
 #### Scenario: Guide is injected everywhere from one source
 
 - **WHEN** any node builds its system prompt
-- **THEN** it includes the `GUIDE` text imported from `@cvgs/core`, with no duplicated copy
+- **THEN** it includes the `GUIDE` text imported from `@resumegraph/core`, with no duplicated copy
 
 ### Requirement: Never invent experience
 
@@ -133,7 +133,7 @@ number of structured-output attempts it took — never the resume, the posting, 
 #### Scenario: Graph logic is provider-agnostic
 
 - **WHEN** the `libs/agents` source is inspected
-- **THEN** it imports the `LlmPort` and `Tracer` from `@cvgs/core` and imports neither an LLM
+- **THEN** it imports the `LlmPort` and `Tracer` from `@resumegraph/core` and imports neither an LLM
   provider SDK nor an observability SDK
 
 #### Scenario: Each node reports itself

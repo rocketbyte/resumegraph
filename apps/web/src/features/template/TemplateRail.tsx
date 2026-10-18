@@ -4,7 +4,7 @@ import {
   resolveTemplates,
   type OfferedTemplate,
   type TemplateId,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createTemplateClient, type TemplateClient } from '../../api.js';
 import { TEMPLATE_THUMBS } from './thumbnails.js';
 import { templateAtsLine, templateDescription } from '../../i18n/core-text.js';

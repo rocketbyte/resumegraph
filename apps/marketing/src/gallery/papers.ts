@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import type { ResumeObject, TemplateId } from '@cvgs/core';
+import type { ResumeObject, TemplateId } from '@resumegraph/core';
 import type { RenderStatic } from '@resumekit/static';
 import type { TemplatePreview } from './types.js';
 

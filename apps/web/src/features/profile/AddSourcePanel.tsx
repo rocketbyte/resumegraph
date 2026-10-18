@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AddSourceRequest, RunSummary } from '@cvgs/core';
+import type { AddSourceRequest, RunSummary } from '@resumegraph/core';
 import { createResumeClient, type ResumeClient } from '../../api.js';
 import { formatDate, m } from '../../i18n/index.js';
 import { IconFileText, IconUpload } from '@tabler/icons-react';

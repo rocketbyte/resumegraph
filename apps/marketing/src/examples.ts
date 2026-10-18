@@ -24,7 +24,7 @@ import { articlePath } from './render.js';
  * and never described to a search engine as a person.
  */
 
-/** The slice of `@cvgs/core` these pages read. */
+/** The slice of `@resumegraph/core` these pages read. */
 export interface ExampleCatalog {
   TEMPLATES: Record<
     string,

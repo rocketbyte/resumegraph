@@ -5,7 +5,7 @@ import {
   ApplicationViewSchema,
   type ApplicationStore,
   type ApplicationView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryApplicationStore } from '../dev/memory.js';

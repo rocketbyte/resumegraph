@@ -7,7 +7,7 @@ import {
   type PaymentEvent,
   type Purchase,
   type SubscriptionEvent,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type {
   PaymentState,
   PaymentStateChange,

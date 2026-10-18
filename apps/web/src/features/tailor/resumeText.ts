@@ -3,10 +3,10 @@ import {
   type ResumeEdits,
   type ResumePresentation,
   type TailoredResume,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
- * The editor's download plumbing. The serialization itself lives in `@cvgs/core`
+ * The editor's download plumbing. The serialization itself lives in `@resumegraph/core`
  * (`resumeToText` / `resumeObjectToText`) because the server needs the same
  * function to ground a run on the career record — see `career-profile-core`
  * (#39). What stays here is the part that is about *this screen*: which resume

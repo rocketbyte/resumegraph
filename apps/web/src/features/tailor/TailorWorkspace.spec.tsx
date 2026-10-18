@@ -13,7 +13,7 @@ import type {
   RoleOption,
   SubmitAnswersRequest,
   TailoredResume,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { TailorWorkspace } from './TailorWorkspace';
 import type {
   ApplicationClient,

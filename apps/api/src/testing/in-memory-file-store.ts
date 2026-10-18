@@ -1,4 +1,4 @@
-import type { ResumeExtractor, ResumeFileStore } from '@cvgs/core';
+import type { ResumeExtractor, ResumeFileStore } from '@resumegraph/core';
 
 /** In-memory `ResumeFileStore` for offline tests. */
 export function createInMemoryFileStore(): ResumeFileStore & {

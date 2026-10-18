@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { ResumeLanguages } from '@cvgs/core';
+import type { ResumeLanguages } from '@resumegraph/core';
 import { TranslateMenu } from './TranslateMenu';
 
 const languages: ResumeLanguages = {

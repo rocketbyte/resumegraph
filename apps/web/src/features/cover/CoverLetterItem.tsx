@@ -1,4 +1,4 @@
-import type { CoverLetterSummary } from '@cvgs/core';
+import type { CoverLetterSummary } from '@resumegraph/core';
 import { documentDate } from '../../documentTitle.js';
 import {
   CoverLetterMenu,

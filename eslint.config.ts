@@ -23,7 +23,7 @@ export default [
         'error',
         {
           enforceBuildableLibDependency: true,
-          allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$'],
+          allow: ['^.*/eslint(\\.base)?\\.config(\\.[cm]?[jt]s)?$'],
           depConstraints: [
             // --- scope boundaries (clean architecture) ---
             // apps/web -> libs/core + the shared brand tokens (+ the document, `@resumekit/react`)

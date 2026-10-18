@@ -8,7 +8,7 @@ import {
   TEMPLATES,
   type OfferedTemplate,
   type TemplateConfigStore,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * `GET /templates` — what the editor is allowed to offer.

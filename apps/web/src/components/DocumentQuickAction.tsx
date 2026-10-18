@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { CoverLetterSummary, RunSummary } from '@cvgs/core';
+import type { CoverLetterSummary, RunSummary } from '@resumegraph/core';
 import { TailorToJobDialog } from './TailorToJobDialog.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { m } from '../i18n/index.js';

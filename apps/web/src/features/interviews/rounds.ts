@@ -6,7 +6,7 @@ import {
   type InterviewFormat,
   type InterviewKind,
   type InterviewRoundView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { formatDate, m } from '../../i18n/index.js';
 import { getLocale } from '../../paraglide/runtime.js';
 

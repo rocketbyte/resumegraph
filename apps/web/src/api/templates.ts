@@ -1,4 +1,4 @@
-import { type OfferedTemplate } from '@cvgs/core';
+import { type OfferedTemplate } from '@resumegraph/core';
 import { getJson } from './http.js';
 
 /**

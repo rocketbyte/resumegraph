@@ -1,4 +1,4 @@
-import { JobSpecSchema } from '@cvgs/core';
+import { JobSpecSchema } from '@resumegraph/core';
 import { callWithRepair } from '../structured.js';
 import { jobAnalystMessages } from '../prompts.js';
 import { nodeSpan, usageAttributes } from '../node-span.js';

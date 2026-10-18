@@ -21,7 +21,7 @@ import {
   type TemplateId,
   type UsageView,
   withUnshownReplacements,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   createAccountClient,
   createResumeClient,

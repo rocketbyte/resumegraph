@@ -8,7 +8,7 @@ import {
   type LlmMessage,
   type MergePlan,
   type ResumeObject,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { callWithRepair } from './structured.js';
 import { nodeSpan, usageAttributes } from './node-span.js';
 import type { NodeUsage, PipelineDeps } from './state.js';

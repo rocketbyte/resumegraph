@@ -5,7 +5,7 @@ import {
   PersonalDataExportSchema,
   type AccountDeletionResponse,
   type PersonalDataExport,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import {

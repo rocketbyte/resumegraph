@@ -14,7 +14,7 @@ import {
   type PurchaseView,
   type UsageView,
   type UserProfile,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Preferences } from './Preferences';
 import { getLocale } from '../paraglide/runtime.js';
 

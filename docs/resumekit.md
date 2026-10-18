@@ -6,7 +6,7 @@ reach this one as two npm packages:
 
 | Package             | Used by                                                           | What                                                        |
 | ------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------- |
-| `@resumekit/schema` | `libs/core` (re-exported: import it from `@cvgs/core`)            | Resume object, template catalog, presentation overlay (zod) |
+| `@resumekit/schema` | `libs/core` (re-exported: import it from `@resumegraph/core`)     | Resume object, template catalog, presentation overlay (zod) |
 | `@resumekit/react`  | `apps/web`; `apps/marketing` (`/static` only); `apps/api` (asset) | Templates, editor kit, `/static`, `dist/export-bundle`      |
 
 Lint keeps `@resumekit/react` out of every other project, and out of marketing except for

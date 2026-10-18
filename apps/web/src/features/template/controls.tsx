@@ -1,4 +1,4 @@
-import { INK_COLORS, type FieldAlign, type InkId } from '@cvgs/core';
+import { INK_COLORS, type FieldAlign, type InkId } from '@resumegraph/core';
 import { inkName } from '../../i18n/core-text.js';
 import './controls.css';
 import { m } from '../../i18n/index.js';

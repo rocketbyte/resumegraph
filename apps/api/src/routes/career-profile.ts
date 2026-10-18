@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { PutCareerProfileRequestSchema } from '@cvgs/core';
+import { PutCareerProfileRequestSchema } from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 
 /**

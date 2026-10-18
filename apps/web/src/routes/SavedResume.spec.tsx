@@ -8,8 +8,8 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import type { RunJobView, RunView } from '@cvgs/core';
-import { cheapestPlanGranting } from '@cvgs/core';
+import type { RunJobView, RunView } from '@resumegraph/core';
+import { cheapestPlanGranting } from '@resumegraph/core';
 import type {
   AccountClient,
   AddSourceResult,

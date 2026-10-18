@@ -3,7 +3,7 @@ import type {
   GapReport,
   JobSpec,
   TailoredResume,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * Canned model outputs, one per schema the product asks for. Used by the route

@@ -1,5 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { TEMPLATES, resolveTemplates, type TemplateId } from '@cvgs/core';
+import {
+  TEMPLATES,
+  resolveTemplates,
+  type TemplateId,
+} from '@resumegraph/core';
 import { TemplateRail } from './TemplateRail.js';
 
 /**

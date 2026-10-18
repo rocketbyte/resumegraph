@@ -13,7 +13,7 @@ import type {
   ApplicationView,
   RunSummary,
   RunView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Toaster } from '@/components/ui/sonner';
 import { Applications } from './Applications';
 import type { ApplicationClient } from '../api';

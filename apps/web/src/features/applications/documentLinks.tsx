@@ -10,7 +10,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { IconBriefcase } from '@tabler/icons-react';
-import type { DocumentKind, DocumentLinkIndexEntry } from '@cvgs/core';
+import type { DocumentKind, DocumentLinkIndexEntry } from '@resumegraph/core';
 import { Badge } from '@/components/ui/badge';
 import { ApplicationRefusedError, type ApplicationClient } from '../../api.js';
 import { track } from '../../analytics.js';

@@ -17,7 +17,7 @@ import {
   type ResumeFileStore,
   type RunStore,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * `POST /runs/:id/export` — the résumé as a file.

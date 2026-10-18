@@ -7,7 +7,7 @@ import {
   PLANS,
   planTerms,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Upgrade } from './Upgrade';
 
 const offered = offeredPlans();

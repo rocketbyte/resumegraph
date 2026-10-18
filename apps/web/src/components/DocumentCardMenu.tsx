@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { RunSummary } from '@cvgs/core';
+import type { RunSummary } from '@resumegraph/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import {

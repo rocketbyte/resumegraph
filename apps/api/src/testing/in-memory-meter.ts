@@ -3,7 +3,7 @@ import {
   rollUsage,
   type Subscription,
   type Usage,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { UsageCounters } from '../metering/counters.js';
 import { createMeter, makeUsageView } from '../metering/policy.js';
 import { createInMemorySubscriptionStore } from '../dev/memory.js';

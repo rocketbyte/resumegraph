@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import type { RunView, UsageView, UserProfile } from '@cvgs/core';
+import type { RunView, UsageView, UserProfile } from '@resumegraph/core';
 import { AppShell } from './AppShell';
 import type {
   AccountClient,

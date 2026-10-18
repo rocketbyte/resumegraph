@@ -1,6 +1,6 @@
 /*
  * The web app's components (`web-redesign`, #123): Tailwind v4 and shadcn/ui,
- * wearing the product's own design tokens (`@cvgs/ui-tokens`) — its type
+ * wearing the product's own design tokens (`@resumegraph/ui-tokens`) — its type
  * (Plus Jakarta Sans), azure accent, warm neutrals and radii, in both themes.
  * The shadcn variables below are aliases of those tokens: change a value in
  * the token library, never here.

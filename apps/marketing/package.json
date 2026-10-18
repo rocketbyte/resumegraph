@@ -1,5 +1,5 @@
 {
-  "name": "@cvgs/marketing",
+  "name": "@resumegraph/marketing",
   "version": "0.0.1",
   "private": true,
   "nx": {
@@ -32,8 +32,8 @@
     }
   },
   "dependencies": {
-    "@cvgs/core": "workspace:*",
-    "@cvgs/ui-tokens": "workspace:*",
+    "@resumegraph/core": "workspace:*",
+    "@resumegraph/ui-tokens": "workspace:*",
     "@resumekit/static": "catalog:"
   },
   "devDependencies": {

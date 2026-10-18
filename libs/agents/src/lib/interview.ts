@@ -4,14 +4,14 @@ import {
   type JobSpec,
   type Question,
   type ResumeObject,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * Pure (no LLM) derivation of the interview questions from a gap report — the
  * TypeScript equivalent of the prototype's `interviewer` node, minus the pause.
  * `runs-api` calls this to build the ONE batched form; the web UI presents the
  * questions one at a time. Only weak requirements (non-empty question) appear.
- * `Question` is the shared contract type from `@cvgs/core`.
+ * `Question` is the shared contract type from `@resumegraph/core`.
  *
  * `grounding` is the structured career record the run is based on, when there is
  * one. Its roles become the closed set of places an answer can be attributed to,

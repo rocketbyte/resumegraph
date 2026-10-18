@@ -1,4 +1,4 @@
-# @cvgs/api
+# @resumegraph/api
 
 The Hono API for cv-graph-stack, deployed as **one** Cloud Functions v2 HTTPS
 function (`index.ts` → `api`). The whole LangGraph pipeline runs in-process behind

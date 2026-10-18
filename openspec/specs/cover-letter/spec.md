@@ -12,7 +12,7 @@ The system SHALL generate a cover letter for an existing tailored-resume run usi
 source resume, the job, and the candidate's confirmed interview answers. It SHALL NOT introduce
 experience, employers, skills, or claims absent from those sources, and anything it cannot ground
 SHALL be reported as `still_missing` rather than written into the letter. The result SHALL be a
-structured `CoverLetter` object defined in `@cvgs/core`, not a free-text blob.
+structured `CoverLetter` object defined in `@resumegraph/core`, not a free-text blob.
 
 #### Scenario: Ungrounded claims are excluded, not invented
 

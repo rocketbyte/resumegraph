@@ -4,7 +4,7 @@ import {
   legalHoldExpiry,
   type DeletionLedger,
   type DeletionRecord,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 
 const COLLECTION = 'account_deletions';

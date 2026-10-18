@@ -9,7 +9,7 @@ import {
   type PaymentPort,
   type TermChangeRequest,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createApp } from '../app.js';
 import { buildDeps, type PaymentStack } from '../composition.js';
 import {

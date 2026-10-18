@@ -1,5 +1,5 @@
-import { isSafeLinkTarget, UnsupportedMediaTypeError } from '@cvgs/core';
-import type { ResumeExtractor } from '@cvgs/core';
+import { isSafeLinkTarget, UnsupportedMediaTypeError } from '@resumegraph/core';
+import type { ResumeExtractor } from '@resumegraph/core';
 
 /**
  * A link recovered from a PDF: where it points, and the words that carried it.

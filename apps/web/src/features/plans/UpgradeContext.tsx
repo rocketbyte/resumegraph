@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { planDetails, planRenews, type UsageView } from '@cvgs/core';
+import { planDetails, planRenews, type UsageView } from '@resumegraph/core';
 import { m, rich } from '../../i18n/index.js';
 
 export interface UpgradeContextProps {

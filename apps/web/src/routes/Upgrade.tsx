@@ -10,7 +10,7 @@ import {
   type BillingTerm,
   type CheckoutItem,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { CreditsCard } from '../features/plans/CreditsCard.js';
 import { PlanCard } from '../features/plans/PlanCard.js';
 import { UpgradeContext } from '../features/plans/UpgradeContext.js';

@@ -6,7 +6,7 @@ import {
   type ApplicationSummary,
   type ApplicationView,
   type NewApplication,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { ApplicationClient } from '../../api.js';
 
 export type ApplicationsState =

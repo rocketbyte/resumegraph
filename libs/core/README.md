@@ -1,4 +1,4 @@
-# @cvgs/core
+# @resumegraph/core
 
 Framework-free domain layer for cv-graph-stack. Depends only on `zod`; imports no
 internal project and no framework/SDK (enforced by Nx module boundaries).

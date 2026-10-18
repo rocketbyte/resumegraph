@@ -5,7 +5,7 @@ import {
   TemplateIdSchema,
   type CoverLetterSummary,
   type RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   createBlankRunClient,
   createCoverLetterClient,

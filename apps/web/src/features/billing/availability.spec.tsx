@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { planSourceAdditions, type UsageView } from '@cvgs/core';
+import { planSourceAdditions, type UsageView } from '@resumegraph/core';
 import type {
   AccountClient,
   BillingClient,

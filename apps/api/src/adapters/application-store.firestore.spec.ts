@@ -5,7 +5,7 @@ import {
   newApplicationRecord,
   type ActivityRecord,
   type ApplicationStore,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createInMemoryApplicationStore } from '../dev/memory.js';
 import { createFirestoreApplicationStore } from './firestore-application-store.js';
 

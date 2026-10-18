@@ -2,7 +2,7 @@
  * Design tokens + primitives own the look; this file holds only app-level layout
  * for the tailoring screen. All values come from tokens (no literals). */
 @import './theme.css';
-@import '@cvgs/ui-tokens/tokens.css' layer(legacy);
+@import '@resumegraph/ui-tokens/tokens.css' layer(legacy);
 /*
  * The resume's own typefaces, DECLARED EAGERLY — the rest of the document's
  * styles still ship with the document.

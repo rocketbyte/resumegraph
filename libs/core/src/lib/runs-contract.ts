@@ -6,7 +6,7 @@ import type { JobSpec } from './job.js';
 
 /**
  * The HTTP contract for the runs API, shared by `apps/api` and `apps/web` (which
- * may import only `@cvgs/core`). Owned by the `runs-api` capability; kept here so
+ * may import only `@resumegraph/core`). Owned by the `runs-api` capability; kept here so
  * request/response shapes have one source across server and UI.
  */
 

@@ -3,7 +3,7 @@ import {
   termSaving,
   type BillingTerm,
   type CheckoutItem,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { PlanLine } from '../plans/PlanLine.js';
 import { AUDIENCE } from '../plans/upgradeCopy.js';
 import {

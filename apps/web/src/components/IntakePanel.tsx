@@ -4,7 +4,7 @@ import {
   type CareerProfile,
   type ResumeIntakeRequest,
   type ResumeObject,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { ResumeBuilder } from './ResumeBuilder.js';
 import { m, rich } from '../i18n/index.js';
 import {

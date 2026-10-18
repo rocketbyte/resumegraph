@@ -3,7 +3,7 @@ import {
   type CareerProfile,
   type CareerProfileStore,
   type CareerProfileWrite,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 
 const COLLECTION = 'career_profiles';

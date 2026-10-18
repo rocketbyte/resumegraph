@@ -5,7 +5,7 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router-dom';
-import { DEFAULT_TEMPLATE_ID, type CareerProfile } from '@cvgs/core';
+import { DEFAULT_TEMPLATE_ID, type CareerProfile } from '@resumegraph/core';
 import {
   createCareerProfileClient,
   createTailorClient,

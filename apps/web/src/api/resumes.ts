@@ -5,7 +5,7 @@ import {
   type RunJobView,
   type RunSummary,
   type RunView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { BASE, WORK, authHeaders, putJson, getJson } from './http.js';
 
 /**

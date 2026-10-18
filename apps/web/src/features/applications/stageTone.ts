@@ -1,4 +1,4 @@
-import type { ApplicationStage } from '@cvgs/core';
+import type { ApplicationStage } from '@resumegraph/core';
 import type { ColumnId } from './board.js';
 
 /**

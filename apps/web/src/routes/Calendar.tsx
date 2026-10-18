@@ -31,7 +31,7 @@ import type {
   InterviewKind,
   NewInterviewRound,
   ScheduleItem,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Popover,

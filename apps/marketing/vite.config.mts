@@ -66,11 +66,11 @@ import {
 /*
  * Held in a variable so the bundler that loads this config cannot resolve it
  * eagerly. Nx loads the config to compute the project graph — before anything is
- * built — and a literal `import '@cvgs/core'` would resolve to the package's
+ * built — and a literal `import '@resumegraph/core'` would resolve to the package's
  * `dist` entry, which does not exist on a clean checkout. The build target
  * depends on `^build`, so by the time the hook below runs, `dist` is there.
  */
-const CORE = '@cvgs/core';
+const CORE = '@resumegraph/core';
 
 const APP_URL = resolveAppUrl(process.env['MARKETING_APP_URL']);
 /*
@@ -290,9 +290,15 @@ export default defineConfig(() => ({
   cacheDir: '../../node_modules/.vite/apps/marketing',
   server: { port: 4300, host: 'localhost' },
   preview: { port: 4300, host: 'localhost' },
-  // Resolve workspace libs (@cvgs/*) to their TS source via the shared condition.
+  // Resolve workspace libs (@resumegraph/*) to their TS source via the shared condition.
   resolve: {
-    conditions: ['@cvgs/source', 'module', 'browser', 'development', 'default'],
+    conditions: [
+      '@resumegraph/source',
+      'module',
+      'browser',
+      'development',
+      'default',
+    ],
   },
   plugins: [
     {

@@ -25,7 +25,7 @@ import {
   type RunSummary,
   type RunView,
   type UsageMeter,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 const routing = {
   writerModel: 'writer-x',

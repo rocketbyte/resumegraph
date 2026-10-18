@@ -47,12 +47,12 @@ import {
   ModelBusyError,
   carryFromRecord,
   presentationFromRecord,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   deriveQuestions,
   type NodeUsage,
   type WriterAnswer,
-} from '@cvgs/agents';
+} from '@resumegraph/agents';
 import type { RunsDeps } from '../composition.js';
 import {
   linkDocumentTo,

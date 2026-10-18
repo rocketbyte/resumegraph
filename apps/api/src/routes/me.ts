@@ -1,5 +1,8 @@
 import { Hono } from 'hono';
-import { UpdateProfileRequestSchema, type UserProfile } from '@cvgs/core';
+import {
+  UpdateProfileRequestSchema,
+  type UserProfile,
+} from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 
 /** `GET`/`PATCH /me` — the caller's profile, created on first access (owner-scoped). */

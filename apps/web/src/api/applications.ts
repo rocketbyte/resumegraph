@@ -25,7 +25,7 @@ import {
   type NewApplication,
   type SubmissionRequest,
   UnauthorizedError,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { TooManyAttemptsError, BASE, authHeaders } from './http.js';
 
 /**

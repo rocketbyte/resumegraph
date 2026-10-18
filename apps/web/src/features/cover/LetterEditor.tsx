@@ -5,7 +5,7 @@ import {
   letterPrintedDate,
   type CoverLetterEdit,
   type CoverLetterView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { m } from '../../i18n/index.js';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';

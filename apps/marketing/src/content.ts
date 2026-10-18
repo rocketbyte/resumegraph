@@ -92,7 +92,7 @@ export interface FaqEntry {
  * A FUNCTION rather than a constant, and the number passed in rather than
  * imported. `vite.config.mts` reaches this module at config-load time — Nx
  * loads that config to compute the project graph, before any project is built —
- * so a module-scope `import { planLimit } from '@cvgs/core'` here resolves to
+ * so a module-scope `import { planLimit } from '@resumegraph/core'` here resolves to
  * the package's `dist` entry, which does not exist on a clean checkout. It made
  * the whole graph fail to load, and with it every job in CI.
  *

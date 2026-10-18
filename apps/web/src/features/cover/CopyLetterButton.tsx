@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { CoverLetterView } from '@cvgs/core';
+import type { CoverLetterView } from '@resumegraph/core';
 import { coverLetterToText } from './coverLetterText.js';
 import { m } from '../../i18n/index.js';
 import { IconCheck, IconCopy } from '@tabler/icons-react';

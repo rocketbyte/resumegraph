@@ -1,4 +1,4 @@
-import type { CoverLetter } from '@cvgs/core';
+import type { CoverLetter } from '@resumegraph/core';
 
 /** Serialize a cover letter to plain text for copying. */
 export function coverLetterToText(letter: CoverLetter): string {

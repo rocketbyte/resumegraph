@@ -20,7 +20,7 @@ import {
   UnauthorizedError,
   type UpdateProfileRequest,
   type UserProfile,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   createAccountClient,
   createApplicationClient,

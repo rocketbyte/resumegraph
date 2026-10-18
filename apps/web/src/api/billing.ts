@@ -6,7 +6,7 @@ import {
   type CheckoutItem,
   type PurchaseView,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   TooManyAttemptsError,
   BASE,

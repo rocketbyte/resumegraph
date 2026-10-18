@@ -3,7 +3,7 @@ import {
   GUEST_LIMITS,
   GUEST_SIGN_IN_PROVIDER,
   GuestClaimRequestSchema,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 
 /** What a verified guest token says about itself. */

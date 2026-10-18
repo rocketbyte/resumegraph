@@ -6,7 +6,7 @@ import {
   act,
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { ResumeIntakeRequest } from '@cvgs/core';
+import type { ResumeIntakeRequest } from '@resumegraph/core';
 import { IntakePanel } from './IntakePanel';
 
 const POSTING =

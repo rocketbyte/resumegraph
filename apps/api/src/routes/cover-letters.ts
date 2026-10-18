@@ -12,8 +12,8 @@ import {
   type CoverLetterView,
   type Reservation,
   ModelBusyError,
-} from '@cvgs/core';
-import type { CoverLetterInput, WriterAnswer } from '@cvgs/agents';
+} from '@resumegraph/core';
+import type { CoverLetterInput, WriterAnswer } from '@resumegraph/agents';
 import type { RunsDeps } from '../composition.js';
 import {
   applicationsHolding,

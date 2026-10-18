@@ -4,7 +4,7 @@ import {
   PLANS,
   type BillingTerm,
   type PlanId,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * What `sync-payment-plans` is responsible for at the provider.

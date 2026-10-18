@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { resolveTemplates } from '@cvgs/core';
+import { resolveTemplates } from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 
 /**

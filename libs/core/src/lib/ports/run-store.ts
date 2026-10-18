@@ -94,7 +94,7 @@ export interface RunStore {
   /**
    * Owner-scoped list of the caller's runs as summaries, newest first. Returns
    * only summary fields — never resume text or answers — so a listing cannot
-   * widen PII exposure. The projection helper is `toRunSummary` in `@cvgs/core`.
+   * widen PII exposure. The projection helper is `toRunSummary` in `@resumegraph/core`.
    */
   listByOwner(owner_id: string): Promise<RunSummary[]>;
 

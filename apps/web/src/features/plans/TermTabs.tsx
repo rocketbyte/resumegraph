@@ -4,7 +4,7 @@ import {
   orderedTerms,
   type BillingTerm,
   type PlanId,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { formatMoney } from '../../i18n/core-text.js';
 import { m } from '../../i18n/index.js';
 

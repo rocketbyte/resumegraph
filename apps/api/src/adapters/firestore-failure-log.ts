@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { failureExpiry, type FailureLog, type FailureRecord } from '@cvgs/core';
+import {
+  failureExpiry,
+  type FailureLog,
+  type FailureRecord,
+} from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 import { deleteMatching } from './firestore-erase.js';
 

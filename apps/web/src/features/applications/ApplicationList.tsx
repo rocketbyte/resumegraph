@@ -4,7 +4,7 @@ import {
   IconChevronDown,
   IconChevronUp,
 } from '@tabler/icons-react';
-import type { ApplicationSummary } from '@cvgs/core';
+import type { ApplicationSummary } from '@resumegraph/core';
 import {
   Table,
   TableBody,

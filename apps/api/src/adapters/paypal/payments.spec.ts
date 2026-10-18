@@ -4,7 +4,7 @@ import {
   PriceMismatchError,
   WebhookVerificationError,
   type PaymentPort,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { PayPalError, type PayPalClient, type PayPalConfig } from './client.js';
 import { createPayPalPayments } from './payments.js';
 

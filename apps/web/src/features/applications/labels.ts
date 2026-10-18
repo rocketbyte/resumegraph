@@ -3,7 +3,7 @@ import type {
   ApplicationStage,
   PayPeriod,
   WorkMode,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { formatCurrency } from '../../i18n/index.js';
 import { m } from '../../i18n/index.js';
 import type { ColumnId, SalaryFigure } from './board.js';

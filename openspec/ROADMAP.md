@@ -2065,6 +2065,7 @@ search** (Applications · Calendar), above Workspace.
 | 133 | `web-maintainability-foundations` | modifies `monorepo-workspace`                                                                                    | 🔨     |
 | 134 | `web-one-component-library`       | modifies `design-system`                                                                                         | 🔨     |
 | 135 | `web-behaviour-tests`             | modifies `monorepo-workspace`                                                                                    | 🔨     |
+| 136 | `workspace-typescript-and-name`   | modifies `monorepo-workspace`                                                                                    | 🔨     |
 
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
@@ -2078,7 +2079,7 @@ accepted`, closed as `rejected | withdrawn | no_response`. One pure rule in `lib
   → Firestore. Guests refused. **Zero LLM spend; PII: notes, salary, pasted posting — until
   deleted, erased with the account, exported.**
 - `web-classic-look-buddy`: the web app keeps the product's classic look (Plus Jakarta Sans,
-  azure, warm neutrals — the theme stays aliased to `@cvgs/ui-tokens`) and draws origin/main's
+  azure, warm neutrals — the theme stays aliased to `@resumegraph/ui-tokens`) and draws origin/main's
   rail on the shadcn `Sidebar`. Adds **Avo**, an animated avocado buddy (inline SVG + CSS, no
   dependency) that waves on empty states and thinks, types and works during long waits. Visual
   only: no data, API or model change.
@@ -2098,7 +2099,7 @@ accepted`, closed as `rejected | withdrawn | no_response`. One pure rule in `lib
   the owner's preset `b3dQRyNXeb` (Vega · Mauve · Sky · Inter/Geist · Tabler icons) — a new look,
   not the old one preserved. Shell on shadcn `Sidebar`; menus, dialogs, sheets, forms, toasts and
   empty states from the library; app-only shapes composed on the same theme. `src/ui`, the feature
-  CSS and `@cvgs/ui-billing` are removed. The resume builder (`@resumekit/react`) and the marketing
+  CSS and `@resumegraph/ui-billing` are removed. The resume builder (`@resumekit/react`) and the marketing
   site are out of scope; documents must render identically. Inserted before the tracker's remaining
   work so it is built on the new components. **Zero LLM spend; no PII.**
 - `application-tracker`: the **Job search** sidebar group (above Workspace) opening with

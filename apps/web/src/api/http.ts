@@ -1,4 +1,4 @@
-import { UnauthorizedError } from '@cvgs/core';
+import { UnauthorizedError } from '@resumegraph/core';
 import { getIdToken } from '../auth.js';
 import { appCheckHeader } from '../app-check.js';
 
