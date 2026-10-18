@@ -115,6 +115,10 @@
   --animate-composer-back: composer-back 200ms var(--ease-out) both;
   --animate-letter-draft: letter-draft 1.4s ease-in-out infinite;
   --animate-auth-rise: auth-rise var(--dur-slow) var(--ease-out) both;
+  --animate-coach-in: coach-in 280ms var(--ease-out) both;
+  --animate-coach-back: coach-back 280ms var(--ease-out) both;
+  --animate-coach-rise: coach-rise 220ms var(--ease-out) both;
+  --animate-coach-pop: coach-pop 260ms var(--ease-out);
   --animate-guest-fade: guest-fade 240ms var(--ease-out) both;
   --animate-guest-in: guest-in 280ms var(--ease-out) both;
   --animate-launch-float: launch-float 3s var(--ease-out) infinite alternate;
@@ -136,6 +140,29 @@
     from {
       opacity: 0;
       transform: translateY(8px);
+    }
+  }
+  @keyframes coach-in {
+    from {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+  }
+  @keyframes coach-back {
+    from {
+      opacity: 0;
+      transform: translateX(-20px);
+    }
+  }
+  @keyframes coach-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes coach-pop {
+    50% {
+      transform: scale(1.18);
     }
   }
   @keyframes guest-fade {

@@ -133,10 +133,15 @@ export function ResumeBuilder({
   }
 
   return (
-    <section className="builder" aria-label={m.builder_region()}>
-      <p className="builder__lede">{m.builder_lede()}</p>
+    <section
+      className="flex flex-col gap-(--space-4)"
+      aria-label={m.builder_region()}
+    >
+      <p className="text-(length:--text-sm) text-(--color-text-muted)">
+        {m.builder_lede()}
+      </p>
 
-      <div className="builder__grid">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] items-start gap-(--space-3)">
         <Field>
           <FieldLabel>{m.builder_your_name()}</FieldLabel>
           <Input
@@ -167,12 +172,15 @@ export function ResumeBuilder({
       </div>
 
       {roles.map((role, i) => (
-        <fieldset key={i} className="builder__role">
-          <legend className="builder__role-legend">
+        <fieldset
+          key={i}
+          className="m-0 flex flex-col gap-(--space-3) rounded-(--radius-md) border border-(--color-border) bg-(--color-surface-2) p-(--space-4)"
+        >
+          <legend className="px-(--space-2) text-(length:--text-xs) font-semibold tracking-(--tracking-caps) text-(--color-text-subtle) uppercase">
             {m.builder_role_n({ n: i + 1 })}
           </legend>
 
-          <div className="builder__grid">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] items-start gap-(--space-3)">
             <Field>
               <FieldLabel>{m.builder_company()}</FieldLabel>
               <Input
@@ -218,7 +226,7 @@ export function ResumeBuilder({
             </Field>
           </div>
 
-          <label className="builder__current">
+          <label className="flex cursor-pointer items-center gap-(--space-2) text-(length:--text-sm) text-(--color-text-muted) [&_input]:accent-(--color-accent)">
             <input
               type="checkbox"
               checked={role.current}
@@ -250,7 +258,7 @@ export function ResumeBuilder({
         </fieldset>
       ))}
 
-      <div className="builder__actions">
+      <div className="flex flex-wrap items-center gap-(--space-2)">
         <Button
           variant="outline"
           onClick={() => setRoles((rs) => [...rs, emptyRole()])}
@@ -258,7 +266,7 @@ export function ResumeBuilder({
           <IconPlus size={18} />
           {m.builder_add_role()}
         </Button>
-        <span className="builder__spacer" />
+        <span className="flex-1" />
         <Button variant="ghost" onClick={onCancel}>
           {m.common_cancel()}
         </Button>

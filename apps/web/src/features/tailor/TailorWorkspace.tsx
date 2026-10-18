@@ -22,7 +22,6 @@ import { UsageGate } from '../billing/UsageGate.js';
 import { presentedResumeText } from './resumeText.js';
 import { InterviewDialog } from './InterviewDialog.js';
 import { useDocumentLinks } from '../applications/documentLinks.js';
-import './tailor.css';
 import { m } from '../../i18n/index.js';
 import { Buddy } from '@/components/buddy/Buddy';
 import { IconChecklist, IconFileText, IconMessages } from '@tabler/icons-react';
@@ -231,20 +230,27 @@ export function TailorWorkspace({
   }, [recordClient]);
 
   return (
-    <div className="tailor-ws">
+    <div className="flex flex-col gap-(--space-5)">
       {/* The way back out lives in the top bar on this route — not repeated here. */}
-      <header className="tailor-ws__head">
-        <h1>{m.nav_tailor()}</h1>
-        <p className="tailor-ws__lede">{m.tailor_lede()}</p>
+      <header>
+        <h1 className="text-(length:--text-2xl) font-bold tracking-(--tracking-snug)">
+          {m.nav_tailor()}
+        </h1>
+        <p className="mt-(--space-2) max-w-[44rem] text-(--color-text-muted)">
+          {m.tailor_lede()}
+        </p>
       </header>
 
-      <div className="tailor-ws__rail">
+      <div className="flex justify-center border-y border-(--color-border) py-(--space-4)">
         <Stepper steps={steps()} current={current} />
       </div>
 
       {current === 0 &&
         (run.phase === 'analyzing' ? (
-          <GlassPanel className="tailor-ws__working" aria-live="polite">
+          <GlassPanel
+            className="flex flex-col items-center gap-(--space-3) text-center"
+            aria-live="polite"
+          >
             {/* Decorative: the panel is the live region and the caption below
                   is what gets announced. */}
             <Buddy mood="thinking" size={120} />
@@ -286,7 +292,7 @@ export function TailorWorkspace({
         ))}
 
       {current === 1 && run.currentQuestion && (
-        <GlassPanel className="coach-page">
+        <GlassPanel className="mx-auto flex max-w-[52rem] flex-col items-center gap-(--space-4) text-center [&_h2]:m-0 [&_h2]:text-(length:--text-xl) [&_h2]:font-bold [&>p]:m-0 [&>p]:max-w-[36rem] [&>p]:text-(--color-text-muted)">
           <h2>
             {run.job
               ? m.tailor_ready_for({ title: run.job.title })
@@ -313,10 +319,15 @@ export function TailorWorkspace({
       {current === 2 && (
         <>
           {run.phase === 'writing' && (
-            <GlassPanel className="tailor-ws__working" aria-live="polite">
+            <GlassPanel
+              className="flex flex-col items-center gap-(--space-3) text-center"
+              aria-live="polite"
+            >
               <Buddy mood="typing" size={120} />
               <p>{m.tailor_writing()}</p>
-              <pre className="tailor-ws__stream">{run.progress}</pre>
+              <pre className="m-0 max-h-48 w-full overflow-auto rounded-(--radius-md) bg-(--color-surface-2) p-(--space-3) text-left font-mono text-(length:--text-xs) whitespace-pre-wrap text-(--color-text-muted)">
+                {run.progress}
+              </pre>
             </GlassPanel>
           )}
 

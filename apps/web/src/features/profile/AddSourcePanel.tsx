@@ -124,11 +124,16 @@ export function AddSourcePanel({
               }))();
           }}
         >
-          <span className="intake__drop-icon" aria-hidden="true">
+          <span
+            className="mb-(--space-1) inline-flex size-12 items-center justify-center rounded-(--radius-full) bg-(--color-accent-weak) text-(--color-accent)"
+            aria-hidden="true"
+          >
             <IconUpload size={26} />
           </span>
           <strong>{m.source_upload()}</strong>
-          <span className="intake__hint">{m.source_upload_hint()}</span>
+          <span className="text-(length:--text-sm) text-(--color-text-muted)">
+            {m.source_upload_hint()}
+          </span>
         </Dropzone>
       </section>
 

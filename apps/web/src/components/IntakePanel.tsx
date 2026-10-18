@@ -123,9 +123,12 @@ export function IntakePanel({
   }
 
   return (
-    <section className="intake" aria-label={m.intake_region()}>
-      <div className="intake__cols">
-        <GlassPanel className="intake__col intake__col--source">
+    <section
+      className="flex flex-col gap-(--space-5)"
+      aria-label={m.intake_region()}
+    >
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-(--space-4) max-[60rem]:grid-cols-[minmax(0,1fr)] max-[60rem]:items-stretch">
+        <GlassPanel className="flex flex-col gap-(--space-4) items-center text-center">
           {/*
             With a record, that IS the resume. The document intake is not hidden
             to save space — it is hidden because offering it as an equal choice
@@ -142,7 +145,7 @@ export function IntakePanel({
                 screen instead of vanishing.
               */}
               <p
-                className="intake__from"
+                className="max-w-[24rem] text-(length:--text-sm) leading-[1.6] text-(--color-text-muted) transition-[opacity,color] duration-(--dur-slow) ease-(--ease-out) data-inactive:opacity-45 [&_strong]:font-semibold [&_strong]:text-(--color-text) data-inactive:[&_strong]:font-medium data-inactive:[&_strong]:text-inherit"
                 data-inactive={overriding || undefined}
               >
                 {rich(m.intake_from_profile, {
@@ -150,9 +153,9 @@ export function IntakePanel({
                 })}
               </p>
 
-              <hr className="intake__rule" />
+              <hr className="m-0 h-0 w-full border-t border-(--color-border)" />
 
-              <label className="intake__override">
+              <label className="flex cursor-pointer items-center gap-(--space-2) text-(length:--text-sm) text-(--color-text-muted) [&_input]:accent-(--color-accent)">
                 <input
                   type="checkbox"
                   checked={overriding}
@@ -174,7 +177,7 @@ export function IntakePanel({
 
           {/* No record: there is one way in, so it is stated rather than chosen. */}
           {!record && !building && (
-            <p className="intake__from">
+            <p className="max-w-[24rem] text-(length:--text-sm) leading-[1.6] text-(--color-text-muted) transition-[opacity,color] duration-(--dur-slow) ease-(--ease-out) data-inactive:opacity-45 [&_strong]:font-semibold [&_strong]:text-(--color-text) data-inactive:[&_strong]:font-medium data-inactive:[&_strong]:text-inherit">
               {rich(m.intake_upload_tailored, {
                 tailored: <strong>{m.intake_tailored_to_job()}</strong>,
               })}
@@ -191,11 +194,11 @@ export function IntakePanel({
             order and the accessibility tree, which is worse than showing it.
           */}
           <div
-            className="intake__reveal"
+            className="-mt-(--space-4) grid w-full grid-rows-[0fr] opacity-0 [transition:grid-template-rows_var(--dur-slow)_var(--ease-out),opacity_var(--dur-base)_var(--ease-out),margin-top_var(--dur-slow)_var(--ease-out)] motion-reduce:transition-none data-open:mt-0 data-open:grid-rows-[1fr] data-open:opacity-100"
             data-open={!usingRecord || undefined}
             inert={usingRecord}
           >
-            <div className="intake__reveal-inner">
+            <div className="flex min-h-0 flex-col gap-(--space-4) overflow-hidden">
               {building ? (
                 <ResumeBuilder
                   initial={built}
@@ -210,7 +213,10 @@ export function IntakePanel({
                     hasFile={file !== null}
                     onFile={chooseFile}
                   >
-                    <span className="intake__drop-icon" aria-hidden="true">
+                    <span
+                      className="mb-(--space-1) inline-flex size-12 items-center justify-center rounded-(--radius-full) bg-(--color-accent-weak) text-(--color-accent)"
+                      aria-hidden="true"
+                    >
                       <IconUpload size={26} />
                     </span>
                     {file ? (
@@ -218,7 +224,7 @@ export function IntakePanel({
                     ) : (
                       <>
                         <strong>{m.intake_upload_your_resume()}</strong>
-                        <span className="intake__hint">
+                        <span className="text-(length:--text-sm) text-(--color-text-muted)">
                           {m.intake_upload_hint()}
                         </span>
                       </>
@@ -233,15 +239,15 @@ export function IntakePanel({
               */}
                   {allowCreate && (
                     <>
-                      <p className="intake__or">
+                      <p className="flex items-center gap-(--space-3) text-(length:--text-xs) font-semibold tracking-(--tracking-caps) text-(--color-text-subtle) uppercase before:h-px before:flex-1 before:bg-(--color-border) before:content-[''] after:h-px after:flex-1 after:bg-(--color-border) after:content-['']">
                         <span>{m.common_or()}</span>
                       </p>
                       {built ? (
-                        <div className="intake__built">
+                        <div className="flex items-center gap-(--space-3) rounded-(--radius-md) border border-(--color-accent) bg-(--color-accent-weak) px-(--space-4) py-(--space-3) text-(--color-accent) [&>span]:me-auto [&>span]:flex [&>span]:min-w-0 [&>span]:flex-col">
                           <IconCheck size={18} />
                           <span>
                             <strong>{built.name}</strong>
-                            <span className="intake__hint">
+                            <span className="text-(length:--text-sm) text-(--color-text-muted)">
                               {m.intake_built_roles({
                                 count: built.experience.length,
                               })}
@@ -264,24 +270,24 @@ export function IntakePanel({
                 */
                         <button
                           type="button"
-                          className="intake__create"
+                          className="group/create flex w-full cursor-pointer items-center gap-(--space-3) rounded-lg border border-(--color-border) bg-(--color-surface-1) p-(--space-4) text-left text-(--color-text) transition-[border-color,background,box-shadow,translate] duration-(--dur-fast) ease-(--ease-out) hover:-translate-y-px hover:border-(--color-accent) hover:bg-(--color-accent-weak) hover:shadow-(--shadow-accent) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-accent) motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                           onClick={() => setBuilding(true)}
                         >
                           <span
-                            className="intake__create-icon"
+                            className="grid size-11 flex-none place-items-center rounded-(--radius-full) bg-(image:--gradient-ai) text-(--color-on-accent)"
                             aria-hidden="true"
                           >
                             <IconSparkles size={22} />
                           </span>
-                          <span className="intake__create-text">
+                          <span className="me-auto flex min-w-0 flex-col gap-[0.125rem]">
                             <strong>{m.intake_create_new()}</strong>
-                            <span className="intake__hint">
+                            <span className="text-(length:--text-sm) text-(--color-text-muted)">
                               {m.intake_create_hint()}
                             </span>
                           </span>
                           <IconArrowRight
                             size={18}
-                            className="intake__create-go"
+                            className="flex-none text-(--color-text-subtle) transition-[translate,color] duration-(--dur-fast) ease-(--ease-out) group-hover/create:translate-x-[2px] group-hover/create:text-(--color-accent) motion-reduce:transition-none motion-reduce:group-hover/create:translate-x-0"
                           />
                         </button>
                       )}
@@ -299,17 +305,26 @@ export function IntakePanel({
           together to produce one document, and a single arrow would suggest a
           direction that does not exist.
         */}
-        <div className="intake__combine">
-          <span className="intake__combine-mark" aria-hidden="true">
+        <div className="grid place-items-center self-center">
+          <span
+            className="inline-flex items-center gap-[0.125rem] rounded-(--radius-full) bg-(--color-surface-2) p-(--space-2) text-(--color-text-subtle) max-[60rem]:rotate-90"
+            aria-hidden="true"
+          >
             <IconArrowRight size={14} />
             <IconArrowLeft size={14} />
           </span>
           <span className="sr-only">{m.intake_combine()}</span>
         </div>
 
-        <GlassPanel className="intake__col">
-          <h2 className="intake__title">{m.intake_target_job()}</h2>
-          {job && <p className="intake__hint">{job.caption}</p>}
+        <GlassPanel className="flex flex-col gap-(--space-4)">
+          <h2 className="text-(length:--text-lg) font-semibold">
+            {m.intake_target_job()}
+          </h2>
+          {job && (
+            <p className="text-(length:--text-sm) text-(--color-text-muted)">
+              {job.caption}
+            </p>
+          )}
           <Textarea
             aria-label={m.intake_job_description()}
             rows={16}
@@ -317,13 +332,16 @@ export function IntakePanel({
             onChange={(e) => setJobText(e.target.value)}
             placeholder={m.intake_job_placeholder()}
           />
-          <p className="intake__hint" aria-live="polite">
+          <p
+            className="text-(length:--text-sm) text-(--color-text-muted)"
+            aria-live="polite"
+          >
             {postingTooShort ? m.intake_job_too_short() : m.intake_job_hint()}
           </p>
         </GlassPanel>
       </div>
 
-      <div className="intake__actions">
+      <div className="flex justify-end">
         <Button size="lg" disabled={!canContinue} onClick={() => void submit()}>
           {m.intake_continue()}
           <IconArrowRight size={18} />
