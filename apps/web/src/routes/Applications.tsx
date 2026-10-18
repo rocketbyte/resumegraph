@@ -552,7 +552,7 @@ export function Applications({
 
   return (
     <NextRoundsProvider value={nextRounds.next}>
-      <div data-slot="page" className={cn(PAGE, 'flex-1')}>
+      <div data-slot="page" className={PAGE}>
         {header}
         {banner}
         {body}

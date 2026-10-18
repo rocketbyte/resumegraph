@@ -6,7 +6,6 @@ import {
   EmptyHeader,
   EmptyMedia,
 } from '@/components/ui/empty';
-import { cn } from '@/lib/utils';
 import { Buddy, type BuddyMood } from '@/components/buddy/Buddy';
 
 export interface EmptyStateProps {
@@ -34,7 +33,7 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   return (
-    <Empty className={cn('border border-dashed', className)}>
+    <Empty className={className}>
       <EmptyHeader>
         <EmptyMedia>
           <Buddy mood={mood} size={104} />
