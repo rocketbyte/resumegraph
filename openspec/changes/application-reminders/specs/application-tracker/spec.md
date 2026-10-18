@@ -4,14 +4,22 @@
 
 ### Requirement: Applications opens with Up next
 
-The Applications section SHALL show **Up next** above the board and list, grouped into Overdue,
-Today and This week, at most five items per group with a way to show all, collapsible and
-remembered per device. When nothing is due it SHALL say so and offer to add a reminder.
+The Applications header SHALL carry **Up next** as a bell, marked while anything is overdue, due
+today or due this week, and once per visit a short hint under it saying how many items are coming
+up. Opening the bell SHALL show a card grouped into Overdue, Today and This week, at most five items
+per group with a way to show all, and an action to add a reminder. When nothing is due the card
+SHALL say so.
 
 #### Scenario: Nothing due
 
 - **WHEN** the owner has no overdue or upcoming items
-- **THEN** Up next says nothing is due and offers to add a reminder
+- **THEN** the bell is unmarked, and its card says nothing is due and offers to add a reminder
+
+#### Scenario: Something coming up
+
+- **WHEN** the owner opens Applications with a reminder due today
+- **THEN** the bell is marked, a hint says one item is coming up, and the bell opens the card with
+  the reminder under Today
 
 ### Requirement: The application page shows its next steps
 

@@ -65,8 +65,9 @@ Up next                                                           [+ Reminder]
   ⚑ Apply to Initech before Fri 24 Oct                 [Open]
 ```
 
-At most five rows per bucket with "Show all"; collapsible, remembered per device. Empty: "Nothing
-due. Nice." with the add action. A suggestion row reads as a suggestion (flag icon, "Suggested"
+The buckets open from a bell in the Applications header, marked while anything is coming up, with a
+hint under it once per visit. At most five rows per bucket with "Show all". Empty: "Nothing due.
+Nice." with the add action. A suggestion row reads as a suggestion (flag icon, "Suggested"
 label), never as something the candidate wrote.
 
 ## Landing

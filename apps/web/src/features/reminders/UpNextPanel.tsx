@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   IconBell,
   IconCheck,
-  IconChevronDown,
+  IconCircleCheck,
   IconClock,
   IconDotsVertical,
   IconFlag,
@@ -13,7 +13,6 @@ import {
   IconVideo,
 } from '@tabler/icons-react';
 import type { ReminderView, Suggestion, UpNextItem } from '@resumegraph/core';
-import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -24,6 +23,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import type { ApplicationClient } from '../../api.js';
 import { formatDate, m } from '../../i18n/index.js';
@@ -31,21 +35,23 @@ import { kindLabel, timeOf, viewerZone } from '../interviews/rounds.js';
 import { useUpNext } from './upNext.js';
 
 const SHOWN = 5;
-const COLLAPSE_KEY = 'cvgs.up-next.collapsed';
+const HINTED_KEY = 'cvgs.up-next.hinted';
+const HINT_MS = 6000;
 
-function remembered(): boolean {
+/** The hint shows once per visit, not on every return to the board. */
+function hinted(): boolean {
   try {
-    return localStorage.getItem(COLLAPSE_KEY) === '1';
+    return sessionStorage.getItem(HINTED_KEY) === '1';
   } catch {
     return false;
   }
 }
 
-function remember(collapsed: boolean) {
+function markHinted() {
   try {
-    localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
+    sessionStorage.setItem(HINTED_KEY, '1');
   } catch {
-    /* Remembered for this visit only. */
+    /* Shown again next time, which is harmless. */
   }
 }
 
@@ -240,9 +246,9 @@ export function UpNextRow({
       <IconFlag className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <span className="truncate text-sm">{suggestionText(suggestion)}</span>
-        <Badge variant="outline" className="shrink-0 font-normal">
+        <span className="shrink-0 text-xs text-muted-foreground">
           {m.suggest_label()}
-        </Badge>
+        </span>
       </div>
       <Button
         size="sm"
@@ -339,8 +345,12 @@ function Bucket({
   );
 }
 
-/** Up next, above the board: what is overdue, today and this week. */
-export function UpNextPanel({
+/**
+ * Up next, in the Applications header: a bell, marked while anything is coming
+ * up, that opens the overdue, today and this-week items as a card. The first
+ * time a visit finds something, a hint under the bell says so.
+ */
+export function UpNextBell({
   onAdd,
   onChanged,
 }: {
@@ -349,99 +359,141 @@ export function UpNextPanel({
   onChanged: () => void;
 }) {
   const { client, data, refresh } = useUpNext();
-  const [collapsed, setCollapsed] = useState(remembered);
+  const [open, setOpen] = useState(false);
+  const [hint, setHint] = useState(false);
+  const total = data
+    ? data.overdue.length + data.today.length + data.week.length
+    : 0;
+
+  useEffect(() => {
+    if (total === 0 || hinted()) return;
+    markHinted();
+    setHint(true);
+  }, [total]);
+
+  useEffect(() => {
+    if (!hint) return;
+    const timer = setTimeout(() => setHint(false), HINT_MS);
+    return () => clearTimeout(timer);
+  }, [hint]);
+
   if (!client || !data) return null;
-  const empty =
-    data.overdue.length + data.today.length + data.week.length === 0;
+  const overdue = data.overdue.length > 0;
   const changed = () => {
     refresh();
     onChanged();
   };
-  const toggle = () => {
-    remember(!collapsed);
-    setCollapsed(!collapsed);
+  const choose = (next: boolean) => {
+    setHint(false);
+    setOpen(next);
   };
 
-  /* Nothing due: one quiet line, not a panel. */
-  if (empty) {
-    return (
-      <section
-        aria-labelledby="up-next-title"
-        className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-2.5"
-      >
-        <h2 id="up-next-title" className="font-heading text-sm font-medium">
-          {m.upnext_title()}
-        </h2>
-        <p className="flex-1 text-sm text-muted-foreground">
-          {m.upnext_empty()}
-        </p>
-        <Button size="sm" variant="ghost" onClick={onAdd}>
-          <IconPlus />
-          {m.reminder_add()}
-        </Button>
-      </section>
-    );
-  }
-
   return (
-    <section
-      aria-labelledby="up-next-title"
-      className="grid gap-3 rounded-xl border bg-card p-4"
-    >
-      <div className="flex items-center gap-2">
+    <div className="relative">
+      <Popover open={open} onOpenChange={choose}>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="outline"
+              size="icon-lg"
+              className="relative rounded-[12px] text-(--color-text-muted)"
+              aria-label={
+                total > 0 ? m.upnext_bell({ count: total }) : m.upnext_title()
+              }
+            />
+          }
+        >
+          <IconBell />
+          {total > 0 && (
+            <span
+              className="absolute -top-0.5 -right-0.5 flex size-2.5"
+              aria-hidden="true"
+            >
+              <span
+                className={cn(
+                  'absolute inline-flex size-full rounded-full opacity-60 motion-safe:animate-ping',
+                  overdue ? 'bg-amber-500' : 'bg-primary',
+                )}
+              />
+              <span
+                className={cn(
+                  'relative inline-flex size-2.5 rounded-full ring-2 ring-card',
+                  overdue ? 'bg-amber-500' : 'bg-primary',
+                )}
+              />
+            </span>
+          )}
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          sideOffset={8}
+          className="w-[26rem] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-(--radius-xl) p-0"
+        >
+          <div className="flex items-center gap-3 border-b px-4 py-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-(--color-accent-surface) text-primary">
+              <IconBell className="size-5" aria-hidden="true" />
+            </span>
+            <h2 className="flex-1 font-heading text-base font-semibold">
+              {m.upnext_title()}
+            </h2>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                choose(false);
+                onAdd();
+              }}
+            >
+              <IconPlus />
+              {m.reminder_add()}
+            </Button>
+          </div>
+          {total === 0 ? (
+            <div className="grid justify-items-center gap-2 px-4 py-8 text-center">
+              <IconCircleCheck
+                className="size-8 text-(--color-success)"
+                aria-hidden="true"
+              />
+              <p className="text-sm text-muted-foreground">
+                {m.upnext_empty()}
+              </p>
+            </div>
+          ) : (
+            <div className="grid max-h-[min(28rem,70vh)] gap-4 overflow-y-auto px-4 py-3">
+              <Bucket
+                title={m.upnext_overdue()}
+                items={data.overdue}
+                client={client}
+                tone="warning"
+                onChanged={changed}
+              />
+              <Bucket
+                title={m.upnext_today()}
+                items={data.today}
+                client={client}
+                onChanged={changed}
+              />
+              <Bucket
+                title={m.upnext_week()}
+                items={data.week}
+                client={client}
+                onChanged={changed}
+              />
+            </div>
+          )}
+        </PopoverContent>
+      </Popover>
+      {hint && (
         <button
           type="button"
-          aria-expanded={!collapsed}
-          onClick={toggle}
-          className="flex items-center gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          aria-hidden="true"
+          tabIndex={-1}
+          onClick={() => choose(true)}
+          className="absolute top-full right-0 z-20 mt-2.5 w-max max-w-56 cursor-pointer rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background shadow-md duration-300 animate-in fade-in-0 slide-in-from-top-1 before:absolute before:-top-1 before:right-3.5 before:size-2 before:rotate-45 before:bg-foreground"
         >
-          <IconChevronDown
-            aria-hidden="true"
-            className={cn(
-              'size-4 text-muted-foreground transition-transform',
-              collapsed && '-rotate-90',
-            )}
-          />
-          <h2 id="up-next-title" className="font-heading font-medium">
-            {m.upnext_title()}
-          </h2>
-          {(data.counts.overdue > 0 || data.counts.today > 0) && (
-            <Badge variant="secondary">
-              {data.counts.overdue + data.counts.today}
-            </Badge>
-          )}
+          {m.upnext_hint({ count: total })}
         </button>
-        <Button size="sm" variant="outline" className="ml-auto" onClick={onAdd}>
-          <IconPlus />
-          {m.reminder_add()}
-        </Button>
-      </div>
-      {!collapsed &&
-        (empty ? (
-          <p className="text-sm text-muted-foreground">{m.upnext_empty()}</p>
-        ) : (
-          <div className="grid gap-4">
-            <Bucket
-              title={m.upnext_overdue()}
-              items={data.overdue}
-              client={client}
-              tone="warning"
-              onChanged={changed}
-            />
-            <Bucket
-              title={m.upnext_today()}
-              items={data.today}
-              client={client}
-              onChanged={changed}
-            />
-            <Bucket
-              title={m.upnext_week()}
-              items={data.week}
-              client={client}
-              onChanged={changed}
-            />
-          </div>
-        ))}
-    </section>
+      )}
+    </div>
   );
 }

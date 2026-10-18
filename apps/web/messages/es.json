@@ -1652,6 +1652,8 @@
   "upnext_empty": "Nada pendiente. Bien.",
   "upnext_show_all": "Ver las {count}",
   "upnext_show_less": "Ver menos",
+  "upnext_bell": "A continuación ({count})",
+  "upnext_hint": "{count} por venir",
   "upnext_due_marker": "Pendiente",
   "next_steps_title": "Próximos pasos",
   "next_steps_empty": "Aún no hay recordatorios. Añade uno para hacer seguimiento en una fecha.",

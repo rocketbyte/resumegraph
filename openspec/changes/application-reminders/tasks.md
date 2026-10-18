@@ -25,7 +25,7 @@
 ## 3. Web (apps/web)
 
 - [x] 3.1 `apps/web`: reminder sheet (date-only by default, optional time), snooze menu.
-- [x] 3.2 `apps/web`: `UpNext` on Applications — buckets, show all, collapse remembered, empty
+- [x] 3.2 `apps/web`: `UpNext` on Applications — a header bell with a marker and a once-per-visit hint, opening the buckets with show all, empty
       state, per-item actions; suggestions labelled as suggested.
 - [x] 3.3 `apps/web`: `NextSteps` in Overview (At a glance is folded into Overview, #124); due
       marker on cards from the shell's one Up-next read.

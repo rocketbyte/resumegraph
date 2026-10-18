@@ -1652,6 +1652,8 @@
   "upnext_empty": "Nothing due. Nice.",
   "upnext_show_all": "Show all {count}",
   "upnext_show_less": "Show fewer",
+  "upnext_bell": "Up next ({count})",
+  "upnext_hint": "{count} coming up",
   "upnext_due_marker": "Due",
   "next_steps_title": "Next steps",
   "next_steps_empty": "No reminders yet. Add one to follow up on a date.",

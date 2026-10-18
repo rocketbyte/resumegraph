@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { UpNext } from '@resumegraph/core';
 import type { ApplicationClient } from '../../api';
-import { UpNextPanel } from './UpNextPanel';
+import { UpNextBell } from './UpNextPanel';
 import { UpNextProvider } from './upNext';
 
 const empty: UpNext = {
@@ -25,11 +25,15 @@ function renderPanel(data: UpNext, over: Partial<ApplicationClient> = {}) {
   render(
     <MemoryRouter>
       <UpNextProvider client={client}>
-        <UpNextPanel onAdd={() => undefined} onChanged={() => undefined} />
+        <UpNextBell onAdd={() => undefined} onChanged={() => undefined} />
       </UpNextProvider>
     </MemoryRouter>,
   );
   return client;
+}
+
+async function openBell() {
+  fireEvent.click(await screen.findByRole('button', { name: /^Up next/ }));
 }
 
 describe('Up next', () => {
@@ -52,6 +56,7 @@ describe('Up next', () => {
       ],
       counts: { overdue: 1, today: 0 },
     });
+    await openBell();
     expect(
       await screen.findByText('Follow up with Globex — no news for 9 days'),
     ).toBeTruthy();
@@ -88,6 +93,7 @@ describe('Up next', () => {
       ],
       counts: { overdue: 0, today: 1 },
     });
+    await openBell();
     expect(await screen.findByText('Send portfolio link')).toBeTruthy();
     expect(screen.queryByText('Suggested')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));

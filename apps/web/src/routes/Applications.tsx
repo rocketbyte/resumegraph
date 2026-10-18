@@ -61,7 +61,7 @@ import {
 } from '../features/interviews/nextRounds.js';
 import { InsightsView } from '../features/insights/InsightsView.js';
 import { ReminderSheet } from '../features/reminders/ReminderSheet.js';
-import { UpNextPanel } from '../features/reminders/UpNextPanel.js';
+import { UpNextBell } from '../features/reminders/UpNextPanel.js';
 import { useUpNext } from '../features/reminders/upNext.js';
 import {
   ImportRunsSheet,
@@ -375,6 +375,12 @@ export function Applications({
             </ToggleGroupItem>
           </ToggleGroup>
         )}
+        {archivedView === 'active' && view !== 'insights' && (
+          <UpNextBell
+            onAdd={() => setRemindering(true)}
+            onChanged={() => void reload()}
+          />
+        )}
         <LibraryViewsMenu
           view={archivedView}
           onView={(v) => setParam({ archived: v === 'archived' ? '1' : null })}
@@ -552,12 +558,6 @@ export function Applications({
     <NextRoundsProvider value={nextRounds.next}>
       <div data-slot="page" className={cn(PAGE, 'flex-1')}>
         {header}
-        {archivedView === 'active' && view !== 'insights' && (
-          <UpNextPanel
-            onAdd={() => setRemindering(true)}
-            onChanged={() => void reload()}
-          />
-        )}
         {banner}
         {body}
         <ReminderSheet
