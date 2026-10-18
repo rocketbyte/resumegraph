@@ -121,7 +121,7 @@
  * showing through the blur. Reserving on the screen rather than on the editor's
  * own grid covers every sibling, which is what that bar is.
  */
-  .shell__main:has(.side-panel) {
+  .shell__main:has([data-slot='side-panel']) {
     padding-inline-end: calc(var(--side-panel-w) + var(--side-panel-gutter));
   }
 
@@ -390,12 +390,12 @@
    * otherwise the whole editor scrolls as one and the pane scrolling inside it
    * has nothing left to do.
    */
-    .shell__body:has(.designer) {
+    .shell__body:has([data-slot='designer']) {
       min-height: 0;
       overflow: hidden;
     }
 
-    .shell__main:has(.designer) {
+    .shell__main:has([data-slot='designer']) {
       /* Back to a zero basis: this screen is bounded BY the viewport rather than
        sized by its contents, which are what scroll. */
       flex: 1 1 0;
@@ -403,7 +403,7 @@
       overflow: hidden;
     }
 
-    .shell__main:has(.designer) > .section {
+    .shell__main:has([data-slot='designer']) > .section {
       flex: 1;
       min-height: 0;
     }
@@ -422,5 +422,14 @@
   /* Guest pages have no sidebar: the way back sits at the left edge. */
   [data-guest] .float-back {
     left: var(--space-5);
+  }
+
+  /* The editor opens straight onto the document: a narrower top band. */
+  .shell__main:has([data-slot='designer']) {
+    padding-top: var(--space-3);
+  }
+  /* The global resume's retention card sits under the centred panel. */
+  .shell__main:has([data-slot='profile-retention']) {
+    --side-panel-reserve: 62px;
   }
 }

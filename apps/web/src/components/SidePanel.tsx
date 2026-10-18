@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import './side-panel.css';
 
 export interface SidePanelProps {
   /** Names the panel as a landmark. Required: it is a region, not decoration. */
@@ -187,14 +186,27 @@ export function SidePanel({
     <div
       id={id}
       role="region"
-      className={cn('side-panel', `side-panel--${side}`, className)}
+      data-slot="side-panel"
+      className={cn(
+        'fixed top-[50%] [transform:translateY(-50%)] z-25 w-(--side-panel-w) max-h-[calc(100vh_-_40px_-_var(--side-panel-reserve,_0px))] flex flex-col gap-[18px] [background:var(--panel-glass-bg,_var(--color-surface))] [backdrop-filter:var(--panel-blur)] rounded-(--radius-2xl) shadow-[0_2px_6px_oklch(0.4_0.03_60_/_0.06),_0_22px_50px_-22px_oklch(0.4_0.03_60_/_0.45),_var(--ring-inset)] overflow-hidden p-[16px] focus-visible:outline-2 focus-visible:outline-(--color-accent) focus-visible:outline-offset-[2px] max-[60rem]:static max-[60rem]:[transform:none] max-[60rem]:w-auto max-[60rem]:max-h-none max-[60rem]:overflow-visible',
+        side === 'right'
+          ? 'right-(--side-panel-gutter)'
+          : 'left-(--side-panel-gutter)',
+        className,
+      )}
       aria-label={label}
       /* Focusable, so a skip link can land here rather than only near here. */
       tabIndex={-1}
     >
-      {header && <div className="side-panel__head">{header}</div>}
-      <div className="side-panel__body">{children}</div>
-      {footer && <div className="side-panel__foot">{footer}</div>}
+      {header && <div className="flex-none">{header}</div>}
+      <div className="flex-1 min-h-0 flex flex-col gap-[18px] overflow-y-auto overscroll-contain pe-(--space-1) -me-(--space-1) max-[60rem]:overflow-visible">
+        {children}
+      </div>
+      {footer && (
+        <div className="flex-none flex items-center justify-end gap-(--space-2) border-t border-t-(--color-border) pt-(--space-4)">
+          {footer}
+        </div>
+      )}
     </div>
   );
 }

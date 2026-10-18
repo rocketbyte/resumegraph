@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { cheapestPlanGranting } from '@resumegraph/core';
-import './controls.css';
 import { m } from '../../i18n/index.js';
 import { useAccountPrompt } from '../billing/accountPrompt.js';
 import { IconDownload } from '@tabler/icons-react';
@@ -124,8 +123,8 @@ export function DownloadMenu({
             type="button"
             className={
               triggerClassName
-                ? `dl__trigger ${triggerClassName}`
-                : 'fmt__action dl__trigger'
+                ? triggerClassName
+                : 'inline-flex items-center justify-center gap-[3px] h-[1.875rem] text-(--color-text-muted) bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer shadow-(--shadow-sm) [transition:background_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out)] w-[2.375rem] p-0 hover:not-disabled:text-(--color-text) hover:not-disabled:bg-(--color-surface-2) hover:not-disabled:shadow-(--shadow-md) hover:not-disabled:[transform:translateY(-1px)] active:not-disabled:shadow-none active:not-disabled:[transform:translateY(0)] disabled:shadow-none disabled:text-(--color-text-subtle) disabled:cursor-default disabled:opacity-[0.55] motion-reduce:[transition:none] motion-reduce:hover:not-disabled:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] data-pending:text-(--color-on-accent) data-pending:bg-(--color-accent) data-pending:border-(--color-accent) data-[tone=error]:text-(--color-on-danger) data-[tone=error]:bg-(--color-danger-fill) data-[tone=error]:border-(--color-danger-fill)'
             }
             aria-label={label ? undefined : m.dl_download()}
             title={label ?? m.dl_download()}
@@ -134,7 +133,11 @@ export function DownloadMenu({
       >
         <IconDownload size={16} />
         {label}
-        <span className="dl__caret" data-slot="caret" aria-hidden="true" />
+        <span
+          className="w-0 h-0 border-t-[length:4px] border-t-[currentColor] border-r-[length:4px] border-r-[transparent] border-l-[length:4px] border-l-[transparent]"
+          data-slot="caret"
+          aria-hidden="true"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

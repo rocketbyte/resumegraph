@@ -9,7 +9,6 @@ import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { AddSourcePanel } from '../features/profile/AddSourcePanel.js';
 import { MergeReview } from '../features/profile/MergeReview.js';
 import { useCareerProfile } from '../features/profile/useCareerProfile.js';
-import '../features/template/designer.css';
 import { m, rich } from '../i18n/index.js';
 import {
   IconArrowRight,
@@ -139,7 +138,7 @@ export function GlobalResume({
 
             <button
               type="button"
-              className="fmt__action"
+              className="inline-flex items-center justify-center gap-[3px] w-[1.875rem] h-[1.875rem] text-(--color-text-muted) bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer shadow-(--shadow-sm) [transition:background_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out)] p-0 hover:not-disabled:text-(--color-text) hover:not-disabled:bg-(--color-surface-2) hover:not-disabled:shadow-(--shadow-md) hover:not-disabled:[transform:translateY(-1px)] active:not-disabled:shadow-none active:not-disabled:[transform:translateY(0)] disabled:shadow-none disabled:text-(--color-text-subtle) disabled:cursor-default disabled:opacity-[0.55] motion-reduce:[transition:none] motion-reduce:hover:not-disabled:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] data-pending:text-(--color-on-accent) data-pending:bg-(--color-accent) data-pending:border-(--color-accent) data-[tone=error]:text-(--color-on-danger) data-[tone=error]:bg-(--color-danger-fill) data-[tone=error]:border-(--color-danger-fill)"
               aria-label={m.career_add_resume()}
               title={m.career_add_resume()}
               disabled={p.ingest !== 'idle'}
@@ -150,7 +149,7 @@ export function GlobalResume({
 
             <button
               type="button"
-              className="fmt__action"
+              className="inline-flex items-center justify-center gap-[3px] w-[1.875rem] h-[1.875rem] text-(--color-text-muted) bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer shadow-(--shadow-sm) [transition:background_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out)] p-0 hover:not-disabled:text-(--color-text) hover:not-disabled:bg-(--color-surface-2) hover:not-disabled:shadow-(--shadow-md) hover:not-disabled:[transform:translateY(-1px)] active:not-disabled:shadow-none active:not-disabled:[transform:translateY(0)] disabled:shadow-none disabled:text-(--color-text-subtle) disabled:cursor-default disabled:opacity-[0.55] motion-reduce:[transition:none] motion-reduce:hover:not-disabled:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] data-pending:text-(--color-on-accent) data-pending:bg-(--color-accent) data-pending:border-(--color-accent) data-[tone=error]:text-(--color-on-danger) data-[tone=error]:bg-(--color-danger-fill) data-[tone=error]:border-(--color-danger-fill)"
               data-tone={
                 p.save === 'error' || p.save === 'conflict'
                   ? 'error'

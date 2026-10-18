@@ -20,6 +20,11 @@
 
 /* The tokens switch with `data-theme` themselves, so one mapping serves both. */
 :root {
+  /* The floating side panel: 272px, 20px off the edge. Published so a host
+     screen can reserve the width the panel takes out of flow. */
+  --side-panel-w: 272px;
+  --side-panel-gutter: 20px;
+  --side-panel-reserve: 0px;
   --background: var(--color-bg);
   --foreground: var(--color-text);
   --card: var(--color-surface);
@@ -56,6 +61,12 @@
   --sidebar-accent-foreground: var(--color-accent-ink);
   --sidebar-border: var(--color-border);
   --sidebar-ring: var(--color-focus-ring);
+}
+
+@media (max-width: 60rem) {
+  :root {
+    --side-panel-w: auto;
+  }
 }
 
 [data-theme='dark'] {
@@ -115,6 +126,10 @@
   --animate-composer-back: composer-back 200ms var(--ease-out) both;
   --animate-letter-draft: letter-draft 1.4s ease-in-out infinite;
   --animate-auth-rise: auth-rise var(--dur-slow) var(--ease-out) both;
+  --animate-rail-panel-in-left: rail-panel-in-left var(--dur-base)
+    var(--ease-out);
+  --animate-rail-panel-in-right: rail-panel-in-right var(--dur-base)
+    var(--ease-out);
   --animate-buddy-breathe: buddy-breathe 3.2s ease-in-out infinite;
   --animate-buddy-blink: buddy-blink 4.5s infinite;
   --animate-buddy-wave: buddy-wave 1.1s ease-in-out infinite;
@@ -164,6 +179,28 @@
     from {
       opacity: 0;
       transform: translateY(8px);
+    }
+  }
+  @keyframes rail-panel-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes rail-panel-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
   @keyframes buddy-breathe {

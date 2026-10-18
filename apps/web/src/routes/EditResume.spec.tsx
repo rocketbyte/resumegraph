@@ -448,7 +448,7 @@ describe('the editor route', () => {
         .getAllByRole('button')
         .find(
           (b) =>
-            b.classList.contains('tcard') &&
+            b.closest('li') !== null &&
             b.getAttribute('aria-pressed') === 'false',
         ) as HTMLElement,
     );

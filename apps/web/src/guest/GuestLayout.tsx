@@ -59,7 +59,7 @@ export function GuestLayout({ accountActions }: GuestLayoutProps) {
             >
               <div className="shell__body min-h-0 flex-1">
                 <div className="shell__screen-actions" ref={setActionSlot} />
-                <main className="shell__main motion-safe:*:animate-guest-fade has-[.side-panel]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[[data-slot=side-column]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[>.section>[data-slot=preview-head]]:pt-0">
+                <main className="shell__main motion-safe:*:animate-guest-fade has-[[data-slot=side-panel]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[[data-slot=side-column]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[>.section>[data-slot=preview-head]]:pt-0">
                   <Suspense fallback={<LoadingState />}>
                     <Outlet />
                   </Suspense>

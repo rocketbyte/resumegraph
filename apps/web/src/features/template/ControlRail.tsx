@@ -30,9 +30,9 @@ import type { TemplateClient } from '../../api.js';
 import { TemplateRail } from './TemplateRail.js';
 import { ALIGNMENTS, AlignIcon, InkSwatches } from './controls.js';
 import { densityName, themeText } from '../../i18n/core-text.js';
-import './designer.css';
 import { LOCALE_NAMES, locales, m } from '../../i18n/index.js';
 import { SidePanel } from '@/components/SidePanel';
+import { cn } from '@/lib/utils';
 
 /**
  * The rail: every control that governs how the document looks, in one column
@@ -123,6 +123,10 @@ export interface ControlRailProps {
 
 type Tab = 'templates' | 'style';
 
+/* A small control in the style panel: a stepper, a toggle, an alignment. */
+const FMT_BTN =
+  'inline-flex items-center justify-center min-w-[1.875rem] h-[1.875rem] text-[length:0.8125rem] leading-[1] text-(--color-text) bg-(--color-surface-2) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer py-0 px-(--space-2) hover:not-disabled:bg-(--color-surface-3) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] disabled:text-(--color-text-subtle) disabled:cursor-not-allowed disabled:opacity-[0.55] aria-pressed:text-(--color-on-accent) aria-pressed:bg-(--color-accent) aria-pressed:border-(--color-accent)';
+
 /**
  * "Style", not "Design".
  *
@@ -192,7 +196,7 @@ export function ControlRail({
 
   return (
     <SidePanel
-      className="rail"
+      className="max-[60rem]:h-auto max-[60rem]:max-h-none max-[60rem]:overflow-visible max-[60rem]:mx-0"
       label={m.rail_label()}
       /*
        * A focus target, so the skip link at the head of the editor can land
@@ -202,14 +206,18 @@ export function ControlRail({
        */
       id="document-controls"
       header={
-        <div className="rail__tabs" role="tablist" aria-label={m.rail_tabs()}>
+        <div
+          className="sticky top-0 z-2 grid grid-cols-[1fr_1fr] gap-[4px] bg-(--color-surface-2) border-0 rounded-[15px] p-[4px] before:content-[''] before:absolute before:top-[4px] before:left-[4px] before:bottom-[4px] before:w-[calc((100%_-_8px_-_4px)_/_2)] before:bg-white before:rounded-[12px] before:shadow-[0_2px_6px_-3px_oklch(0.4_0.03_60_/_0.35)] before:[transition:transform_var(--dur-base)_var(--ease-out)] motion-reduce:before:[transition:none] has-[[role=tab]:nth-child(2)[aria-selected=true]]:before:[transform:translateX(calc(100%+4px))]"
+          role="tablist"
+          aria-label={m.rail_tabs()}
+        >
           {TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               role="tab"
               id={`${base}-${t.id}`}
-              className="rail__tab"
+              className="relative z-1 text-[length:13px] font-medium text-(--color-text-muted) cursor-pointer bg-transparent border-0 rounded-[calc(var(--radius-md,_0.5rem)_-_3px)] [transition:background_150ms_ease,_color_150ms_ease] p-[9px] hover:text-(--color-text) aria-selected:text-(--color-accent-ink) aria-selected:font-semibold focus-visible:outline-2 focus-visible:outline-(--color-accent) focus-visible:outline-offset-[1px] motion-reduce:[transition:none]"
               aria-selected={tab === t.id}
               aria-controls={`${base}-${t.id}-panel`}
               tabIndex={tab === t.id ? 0 : -1}
@@ -232,7 +240,7 @@ export function ControlRail({
         role="tabpanel"
         id={`${base}-templates-panel`}
         aria-labelledby={`${base}-templates`}
-        className="rail__panel"
+        className="flex flex-col gap-(--space-4) data-[panel=templates]:animate-rail-panel-in-left data-[panel=style]:animate-rail-panel-in-right [&[hidden]]:hidden motion-reduce:data-panel:animate-none"
         /* Which side this panel enters from. Templates sits left of Style, so
            each one always arrives from its own side of the tab bar — with two
            tabs the direction is a property of the panel, not of the history. */
@@ -250,7 +258,7 @@ export function ControlRail({
         role="tabpanel"
         id={`${base}-style-panel`}
         aria-labelledby={`${base}-style`}
-        className="rail__panel"
+        className="flex flex-col gap-(--space-4) data-[panel=templates]:animate-rail-panel-in-left data-[panel=style]:animate-rail-panel-in-right [&[hidden]]:hidden motion-reduce:data-panel:animate-none"
         data-panel="style"
         hidden={tab !== 'style'}
       >
@@ -286,7 +294,11 @@ export function ControlRail({
        * record's "Tailor it to a job" link disappeared the first time this was
        * built. It belongs to the rail, not to either half of it.
        */}
-      {note && <p className="rail__note">{note}</p>}
+      {note && (
+        <p className="text-[length:0.75rem] leading-[1.45] text-(--color-text-subtle) m-0">
+          {note}
+        </p>
+      )}
     </SidePanel>
   );
 }
@@ -310,10 +322,10 @@ export function ControlRail({
 function Note({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="rail__info">
+    <div className="contents">
       <button
         type="button"
-        className="rail__info-btn"
+        className="flex-none w-[1.125rem] h-[1.125rem] text-[length:0.625rem] font-bold italic leading-[1] text-(--color-text-subtle) cursor-pointer bg-transparent border border-(--color-border) rounded-[999px] p-0 hover:text-(--color-accent) hover:border-(--color-accent) aria-expanded:text-(--color-accent) aria-expanded:border-(--color-accent) focus-visible:outline-2 focus-visible:outline-(--color-accent) focus-visible:outline-offset-[1px]"
         aria-expanded={open}
         aria-label={label}
         title={label}
@@ -321,7 +333,11 @@ function Note({ label, children }: { label: string; children: ReactNode }) {
       >
         i
       </button>
-      {open && <p className="rail__info-body">{children}</p>}
+      {open && (
+        <p className="basis-[100%] text-[length:0.6875rem] leading-[1.45] text-(--color-text-subtle) m-0">
+          {children}
+        </p>
+      )}
     </div>
   );
 }
@@ -343,9 +359,14 @@ interface StyleSectionProps {
  */
 function ThemeSection({ style, onStyleChange }: StyleSectionProps) {
   return (
-    <section className="rail__section" aria-label={m.rail_theme()}>
-      <header className="rail__head">
-        <h2 className="rail__title">{m.rail_theme()}</h2>
+    <section
+      className="flex flex-col gap-(--space-2)"
+      aria-label={m.rail_theme()}
+    >
+      <header className="flex flex-wrap items-center gap-(--space-2)">
+        <h2 className="mt-0 mx-0 mb-(--space-2) text-(length:--text-lg) font-semibold tracking-[-0.01em] text-(--color-text)">
+          {m.rail_theme()}
+        </h2>
         <Note label={m.rail_theme_about()}>{m.rail_theme_note()}</Note>
       </header>
 
@@ -357,12 +378,16 @@ function ThemeSection({ style, onStyleChange }: StyleSectionProps) {
        * about to overwrite. It is the button's accessible name now, so a screen
        * reader still hears it and a pointer still gets it on hover.
        */}
-      <div className="rail__themes" role="group" aria-label={m.rail_theme()}>
+      <div
+        className="grid grid-cols-[repeat(4,_1fr)] gap-[4px]"
+        role="group"
+        aria-label={m.rail_theme()}
+      >
         {(Object.keys(THEMES) as ThemeId[]).map((id) => (
           <button
             key={id}
             type="button"
-            className="theme-card"
+            className="text-[length:0.6875rem] font-semibold text-(--color-text) text-center cursor-pointer bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-md,_0.5rem)] [transition:border-color_150ms_ease,_background_150ms_ease] py-[5px] px-[2px] hover:border-(--color-accent) hover:bg-(--color-surface-2) focus-visible:outline-2 focus-visible:outline-(--color-accent) focus-visible:outline-offset-[1px]"
             aria-label={`${themeText(id).name} — ${themeText(id).description}`}
             title={themeText(id).description}
             onClick={() => onStyleChange(applyTheme(style, id))}
@@ -408,18 +433,27 @@ function TypeSection({
     onStyleChange({ ...style, scale: normalizeScale(next) });
 
   return (
-    <section className="rail__section" aria-label={m.rail_type()}>
-      <header className="rail__head">
-        <h2 className="rail__title">{m.rail_document()}</h2>
+    <section
+      className="flex flex-col gap-(--space-2)"
+      aria-label={m.rail_type()}
+    >
+      <header className="flex flex-wrap items-center gap-(--space-2)">
+        <h2 className="mt-0 mx-0 mb-(--space-2) text-(length:--text-lg) font-semibold tracking-[-0.01em] text-(--color-text)">
+          {m.rail_document()}
+        </h2>
         <Note label={m.rail_type_about()}>{m.rail_type_note()}</Note>
       </header>
 
-      <div className="rail__row">
-        <span className="rail__row-label" id="rail-typeface">
+      <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
+        <span
+          data-slot="row-label"
+          className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
+          id="rail-typeface"
+        >
           {m.rail_font()}
         </span>
         <select
-          className="fmt__select"
+          className="h-[1.875rem] text-[length:0.8125rem] text-(--color-text) bg-(--color-surface-2) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer py-0 px-(--space-2) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px]"
           aria-labelledby="rail-typeface"
           value={style.font}
           onChange={(e) =>
@@ -435,12 +469,16 @@ function TypeSection({
       </div>
 
       {language && onLanguageChange && (
-        <div className="rail__row">
-          <span className="rail__row-label" id="rail-language">
+        <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
+          <span
+            data-slot="row-label"
+            className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
+            id="rail-language"
+          >
             {m.rail_language()}
           </span>
           <select
-            className="fmt__select"
+            className="h-[1.875rem] text-[length:0.8125rem] text-(--color-text) bg-(--color-surface-2) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer py-0 px-(--space-2) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px]"
             aria-labelledby="rail-language"
             value={language}
             onChange={(e) => onLanguageChange(e.target.value as Locale)}
@@ -454,16 +492,22 @@ function TypeSection({
         </div>
       )}
 
-      <div className="rail__row">
-        <span className="rail__row-label">{m.rail_size()}</span>
+      <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
+        <span
+          data-slot="row-label"
+          className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
+        >
+          {m.rail_size()}
+        </span>
         <div
-          className="fmt__stepper"
+          className="flex items-center gap-(--space-1)"
           role="group"
           aria-label={m.rail_text_size()}
         >
           <button
             type="button"
-            className="fmt__btn"
+            data-slot="fmt-btn"
+            className={FMT_BTN}
             aria-label={m.rail_smaller()}
             disabled={style.scale <= SCALE_MIN}
             onClick={() => setScale(style.scale - SCALE_STEP)}
@@ -472,12 +516,16 @@ function TypeSection({
           </button>
           {/* Reads as a percentage because that is what it is: a multiplier on
               the template's own scale, not a point size. */}
-          <span className="fmt__scale" aria-live="polite">
+          <span
+            className="min-w-[3rem] text-[length:0.8125rem] [font-variant-numeric:tabular-nums] text-center text-(--color-text-muted)"
+            aria-live="polite"
+          >
             {scalePct}%
           </span>
           <button
             type="button"
-            className="fmt__btn"
+            data-slot="fmt-btn"
+            className={FMT_BTN}
             aria-label={m.rail_larger()}
             disabled={style.scale >= SCALE_MAX}
             onClick={() => setScale(style.scale + SCALE_STEP)}
@@ -487,8 +535,13 @@ function TypeSection({
         </div>
       </div>
 
-      <div className="rail__row">
-        <span className="rail__row-label">{m.rail_colour()}</span>
+      <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
+        <span
+          data-slot="row-label"
+          className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
+        >
+          {m.rail_colour()}
+        </span>
         <InkSwatches
           label={m.rail_doc_colour()}
           value={style.ink}
@@ -496,10 +549,15 @@ function TypeSection({
         />
       </div>
 
-      <div className="rail__row">
-        <span className="rail__row-label">{m.rail_spacing()}</span>
+      <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
+        <span
+          data-slot="row-label"
+          className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
+        >
+          {m.rail_spacing()}
+        </span>
         <div
-          className="fmt__segmented"
+          className="flex gap-[2px]"
           role="group"
           aria-label={m.rail_line_spacing()}
         >
@@ -507,7 +565,11 @@ function TypeSection({
             <button
               key={id}
               type="button"
-              className="fmt__btn fmt__density"
+              data-slot="fmt-btn"
+              className={cn(
+                FMT_BTN,
+                'px-[0.4rem] py-0 text-[length:0.6875rem] leading-[1]',
+              )}
               aria-label={densityName(id)}
               aria-pressed={(style.density ?? 'normal') === id}
               onClick={() => onStyleChange({ ...style, density: id })}
@@ -524,8 +586,13 @@ function TypeSection({
        * above it. Two headings for two colours of one document was the panel
        * explaining its own structure rather than the document's.
        */}
-      <div className="rail__row">
-        <span className="rail__row-label">{m.rail_accent()}</span>
+      <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
+        <span
+          data-slot="row-label"
+          className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
+        >
+          {m.rail_accent()}
+        </span>
         <InkSwatches
           label={m.rail_accent_colour()}
           value={style.accent}
@@ -565,12 +632,14 @@ interface LineSectionProps {
 function LineSection({ selected, onFieldChange }: LineSectionProps) {
   return (
     <section
-      className="rail__section rail__section--line"
+      className="flex flex-col gap-(--space-2) border-t border-t-(--color-border) pt-(--space-3)"
       aria-label={m.rail_selected_line()}
       data-active={selected !== null ? '' : undefined}
     >
-      <header className="rail__head">
-        <h2 className="rail__title">{m.rail_selected_line()}</h2>
+      <header className="flex flex-wrap items-center gap-(--space-2)">
+        <h2 className="mt-0 mx-0 mb-(--space-2) text-(length:--text-lg) font-semibold tracking-[-0.01em] text-(--color-text)">
+          {m.rail_selected_line()}
+        </h2>
         {/*
          * The one lede that stays drawn, because it is not an explanation: it
          * says whether this section is live. The note beside it carries what IS
@@ -578,7 +647,7 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
          * — a disclosure at the foot of the panel read as a stray mark.
          */}
         <Note label={m.rail_line_about()}>{m.rail_line_note()}</Note>
-        <p className="rail__lede">
+        <p className="basis-[100%] text-[length:0.6875rem] leading-[1.4] text-(--color-text-subtle) m-0">
           {selected === null
             ? m.rail_nothing_selected()
             : m.rail_line_overrides()}
@@ -586,7 +655,9 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
       </header>
 
       {selected === null ? (
-        <p className="rail__empty">{selectALine()}</p>
+        <p className="text-[length:0.75rem] leading-[1.45] text-(--color-text-subtle) m-0">
+          {selectALine()}
+        </p>
       ) : (
         <>
           {/*
@@ -612,11 +683,20 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
            * with a word longer than the control it introduced — and both answer
            * the same question, which is how this line should be set.
            */}
-          <div className="rail__row">
-            <span className="rail__row-label">{m.rail_style()}</span>
+          <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
+            <span
+              data-slot="row-label"
+              className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
+            >
+              {m.rail_style()}
+            </span>
             <button
               type="button"
-              className="fmt__btn fmt__btn--bold"
+              data-slot="fmt-btn"
+              className={cn(
+                FMT_BTN,
+                "[font-family:Georgia,_'Times_New_Roman',_serif] text-[length:0.9375rem] leading-[1] font-bold",
+              )}
               aria-label={m.rail_bold()}
               aria-pressed={selected.bold === true}
               onClick={() => onFieldChange({ bold: !selected.bold })}
@@ -624,7 +704,7 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
               B
             </button>
             <div
-              className="fmt__segmented"
+              className="flex gap-[2px]"
               role="group"
               aria-label={m.rail_alignment()}
             >
@@ -632,7 +712,8 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
                 <button
                   key={a.id}
                   type="button"
-                  className={`fmt__btn fmt__align fmt__align--${a.id}`}
+                  data-slot="fmt-btn"
+                  className={FMT_BTN}
                   aria-label={a.label()}
                   aria-pressed={selected.align === a.id}
                   onClick={() =>
@@ -650,8 +731,13 @@ function LineSection({ selected, onFieldChange }: LineSectionProps) {
             </div>
           </div>
 
-          <div className="rail__row">
-            <span className="rail__row-label">{m.rail_colour()}</span>
+          <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
+            <span
+              data-slot="row-label"
+              className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
+            >
+              {m.rail_colour()}
+            </span>
             <InkSwatches
               label={m.rail_line_colour()}
               value={selected.ink}
@@ -736,26 +822,44 @@ function AuthoringGroup({
 
   return (
     <>
-      <div className="rail__row">
-        <span className="rail__row-label">{m.rail_add()}</span>
-        <div className="rail__add" role="group" aria-label={m.rail_add_label()}>
-          <button type="button" className="rail__add-btn" onClick={addSection}>
+      <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
+        <span
+          data-slot="row-label"
+          className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
+        >
+          {m.rail_add()}
+        </span>
+        <div
+          className="flex flex-wrap gap-(--space-1) flex-1"
+          role="group"
+          aria-label={m.rail_add_label()}
+        >
+          <button
+            type="button"
+            className="flex-1 border border-(--color-border-strong) rounded-(--radius-md) bg-(--color-surface) text-inherit text-(length:--text-xs) font-medium cursor-pointer whitespace-nowrap p-(--space-2) hover:border-(--color-accent) hover:text-(--color-accent)"
+            onClick={addSection}
+          >
             {m.rail_section()}
           </button>
         </div>
       </div>
 
       {added.length > 0 && (
-        <ul className="rail__added">
+        <ul className="grid gap-(--space-1) list-none p-0 mt-(--space-2) mr-0 mb-0 ml-0">
           {added.map((edit) => {
             const ref = (edit as { ref: string }).ref;
             const label = edit.heading;
             return (
-              <li key={ref} className="rail__added-item">
-                <span className="rail__added-label">{label}</span>
+              <li
+                key={ref}
+                className="flex items-center justify-between gap-(--space-2) rounded-(--radius-sm) bg-(--color-surface-2) text-(length:--text-xs) py-(--space-1) px-(--space-2)"
+              >
+                <span className="overflow-hidden text-ellipsis whitespace-nowrap">
+                  {label}
+                </span>
                 <button
                   type="button"
-                  className="rail__added-remove"
+                  className="flex-none border-0 bg-transparent text-[var(--color-danger,_var(--color-warning))] text-(length:--text-xs) cursor-pointer"
                   aria-label={m.rail_remove_label({ label })}
                   onClick={() => remove(ref)}
                 >
@@ -775,12 +879,18 @@ function AuthoringGroup({
          * same "permitted with its cost stated" stance the rulebook takes on a
          * custom heading.
          */
-        <p className="rail__hint" data-tone="warn" role="status">
+        <p
+          className="text-[length:0.6875rem] leading-[1.45] text-(--color-text-subtle) m-0"
+          data-tone="warn"
+          role="status"
+        >
           {m.rail_out_of_order()}
         </p>
       )}
 
-      <p className="rail__hint">{m.rail_authoring_hint()}</p>
+      <p className="text-[length:0.6875rem] leading-[1.45] text-(--color-text-subtle) m-0">
+        {m.rail_authoring_hint()}
+      </p>
     </>
   );
 }

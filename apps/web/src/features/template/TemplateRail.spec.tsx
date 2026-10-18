@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import {
   TEMPLATES,
   resolveTemplates,
@@ -45,7 +51,7 @@ function renderRail(
  * scope to the card, which is what these assertions were always about.
  */
 const cards = (): HTMLElement[] =>
-  screen.getAllByRole('button').filter((b) => b.classList.contains('tcard'));
+  screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed'));
 
 const card = async (name: string): Promise<HTMLElement> => {
   await waitFor(() => expect(cards().length).toBe(OFFERED.length));
@@ -94,9 +100,9 @@ describe('the badge, and the guarantees behind it', () => {
     );
 
     const popover = await screen.findByRole('dialog');
-    const listed = Array.from(popover.querySelectorAll('.rail__ats li')).map(
-      (li) => li.textContent,
-    );
+    const listed = within(popover)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
     expect(listed).toEqual([...TEMPLATES.executive.ats]);
   });
 });

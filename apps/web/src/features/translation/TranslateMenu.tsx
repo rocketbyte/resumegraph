@@ -8,7 +8,6 @@ import {
 import { m, useLocale } from '../../i18n/index.js';
 import type { TranslationFailure } from './useResumeTranslation.js';
 // The export menu's frame (`.dl`), imported here rather than assumed loaded.
-import '../template/controls.css';
 import { useAccountPrompt } from '../billing/accountPrompt.js';
 import { cn } from '@/lib/utils';
 import { IconCheck, IconLanguage } from '@tabler/icons-react';
@@ -149,14 +148,18 @@ export function TranslateMenu({
         render={
           <button
             type="button"
-            className={cn('dl__trigger', triggerClassName)}
+            className={cn('', triggerClassName)}
             aria-describedby={labelledBy}
           />
         }
       >
         {switching ? <Spinner /> : <IconLanguage size={16} />}
         {currentName ?? m.tr_translate()}
-        <span className="dl__caret" data-slot="caret" aria-hidden="true" />
+        <span
+          className="w-0 h-0 border-t-[length:4px] border-t-[currentColor] border-r-[length:4px] border-r-[transparent] border-l-[length:4px] border-l-[transparent]"
+          data-slot="caret"
+          aria-hidden="true"
+        />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent

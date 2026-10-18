@@ -77,10 +77,10 @@ function renderable(templates: OfferedTemplate[]): OfferedTemplate[] {
  */
 function GuaranteeBadge({ template }: { template: OfferedTemplate }) {
   return (
-    <span className="tcard__ats">
+    <span className="relative flex justify-center">
       <Popover>
         <PopoverTrigger
-          className="tcard__cols"
+          className="text-[length:0.625rem] whitespace-nowrap font-semibold tracking-[0.02em] text-(--color-text-subtle) text-center cursor-pointer bg-(--color-surface-2) border-0 rounded-[999px] [transition:color_150ms_ease,_background_150ms_ease] py-[1px] px-[6px] hover:text-(--color-text) hover:bg-(--color-border) aria-expanded:text-(--color-text) aria-expanded:bg-(--color-border) focus-visible:outline-2 focus-visible:outline-(--color-accent) focus-visible:outline-offset-[1px] motion-reduce:[transition:none]"
           aria-label={m.tpl_screener_label({
             name: template.name,
             columns: columnLabel(template),
@@ -91,10 +91,12 @@ function GuaranteeBadge({ template }: { template: OfferedTemplate }) {
         <PopoverContent
           align="start"
           aria-label={m.tpl_screener_dialog({ name: template.name })}
-          className="tcard__pop"
+          className="absolute bottom-[calc(100%_+_6px)] left-0 max-w-[15rem] border border-(--color-border)"
         >
-          <p className="tcard__pop-title">{m.tpl_screener()}</p>
-          <ul className="rail__ats">
+          <p className="text-[length:0.6875rem] font-semibold tracking-[0.08em] uppercase text-(--color-text-subtle) mt-0 mr-0 mb-(--space-2) ml-0">
+            {m.tpl_screener()}
+          </p>
+          <ul className="flex flex-col gap-(--space-2) list-none p-0 m-0 [&_li]:flex [&_li]:items-start [&_li]:gap-(--space-2) [&_li]:text-[length:0.75rem] [&_li]:leading-[1.45] [&_li]:text-(--color-text-muted) [&_svg]:mt-[0.2em] [&_svg]:flex-none [&_svg]:text-(--color-success)">
             {template.ats.map((property) => (
               <li key={property}>
                 <IconCheck size={14} />
@@ -165,40 +167,57 @@ export function TemplateRail({
   const current = offered.find((t) => t.id === selected) ?? offered[0];
 
   return (
-    <section className="rail__section" aria-label={m.tpl_section()}>
-      <header className="rail__head">
-        <h2 className="rail__title">{m.tpl_select()}</h2>
-        <p className="rail__lede">{m.tpl_select_lede()}</p>
+    <section
+      className="flex flex-col gap-(--space-2)"
+      aria-label={m.tpl_section()}
+    >
+      <header className="flex flex-wrap items-center gap-(--space-2)">
+        <h2 className="mt-0 mx-0 mb-(--space-2) text-(length:--text-lg) font-semibold tracking-[-0.01em] text-(--color-text)">
+          {m.tpl_select()}
+        </h2>
+        <p className="basis-[100%] text-[length:0.6875rem] leading-[1.4] text-(--color-text-subtle) m-0">
+          {m.tpl_select_lede()}
+        </p>
       </header>
 
-      <ul className="rail__grid">
+      <ul className="grid grid-cols-[1fr_1fr] gap-(--space-2) list-none p-0 m-0">
         {offered.map((template) => {
           const Thumb = TEMPLATE_THUMBS[template.id];
           return (
-            <li key={template.id} className="rail__cell">
+            <li
+              key={template.id}
+              className="flex flex-col gap-[4px] items-stretch"
+            >
               <button
                 type="button"
-                className="tcard"
+                className="relative flex flex-col items-stretch gap-[0.25rem] w-full text-inherit bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-md,_0.5rem)] cursor-pointer [transition:border-color_120ms_ease,_transform_120ms_ease] p-[0.25rem] hover:border-(--color-border-strong) hover:[transform:translateY(-1px)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[2px] aria-pressed:border-(--color-accent) aria-pressed:shadow-[0_0_0_1px_var(--color-accent)]"
                 aria-pressed={template.id === selected}
                 onClick={() => onSelect(template.id)}
               >
                 {/* The template's own shape, drawn by the template. Presentation
                     only — the card is named by the template's name. */}
-                <span className="tcard__preview">
+                <span className="block border border-(--color-border) rounded-[2px] overflow-hidden">
                   <Thumb />
                 </span>
 
-                <span className="tcard__name">{template.name}</span>
+                <span className="text-[length:0.6875rem] font-semibold leading-[1.2] text-(--color-text) text-center">
+                  {template.name}
+                </span>
 
                 {/* The OPERATOR's badge — "Popular", "New" — which is a business
                     decision that changes without a deploy. Deliberately drawn
                     differently from the structural one below. */}
                 {template.badge && (
-                  <span className="tcard__badge">{template.badge}</span>
+                  <span className="absolute top-[0.25rem] left-[0.25rem] text-[length:0.5625rem] font-semibold text-(--color-on-accent) bg-(--color-accent) rounded-[999px] py-0 px-[5px]">
+                    {template.badge}
+                  </span>
                 )}
 
                 {template.id === selected && (
-                  <span className="tcard__check" aria-hidden="true">
+                  <span
+                    className="absolute top-[0.25rem] right-[0.25rem] grid place-items-center w-[0.875rem] h-[0.875rem] text-(--color-on-accent) bg-(--color-accent) rounded-[50%]"
+                    aria-hidden="true"
+                  >
                     <IconCheck size={11} />
                   </span>
                 )}
@@ -224,20 +243,22 @@ export function TemplateRail({
        * rather than as a description of the chosen one.
        */}
       {current && (
-        <div className="tinfo">
-          <p className="tinfo__head">
+        <div className="bg-(--color-surface-2) border border-(--color-border) rounded-[var(--radius-md,_0.5rem)] p-(--space-3)">
+          <p className="flex gap-(--space-2) items-center justify-between mt-0 mr-0 mb-(--space-2) ml-0">
             {/* "Harvard Style", not "Harvard": the cards above already carry
                 the bare names, and a heading repeating one exactly reads as a
                 caption for whichever card sits nearest it. */}
-            <span className="tinfo__name">
+            <span className="text-[length:0.8125rem] font-semibold text-(--color-text)">
               {m.tpl_style_name({ name: current.name })}
             </span>
             {/* Stated once, here, rather than on every card: every template in
                 the catalog is US Letter, so a card repeating it spends a line
                 of text distinguishing nothing. */}
-            <span className="rail__meta">{pageName(current.page)}</span>
+            <span className="inline-block text-[length:0.625rem] font-semibold tracking-[0.04em] text-(--color-text-subtle) whitespace-nowrap border border-(--color-border) rounded-[999px] py-0 px-[0.375rem]">
+              {pageName(current.page)}
+            </span>
           </p>
-          <p className="rail__desc">
+          <p className="text-[length:0.75rem] leading-[1.5] text-(--color-text-muted) m-0">
             {templateDescription(current.id, current.description)}
           </p>
         </div>
