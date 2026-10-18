@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CareerProfileClient } from '../../api.js';
-import { Loader } from '../../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -10,6 +9,7 @@ import './add-to-profile.css';
 import { m } from '../../i18n/index.js';
 import { IconArrowRight, IconCheck, IconSparkles } from '@tabler/icons-react';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 export interface AddToProfileActionProps {
   runId: string;
@@ -110,7 +110,7 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
             >
               {state === 'adding' ? (
                 <>
-                  <Loader variant="thinking" size="xs" /> {m.atp_working()}
+                  <Spinner /> {m.atp_working()}
                 </>
               ) : (
                 m.atp_confirm()

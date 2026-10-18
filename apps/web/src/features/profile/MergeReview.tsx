@@ -4,11 +4,12 @@ import type {
   MergeConflict,
   MergeProposal,
 } from '@cvgs/core';
-import { GlassPanel, Loader } from '../../ui/index.js';
+import { GlassPanel } from '../../ui/index.js';
 import { m, rich } from '../../i18n/index.js';
 import { IconBulb, IconCheck, IconFileText } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
+import { Spinner } from '@/components/ui/spinner';
 
 const FIELD_LABEL: Record<MergeConflict['field'], () => string> = {
   company: m.merge_field_company,
@@ -182,11 +183,7 @@ export function MergeReview({
             )
           }
         >
-          {busy ? (
-            <Loader variant="pulse" size="xs" />
-          ) : (
-            <IconCheck size={16} />
-          )}
+          {busy ? <Spinner /> : <IconCheck size={16} />}
           {m.merge_apply()}
         </Button>
       </div>

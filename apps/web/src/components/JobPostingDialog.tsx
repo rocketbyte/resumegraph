@@ -9,7 +9,6 @@ import {
   NoPostingError,
   type ResumeClient,
 } from '../api.js';
-import { Loader } from '../ui/index.js';
 import './job-posting.css';
 import { m } from '../i18n/index.js';
 import { Button } from '@/components/ui/button';
@@ -22,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 
 export interface JobPostingDialogProps {
   open: boolean;
@@ -130,11 +130,7 @@ export function JobPostingDialog({
             <Alert variant="destructive">{m.posting_failed()}</Alert>
           ) : !job ? (
             <p className="posting__loading">
-              <Loader
-                variant="writing"
-                size="md"
-                label={m.posting_loading_label()}
-              />
+              <Spinner label={m.posting_loading_label()} />
               {m.posting_loading()}
             </p>
           ) : (

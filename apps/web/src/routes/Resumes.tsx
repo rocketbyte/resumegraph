@@ -29,11 +29,12 @@ import {
   LibraryViewsMenu,
   type LibraryView,
 } from '../components/LibraryViewsMenu.js';
-import { Card, EmptyState, LoadingState } from '../ui/index.js';
+import { Card, EmptyState } from '../ui/index.js';
 import { m, rich } from '../i18n/index.js';
 import { IconArrowRight } from '@tabler/icons-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { buttonVariants } from '@/components/ui/button';
+import { LoadingState } from '@/components/LoadingState';
 
 export interface ResumesProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */

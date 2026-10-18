@@ -12,9 +12,9 @@ import {
 import { LaunchScreen } from '../guest/LaunchScreen.js';
 import { AuthPage } from '../features/auth/AuthPage.js';
 import { AppShell } from '../shell/AppShell.js';
-import { LoadingState } from '../ui/index.js';
 import type { AccountClient } from '../api.js';
 import { Alert } from '@/components/ui/alert';
+import { LoadingState } from '@/components/LoadingState';
 
 /** Auth actions the gate needs, injectable so tests avoid Firebase. */
 export interface GateAuth {

@@ -54,7 +54,7 @@ export function BrandMark({ label, className }: BrandMarkProps) {
  * The drawing itself, for a host that brings its own `<svg>`. Class names on
  * each part are what the loader animates.
  */
-export function BrandMarkArt({ id }: { id: string }) {
+function BrandMarkArt({ id }: { id: string }) {
   return (
     <>
       <defs>

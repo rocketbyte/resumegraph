@@ -42,7 +42,6 @@ import {
 } from '../auth.js';
 import { VerifyEmailBanner } from '../features/account/VerifyEmailBanner.js';
 import { saveFile } from '../features/account/saveFile.js';
-import { LoadingState } from '../ui/index.js';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
@@ -73,6 +72,7 @@ import {
   hasRememberedLocale,
   markLocaleUnsaved,
 } from '../i18n';
+import { LoadingState } from '@/components/LoadingState';
 
 // Same reasoning: it mounts the same editor, so every other route would pay for
 // it too.

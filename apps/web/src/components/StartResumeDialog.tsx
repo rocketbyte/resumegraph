@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { SUPPORTED_RESUME_TYPES } from '@cvgs/core';
 import { ImportError, type BlankRunClient } from '../api.js';
-import { Dropzone, Loader } from '../ui/index.js';
+import { Dropzone } from '../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 
 export interface StartResumeDialogProps {
   open: boolean;
@@ -141,11 +142,7 @@ export function StartResumeDialog({
               disabled={busy !== null}
             >
               <span className="start-choice__mark" aria-hidden="true">
-                {busy === 'blank' ? (
-                  <Loader variant="pulse" size="sm" />
-                ) : (
-                  <IconPlus size={22} />
-                )}
+                {busy === 'blank' ? <Spinner /> : <IconPlus size={22} />}
               </span>
               <span className="start-choice__body">
                 <span className="start-choice__label">
@@ -169,11 +166,7 @@ export function StartResumeDialog({
               className="start-choice start-choice--import"
             >
               <span className="start-choice__mark" aria-hidden="true">
-                {busy === 'import' ? (
-                  <Loader variant="pulse" size="sm" />
-                ) : (
-                  <IconUpload size={22} />
-                )}
+                {busy === 'import' ? <Spinner /> : <IconUpload size={22} />}
               </span>
               <span className="start-choice__body">
                 <span className="start-choice__label">

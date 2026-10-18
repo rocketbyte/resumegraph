@@ -5,7 +5,7 @@ import type {
   ResumeClient,
   TemplateClient,
 } from '../api.js';
-import { EmptyState, Loader, LoadingState } from '../ui/index.js';
+import { EmptyState } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { AddSourcePanel } from '../features/profile/AddSourcePanel.js';
 import { MergeReview } from '../features/profile/MergeReview.js';
@@ -28,6 +28,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
+import { LoadingState } from '@/components/LoadingState';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -161,7 +163,7 @@ export function GlobalResume({
               onClick={() => void p.commit()}
             >
               {p.save === 'saving' ? (
-                <Loader variant="pulse" size="xs" />
+                <Spinner />
               ) : (
                 <IconDeviceFloppy size={16} />
               )}

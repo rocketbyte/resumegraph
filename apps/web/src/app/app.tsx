@@ -5,9 +5,10 @@ import { useRun } from '../hooks/useRun.js';
 import { IntakePanel } from '../components/IntakePanel.js';
 import { InterviewDialog } from '../features/tailor/InterviewDialog.js';
 import { ResumeView } from '../components/ResumeView.js';
-import { Card, Loader, ThemeToggle } from '../ui/index.js';
+import { Card, ThemeToggle } from '../ui/index.js';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * Auth actions the screen needs, injectable so tests drive them without touching
@@ -97,8 +98,7 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
 
           {run.phase === 'analyzing' && (
             <p className="muted">
-              <Loader variant="thinking" size="xs" /> Analyzing the posting and
-              your resume…
+              <Spinner /> Analyzing the posting and your resume…
             </p>
           )}
 
@@ -111,8 +111,7 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
           {run.phase === 'writing' && (
             <div className="stack" aria-live="polite">
               <p className="muted">
-                <Loader variant="writing" size="xs" /> Writing your tailored
-                resume…
+                <Spinner /> Writing your tailored resume…
               </p>
               <pre className="progress">{run.progress}</pre>
             </div>

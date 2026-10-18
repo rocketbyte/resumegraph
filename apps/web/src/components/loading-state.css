@@ -1,0 +1,24 @@
+/* Unlayered rules would beat the shell's override in shell.css, so this sits in
+   the same `legacy` layer it does. */
+@layer legacy {
+  .ui-loading {
+    display: grid;
+    place-items: center;
+    flex: 1;
+    /*
+     * A floor for containers with no height of their own — a card, a block
+     * wrapper. Deliberately modest: it used to be `min(32rem, 60vh)`, which on a
+     * short window was TALLER than the region it was meant to centre in, so the
+     * indicator overflowed and sat below the middle.
+     */
+    /*
+     * Fills the window by default, which is what the boot state needs: it renders
+     * before the shell exists, so there is no region for it to fill instead.
+     * Inside the shell this is overridden — `shell.css` owns that, because the
+     * top bar it has to compensate for is the shell's and not this primitive's.
+     */
+    min-height: 100dvh;
+    padding: var(--space-6) var(--space-4);
+    color: var(--color-text-subtle);
+  }
+}

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { PaymentDeclinedError, type UsageView } from '@cvgs/core';
 import { useBilling } from '../features/billing/BillingProvider.js';
-import { GlassPanel, Loader } from '../ui/index.js';
+import { GlassPanel } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 export interface BillingReturnProps {
   /**
@@ -108,7 +109,7 @@ export function BillingReturn({
       <GlassPanel className="account__card">
         {state === 'confirming' && (
           <p role="status">
-            <Loader variant="pulse" size="xs" />{' '}
+            <Spinner />{' '}
             {termChange
               ? m.return_confirming_change()
               : m.return_confirming_purchase()}
@@ -117,7 +118,7 @@ export function BillingReturn({
 
         {state === 'processing' && (
           <p role="status">
-            <Loader variant="pulse" size="xs" /> {m.return_processing()}
+            <Spinner /> {m.return_processing()}
           </p>
         )}
 
