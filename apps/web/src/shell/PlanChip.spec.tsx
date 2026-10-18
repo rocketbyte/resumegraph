@@ -76,11 +76,6 @@ describe('a bought balance is never hidden behind an empty allowance', () => {
     expect(document.body.textContent).not.toMatch(/refresh each month/i);
   });
 
-  it('singularises a balance of one', () => {
-    renderChip({ ...spent, credits: 1 });
-    expect(document.body.textContent).toMatch(/bought resume ready to use/i);
-  });
-
   it('says when the allowance returns when there is nothing else to spend', () => {
     renderChip({ ...spent, plan: 'pro', credits: 0 });
     expect(document.body.textContent).toMatch(/return at the start of next/i);

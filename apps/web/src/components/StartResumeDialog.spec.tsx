@@ -56,20 +56,6 @@ const drop = (file: File) =>
   });
 
 describe('one tile, asked once', () => {
-  it('names the tile for the question, not for one of the answers', () => {
-    /*
-     * A control promising "blank" that then asks whether blank was meant is a
-     * press carrying no information. Naming it for the choice is what makes
-     * asking one honest.
-     */
-    mount();
-    expect(tile()).toBeTruthy();
-    expect(screen.getByText('New resume')).toBeTruthy();
-    expect(
-      screen.getByText(/start from scratch, or from one you already have/i),
-    ).toBeTruthy();
-  });
-
   it('does not create anything until the question is answered', async () => {
     const createBlankRun = vi.fn(async () => ({ run_id: 'blank-1' }));
     mount({ createBlankRun });

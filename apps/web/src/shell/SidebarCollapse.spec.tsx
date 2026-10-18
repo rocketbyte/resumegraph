@@ -3,7 +3,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { planDetails, type UsageView, type UserProfile } from '@cvgs/core';
 import { SidebarCollapseProvider, useSidebarClaim } from './SidebarCollapse';
-import { readAppliedCollapsed } from './sidebarState';
 import { Sidebar } from './Sidebar';
 
 const profile: UserProfile = {
@@ -202,14 +201,6 @@ describe('remembering the choice', () => {
     expect(expanded()).toBe('true');
   });
 
-  /* The attribute is on the document root, which outlives the shell. */
-  it('releases the document root when the shell goes away', () => {
-    const view = renderShellParts();
-    fireEvent.click(railToggle());
-    view.unmount();
-    expect(railAttr()).toBeNull();
-  });
-
   it('still toggles for the session when storage is unavailable', () => {
     const denied = () => {
       throw new Error('storage denied');
@@ -391,49 +382,5 @@ describe('announcing the width the sidebar gave up', () => {
 
     vi.advanceTimersByTime(DELAY);
     expect(resizes).toBe(1);
-  });
-});
-
-/*
- * Reading the sidebar back off the document, without subscribing to it.
- *
- * The editor asks one question as it opens — was the menu already collapsed
- * when the candidate pressed Edit? — because the answer decides whether there
- * is a retraction to wait out before the page is fitted. It must ask WITHOUT
- * reading the context: subscribing there would re-render the editor every time
- * the sidebar moved, which is the memoisation the whole file is arranged
- * around.
- */
-describe('reading the applied sidebar state', () => {
-  it('is false before anything has collapsed', () => {
-    renderShellParts();
-    expect(readAppliedCollapsed()).toBe(false);
-  });
-
-  it('reports a collapsed sidebar', () => {
-    renderShellParts();
-    fireEvent.click(railToggle());
-    expect(readAppliedCollapsed()).toBe(true);
-  });
-
-  it('agrees with the attribute the layout is drawn from', () => {
-    // One source, not two: this reads the same attribute CSS resolves
-    // `--sidebar-w` from, so the answer cannot disagree with the screen.
-    renderShellParts();
-    expect(readAppliedCollapsed()).toBe(railAttr() === 'collapsed');
-
-    fireEvent.click(railToggle());
-    expect(readAppliedCollapsed()).toBe(railAttr() === 'collapsed');
-  });
-
-  it('survives a claim being released', () => {
-    // A claimed rail reads as collapsed while it is up, and as the candidate's
-    // own choice once it is gone — which is what the next visit to the editor
-    // needs to see.
-    const { go } = renderWithScreen('ready');
-    expect(readAppliedCollapsed()).toBe(true);
-
-    go('gone');
-    expect(readAppliedCollapsed()).toBe(false);
   });
 });

@@ -280,18 +280,6 @@ describe('Plans — billing terms', () => {
     ).toBeTruthy();
   });
 
-  it('moves between terms with the arrow keys', () => {
-    renderPlans();
-    const tabs = screen.getAllByRole('tab');
-    const selected = tabs.findIndex(
-      (t) => t.getAttribute('aria-selected') === 'true',
-    );
-    fireEvent.keyDown(tabs[selected], { key: 'ArrowRight' });
-    expect(
-      tabs[(selected + 1) % tabs.length].getAttribute('aria-selected'),
-    ).toBe('true');
-  });
-
   it('keeps one allowance whatever the term', () => {
     // A longer term is a cheaper way to pay for the same plan, not a bigger one.
     /*
@@ -499,34 +487,9 @@ describe('Plans — buying outright is its own card', () => {
     expect(screen.getByLabelText('Number of resumes')).toBeTruthy();
   });
 
-  /* A way of paying is not a billing period, and must not sit in that row. */
-  it('is not a billing period', () => {
-    renderPlans();
-    const tabs = screen.getAllByRole('tab').map((t) => t.textContent?.trim());
-    expect(tabs).not.toContain('Pay as you go');
-    expect(tabs.length).toBeGreaterThan(0);
-  });
-
   it('states that it carries no subscription', () => {
     renderPlans();
     expect(screen.getByText('No subscription')).toBeTruthy();
-  });
-
-  /*
-   * The paid card is on screen beside it now, so the break-even comparison is
-   * made as a statement. A button offering to "compare" would point at
-   * something already in view.
-   */
-  it('compares without offering a detour', () => {
-    const term = defaultTerm(paid.id)!;
-    const breakEven = creditBreakEvenQuantity(paid.id, term)!;
-    renderPlans();
-    fireEvent.change(screen.getByLabelText('Number of resumes'), {
-      target: { value: String(breakEven + 1) },
-    });
-
-    expect(cardStatuses()[0].textContent).toContain(paid.details.name);
-    expect(screen.queryByRole('button', { name: /^Compare/ })).toBeNull();
   });
 
   /* Every figure still comes from the catalog, on its own card as before. */
@@ -536,49 +499,6 @@ describe('Plans — buying outright is its own card', () => {
       target: { value: '30' },
     });
     expect(screen.getByText(formatPrice(creditsAmountCents(30)))).toBeTruthy();
-  });
-});
-
-describe('Plans — the number is the comparison', () => {
-  /*
-   * Free and Pro list almost the same sentences; what separates them is `3`
-   * against `150`. In uniform muted prose those were the least visible
-   * characters on the card.
-   */
-  it('gives the allowance its own weight', () => {
-    renderPlans();
-    const figures = document.querySelectorAll('.plan__figure');
-    expect(figures.length).toBeGreaterThan(0);
-    for (const el of figures) {
-      expect(el.textContent).toMatch(/^\d[\d,]*$/);
-    }
-  });
-
-  /*
-   * The emphasis is presentational ONLY. `plans.spec.ts` in libs/core asserts
-   * the advertised line equals the enforced cap exactly, so the words a reader
-   * gets must still be the catalog's words, character for character.
-   */
-  it('changes no word of what the catalog promises', () => {
-    renderPlans();
-    for (const { id } of offeredPlans()) {
-      for (const line of PLANS[id].includes) {
-        expect(screen.getAllByText(readAs(line)).length).toBeGreaterThan(0);
-      }
-    }
-  });
-
-  /* A line with no leading quantity is left entirely alone. */
-  it('emphasises nothing in a line that names no number', () => {
-    renderPlans();
-    /*
-     * Taken FROM the catalog: naming a line here meant the test broke the day
-     * the copy was rewritten, for a reason that had nothing to do with what it
-     * checks — that a line without a leading number gets no emphasis.
-     */
-    const line = PLANS[offered[0].id].includes.find((l) => !/^\d/.test(l))!;
-    const prose = screen.getAllByText(readAs(line))[0];
-    expect(prose.querySelector('.plan__figure')).toBeNull();
   });
 });
 

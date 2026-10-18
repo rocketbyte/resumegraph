@@ -1,10 +1,4 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type {
@@ -271,29 +265,6 @@ describe('Resumes library', () => {
     expect(screen.queryByText('Staff SRE')).toBeNull();
   });
 
-  it('explains what a document is, briefly', async () => {
-    /*
-     * Someone looking at an empty screen is deciding whether to bother, not
-     * studying the pipeline. Two sentences: what they give, what they get, and
-     * the promise the product rests on.
-     */
-    renderResumes(stubClient({ listRuns: async () => [] }));
-    expect(await screen.findByText(/create your first resume/i)).toBeTruthy();
-    expect(screen.getByText(/paste a job posting/i)).toBeTruthy();
-    expect(screen.getByText(/what you’ve actually done/i)).toBeTruthy();
-  });
-
-  it('keeps the empty state short enough to read', async () => {
-    /*
-     * A guard, not a style note. This copy grew to a lede, three explained
-     * steps and a tinted aside before anyone read it — on a screen whose whole
-     * job is to get someone to click one button.
-     */
-    renderResumes(stubClient({ listRuns: async () => [] }));
-    const body = await screen.findByText(/paste a job posting/i);
-    expect((body.textContent ?? '').split(/\s+/).length).toBeLessThan(45);
-  });
-
   it('tells a newcomer their first resume also starts their career profile', async () => {
     renderResumes(stubClient({ listRuns: async () => [] }));
     await screen.findByText(/create your first resume/i);
@@ -386,46 +357,6 @@ describe('the cover letter for a job', () => {
       }),
       'one slot, two states — never both',
     ).toBeNull();
-  });
-
-  it('says what it does with an icon and a tooltip, not a line of its own', async () => {
-    /*
-     * A full-width button under the status row gave a card with a letter a
-     * different height from one without, so a grid of documents lined up or did
-     * not on the strength of a fact about one of them.
-     *
-     * Icon-only needs both halves: `aria-label` is the name a screen reader
-     * reads, `title` the tooltip a pointer gets. The menu button beside it
-     * already carries that pair, and one tooltip mechanism next to a different
-     * one is worse than either.
-     */
-    renderResumes(stubClient());
-    const write = await screen.findByRole('link', {
-      name: /write a cover letter for staff sre/i,
-    });
-    /*
-     * A WORD, not a glyph alone. Icon-only was tried and does not survive this
-     * action: an envelope reads as email, a sparkle as "the model did
-     * something", and the honest picture — a document — is what this card's
-     * menu already uses for the RESUME. Nothing at 18px draws "cover letter"
-     * beside a resume.
-     */
-    expect(write.textContent).toBe('Write letter');
-    expect(write.getAttribute('title')).toBe('Write cover letter');
-    expect(write.querySelector('svg'), 'the mark is drawn too').toBeTruthy();
-    /* The full sentence stays the accessible name: "Write letter" does not say
-       which job, and a page of these would announce the same three words. */
-    expect(write.getAttribute('aria-label')).toMatch(/for staff sre/i);
-
-    // In the footer row with the status and the menu, not below them.
-    const foot = write.closest('.doc-card__foot');
-    expect(foot, 'it sits in the footer row').toBeTruthy();
-    expect(
-      within(foot as HTMLElement).getByRole('button', {
-        name: /more for staff sre/i,
-      }),
-      'beside the menu',
-    ).toBeTruthy();
   });
 
   it('marks a written letter differently from one still to write', async () => {
@@ -593,23 +524,6 @@ describe('deleting a document', () => {
     expect(
       screen.getByText(/along with any cover letters written from it/i),
     ).toBeTruthy();
-  });
-
-  it('does not dress the destructive answer as the safe one', async () => {
-    /*
-     * "Delete it" was the accent primary — the colour every other action in the
-     * product uses for "yes, go on" — so the one button here that cannot be
-     * undone was the one that looked recommended.
-     */
-    renderResumes(stubClient());
-    await openMenu('Staff SRE');
-    fireEvent.click(screen.getByRole('menuitem', { name: /delete/i }));
-
-    const confirm = await screen.findByRole('button', { name: 'Delete' });
-    expect(confirm.dataset['variant']).toBe('destructive');
-    expect(
-      screen.getByRole('button', { name: 'Cancel' }).dataset['variant'],
-    ).toBe('outline');
   });
 
   it('keeps it when the candidate backs out', async () => {

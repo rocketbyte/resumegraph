@@ -51,18 +51,6 @@ describe('DocumentCardMenu', () => {
     return { container, menu: screen.getByRole('menu') };
   };
 
-  it('is a button beside the card link, never inside it', () => {
-    render(
-      <MemoryRouter>
-        <DocumentCard run={run()} />
-      </MemoryRouter>,
-    );
-    const trigger = screen.getByRole('button', { name: /more for/i });
-
-    // The assertion that keeps the markup valid: no ancestor anchor.
-    expect(trigger.closest('a')).toBeNull();
-  });
-
   it('names the resume it belongs to', () => {
     // A library is a page of identical dot buttons otherwise.
     render(
@@ -140,23 +128,6 @@ describe('DocumentCardMenu', () => {
     expect(edit.getAttribute('href')).toBeNull();
     expect(edit.getAttribute('aria-disabled')).toBe('true');
     expect(edit.textContent).toMatch(/after the interview/i);
-  });
-
-  it('closes on Escape', () => {
-    openMenu(run());
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('menu')).toBeNull();
-  });
-
-  it('stays shut until it is asked for', () => {
-    // It must not add links to the card by existing — the library's routing
-    // assertions count every link on the page.
-    render(
-      <MemoryRouter>
-        <DocumentCard run={run()} />
-      </MemoryRouter>,
-    );
-    expect(screen.queryByRole('menu')).toBeNull();
   });
 });
 

@@ -1,6 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
@@ -179,39 +177,6 @@ describe('no amount is taken from the client', () => {
       target: { value: '40' },
     });
     expect(screen.getByText(formatPrice(creditsAmountCents(40)))).toBeTruthy();
-  });
-});
-
-describe('the page holds no pricing logic of its own', () => {
-  /*
-   * The summary owns the arithmetic and the catalog lookups. A page that did
-   * its own would be a second place the rules live, which is the failure the
-   * shared library exists to prevent.
-   */
-  const source = readFileSync(
-    join(process.cwd(), 'src/routes/Checkout.tsx'),
-    'utf8',
-  );
-
-  it('imports no pricing helper from the catalog', () => {
-    for (const helper of [
-      'formatPrice',
-      'creditsAmountCents',
-      'CREDITS',
-      'planDetails',
-      'orderedTerms',
-      'termSaving',
-    ]) {
-      expect(source).not.toContain(helper);
-    }
-  });
-
-  it('does no arithmetic on a quantity', () => {
-    const code = source
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '');
-    expect(code).not.toMatch(/quantity\s*[*+\-/]/);
-    expect(code).not.toMatch(/[*+\-/]\s*quantity/);
   });
 });
 

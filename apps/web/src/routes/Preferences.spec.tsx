@@ -218,19 +218,6 @@ describe('Account settings — buying', () => {
     expect(link.getAttribute('href')).toBe('/upgrade');
   });
 
-  it('lists no catalog of its own', () => {
-    /*
-     * The account screen shows the plan you are ON. What plans EXIST is
-     * commercial content, presented once in the /plans modal — a second list
-     * here is the drift #26 removed, and it had already diverged from the
-     * marketing page's.
-     */
-    renderPrefs({ usage: active('starter') });
-    expect(screen.queryByRole('button', { name: 'Choose' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Buy' })).toBeNull();
-    expect(screen.queryByText(PLANS.pro.name)).toBeNull();
-  });
-
   it('states the credit balance and how it is spent', () => {
     renderPrefs({ usage: { ...usage, credits: 2 } });
     const credits = screen.getByText(/2 extra resumes/i).closest('p');

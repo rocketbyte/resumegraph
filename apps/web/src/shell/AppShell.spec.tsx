@@ -236,55 +236,6 @@ describe('AppShell', () => {
     expect(row.textContent).toMatch(/soon/i);
   });
 
-  it('lists only nouns in the workspace group', async () => {
-    /* Every row is a thing you HAVE; the one verb is the action above them. */
-    renderShell();
-    await screen.findByRole('link', { name: /Documents/ });
-
-    const labels = [...document.querySelectorAll('[data-nav-label]')].map(
-      (l) => l.textContent,
-    );
-    expect(labels).toContain('Documents');
-    expect(labels).toContain('Cover letters');
-    expect(labels).toContain('Career profile');
-    expect(labels).toContain('Assessments');
-    expect(labels).not.toContain('Tailor to Job');
-  });
-
-  it('sets the career record apart from the single-purpose sections', async () => {
-    /*
-     * Everything in Workspace is made for ONE job and discarded with it. The
-     * career profile is the whole career, kept — a different kind of thing, so
-     * it sits last, under its own heading, rather than as a fourth peer.
-     */
-    renderShell();
-    await screen.findByRole('link', { name: /Documents/ });
-    const labels = [...document.querySelectorAll('[data-nav-label]')].map(
-      (l) => l.textContent,
-    );
-    expect(labels.indexOf('Career profile')).toBeGreaterThan(
-      labels.indexOf('Cover letters'),
-    );
-  });
-
-  it('separates it as a real group, not a styled gap', async () => {
-    // The rule is decoration; a screen reader needs the same distinction the
-    // sighted user is being given, so the two lists are labelled separately.
-    renderShell();
-    await screen.findByRole('link', { name: /Documents/ });
-
-    const record = screen.getByRole('link', { name: 'Career profile' });
-    const list = record.closest('ul') as HTMLElement;
-    const heading = document.getElementById(
-      list.getAttribute('aria-labelledby') as string,
-    );
-    expect(heading?.textContent).toBe('Your career');
-    // And it is NOT in the list the single-purpose sections live in.
-    expect(list.contains(screen.getByRole('link', { name: /Documents/ }))).toBe(
-      false,
-    );
-  });
-
   it('shows the signed-in account in the sidebar', async () => {
     renderShell();
     expect(await screen.findByText('Ada Lovelace')).toBeTruthy();
@@ -353,28 +304,6 @@ describe('AppShell', () => {
     // On a route that needs neither list, neither is fetched.
     expect(listRuns).not.toHaveBeenCalled();
     expect(listCoverLetters).not.toHaveBeenCalled();
-  });
-
-  /*
-   * There is no top bar. It used to carry search, the create action, the
-   * account menu and two toggles in a band on every authenticated screen, and
-   * the workspace paid its height on all of them — including the editor, where
-   * a row of chrome is a row the resume is pushed down by.
-   */
-  it('draws no band of chrome above the content', async () => {
-    renderShell({ path: '/resumes' });
-    await screen.findByRole('heading', { name: 'My documents' });
-
-    // The account menu is the only shell-level control left, and it sits on
-    // the identity it opens rather than in a bar of its own.
-    const nav = within(screen.getByRole('navigation', { name: 'Primary' }));
-    expect(nav.getByRole('button', { name: 'Account menu' })).toBeTruthy();
-
-    // Nothing carries a search or a create action: the sidebar's Tailor to Job
-    // row already goes where a create button would have, and a second control
-    // for one destination is the duplication this shell keeps removing.
-    expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(screen.queryByRole('link', { name: /create new/i })).toBeNull();
   });
 
   it('offers the way out through the persistent navigation, once', async () => {

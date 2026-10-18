@@ -20,6 +20,10 @@ catching user-facing defects.
   from the route and feature suites (`EditResume`, `TemplateRail`, `DocumentCard`, `IntakePanel`,
   `SavedResume`, `OrderSummary`, `CheckoutPayment`, `stylesheets`), and the template-rail cases in
   `EditResume` that repeat `TemplateRail.spec.tsx`.
+- Remove cases that police copy or styling, re-test library behaviour (tab arrow keys, menu
+  Escape, dialog dismissal), test an internal hook, or scan source files (`Upgrade`, `Upgrade.plans`,
+  `AppShell`, `SidebarCollapse`, `PlanChip`, `Resumes`, `ControlRail`, `Preferences`, `Checkout`,
+  `DocumentCard`, `StartResumeDialog`).
 - Keep behaviour tests: routes and flows driven through roles and text, plus unit tests of modules
   with real rules (PII scrubbing, SSE parsing, the theme controller, catalogs, billing transitions).
 
