@@ -104,7 +104,7 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   return (
     <div
       className={cn(
-        'flex items-center gap-1 rounded-lg border border-sidebar-border bg-background/60 p-1',
+        'flex items-center gap-1 rounded-(--radius-lg) bg-(--color-surface) p-1',
         collapsed && 'justify-center border-0 bg-transparent p-0',
       )}
     >

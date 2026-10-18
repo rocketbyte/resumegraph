@@ -362,6 +362,27 @@ export function UpNextPanel({
     setCollapsed(!collapsed);
   };
 
+  /* Nothing due: one quiet line, not a panel. */
+  if (empty) {
+    return (
+      <section
+        aria-labelledby="up-next-title"
+        className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-2.5"
+      >
+        <h2 id="up-next-title" className="font-heading text-sm font-medium">
+          {m.upnext_title()}
+        </h2>
+        <p className="flex-1 text-sm text-muted-foreground">
+          {m.upnext_empty()}
+        </p>
+        <Button size="sm" variant="ghost" onClick={onAdd}>
+          <IconPlus />
+          {m.reminder_add()}
+        </Button>
+      </section>
+    );
+  }
+
   return (
     <section
       aria-labelledby="up-next-title"

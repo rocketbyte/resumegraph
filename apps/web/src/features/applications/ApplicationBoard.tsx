@@ -37,6 +37,7 @@ import {
   CardFace,
   type CardActions,
 } from './ApplicationCard.js';
+import { stageTone } from './stageTone.js';
 import { stageLabel } from './labels.js';
 
 /**
@@ -161,7 +162,10 @@ function Column({
       aria-label={label}
     >
       <header className="app-col__head">
-        <span className="app-col__dot" aria-hidden="true" />
+        <span
+          className={cx('size-2 shrink-0 rounded-full', stageTone(id).dot)}
+          aria-hidden="true"
+        />
         <h2 className="app-col__name">{stageLabel(id)}</h2>
         <span className="app-col__count" aria-hidden="true">
           {items.length}
@@ -301,6 +305,10 @@ export function ApplicationBoard({
                 });
               }}
             >
+              <span
+                aria-hidden="true"
+                className={cx('size-1.5 rounded-full', stageTone(id).dot)}
+              />
               {stageLabel(id)}
               <span className="text-muted-foreground">{board[id].length}</span>
             </button>

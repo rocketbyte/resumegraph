@@ -553,25 +553,68 @@ describe('interviews (#126)', () => {
       scheduleRound: vi.fn(async () => pastRound),
     });
     renderPage(client, '/applications/a1?tab=interviews');
-    const detail = await screen.findByRole('dialog');
+    /* The Interviews tab itself, not the stage guidance above the tabs. */
+    const panel = await screen.findByRole('tabpanel');
     fireEvent.click(
-      await within(detail).findByRole('button', { name: 'Schedule a round' }),
+      await within(panel).findByRole('button', { name: 'Schedule a round' }),
     );
     const form = await screen.findByRole('dialog', {
       name: 'Schedule a round',
     });
     fireEvent.click(within(form).getByRole('button', { name: 'Schedule' }));
 
+    const offer = await within(panel).findByRole('status');
     expect(
-      await screen.findByRole('button', { name: 'Move to Interviewing' }),
+      within(offer).getByRole('button', { name: 'Move to Interviewing' }),
     ).toBeTruthy();
     expect(client.scheduleRound).toHaveBeenCalled();
     expect(client.moveStage).not.toHaveBeenCalled();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Move to Interviewing' }),
+      within(offer).getByRole('button', { name: 'Move to Interviewing' }),
     );
     await waitFor(() =>
       expect(client.moveStage).toHaveBeenCalledWith('a1', 'interviewing'),
     );
+  });
+});
+
+describe('stage guidance', () => {
+  it('a saved application points to applying, and its action records what was sent', async () => {
+    const view = summary({
+      stage: 'saved',
+      stage_history: [{ stage: 'saved', at: daysAgo(1) }],
+    }) as ApplicationView;
+    renderPage(
+      stubClient([view], { get: vi.fn(async () => view) }),
+      '/applications/a1',
+    );
+    const detail = await screen.findByRole('dialog');
+    expect(
+      await within(detail).findByText(
+        'Ready to apply? Tailor a resume to this posting, then record what you sent.',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(
+      within(detail).getByRole('button', { name: 'Mark as applied' }),
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Record what you sent' }),
+    ).toBeTruthy();
+  });
+
+  it('shows where the application stands on one track, current step marked', async () => {
+    const view = summary({ stage: 'screening' }) as ApplicationView;
+    renderPage(
+      stubClient([view], { get: vi.fn(async () => view) }),
+      '/applications/a1',
+    );
+    const detail = await screen.findByRole('dialog');
+    const track = await within(detail).findByRole('list', {
+      name: /stage/i,
+    });
+    const current = within(track)
+      .getAllByRole('button')
+      .find((b) => b.getAttribute('aria-current') === 'step');
+    expect(current?.getAttribute('aria-label')).toBe('Screening');
   });
 });

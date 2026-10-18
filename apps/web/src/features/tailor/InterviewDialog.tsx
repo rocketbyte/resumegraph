@@ -15,18 +15,11 @@ import {
   type RoleOption,
 } from '@cvgs/core';
 import type { UseRun } from '../../hooks/useRun.js';
-import {
-  Badge,
-  Button,
-  cx,
-  Dialog,
-  Icon,
-  Loader,
-  Textarea,
-} from '../../ui/index.js';
+import { Badge, Button, cx, Dialog, Icon, Textarea } from '../../ui/index.js';
 import { ruleStatement } from '../../i18n/core-text.js';
 import './interview.css';
 import { m, rich } from '../../i18n/index.js';
+import { Buddy } from '@/components/buddy/Buddy';
 
 export interface InterviewDialogProps {
   run: UseRun;
@@ -92,42 +85,6 @@ function AutoHeight({ children }: { children: ReactNode }) {
   );
 }
 
-const PLAN = [
-  {
-    icon: 'target' as const,
-    title: m.coach_plan_1_title,
-    body: m.coach_plan_1_body,
-  },
-  {
-    icon: 'edit' as const,
-    title: m.coach_plan_2_title,
-    body: m.coach_plan_2_body,
-  },
-  {
-    icon: 'work' as const,
-    title: m.coach_plan_3_title,
-    body: m.coach_plan_3_body,
-  },
-];
-
-/** The three things every answer needs, said once, in the briefing. */
-function CoachPlan() {
-  return (
-    <ol className="coach-plan">
-      {PLAN.map((step, i) => (
-        <li key={step.icon}>
-          <span className="coach-plan__icon" aria-hidden="true">
-            <Icon name={step.icon} size={18} />
-            <span className="coach-plan__num">{i + 1}</span>
-          </span>
-          <strong>{step.title()}</strong>
-          <p>{step.body()}</p>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 function Brief({
   job,
   questions,
@@ -144,13 +101,12 @@ function Brief({
 
   return (
     <div className="coach-brief">
-      <span className="coach-orb" aria-hidden="true">
-        <Icon name="sparkle" size={28} />
-      </span>
+      <Buddy mood="greeting" size={112} />
       <h3 className="coach-brief__title">
         {job ? m.coach_brief_for({ title: job.title }) : m.coach_brief()}
       </h3>
       {where && <p className="coach-brief__where">{where}</p>}
+      <p className="coach-brief__hello">{m.coach_avo_hello()}</p>
 
       <ul className="coach-facts">
         <li>
@@ -171,8 +127,6 @@ function Brief({
         )}
       </ul>
 
-      <CoachPlan />
-
       {job && job.keywords.length > 0 && (
         <div className="coach-brief__skills">
           <p className="coach-label">{m.coach_asks_for()}</p>
@@ -184,8 +138,9 @@ function Brief({
         </div>
       )}
 
-      <p className="coach-brief__note">{m.coach_brief_note()}</p>
-      <p className="coach-brief__note">{m.coach_brief_ai()}</p>
+      <p className="coach-brief__note">
+        {m.coach_brief_note()} {m.coach_brief_ai()}
+      </p>
     </div>
   );
 }
@@ -474,9 +429,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
       onClose={requestClose}
       title={
         <span className="coach-title">
-          <span className="coach-title__orb" aria-hidden="true">
-            <Icon name="sparkle" size={14} />
-          </span>
+          <Buddy mood="idle" size={30} />
           {m.coach_title()}
           {run.job && view === 'ask' && (
             <span className="coach-title__role">{run.job.title}</span>
@@ -495,7 +448,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
         >
           {view === 'loading' && (
             <div className="coach-center" aria-live="polite">
-              <Loader variant="thinking" size="lg" decorative />
+              <Buddy mood="thinking" size={104} />
               <p>{m.coach_loading()}</p>
             </div>
           )}
@@ -529,24 +482,32 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
               </div>
 
               <div className="coach-q__body">
-                <div className="coach-ask">
-                  <p className="coach-ask__req">
-                    <Badge
-                      tone={
-                        question.priority === 'must_have'
-                          ? 'warning'
-                          : 'neutral'
-                      }
-                    >
-                      {question.priority === 'must_have'
-                        ? m.coach_must_have()
-                        : m.coach_nice_to_have()}
-                    </Badge>
-                    <span>{question.requirement}</span>
-                  </p>
-                  <p className="coach-q__text" aria-live="polite">
-                    {question.question}
-                  </p>
+                {/* Avo asks; once an answer is under way it takes notes. */}
+                <div className="coach-ask-row">
+                  <Buddy
+                    mood={trimmed.length > 0 ? 'writing' : 'idle'}
+                    size={64}
+                    className="coach-ask__avo"
+                  />
+                  <div className="coach-ask">
+                    <p className="coach-ask__req">
+                      <Badge
+                        tone={
+                          question.priority === 'must_have'
+                            ? 'warning'
+                            : 'neutral'
+                        }
+                      >
+                        {question.priority === 'must_have'
+                          ? m.coach_must_have()
+                          : m.coach_nice_to_have()}
+                      </Badge>
+                      <span>{question.requirement}</span>
+                    </p>
+                    <p className="coach-q__text" aria-live="polite">
+                      {question.question}
+                    </p>
+                  </div>
                 </div>
 
                 <section className="coach-part">
@@ -621,9 +582,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
 
           {view === 'leaving' && (
             <div className="coach-center">
-              <span className="coach-orb coach-orb--quiet" aria-hidden="true">
-                <Icon name="forum" size={24} />
-              </span>
+              <Buddy mood="wave" size={88} />
               <h3 className="coach-brief__title">{m.coach_leave_title()}</h3>
               <p>{m.coach_leave_text()}</p>
             </div>
@@ -631,11 +590,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
 
           {view === 'writing' && (
             <div className="coach-center" aria-live="polite">
-              <div className="coach-draft" aria-hidden="true">
-                {[34, 22, 0, 92, 100, 84, 0, 96, 88, 70].map((w, i) => (
-                  <span key={i} style={{ width: `${w}%` }} />
-                ))}
-              </div>
+              <Buddy mood="hustle" size={120} />
               <p>
                 <strong>{m.tailor_writing()}</strong>
               </p>

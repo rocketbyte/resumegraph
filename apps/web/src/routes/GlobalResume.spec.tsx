@@ -115,10 +115,10 @@ describe('a candidate with no record', () => {
   it('is told nothing is tracked yet', async () => {
     mount(clientWith());
     expect(
-      await screen.findByRole('heading', {
-        level: 1,
-        name: /no career profile yet/i,
-      }),
+      await screen.findByRole('heading', { level: 1, name: 'Career profile' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { level: 2, name: /no career profile yet/i }),
     ).toBeTruthy();
     expect(screen.getByText(/don’t have a career profile yet/i)).toBeTruthy();
   });

@@ -93,20 +93,30 @@ export function GlobalResume({
    */
   if (p.load === 'absent' || !p.profile || !p.presented) {
     return (
-      <EmptyState
-        as="h1"
-        icon="description"
-        title={m.career_empty_title()}
-        action={
-          <Link to="/resumes/new" className="ui-btn ui-btn--primary ui-btn--md">
-            {m.career_empty_cta()}
-            <Icon name="arrow_forward" size={18} />
-          </Link>
-        }
-        footnote={m.career_empty_footnote()}
-      >
-        {m.career_empty()}
-      </EmptyState>
+      <div className="section">
+        <header className="section__head">
+          <h1>{m.nav_career_profile()}</h1>
+          <p className="muted">{m.career_lede()}</p>
+        </header>
+        <EmptyState
+          as="h2"
+          icon="description"
+          mood="working"
+          title={m.career_empty_title()}
+          action={
+            <Link
+              to="/resumes/new"
+              className="ui-btn ui-btn--primary ui-btn--md"
+            >
+              {m.career_empty_cta()}
+              <Icon name="arrow_forward" size={18} />
+            </Link>
+          }
+          footnote={m.career_empty_footnote()}
+        >
+          {m.career_empty()}
+        </EmptyState>
+      </div>
     );
   }
 

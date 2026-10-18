@@ -4,34 +4,6 @@
  * never by the dot's colour alone.
  */
 
-  .app-head__tools {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-  }
-  @media (min-width: 720px) {
-    .app-head__tools {
-      flex-wrap: nowrap;
-    }
-  }
-  .app-search {
-    position: relative;
-    flex: 0 1 15rem;
-    min-width: 11rem;
-  }
-  .app-search .ui-input {
-    padding-left: 2.25rem;
-  }
-  .app-search__icon {
-    position: absolute;
-    top: 50%;
-    left: var(--space-3);
-    transform: translateY(-50%);
-    color: var(--color-text-subtle);
-    pointer-events: none;
-  }
-
   /* --- Board and columns --- */
   .app-board {
     --col-w: 16.5rem;
@@ -49,8 +21,10 @@
     overscroll-behavior-x: contain;
   }
   /* The collapsed Closed column takes only the room its label needs. */
+  /* Fluid lanes: at least the card's width, sharing whatever is left, so a
+     wide screen shows the whole pipeline and a narrow one scrolls. */
   .app-board:not(.app-board--closed-open) {
-    grid-template-columns: repeat(6, var(--col-w)) 3.25rem;
+    grid-template-columns: repeat(6, minmax(13.5rem, 1fr)) 3.25rem;
   }
 
   .app-col {
@@ -84,13 +58,7 @@
     gap: var(--space-2);
     padding: var(--space-3) var(--space-3) var(--space-2);
   }
-  .app-col__dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: var(--radius-full);
-    background: var(--stage, var(--color-text-subtle));
-    flex: none;
-  }
+
   .app-col[data-stage='saved'] {
     --stage: var(--neutral-400);
   }
@@ -253,9 +221,9 @@
     color: var(--color-accent);
   }
   .app-card__title:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-    border-radius: var(--radius-sm);
+    outline: 2px solid color-mix(in oklab, var(--ring) 55%, transparent);
+    outline-offset: 1px;
+    border-radius: 4px;
   }
   .app-card__company {
     color: var(--color-text-muted);
@@ -269,14 +237,7 @@
     max-height: 22rem;
     overflow-y: auto;
   }
-  .app-card__menu-group {
-    margin: var(--space-2) var(--space-2) var(--space-1);
-    color: var(--color-text-subtle);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-  }
+
   .app-card__meta {
     display: flex;
     flex-wrap: wrap;
@@ -336,13 +297,6 @@
   .app-card__handle:focus-visible {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 1px;
-  }
-
-  /* --- Archived view: the same cards, in a plain grid --- */
-  .app-archived {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-    gap: var(--space-3);
   }
 
   /* --- Dialogs --- */

@@ -447,7 +447,7 @@ function ShellLayout({
           <ScreenActionSlotProvider value={actionSlot}>
             <div className="shell__body h-full" ref={bodyRef}>
               {/* Collapses the rail on a wide screen; opens the menu on a phone. */}
-              <div className="pointer-events-none sticky top-0 z-40 h-0">
+              <div className="pointer-events-none sticky top-0 z-40 h-0 md:hidden">
                 <ShellToggle className="pointer-events-auto absolute top-3 left-3" />
               </div>
               {/*

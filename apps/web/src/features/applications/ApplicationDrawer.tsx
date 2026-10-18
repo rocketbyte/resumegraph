@@ -31,6 +31,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { cn } from '@/lib/utils';
 import { Alert, Button, Field, Input } from '../../ui/index.js';
 import { getLocale } from '../../paraglide/runtime.js';
 import { m } from '../../i18n/index.js';
@@ -44,6 +45,7 @@ import {
   stageLabel,
   workModeLabel,
 } from './labels.js';
+import { stageTone } from './stageTone.js';
 
 interface Form {
   title: string;
@@ -334,31 +336,6 @@ export function ApplicationDrawer({
             </Field>
           </div>
 
-          {!base && (
-            <fieldset className="grid gap-2">
-              <legend className="mb-2 text-sm font-medium">
-                {m.track_form_stage()}
-              </legend>
-              <div className="flex flex-wrap gap-2">
-                {PIPELINE_STAGES.map((stage) => (
-                  <label key={stage} className="cursor-pointer">
-                    <input
-                      type="radio"
-                      name="stage"
-                      value={stage}
-                      className="peer sr-only"
-                      checked={form.stage === stage}
-                      onChange={() => set('stage', stage)}
-                    />
-                    <span className="inline-flex h-8 items-center rounded-full border px-3 text-sm transition-colors hover:bg-muted peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:font-medium peer-checked:text-primary peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50">
-                      {stageLabel(stage)}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-
           <Field label={m.track_form_link()} error={errors.posting_url}>
             {({ id, describedBy, invalid }) => (
               <Input
@@ -373,6 +350,71 @@ export function ApplicationDrawer({
               />
             )}
           </Field>
+
+          {!base && (
+            <fieldset className="grid gap-2">
+              <legend className="mb-2 text-sm font-medium">
+                {m.track_form_where()}
+              </legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(['saved', 'applied'] as const).map((stage) => (
+                  <label key={stage} className="cursor-pointer">
+                    <input
+                      type="radio"
+                      name="stage"
+                      value={stage}
+                      className="peer sr-only"
+                      checked={form.stage === stage}
+                      onChange={() => set('stage', stage)}
+                    />
+                    <span className="flex h-full items-start gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/50 peer-checked:border-primary peer-checked:bg-primary/5 peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50">
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'mt-1.5 size-2.5 shrink-0 rounded-full',
+                          stageTone(stage).dot,
+                        )}
+                      />
+                      <span className="grid gap-0.5">
+                        <span className="text-sm font-medium">
+                          {stageLabel(stage)}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {stage === 'saved'
+                            ? m.track_form_saved_hint()
+                            : m.track_form_applied_hint()}
+                        </span>
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <label
+                  htmlFor={`${formId}-later`}
+                  className="text-sm text-muted-foreground"
+                >
+                  {m.track_form_further()}
+                </label>
+                <div className="w-44">
+                  <ChoiceSelect
+                    id={`${formId}-later`}
+                    value={
+                      form.stage === 'saved' || form.stage === 'applied'
+                        ? ''
+                        : form.stage
+                    }
+                    options={PIPELINE_STAGES.filter(
+                      (s) => s !== 'saved' && s !== 'applied',
+                    )}
+                    label={stageLabel}
+                    onChange={(v) => set('stage', v || 'applied')}
+                    emptyLabel={m.track_form_not_yet()}
+                  />
+                </div>
+              </div>
+            </fieldset>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={m.track_form_location()}>

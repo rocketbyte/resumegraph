@@ -201,6 +201,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
         ) : (
           <EmptyState
             icon="mail"
+            mood="writing"
             title={m.covers_empty_title()}
             action={
               <Button onClick={() => setComposing(true)}>

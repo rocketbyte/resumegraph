@@ -57,12 +57,17 @@ export function NextSteps({
   };
 
   return (
-    <section className="grid gap-3">
-      <div className="flex items-center justify-between">
-        <h3 className="font-heading text-sm font-medium">
+    <section className="grid gap-2">
+      <div className="flex min-h-8 items-center justify-between gap-2">
+        <h3 className="font-heading text-sm font-semibold">
           {m.next_steps_title()}
         </h3>
-        <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="-mr-2 text-muted-foreground"
+          onClick={() => setAdding(true)}
+        >
           <IconPlus />
           {m.reminder_add()}
         </Button>

@@ -19,7 +19,6 @@ import {
   Button,
   GlassPanel,
   Icon,
-  Loader,
   Stepper,
   type StepItem,
 } from '../../ui/index.js';
@@ -33,6 +32,7 @@ import { InterviewDialog } from './InterviewDialog.js';
 import { useDocumentLinks } from '../applications/documentLinks.js';
 import './tailor.css';
 import { m } from '../../i18n/index.js';
+import { Buddy } from '@/components/buddy/Buddy';
 
 /*
  * The first step is named for the STAGE, not for an action or an input.
@@ -251,7 +251,7 @@ export function TailorWorkspace({
             <GlassPanel className="tailor-ws__working" aria-live="polite">
               {/* Decorative: the panel is the live region and the caption below
                   is what gets announced. */}
-              <Loader variant="thinking" size="lg" decorative />
+              <Buddy mood="thinking" size={120} />
               <p>{m.tailor_analyzing()}</p>
             </GlassPanel>
           ) : (
@@ -320,7 +320,7 @@ export function TailorWorkspace({
         <>
           {run.phase === 'writing' && (
             <GlassPanel className="tailor-ws__working" aria-live="polite">
-              <Loader variant="writing" size="lg" decorative />
+              <Buddy mood="typing" size={120} />
               <p>{m.tailor_writing()}</p>
               <pre className="tailor-ws__stream">{run.progress}</pre>
             </GlassPanel>

@@ -34,6 +34,7 @@ import {
 import { BrandMark } from '../ui/BrandMark.js';
 import { AccountMenu } from './AccountMenu.js';
 import { PlanChip } from './PlanChip.js';
+import { ShellToggle } from './ShellControls.js';
 import { useSidebarCollapse } from './SidebarCollapse.js';
 import { m } from '../i18n/index.js';
 import { useAttentionCount } from '../features/reminders/upNext.js';
@@ -165,14 +166,26 @@ export function Sidebar({
   const tailoring = isTailoring(pathname);
 
   return (
-    <SidebarRoot collapsible="icon" id="shell-sidebar">
-      <nav aria-label={m.nav_primary()} className="flex h-full flex-col">
-        <SidebarHeader className="gap-3 pt-3">
-          <div className="flex items-center gap-2 px-1 group-data-[collapsible=icon]:px-0">
-            <span className="flex size-8 shrink-0 items-center justify-center">
+    // The rail as the product has always drawn it: a surface card inset from
+    // the page by the app frame, the brand at the top, the one action as a
+    // pill, the destinations in two labelled groups, the plan and the person
+    // as one card at the foot.
+    <SidebarRoot
+      variant="floating"
+      collapsible="icon"
+      id="shell-sidebar"
+      className="p-(--app-frame)"
+    >
+      <nav
+        aria-label={m.nav_primary()}
+        className="flex h-full flex-col gap-1.5 px-[18px] pt-[22px] pb-[18px] group-data-[collapsible=icon]:px-2"
+      >
+        <SidebarHeader className="gap-0 p-0">
+          <div className="flex items-center gap-[11px] px-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+            <span className="flex size-[38px] shrink-0 items-center justify-center">
               <BrandMark />
             </span>
-            <span className="font-heading text-base font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
+            <span className="font-heading text-[length:var(--text-xl)] leading-(--leading-snug) font-bold tracking-[-0.02em] whitespace-nowrap text-(--color-brand-ink) group-data-[collapsible=icon]:hidden">
               Resume Graph
             </span>
           </div>
@@ -183,7 +196,7 @@ export function Sidebar({
                 size="lg"
                 tooltip={m.nav_tailor()}
                 isActive={tailoring}
-                className="h-10 bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:text-primary-foreground data-active:bg-primary data-active:text-primary-foreground"
+                className="mx-auto mt-[26px] mb-2 h-auto w-fit gap-2 rounded-full bg-primary py-[9px] pr-4 pl-3 text-sm font-semibold text-primary-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08),0_4px_12px_color-mix(in_srgb,var(--primary)_28%,transparent)] transition-[background-color,box-shadow] hover:bg-(--color-accent-hover) hover:text-primary-foreground hover:shadow-[0_1px_2px_rgb(0_0_0/0.08),0_6px_16px_color-mix(in_srgb,var(--primary)_34%,transparent)] data-active:bg-(--color-accent-hover) data-active:text-primary-foreground group-data-[collapsible=icon]:mt-5 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5"
                 render={
                   <Link
                     to={TAILOR_PATH}
@@ -198,19 +211,23 @@ export function Sidebar({
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
+          <SidebarSeparator className="mx-3 mt-2 w-auto" />
         </SidebarHeader>
 
-        <SidebarContent>
+        <SidebarContent className="gap-0">
           {groups(attention).map((group, index) => {
             const headingId = `${idBase}-${group.id}`;
             return (
               <div key={group.id}>
-                {index > 0 && <SidebarSeparator />}
-                <SidebarGroup>
-                  <SidebarGroupLabel id={headingId}>
+                {index > 0 && <SidebarSeparator className="mx-3 mt-5 w-auto" />}
+                <SidebarGroup className="px-0 pt-4 pb-0">
+                  <SidebarGroupLabel
+                    id={headingId}
+                    className="mb-3 h-auto px-3 text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase"
+                  >
                     {group.label}
                   </SidebarGroupLabel>
-                  <SidebarMenu aria-labelledby={headingId}>
+                  <SidebarMenu aria-labelledby={headingId} className="gap-2">
                     {group.items.map((item) => (
                       <SidebarMenuItem key={item.to}>
                         {item.soon ? (
@@ -219,7 +236,7 @@ export function Sidebar({
                           <span
                             data-nav-row=""
                             aria-label={item.label}
-                            className="flex h-8 items-center gap-2 rounded-md p-2 text-sm text-muted-foreground opacity-70 group-data-[collapsible=icon]:size-8 [&_svg]:size-4 [&_svg]:shrink-0"
+                            className="flex items-center gap-3 rounded-(--radius-lg) px-3 py-2.5 text-sm font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 [&_svg]:size-5 [&_svg]:shrink-0"
                           >
                             <item.icon />
                             <span
@@ -239,6 +256,7 @@ export function Sidebar({
                           <SidebarMenuButton
                             tooltip={item.label}
                             isActive={item.owns(pathname)}
+                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2.5 text-sm font-medium text-(--color-text) hover:bg-(--color-surface-3) hover:text-(--color-text) data-active:bg-(--color-accent-surface) data-active:font-semibold data-active:text-(--color-accent-ink) group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25]"
                             render={
                               <Link
                                 to={item.to}
@@ -275,7 +293,7 @@ export function Sidebar({
           })}
         </SidebarContent>
 
-        <SidebarFooter className="gap-2">
+        <SidebarFooter className="mt-auto gap-0.5 rounded-(--radius-xl) border bg-(--color-surface-2) p-1.5 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
           <PlanChip usage={usage} collapsed={collapsed} />
           <AccountMenu
             name={profileDisplayName(profile, m.account_fallback_name())}
@@ -286,6 +304,8 @@ export function Sidebar({
           />
         </SidebarFooter>
       </nav>
+      {/* The handle docked on the rail's edge, centred on its height. */}
+      <ShellToggle className="absolute top-1/2 right-[calc(var(--app-frame)-1rem)] z-10 hidden size-8 -translate-y-1/2 rounded-full border bg-card text-(--color-text-subtle) hover:border-primary hover:bg-card hover:text-primary md:inline-flex" />
       {/* A mouse affordance on the edge; the keyboard has the toggle and ⌘B. */}
       <SidebarRail
         aria-hidden="true"

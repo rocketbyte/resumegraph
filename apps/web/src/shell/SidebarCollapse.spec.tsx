@@ -5,7 +5,6 @@ import { planDetails, type UsageView, type UserProfile } from '@cvgs/core';
 import { SidebarCollapseProvider, useSidebarClaim } from './SidebarCollapse';
 import { readAppliedCollapsed } from './sidebarState';
 import { Sidebar } from './Sidebar';
-import { RailToggle } from './ShellControls';
 
 const profile: UserProfile = {
   uid: 'u1',
@@ -27,15 +26,13 @@ const usage: UsageView = {
  * the real integration, without the whole shell's client stubs. Anything the
  * flag does beyond these two is CSS, and CSS is verified in a browser.
  *
- * The toggle is `RailToggle` now that there is no top bar to hold it: it is
- * docked on the sidebar's own edge, which is the same control in a better
- * place, so what this file asserts is unchanged.
+ * The toggle is docked on the sidebar's own edge and rendered by the sidebar,
+ * so the sidebar alone carries it; what this file asserts is unchanged.
  */
 function renderShellParts() {
   return render(
     <MemoryRouter initialEntries={['/resumes']}>
       <SidebarCollapseProvider>
-        <RailToggle />
         <Sidebar
           usage={usage}
           profile={profile}
@@ -64,7 +61,6 @@ function ClaimingScreen({ ready }: { ready: boolean }) {
 const tree = (screenState: 'gone' | 'loading' | 'ready') => (
   <MemoryRouter initialEntries={['/resumes']}>
     <SidebarCollapseProvider>
-      <RailToggle />
       <Sidebar
         usage={usage}
         profile={profile}

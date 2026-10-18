@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 import { SidebarProvider } from '@/components/ui/sidebar';
@@ -15,6 +16,12 @@ import {
   readCollapsed,
   writeCollapsed,
 } from './sidebarState.js';
+
+/** The rail's width from the token library (`--sidebar-w`), plus the frame it is inset by. */
+const RAIL_SIZE = {
+  '--sidebar-width': 'calc(var(--sidebar-w) + 2 * var(--app-frame))',
+  '--sidebar-width-icon': '4rem',
+} as CSSProperties;
 
 export interface SidebarCollapseValue {
   /** What the shell is actually showing — the candidate's choice, or a claim. */
@@ -276,7 +283,11 @@ export function SidebarCollapseProvider({ children }: { children: ReactNode }) {
   return (
     <SidebarClaimContext.Provider value={claim}>
       <SidebarCollapseContext.Provider value={value}>
-        <SidebarProvider open={!collapsed} onOpenChange={onOpenChange}>
+        <SidebarProvider
+          open={!collapsed}
+          onOpenChange={onOpenChange}
+          style={RAIL_SIZE}
+        >
           {children}
         </SidebarProvider>
       </SidebarCollapseContext.Provider>

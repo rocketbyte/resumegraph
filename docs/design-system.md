@@ -30,3 +30,39 @@ together. The fonts are loaded from Google Fonts in `apps/web/index.html`.
   Tailwind's `dark:` variant — not shadcn's `.dark` class.
 - The resume builder (`@resumekit/react`) is out of scope: Tailwind's base layer was verified
   pixel-identical against all 27 templates.
+
+## The rail
+
+The navigation rail is the shadcn `Sidebar` (`variant="floating"`) drawn as the classic rail
+(`web-classic-look-buddy`, #131): a surface card inset by `--app-frame`, `--sidebar-w` wide, the
+brand mark and "Resume Graph" at `--text-xl`, "Tailor to a job" as an accent pill, uppercase groups
+with a rule, the current row on `--color-accent-surface`, the plan and account as one card, and the
+collapse handle docked on the rail's edge. Style it with token utilities in `shell/Sidebar.tsx`.
+
+## Avo, the buddy
+
+`components/buddy/Buddy.tsx` is an animated avocado that shows what the app is doing. Pick the mood
+for the moment:
+
+| Mood        | Scene                                      | Where it is used                               |
+| ----------- | ------------------------------------------ | ---------------------------------------------- |
+| `wave`      | waves hello                                | empty states by default, leaving the coach     |
+| `greeting`  | sways, smiling eyes, waves with a twinkle  | first documents screen, the coach's welcome    |
+| `thinking`  | thought bubble                             | analysing a posting, coach loading, no results |
+| `typing`    | at a laptop                                | writing a resume (tailoring)                   |
+| `writing`   | pencil on a notepad, tongue out            | answering the coach, empty cover letters       |
+| `working`   | filling in a page beside it                | translating a resume, empty career profile     |
+| `hustle`    | headband and sweat, lifting a document box | the coach writing your resume                  |
+| `office`    | at a desk with monitor and coffee          | empty job tracker                              |
+| `celebrate` | jumps with sparks                          | something the candidate waited for is done     |
+| `idle`      | breathes and blinks                        | the coach's avatar, a quiet presence           |
+
+`EmptyState` takes a `mood` (default `wave`) so each screen can give Avo its own scene.
+
+Avo is also the **interview coach** (`InterviewDialog`): it greets the candidate on the brief, asks
+each question from a speech bubble, takes notes (`working`) once an answer is under way, and types
+while the resume is written.
+
+It is inline SVG with CSS keyframes on `transform`/`opacity` — no library, no request — and holds
+still under reduced motion. It is decorative: put it beside the words that say what is happening, or
+pass `label` when it stands alone. Small inline spinners (in buttons, rows) stay `Loader`.

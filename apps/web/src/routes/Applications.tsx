@@ -304,13 +304,13 @@ export function Applications({
 
   const header = (
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="grid gap-1">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">
+      <div>
+        <h1 className="page-title">
           {archivedView === 'archived'
             ? m.track_title_archived()
             : m.track_title()}
         </h1>
-        <p className="text-muted-foreground">
+        <p className="page-lede">
           {archivedView === 'archived' ? (
             <>
               {m.lib_archived_lede()}{' '}
@@ -349,15 +349,20 @@ export function Applications({
           >
             <ToggleGroupItem value="board" aria-label={m.track_view_board()}>
               <IconLayoutKanban />
+              <span className="hidden lg:inline">{m.track_view_board()}</span>
             </ToggleGroupItem>
             <ToggleGroupItem value="list" aria-label={m.track_view_list()}>
               <IconList />
+              <span className="hidden lg:inline">{m.track_view_list()}</span>
             </ToggleGroupItem>
             <ToggleGroupItem
               value="insights"
               aria-label={m.track_view_insights()}
             >
               <IconChartBar />
+              <span className="hidden lg:inline">
+                {m.track_view_insights()}
+              </span>
             </ToggleGroupItem>
           </ToggleGroup>
         )}
@@ -396,6 +401,7 @@ export function Applications({
       ) : (
         <EmptyState
           icon="work"
+          mood="office"
           title={m.track_empty_title()}
           action={
             <div className="flex flex-wrap justify-center gap-2">
@@ -419,6 +425,7 @@ export function Applications({
     body = (
       <EmptyState
         icon="search"
+        mood="thinking"
         title={m.track_no_results({ query })}
         action={
           <Button
@@ -509,12 +516,14 @@ export function Applications({
     untracked > 0 &&
     state.status === 'ready' &&
     state.items.length > 0 && (
-      <div className="flex items-center gap-3 rounded-xl border bg-muted/40 px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 px-4 py-3 text-sm">
         <IconFileImport
           aria-hidden="true"
           className="size-4 shrink-0 text-primary"
         />
-        <p className="flex-1">{m.track_import_banner({ count: untracked })}</p>
+        <p className="min-w-[12rem] flex-1">
+          {m.track_import_banner({ count: untracked })}
+        </p>
         <Button size="sm" variant="outline" onClick={openImport}>
           {m.track_import_action()}
         </Button>

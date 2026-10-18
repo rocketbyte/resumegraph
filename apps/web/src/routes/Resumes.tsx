@@ -361,7 +361,11 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
             {m.lib_empty_archived()}
           </EmptyState>
         ) : runs?.length ? (
-          <EmptyState icon="search" title={m.lib_empty_match_title()}>
+          <EmptyState
+            icon="search"
+            mood="thinking"
+            title={m.lib_empty_match_title()}
+          >
             {m.lib_empty_match()}
           </EmptyState>
         ) : (
@@ -373,6 +377,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            */
           <EmptyState
             icon="description"
+            mood="greeting"
             title={m.lib_empty_first_title()}
             action={
               <Link

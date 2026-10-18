@@ -33,7 +33,6 @@ import {
   Card,
   cx,
   Icon,
-  Loader,
   LoadingState,
   SidePanelCard,
   SidePanelColumn,
@@ -54,6 +53,7 @@ import {
 } from '../features/applications/documentLinks.js';
 import './saved-resume.css';
 import { m, rich } from '../i18n/index.js';
+import { Buddy } from '@/components/buddy/Buddy';
 
 export interface SavedResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -295,7 +295,7 @@ export function SavedResume({
             />
             {translation.switching && (
               <div className="preview__translating" role="status">
-                <Loader variant="thinking" size="md" />
+                <Buddy mood="working" size={64} />
                 {m.tr_translating({
                   language: languageName(translation.switching),
                 })}

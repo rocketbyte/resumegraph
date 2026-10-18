@@ -8,12 +8,19 @@ import {
 } from 'react';
 import {
   IconArrowBackUp,
+  IconCalendarEvent,
+  IconConfetti,
+  IconDots,
   IconExternalLink,
   IconFlag,
+  IconHourglass,
   IconPencil,
   IconPlus,
+  IconSend,
   IconTrash,
+  IconTrophy,
 } from '@tabler/icons-react';
+import { Link } from 'react-router-dom';
 import {
   CLOSED_STAGES,
   PIPELINE_STAGES,
@@ -25,12 +32,14 @@ import {
   type ApplicationView,
   type RunJobView,
 } from '@cvgs/core';
-import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -47,7 +56,8 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { formatCurrency, formatDate, m } from '../../i18n/index.js';
 import type { ApplicationClient } from '../../api.js';
-import { monogram, monogramHue } from './board.js';
+import { daysInStage, monogram, monogramHue } from './board.js';
+import { stageTone } from './stageTone.js';
 import {
   periodLabel,
   sourceLabel,
@@ -193,8 +203,8 @@ export function ApplicationDetail({
         )}
         {view && (
           <Fragment key={view.id}>
-            <SheetHeader className="gap-4 border-b p-5 pr-12">
-              <div className="flex items-start gap-3">
+            <SheetHeader className="gap-4 border-b p-5">
+              <div className="flex items-start gap-3 pr-9">
                 <span
                   aria-hidden="true"
                   style={
@@ -218,18 +228,70 @@ export function ApplicationDetail({
                       .join(' · ')}
                   </SheetDescription>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="ml-auto"
-                  onClick={() => onEdit(view)}
-                >
-                  <IconPencil />
-                  {m.track_edit()}
-                </Button>
+                <div className="ml-auto flex shrink-0 items-center gap-0.5">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={m.track_edit()}
+                    title={m.track_edit()}
+                    onClick={() => onEdit(view)}
+                  >
+                    <IconPencil />
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={m.track_menu_label()}
+                        />
+                      }
+                    >
+                      <IconDots />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => onEdit(view)}>
+                        <IconPencil />
+                        {m.track_edit()}
+                      </DropdownMenuItem>
+                      {!isClosedStage(view.stage) && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuGroup>
+                            <DropdownMenuLabel>
+                              {m.track_close_as()}
+                            </DropdownMenuLabel>
+                            {CLOSED_STAGES.map((stage) => (
+                              <DropdownMenuItem
+                                key={stage}
+                                onClick={() =>
+                                  void attempt(() => app.moveStage(stage))
+                                }
+                              >
+                                <IconFlag />
+                                {stageLabel(stage)}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuGroup>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </div>
               <StageControl
                 view={view}
+                onMove={(stage) => void attempt(() => app.moveStage(stage))}
+              />
+              <NextAction
+                view={view}
+                onTab={onTab}
+                onSending={() => {
+                  onTab('documents');
+                  onSending(true);
+                }}
+                onEdit={() => onEdit(view)}
                 onMove={(stage) => void attempt(() => app.moveStage(stage))}
               />
             </SheetHeader>
@@ -241,7 +303,7 @@ export function ApplicationDetail({
             >
               <TabsList
                 variant="line"
-                className="w-full justify-start border-b px-5"
+                className="w-full justify-start border-b px-5 max-sm:h-11 max-sm:overflow-x-auto max-sm:px-3 max-sm:[scrollbar-width:none] max-sm:[&>*]:flex-none"
               >
                 <TabsTrigger value="overview">
                   {m.track_tab_overview()}
@@ -264,7 +326,11 @@ export function ApplicationDetail({
               </TabsList>
               <div className="min-h-0 flex-1 overflow-y-auto p-5">
                 <TabsContent value="overview">
-                  <Overview view={view} client={client} />
+                  <Overview
+                    view={view}
+                    client={client}
+                    onEdit={() => onEdit(view)}
+                  />
                 </TabsContent>
                 <TabsContent value="documents">
                   <DocumentsTab
@@ -339,7 +405,11 @@ export function ApplicationDetail({
   );
 }
 
-/** The six pipeline stages as a stepper; closing, and reopening, beside it. */
+/**
+ * Where the application stands: six equal steps in one row, filled up to the
+ * current stage in that stage's colour. Each step is a target — choosing one
+ * moves the application there. A closed application shows why, and Reopen.
+ */
 function StageControl({
   view,
   onMove,
@@ -351,11 +421,15 @@ function StageControl({
     const back = lastPipelineStage(view);
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <Badge
-          variant={view.stage === 'rejected' ? 'destructive' : 'secondary'}
+        <span
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium',
+            stageTone(view.stage).badge,
+          )}
         >
+          <IconFlag className="size-3.5" aria-hidden="true" />
           {m.track_closed_as({ reason: stageLabel(view.stage) })}
-        </Badge>
+        </span>
         <Button variant="outline" size="sm" onClick={() => onMove(back)}>
           <IconArrowBackUp />
           {m.track_reopen()}
@@ -366,81 +440,251 @@ function StageControl({
   const current = PIPELINE_STAGES.indexOf(
     view.stage as (typeof PIPELINE_STAGES)[number],
   );
+  const fill = stageTone(view.stage).dot;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid gap-2">
+      <p className="text-xs text-muted-foreground sm:hidden">
+        {m.track_step_of({
+          step: current + 1,
+          total: PIPELINE_STAGES.length,
+          stage: stageLabel(view.stage),
+        })}
+      </p>
       <ol
         aria-label={m.track_stage_control()}
-        className="flex flex-1 flex-wrap items-center gap-1"
+        className="grid grid-cols-6 gap-1.5"
       >
         {PIPELINE_STAGES.map((stage, index) => (
-          <li key={stage} className="flex items-center gap-1">
-            {index > 0 && (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'h-px w-3 bg-border',
-                  index <= current && 'bg-primary',
-                )}
-              />
-            )}
+          <li key={stage} className="min-w-0">
             <button
               type="button"
               aria-current={index === current ? 'step' : undefined}
-              onClick={() => onMove(stage)}
-              className={cn(
-                'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
-                index < current && 'border-primary/30 text-primary',
-                index === current &&
-                  'border-primary bg-primary font-medium text-primary-foreground hover:bg-primary/90',
-                index > current && 'text-muted-foreground',
-              )}
+              aria-label={stageLabel(stage)}
+              title={
+                index === current
+                  ? stageLabel(stage)
+                  : `${m.track_move_to()} ${stageLabel(stage)}`
+              }
+              onClick={() => index !== current && onMove(stage)}
+              className="group grid w-full gap-1.5 rounded-md py-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  'size-1.5 rounded-full',
-                  index < current && 'bg-primary',
-                  index === current && 'bg-primary-foreground',
-                  index > current && 'border border-muted-foreground',
+                  'h-1.5 rounded-full transition-colors',
+                  index <= current
+                    ? fill
+                    : 'bg-muted group-hover:bg-muted-foreground/25',
                 )}
               />
-              {stageLabel(stage)}
+              <span
+                className={cn(
+                  'hidden truncate text-xs sm:block',
+                  index === current
+                    ? 'font-medium text-foreground'
+                    : index < current
+                      ? 'text-muted-foreground'
+                      : 'text-muted-foreground/70 group-hover:text-foreground',
+                )}
+              >
+                {stageLabel(stage)}
+              </span>
             </button>
           </li>
         ))}
       </ol>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
-          <IconFlag />
-          {m.track_close_as()}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {CLOSED_STAGES.map((stage) => (
-            <DropdownMenuItem key={stage} onClick={() => onMove(stage)}>
-              {stageLabel(stage)}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
     </div>
   );
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * The one thing to do next at this stage, said in a sentence with the actions
+ * that do it — the way the sheet guides a candidate from saved to an offer.
+ */
+function NextAction({
+  view,
+  onTab,
+  onSending,
+  onEdit,
+  onMove,
+}: {
+  view: ApplicationView;
+  onTab: (tab: DetailTab) => void;
+  onSending: () => void;
+  onEdit: () => void;
+  onMove: (stage: ApplicationStage) => void;
+}) {
+  if (isClosedStage(view.stage)) return null;
+  const days = daysInStage(view, new Date());
+  const tailor = `/resumes/new?application=${encodeURIComponent(view.id)}`;
+  const step: {
+    icon: typeof IconSend;
+    text: string;
+    primary?: { label: string; run: () => void };
+    secondary?: { label: string; run?: () => void; to?: string };
+  } = (() => {
+    switch (view.stage) {
+      case 'saved':
+        return {
+          icon: IconSend,
+          text: m.track_next_saved(),
+          primary: { label: m.track_next_mark_applied(), run: onSending },
+          ...(!view.documents.some((d) => d.kind === 'resume') && {
+            secondary: { label: m.track_next_tailor(), to: tailor },
+          }),
+        };
+      case 'applied':
+        return {
+          icon: IconHourglass,
+          text: m.track_next_applied({ days }),
+          primary: {
+            label: m.track_next_replied(),
+            run: () => onMove('screening'),
+          },
+          secondary: {
+            label: m.round_schedule(),
+            run: () => onTab('interviews'),
+          },
+        };
+      case 'screening':
+        return {
+          icon: IconCalendarEvent,
+          text: m.track_next_screening(),
+          primary: {
+            label: m.round_schedule(),
+            run: () => onTab('interviews'),
+          },
+          secondary: {
+            label: m.track_next_to_interviewing(),
+            run: () => onMove('interviewing'),
+          },
+        };
+      case 'interviewing':
+        return {
+          icon: IconCalendarEvent,
+          text: m.track_next_interviewing(),
+          primary: {
+            label: m.round_schedule(),
+            run: () => onTab('interviews'),
+          },
+          secondary: {
+            label: m.track_next_got_offer(),
+            run: () => onMove('offer'),
+          },
+        };
+      case 'offer':
+        return {
+          icon: IconTrophy,
+          text: m.track_next_offer(),
+          primary: { label: m.track_next_record_offer(), run: onEdit },
+          secondary: {
+            label: m.track_next_accept(),
+            run: () => onMove('accepted'),
+          },
+        };
+      default:
+        return { icon: IconConfetti, text: m.track_next_accepted() };
+    }
+  })();
+  const Icon = step.icon;
   return (
-    <div className="grid gap-0.5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-sm">{children ?? m.track_fact_none()}</dd>
+    <div className="flex items-start gap-3 rounded-xl border p-4">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'flex size-8 shrink-0 items-center justify-center rounded-lg',
+          stageTone(view.stage).badge,
+        )}
+      >
+        <Icon className="size-4" />
+      </span>
+      <div className="grid min-w-0 flex-1 gap-3">
+        <p className="pt-1.5 text-sm leading-snug">{step.text}</p>
+        {(step.primary || step.secondary) && (
+          <div className="flex flex-wrap gap-2">
+            {step.primary && (
+              <Button size="sm" onClick={step.primary.run}>
+                {step.primary.label}
+              </Button>
+            )}
+            {step.secondary &&
+              (step.secondary.to ? (
+                <Link
+                  to={step.secondary.to}
+                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                >
+                  {step.secondary.label}
+                </Link>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={step.secondary.run}
+                >
+                  {step.secondary.label}
+                </Button>
+              ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
+
+/** Every overview section opens the same way: its name, and a quiet way to add to it. */
+function SectionHead({
+  title,
+  action,
+  onAction,
+}: {
+  title: string;
+  action?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <div className="flex min-h-8 items-center justify-between gap-2">
+      <h3 className="font-heading text-sm font-semibold">{title}</h3>
+      {action && onAction && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-mr-2 text-muted-foreground"
+          onClick={onAction}
+        >
+          <IconPlus />
+          {action}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function Facts({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="divide-y rounded-lg border">
+      {items.map(([label, value]) => (
+        <div
+          key={label}
+          className="grid grid-cols-[minmax(7rem,35%)_1fr] gap-3 px-4 py-2.5 text-sm"
+        >
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="min-w-0 truncate">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const HISTORY_SHOWN = 4;
 
 function Overview({
   view,
   client,
+  onEdit,
 }: {
   view: ApplicationView;
   client: ApplicationClient;
+  onEdit: () => void;
 }) {
   const c = view.compensation;
   const money = (amount?: number) =>
@@ -451,86 +695,143 @@ function Overview({
     c && (c.posted_min !== undefined || c.posted_max !== undefined)
       ? [money(c.posted_min), money(c.posted_max)].filter(Boolean).join(' – ')
       : undefined;
-  return (
-    <div className="grid gap-6">
-      <NextSteps view={view} client={client} />
-      <section className="grid gap-3">
-        <h3 className="font-heading text-sm font-medium">{m.track_facts()}</h3>
-        <dl className="grid grid-cols-2 gap-4 rounded-xl border p-4 sm:grid-cols-3">
-          <Fact label={m.track_fact_location()}>{view.location}</Fact>
-          <Fact label={m.track_fact_work_mode()}>
-            {view.work_mode && workModeLabel(view.work_mode)}
-          </Fact>
-          <Fact label={m.track_fact_source()}>
-            {view.source && sourceLabel(view.source)}
-          </Fact>
-          <Fact label={m.track_fact_applied()}>
-            {view.applied_at && formatDate(view.applied_at)}
-          </Fact>
-          <Fact label={m.track_fact_deadline()}>
-            {view.deadline && formatDate(`${view.deadline}T12:00:00`)}
-          </Fact>
-          <Fact label={m.track_fact_link()}>
-            {view.posting_url && (
-              <a
-                href={view.posting_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
-              >
-                {new URL(view.posting_url).hostname}
-                <IconExternalLink className="size-3.5" />
-              </a>
-            )}
-          </Fact>
-        </dl>
-      </section>
+  /* Only what is known: a row of dashes says nothing a prompt cannot. */
+  const facts: [string, ReactNode][] = (
+    [
+      [m.track_fact_location(), view.location],
+      [
+        m.track_fact_work_mode(),
+        view.work_mode && workModeLabel(view.work_mode),
+      ],
+      [m.track_fact_source(), view.source && sourceLabel(view.source)],
+      [m.track_fact_applied(), view.applied_at && formatDate(view.applied_at)],
+      [
+        m.track_fact_deadline(),
+        view.deadline && formatDate(`${view.deadline}T12:00:00`),
+      ],
+      [
+        m.track_fact_link(),
+        view.posting_url && (
+          <a
+            href={view.posting_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+          >
+            {new URL(view.posting_url).hostname}
+            <IconExternalLink className="size-3.5" />
+          </a>
+        ),
+      ],
+    ] as [string, ReactNode][]
+  ).filter(([, value]) => Boolean(value));
+  const missing = 6 - facts.length;
+  const figures: [string, string | undefined][] = c
+    ? (
+        [
+          [`${m.track_comp_posted()} · ${periodLabel(c.period)}`, posted],
+          [m.track_comp_asked(), money(c.asked)],
+          [m.track_comp_offer(), money(c.offer?.base)],
+        ] as [string, string | undefined][]
+      ).filter(([, value]) => value)
+    : [];
+  const history = [...view.stage_history].reverse();
+  const [allHistory, setAllHistory] = useState(false);
+  const shown = allHistory ? history : history.slice(0, HISTORY_SHOWN);
 
-      <section className="grid gap-3">
-        <h3 className="font-heading text-sm font-medium">
-          {m.track_compensation()}
-        </h3>
-        {c ? (
-          <dl className="grid grid-cols-3 gap-4 rounded-xl border p-4">
-            <Fact label={`${m.track_comp_posted()} · ${periodLabel(c.period)}`}>
-              {posted}
-            </Fact>
-            <Fact label={m.track_comp_asked()}>{money(c.asked)}</Fact>
-            <Fact label={m.track_comp_offer()}>{money(c.offer?.base)}</Fact>
-          </dl>
+  return (
+    <div className="grid gap-7">
+      <NextSteps view={view} client={client} />
+
+      <section className="grid gap-2">
+        <SectionHead
+          title={m.track_facts()}
+          action={
+            facts.length === 0
+              ? m.track_facts_add()
+              : missing > 0
+                ? m.track_facts_add_more()
+                : undefined
+          }
+          onAction={onEdit}
+        />
+        {facts.length > 0 ? (
+          <Facts items={facts} />
         ) : (
           <p className="text-sm text-muted-foreground">
-            {m.track_comp_empty()}
+            {m.track_facts_empty()}
           </p>
         )}
       </section>
 
-      <section className="grid gap-3">
-        <h3 className="font-heading text-sm font-medium">
-          {m.track_history()}
-        </h3>
-        <ol className="grid gap-2">
-          {[...view.stage_history].reverse().map((entry, i) => (
+      <section className="grid gap-2">
+        <SectionHead
+          title={m.track_compensation()}
+          action={figures.length === 0 ? m.track_comp_add() : undefined}
+          onAction={onEdit}
+        />
+        {figures.length > 0 ? (
+          <Facts items={figures} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {m.track_comp_empty_hint()}
+          </p>
+        )}
+      </section>
+
+      <section className="grid gap-2">
+        <SectionHead title={m.track_history()} />
+        <ol className="grid">
+          {shown.map((entry, i) => (
             <li
               key={`${entry.at}-${i}`}
-              className="flex items-center gap-3 text-sm"
+              className="relative flex items-center gap-3 py-1.5"
             >
+              {i < shown.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1/2 left-[4px] h-full w-px bg-border"
+                />
+              )}
               <span
                 aria-hidden="true"
                 className={cn(
-                  'size-2 rounded-full bg-border',
-                  i === 0 && 'bg-primary',
+                  'relative size-[9px] shrink-0 rounded-full ring-3 ring-background',
+                  i === 0
+                    ? stageTone(entry.stage).dot
+                    : 'border border-muted-foreground/40 bg-background',
                 )}
               />
-              <span className={cn(i === 0 && 'font-medium')}>
+              <span
+                className={cn(
+                  'flex-1 text-sm',
+                  i === 0 ? 'font-medium' : 'text-muted-foreground',
+                )}
+              >
                 {stageLabel(entry.stage)}
               </span>
-              <span className="ml-auto text-xs text-muted-foreground">
+              <time
+                dateTime={entry.at}
+                className="text-xs text-muted-foreground tabular-nums"
+              >
                 {formatDate(entry.at)}
-              </span>
+              </time>
             </li>
           ))}
         </ol>
+        {history.length > HISTORY_SHOWN && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-2 justify-self-start text-muted-foreground"
+            aria-expanded={allHistory}
+            onClick={() => setAllHistory((v) => !v)}
+          >
+            {allHistory
+              ? m.upnext_show_less()
+              : m.upnext_show_all({ count: history.length })}
+          </Button>
+        )}
       </section>
     </div>
   );

@@ -5,7 +5,6 @@ import {
   IconChevronUp,
 } from '@tabler/icons-react';
 import type { ApplicationSummary } from '@cvgs/core';
-import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -19,6 +18,7 @@ import { formatDate, m } from '../../i18n/index.js';
 import { salaryFigure } from './board.js';
 import { salaryText, stageLabel } from './labels.js';
 import { DocumentGlyphs } from './ApplicationCard.js';
+import { stageTone } from './stageTone.js';
 import { NextRoundChip } from '../interviews/nextRounds.js';
 
 export type ListSort =
@@ -177,13 +177,14 @@ export function ApplicationList({
                   </button>
                 </TableCell>
                 <TableCell>
-                  <Badge
-                    variant={
-                      item.stage === 'rejected' ? 'destructive' : 'secondary'
-                    }
+                  <span
+                    className={cn(
+                      'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
+                      stageTone(item.stage).badge,
+                    )}
                   >
                     {stageLabel(item.stage)}
-                  </Badge>
+                  </span>
                 </TableCell>
                 <TableCell className="hidden text-muted-foreground md:table-cell">
                   {item.applied_at ? formatDate(item.applied_at) : '—'}

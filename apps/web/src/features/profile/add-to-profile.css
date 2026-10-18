@@ -46,7 +46,7 @@
     line-height: 1.45;
   }
   .add-profile__note--warn {
-    background: color-mix(in oklch, var(--color-warning), transparent 88%);
+    background: color-mix(in oklab, var(--color-warning), transparent 88%);
     color: var(--color-warning-ink, var(--color-text));
   }
   .add-profile__note--danger {
