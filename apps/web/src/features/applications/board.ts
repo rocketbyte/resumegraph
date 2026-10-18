@@ -91,21 +91,6 @@ export function salaryFigure(item: ApplicationSummary): SalaryFigure | null {
   };
 }
 
-/**
- * A stable tint for the company's monogram: the same company is always the
- * same colour, and nothing is fetched to decide it.
- */
-export function monogramHue(company: string): number {
-  let hash = 0;
-  for (const ch of company.toLowerCase()) {
-    hash = (hash * 31 + (ch.codePointAt(0) ?? 0)) % 360;
-  }
-  return hash;
-}
-
-export const monogram = (company: string): string =>
-  (company.trim()[0] ?? '?').toLocaleUpperCase();
-
 /** Where a card dropped on a column lands. Closed asks which closed stage. */
 export function stageForDrop(column: ColumnId): PipelineStage | null {
   return column === 'closed' ? null : column;

@@ -1,11 +1,4 @@
-import {
-  Fragment,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   IconArrowBackUp,
   IconCalendarEvent,
@@ -56,7 +49,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import { formatCurrency, formatDate, m } from '../../i18n/index.js';
 import type { ApplicationClient } from '../../api.js';
-import { daysInStage, monogram, monogramHue } from './board.js';
+import { daysInStage } from './board.js';
 import { stageTone } from './stageTone.js';
 import {
   periodLabel,
@@ -205,15 +198,6 @@ export function ApplicationDetail({
           <Fragment key={view.id}>
             <SheetHeader className="gap-4 border-b p-5">
               <div className="flex items-start gap-3 pr-9">
-                <span
-                  aria-hidden="true"
-                  style={
-                    { '--hue': monogramHue(view.company) } as CSSProperties
-                  }
-                  className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[hsl(var(--hue)_70%_92%)] font-heading text-lg font-semibold text-[hsl(var(--hue)_45%_30%)] dark:bg-[hsl(var(--hue)_35%_22%)] dark:text-[hsl(var(--hue)_70%_82%)]"
-                >
-                  {monogram(view.company)}
-                </span>
                 <div className="grid min-w-0 gap-1">
                   <SheetTitle className="font-heading text-xl leading-tight">
                     {view.title}
