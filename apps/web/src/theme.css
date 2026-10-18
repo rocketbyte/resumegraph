@@ -114,6 +114,7 @@
   --animate-composer-in: composer-in 200ms var(--ease-out) both;
   --animate-composer-back: composer-back 200ms var(--ease-out) both;
   --animate-letter-draft: letter-draft 1.4s ease-in-out infinite;
+  --animate-auth-rise: auth-rise var(--dur-slow) var(--ease-out) both;
 
   @keyframes composer-in {
     from {
@@ -125,6 +126,12 @@
     from {
       opacity: 0;
       transform: translateX(-12px);
+    }
+  }
+  @keyframes auth-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
     }
   }
   @keyframes letter-draft {

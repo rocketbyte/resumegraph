@@ -84,10 +84,12 @@ export function SignInForm({
   }
 
   return (
-    <div className="auth-form">
-      <header className="auth-form__head">
-        <h2>{copy.title()}</h2>
-        <p className="muted">{copy.body()}</p>
+    <div className="flex flex-col gap-(--space-4)">
+      <header className="flex flex-col gap-(--space-1)">
+        <h2 className="font-heading text-(length:--text-xl) font-bold tracking-(--tracking-snug)">
+          {copy.title()}
+        </h2>
+        <p className="muted text-(length:--text-sm)">{copy.body()}</p>
       </header>
 
       {/* Two equal halves: a two-option switch reads as one only when both
@@ -114,7 +116,7 @@ export function SignInForm({
       </Tabs>
 
       <Button
-        className="auth-form__provider"
+        className="w-full"
         variant="outline"
         size="lg"
         onClick={() => void run(() => actions.signInWithGoogle())}
@@ -124,8 +126,10 @@ export function SignInForm({
         {m.auth_google()}
       </Button>
 
-      <p className="auth-divider">
-        <span>{m.auth_or_email()}</span>
+      <p className="flex items-center gap-(--space-3) before:h-px before:flex-1 before:bg-(--color-border) before:content-[''] after:h-px after:flex-1 after:bg-(--color-border) after:content-['']">
+        <span className="text-(length:--text-xs) font-medium tracking-(--tracking-caps) text-(--color-text-muted) uppercase">
+          {m.auth_or_email()}
+        </span>
       </p>
 
       <form className="stack" onSubmit={onSubmit}>
@@ -147,16 +151,15 @@ export function SignInForm({
             {mode === 'signin' ? (
               <button
                 type="button"
-                className="auth-link"
+                className="cursor-pointer bg-transparent p-0 text-(length:--text-sm) font-medium text-(--color-accent) hover:text-(--color-accent-hover) hover:underline"
                 onClick={onForgotPassword}
               >
                 {m.auth_forgot()}
               </button>
             ) : undefined}
           </div>
-          <span className="auth-password">
+          <span className="relative block">
             <Input
-              className="auth-password__input"
               type={revealed ? 'text' : 'password'}
               autoComplete={
                 mode === 'signin' ? 'current-password' : 'new-password'
@@ -172,7 +175,7 @@ export function SignInForm({
             />
             <button
               type="button"
-              className="auth-password__reveal"
+              className="absolute end-(--space-2) top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-(--radius-sm) bg-transparent text-(--color-text-muted) transition-[color] duration-(--dur-fast) ease-(--ease-out) hover:text-(--color-text)"
               aria-label={
                 revealed ? m.auth_password_hide() : m.auth_password_show()
               }
@@ -195,7 +198,7 @@ export function SignInForm({
                 {' '}
                 <button
                   type="button"
-                  className="auth-link"
+                  className="cursor-pointer bg-transparent p-0 text-(length:--text-sm) font-medium text-(--color-accent) hover:text-(--color-accent-hover) hover:underline"
                   onClick={() => {
                     setMode('signin');
                     setError(null);
@@ -209,12 +212,7 @@ export function SignInForm({
           </Alert>
         )}
 
-        <Button
-          className="auth-form__submit"
-          type="submit"
-          size="lg"
-          loading={busy}
-        >
+        <Button className="w-full" type="submit" size="lg" loading={busy}>
           {copy.submit()}
         </Button>
       </form>
