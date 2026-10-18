@@ -4,7 +4,7 @@
 
 | Token                 | Value                    | Use                                     |
 | --------------------- | ------------------------ | --------------------------------------- |
-| `--color-bg`          | `oklch(0.968 0.004 255)` | the page ground under `bg-ground`       |
+| `--color-bg`          | `oklch(0.982 0.003 255)` | the page ground under `bg-ground`       |
 | `--color-surface`     | `#ffffff`                | cards, the sidebar, popovers, fields    |
 | `--color-surface-2`   | `#f3f3f5`                | hover and muted fills, the switch track |
 | `--color-surface-3`   | `#ececef`                | the current nav row, pressed fills      |

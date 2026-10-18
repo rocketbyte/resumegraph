@@ -99,7 +99,7 @@
    * Every surface above it is a rounded card, and cards only read as cards
    * when the ground is a step down from them.
    */
-  --color-bg: oklch(0.968 0.004 255);
+  --color-bg: oklch(0.982 0.003 255);
   --color-surface: #ffffff;
   /* Layered container ramp — a panel on a panel steps up, never invents a color.
      One neutral grey scale: hover, muted and selected fills carry no tint. */
@@ -269,7 +269,7 @@
      inside it. Not the document's own paper, which is white in both themes
      because it is paper. */
   --color-canvas: #ffffff;
-  --color-canvas-sunken: oklch(0.968 0.004 255);
+  --color-canvas-sunken: oklch(0.982 0.003 255);
 
   /* The selected surface: the current nav row, the plan card, the identity
      row, the score panel. `-tint` is a row INSIDE one of those, `-tile` a tile
