@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { Field as FieldPrimitive } from '@base-ui/react/field';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
@@ -69,13 +70,18 @@ const fieldVariants = cva(
   },
 );
 
+/**
+ * A label, a control, a description and an error, wired together by Base UI:
+ * the label points at the control and the control is described by the rest,
+ * with no ids passed by hand. `invalid` marks the control `aria-invalid`.
+ */
 function Field({
   className,
   orientation = 'vertical',
   ...props
-}: React.ComponentProps<'div'> & VariantProps<typeof fieldVariants>) {
+}: FieldPrimitive.Root.Props & VariantProps<typeof fieldVariants>) {
   return (
-    <div
+    <FieldPrimitive.Root
       role="group"
       data-slot="field"
       data-orientation={orientation}
@@ -98,12 +104,10 @@ function FieldContent({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-function FieldLabel({
-  className,
-  ...props
-}: React.ComponentProps<typeof Label>) {
+function FieldLabel({ className, ...props }: FieldPrimitive.Label.Props) {
   return (
-    <Label
+    <FieldPrimitive.Label
+      render={<Label />}
       data-slot="field-label"
       className={cn(
         'group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-md has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 *:data-[slot=field]:p-3 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10',
@@ -128,9 +132,12 @@ function FieldTitle({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-function FieldDescription({ className, ...props }: React.ComponentProps<'p'>) {
+function FieldDescription({
+  className,
+  ...props
+}: FieldPrimitive.Description.Props) {
   return (
-    <p
+    <FieldPrimitive.Description
       data-slot="field-description"
       className={cn(
         'text-left text-sm leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5',
@@ -178,7 +185,7 @@ function FieldError({
   children,
   errors,
   ...props
-}: React.ComponentProps<'div'> & {
+}: FieldPrimitive.Error.Props & {
   errors?: Array<{ message?: string } | undefined>;
 }) {
   const content = useMemo(() => {
@@ -213,14 +220,15 @@ function FieldError({
   }
 
   return (
-    <div
+    <FieldPrimitive.Error
+      match
       role="alert"
       data-slot="field-error"
       className={cn('text-sm font-normal text-destructive', className)}
       {...props}
     >
       {content}
-    </div>
+    </FieldPrimitive.Error>
   );
 }
 

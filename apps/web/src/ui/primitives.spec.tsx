@@ -4,29 +4,11 @@ import { useState } from 'react';
 import { Dialog } from './Dialog';
 import { Dropzone } from './Dropzone';
 import { LoadingState } from './LoadingState';
-import { Field, Input } from './Field';
 import { Tabs } from './Tabs';
 import { Stepper } from './Stepper';
 import { ScoreRing } from './ScoreRing';
 import { SegmentedControl, type SegmentOption } from './SegmentedControl';
 import { IconChecklist, IconMessages, IconUpload } from '@tabler/icons-react';
-
-describe('Field', () => {
-  it('wires aria-invalid and aria-describedby to the control when in error', () => {
-    render(
-      <Field label="Email" error="Required">
-        {({ id, describedBy, invalid }) => (
-          <Input id={id} aria-describedby={describedBy} invalid={invalid} />
-        )}
-      </Field>,
-    );
-    const input = screen.getByLabelText('Email');
-    expect(input.getAttribute('aria-invalid')).toBe('true');
-    const describedBy = input.getAttribute('aria-describedby');
-    expect(describedBy).toBeTruthy();
-    expect(screen.getByText('Required').id).toBe(describedBy);
-  });
-});
 
 describe('Dropzone', () => {
   it('is keyboard-activatable and reports the chosen file', () => {

@@ -10,7 +10,7 @@ import {
 } from '@cvgs/core';
 import { NoCareerProfileError, type CoverLetterClient } from '../../api.js';
 import { documentDate, titleOf } from '../../documentTitle.js';
-import { Dialog, Field, Input } from '../../ui/index.js';
+import { Dialog } from '../../ui/index.js';
 import { TEMPLATE_THUMBS } from '../template/thumbnails.js';
 import { UsageGate } from '../billing/UsageGate.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
@@ -28,6 +28,9 @@ import {
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 type Step = 'source' | 'details' | 'writing' | 'letter';
 type Tab = 'resume' | 'posting';
@@ -328,21 +331,16 @@ export function CoverLetterComposer({
                 </>
               )
             ) : (
-              <Field
-                label={m.composer_posting()}
-                hint={m.composer_posting_hint()}
-              >
-                {({ id, describedBy }) => (
-                  <textarea
-                    id={id}
-                    aria-describedby={describedBy}
-                    className="ui-input composer-posting"
-                    rows={9}
-                    maxLength={MAX_POSTING_CHARS}
-                    value={posting}
-                    onChange={(e) => setPosting(e.target.value)}
-                  />
-                )}
+              <Field>
+                <FieldLabel>{m.composer_posting()}</FieldLabel>
+                <Textarea
+                  className="composer-posting"
+                  rows={9}
+                  maxLength={MAX_POSTING_CHARS}
+                  value={posting}
+                  onChange={(e) => setPosting(e.target.value)}
+                />
+                <FieldDescription>{m.composer_posting_hint()}</FieldDescription>
               </Field>
             )}
           </>
@@ -370,34 +368,26 @@ export function CoverLetterComposer({
               </button>
             </div>
 
-            <Field
-              label={m.composer_addressed()}
-              hint={m.composer_addressed_hint()}
-            >
-              {({ id, describedBy }) => (
-                <Input
-                  id={id}
-                  aria-describedby={describedBy}
-                  placeholder={m.composer_addressed_placeholder()}
-                  maxLength={120}
-                  value={recipient}
-                  onChange={(e) => setRecipient(e.target.value)}
-                />
-              )}
+            <Field>
+              <FieldLabel>{m.composer_addressed()}</FieldLabel>
+              <Input
+                placeholder={m.composer_addressed_placeholder()}
+                maxLength={120}
+                value={recipient}
+                onChange={(e) => setRecipient(e.target.value)}
+              />
+              <FieldDescription>{m.composer_addressed_hint()}</FieldDescription>
             </Field>
-            <Field label={m.composer_lead()} hint={m.composer_lead_hint()}>
-              {({ id, describedBy }) => (
-                <textarea
-                  id={id}
-                  aria-describedby={describedBy}
-                  className="ui-input"
-                  rows={3}
-                  maxLength={600}
-                  placeholder={m.composer_lead_placeholder()}
-                  value={emphasis}
-                  onChange={(e) => setEmphasis(e.target.value)}
-                />
-              )}
+            <Field>
+              <FieldLabel>{m.composer_lead()}</FieldLabel>
+              <Textarea
+                rows={3}
+                maxLength={600}
+                placeholder={m.composer_lead_placeholder()}
+                value={emphasis}
+                onChange={(e) => setEmphasis(e.target.value)}
+              />
+              <FieldDescription>{m.composer_lead_hint()}</FieldDescription>
             </Field>
 
             {error === 'profile' && (

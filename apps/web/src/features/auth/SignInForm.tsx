@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Field, Input, Tabs } from '../../ui/index.js';
+import { Tabs } from '../../ui/index.js';
 import type { AuthActions } from './actions.js';
 import { authErrorMessage, isEmailAlreadyInUse } from './authErrors.js';
 import { GoogleMark } from './GoogleMark.js';
@@ -7,6 +7,8 @@ import { m } from '../../i18n/index.js';
 import { IconEye, IconEyeOff } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 
 type Mode = 'signin' | 'create';
 
@@ -122,26 +124,22 @@ export function SignInForm({
       </p>
 
       <form className="stack" onSubmit={onSubmit}>
-        <Field label={m.auth_email()}>
-          {({ id, describedBy }) => (
-            <Input
-              id={id}
-              aria-describedby={describedBy}
-              type="email"
-              autoComplete="email"
-              placeholder={m.auth_email_placeholder()}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          )}
+        <Field>
+          <FieldLabel>{m.auth_email()}</FieldLabel>
+          <Input
+            type="email"
+            autoComplete="email"
+            placeholder={m.auth_email_placeholder()}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
         </Field>
 
-        <Field
-          label={m.auth_password()}
-          hint={mode === 'create' ? m.auth_password_rule() : undefined}
-          labelAction={
-            mode === 'signin' ? (
+        <Field>
+          <div className="flex items-center justify-between gap-2">
+            <FieldLabel>{m.auth_password()}</FieldLabel>
+            {mode === 'signin' ? (
               <button
                 type="button"
                 className="auth-link"
@@ -149,40 +147,38 @@ export function SignInForm({
               >
                 {m.auth_forgot()}
               </button>
-            ) : undefined
-          }
-        >
-          {({ id, describedBy }) => (
-            <span className="auth-password">
-              <Input
-                id={id}
-                aria-describedby={describedBy}
-                className="auth-password__input"
-                type={revealed ? 'text' : 'password'}
-                autoComplete={
-                  mode === 'signin' ? 'current-password' : 'new-password'
-                }
-                placeholder={
-                  mode === 'signin'
-                    ? m.auth_password_placeholder()
-                    : m.auth_password_choose()
-                }
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <button
-                type="button"
-                className="auth-password__reveal"
-                aria-label={
-                  revealed ? m.auth_password_hide() : m.auth_password_show()
-                }
-                aria-pressed={revealed}
-                onClick={() => setRevealed((v) => !v)}
-              >
-                {revealed ? <IconEyeOff size={18} /> : <IconEye size={18} />}
-              </button>
-            </span>
+            ) : undefined}
+          </div>
+          <span className="auth-password">
+            <Input
+              className="auth-password__input"
+              type={revealed ? 'text' : 'password'}
+              autoComplete={
+                mode === 'signin' ? 'current-password' : 'new-password'
+              }
+              placeholder={
+                mode === 'signin'
+                  ? m.auth_password_placeholder()
+                  : m.auth_password_choose()
+              }
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              className="auth-password__reveal"
+              aria-label={
+                revealed ? m.auth_password_hide() : m.auth_password_show()
+              }
+              aria-pressed={revealed}
+              onClick={() => setRevealed((v) => !v)}
+            >
+              {revealed ? <IconEyeOff size={18} /> : <IconEye size={18} />}
+            </button>
+          </span>
+          {mode === 'create' && (
+            <FieldDescription>{m.auth_password_rule()}</FieldDescription>
           )}
         </Field>
 

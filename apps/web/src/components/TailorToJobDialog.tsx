@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Dialog, Field, Textarea } from '../ui/index.js';
+import { Dialog } from '../ui/index.js';
 import { m, rich } from '../i18n/index.js';
 import { MIN_POSTING_CHARS } from './IntakePanel.js';
 import { Button } from '@/components/ui/button';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Textarea } from '@/components/ui/textarea';
 
 export interface TailorToJobDialogProps {
   open: boolean;
@@ -107,24 +109,24 @@ export function TailorToJobDialog({
        */}
       <p>{rich(m.tailor_job_intro, { title: <strong>{title}</strong> })}</p>
 
-      <Field
-        label={m.tailor_job_field()}
-        hint={
-          jobLength > 0 && !ready
-            ? m.intake_job_too_short()
-            : m.tailor_job_hint()
-        }
-      >
-        {({ id }) => (
-          <Textarea
-            id={id}
-            value={jobText}
-            rows={9}
-            autoFocus
-            placeholder={m.tailor_job_placeholder()}
-            onChange={(e) => setJobText(e.target.value)}
-          />
-        )}
+      <Field>
+        <FieldLabel>{m.tailor_job_field()}</FieldLabel>
+        <Textarea
+          value={jobText}
+          rows={9}
+          autoFocus
+          placeholder={m.tailor_job_placeholder()}
+          onChange={(e) => setJobText(e.target.value)}
+        />
+        {jobLength > 0 && !ready
+          ? m.intake_job_too_short()
+          : m.tailor_job_hint() && (
+              <FieldDescription>
+                {jobLength > 0 && !ready
+                  ? m.intake_job_too_short()
+                  : m.tailor_job_hint()}
+              </FieldDescription>
+            )}
       </Field>
 
       {/*

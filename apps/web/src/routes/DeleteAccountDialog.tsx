@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { AccountDeletionResponse } from '@cvgs/core';
-import { Dialog, Field, Input } from '../ui/index.js';
+import { Dialog } from '../ui/index.js';
 import './delete-account.css';
 import { m } from '../i18n/index.js';
 import { ReauthenticationFailedError, type SignInMethod } from '../auth.js';
 import { ReauthenticationRequiredError } from '../api.js';
 import { IconDownload } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 
 export interface DeleteAccountDialogProps {
   open: boolean;
@@ -141,35 +143,28 @@ export function DeleteAccountDialog({
         )}
 
         <div className="delete-account__confirm">
-          <Field
-            label={m.delete_confirm_label()}
-            hint={
-              signInMethod === 'google' ? m.delete_google_hint() : undefined
-            }
-          >
-            {({ id, describedBy }) => (
-              <Input
-                id={id}
-                aria-describedby={describedBy}
-                value={typed}
-                placeholder={email}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(e) => setTyped(e.target.value)}
-              />
+          <Field>
+            <FieldLabel>{m.delete_confirm_label()}</FieldLabel>
+            <Input
+              value={typed}
+              placeholder={email}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => setTyped(e.target.value)}
+            />
+            {signInMethod === 'google' && (
+              <FieldDescription>{m.delete_google_hint()}</FieldDescription>
             )}
           </Field>
           {signInMethod === 'password' && (
-            <Field label={m.delete_password_label()}>
-              {({ id }) => (
-                <Input
-                  id={id}
-                  type="password"
-                  value={password}
-                  autoComplete="current-password"
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              )}
+            <Field>
+              <FieldLabel>{m.delete_password_label()}</FieldLabel>
+              <Input
+                type="password"
+                value={password}
+                autoComplete="current-password"
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </Field>
           )}
           {phase.kind === 'confirm' && phase.error && (

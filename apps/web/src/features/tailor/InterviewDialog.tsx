@@ -15,7 +15,7 @@ import {
   type RoleOption,
 } from '@cvgs/core';
 import type { UseRun } from '../../hooks/useRun.js';
-import { Dialog, Textarea } from '../../ui/index.js';
+import { Dialog } from '../../ui/index.js';
 import { ruleStatement } from '../../i18n/core-text.js';
 import './interview.css';
 import { m, rich } from '../../i18n/index.js';
@@ -30,6 +30,7 @@ import {
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
 
 export interface InterviewDialogProps {
   run: UseRun;

@@ -32,7 +32,6 @@ import {
 } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
-import { Field, Input } from '../../ui/index.js';
 import { getLocale } from '../../paraglide/runtime.js';
 import { m } from '../../i18n/index.js';
 import {
@@ -48,6 +47,8 @@ import {
 import { stageTone } from './stageTone.js';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 
 interface Form {
   title: string;
@@ -261,7 +262,6 @@ export function ApplicationDrawer({
 
   const formId = 'application-form';
   const select = <T extends string>(
-    id: string,
     value: T | '',
     options: readonly T[],
     label: (option: T) => string,
@@ -269,7 +269,6 @@ export function ApplicationDrawer({
     optional = true,
   ) => (
     <ChoiceSelect
-      id={id}
       value={value}
       options={options}
       label={label}
@@ -309,48 +308,39 @@ export function ApplicationDrawer({
         >
           {failure && <Alert variant="destructive">{failure}</Alert>}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={m.track_form_role()} error={errors.title}>
-              {({ id, describedBy, invalid }) => (
-                <Input
-                  id={id}
-                  aria-describedby={describedBy}
-                  invalid={invalid}
-                  value={form.title}
-                  maxLength={200}
-                  autoFocus
-                  required
-                  onChange={(e) => set('title', e.target.value)}
-                />
-              )}
+            <Field invalid={Boolean(errors.title)}>
+              <FieldLabel>{m.track_form_role()}</FieldLabel>
+              <Input
+                value={form.title}
+                maxLength={200}
+                autoFocus
+                required
+                onChange={(e) => set('title', e.target.value)}
+              />
+              <FieldError>{errors.title}</FieldError>
             </Field>
-            <Field label={m.track_form_company()} error={errors.company}>
-              {({ id, describedBy, invalid }) => (
-                <Input
-                  id={id}
-                  aria-describedby={describedBy}
-                  invalid={invalid}
-                  value={form.company}
-                  maxLength={200}
-                  required
-                  onChange={(e) => set('company', e.target.value)}
-                />
-              )}
+            <Field invalid={Boolean(errors.company)}>
+              <FieldLabel>{m.track_form_company()}</FieldLabel>
+              <Input
+                value={form.company}
+                maxLength={200}
+                required
+                onChange={(e) => set('company', e.target.value)}
+              />
+              <FieldError>{errors.company}</FieldError>
             </Field>
           </div>
 
-          <Field label={m.track_form_link()} error={errors.posting_url}>
-            {({ id, describedBy, invalid }) => (
-              <Input
-                id={id}
-                type="url"
-                inputMode="url"
-                placeholder="https://"
-                aria-describedby={describedBy}
-                invalid={invalid}
-                value={form.posting_url}
-                onChange={(e) => set('posting_url', e.target.value)}
-              />
-            )}
+          <Field invalid={Boolean(errors.posting_url)}>
+            <FieldLabel>{m.track_form_link()}</FieldLabel>
+            <Input
+              type="url"
+              inputMode="url"
+              placeholder="https://"
+              value={form.posting_url}
+              onChange={(e) => set('posting_url', e.target.value)}
+            />
+            <FieldError>{errors.posting_url}</FieldError>
           </Field>
 
           {!base && (
@@ -419,26 +409,22 @@ export function ApplicationDrawer({
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={m.track_form_location()}>
-              {({ id }) => (
-                <Input
-                  id={id}
-                  value={form.location}
-                  maxLength={200}
-                  onChange={(e) => set('location', e.target.value)}
-                />
-              )}
+            <Field>
+              <FieldLabel>{m.track_form_location()}</FieldLabel>
+              <Input
+                value={form.location}
+                maxLength={200}
+                onChange={(e) => set('location', e.target.value)}
+              />
             </Field>
-            <Field label={m.track_form_work_mode()}>
-              {({ id }) =>
-                select(
-                  id,
-                  form.work_mode,
-                  WorkModeSchema.options,
-                  workModeLabel,
-                  (v) => set('work_mode', v),
-                )
-              }
+            <Field>
+              <FieldLabel>{m.track_form_work_mode()}</FieldLabel>
+              {select(
+                form.work_mode,
+                WorkModeSchema.options,
+                workModeLabel,
+                (v) => set('work_mode', v),
+              )}
             </Field>
           </div>
 
@@ -457,80 +443,64 @@ export function ApplicationDrawer({
                   {m.track_form_salary()}
                 </legend>
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                  <Field label={m.track_form_currency()}>
-                    {({ id }) => (
-                      <Input
-                        id={id}
-                        value={form.currency}
-                        maxLength={3}
-                        autoCapitalize="characters"
-                        onChange={(e) =>
-                          set('currency', e.target.value.toUpperCase())
-                        }
-                      />
+                  <Field>
+                    <FieldLabel>{m.track_form_currency()}</FieldLabel>
+                    <Input
+                      value={form.currency}
+                      maxLength={3}
+                      autoCapitalize="characters"
+                      onChange={(e) =>
+                        set('currency', e.target.value.toUpperCase())
+                      }
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel>{m.track_form_period()}</FieldLabel>
+                    {select(
+                      form.period,
+                      PayPeriodSchema.options,
+                      periodLabel,
+                      (v) => set('period', (v || 'year') as PayPeriod),
+                      false,
                     )}
                   </Field>
-                  <Field label={m.track_form_period()}>
-                    {({ id }) =>
-                      select(
-                        id,
-                        form.period,
-                        PayPeriodSchema.options,
-                        periodLabel,
-                        (v) => set('period', (v || 'year') as PayPeriod),
-                        false,
-                      )
-                    }
-                  </Field>
-                  <Field
-                    label={m.track_form_asked()}
-                    className="col-span-2 sm:col-span-1"
-                  >
-                    {({ id }) => (
-                      <Input
-                        id={id}
-                        inputMode="numeric"
-                        value={form.asked}
-                        onChange={(e) => set('asked', e.target.value)}
-                      />
-                    )}
+                  <Field className="col-span-2 sm:col-span-1">
+                    <FieldLabel>{m.track_form_asked()}</FieldLabel>
+                    <Input
+                      inputMode="numeric"
+                      value={form.asked}
+                      onChange={(e) => set('asked', e.target.value)}
+                    />
                   </Field>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <Field label={m.track_form_posted_min()} error={errors.range}>
-                    {({ id, describedBy, invalid }) => (
-                      <Input
-                        id={id}
-                        inputMode="numeric"
-                        aria-describedby={describedBy}
-                        invalid={invalid}
-                        value={form.posted_min}
-                        onChange={(e) => set('posted_min', e.target.value)}
-                      />
-                    )}
+                  <Field invalid={Boolean(errors.range)}>
+                    <FieldLabel>{m.track_form_posted_min()}</FieldLabel>
+                    <Input
+                      inputMode="numeric"
+                      value={form.posted_min}
+                      onChange={(e) => set('posted_min', e.target.value)}
+                    />
+                    <FieldError>{errors.range}</FieldError>
                   </Field>
-                  <Field label={m.track_form_posted_max()}>
-                    {({ id }) => (
-                      <Input
-                        id={id}
-                        inputMode="numeric"
-                        value={form.posted_max}
-                        onChange={(e) => set('posted_max', e.target.value)}
-                      />
-                    )}
+                  <Field>
+                    <FieldLabel>{m.track_form_posted_max()}</FieldLabel>
+                    <Input
+                      inputMode="numeric"
+                      value={form.posted_max}
+                      onChange={(e) => set('posted_max', e.target.value)}
+                    />
                   </Field>
                 </div>
               </fieldset>
-              <Field label={m.track_form_source()}>
-                {({ id }) =>
-                  select(
-                    id,
-                    form.source,
-                    ApplicationSourceSchema.options,
-                    sourceLabel,
-                    (v) => set('source', v),
-                  )
-                }
+              <Field>
+                <FieldLabel>{m.track_form_source()}</FieldLabel>
+                {select(
+                  form.source,
+                  ApplicationSourceSchema.options,
+                  sourceLabel,
+                  (v) => set('source', v),
+                )}
               </Field>
             </div>
           </details>
@@ -558,7 +528,7 @@ export function ChoiceSelect<T extends string>({
   onChange,
   emptyLabel,
 }: {
-  id: string;
+  id?: string;
   value: T | '';
   options: readonly T[];
   label: (option: T) => string;

@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Field, Input } from '../../ui/index.js';
 import type { AuthActions } from './actions.js';
 import { m } from '../../i18n/index.js';
 import { IconArrowLeft, IconMail } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 
 export interface ResetPasswordFormProps {
   actions: AuthActions;
@@ -60,19 +61,16 @@ export function ResetPasswordForm({ actions, onBack }: ResetPasswordFormProps) {
       </header>
 
       <form className="stack" onSubmit={onSubmit}>
-        <Field label={m.auth_email()}>
-          {({ id, describedBy }) => (
-            <Input
-              id={id}
-              aria-describedby={describedBy}
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          )}
+        <Field>
+          <FieldLabel>{m.auth_email()}</FieldLabel>
+          <Input
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
         </Field>
         <Button
           className="auth-form__submit"

@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { signInWithEmail } from '../auth.js';
 import { authErrorMessage } from '../features/auth/authErrors.js';
-import { Dialog, Field, Input } from '../ui/index.js';
+import { Dialog } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 import {
   AccountExistsError,
@@ -12,6 +12,8 @@ import {
 } from './session.js';
 import './guest.css';
 import { Button } from '@/components/ui/button';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 
 /** What the prompt does to the account, injectable so tests avoid Firebase. */
 export interface GuestAccountActions {
@@ -177,35 +179,36 @@ export function GuestSignUpDialog({
               </>
             )}
             <form className="guest-signup__form" onSubmit={submit}>
-              <Field label={m.auth_email()}>
-                {({ id }) => (
-                  <Input
-                    id={id}
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    readOnly={exists}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                )}
+              <Field>
+                <FieldLabel>{m.auth_email()}</FieldLabel>
+                <Input
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  readOnly={exists}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
               </Field>
-              <Field
-                label={exists ? m.auth_password() : m.auth_password_choose()}
-                hint={exists ? undefined : m.auth_password_rule()}
-              >
-                {({ id, describedBy }) => (
-                  <Input
-                    id={id}
-                    type="password"
-                    autoComplete={exists ? 'current-password' : 'new-password'}
-                    required
-                    minLength={6}
-                    aria-describedby={describedBy}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                )}
+              <Field>
+                <FieldLabel>
+                  {exists ? m.auth_password() : m.auth_password_choose()}
+                </FieldLabel>
+                <Input
+                  type="password"
+                  autoComplete={exists ? 'current-password' : 'new-password'}
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                {exists
+                  ? undefined
+                  : m.auth_password_rule() && (
+                      <FieldDescription>
+                        {exists ? undefined : m.auth_password_rule()}
+                      </FieldDescription>
+                    )}
               </Field>
               <Button type="submit" loading={busy} disabled={busy}>
                 {exists ? m.guest_sign_in_keep() : m.auth_create_account()}

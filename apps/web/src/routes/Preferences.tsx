@@ -11,7 +11,7 @@ import {
 } from '@cvgs/core';
 import { BillingSection } from './BillingSection.js';
 import { SettingsRow, SettingsSection } from './SettingsSection.js';
-import { Field, Input, SegmentedControl, ThemeToggle } from '../ui/index.js';
+import { SegmentedControl, ThemeToggle } from '../ui/index.js';
 import './settings.css';
 import { signOut as realSignOut, type SignInMethod } from '../auth.js';
 import { TooManyAttemptsError } from '../api.js';
@@ -39,6 +39,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { initials } from '@/lib/initials';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 
 export interface PreferencesProps {
   profile: UserProfile | null;
@@ -217,48 +219,37 @@ export function Preferences({
           >
             <div className="settings__card">
               <div className="settings__fields">
-                <Field label={m.settings_first_name()}>
-                  {({ id }) => (
-                    <Input
-                      id={id}
-                      value={first}
-                      autoComplete="given-name"
-                      onChange={(e) => {
-                        setFirst(e.target.value);
-                        setSave('idle');
-                      }}
-                    />
-                  )}
+                <Field>
+                  <FieldLabel>{m.settings_first_name()}</FieldLabel>
+                  <Input
+                    value={first}
+                    autoComplete="given-name"
+                    onChange={(e) => {
+                      setFirst(e.target.value);
+                      setSave('idle');
+                    }}
+                  />
                 </Field>
-                <Field label={m.settings_last_name()}>
-                  {({ id }) => (
-                    <Input
-                      id={id}
-                      value={last}
-                      autoComplete="family-name"
-                      onChange={(e) => {
-                        setLast(e.target.value);
-                        setSave('idle');
-                      }}
-                    />
-                  )}
+                <Field>
+                  <FieldLabel>{m.settings_last_name()}</FieldLabel>
+                  <Input
+                    value={last}
+                    autoComplete="family-name"
+                    onChange={(e) => {
+                      setLast(e.target.value);
+                      setSave('idle');
+                    }}
+                  />
                 </Field>
                 {/* Shown, not editable: the address is the sign-in identity, and
                     changing it is an authentication operation, not a profile write. */}
                 <div className="settings__field-wide">
-                  <Field
-                    label={m.settings_email()}
-                    hint={m.settings_email_hint()}
-                  >
-                    {({ id, describedBy }) => (
-                      <Input
-                        id={id}
-                        aria-describedby={describedBy}
-                        value={profile?.email ?? ''}
-                        readOnly
-                        disabled
-                      />
-                    )}
+                  <Field>
+                    <FieldLabel>{m.settings_email()}</FieldLabel>
+                    <Input value={profile?.email ?? ''} readOnly disabled />
+                    <FieldDescription>
+                      {m.settings_email_hint()}
+                    </FieldDescription>
                   </Field>
                 </div>
               </div>

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { DOCUMENT_NAME_MAX } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
-import { Dialog, Field, Input } from '../ui/index.js';
+import { Dialog } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 import { Button } from '@/components/ui/button';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 
 export interface RenameDialogProps {
   open: boolean;
@@ -88,20 +90,19 @@ export function RenameDialog({
         </>
       }
     >
-      <Field label={m.rename_name()} hint={m.rename_hint()}>
-        {({ id }) => (
-          <Input
-            id={id}
-            value={draft}
-            placeholder={title}
-            maxLength={DOCUMENT_NAME_MAX}
-            autoFocus
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !busy) void submit();
-            }}
-          />
-        )}
+      <Field>
+        <FieldLabel>{m.rename_name()}</FieldLabel>
+        <Input
+          value={draft}
+          placeholder={title}
+          maxLength={DOCUMENT_NAME_MAX}
+          autoFocus
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !busy) void submit();
+          }}
+        />
+        <FieldDescription>{m.rename_hint()}</FieldDescription>
       </Field>
       {failed && (
         <p role="alert" className="doc-menu__error">

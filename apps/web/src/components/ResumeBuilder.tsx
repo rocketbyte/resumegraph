@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { Experience, ResumeObject } from '@cvgs/core';
-import { Field, Input, Textarea } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 import { IconCheck, IconPlus } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 /** One role as the form holds it — bullets stay a single textarea until submit. */
 interface RoleDraft {
@@ -135,39 +137,32 @@ export function ResumeBuilder({
       <p className="builder__lede">{m.builder_lede()}</p>
 
       <div className="builder__grid">
-        <Field label={m.builder_your_name()}>
-          {({ id, describedBy }) => (
-            <Input
-              id={id}
-              aria-describedby={describedBy}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoComplete="name"
-            />
-          )}
+        <Field>
+          <FieldLabel>{m.builder_your_name()}</FieldLabel>
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="name"
+          />
         </Field>
-        <Field label={m.builder_email()} hint={m.common_optional()}>
-          {({ id, describedBy }) => (
-            <Input
-              id={id}
-              aria-describedby={describedBy}
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-            />
-          )}
+        <Field>
+          <FieldLabel>{m.builder_email()}</FieldLabel>
+          <Input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+          />
+          <FieldDescription>{m.common_optional()}</FieldDescription>
         </Field>
-        <Field label={m.builder_location()} hint={m.common_optional()}>
-          {({ id, describedBy }) => (
-            <Input
-              id={id}
-              aria-describedby={describedBy}
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder={m.builder_location_placeholder()}
-            />
-          )}
+        <Field>
+          <FieldLabel>{m.builder_location()}</FieldLabel>
+          <Input
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder={m.builder_location_placeholder()}
+          />
+          <FieldDescription>{m.common_optional()}</FieldDescription>
         </Field>
       </div>
 
@@ -178,57 +173,48 @@ export function ResumeBuilder({
           </legend>
 
           <div className="builder__grid">
-            <Field label={m.builder_company()}>
-              {({ id, describedBy }) => (
-                <Input
-                  id={id}
-                  aria-describedby={describedBy}
-                  value={role.company}
-                  onChange={(e) => setRole(i, { company: e.target.value })}
-                />
-              )}
+            <Field>
+              <FieldLabel>{m.builder_company()}</FieldLabel>
+              <Input
+                value={role.company}
+                onChange={(e) => setRole(i, { company: e.target.value })}
+              />
             </Field>
-            <Field label={m.builder_job_title()}>
-              {({ id, describedBy }) => (
-                <Input
-                  id={id}
-                  aria-describedby={describedBy}
-                  value={role.title}
-                  onChange={(e) => setRole(i, { title: e.target.value })}
-                />
-              )}
+            <Field>
+              <FieldLabel>{m.builder_job_title()}</FieldLabel>
+              <Input
+                value={role.title}
+                onChange={(e) => setRole(i, { title: e.target.value })}
+              />
             </Field>
-            <Field label={m.builder_started()} hint={m.builder_month_format()}>
-              {({ id, describedBy }) => (
-                <Input
-                  id={id}
-                  aria-describedby={describedBy}
-                  value={role.start}
-                  onChange={(e) => setRole(i, { start: e.target.value })}
-                  placeholder="2021-03"
-                  inputMode="numeric"
-                />
-              )}
+            <Field>
+              <FieldLabel>{m.builder_started()}</FieldLabel>
+              <Input
+                value={role.start}
+                onChange={(e) => setRole(i, { start: e.target.value })}
+                placeholder="2021-03"
+                inputMode="numeric"
+              />
+              <FieldDescription>{m.builder_month_format()}</FieldDescription>
             </Field>
-            <Field
-              label={m.builder_ended()}
-              hint={
-                role.current
-                  ? m.builder_still_there()
-                  : m.builder_month_format()
-              }
-            >
-              {({ id, describedBy }) => (
-                <Input
-                  id={id}
-                  aria-describedby={describedBy}
-                  value={role.current ? '' : role.end}
-                  disabled={role.current}
-                  onChange={(e) => setRole(i, { end: e.target.value })}
-                  placeholder="2024-06"
-                  inputMode="numeric"
-                />
-              )}
+            <Field>
+              <FieldLabel>{m.builder_ended()}</FieldLabel>
+              <Input
+                value={role.current ? '' : role.end}
+                disabled={role.current}
+                onChange={(e) => setRole(i, { end: e.target.value })}
+                placeholder="2024-06"
+                inputMode="numeric"
+              />
+              {role.current
+                ? m.builder_still_there()
+                : m.builder_month_format() && (
+                    <FieldDescription>
+                      {role.current
+                        ? m.builder_still_there()
+                        : m.builder_month_format()}
+                    </FieldDescription>
+                  )}
             </Field>
           </div>
 
@@ -241,20 +227,15 @@ export function ResumeBuilder({
             <span>{m.builder_current()}</span>
           </label>
 
-          <Field
-            label={m.builder_what_you_did()}
-            hint={m.builder_one_per_line()}
-          >
-            {({ id, describedBy }) => (
-              <Textarea
-                id={id}
-                aria-describedby={describedBy}
-                rows={4}
-                value={role.bullets}
-                onChange={(e) => setRole(i, { bullets: e.target.value })}
-                placeholder={m.builder_bullets_placeholder()}
-              />
-            )}
+          <Field>
+            <FieldLabel>{m.builder_what_you_did()}</FieldLabel>
+            <Textarea
+              rows={4}
+              value={role.bullets}
+              onChange={(e) => setRole(i, { bullets: e.target.value })}
+              placeholder={m.builder_bullets_placeholder()}
+            />
+            <FieldDescription>{m.builder_one_per_line()}</FieldDescription>
           </Field>
 
           {roles.length > 1 && (
