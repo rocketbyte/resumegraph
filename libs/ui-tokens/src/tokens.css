@@ -99,7 +99,7 @@
    * Every surface above it is a rounded card, and cards only read as cards
    * when the ground is a step down from them.
    */
-  --color-bg: oklch(0.975 0.007 255);
+  --color-bg: oklch(0.968 0.004 255);
   --color-surface: #ffffff;
   /* Layered container ramp — a panel on a panel steps up, never invents a color.
      One neutral grey scale: hover, muted and selected fills carry no tint. */
@@ -269,7 +269,7 @@
      inside it. Not the document's own paper, which is white in both themes
      because it is paper. */
   --color-canvas: #ffffff;
-  --color-canvas-sunken: oklch(0.975 0.007 255);
+  --color-canvas-sunken: oklch(0.968 0.004 255);
 
   /* The selected surface: the current nav row, the plan card, the identity
      row, the score panel. `-tint` is a row INSIDE one of those, `-tile` a tile
@@ -308,8 +308,8 @@
   );
   /* The ground's texture: graph-paper dots and the glow from the top. */
   --ground-dot: color-mix(in oklab, var(--color-accent-ink) 13%, transparent);
-  --ground-glow: color-mix(in oklab, var(--color-accent) 11%, transparent);
-  --ground-glow-2: color-mix(in oklab, oklch(0.62 0.16 300) 6%, transparent);
+  --ground-glow: color-mix(in oklab, var(--color-accent) 8%, transparent);
+  --ground-glow-2: color-mix(in oklab, oklch(0.62 0.16 300) 4%, transparent);
   /* The product's name, in the rail. Near-black with a blue cast rather than
      the accent: set in the accent it competed with the mark beside it, and two
      blues at different lightnesses read as a mistake rather than a pair. */
