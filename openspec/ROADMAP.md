@@ -2064,6 +2064,7 @@ search** (Applications · Calendar), above Workspace.
 | 132 | `web-dead-code-cleanup`           | modifies `design-system`                                                                                         | 🔨     |
 | 133 | `web-maintainability-foundations` | modifies `monorepo-workspace`                                                                                    | 🔨     |
 | 134 | `web-one-component-library`       | modifies `design-system`                                                                                         | 🔨     |
+| 135 | `web-behaviour-tests`             | modifies `monorepo-workspace`                                                                                    | 🔨     |
 
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free

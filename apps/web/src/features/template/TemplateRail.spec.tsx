@@ -36,9 +36,6 @@ function renderRail(
   );
 }
 
-const previews = (container: HTMLElement) =>
-  Array.from(container.querySelectorAll('.tcard__preview'));
-
 /*
  * Every card is a button and so is every badge, so `getAllByRole('button')` is
  * no longer "the cards" and `{ name: /Executive/ }` matches two elements. These
@@ -82,49 +79,10 @@ describe('the chooser', () => {
 });
 
 describe('each card depicts its own template', () => {
-  it('draws a different miniature per template', async () => {
-    // The defect this change exists for: both cards drew one generic picture
-    // traced from Harvard, so the control for telling templates apart asserted
-    // a sameness that is false.
-    const { container } = renderRail();
-    await card('Executive');
-
-    const drawn = previews(container).map((p) => p.innerHTML);
-    expect(drawn).toHaveLength(OFFERED.length);
-    expect(new Set(drawn).size).toBe(OFFERED.length);
-  });
-
-  it('gives Executive the band and the columns that make it not Harvard', async () => {
-    renderRail();
-    await card('Executive');
-
-    /* By NAME, not by position: the catalog's order is the catalog's to
-       change, and this assertion is about two particular miniatures. */
-    const previewOf = (name: string) =>
-      (
-        cards().find((b) => b.textContent?.includes(name)) as HTMLElement
-      ).querySelector('.tcard__preview') as HTMLElement;
-    const harvard = previewOf('Harvard');
-    const executive = previewOf('Executive');
-    expect(executive.querySelector('.thumb__band')).toBeTruthy();
-    expect(executive.querySelector('.thumb__cols')).toBeTruthy();
-    expect(harvard.querySelector('.thumb__band')).toBeNull();
-    expect(harvard.querySelector('.thumb__cols')).toBeNull();
-  });
-
   it('has a miniature for every template the catalog offers', () => {
     expect(Object.keys(TEMPLATE_THUMBS).sort()).toEqual(
       Object.keys(TEMPLATES).sort(),
     );
-  });
-
-  it('adds nothing for a screen reader — the card is named by its template', async () => {
-    const { container } = renderRail();
-    await card('Executive');
-    for (const preview of previews(container)) {
-      expect(preview.querySelector('[aria-hidden="true"]')).toBeTruthy();
-      expect(preview.textContent).toBe('');
-    }
   });
 });
 

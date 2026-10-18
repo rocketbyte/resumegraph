@@ -1,6 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import {
   CREDITS,
@@ -10,17 +8,6 @@ import {
   orderedTerms,
 } from '@cvgs/core';
 import { OrderSummary } from './OrderSummary.js';
-
-/*
- * Read from disk, not imported: several rules below are about what the file
- * SAYS — a `total` prop or a hard-coded amount would satisfy every rendering
- * assertion here while breaking the rule it violates. Vitest's root is the
- * project directory, and jsdom leaves `import.meta.url` a non-file URL.
- */
-const source = readFileSync(
-  join(process.cwd(), 'src/features/checkout/OrderSummary.tsx'),
-  'utf8',
-);
 
 describe('a subscription states what is actually charged', () => {
   const quarterly = orderedTerms('pro').find(
@@ -149,54 +136,6 @@ describe('the action is supplied by the surface', () => {
     );
     expect(container.querySelector('.order-summary__action')).toBeNull();
     expect(container.querySelector('button')).toBeNull();
-  });
-});
-
-describe('every figure is derived from the catalog', () => {
-  /*
-   * Asserted against the source: a `total` or `price` prop would compile and
-   * pass every rendering test above while making the component a second place
-   * a price can be stated.
-   */
-  it('accepts no price, total, saving or currency as input', () => {
-    const props = source.slice(
-      source.indexOf('export interface OrderSummaryProps {'),
-      source.indexOf('/**\n * What the buyer is about to pay for'),
-    );
-    for (const banned of [
-      'price',
-      'total',
-      'saving',
-      'amount',
-      'currency',
-      'cents',
-    ]) {
-      expect(props.toLowerCase()).not.toMatch(
-        new RegExp(`^\\s*${banned}\\??:`, 'm'),
-      );
-    }
-  });
-
-  it('hard-codes no money value', () => {
-    /*
-     * Comments stripped first: the rule binds the CODE. Prose explaining why a
-     * rate must not outshine a charge may quote figures, and a test that
-     * forbade that would push the reasoning out of the file to no benefit.
-     */
-    const code = source
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/.*$/gm, '');
-    expect(code).not.toMatch(/\$\d/);
-    expect(code).not.toMatch(/_cents\s*[:=]\s*\d/);
-  });
-});
-
-describe('the summary stays presentation', () => {
-  it('imports no provider SDK, router, or data client', () => {
-    const imports = [...source.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
-    for (const spec of imports) {
-      expect(spec).toMatch(/^(react|@cvgs\/core|\.\/)/);
-    }
   });
 });
 

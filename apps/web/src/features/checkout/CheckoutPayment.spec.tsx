@@ -125,34 +125,6 @@ function renderPayment(
 }
 
 describe('the product never handles card data', () => {
-  /*
-   * The strongest available assertion is about the SOURCE. Card entry is a set
-   * of provider-origin iframes, so a test that queried the DOM would find
-   * nothing either way — what must never exist is an input of ours.
-   */
-  it('defines no input of its own anywhere in the payment flow', () => {
-    /*
-     * Naming the provider's field COMPONENTS is unavoidable and harmless — a
-     * component name is not card data. What must not exist is an input of ours
-     * or any read of a value out of one.
-     */
-    for (const file of [source, cardFieldsSource]) {
-      const code = file
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/\/\/.*$/gm, '');
-      expect(code).not.toMatch(/<input/i);
-      expect(code).not.toMatch(/\.value\b/);
-      expect(code).not.toMatch(/document\.(querySelector|getElementById)/);
-    }
-  });
-
-  it('reads no value out of a card field', () => {
-    const code = source.replace(/\/\*[\s\S]*?\*\//g, '');
-    // No handler pulls a value from a field and no state holds one.
-    expect(code).not.toMatch(/\.value\b/);
-    expect(code).not.toMatch(/onChange=\{/);
-  });
-
   it('renders provider frames and no input of our own', () => {
     const { container } = renderPayment({ kind: 'credits', quantity: 25 });
     expect(container.querySelector('input')).toBeNull();

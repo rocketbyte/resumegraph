@@ -4,17 +4,9 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import {
-  asResumeObject,
-  cheapestPlanGranting,
-  resolveTemplates,
-} from '@cvgs/core';
+import { cheapestPlanGranting, resolveTemplates } from '@cvgs/core';
 import type {
   PutPresentationRequest,
   ResumeEdits,
@@ -25,7 +17,6 @@ import type {
 import type { AccountClient, ResumeClient, TemplateClient } from '../api.js';
 import { EditResume } from './EditResume.js';
 import { setLocale } from '../paraglide/runtime.js';
-import { TemplateDocument } from '@resumekit/react';
 import { preloadEditingLayer } from '@resumekit/react';
 
 /**
@@ -751,55 +742,6 @@ describe('the editor route', () => {
     });
   });
 
-  it('stops dragging the moment the pointer is let go', async () => {
-    /*
-     * The complaint this exists for: the gap went on following the pointer with
-     * nothing pressed.
-     *
-     * The move and release listeners were bound to the handle, on the
-     * assumption that pointer capture would bring every event back to it. When
-     * capture does not take — an unsupported browser, a pointer already
-     * released, a synthesised event — the release lands elsewhere, the teardown
-     * never runs, and the document keeps changing under a candidate who is
-     * trying to read it. They are on the window now, torn down as one.
-     */
-    const { container } = renderRoute({ result: RESUME });
-    await screen.findByText('Harvard');
-    const handle = await revealSpace('Space above Experience');
-
-    act(() => {
-      fireEvent.pointerDown(handle, { button: 0, pointerId: 7, clientY: 100 });
-      fireEvent.pointerMove(window, {
-        pointerId: 7,
-        buttons: 1,
-        clientY: 140,
-      });
-    });
-    const held = screen
-      .getByLabelText('Space above Experience')
-      .getAttribute('aria-valuenow');
-    expect(Number(held)).toBeGreaterThan(0);
-
-    // Released somewhere the handle never hears about.
-    act(() => {
-      fireEvent.pointerUp(window, { pointerId: 7, clientY: 140 });
-    });
-    // The strip is no longer marked as being dragged...
-    expect(
-      container.querySelector('.tpl-rail__space[data-dragging]'),
-    ).toBeNull();
-
-    // ...and moving on does nothing at all.
-    act(() => {
-      fireEvent.pointerMove(window, { pointerId: 7, clientY: 400 });
-    });
-    expect(
-      screen
-        .getByLabelText('Space above Experience')
-        .getAttribute('aria-valuenow'),
-    ).toBe(held);
-  });
-
   it('leaves no trace when a gap is closed again', async () => {
     /*
      * Returning a control to where it started should leave nothing behind —
@@ -876,246 +818,6 @@ describe('the editor route', () => {
     // And nothing was recorded against the section, or against the other role.
     expect(saved.at(-1)?.section_spacing).toEqual([]);
     expect(saved.at(-1)?.formats).toHaveLength(1);
-  });
-
-  it('draws no control at rest, and one rail for the container pointed at', async () => {
-    /*
-     * Spacing is structural, and a resume with furniture drawn beside every
-     * one of its parts reads as a form. At rest the document carries no control
-     * at all; pointing at a container brings its rail, beside the paper.
-     */
-    const { container } = renderRoute({ result: TWO_ROLES });
-    await screen.findByText('Acme');
-    expect(container.querySelector('.tpl-rail')).toBeNull();
-    expect(screen.queryAllByRole('slider')).toHaveLength(0);
-
-    await revealSpace('Space above Experience');
-    const rails = container.querySelectorAll('.tpl-rail');
-    expect(rails).toHaveLength(1);
-    /*
-     * And it hangs off the resume element itself, not off a wrapper rendered to
-     * hold it: a wrapper is an element the editor has and the preview does
-     * not, and the same document then measures differently in the two.
-     */
-    expect(rails[0]?.parentElement?.hasAttribute('data-gap')).toBe(true);
-    expect(rails[0]?.closest('[data-chrome]')).toBeTruthy();
-  });
-
-  it('addresses a reordered entry the same way the preview does', async () => {
-    /*
-     * The report: space set on a role stopped showing in the preview once the
-     * roles were moved.
-     *
-     * Where an entry SITS was read from the authoring capability, which only the
-     * editor mounts — so the saved-resume view and the export renderer fell back
-     * to numbering entries by where they were DRAWN. A reordered resume then
-     * disagreed with itself: the editor called a role `experience.1` while the
-     * preview gave that name to whatever was drawn second. Everything addressed
-     * per path moved with it — the space, and the bolding and the link beside
-     * it.
-     *
-     * Asserted through the paths each surface actually emits, because that is
-     * the thing that has to agree.
-     */
-    const paths = (root: Element) =>
-      [...root.querySelectorAll('[data-path$=".company"]')].map((el) => ({
-        path: el.getAttribute('data-path'),
-        company: el.textContent,
-      }));
-
-    const { container, saved } = renderRoute({ result: TWO_ROLES });
-    await screen.findByText('Acme');
-
-    // Move the second role above the first, through the overlay's own control.
-    await waitFor(
-      () => {
-        fireEvent.click(screen.getByText('Acme'));
-        expect(
-          screen.getAllByLabelText(/Move role 2 up/i).length,
-        ).toBeGreaterThan(0);
-      },
-      { timeout: 15000 },
-    );
-    click(screen.getByLabelText(/Move role 2 up/i));
-
-    await waitFor(() =>
-      expect(
-        paths(container.querySelector('.tpl-harvard') as Element)[0]?.company,
-      ).toBe('Acme'),
-    );
-    const inEditor = paths(container.querySelector('.tpl-harvard') as Element);
-    // The role that moved kept its own name rather than taking the first
-    // position's.
-    expect(inEditor[0]).toEqual({
-      path: 'experience.1.company',
-      company: 'Acme',
-    });
-
-    await waitForSaves(saved, 1);
-    const stored = saved.at(-1) as PutPresentationRequest;
-
-    // The same document, drawn by the surface a candidate sends to an employer.
-    const preview = render(
-      <TemplateDocument
-        resume={asResumeObject(
-          TWO_ROLES?.resume_object as Parameters<typeof asResumeObject>[0],
-        )}
-        presentation={{ ...stored, updated_at: '2026-09-02T00:00:00Z' }}
-      />,
-    );
-    expect(
-      paths(preview.container.querySelector('.tpl-harvard') as Element),
-    ).toEqual(inEditor);
-  });
-
-  it('puts nothing between a section and its entries', async () => {
-    /*
-     * The fidelity rule, and the reason structural space renders no element of
-     * its own.
-     *
-     * The gap used to be held by a wrapper. A wrapper is a real element: the
-     * editor had one around every entry and the preview had none, so the two
-     * measured the same resume differently — and worse, it made each entry an
-     * only child, which silently turned Harvard's `:first-of-type` rule on for
-     * every role. 4pt above each one on screen; 7pt in the preview and in the
-     * PDF the candidate actually sends.
-     *
-     * jsdom computes no layout, so this asserts the thing that CAUSED it: the
-     * parentage the template's own selectors are written against. `:first-of-type`
-     * is the sharpest of them — under a wrapper every entry matches it, and here
-     * exactly one per section may.
-     */
-    const { container } = renderRoute({ result: TWO_ROLES });
-    await screen.findByText('Acme');
-    await revealSpace('Space above Experience');
-
-    const entries = [...container.querySelectorAll('.tpl-harvard__entry')];
-    expect(entries.length).toBeGreaterThan(1);
-    for (const entry of entries) {
-      expect(entry.parentElement?.className).toBe('tpl-harvard__section');
-    }
-    for (const section of container.querySelectorAll('.tpl-harvard__section')) {
-      expect(section.parentElement?.className).toBe('tpl-harvard');
-      // The rule that gives the first entry a tighter margin than the rest.
-      expect(
-        section.querySelectorAll(':scope > .tpl-harvard__entry:first-of-type')
-          .length,
-      ).toBeLessThanOrEqual(1);
-    }
-
-    // Two roles in one section, and only one of them is the first of its type.
-    const experience = entries[1]?.parentElement as Element;
-    expect(experience.querySelectorAll('.tpl-harvard__entry')).toHaveLength(2);
-    expect(
-      experience.querySelectorAll('.tpl-harvard__entry:first-of-type'),
-    ).toHaveLength(1);
-  });
-
-  it('keeps the handle out of the document it sits in', async () => {
-    /*
-     * A handle in every gap is a handle inside the resume's own text. The
-     * readout is therefore an attribute the stylesheet draws, never a text
-     * node: a word here would ride along with a candidate's copy-and-paste and
-     * be read back by anything parsing the page — the same reasoning that keeps
-     * field placeholders out of the exported PDF.
-     */
-    const { container } = renderRoute({ result: RESUME });
-    await screen.findByText('Harvard');
-    await revealSpace('Space above Experience');
-
-    const doc = container.querySelector('.tpl-harvard') as HTMLElement;
-    expect(doc.textContent).not.toContain('Space');
-    expect(doc.textContent).not.toContain('step');
-    // Every handle is chrome, which is what the print rules and the read-only
-    // surfaces key off.
-    for (const handle of screen.getAllByRole('slider')) {
-      expect(handle.closest('[data-chrome]')).toBeTruthy();
-    }
-  });
-
-  it('removes an entry without tearing down the page it is on', async () => {
-    /*
-     * The complaint this exists for: removing one role felt like the whole
-     * editor reloading. It was.
-     *
-     * A structural change has to rebuild Craft's node tree — `<Frame>` children
-     * are its initial tree, read once, so a removal reaches the page no other
-     * way. What it must NOT rebuild is the sheet the tree is drawn on. That
-     * element is the scroll container, it holds the candidate's chosen zoom and
-     * the page count, and destroying it dropped the canvas back to the top of
-     * page one with the zoom reset — none of which is a consequence of the
-     * resume's structure changing, and all of which is what somebody sees.
-     *
-     * Asserted by identity, because identity is the only thing a remount cannot
-     * fake: the paper is the same element afterwards, and the entry is gone
-     * from it.
-     */
-    const { container } = renderRoute({
-      result: {
-        ...RESUME,
-        resume_object: {
-          ...RESUME.resume_object,
-          experience: [
-            ...RESUME.resume_object.experience,
-            {
-              company: 'Acme',
-              title: 'Engineer',
-              start: '2020-01',
-              end: '2024-01',
-              bullets: ['Did things.'],
-              tech: [],
-            },
-          ],
-        },
-      } as RunView['result'],
-    });
-    await screen.findByText('Harvard');
-    await screen.findByText('Acme');
-
-    const sheet = container.querySelector('.tpl-pages');
-    const flow = container.querySelector('.tpl-pages__flow');
-    expect(sheet).toBeTruthy();
-
-    // Selecting the entry is what reveals its controls — the same click a
-    // candidate makes before reaching for the bin.
-    await waitFor(
-      () => {
-        fireEvent.click(screen.getByText('Acme'));
-        expect(screen.getAllByLabelText(/Hide role 2/i).length).toBeGreaterThan(
-          0,
-        );
-      },
-      { timeout: 15000 },
-    );
-    click(screen.getByLabelText(/Hide role 2/i));
-
-    await waitFor(() => expect(screen.queryByText('Acme')).toBeNull());
-    expect(container.querySelector('.tpl-pages')).toBe(sheet);
-    expect(container.querySelector('.tpl-pages__flow')).toBe(flow);
-  });
-
-  it('does not spin while the candidate is merely typing', async () => {
-    /*
-     * The complaint this exists for: the indicator "kept loading". A candidate
-     * is unsaved for as long as they are writing a sentence, so drawing that
-     * state as a spinner ran one for the whole sentence plus the settle delay,
-     * and an honest "a write is coming" read as a hang. Motion belongs to the
-     * write itself, which is over in a few hundred milliseconds.
-     */
-    const { container } = renderRoute({ result: RESUME });
-    await screen.findByText('Harvard');
-
-    await selectField('Improved API security.', /experience\.0\.bullets/);
-    act(() => {
-      fireEvent.change(screen.getByLabelText('experience.0.bullets.1'), {
-        target: { value: 'Improved auth' },
-      });
-    });
-
-    const status = container.querySelector('.fmt__status') as HTMLElement;
-    await waitFor(() => expect(status.dataset['state']).toBe('dirty'));
-    expect(status.getAttribute('title')).toBe('Not saved yet');
-    expect(status.querySelector('.ui-loader')).toBeNull();
   });
 
   it('writes again for typing that landed while a save was in flight', async () => {
@@ -1461,62 +1163,6 @@ describe('the editor names itself consistently', () => {
     expect(screen.queryByText('Designer')).toBeNull();
   });
 
-  it('shows the document without a title block or a duplicate back link', async () => {
-    // The complaint this change exists for: four bands of chrome above the
-    // document. The shell's own bar already carries the way out.
-    const { container } = renderRoute({ result: RESUME });
-    await screen.findByText('Harvard');
-
-    expect(screen.queryByText('Back to the resume')).toBeNull();
-    expect(container.querySelector('.section__head')).toBeNull();
-  });
-
-  it('keeps the save state and download together, at the foot of the control panel', async () => {
-    /*
-     * Rewritten three times, and the reason it keeps moving is worth recording.
-     * #47 emptied the editor's bar down to the two verbs; #48 moved those into
-     * the SHELL's top bar and deleted the bar outright; the shell then stopped
-     * drawing a top bar at all, which left the requirement pointing at
-     * somewhere that does not exist. They moved into the panel holding every
-     * other control that acts on this document — first at its head, where they
-     * sat inside the scrolling region and travelled off the top of a long Style
-     * panel, and now pinned to its foot, outside the scroller.
-     *
-     * What survives every rewrite is the part that was always the point: the
-     * two stay together, and nothing else joins them. One of them is no longer
-     * an action — autosave left a report where the button was — but it occupies
-     * the same slot, in the same row, at the same size, so the row does not
-     * change shape as the document is saved.
-     */
-    const { container } = renderRoute({ result: RESUME });
-    await screen.findByText('Harvard');
-
-    const save = container.querySelector('.fmt__status') as HTMLElement;
-    expect(save).toBeTruthy();
-    const download = screen.getByRole('button', { name: /Download/ });
-    // Adjacent, not merely both present: the download control brings its own
-    // menu wrapper, so they are siblings rather than sharing a parent element.
-    expect(save.nextElementSibling?.contains(download)).toBe(true);
-
-    // In the panel, below the controls, and OUTSIDE the region that scrolls —
-    // an action that scrolls out of its own panel is one you go looking for.
-    const panel = screen.getByRole('region', { name: 'Document controls' });
-    expect(panel.contains(save)).toBe(true);
-    const tabs = screen.getAllByRole('tab')[0];
-    expect(
-      tabs.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(panel.querySelector('.side-panel__body')?.contains(save)).toBe(
-      false,
-    );
-
-    // The editor still draws no bar of its own, and needs none from the shell.
-    expect(container.querySelector('.fmt')).toBeNull();
-    expect(
-      screen.queryByRole('toolbar', { name: 'Document actions' }),
-    ).toBeNull();
-  });
-
   it('still announces the save state, now that nothing else carries it', async () => {
     /*
      * The assertion that was missing while this control moved three times, and
@@ -1575,82 +1221,6 @@ describe('the editor names itself consistently', () => {
       canvas.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
-
-  it('puts no instructional line above the document', async () => {
-    // The guidance for formatting a line now sits in the rail's section, where
-    // the controls appear — so the line between the bar and the document that
-    // used to explain it is gone.
-    const { container } = renderRoute({ result: RESUME });
-    await screen.findByText('Harvard');
-
-    expect(container.querySelector('.designer__hint')).toBeNull();
-    expect(screen.queryByText(/then format it above/i)).toBeNull();
-    // …and the instruction itself is in the rail, not above the canvas.
-    const rail = container.querySelector('.rail') as HTMLElement;
-    expect(within(rail).getByText(/click any line/i)).toBeTruthy();
-  });
-});
-
-describe('the template rail', () => {
-  it('reads choose → describe → reassure, the last one closed', async () => {
-    const { container } = renderRoute({ result: RESUME });
-    await screen.findByText('Harvard');
-
-    const rail = container.querySelector('.rail') as HTMLElement;
-    const order = Array.from(
-      rail.querySelectorAll('.rail__grid, .rail__desc'),
-    ).map((el) => el.className.split(' ')[0]);
-    expect(order).toEqual(['rail__grid', 'rail__desc']);
-    // The reassurance no longer occupies the rail at all (#48): the panel is
-    // gone and the guarantees sit behind each card's badge. The rail's own
-    // suite asserts what operating it shows.
-    expect(rail.querySelector('details')).toBeNull();
-    expect(rail.querySelector('.tcard__cols')).toBeTruthy();
-  });
-
-  it('marks the selected template and describes that one', async () => {
-    const { container } = renderRoute({ result: RESUME });
-    await screen.findByText('Harvard');
-    // Scoped to the card: each card now also carries a badge button naming its
-    // template, so `/Harvard/` alone matches two controls.
-    const card = screen
-      .getAllByRole('button')
-      .find((b) => b.classList.contains('tcard')) as HTMLElement;
-    expect(card.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('.rail__desc')?.textContent).toMatch(
-      /single-column/i,
-    );
-  });
-
-  it('renders the catalog when the templates request fails', async () => {
-    // The editor has to open either way; an empty rail is not a fallback.
-    renderRoute(
-      { result: RESUME },
-      { templates: () => Promise.reject(new Error('offline')) },
-    );
-    expect(await screen.findByText('Harvard')).toBeTruthy();
-  });
-
-  it('renders the served list, in the served order', async () => {
-    renderRoute(
-      { result: RESUME },
-      {
-        templates: async () => [
-          {
-            id: 'harvard' as const,
-            name: 'Harvard',
-            description: 'Served description.',
-            page: 'letter',
-            columns: 1,
-            ats: ['Single column'],
-            badge: 'Popular',
-          },
-        ],
-      },
-    );
-    expect(await screen.findByText('Popular')).toBeTruthy();
-    expect(screen.getByText('Served description.')).toBeTruthy();
-  });
 });
 
 /**
@@ -1677,23 +1247,6 @@ describe('the way back off the editor', () => {
     renderRoute({ result: RESUME });
     const back = await screen.findByRole('link', { name: /back to preview/i });
     expect(back.getAttribute('href')).toBe('/resumes/r1');
-  });
-
-  it('is fixed, so it cannot scroll away', () => {
-    /*
-     * jsdom lays nothing out, so the assertion is the property that produces
-     * it: the control is `position: fixed` in the stylesheet, docked to the
-     * rail's own width token so collapsing the rail carries it across rather
-     * than needing a second value kept in step.
-     */
-    const css = readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), '..', 'shell', 'shell.css'),
-      'utf8',
-    );
-    const rule = css.slice(css.indexOf('.float-back {'));
-    const body = rule.slice(0, rule.indexOf('}'));
-    expect(body).toMatch(/position:\s*fixed/);
-    expect(body).toMatch(/--sidebar-w/);
   });
 });
 

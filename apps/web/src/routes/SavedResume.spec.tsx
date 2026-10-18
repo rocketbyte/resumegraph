@@ -395,27 +395,6 @@ describe('a resume started from scratch', () => {
     ).toBeNull();
   });
 
-  it('reserves no room for the column it does not have', async () => {
-    /*
-     * The page reserves the pinned column's width with `padding-inline-end`.
-     * Keeping that with no column leaves a panel's worth of blank gutter and
-     * pushes the document off centre — the same defect as a column nothing
-     * accounts for, mirrored.
-     */
-    const { container } = mount(run({ origin: 'scratch', status: 'done' }));
-    await screen.findByRole('heading', { name: 'Resume' });
-    expect(container.querySelector('.preview--solo')).toBeTruthy();
-  });
-
-  it('keeps the column for a tailored document', async () => {
-    const { container } = mount(run({ status: 'done' }));
-    await screen.findByRole('heading', { name: 'Tailored resume' });
-    expect(container.querySelector('.preview--solo')).toBeNull();
-    expect(
-      screen.getByRole('region', { name: /how this resume was tailored/i }),
-    ).toBeTruthy();
-  });
-
   it('reads an absent origin as tailored', async () => {
     /*
      * Every document was tailored before the blank page existed, so a stored

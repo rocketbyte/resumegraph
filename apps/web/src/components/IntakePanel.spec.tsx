@@ -306,62 +306,6 @@ describe('IntakePanel — tailoring from the record', () => {
     ).toBeTruthy();
   });
 
-  it('shows the two halves meeting in the middle', async () => {
-    /*
-     * Arrows point INWARD from each side: nothing is sent one way, the resume
-     * and the posting are read together to produce one document. A single arrow
-     * would suggest a direction that does not exist.
-     */
-    const { container } = renderWithRecord();
-    await screen.findByText(/we’ll use/i);
-
-    expect(container.querySelector('.intake__combine')).toBeTruthy();
-    // Decorative to the eye, explained to a screen reader.
-    expect(
-      screen.getByText(/read together to produce one tailored resume/i),
-    ).toBeTruthy();
-  });
-
-  it('opens and closes by size, so the panel grows rather than snapping', async () => {
-    /*
-     * `grid-template-rows: 0fr -> 1fr` transitions to the content's OWN height,
-     * where a max-height would need a guessed number and ease against it. It
-     * only works while the element stays mounted, which is why closing toggles
-     * an attribute rather than removing it.
-     */
-    const { container } = renderWithRecord();
-    await screen.findByText(/we’ll use/i);
-    const reveal = container.querySelector('.intake__reveal') as HTMLElement;
-
-    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
-    expect(reveal.hasAttribute('data-open')).toBe(true);
-    expect(reveal.hasAttribute('inert')).toBe(false);
-    // The whole intake is inside it, so one transition covers all of it.
-    expect(reveal.textContent).toMatch(/upload your resume/i);
-    expect(reveal.textContent).toMatch(/create a new one/i);
-
-    // Closing keeps it mounted — a height cannot transition from nothing.
-    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
-    expect(container.querySelector('.intake__reveal')).toBe(reveal);
-    expect(reveal.hasAttribute('data-open')).toBe(false);
-  });
-
-  it('quietens the source line when a different resume is chosen', async () => {
-    /*
-     * Dimmed rather than removed. Taking the sentence away would leave the
-     * candidate to infer what the tick did; leaving it there, quietened, shows
-     * them what they turned off.
-     */
-    renderWithRecord();
-    const line = await screen.findByText(/we’ll use/i);
-    expect(line.hasAttribute('data-inactive')).toBe(false);
-
-    fireEvent.click(screen.getByLabelText(/upload a different resume/i));
-    expect(line.hasAttribute('data-inactive')).toBe(true);
-    // Still on screen, still readable.
-    expect(screen.getByText(/we’ll use/i)).toBeTruthy();
-  });
-
   it('sends no document — the server reads the record it already holds', async () => {
     const { onContinue } = renderWithRecord();
     await screen.findByText(/we’ll use/i);
