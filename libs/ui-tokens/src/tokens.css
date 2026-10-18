@@ -97,13 +97,13 @@
    * rounded card, and cards only read as cards when the ground is a step down
    * from them: at #fdfdfd the frame between them disappeared.
    */
-  --color-bg: oklch(0.982 0.004 80);
+  --color-bg: oklch(0.99 0.003 80);
   --color-surface: oklch(0.995 0.004 75);
   /* Layered container ramp — a panel on a panel steps up, never invents a color.
      The steps share the ground's greige hue, so hover and muted fills stay warm. */
-  --color-surface-2: oklch(0.962 0.006 80);
-  --color-surface-3: oklch(0.942 0.007 80);
-  --color-surface-4: oklch(0.92 0.008 80);
+  --color-surface-2: oklch(0.97 0.005 80);
+  --color-surface-3: oklch(0.952 0.006 80);
+  --color-surface-4: oklch(0.93 0.007 80);
   /* `border` is decorative separation (cards, panels, dividers) and has no
      contrast minimum; `border-strong` bounds interactive controls and does. */
   /*
@@ -267,7 +267,7 @@
      inside it. Not the document's own paper, which is white in both themes
      because it is paper. */
   --color-canvas: #fffdfd;
-  --color-canvas-sunken: oklch(0.982 0.004 80);
+  --color-canvas-sunken: oklch(0.99 0.003 80);
 
   /* A blue-tinted surface: the current nav row, the plan card, the identity
      row, the score panel. `-tint` is a row INSIDE one of those, `-tile` a tile
