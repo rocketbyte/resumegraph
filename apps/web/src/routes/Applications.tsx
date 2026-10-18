@@ -77,11 +77,12 @@ import { LoadingState } from '@/components/LoadingState';
 import { EmptyState } from '@/components/EmptyState';
 import { cn } from '@/lib/utils';
 import {
+  PAGE,
   PAGE_HEAD,
   PAGE_LEDE,
   PAGE_TITLE,
   PAGE_TOOLS,
-} from '@/components/pageHeader';
+} from '@/components/page';
 
 export interface ApplicationsProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -549,7 +550,7 @@ export function Applications({
 
   return (
     <NextRoundsProvider value={nextRounds.next}>
-      <div className="section">
+      <div data-slot="page" className={PAGE}>
         {header}
         {archivedView === 'active' && view !== 'insights' && (
           <UpNextPanel

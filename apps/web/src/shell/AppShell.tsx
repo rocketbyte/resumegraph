@@ -66,13 +66,14 @@ import {
   useBillingState,
 } from '../features/billing/BillingProvider.js';
 import { BillingNotices } from '../features/billing/BillingNotices.js';
-import './shell.css';
 import {
   adoptAccountLocale,
   hasRememberedLocale,
   markLocaleUnsaved,
 } from '../i18n';
 import { LoadingState } from '@/components/LoadingState';
+import { SCREEN_ACTIONS, SHELL_BODY, SHELL_MAIN } from './shellStyles.js';
+import { cn } from '@/lib/utils';
 
 // Same reasoning: it mounts the same editor, so every other route would pay for
 // it too.
@@ -445,7 +446,7 @@ function ShellLayout({
         />
         <SidebarInset className="h-svh min-w-0 overflow-hidden">
           <ScreenActionSlotProvider value={actionSlot}>
-            <div className="shell__body h-full" ref={bodyRef}>
+            <div className={cn(SHELL_BODY, 'h-full')} ref={bodyRef}>
               {/* Collapses the rail on a wide screen; opens the menu on a phone. */}
               <div className="pointer-events-none sticky top-0 z-40 h-0 md:hidden">
                 <ShellToggle className="pointer-events-auto absolute top-3 left-3" />
@@ -455,8 +456,8 @@ function ShellLayout({
               over the content rather than reserving a row of it. Empty on every
               screen that has none, and then it is not there at all.
             */}
-              <div className="shell__screen-actions" ref={setActionSlot} />
-              <main className="shell__main">
+              <div className={SCREEN_ACTIONS} ref={setActionSlot} />
+              <main className={SHELL_MAIN}>
                 {emailVerification?.pending() && (
                   <VerifyEmailBanner
                     email={profile?.email ?? sessionEmail() ?? ''}

@@ -38,12 +38,13 @@ import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/LoadingState';
 import { EmptyState } from '@/components/EmptyState';
 import {
+  PAGE,
   PAGE_BACK,
   PAGE_HEAD,
   PAGE_LEDE,
   PAGE_TITLE,
   PAGE_TOOLS,
-} from '@/components/pageHeader';
+} from '@/components/page';
 
 export interface CoverLettersProps {
   /** Injectable for tests; default to the real fetch-backed clients. */
@@ -171,7 +172,7 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
   });
 
   return (
-    <div className="section">
+    <div data-slot="page" className={PAGE}>
       <header className={PAGE_HEAD}>
         <div>
           <h1 className={PAGE_TITLE}>

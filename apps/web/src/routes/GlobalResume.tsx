@@ -28,7 +28,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { LoadingState } from '@/components/LoadingState';
 import { EmptyState } from '@/components/EmptyState';
-import { PAGE_LEDE, PAGE_TITLE } from '@/components/pageHeader';
+import { PAGE, PAGE_LEDE, PAGE_TITLE } from '@/components/page';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -79,7 +79,7 @@ export function GlobalResume({
 
   if (p.load === 'failed') {
     return (
-      <div className="section">
+      <div data-slot="page" className={PAGE}>
         <Alert variant="destructive">
           {m.career_load_failed()}{' '}
           <button type="button" className="linklike" onClick={p.reload}>
@@ -101,7 +101,7 @@ export function GlobalResume({
    */
   if (p.load === 'absent' || !p.profile || !p.presented) {
     return (
-      <div className="section">
+      <div data-slot="page" className={PAGE}>
         <header>
           <h1 className={PAGE_TITLE}>{m.nav_career_profile()}</h1>
           <p className={PAGE_LEDE}>{m.career_lede()}</p>
@@ -127,7 +127,7 @@ export function GlobalResume({
   const profile = p.profile;
 
   return (
-    <div className="section">
+    <div data-slot="page" className={PAGE}>
       <h1 className="sr-only">{m.nav_career_profile()}</h1>
       <DocumentWorkbench
         actions={

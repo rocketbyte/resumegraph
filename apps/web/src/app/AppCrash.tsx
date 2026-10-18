@@ -17,7 +17,7 @@ export interface AppCrashProps {
  */
 export function AppCrash({ onRetry }: AppCrashProps) {
   return (
-    <div className="app-loading">
+    <div className="min-h-[100vh] flex flex-col items-center justify-center">
       <Alert variant="destructive">
         <strong>{m.crash_title()}</strong> {m.crash_body()}
       </Alert>

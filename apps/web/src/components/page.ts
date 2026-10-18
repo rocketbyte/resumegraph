@@ -1,4 +1,13 @@
 /*
+ * A screen's page: a column of its parts. An `h2` directly in it takes the
+ * page's heading size unless it says otherwise (`:where()` keeps that weaker
+ * than any utility on the heading itself). `data-slot="page"` is what the
+ * shell reads to recognise a page.
+ */
+export const PAGE =
+  'flex flex-col gap-(--space-5) [:where(&)_h2]:mb-(--space-2) [:where(&)_h2]:text-(length:--text-lg) [:where(&)_h2]:font-semibold';
+
+/*
  * The page header every top-level screen opens with: the title, a lede, and
  * the screen's tools at the far end.
  *

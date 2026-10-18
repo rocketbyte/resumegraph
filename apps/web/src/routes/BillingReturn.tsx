@@ -5,6 +5,7 @@ import { m } from '../i18n/index.js';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { GlassPanel } from '@/components/GlassPanel';
+import { PAGE } from '@/components/page';
 
 export interface BillingReturnProps {
   /**
@@ -105,8 +106,8 @@ export function BillingReturn({
   }, [state, usage, settling, termChange]);
 
   return (
-    <div className="section">
-      <GlassPanel className="account__card">
+    <div data-slot="page" className={PAGE}>
+      <GlassPanel className="flex flex-col gap-(--space-4) items-stretch">
         {state === 'confirming' && (
           <p role="status">
             <Spinner />{' '}

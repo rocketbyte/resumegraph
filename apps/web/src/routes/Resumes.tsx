@@ -37,12 +37,13 @@ import { LoadingState } from '@/components/LoadingState';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import {
+  PAGE,
   PAGE_BACK,
   PAGE_HEAD,
   PAGE_LEDE,
   PAGE_TITLE,
   PAGE_TOOLS,
-} from '@/components/pageHeader';
+} from '@/components/page';
 
 export interface ResumesProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -309,7 +310,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   }, []);
 
   return (
-    <div className="section">
+    <div data-slot="page" className={PAGE}>
       <header className={PAGE_HEAD}>
         <div>
           <h1 className={PAGE_TITLE}>

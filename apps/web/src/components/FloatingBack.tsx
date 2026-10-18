@@ -49,7 +49,7 @@ export function FloatingBack({ to, label }: FloatingBackProps) {
   return (
     <Link
       to={to}
-      className="float-back"
+      className="fixed z-45 top-[calc(var(--app-frame)_+_var(--space-5))] left-[calc(var(--app-frame)_+_var(--sidebar-w)_+_var(--space-6))] inline-flex items-center gap-(--space-2) text-(length:--text-sm) font-semibold text-(--color-text-muted) no-underline whitespace-nowrap bg-(--color-surface) border border-(--color-border) rounded-(--radius-full) shadow-(--shadow-md) [transition:color_var(--dur-fast)_var(--ease-out),_border-color_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out)] pt-(--space-2) pr-(--space-4) pb-(--space-2) pl-(--space-3) motion-safe:[transition:color_var(--dur-fast)_var(--ease-out),_border-color_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out),_left_var(--dur-base)_var(--ease-out)] hover:text-(--color-accent) hover:border-(--color-accent) hover:[transform:translateX(-2px)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[2px] max-[60rem]:left-(--app-frame) max-[60rem]:p-(--space-2) max-[56.25rem]:top-(--space-4) max-[56.25rem]:left-[calc(var(--space-4)_+_2.5rem_+_var(--space-2))] print:[display:none_!important] in-data-guest:left-(--space-5)!"
       /* Named for the destination, not "Back": a page of these announces
          itself identically otherwise, and the browser's own back button is
          already the control that means "wherever I was". */
@@ -57,7 +57,9 @@ export function FloatingBack({ to, label }: FloatingBackProps) {
       title={m.back_to({ label })}
     >
       <IconArrowLeft size={18} />
-      <span className="float-back__label">{label}</span>
+      <span className="max-[60rem]:absolute max-[60rem]:w-[1px] max-[60rem]:h-[1px] max-[60rem]:overflow-hidden max-[60rem]:[clip-path:inset(50%)]">
+        {label}
+      </span>
     </Link>
   );
 }

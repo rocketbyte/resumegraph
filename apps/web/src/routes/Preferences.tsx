@@ -47,7 +47,8 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { PAGE_LEDE, PAGE_TITLE } from '@/components/pageHeader';
+import { PAGE, PAGE_LEDE, PAGE_TITLE } from '@/components/page';
+import { cn } from '@/lib/utils';
 
 export interface PreferencesProps {
   profile: UserProfile | null;
@@ -168,7 +169,7 @@ export function Preferences({
   const plan = usage ? planDetails(usage.plan) : null;
 
   return (
-    <div className="section max-w-[68rem]">
+    <div data-slot="page" className={cn(PAGE, 'max-w-[68rem]')}>
       <header>
         <h1 className={PAGE_TITLE}>{m.settings_title()}</h1>
         <p className={PAGE_LEDE}>{m.settings_lede()}</p>

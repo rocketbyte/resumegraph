@@ -57,6 +57,7 @@ import { Alert } from '@/components/ui/alert';
 import { LoadingState } from '@/components/LoadingState';
 import { Card } from '@/components/Card';
 import { SidePanelCard, SidePanelColumn } from '@/components/SidePanel';
+import { PAGE } from '@/components/page';
 
 export interface SavedResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -170,7 +171,7 @@ export function SavedResume({
 
   if (error) {
     return (
-      <div className="section">
+      <div data-slot="page" className={PAGE}>
         <Alert variant="destructive">{m.saved_load_failed()}</Alert>
       </div>
     );
@@ -186,7 +187,7 @@ export function SavedResume({
    */
   if (!run.result) {
     return (
-      <div className="section">
+      <div data-slot="page" className={PAGE}>
         <PreviewHeader
           run={run}
           id={id}
@@ -264,8 +265,9 @@ export function SavedResume({
 
   return (
     <div
+      data-slot="page"
       className={cn(
-        'section',
+        PAGE,
         /* Reserves the pinned column's width; a document with no column
            reserves nothing. */
         !scratch &&

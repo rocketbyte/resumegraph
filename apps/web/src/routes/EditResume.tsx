@@ -28,7 +28,7 @@ import { Alert } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
 import { LoadingState } from '@/components/LoadingState';
 import { Card } from '@/components/Card';
-import { PAGE_TITLE } from '@/components/pageHeader';
+import { PAGE, PAGE_TITLE } from '@/components/page';
 
 export interface EditResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -186,7 +186,7 @@ export function EditResume({
 
   if (loadFailed) {
     return (
-      <div className="section">
+      <div data-slot="page" className={PAGE}>
         <Alert variant="destructive">{m.saved_load_failed()}</Alert>
       </div>
     );
@@ -194,7 +194,7 @@ export function EditResume({
 
   if (!run) {
     return (
-      <div className="section">
+      <div data-slot="page" className={PAGE}>
         <LoadingState label={m.saved_loading()} />
       </div>
     );
@@ -204,7 +204,7 @@ export function EditResume({
   // status is rather than offering an editor over nothing.
   if (!base || !presented) {
     return (
-      <div className="section">
+      <div data-slot="page" className={PAGE}>
         <header>
           <h1 className={PAGE_TITLE}>{m.editor_title()}</h1>
         </header>
@@ -232,7 +232,7 @@ export function EditResume({
       : { ...run, ...(renamed ? { name: renamed } : { name: undefined }) };
 
   return (
-    <div className="section">
+    <div data-slot="page" className={PAGE}>
       {/*
        * The way back to the PREVIEW, pinned rather than in the flow.
        *

@@ -1,7 +1,6 @@
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { m } from '../i18n/index.js';
-import './loading-state.css';
 
 export interface LoadingStateProps {
   /** Announced to assistive tech; never drawn. Defaults to "Loading". */
@@ -39,7 +38,13 @@ export function LoadingState({
   className,
 }: LoadingStateProps) {
   return (
-    <div className={cn('ui-loading', className)}>
+    <div
+      data-slot="loading-state"
+      className={cn(
+        'grid min-h-dvh flex-1 place-items-center px-(--space-4) py-(--space-6) text-(--color-text-subtle)',
+        className,
+      )}
+    >
       <Spinner label={label} className="size-6" />
     </div>
   );

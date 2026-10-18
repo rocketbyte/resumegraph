@@ -61,7 +61,7 @@ import {
 } from '../features/interviews/rounds.js';
 import { useUpNext } from '../features/reminders/upNext.js';
 import { formatDate, m } from '../i18n/index.js';
-import { PAGE_HEAD, PAGE_LEDE, PAGE_TITLE } from '@/components/pageHeader';
+import { PAGE, PAGE_HEAD, PAGE_LEDE, PAGE_TITLE } from '@/components/page';
 
 export interface CalendarProps {
   /** Injectable for tests; defaults to the shell's client. */
@@ -232,7 +232,7 @@ export function Calendar({ client: injected }: CalendarProps) {
       : `${formatDate(first, { day: 'numeric', month: 'short' })} – ${formatDate(last, { day: 'numeric', month: 'short', year: 'numeric' })}`;
 
   return (
-    <div className="section">
+    <div data-slot="page" className={PAGE}>
       <header className={PAGE_HEAD}>
         <div>
           <h1 className={PAGE_TITLE}>{m.nav_calendar()}</h1>

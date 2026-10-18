@@ -42,14 +42,14 @@ export function VerifyEmailBanner({
   }
 
   return (
-    <Alert variant="warning" className="verify-email">
+    <Alert variant="warning" className="[&_p]:mt-0 [&_p]:mb-(--space-2)">
       <p>{m.verify_email_banner({ email })}</p>
       {note && (
         <p>
           {note === 'sent' ? m.verify_email_sent() : m.verify_email_not_yet()}
         </p>
       )}
-      <div className="verify-email__actions">
+      <div className="flex flex-wrap gap-(--space-2)">
         <Button
           size="sm"
           disabled={busy}

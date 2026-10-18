@@ -118,7 +118,7 @@ export function AppRoot({
 
   if (authError) {
     return (
-      <div className="app-loading">
+      <div className="min-h-[100vh] flex flex-col items-center justify-center">
         <Alert variant="destructive">
           {m.app_auth_unavailable({ detail: authError })}
         </Alert>

@@ -14,6 +14,8 @@ import { IconPlus, IconWand } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/LoadingState';
 import { BrandMark } from '@/components/BrandMark';
+import { SCREEN_ACTIONS, SHELL_BODY, SHELL_MAIN } from '@/shell/shellStyles';
+import { cn } from '@/lib/utils';
 
 export interface GuestLayoutProps {
   /** Injectable for tests. */
@@ -57,9 +59,14 @@ export function GuestLayout({ accountActions }: GuestLayoutProps) {
               className="flex h-dvh flex-col bg-(--color-bg) [--guest-head-bg:var(--color-accent)] [--guest-head-h:4.5rem] [--guest-head-ink:#fff] dark:[--guest-head-bg:var(--blue-700)]"
               data-guest
             >
-              <div className="shell__body min-h-0 flex-1">
-                <div className="shell__screen-actions" ref={setActionSlot} />
-                <main className="shell__main motion-safe:*:animate-guest-fade has-[[data-slot=side-panel]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[[data-slot=side-column]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[>.section>[data-slot=preview-head]]:pt-0">
+              <div className={cn(SHELL_BODY, 'min-h-0 flex-1')}>
+                <div className={SCREEN_ACTIONS} ref={setActionSlot} />
+                <main
+                  className={cn(
+                    SHELL_MAIN,
+                    'motion-safe:*:animate-guest-fade has-[[data-slot=side-panel]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[[data-slot=side-column]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[>.section>[data-slot=preview-head]]:pt-0',
+                  )}
+                >
                   <Suspense fallback={<LoadingState />}>
                     <Outlet />
                   </Suspense>
