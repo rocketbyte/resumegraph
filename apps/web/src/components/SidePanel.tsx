@@ -50,7 +50,16 @@ export function SidePanelColumn({
     <div
       role="region"
       aria-label={label}
-      className={cn('side-column', `side-column--${side}`, className)}
+      data-slot="side-column"
+      className={cn(
+        'fixed top-(--app-frame) bottom-(--app-frame) z-25 flex w-(--side-panel-w) flex-col gap-[14px] overflow-hidden',
+        side === 'right'
+          ? 'right-(--side-panel-gutter)'
+          : 'left-(--side-panel-gutter)',
+        /* Narrow viewports stack: a pinned column would cover the document. */
+        'max-[60rem]:static max-[60rem]:w-auto max-[60rem]:overflow-visible',
+        className,
+      )}
     >
       {children}
     </div>
@@ -74,8 +83,17 @@ export function SidePanelCard({
   className,
 }: SidePanelCardProps) {
   return (
-    <div className={cn('side-card', grow && 'side-card--grow', className)}>
-      {header && <div className="side-card__head">{header}</div>}
+    <div
+      className={cn(
+        'flex flex-none flex-col gap-(--space-3) rounded-(--radius-2xl) bg-(--color-surface) p-[18px] shadow-[inset_0_0_0_1px_var(--color-border),var(--shadow-sm),var(--shadow-md)]',
+        /* `min-h-0` is what lets it shrink inside the column and scroll. */
+        grow && 'min-h-0 flex-auto pr-[6px] max-[60rem]:pr-[18px]',
+        className,
+      )}
+    >
+      {header && (
+        <div className={grow ? 'flex-none pr-[12px]' : undefined}>{header}</div>
+      )}
       {grow ? <ScrollingBody>{children}</ScrollingBody> : children}
     </div>
   );
@@ -112,7 +130,11 @@ function ScrollingBody({ children }: { children: ReactNode }) {
   return (
     <div
       ref={body}
-      className={cn('side-card__body', more && 'side-card__body--more')}
+      className={cn(
+        'flex min-h-0 flex-1 flex-col gap-[9px] overflow-y-auto overscroll-contain pr-[12px] max-[60rem]:overflow-visible',
+        more &&
+          '[mask-image:linear-gradient(to_bottom,#000_calc(100%-48px),transparent)]',
+      )}
     >
       {children}
     </div>

@@ -119,7 +119,7 @@
     padding-top: var(--space-8);
     padding-bottom: var(--space-12);
   }
-  .guest-frame__page:has(.side-panel, .side-column) {
+  .guest-frame__page:has(.side-panel, [data-slot='side-column']) {
     padding-inline-end: calc(
       var(--side-panel-w) + var(--side-panel-gutter) * 2
     );
@@ -139,7 +139,7 @@
  * `calc(50% - 50vw)` bleeds the header to the window's edges from inside the
  * centred column: the brand at its start, the actions at its end.
  */
-  .guest-frame__page:has(> .section > .preview__head) {
+  .guest-frame__page:has(> .section > [data-slot='preview-head']) {
     padding-top: 0;
   }
   .guest-frame {
@@ -153,62 +153,6 @@
   [data-theme='dark'] .guest-frame {
     --guest-head-bg: var(--blue-700);
   }
-  .guest-frame .preview__head {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    margin-inline: calc(50% - 50vw);
-    padding-block: var(--space-4);
-    border-radius: 0;
-    background: var(--guest-head-bg);
-    color: var(--guest-head-ink);
-    box-shadow: none;
-  }
-  .guest-frame .preview__head,
-  .guest-frame .preview--solo > .preview__head {
-    min-height: var(--guest-head-h);
-    padding-inline: var(--space-5);
-  }
-  .guest-frame .preview__title {
-    font-size: 20px;
-    letter-spacing: -0.025em;
-    color: inherit;
-  }
-  .guest-frame .preview__provenance,
-  .guest-frame .preview__posting-link {
-    color: color-mix(in oklab, var(--guest-head-ink) 78%, transparent);
-  }
-  .guest-frame .preview__head .ui-btn {
-    border-radius: var(--radius-full);
-    padding-inline: var(--space-5);
-    box-shadow: none;
-  }
-  /* On the blue, the primary action inverts; the other is an outline. */
-  .guest-frame .preview__head .ui-btn--primary {
-    background: var(--guest-head-ink);
-    color: var(--guest-head-bg);
-  }
-  .guest-frame .preview__head .ui-btn--primary:hover:not(:disabled) {
-    background: color-mix(
-      in oklab,
-      var(--guest-head-ink) 90%,
-      var(--guest-head-bg)
-    );
-  }
-  .guest-frame .preview__head .ui-btn:not(.ui-btn--primary) {
-    background: transparent;
-    color: var(--guest-head-ink);
-    border-color: color-mix(in oklab, var(--guest-head-ink) 45%, transparent);
-  }
-  .guest-frame
-    .preview__head
-    .ui-btn:not(.ui-btn--primary):hover:not(:disabled) {
-    background: color-mix(in oklab, var(--guest-head-ink) 12%, transparent);
-  }
-  .guest-frame .preview__head .ui-btn:focus-visible {
-    outline-color: var(--guest-head-ink);
-  }
-
   /*
  * The brand at the header's start — the header's own lead (`headerLead.ts`),
  * so it sits in the bar like the actions at its end.
@@ -241,57 +185,6 @@
     .guest-frame__lockup-name {
       display: none;
     }
-  }
-
-  /* The brand names the page here; the title and date stay for screen readers
-   only, so the page keeps its heading. */
-  .guest-frame .preview__ident {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  /* The header's actions as round icons; their words stay as accessible names. */
-  .guest-frame .preview__head .ui-btn {
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: 0;
-    gap: 0;
-    justify-content: center;
-    font-size: 0;
-    line-height: 0;
-  }
-  .guest-frame .preview__head .ui-btn svg {
-    flex: none;
-    width: 20px;
-    height: 20px;
-    stroke-width: 2;
-  }
-  .guest-frame .preview__head .ui-btn .dl__caret {
-    display: none;
-  }
-  .guest-frame .preview__head .ui-btn:not(.ui-btn--primary) {
-    background: color-mix(in oklab, var(--guest-head-ink) 18%, transparent);
-    border-color: transparent;
-  }
-  .guest-frame
-    .preview__head
-    .ui-btn:not(.ui-btn--primary):hover:not(:disabled) {
-    background: color-mix(in oklab, var(--guest-head-ink) 24%, transparent);
-  }
-
-  /* The page on the app's plain ground, edged by a hairline. */
-  .guest-frame .preview__stage {
-    padding-top: var(--space-6);
-    background: none;
-  }
-  .guest-frame .preview__page {
-    box-shadow:
-      0 0 0 1px var(--color-border),
-      0 1px 2px oklch(0.3 0.02 256 / 0.06);
   }
 
   /* --- Sign-up --- */

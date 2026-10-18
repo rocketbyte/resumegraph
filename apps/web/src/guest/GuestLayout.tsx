@@ -45,7 +45,7 @@ export function GuestLayout({ accountActions }: GuestLayoutProps) {
       <AccountPromptProvider value={promptAccount}>
         <ScreenActionSlotProvider value={actionSlot}>
           <HeaderLeadProvider value={brand}>
-            <div className="guest-frame">
+            <div className="guest-frame" data-guest>
               <div className="guest-frame__body shell__body">
                 <div className="shell__screen-actions" ref={setActionSlot} />
                 <main className="shell__main guest-frame__page">

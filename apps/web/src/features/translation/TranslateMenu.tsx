@@ -156,7 +156,7 @@ export function TranslateMenu({
       >
         {switching ? <Spinner /> : <IconLanguage size={16} />}
         {currentName ?? m.tr_translate()}
-        <span className="dl__caret" aria-hidden="true" />
+        <span className="dl__caret" data-slot="caret" aria-hidden="true" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent

@@ -167,7 +167,7 @@
     /* Keyed on the CARD, not on the screen: `SavedResume` renders this header
      outside `.preview` when the run produced no document, and the same card
      must not sit 40px lower because the run failed. */
-    .shell__main:has(> .section > .preview__head) {
+    .shell__main:has(> .section > [data-slot='preview-head']) {
       padding-top: 0;
     }
   }

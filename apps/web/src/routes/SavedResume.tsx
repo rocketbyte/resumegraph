@@ -41,7 +41,6 @@ import {
   useLinksFor,
   useTrackRun,
 } from '../features/applications/documentLinks.js';
-import './saved-resume.css';
 import { m, rich } from '../i18n/index.js';
 import { Buddy } from '@/components/buddy/Buddy';
 import { cn } from '@/lib/utils';
@@ -66,6 +65,16 @@ export interface SavedResumeProps {
   profileClient?: CareerProfileClient;
   translationClient?: TranslationClient;
 }
+
+const STAT =
+  'm-0 flex flex-1 flex-col gap-[2px] rounded-lg bg-(--color-accent-tile) px-[12px] py-[10px]';
+
+/* The writer's account of what it changed: body copy at full strength. */
+const CHANGE =
+  'm-0 flex gap-[10px] rounded-(--radius-xl) bg-(--color-accent-tint) px-[13px] py-[12px] text-[12.5px] leading-[1.55] text-pretty text-(--color-text)';
+
+const TICK =
+  'mt-px grid size-[18px] flex-none place-items-center rounded-[50%]';
 
 /**
  * One saved run: the document it produced, and the account of how it was made.
@@ -254,13 +263,21 @@ export function SavedResume({
   const scratch = run.origin === 'scratch';
 
   return (
-    <div className={cn('section', 'preview', scratch && 'preview--solo')}>
+    <div
+      className={cn(
+        'section',
+        /* Reserves the pinned column's width; a document with no column
+           reserves nothing. */
+        !scratch &&
+          'pe-[calc(var(--side-panel-w)+var(--side-panel-gutter))] max-[60rem]:pe-0 print:pe-0',
+      )}
+    >
       <PreviewHeader run={run} id={id} canExport={canExport} client={client} />
 
       {/* A page on its own ground, the way the editor presents the same
           document — one resume should not look like two objects. */}
       <section
-        className="preview__stage"
+        className="flex flex-col items-center rounded-(--radius-2xl) bg-(--color-canvas-sunken) px-[30px] pt-[30px] pb-[40px] max-[60rem]:p-(--space-4) in-data-guest:bg-transparent in-data-guest:pt-(--space-6) in-data-guest:max-[60rem]:pt-(--space-6) print:bg-transparent print:p-0 print:shadow-none"
         aria-label={m.saved_preview_label()}
         aria-busy={translation.switching !== null}
       >
@@ -269,9 +286,12 @@ export function SavedResume({
          * from the header's actions on it. The language is a property of the
          * resume, and reads that way here.
          */}
-        <div className="preview__sheet">
-          <div className="preview__toolbar">
-            <span className="preview__toolbar-label" id="preview-language">
+        <div className="flex w-[min(100%,8.5in)] flex-col">
+          <div className="flex items-center gap-(--space-2) rounded-t-(--radius-xl) bg-(--color-surface) px-[12px] py-[8px] shadow-[inset_0_0_0_1px_var(--color-border)] print:hidden">
+            <span
+              className="text-[12.5px] font-medium text-(--color-text-muted)"
+              id="preview-language"
+            >
               {m.saved_language()}
             </span>
             <TranslateMenu
@@ -282,13 +302,14 @@ export function SavedResume({
               once={usage ? !planRenews(usage.plan) : undefined}
               onOpen={translation.refresh}
               onSelect={(language) => void translation.switchTo(language)}
-              triggerClassName={cn(buttonVariants(), 'preview__language')}
+              triggerClassName={cn(buttonVariants(), 'min-h-8')}
               labelledBy="preview-language"
             />
           </div>
           <div
             className={cn(
-              'preview__page',
+              /* Paper: white in both themes, attached to the bar above it. */
+              'rounded-(--radius-xl) rounded-t-none bg-white shadow-[0_2px_4px_oklch(0.4_0.03_60/0.05),0_26px_60px_-30px_oklch(0.4_0.03_60/0.35)] in-data-guest:shadow-[0_0_0_1px_var(--color-border),0_1px_2px_oklch(0.3_0.02_256/0.06)]',
               translation.switching &&
                 'relative [&>:not([role=status])]:opacity-35 [&>:not([role=status])]:transition-opacity [&>:not([role=status])]:duration-160 [&>:not([role=status])]:ease-(--ease-out)',
             )}
@@ -323,7 +344,7 @@ export function SavedResume({
        */}
       {!scratch && (
         <SidePanelColumn label={m.saved_how_tailored()}>
-          <SidePanelCard className="preview__score">
+          <SidePanelCard>
             {/* The same card the live review renders — #27 exists to stop this
               page keeping a second copy of it. */}
             <MatchScoreCard
@@ -337,34 +358,34 @@ export function SavedResume({
              * would be reporting a failure that did not happen.
              */}
             {(coverage || changes.length > 0 || stillMissing.length > 0) && (
-              <div className="preview__stats">
+              <div className="flex gap-[8px]">
                 {coverage ? (
-                  <p className="preview__stat">
-                    <span className="preview__stat-label">
+                  <p className={STAT}>
+                    <span className="text-[10px] font-bold tracking-[0.08em] text-(--color-text-muted) uppercase">
                       {m.saved_requirements()}
                     </span>
-                    <span className="preview__stat-value">
+                    <span className="text-[14px] font-bold text-(--color-accent-ink) tabular-nums">
                       {run.requirements_evidenced} / {run.requirements_total}
                     </span>
                   </p>
                 ) : (
                   changes.length > 0 && (
-                    <p className="preview__stat">
-                      <span className="preview__stat-label">
+                    <p className={STAT}>
+                      <span className="text-[10px] font-bold tracking-[0.08em] text-(--color-text-muted) uppercase">
                         {m.saved_changes_made()}
                       </span>
-                      <span className="preview__stat-value">
+                      <span className="text-[14px] font-bold text-(--color-accent-ink) tabular-nums">
                         {changes.length}
                       </span>
                     </p>
                   )
                 )}
                 {stillMissing.length > 0 && (
-                  <p className="preview__stat">
-                    <span className="preview__stat-label">
+                  <p className={STAT}>
+                    <span className="text-[10px] font-bold tracking-[0.08em] text-(--color-text-muted) uppercase">
                       {m.saved_gaps_left()}
                     </span>
-                    <span className="preview__stat-value">
+                    <span className="text-[14px] font-bold text-(--color-accent-ink) tabular-nums">
                       {stillMissing.length}
                     </span>
                   </p>
@@ -389,7 +410,7 @@ export function SavedResume({
             <SidePanelCard
               grow
               header={
-                <h2 className="preview__card-title">
+                <h2 className="m-0 flex items-center gap-[9px] text-[11px] font-bold tracking-[0.12em] text-(--color-accent-ink) uppercase">
                   <IconWand size={15} />
                   {changes.length > 0
                     ? m.saved_key_improvements()
@@ -403,24 +424,38 @@ export function SavedResume({
                * guarantee that each one improved the resume.
                */}
               {changes.map((change, i) => (
-                <p className="preview__change" key={i}>
-                  <span className="preview__change-tick" aria-hidden="true">
+                <p className={CHANGE} key={i}>
+                  <span
+                    className={cn(
+                      TICK,
+                      'bg-(--color-success-weak) text-(--color-success-ink)',
+                    )}
+                    aria-hidden="true"
+                  >
                     <IconCheck size={11} />
                   </span>
-                  <span>{change}</span>
+                  <span className="min-w-0 wrap-anywhere">{change}</span>
                 </p>
               ))}
               {stillMissing.length > 0 && (
                 <>
-                  <h3 className="preview__card-subtitle">
+                  <h3 className="mt-(--space-2) mb-0 text-[11px] font-bold tracking-[0.08em] text-(--color-text-muted) uppercase">
                     {m.saved_still_not_evidenced()}
                   </h3>
                   {stillMissing.map((item, i) => (
-                    <p className="preview__change preview__change--gap" key={i}>
-                      <span className="preview__change-tick" aria-hidden="true">
+                    <p className={CHANGE} key={i}>
+                      {/* Declining to invent, not a failure: marked apart from
+                          the changes rather than in green. */}
+                      <span
+                        className={cn(
+                          TICK,
+                          'bg-(--color-surface-3) text-(--color-text-muted)',
+                        )}
+                        aria-hidden="true"
+                      >
                         <IconDotsVertical size={11} />
                       </span>
-                      <span>{item}</span>
+                      <span className="min-w-0 wrap-anywhere">{item}</span>
                     </p>
                   ))}
                   {/*
@@ -442,7 +477,7 @@ export function SavedResume({
                    * push them to invent something to fill it.
                    */}
                   {(run.questions?.length ?? 0) > 0 && (
-                    <p className="preview__gap-offer">
+                    <p className="mt-(--space-3) mb-0 border-t border-(--color-border) pt-(--space-3) text-(length:--text-sm) leading-[1.55] text-(--color-text-muted)">
                       {rich(m.saved_gap_offer, {
                         link: (
                           <Link {...interviewLink(id as string)}>
@@ -466,7 +501,9 @@ export function SavedResume({
               <AddToProfileAction runId={id} client={recordClient} />
             </SidePanelCard>
           )}
-          <p className="preview__ai-note">{m.saved_ai_note()}</p>
+          <p className="m-0 px-(--space-1) text-(length:--text-xs) text-(--color-text-subtle)">
+            {m.saved_ai_note()}
+          </p>
         </SidePanelColumn>
       )}
     </div>
@@ -572,10 +609,17 @@ function PreviewHeader({
     .join(' · ');
 
   return (
-    <header className="preview__head">
+    <header
+      data-slot="preview-head"
+      className={cn(
+        'flex flex-wrap items-center gap-(--space-4) rounded-(--radius-2xl) bg-(--color-surface) px-[20px] py-[16px] shadow-[inset_0_0_0_1px_var(--color-border),var(--shadow-sm),var(--shadow-md)] min-[901px]:sticky min-[901px]:top-0 min-[901px]:z-3 print:static print:bg-transparent print:p-0 print:shadow-none',
+        /* Guest pages: the brand blue across the window, flat. */
+        'in-data-guest:sticky in-data-guest:top-0 in-data-guest:z-3 in-data-guest:mx-[calc(50%-50vw)] in-data-guest:min-h-(--guest-head-h) in-data-guest:rounded-none in-data-guest:bg-(--guest-head-bg) in-data-guest:px-(--space-5) in-data-guest:py-(--space-4) in-data-guest:text-(--guest-head-ink) in-data-guest:shadow-none',
+      )}
+    >
       {lead}
-      <div className="preview__ident">
-        <div className="preview__title-row">
+      <div className="flex min-w-0 flex-col gap-[3px] in-data-guest:absolute in-data-guest:size-px in-data-guest:overflow-hidden in-data-guest:whitespace-nowrap in-data-guest:[clip:rect(0_0_0_0)]">
+        <div className="flex flex-wrap items-center gap-[10px]">
           {/*
            * What this document IS, which is not the same for both kinds.
            *
@@ -590,7 +634,7 @@ function PreviewHeader({
            * an unfinished status still shows, because that is a fact about a
            * run and a scratch document has no run to be unfinished.
            */}
-          <h1 className="preview__title">
+          <h1 className="m-0 text-[21px] font-bold tracking-[-0.02em] in-data-guest:text-[20px] in-data-guest:tracking-[-0.025em] in-data-guest:text-inherit">
             {scratch ? m.saved_title_resume() : m.saved_title_tailored()}
           </h1>
           {/*
@@ -607,13 +651,16 @@ function PreviewHeader({
            * library card reads, so the two cannot describe one run differently.
            */}
           {!scratch && run.status !== 'done' && (
-            <span className="preview__status" data-status={run.status}>
+            <span
+              className="rounded-(--radius-full) bg-(--color-surface-2) px-[10px] py-[5px] text-[10.5px] font-bold tracking-[0.08em] text-(--color-text-muted) uppercase"
+              data-status={run.status}
+            >
               {statusLabel(run.status)}
             </span>
           )}
         </div>
         {(provenance || !scratch) && (
-          <p className="preview__provenance">
+          <p className="m-0 text-[12.5px] text-(--color-text-muted) in-data-guest:text-[color-mix(in_oklab,var(--guest-head-ink)_78%,transparent)]">
             {provenance}
             {/*
              * The posting is REFERENCE, not an action: it says which job this
@@ -625,7 +672,7 @@ function PreviewHeader({
                 {provenance && <span aria-hidden="true"> · </span>}
                 <button
                   type="button"
-                  className="preview__posting-link"
+                  className="cursor-pointer p-0 [font:inherit] text-(--color-accent) underline decoration-1 underline-offset-2 hover:decoration-2 in-data-guest:text-[color-mix(in_oklab,var(--guest-head-ink)_78%,transparent)]"
                   onClick={() => setJobOpen(true)}
                 >
                   {m.saved_view_posting()}
@@ -647,7 +694,7 @@ function PreviewHeader({
        * most needs to read it — that header offered nothing at all before.
        */}
       {run.result && (
-        <div className="preview__actions">
+        <div className="ms-auto flex flex-wrap items-center gap-[9px]">
           {/*
            * The posting. Reference before action, so it leads the group.
            *
@@ -682,7 +729,7 @@ function PreviewHeader({
                 label={m.saved_export()}
                 triggerClassName={cn(
                   buttonVariants({ variant: 'outline' }),
-                  'preview__export',
+                  '[&_[data-slot=caret]]:hidden',
                 )}
                 onExportPdf={() => exportPdf(run)}
                 onExportText={() =>

@@ -134,7 +134,7 @@ export function DownloadMenu({
       >
         <IconDownload size={16} />
         {label}
-        <span className="dl__caret" aria-hidden="true" />
+        <span className="dl__caret" data-slot="caret" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
