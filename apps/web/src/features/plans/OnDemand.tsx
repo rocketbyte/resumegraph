@@ -69,7 +69,7 @@ export function OnDemand({
         </span>
       </p>
       {/* Every band up front, so the cheaper price is known before it is reached. */}
-      <p className="muted text-(length:--text-xs)">
+      <p className="text-(--color-text-muted) text-(length:--text-xs)">
         {m.plans_volume_bands({
           bands: CREDITS.bands
             .map((b) =>
@@ -150,7 +150,7 @@ export function OnDemand({
              * and what the account screen will call the balance, so a buyer
              * who later reads "7 credits left" can tell it is the same thing.
              */}
-            <span className="muted">
+            <span className="text-(--color-text-muted)">
               {m.plans_total_credits({ count: quantity })}
             </span>
           </span>
@@ -165,7 +165,7 @@ export function OnDemand({
        * things a buyer needs before naming a number, and stating the floor
        * without them refuses a quantity without saying why.
        */}
-      <p className="muted text-(length:--text-xs)">
+      <p className="text-(--color-text-muted) text-(length:--text-xs)">
         {m.plans_qty_min({ min: CREDITS.min_quantity, grants: creditGrants() })}
       </p>
 

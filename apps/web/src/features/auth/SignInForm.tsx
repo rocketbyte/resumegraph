@@ -89,7 +89,9 @@ export function SignInForm({
         <h2 className="font-heading text-(length:--text-xl) font-bold tracking-(--tracking-snug)">
           {copy.title()}
         </h2>
-        <p className="muted text-(length:--text-sm)">{copy.body()}</p>
+        <p className="text-(--color-text-muted) text-(length:--text-sm)">
+          {copy.body()}
+        </p>
       </header>
 
       {/* Two equal halves: a two-option switch reads as one only when both
@@ -132,7 +134,7 @@ export function SignInForm({
         </span>
       </p>
 
-      <form className="stack" onSubmit={onSubmit}>
+      <form className="flex flex-col gap-(--space-4)" onSubmit={onSubmit}>
         <Field>
           <FieldLabel>{m.auth_email()}</FieldLabel>
           <Input

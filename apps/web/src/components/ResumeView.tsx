@@ -16,11 +16,16 @@ export interface ResumeViewProps {
 export function ResumeView({ resume, showAudit = true }: ResumeViewProps) {
   const r = resume.resume_object;
   return (
-    <section className="resume" aria-label={m.resume_label()}>
+    <section
+      className="[&_h2]:mx-0 [&_h2]:mt-(--space-4) [&_h2]:mb-(--space-2) [&_h2]:text-(length:--text-xs) [&_h2]:tracking-[0.05em] [&_h2]:text-(--color-text-muted) [&_h2]:uppercase [&_ul]:my-(--space-1) [&_ul]:pl-(--space-5)"
+      aria-label={m.resume_label()}
+    >
       <header>
-        <h1>{r.name}</h1>
-        {r.headline && <p className="headline">{r.headline}</p>}
-        <p className="contact">
+        <h1 className="text-(length:--text-2xl)">{r.name}</h1>
+        {r.headline && (
+          <p className="text-(--color-text-muted)">{r.headline}</p>
+        )}
+        <p className="text-(length:--text-sm) text-(--color-text-subtle)">
           {r.contact.email}
           {r.contact.location ? ` · ${r.contact.location}` : ''}
         </p>
@@ -48,11 +53,11 @@ export function ResumeView({ resume, showAudit = true }: ResumeViewProps) {
 
       <h2>{m.resume_experience()}</h2>
       {r.experience.map((exp, i) => (
-        <article key={`${exp.company}-${i}`} className="experience">
-          <h3>
+        <article key={`${exp.company}-${i}`}>
+          <h3 className="text-(length:--text-base) font-semibold">
             {exp.title} · {exp.company}
           </h3>
-          <p className="dates">
+          <p className="text-(length:--text-sm) text-(--color-text-subtle)">
             {exp.start} – {exp.end}
           </p>
           <ul>
@@ -78,7 +83,7 @@ export function ResumeView({ resume, showAudit = true }: ResumeViewProps) {
       )}
 
       {showAudit && (
-        <aside className="audit">
+        <aside className="mt-(--space-5) border-t border-(--color-border) pt-(--space-3)">
           {resume.changes.length > 0 && (
             <>
               <h2>{m.resume_what_changed()}</h2>
@@ -92,14 +97,7 @@ export function ResumeView({ resume, showAudit = true }: ResumeViewProps) {
           {resume.still_missing.length > 0 && (
             <>
               <h2>{m.resume_still_missing()}</h2>
-              <div
-                className="stack"
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  gap: 'var(--space-2)',
-                }}
-              >
+              <div className="flex flex-wrap gap-(--space-2)">
                 {resume.still_missing.map((m, i) => (
                   <Badge key={i} variant="warning">
                     {m}

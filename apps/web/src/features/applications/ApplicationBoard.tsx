@@ -404,7 +404,7 @@ export function ApplicationBoard({
           <DialogBody>
             {closing && (
               <>
-                <p className="muted">
+                <p className="text-(--color-text-muted)">
                   {m.track_close_lede({
                     title: closing.title,
                     company: closing.company,

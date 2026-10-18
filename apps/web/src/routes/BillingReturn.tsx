@@ -126,42 +126,52 @@ export function BillingReturn({
         {termChange && state === 'applied' && (
           <>
             <h1>{m.return_switch_title()}</h1>
-            <p className="muted">{m.return_switch_body()}</p>
+            <p className="text-(--color-text-muted)">
+              {m.return_switch_body()}
+            </p>
           </>
         )}
 
         {termChange && state === 'nothing' && (
           <>
             <h1>{m.return_unchanged_title()}</h1>
-            <p className="muted">{m.return_unchanged_body()}</p>
+            <p className="text-(--color-text-muted)">
+              {m.return_unchanged_body()}
+            </p>
           </>
         )}
 
         {!termChange && state === 'applied' && (
           <>
             <h1>{m.return_thanks_title()}</h1>
-            <p className="muted">{m.return_thanks_body()}</p>
+            <p className="text-(--color-text-muted)">
+              {m.return_thanks_body()}
+            </p>
           </>
         )}
 
         {!termChange && state === 'nothing' && (
           <>
             <h1>{m.return_nothing_title()}</h1>
-            <p className="muted">{m.return_nothing_body()}</p>
+            <p className="text-(--color-text-muted)">
+              {m.return_nothing_body()}
+            </p>
           </>
         )}
 
         {state === 'declined' && (
           <>
             <h1>{m.return_declined_title()}</h1>
-            <p className="muted">{m.return_declined_body()}</p>
+            <p className="text-(--color-text-muted)">
+              {m.return_declined_body()}
+            </p>
           </>
         )}
 
         {state === 'error' && (
           <>
             <h1>{m.return_error_title()}</h1>
-            <p className="muted">{m.return_error_body()}</p>
+            <p className="text-(--color-text-muted)">{m.return_error_body()}</p>
           </>
         )}
 

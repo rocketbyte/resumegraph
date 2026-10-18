@@ -230,9 +230,9 @@ export function SavedResume({
              * is to report what happened and leave billing to the screen that
              * actually knows.
              */
-            <p className="muted">{m.saved_failed()}</p>
+            <p className="text-(--color-text-muted)">{m.saved_failed()}</p>
           ) : (
-            <p className="muted">{m.saved_working()}</p>
+            <p className="text-(--color-text-muted)">{m.saved_working()}</p>
           )}
         </Card>
       </div>

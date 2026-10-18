@@ -209,7 +209,7 @@ export function EditResume({
           <h1 className={PAGE_TITLE}>{m.editor_title()}</h1>
         </header>
         <Card>
-          <p className="muted">
+          <p className="text-(--color-text-muted)">
             {rich(m.editor_nothing_yet, {
               status: <strong>{statusLabel(run.status)}</strong>,
             })}

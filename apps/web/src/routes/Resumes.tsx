@@ -366,7 +366,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
 
       {error ? (
         <Card>
-          <p className="muted">{m.lib_load_failed()}</p>
+          <p className="text-(--color-text-muted)">{m.lib_load_failed()}</p>
         </Card>
       ) : visible === null ? (
         <LoadingState label={m.lib_loading()} />

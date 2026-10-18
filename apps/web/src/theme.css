@@ -5,11 +5,11 @@
  * The shadcn variables below are aliases of those tokens: change a value in
  * the token library, never here.
  */
-/* Cascade order: the old hand-written CSS sits in `legacy`, ABOVE Tailwind's
-   reset but BELOW its components and utilities, so a new component always wins
-   over an old global rule while unmigrated screens keep their look. The resume
-   builder's own CSS is unlayered and wins over all of it, as it must. */
-@layer theme, base, legacy, components, utilities;
+/* Cascade order: the design tokens' own element defaults sit in `tokens`, above
+   Tailwind's reset but below its components and utilities, so any utility wins
+   over them. The resume builder's own CSS is unlayered and wins over all of it,
+   as it must. */
+@layer theme, base, tokens, components, utilities;
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
@@ -420,9 +420,37 @@
   html {
     @apply font-sans;
   }
+
+  /* Scrollbars, at the canvas's values: a 10px track with a pill thumb inset by
+     a 3px transparent border — the border plus `background-clip` is what makes
+     the thumb read as floating in the track. Firefox gets the standard
+     properties; neither is a fallback for the other, so both are declared. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-scrollbar);
+    border-radius: 99px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  /* reCAPTCHA's floating corner badge (App Check), hidden. Google allows it when
+     its text notice is shown in the user flow instead — the sign-in page does. */
+  .grecaptcha-badge {
+    visibility: hidden;
+  }
 }
 
-/* The old link default (`:where(a)` in the legacy tokens) colours every anchor
+/* The old link default (`:where(a)` in the tokens) colours every anchor
    accent-blue, which beats the colour a component's link only inherits. A link
    rendered by a component — every one carries `data-slot` — takes its
    component's colour instead; an explicit text utility still wins over this.

@@ -40,10 +40,9 @@ export function writeCollapsed(collapsed: boolean): void {
 /**
  * Apply the flag to the document root. Safe when there is no DOM.
  *
- * The attribute is how the width reaches the layout: `shell.css` re-declares
- * `--sidebar-w` under it, and every consumer of that token — the shell grid,
- * the narrow-viewport drawer, the editor's layout — follows without being told.
- * Nothing about the collapsed width travels through React.
+ * The attribute is how a screen learns what the sidebar is doing without
+ * subscribing to it (`readAppliedCollapsed`); the width itself is the shadcn
+ * sidebar's own state.
  */
 export function applyToDocument(collapsed: boolean): void {
   const root = globalThis.document?.documentElement;
@@ -58,8 +57,7 @@ export function applyToDocument(collapsed: boolean): void {
  * Deliberately not the React value. A screen that only needs to know whether
  * the layout is about to move should not subscribe to a flag that changes every
  * time the sidebar does — `SidebarCollapse.tsx` explains what that costs the
- * editor — and this answers the question without a subscription, from the same
- * attribute CSS resolves the width from.
+ * editor — and this answers the question without a subscription.
  *
  * Read it during a first render, before any claim has been made, and it is the
  * answer to "was the sidebar already collapsed when this screen opened".

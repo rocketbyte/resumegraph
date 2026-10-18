@@ -49,7 +49,7 @@ export function ResetPasswordForm({ actions, onBack }: ResetPasswordFormProps) {
           <h2 className="font-heading text-(length:--text-xl) font-bold tracking-(--tracking-snug)">
             {m.auth_reset_sent_title()}
           </h2>
-          <p className="muted text-(length:--text-sm)">
+          <p className="text-(--color-text-muted) text-(length:--text-sm)">
             {m.auth_reset_sent_body()}
           </p>
         </header>
@@ -66,10 +66,12 @@ export function ResetPasswordForm({ actions, onBack }: ResetPasswordFormProps) {
         <h2 className="font-heading text-(length:--text-xl) font-bold tracking-(--tracking-snug)">
           {m.auth_reset_title()}
         </h2>
-        <p className="muted text-(length:--text-sm)">{m.auth_reset_body()}</p>
+        <p className="text-(--color-text-muted) text-(length:--text-sm)">
+          {m.auth_reset_body()}
+        </p>
       </header>
 
-      <form className="stack" onSubmit={onSubmit}>
+      <form className="flex flex-col gap-(--space-4)" onSubmit={onSubmit}>
         <Field>
           <FieldLabel>{m.auth_email()}</FieldLabel>
           <Input

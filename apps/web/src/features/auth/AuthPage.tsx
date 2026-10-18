@@ -128,7 +128,7 @@ export function AuthPage({
         <div className="absolute inset-x-0 bottom-(--space-4) grid justify-items-center gap-(--space-1) px-(--space-5) text-center text-(length:--text-xs)">
           {/*
             reCAPTCHA's own notice, which Google requires when its corner badge
-            is hidden (styles.css) — shown only when App Check is in use.
+            is hidden (theme.css) — shown only when App Check is in use.
           */}
           {appCheckEnabled() && (
             <p className="max-w-[26rem] leading-[1.5] text-(--color-text-subtle) [&_a]:text-inherit [&_a]:underline">

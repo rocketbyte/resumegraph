@@ -144,7 +144,7 @@ export function BillingSection({
                     billing?.per_month_cents ?? plan.price_cents,
                     plan.currency,
                   )}
-                  <span className="muted text-(length:--text-sm) font-normal">
+                  <span className="text-(--color-text-muted) text-(length:--text-sm) font-normal">
                     {' '}
                     / {cadenceName()}
                   </span>
@@ -388,7 +388,9 @@ export function BillingSection({
                   })
                 : m.billing_cancel_period()}
             </p>
-            <p className="muted">{m.billing_extras_unaffected()}</p>
+            <p className="text-(--color-text-muted)">
+              {m.billing_extras_unaffected()}
+            </p>
             <div className="mt-(--space-4) flex justify-end gap-(--space-2)">
               <Button
                 variant="outline"

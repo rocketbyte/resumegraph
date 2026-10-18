@@ -17,7 +17,8 @@ always meant to be temporary.
   stylesheets.
 - Keyframes that utilities cannot express (Avo's animations, the template miniatures' drawing)
   move into `theme.css` as theme animations; nothing else is added there.
-- When the last file is gone, the `legacy` layer and the global rules in `styles.css` go with it.
+- When the last file is gone, the global rules in `styles.css` go with it, and the layer that is
+  left holding only the design tokens is named `tokens`.
   The web app keeps `styles.css` (the Tailwind entry) and `theme.css` (the token mapping).
 - Each batch is verified by a computed-style comparison of the affected screens before and after.
 
