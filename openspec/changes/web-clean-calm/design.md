@@ -2,17 +2,17 @@
 
 ## Palette (light)
 
-| Token                 | Value     | Use                                     |
-| --------------------- | --------- | --------------------------------------- |
-| `--color-bg`          | `#f7f7f8` | the page ground                         |
-| `--color-surface`     | `#ffffff` | cards, the sidebar, popovers, fields    |
-| `--color-surface-2`   | `#f3f3f5` | hover and muted fills, the switch track |
-| `--color-surface-3`   | `#ececef` | the current nav row, pressed fills      |
-| `--color-surface-4`   | `#e4e4e8` | the strongest neutral fill              |
-| `--color-border`      | `#e6e6ea` | hairlines: cards, fields, dividers      |
-| `--color-text`        | `#18181b` | text                                    |
-| `--color-text-muted`  | `#52525b` | secondary text (7.7:1 on white)         |
-| `--color-text-subtle` | `#71717a` | tertiary text (4.8:1 on white)          |
+| Token                 | Value                   | Use                                              |
+| --------------------- | ----------------------- | ------------------------------------------------ |
+| `--color-bg`          | `oklch(0.975 0.005 85)` | the page ground: light stone, a breath of warmth |
+| `--color-surface`     | `#ffffff`               | cards, the sidebar, popovers, fields             |
+| `--color-surface-2`   | `#f3f3f5`               | hover and muted fills, the switch track          |
+| `--color-surface-3`   | `#ececef`               | the current nav row, pressed fills               |
+| `--color-surface-4`   | `#e4e4e8`               | the strongest neutral fill                       |
+| `--color-border`      | `#e6e6ea`               | hairlines: cards, fields, dividers               |
+| `--color-text`        | `#18181b`               | text                                             |
+| `--color-text-muted`  | `#52525b`               | secondary text (7.7:1 on white)                  |
+| `--color-text-subtle` | `#71717a`               | tertiary text (4.8:1 on white)                   |
 
 The accent stays the product blue. `--color-selected` (accent 9% into the surface) marks the current
 nav row, with `--color-accent-ink` text; `--color-hover-tint` (4%) is its hover. shadcn's `--accent` (menu and list hover) maps to the neutral
