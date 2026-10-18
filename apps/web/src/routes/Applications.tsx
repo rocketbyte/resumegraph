@@ -319,22 +319,18 @@ export function Applications({
             ? m.track_title_archived()
             : m.track_title()}
         </h1>
-        <p className={PAGE_LEDE}>
-          {archivedView === 'archived' ? (
-            <>
-              {m.lib_archived_lede()}{' '}
-              <Button
-                variant="link"
-                className="h-auto p-0"
-                onClick={() => setParam({ archived: null })}
-              >
-                {m.track_back()}
-              </Button>
-            </>
-          ) : (
-            m.track_lede()
-          )}
-        </p>
+        {archivedView === 'archived' && (
+          <p className={PAGE_LEDE}>
+            {m.lib_archived_lede()}{' '}
+            <Button
+              variant="link"
+              className="h-auto p-0"
+              onClick={() => setParam({ archived: null })}
+            >
+              {m.track_back()}
+            </Button>
+          </p>
+        )}
       </div>
       <div className={cn(PAGE_TOOLS, 'w-full sm:w-auto')}>
         <InputGroup className="min-w-0 flex-1 sm:w-64 sm:flex-none">

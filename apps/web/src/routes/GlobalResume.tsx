@@ -28,7 +28,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { LoadingState } from '@/components/LoadingState';
 import { EmptyState } from '@/components/EmptyState';
-import { PAGE, PAGE_LEDE, PAGE_TITLE } from '@/components/page';
+import { PAGE, PAGE_TITLE } from '@/components/page';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -104,7 +104,6 @@ export function GlobalResume({
       <div data-slot="page" className={PAGE}>
         <header>
           <h1 className={PAGE_TITLE}>{m.nav_career_profile()}</h1>
-          <p className={PAGE_LEDE}>{m.career_lede()}</p>
         </header>
         <EmptyState
           as="h2"

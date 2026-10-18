@@ -322,11 +322,13 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            * page shipped — the screen was telling a candidate looking at a
            * document they wrote themselves that the product had tailored it.
            */}
-          <p className={PAGE_LEDE}>
-            {query ? (
-              m.lib_matching({ query: params.get('q') ?? '' })
-            ) : view === 'archived' ? (
-              <>
+          {query ? (
+            <p className={PAGE_LEDE}>
+              {m.lib_matching({ query: params.get('q') ?? '' })}
+            </p>
+          ) : (
+            view === 'archived' && (
+              <p className={PAGE_LEDE}>
                 {m.lib_archived_lede()}{' '}
                 <button
                   type="button"
@@ -335,11 +337,9 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
                 >
                   {m.lib_back_to_mine()}
                 </button>
-              </>
-            ) : (
-              m.lib_lede()
-            )}
-          </p>
+              </p>
+            )
+          )}
         </div>
         {/* Tailoring is reached from the sidebar's own row, so this screen
             does not repeat it as a second control for one destination. */}

@@ -178,22 +178,18 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
           <h1 className={PAGE_TITLE}>
             {view === 'archived' ? m.covers_title_archived() : m.covers_title()}
           </h1>
-          <p className={PAGE_LEDE}>
-            {view === 'archived' ? (
-              <>
-                {m.lib_archived_lede()}{' '}
-                <button
-                  type="button"
-                  className={PAGE_BACK}
-                  onClick={() => setView('active')}
-                >
-                  {m.covers_back()}
-                </button>
-              </>
-            ) : (
-              m.covers_lede()
-            )}
-          </p>
+          {view === 'archived' && (
+            <p className={PAGE_LEDE}>
+              {m.lib_archived_lede()}{' '}
+              <button
+                type="button"
+                className={PAGE_BACK}
+                onClick={() => setView('active')}
+              >
+                {m.covers_back()}
+              </button>
+            </p>
+          )}
         </div>
         <div className={PAGE_TOOLS}>
           <LayoutToggle layout={layout} onChange={chooseLayout} />

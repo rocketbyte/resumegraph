@@ -110,12 +110,9 @@ export function Upgrade({
          * page already knows what the product is — they clicked through from
          * inside it — and a second pitch reads as stalling.
          */}
-        <h1 className="mb-(--space-3) text-[length:clamp(var(--text-xl),1.2rem_+_1.6vw,var(--text-3xl))] leading-(--leading-tight) font-bold tracking-(--tracking-tight) text-balance">
+        <h1 className="text-[length:clamp(var(--text-xl),1.2rem_+_1.6vw,var(--text-3xl))] leading-(--leading-tight) font-bold tracking-(--tracking-tight) text-balance">
           {m.upgrade_title()}
         </h1>
-        <p className="mx-auto max-w-[52ch] text-(length:--text-base) leading-[1.55] text-pretty text-(--color-text-muted)">
-          {m.upgrade_lede()}
-        </p>
       </header>
 
       <div className="mx-auto mt-(--space-6) mb-(--space-4) grid w-full max-w-[64rem] flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,16.5rem),19.5rem))] [align-content:safe_center] items-stretch justify-center gap-(--space-5)">

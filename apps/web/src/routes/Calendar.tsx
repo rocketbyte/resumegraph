@@ -61,7 +61,7 @@ import {
 } from '../features/interviews/rounds.js';
 import { useUpNext } from '../features/reminders/upNext.js';
 import { formatDate, m } from '../i18n/index.js';
-import { PAGE, PAGE_HEAD, PAGE_LEDE, PAGE_TITLE } from '@/components/page';
+import { PAGE, PAGE_HEAD, PAGE_TITLE } from '@/components/page';
 
 export interface CalendarProps {
   /** Injectable for tests; defaults to the shell's client. */
@@ -236,7 +236,6 @@ export function Calendar({ client: injected }: CalendarProps) {
       <header className={PAGE_HEAD}>
         <div>
           <h1 className={PAGE_TITLE}>{m.nav_calendar()}</h1>
-          <p className={PAGE_LEDE}>{m.cal_lede()}</p>
         </div>
         <Button onClick={() => setScheduling({ date: todayKey, time: '' })}>
           <IconPlus />
