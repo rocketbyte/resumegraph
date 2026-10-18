@@ -351,7 +351,7 @@ export function Applications({
         </InputGroup>
         {archivedView === 'active' && (
           <ToggleGroup
-            variant="outline"
+            variant="segmented"
             value={[view]}
             onValueChange={(value) => value[0] && chooseView(value[0] as View)}
             aria-label={m.track_title()}

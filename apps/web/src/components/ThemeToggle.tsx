@@ -21,8 +21,7 @@ export function ThemeToggle() {
 
   return (
     <ToggleGroup
-      variant="outline"
-      spacing={0}
+      variant="segmented"
       aria-label={m.theme_group()}
       value={[pref]}
       onValueChange={(next) => {

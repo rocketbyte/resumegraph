@@ -345,8 +345,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
             does not repeat it as a second control for one destination. */}
         <div className={PAGE_TOOLS}>
           <ToggleGroup
-            variant="outline"
-            spacing={0}
+            variant="segmented"
             aria-label={m.lib_filter_label()}
             value={[origin]}
             onValueChange={(next) => {

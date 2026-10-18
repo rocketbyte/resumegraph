@@ -273,7 +273,7 @@ export function Calendar({ client: injected }: CalendarProps) {
           {m.cal_today()}
         </Button>
         <ToggleGroup
-          variant="outline"
+          variant="segmented"
           value={[view]}
           onValueChange={(v) => v[0] && set({ view: v[0] })}
           aria-label={m.cal_view()}

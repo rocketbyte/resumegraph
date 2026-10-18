@@ -322,8 +322,7 @@ export function Preferences({
                 detail={m.settings_app_language_detail()}
               >
                 <ToggleGroup
-                  variant="outline"
-                  spacing={0}
+                  variant="segmented"
                   aria-label={m.settings_app_language()}
                   value={[locale]}
                   onValueChange={(next) => {
