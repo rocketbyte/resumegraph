@@ -194,7 +194,7 @@ export function Sidebar({
                 size="lg"
                 tooltip={m.nav_tailor()}
                 isActive={tailoring}
-                className="mt-5 mb-2 h-9 w-full justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-(--color-accent-hover) hover:text-primary-foreground data-active:bg-(--color-accent-hover) data-active:text-primary-foreground group-data-[collapsible=icon]:mt-5 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5"
+                className="mt-5 mb-2 h-9 w-full justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground ring-(--color-focus-ring) ring-offset-2 transition-colors hover:bg-(--color-accent-hover) hover:text-primary-foreground data-active:bg-(--color-accent-hover) data-active:text-primary-foreground group-data-[collapsible=icon]:mt-5 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5"
                 render={
                   <Link
                     to={TAILOR_PATH}
@@ -251,7 +251,7 @@ export function Sidebar({
                           <SidebarMenuButton
                             tooltip={item.label}
                             isActive={item.owns(pathname)}
-                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) hover:bg-(--color-surface-2) hover:text-(--color-text) data-active:bg-(--color-surface-3) data-active:text-(--color-text) group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25]"
+                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-surface-2) hover:text-(--color-text) active:bg-(--color-surface-3) data-active:bg-(--color-surface-3) data-active:text-(--color-text) data-active:hover:bg-(--color-surface-3) data-active:[&_svg]:text-(--color-text) group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25]"
                             render={
                               <Link
                                 to={item.to}
