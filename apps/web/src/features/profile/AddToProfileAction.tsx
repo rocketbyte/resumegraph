@@ -5,10 +5,10 @@ import {
   useAvailability,
   useRefreshUsage,
 } from '../billing/BillingProvider.js';
-import './add-to-profile.css';
 import { m } from '../../i18n/index.js';
 import { IconArrowRight, IconCheck, IconSparkles } from '@tabler/icons-react';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Spinner } from '@/components/ui/spinner';
 
 export interface AddToProfileActionProps {
@@ -17,6 +17,12 @@ export interface AddToProfileActionProps {
 }
 
 type State = 'offered' | 'adding' | 'proposed' | 'created' | 'quota' | 'failed';
+
+const TITLE =
+  'm-0 flex items-center gap-(--space-2) text-[0.9375rem] font-semibold text-(--color-text)';
+
+const NOTE =
+  'm-0 rounded-(--radius-md) px-(--space-3) py-(--space-2) text-[0.8125rem] leading-[1.45]';
 
 /**
  * "Keep this experience on your career profile", as a card in the preview's
@@ -47,15 +53,20 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
   }
 
   return (
-    <section className="add-profile" aria-label={m.atp_dialog()}>
+    <section
+      className="flex flex-col gap-(--space-2)"
+      aria-label={m.atp_dialog()}
+    >
       {state === 'created' ? (
         <>
-          <p className="add-profile__title">
-            <IconCheck size={16} />
+          <p className={TITLE}>
+            <IconCheck size={16} className="text-(--color-success)" />
             {m.atp_created_title()}
           </p>
-          <p className="add-profile__text">{m.atp_created_text()}</p>
-          <div className="add-profile__actions">
+          <p className="m-0 text-[0.8125rem] leading-[1.5] text-(--color-text-muted)">
+            {m.atp_created_text()}
+          </p>
+          <div className="mt-(--space-1) flex gap-(--space-2)">
             <Link
               className={buttonVariants({ size: 'sm' })}
               to="/global-resume"
@@ -67,12 +78,14 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
         </>
       ) : state === 'proposed' ? (
         <>
-          <p className="add-profile__title">
-            <IconCheck size={16} />
+          <p className={TITLE}>
+            <IconCheck size={16} className="text-(--color-success)" />
             {m.atp_proposed_title()}
           </p>
-          <p className="add-profile__text">{m.atp_proposed_text()}</p>
-          <div className="add-profile__actions">
+          <p className="m-0 text-[0.8125rem] leading-[1.5] text-(--color-text-muted)">
+            {m.atp_proposed_text()}
+          </p>
+          <div className="mt-(--space-1) flex gap-(--space-2)">
             <Link
               className={buttonVariants({ size: 'sm' })}
               to="/global-resume"
@@ -84,24 +97,39 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
         </>
       ) : (
         <>
-          <p className="add-profile__title">
-            <span className="add-profile__spark" aria-hidden="true">
+          <p className={TITLE}>
+            <span
+              className="inline-flex size-6 items-center justify-center rounded-(--radius-full) bg-(image:--gradient-ai) text-(--color-on-accent)"
+              aria-hidden="true"
+            >
               <IconSparkles size={14} />
             </span>
             {m.atp_offer_title()}
           </p>
-          <p className="add-profile__text">{m.atp_offer_text()}</p>
+          <p className="m-0 text-[0.8125rem] leading-[1.5] text-(--color-text-muted)">
+            {m.atp_offer_text()}
+          </p>
           {spent && (
-            <p className="add-profile__note add-profile__note--warn">
+            <p
+              className={cn(
+                NOTE,
+                'bg-[color-mix(in_oklab,var(--color-warning),transparent_88%)] text-(--color-warning-ink)',
+              )}
+            >
               {m.atp_spent()}
             </p>
           )}
           {state === 'failed' && (
-            <p className="add-profile__note add-profile__note--danger">
+            <p
+              className={cn(
+                NOTE,
+                'bg-(--color-danger-weak) text-(--color-danger-ink)',
+              )}
+            >
               {m.atp_failed()}
             </p>
           )}
-          <div className="add-profile__actions">
+          <div className="mt-(--space-1) flex gap-(--space-2)">
             <Button
               variant="outline"
               size="sm"

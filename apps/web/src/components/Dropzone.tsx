@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { cn } from '@/lib/utils';
-import './dropzone.css';
 
 export interface DropzoneProps {
   onFile: (file: File) => void;
@@ -38,13 +37,16 @@ export function Dropzone({
         role: 'button',
         'aria-label': label,
         className: cn(
-          'ui-dropzone',
-          isDragActive && 'ui-dropzone--over',
-          hasFile && 'ui-dropzone--has-file',
-          error && 'ui-dropzone--error',
+          'flex cursor-pointer flex-col items-center justify-center gap-(--space-2) rounded-lg border-[1.5px] border-dashed border-(--color-border-strong) bg-(--color-surface-2) p-(--space-6) text-center text-(--color-text-muted) transition-[border-color,background] duration-(--dur-fast) ease-(--ease-out) hover:border-(--color-accent)',
+          'data-has-file:border-solid data-has-file:border-(--color-accent) data-has-file:text-(--color-text)',
+          'data-error:border-(--color-danger) data-error:text-(--color-danger)',
+          'data-drag-over:border-(--color-accent) data-drag-over:bg-(--color-accent-weak) data-drag-over:text-(--color-accent)',
           className,
         ),
       })}
+      data-drag-over={isDragActive || undefined}
+      data-has-file={hasFile || undefined}
+      data-error={error || undefined}
     >
       <input {...getInputProps({ accept })} />
       {children}

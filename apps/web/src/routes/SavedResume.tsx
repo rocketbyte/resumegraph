@@ -289,7 +289,8 @@ export function SavedResume({
           <div
             className={cn(
               'preview__page',
-              translation.switching && 'preview__page--translating',
+              translation.switching &&
+                'relative [&>:not([role=status])]:opacity-35 [&>:not([role=status])]:transition-opacity [&>:not([role=status])]:duration-160 [&>:not([role=status])]:ease-(--ease-out)',
             )}
           >
             <TemplateDocument
@@ -298,7 +299,10 @@ export function SavedResume({
               shrinkToFit
             />
             {translation.switching && (
-              <div className="preview__translating" role="status">
+              <div
+                className="absolute inset-0 grid place-content-center justify-items-center gap-(--space-2) text-(length:--text-sm) font-medium text-(--color-text)"
+                role="status"
+              >
                 <Buddy mood="working" size={64} />
                 {m.tr_translating({
                   language: languageName(translation.switching),

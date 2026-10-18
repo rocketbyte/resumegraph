@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { AccountDeletionResponse } from '@resumegraph/core';
-import './delete-account.css';
 import { m } from '../i18n/index.js';
 import { ReauthenticationFailedError, type SignInMethod } from '../auth.js';
 import { ReauthenticationRequiredError } from '../api.js';
@@ -93,11 +92,9 @@ export function DeleteAccountDialog({
             </p>
           </DialogBody>
           <DialogFooter>
-            {
-              <div className="dialog-actions">
-                <Button onClick={onFinished}>{m.delete_finish()}</Button>
-              </div>
-            }
+            <div className="mt-(--space-4) flex justify-end gap-(--space-2)">
+              <Button onClick={onFinished}>{m.delete_finish()}</Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -116,35 +113,46 @@ export function DeleteAccountDialog({
         size="reading"
         showCloseButton={!deleting}
         closeLabel={m.common_close()}
-        className="delete-account-dialog"
       >
         <DialogHeader>
           <DialogTitle>{m.delete_title()}</DialogTitle>
         </DialogHeader>
         <DialogBody>
-          <div className="delete-account">
-            <p className="delete-account__lede">{m.delete_lede()}</p>
+          <div className="grid gap-(--space-5) pt-(--space-1)">
+            <p className="leading-[1.55] text-(--color-text-muted)">
+              {m.delete_lede()}
+            </p>
 
-            <dl className="delete-account__summary">
-              <div className="delete-account__row">
-                <dt>{m.delete_erased_label()}</dt>
-                <dd>{m.delete_erased()}</dd>
-              </div>
-              <div className="delete-account__row">
-                <dt>{m.delete_kept_label()}</dt>
-                <dd>{m.delete_kept()}</dd>
-              </div>
-              <div className="delete-account__row">
-                <dt>{m.delete_forfeit_label()}</dt>
-                <dd>{m.delete_forfeit()}</dd>
-              </div>
+            {/* The facts: one panel, one row each, hairlines between. */}
+            <dl className="rounded-(--radius-xl) border border-(--color-border)">
+              {[
+                [m.delete_erased_label(), m.delete_erased()],
+                [m.delete_kept_label(), m.delete_kept()],
+                [m.delete_forfeit_label(), m.delete_forfeit()],
+              ].map(([label, text]) => (
+                <div
+                  key={label}
+                  className="grid gap-(--space-1) px-(--space-4) py-(--space-3) not-first:border-t not-first:border-(--color-border)"
+                >
+                  <dt className="text-(length:--text-sm) font-semibold text-(--color-text)">
+                    {label}
+                  </dt>
+                  <dd className="text-(length:--text-sm) leading-[1.55] text-(--color-text-muted)">
+                    {text}
+                  </dd>
+                </div>
+              ))}
             </dl>
 
             {onExport && (
-              <div className="delete-account__export">
-                <div className="delete-account__export-text">
-                  <strong>{m.delete_export_first()}</strong>
-                  <span>{m.delete_export_detail()}</span>
+              <div className="flex flex-wrap items-center justify-between gap-x-(--space-4) gap-y-(--space-3)">
+                <div className="grid flex-[1_1_16rem] gap-[2px] text-(length:--text-sm)">
+                  <strong className="font-semibold text-(--color-text)">
+                    {m.delete_export_first()}
+                  </strong>
+                  <span className="text-(--color-text-muted)">
+                    {m.delete_export_detail()}
+                  </span>
                 </div>
                 <Button variant="outline" size="sm" onClick={onExport}>
                   <IconDownload size={16} />
@@ -153,7 +161,7 @@ export function DeleteAccountDialog({
               </div>
             )}
 
-            <div className="delete-account__confirm">
+            <div className="grid gap-(--space-4) border-t border-(--color-border) pt-(--space-5)">
               <Field>
                 <FieldLabel>{m.delete_confirm_label()}</FieldLabel>
                 <Input
@@ -179,7 +187,10 @@ export function DeleteAccountDialog({
                 </Field>
               )}
               {phase.kind === 'confirm' && phase.error && (
-                <p className="delete-account__error" role="alert">
+                <p
+                  className="text-(length:--text-sm) text-(--color-danger-ink)"
+                  role="alert"
+                >
                   {phase.error === 'reauth'
                     ? m.delete_reauth_failed()
                     : m.delete_failed()}
@@ -189,21 +200,19 @@ export function DeleteAccountDialog({
           </div>
         </DialogBody>
         <DialogFooter>
-          {
-            <div className="dialog-actions">
-              <Button variant="outline" disabled={deleting} onClick={onClose}>
-                {m.delete_keep()}
-              </Button>
-              <Button
-                variant="destructive"
-                disabled={!ready || deleting}
-                loading={deleting}
-                onClick={() => void submit()}
-              >
-                {deleting ? m.delete_deleting() : m.delete_submit()}
-              </Button>
-            </div>
-          }
+          <div className="mt-(--space-5) flex flex-wrap justify-end gap-(--space-2) max-[30rem]:*:flex-[1_0_100%]">
+            <Button variant="outline" disabled={deleting} onClick={onClose}>
+              {m.delete_keep()}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={!ready || deleting}
+              loading={deleting}
+              onClick={() => void submit()}
+            >
+              {deleting ? m.delete_deleting() : m.delete_submit()}
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

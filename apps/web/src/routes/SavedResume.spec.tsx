@@ -352,8 +352,8 @@ describe('the job posting this resume was written for', () => {
     // by something a test — and a reader — can tell apart.
     const kubernetes = within(dialog).getByText('Kubernetes');
     const terraform = within(dialog).getByText('Terraform');
-    expect(kubernetes.className).toContain('posting__mark--evidenced');
-    expect(terraform.className).toContain('posting__mark--gap');
+    expect(kubernetes.dataset['status']).toBe('evidenced');
+    expect(terraform.dataset['status']).toBe('gap');
   });
 
   it('reports a failed load rather than showing an empty posting', async () => {

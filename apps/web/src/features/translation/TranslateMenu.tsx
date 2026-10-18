@@ -9,7 +9,6 @@ import { m, useLocale } from '../../i18n/index.js';
 import type { TranslationFailure } from './useResumeTranslation.js';
 // The export menu's frame (`.dl`), imported here rather than assumed loaded.
 import '../template/controls.css';
-import './translate-menu.css';
 import { useAccountPrompt } from '../billing/accountPrompt.js';
 import { cn } from '@/lib/utils';
 import { IconCheck, IconLanguage } from '@tabler/icons-react';
@@ -46,6 +45,12 @@ const STATE_LABEL: Record<LanguageState, () => string> = {
   saved: m.tr_state_saved,
   outdated: m.tr_state_outdated,
 };
+
+const HEAD =
+  'border-b border-(--color-border) px-(--space-3) pt-(--space-3) pb-(--space-2)';
+
+const GROUP =
+  'mx-(--space-2) mt-(--space-2) mb-(--space-1) text-[0.6875rem] font-semibold tracking-[0.04em] text-(--color-text-subtle) uppercase';
 
 /**
  * Switch the resume to another language (#100).
@@ -98,20 +103,30 @@ export function TranslateMenu({
         key={language.code}
         value={language.code}
         closeOnClick={false}
-        className={cn('tr__item', state && `tr__item--${state}`)}
+        className="w-full justify-between text-left hover:bg-(--color-surface-2)"
         disabled={switching !== null || state === 'current'}
         lang={language.code}
       >
-        <span className="tr__names">
-          <span className="tr__native">{language.name}</span>
-          <span className="tr__local" lang={locale}>
+        <span className="grid min-w-0 gap-px">
+          <span className="text-[0.8125rem] font-medium">{language.name}</span>
+          <span
+            className="text-(length:--text-xs) text-(--color-text-subtle)"
+            lang={locale}
+          >
             {displayName(language.code)}
           </span>
         </span>
         {busy ? (
           <Spinner />
         ) : state ? (
-          <span className={`tr__state tr__state--${state}`} lang={locale}>
+          <span
+            className={cn(
+              'inline-flex flex-none items-center gap-1 text-[0.6875rem] font-medium text-(--color-text-muted)',
+              state === 'current' && 'text-(--color-text)',
+              state === 'outdated' && 'text-(--color-warning-ink)',
+            )}
+            lang={locale}
+          >
             {state === 'current' && <IconCheck size={14} />}
             {STATE_LABEL[state]()}
           </span>
@@ -146,15 +161,19 @@ export function TranslateMenu({
 
       <DropdownMenuContent
         align="end"
-        className="tr__menu w-80"
+        className="w-80"
         aria-label={m.tr_menu_label()}
       >
         {requestAccount ? (
           /* Without an account, the account is what unlocks it. */
           <>
-            <div className="tr__head">
-              <p className="tr__title">{m.tr_menu_label()}</p>
-              <p className="tr__hint">{m.tr_account_required()}</p>
+            <div className={HEAD}>
+              <p className="m-0 text-[0.8125rem] font-semibold">
+                {m.tr_menu_label()}
+              </p>
+              <p className="mt-[2px] text-xs/[1.45] text-(--color-text-muted)">
+                {m.tr_account_required()}
+              </p>
             </div>
             <DropdownMenuItem onClick={requestAccount}>
               {m.gate_create_account()}
@@ -162,9 +181,11 @@ export function TranslateMenu({
           </>
         ) : (
           <>
-            <div className="tr__head">
-              <p className="tr__title">{m.tr_menu_label()}</p>
-              <p className="tr__hint">
+            <div className={HEAD}>
+              <p className="m-0 text-[0.8125rem] font-semibold">
+                {m.tr_menu_label()}
+              </p>
+              <p className="mt-[2px] text-xs/[1.45] text-(--color-text-muted)">
                 {remaining === undefined
                   ? m.tr_hint()
                   : once
@@ -176,7 +197,7 @@ export function TranslateMenu({
             {failure && (
               <Alert
                 variant={failure === 'quota' ? 'warning' : 'destructive'}
-                className="tr__alert"
+                className="mx-(--space-2) mt-(--space-2)"
               >
                 {failure === 'quota'
                   ? m.tr_err_quota()
@@ -189,13 +210,13 @@ export function TranslateMenu({
             <DropdownMenuRadioGroup
               value={current}
               onValueChange={(code) => onSelect(code as LanguageCode)}
-              className="tr__list"
+              className="max-h-[min(22rem,60vh)] overflow-y-auto p-(--space-1)"
             >
               {onResume.length > 0 && (
                 <>
-                  <p className="tr__group">{m.tr_group_resume()}</p>
+                  <p className={GROUP}>{m.tr_group_resume()}</p>
                   {onResume.map(item)}
-                  <p className="tr__group">{m.tr_group_other()}</p>
+                  <p className={GROUP}>{m.tr_group_other()}</p>
                 </>
               )}
               {others.map(item)}
