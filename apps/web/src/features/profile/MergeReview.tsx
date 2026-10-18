@@ -4,8 +4,9 @@ import type {
   MergeConflict,
   MergeProposal,
 } from '@cvgs/core';
-import { Alert, Button, GlassPanel, Icon, Loader } from '../../ui/index.js';
+import { Alert, Button, GlassPanel, Loader } from '../../ui/index.js';
 import { m, rich } from '../../i18n/index.js';
+import { IconBulb, IconCheck, IconFileText } from '@tabler/icons-react';
 
 const FIELD_LABEL: Record<MergeConflict['field'], () => string> = {
   company: m.merge_field_company,
@@ -99,7 +100,7 @@ export function MergeReview({
           aria-label={m.merge_conflicts_label()}
         >
           <h3 className="merge-conflicts__title">
-            <Icon name="lightbulb" size={16} />
+            <IconBulb size={16} />
             {m.merge_conflicts_title()}
           </h3>
           <p className="merge-conflicts__note">{m.merge_conflicts_note()}</p>
@@ -129,10 +130,11 @@ export function MergeReview({
                       checked={choices[id] === side}
                       onChange={() => setChoices((c) => ({ ...c, [id]: side }))}
                     />
-                    <Icon
-                      name={choices[id] === side ? 'check' : 'description'}
-                      size={16}
-                    />
+                    {choices[id] === side ? (
+                      <IconCheck size={16} />
+                    ) : (
+                      <IconFileText size={16} />
+                    )}
                     <span>
                       <strong>
                         {side === 'existing'
@@ -181,7 +183,7 @@ export function MergeReview({
           {busy ? (
             <Loader variant="pulse" size="xs" />
           ) : (
-            <Icon name="check" size={16} />
+            <IconCheck size={16} />
           )}
           {m.merge_apply()}
         </Button>

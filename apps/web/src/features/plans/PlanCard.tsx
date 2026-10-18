@@ -10,7 +10,7 @@ import {
   type PlanId,
   type SubscriptionView,
 } from '@cvgs/core';
-import { Button, Icon } from '../../ui/index.js';
+import { Button } from '../../ui/index.js';
 import { PlanLine } from './PlanLine.js';
 import { TermPrice, TermTabs } from './TermTabs.js';
 import {
@@ -21,6 +21,7 @@ import {
   planTagline,
 } from '../../i18n/core-text.js';
 import { formatDate as formatDay, m } from '../../i18n/index.js';
+import { IconCheck, IconSparkles } from '@tabler/icons-react';
 
 export interface PlanCardProps {
   id: PlanId;
@@ -213,7 +214,11 @@ export function PlanCard({
       <ul className="plan__includes">
         {lines.map((line) => (
           <li key={line}>
-            <Icon name={details.featured ? 'sparkle' : 'check'} size={18} />
+            {details.featured ? (
+              <IconSparkles size={18} />
+            ) : (
+              <IconCheck size={18} />
+            )}
             <span>
               <PlanLine text={line} />
             </span>

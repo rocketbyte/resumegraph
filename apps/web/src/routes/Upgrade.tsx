@@ -11,7 +11,6 @@ import {
   type CheckoutItem,
   type UsageView,
 } from '@cvgs/core';
-import { BackBar } from '../ui/index.js';
 import { CreditsCard } from '../features/plans/CreditsCard.js';
 import { PlanCard } from '../features/plans/PlanCard.js';
 import { UpgradeContext } from '../features/plans/UpgradeContext.js';
@@ -19,6 +18,8 @@ import { AUDIENCE } from '../features/plans/upgradeCopy.js';
 import '../features/plans/plans.css';
 import '../features/plans/upgrade.css';
 import { m } from '../i18n/index.js';
+import { IconArrowLeft } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface UpgradeProps {
   usage: UsageView | null;
@@ -93,7 +94,15 @@ export function Upgrade({
        * under the headline it had begun to read as the page's opening argument.
        */}
       <div className="upgrade__bar">
-        <BackBar onBack={goBack} />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          onClick={goBack}
+        >
+          <IconArrowLeft />
+          {m.common_back()}
+        </Button>
         <UpgradeContext usage={usage} />
       </div>
 

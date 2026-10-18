@@ -10,6 +10,7 @@ import { Tabs } from './Tabs';
 import { Stepper } from './Stepper';
 import { ScoreRing } from './ScoreRing';
 import { SegmentedControl, type SegmentOption } from './SegmentedControl';
+import { IconChecklist, IconMessages, IconUpload } from '@tabler/icons-react';
 
 describe('Button', () => {
   it('shows a spinner and disables while loading', () => {
@@ -114,9 +115,9 @@ describe('Dialog', () => {
 
 describe('Stepper', () => {
   const steps = [
-    { label: 'Upload', icon: 'upload' },
-    { label: 'Interview', icon: 'forum' },
-    { label: 'Review', icon: 'fact_check' },
+    { label: 'Upload', icon: IconUpload },
+    { label: 'Interview', icon: IconMessages },
+    { label: 'Review', icon: IconChecklist },
   ] as const;
 
   it('marks exactly one step current and states each state in text', () => {

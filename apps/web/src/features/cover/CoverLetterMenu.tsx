@@ -2,6 +2,7 @@ import type { CoverLetterSummary } from '@cvgs/core';
 import type { CoverLetterClient } from '../../api.js';
 import { ItemMenu, ItemMenuItem } from '../../components/ItemMenu.js';
 import { m } from '../../i18n/index.js';
+import { IconFileText, IconMail } from '@tabler/icons-react';
 
 export interface CoverLetterMenuProps {
   letter: CoverLetterSummary;
@@ -40,12 +41,12 @@ export function CoverLetterMenu({
     >
       {() => (
         <>
-          <ItemMenuItem icon="mail" onSelect={() => onOpen(letter.id)}>
+          <ItemMenuItem icon={IconMail} onSelect={() => onOpen(letter.id)}>
             {m.menu_open()}
           </ItemMenuItem>
           {/* A letter from a posting was written from no resume. */}
           {letter.run_id && (
-            <ItemMenuItem icon="description" to={`/resumes/${letter.run_id}`}>
+            <ItemMenuItem icon={IconFileText} to={`/resumes/${letter.run_id}`}>
               {m.letter_open_resume()}
             </ItemMenuItem>
           )}

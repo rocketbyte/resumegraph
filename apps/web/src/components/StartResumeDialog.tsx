@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { SUPPORTED_RESUME_TYPES } from '@cvgs/core';
 import { ImportError, type BlankRunClient } from '../api.js';
-import { Dialog, Dropzone, Icon, Loader } from '../ui/index.js';
+import { Dialog, Dropzone, Loader } from '../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -9,6 +9,7 @@ import {
 import { UsageGate } from '../features/billing/UsageGate.js';
 import './start-resume.css';
 import { m } from '../i18n/index.js';
+import { IconPlus, IconUpload } from '@tabler/icons-react';
 
 export interface StartResumeDialogProps {
   open: boolean;
@@ -126,7 +127,7 @@ export function StartResumeDialog({
             {busy === 'blank' ? (
               <Loader variant="pulse" size="sm" />
             ) : (
-              <Icon name="add" size={22} />
+              <IconPlus size={22} />
             )}
           </span>
           <span className="start-choice__body">
@@ -152,7 +153,7 @@ export function StartResumeDialog({
             {busy === 'import' ? (
               <Loader variant="pulse" size="sm" />
             ) : (
-              <Icon name="upload" size={22} />
+              <IconUpload size={22} />
             )}
           </span>
           <span className="start-choice__body">

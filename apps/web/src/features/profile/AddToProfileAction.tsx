@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CareerProfileClient } from '../../api.js';
-import { Button, Icon, Loader } from '../../ui/index.js';
+import { Button, Loader } from '../../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
 } from '../billing/BillingProvider.js';
 import './add-to-profile.css';
 import { m } from '../../i18n/index.js';
+import { IconArrowRight, IconCheck, IconSparkles } from '@tabler/icons-react';
 
 export interface AddToProfileActionProps {
   runId: string;
@@ -49,7 +50,7 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
       {state === 'created' ? (
         <>
           <p className="add-profile__title">
-            <Icon name="check" size={16} />
+            <IconCheck size={16} />
             {m.atp_created_title()}
           </p>
           <p className="add-profile__text">{m.atp_created_text()}</p>
@@ -59,14 +60,14 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
               to="/global-resume"
             >
               {m.atp_open_profile()}
-              <Icon name="arrow_forward" size={14} />
+              <IconArrowRight size={14} />
             </Link>
           </div>
         </>
       ) : state === 'proposed' ? (
         <>
           <p className="add-profile__title">
-            <Icon name="check" size={16} />
+            <IconCheck size={16} />
             {m.atp_proposed_title()}
           </p>
           <p className="add-profile__text">{m.atp_proposed_text()}</p>
@@ -76,7 +77,7 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
               to="/global-resume"
             >
               {m.atp_review()}
-              <Icon name="arrow_forward" size={14} />
+              <IconArrowRight size={14} />
             </Link>
           </div>
         </>
@@ -84,7 +85,7 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
         <>
           <p className="add-profile__title">
             <span className="add-profile__spark" aria-hidden="true">
-              <Icon name="sparkle" size={14} />
+              <IconSparkles size={14} />
             </span>
             {m.atp_offer_title()}
           </p>

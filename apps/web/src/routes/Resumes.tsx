@@ -32,12 +32,12 @@ import {
 import {
   Card,
   EmptyState,
-  Icon,
   LoadingState,
   SegmentedControl,
   type SegmentOption,
 } from '../ui/index.js';
 import { m, rich } from '../i18n/index.js';
+import { IconArrowRight } from '@tabler/icons-react';
 
 export interface ResumesProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -357,15 +357,11 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
         <LoadingState label={m.lib_loading()} />
       ) : visible.length === 0 ? (
         view === 'archived' && !query && origin === 'all' ? (
-          <EmptyState icon="archive" title={m.lib_empty_archived_title()}>
+          <EmptyState title={m.lib_empty_archived_title()}>
             {m.lib_empty_archived()}
           </EmptyState>
         ) : runs?.length ? (
-          <EmptyState
-            icon="search"
-            mood="thinking"
-            title={m.lib_empty_match_title()}
-          >
+          <EmptyState mood="thinking" title={m.lib_empty_match_title()}>
             {m.lib_empty_match()}
           </EmptyState>
         ) : (
@@ -376,7 +372,6 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            * studying how the pipeline works.
            */
           <EmptyState
-            icon="description"
             mood="greeting"
             title={m.lib_empty_first_title()}
             action={
@@ -385,7 +380,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
                 className="ui-btn ui-btn--primary ui-btn--md"
               >
                 {m.lib_empty_first_cta()}
-                <Icon name="arrow_forward" size={18} />
+                <IconArrowRight size={18} />
               </Link>
             }
             footnote={

@@ -4,7 +4,6 @@ import {
   type BillingTerm,
   type CheckoutItem,
 } from '@cvgs/core';
-import { Icon } from '../../ui/index.js';
 import { PlanLine } from '../plans/PlanLine.js';
 import { AUDIENCE } from '../plans/upgradeCopy.js';
 import {
@@ -14,6 +13,7 @@ import {
 } from '../../i18n/core-text.js';
 import { INCLUDES_HEADING } from './checkoutCopy.js';
 import { m } from '../../i18n/index.js';
+import { IconCheck } from '@tabler/icons-react';
 
 export interface PlanInclusionsProps {
   /**
@@ -137,7 +137,7 @@ function Inclusions({ lines }: { lines: readonly string[] }) {
     <ul className="checkout-value__list">
       {lines.map((line) => (
         <li key={line}>
-          <Icon name="check" size={18} />
+          <IconCheck size={18} />
           {/* Brings the leading quantity forward. Presentational only — it
               changes what is bold, never a word. */}
           <span>

@@ -1,6 +1,7 @@
-import { BrandMark, Icon } from '../../ui/index.js';
+import { BrandMark } from '../../ui/index.js';
 import { m, useLocale } from '../../i18n/index.js';
 import { landingUrl } from './landingUrl.js';
+import { IconCheck } from '@tabler/icons-react';
 
 /**
  * The signed-out panel: the brand and one sentence, on a warm ground.
@@ -50,7 +51,7 @@ export function ValuePanel() {
           <span className="auth-art__short" />
         </div>
         <span className="auth-art__badge">
-          <Icon name="check" size={18} />
+          <IconCheck size={18} />
         </span>
       </div>
     </section>

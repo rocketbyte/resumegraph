@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { AddSourceRequest, RunSummary } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../../api.js';
-import { Button, Dropzone, GlassPanel, Icon, Loader } from '../../ui/index.js';
+import { Button, Dropzone, GlassPanel, Loader } from '../../ui/index.js';
 import { formatDate, m } from '../../i18n/index.js';
+import { IconFileText, IconUpload } from '@tabler/icons-react';
 
 async function fileToBase64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -85,7 +86,7 @@ export function AddSourcePanel({
                   disabled={busy}
                   onClick={() => onAdd({ run_id: run.run_id })}
                 >
-                  <Icon name="description" size={16} />
+                  <IconFileText size={16} />
                   <span>{label(run)}</span>
                 </button>
               </li>
@@ -113,7 +114,7 @@ export function AddSourcePanel({
           }}
         >
           <span className="intake__drop-icon" aria-hidden="true">
-            <Icon name="upload" size={26} />
+            <IconUpload size={26} />
           </span>
           <strong>{m.source_upload()}</strong>
           <span className="intake__hint">{m.source_upload_hint()}</span>

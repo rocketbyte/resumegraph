@@ -1,5 +1,5 @@
-import { Icon } from '../../ui/index.js';
 import { checkoutAssurances } from './checkoutCopy.js';
+import { IconCheck } from '@tabler/icons-react';
 
 /**
  * The two objections a reader is holding at this exact moment, as their own
@@ -20,7 +20,7 @@ export function CheckoutAssurances() {
         <li key={title} className="checkout-assure__item">
           <h2 className="checkout-assure__title">
             <span className="checkout-assure__mark">
-              <Icon name="check" size={14} />
+              <IconCheck size={14} />
             </span>
             {title}
           </h2>

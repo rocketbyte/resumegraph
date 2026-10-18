@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CoverLetterSummary, RunSummary } from '@cvgs/core';
-import { Icon } from '../ui/index.js';
 import { TailorToJobDialog } from './TailorToJobDialog.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { m } from '../i18n/index.js';
+import {
+  IconArrowRight,
+  IconMail,
+  IconSparkles,
+  IconTarget,
+} from '@tabler/icons-react';
 
 export interface DocumentQuickActionProps {
   run: RunSummary;
@@ -39,7 +44,7 @@ export function DocumentQuickAction({
         className="doc-card__cover"
         aria-label={m.card_retry_for({ title })}
       >
-        <Icon name="arrow_forward" size={16} />
+        <IconArrowRight size={16} />
         {m.common_try_again()}
       </Link>
     );
@@ -62,7 +67,7 @@ export function DocumentQuickAction({
         }
         title={coverLetter ? m.quick_view_letter() : m.quick_write_letter()}
       >
-        <Icon name={coverLetter ? 'mail' : 'sparkle'} size={16} />
+        {coverLetter ? <IconMail size={16} /> : <IconSparkles size={16} />}
         {coverLetter ? m.quick_cover_letter() : m.quick_write_letter_short()}
       </Link>
     );
@@ -78,7 +83,7 @@ export function DocumentQuickAction({
           title={m.quick_tailor_title()}
           onClick={() => setTailoring(true)}
         >
-          <Icon name="target" size={16} />
+          <IconTarget size={16} />
           {m.quick_tailor_short()}
         </button>
         {/* Mounted only while open, so the posting box starts empty each time

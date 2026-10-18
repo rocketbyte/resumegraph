@@ -10,7 +10,6 @@ import {
   Button,
   Dialog,
   EmptyState,
-  Icon,
   Loader,
   LoadingState,
 } from '../ui/index.js';
@@ -21,6 +20,11 @@ import { useCareerProfile } from '../features/profile/useCareerProfile.js';
 import '../features/template/designer.css';
 import '../features/profile/profile.css';
 import { m, rich } from '../i18n/index.js';
+import {
+  IconArrowRight,
+  IconDeviceFloppy,
+  IconUpload,
+} from '@tabler/icons-react';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -100,7 +104,6 @@ export function GlobalResume({
         </header>
         <EmptyState
           as="h2"
-          icon="description"
           mood="working"
           title={m.career_empty_title()}
           action={
@@ -109,7 +112,7 @@ export function GlobalResume({
               className="ui-btn ui-btn--primary ui-btn--md"
             >
               {m.career_empty_cta()}
-              <Icon name="arrow_forward" size={18} />
+              <IconArrowRight size={18} />
             </Link>
           }
           footnote={m.career_empty_footnote()}
@@ -140,7 +143,7 @@ export function GlobalResume({
               disabled={p.ingest !== 'idle'}
               onClick={() => setAdding((open) => !open)}
             >
-              <Icon name="upload" size={16} />
+              <IconUpload size={16} />
             </button>
 
             <button
@@ -160,7 +163,7 @@ export function GlobalResume({
               {p.save === 'saving' ? (
                 <Loader variant="pulse" size="xs" />
               ) : (
-                <Icon name="save" size={16} />
+                <IconDeviceFloppy size={16} />
               )}
             </button>
           </>

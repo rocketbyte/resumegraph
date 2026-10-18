@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
-import { Icon, useDismiss } from '../ui/index.js';
+import { useDismiss } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 import { cn } from '@/lib/utils';
+import { IconArchive, IconCheck, IconDotsVertical } from '@tabler/icons-react';
 
 export type LibraryView = 'active' | 'archived';
 
@@ -40,7 +41,7 @@ export function LibraryViewsMenu({ view, onView }: LibraryViewsMenuProps) {
         title={m.views_more()}
         onClick={() => setOpen((v) => !v)}
       >
-        <Icon name="more" size={22} strokeWidth={2.5} />
+        <IconDotsVertical size={22} strokeWidth={2.5} />
       </button>
 
       {open && (
@@ -59,10 +60,10 @@ export function LibraryViewsMenu({ view, onView }: LibraryViewsMenuProps) {
               onView(archived ? 'active' : 'archived');
             }}
           >
-            <Icon name="archive" size={16} />
+            <IconArchive size={16} />
             {m.views_archived()}
             {archived && (
-              <Icon name="check" size={16} className="library-views__check" />
+              <IconCheck size={16} className="library-views__check" />
             )}
           </button>
         </div>

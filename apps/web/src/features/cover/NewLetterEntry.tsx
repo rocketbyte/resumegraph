@@ -1,5 +1,6 @@
-import { Card, Icon } from '../../ui/index.js';
+import { Card } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
+import { IconPlus } from '@tabler/icons-react';
 
 /**
  * The way into a new letter, first in the library — the same tile and row
@@ -22,7 +23,7 @@ export function NewLetterEntry({
           aria-label={m.letter_write_new()}
         >
           <span className="library-row__new-mark" aria-hidden="true">
-            <Icon name="add" size={18} />
+            <IconPlus size={18} />
           </span>
           <span className="library-row__main">
             <span className="library-row__title">{m.letter_new()}</span>
@@ -42,7 +43,7 @@ export function NewLetterEntry({
       >
         <span className="doc-card__preview doc-new__page">
           <span className="doc-new__mark" aria-hidden="true">
-            <Icon name="add" size={26} />
+            <IconPlus size={26} />
           </span>
         </span>
         <span className="doc-new__label">{m.letter_new()}</span>

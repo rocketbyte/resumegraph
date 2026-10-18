@@ -22,7 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '../ui/index.js';
-import { Icon, type IconName } from '../ui/Icon.js';
+import type { Icon as TablerIcon } from '@tabler/icons-react';
 import { m } from '../i18n/index.js';
 
 export interface ItemMenuProps {
@@ -44,7 +44,7 @@ export interface ItemMenuProps {
 }
 
 export interface ItemMenuItemProps {
-  icon: IconName;
+  icon: TablerIcon;
   children: ReactNode;
   /** A destination: the entry is a link. */
   to?: string;
@@ -56,7 +56,7 @@ export interface ItemMenuItemProps {
 
 /** One entry of an `ItemMenu`: a menu item, or a link that is one. */
 export function ItemMenuItem({
-  icon,
+  icon: ItemIcon,
   children,
   to,
   onSelect,
@@ -69,7 +69,7 @@ export function ItemMenuItem({
       onClick={onSelect}
       render={to && !disabled ? <Link to={to} /> : undefined}
     >
-      <Icon name={icon} size={16} />
+      <ItemIcon size={16} />
       {children}
       {hint && (
         <em className="ml-auto pl-2 text-xs not-italic text-muted-foreground">

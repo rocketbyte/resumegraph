@@ -5,13 +5,14 @@ import { BillingProvider } from '../features/billing/BillingProvider.js';
 import { AccountPromptProvider } from '../features/billing/accountPrompt.js';
 import { ScreenActionSlotProvider } from '../shell/ScreenActions.js';
 import { HeaderLeadProvider } from '../routes/headerLead.js';
-import { BrandMark, Button, Icon, LoadingState } from '../ui/index.js';
+import { BrandMark, Button, LoadingState } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 import {
   GuestSignUpDialog,
   type GuestAccountActions,
 } from './GuestSignUpDialog.js';
 import './guest.css';
+import { IconPlus, IconWand } from '@tabler/icons-react';
 
 export interface GuestLayoutProps {
   /** Injectable for tests. */
@@ -54,11 +55,11 @@ export function GuestLayout({ accountActions }: GuestLayoutProps) {
             </div>
             <nav className="guest-frame__bar" aria-label={m.app_name()}>
               <Link className="guest-frame__link" to="/resumes/new">
-                <Icon name="auto_fix" size={16} />
+                <IconWand size={16} />
                 <span>{m.nav_tailor()}</span>
               </Link>
               <Link className="guest-frame__link" to="/try">
-                <Icon name="add" size={16} />
+                <IconPlus size={16} />
                 <span>{m.new_resume()}</span>
               </Link>
               <Button size="sm" onClick={promptAccount}>

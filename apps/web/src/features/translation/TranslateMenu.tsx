@@ -5,7 +5,7 @@ import {
   type LanguageState,
   type ResumeLanguages,
 } from '@cvgs/core';
-import { Alert, Icon, Loader, useDismiss } from '../../ui/index.js';
+import { Alert, Loader, useDismiss } from '../../ui/index.js';
 import { m, useLocale } from '../../i18n/index.js';
 import type { TranslationFailure } from './useResumeTranslation.js';
 // The export menu's frame (`.dl`), imported here rather than assumed loaded.
@@ -13,6 +13,7 @@ import '../template/controls.css';
 import './translate-menu.css';
 import { useAccountPrompt } from '../billing/accountPrompt.js';
 import { cn } from '@/lib/utils';
+import { IconCheck, IconLanguage } from '@tabler/icons-react';
 
 export interface TranslateMenuProps {
   languages: ResumeLanguages | null;
@@ -110,7 +111,7 @@ export function TranslateMenu({
           <Loader variant="thinking" size="xs" />
         ) : state ? (
           <span className={`tr__state tr__state--${state}`} lang={locale}>
-            {state === 'current' && <Icon name="check" size={14} />}
+            {state === 'current' && <IconCheck size={14} />}
             {STATE_LABEL[state]()}
           </span>
         ) : null}
@@ -135,7 +136,7 @@ export function TranslateMenu({
         {switching ? (
           <Loader variant="thinking" size="xs" />
         ) : (
-          <Icon name="translate" size={16} />
+          <IconLanguage size={16} />
         )}
         {currentName ?? m.tr_translate()}
         <span className="dl__caret" aria-hidden="true" />

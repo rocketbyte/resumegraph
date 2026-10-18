@@ -7,7 +7,7 @@ import {
   type PurchaseView,
   type UsageView,
 } from '@cvgs/core';
-import { Badge, Button, Dialog, Icon } from '../ui/index.js';
+import { Badge, Button, Dialog } from '../ui/index.js';
 import { SettingsRow } from './SettingsSection.js';
 import { m, formatDate as formatDay } from '../i18n/index.js';
 import {
@@ -18,6 +18,7 @@ import {
   planTagline,
   purchaseLabel,
 } from '../i18n/core-text.js';
+import { IconCheck } from '@tabler/icons-react';
 
 export interface BillingSectionProps {
   usage: UsageView | null;
@@ -256,7 +257,7 @@ export function BillingSection({
               <ul className="billing-plan__includes">
                 {planIncludes(usage.plan).map((item) => (
                   <li key={item}>
-                    <Icon name="check" size={14} aria-hidden="true" />
+                    <IconCheck size={14} aria-hidden="true" />
                     {item}
                   </li>
                 ))}

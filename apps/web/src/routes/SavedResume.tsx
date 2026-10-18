@@ -31,7 +31,6 @@ import {
   Alert,
   Button,
   Card,
-  Icon,
   LoadingState,
   SidePanelCard,
   SidePanelColumn,
@@ -54,6 +53,14 @@ import './saved-resume.css';
 import { m, rich } from '../i18n/index.js';
 import { Buddy } from '@/components/buddy/Buddy';
 import { cn } from '@/lib/utils';
+import {
+  IconCheck,
+  IconDotsVertical,
+  IconLayoutKanban,
+  IconMessages,
+  IconPencil,
+  IconWand,
+} from '@tabler/icons-react';
 
 export interface SavedResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -200,7 +207,7 @@ export function SavedResume({
                 {...interviewLink(id as string)}
                 className="ui-btn ui-btn--primary ui-btn--md"
               >
-                <Icon name="forum" size={16} />
+                <IconMessages size={16} />
                 {m.saved_answer_now()}
               </Link>
             </>
@@ -382,7 +389,7 @@ export function SavedResume({
               grow
               header={
                 <h2 className="preview__card-title">
-                  <Icon name="auto_fix" size={15} />
+                  <IconWand size={15} />
                   {changes.length > 0
                     ? m.saved_key_improvements()
                     : m.saved_whats_missing()}
@@ -397,7 +404,7 @@ export function SavedResume({
               {changes.map((change, i) => (
                 <p className="preview__change" key={i}>
                   <span className="preview__change-tick" aria-hidden="true">
-                    <Icon name="check" size={11} />
+                    <IconCheck size={11} />
                   </span>
                   <span>{change}</span>
                 </p>
@@ -410,7 +417,7 @@ export function SavedResume({
                   {stillMissing.map((item, i) => (
                     <p className="preview__change preview__change--gap" key={i}>
                       <span className="preview__change-tick" aria-hidden="true">
-                        <Icon name="more" size={11} />
+                        <IconDotsVertical size={11} />
                       </span>
                       <span>{item}</span>
                     </p>
@@ -479,7 +486,7 @@ function ApplicationAction({ runId }: { runId: string }) {
         to={`/applications/${encodeURIComponent(application.application_id)}`}
         className="ui-btn ui-btn--secondary ui-btn--md"
       >
-        <Icon name="board" size={16} />
+        <IconLayoutKanban size={16} />
         {m.track_open_application()}
       </Link>
     );
@@ -494,7 +501,7 @@ function ApplicationAction({ runId }: { runId: string }) {
         void trackRun(runId).finally(() => setBusy(false));
       }}
     >
-      <Icon name="board" size={16} />
+      <IconLayoutKanban size={16} />
       {m.track_this_application()}
     </Button>
   );
@@ -686,7 +693,7 @@ function PreviewHeader({
                 to={`/resumes/${id}/editor`}
                 className="ui-btn ui-btn--primary ui-btn--md"
               >
-                <Icon name="edit" size={16} />
+                <IconPencil size={16} />
                 {m.common_edit()}
               </Link>
             </>

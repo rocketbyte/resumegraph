@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Icon } from '../ui/index.js';
 import { m } from '../i18n/index.js';
+import { IconArrowLeft } from '@tabler/icons-react';
 
 export interface FloatingBackProps {
   /** Where leaving goes. The screen decides; this only carries you there. */
@@ -56,7 +56,7 @@ export function FloatingBack({ to, label }: FloatingBackProps) {
       aria-label={m.back_to({ label })}
       title={m.back_to({ label })}
     >
-      <Icon name="arrow_back" size={18} />
+      <IconArrowLeft size={18} />
       <span className="float-back__label">{label}</span>
     </Link>
   );

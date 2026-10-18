@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { Icon, type IconName } from '../ui/index.js';
+import type { Icon as TablerIcon } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface SettingsSectionProps {
   /** The anchor the section list on the left scrolls to. */
   id?: string;
-  icon?: IconName;
+  icon?: TablerIcon;
   title: string;
   description?: ReactNode;
   tone?: 'danger';
@@ -19,7 +19,7 @@ export interface SettingsSectionProps {
  */
 export function SettingsSection({
   id,
-  icon,
+  icon: SectionIcon,
   title,
   description,
   tone,
@@ -32,9 +32,9 @@ export function SettingsSection({
       aria-label={title}
     >
       <div className="settings__intro">
-        {icon && (
+        {SectionIcon && (
           <span className="settings__icon" aria-hidden="true">
-            <Icon name={icon} size={18} />
+            <SectionIcon size={18} />
           </span>
         )}
         <div className="settings__intro-text">

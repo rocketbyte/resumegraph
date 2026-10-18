@@ -7,13 +7,18 @@ import {
   type ApplicationStage,
   type ApplicationSummary,
 } from '@cvgs/core';
-import { Badge, Icon } from '../../ui/index.js';
+import { Badge } from '../../ui/index.js';
 import { ItemMenu, ItemMenuItem } from '../../components/ItemMenu.js';
 import {
   IconArrowRight,
   IconBell,
+  IconClock,
   IconFileText,
+  IconFlag,
+  IconGripVertical,
   IconMail,
+  IconMapPin,
+  IconPencil,
 } from '@tabler/icons-react';
 import {
   DropdownMenuGroup,
@@ -133,7 +138,10 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
         >
           {() => (
             <>
-              <ItemMenuItem icon="edit" onSelect={() => actions.onEdit(item)}>
+              <ItemMenuItem
+                icon={IconPencil}
+                onSelect={() => actions.onEdit(item)}
+              >
                 {m.track_edit()}
               </ItemMenuItem>
               <DropdownMenuSeparator />
@@ -161,7 +169,7 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
         <div className="app-card__meta">
           {where.length > 0 && (
             <span className="app-card__where">
-              <Icon name="place" size={14} />
+              <IconMapPin size={14} />
               {where.join(' · ')}
             </span>
           )}
@@ -181,7 +189,7 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
           className={cn('app-card__days', quiet && 'app-card__days--quiet')}
           title={quiet ? m.track_quiet({ days }) : undefined}
         >
-          <Icon name={quiet ? 'flag' : 'clock'} size={14} />
+          {quiet ? <IconFlag size={14} /> : <IconClock size={14} />}
           <span aria-hidden="true">
             {days === 0 ? m.track_days_today() : m.track_days_short({ days })}
           </span>
@@ -213,7 +221,7 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
             aria-label={`${m.track_move_to()}: ${item.title}, ${item.company}`}
             {...handle.props}
           >
-            <Icon name="drag" size={18} />
+            <IconGripVertical size={18} />
           </button>
         )}
       </div>

@@ -1,10 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cheapestPlanGranting } from '@cvgs/core';
-import { Icon, useDismiss } from '../../ui/index.js';
+import { useDismiss } from '../../ui/index.js';
 import './controls.css';
 import { m } from '../../i18n/index.js';
 import { useAccountPrompt } from '../billing/accountPrompt.js';
+import { IconDownload } from '@tabler/icons-react';
 
 export interface DownloadMenuProps {
   /** Whether the account's plan includes exporting a designed resume. */
@@ -135,7 +136,7 @@ export function DownloadMenu({
         title={label ?? m.dl_download()}
         onClick={() => setOpen((o) => !o)}
       >
-        <Icon name="download" size={16} />
+        <IconDownload size={16} />
         {label}
         <span className="dl__caret" aria-hidden="true" />
       </button>

@@ -395,12 +395,11 @@ export function Applications({
   } else if (state.items.length === 0) {
     body =
       archivedView === 'archived' ? (
-        <EmptyState icon="archive" title={m.lib_empty_archived_title()}>
+        <EmptyState title={m.lib_empty_archived_title()}>
           {m.track_empty_archived()}
         </EmptyState>
       ) : (
         <EmptyState
-          icon="work"
           mood="office"
           title={m.track_empty_title()}
           action={
@@ -424,7 +423,6 @@ export function Applications({
   } else if (shown.length === 0) {
     body = (
       <EmptyState
-        icon="search"
         mood="thinking"
         title={m.track_no_results({ query })}
         action={

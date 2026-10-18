@@ -4,7 +4,7 @@ import {
   type CheckoutItem,
   type PlanId,
 } from '@cvgs/core';
-import { Button, Icon } from '../../ui/index.js';
+import { Button } from '../../ui/index.js';
 import { OnDemand } from './OnDemand.js';
 import { PlanLine } from './PlanLine.js';
 import {
@@ -14,6 +14,7 @@ import {
   planTagline,
 } from '../../i18n/core-text.js';
 import { m } from '../../i18n/index.js';
+import { IconCheck } from '@tabler/icons-react';
 
 export interface CreditsCardProps {
   quantity: number;
@@ -91,7 +92,7 @@ export function CreditsCard({
       <ul className="plan__includes">
         {planIncludes('credits').map((line) => (
           <li key={line}>
-            <Icon name="check" size={18} />
+            <IconCheck size={18} />
             <span>
               <PlanLine text={line} />
             </span>

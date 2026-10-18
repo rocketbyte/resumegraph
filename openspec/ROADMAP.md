@@ -2063,6 +2063,7 @@ search** (Applications · Calendar), above Workspace.
 | 131 | `web-classic-look-buddy`          | modifies `design-system`                                                                                         | 🔨     |
 | 132 | `web-dead-code-cleanup`           | modifies `design-system`                                                                                         | 🔨     |
 | 133 | `web-maintainability-foundations` | modifies `monorepo-workspace`                                                                                    | 🔨     |
+| 134 | `web-one-component-library`       | modifies `design-system`                                                                                         | 🔨     |
 
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
@@ -2080,6 +2081,10 @@ accepted`, closed as `rejected | withdrawn | no_response`. One pure rule in `lib
   rail on the shadcn `Sidebar`. Adds **Avo**, an animated avocado buddy (inline SVG + CSS, no
   dependency) that waves on empty states and thinks, types and works during long waits. Visual
   only: no data, API or model change.
+- `web-one-component-library`: one component library — the legacy `src/ui` adapters and
+  hand-rolled equivalents (tabs, outside-click menus, toast queue, drop zone, icon lookup) give way
+  to shadcn/Base UI, Tabler, sonner and `react-dropzone`; product pieces (`BrandMark`,
+  `ScoreRing`, `Stepper`, `EmptyState`) move to `components/`; `src/ui` is deleted.
 - `web-maintainability-foundations`: `api.ts` split by domain into `src/api/` behind the same
   import point, one class-name helper (`cn`), and zero lint warnings with the web lint target
   failing on any warning. First of four phases (then one component library, oversized screens

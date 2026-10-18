@@ -5,9 +5,16 @@ import {
   type ResumeIntakeRequest,
   type ResumeObject,
 } from '@cvgs/core';
-import { Button, Dropzone, GlassPanel, Icon, Textarea } from '../ui/index.js';
+import { Button, Dropzone, GlassPanel, Textarea } from '../ui/index.js';
 import { ResumeBuilder } from './ResumeBuilder.js';
 import { m, rich } from '../i18n/index.js';
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconCheck,
+  IconSparkles,
+  IconUpload,
+} from '@tabler/icons-react';
 
 /**
  * Below this a paste is a title or a fragment, not a posting: there are no
@@ -201,7 +208,7 @@ export function IntakePanel({
                     onFile={chooseFile}
                   >
                     <span className="intake__drop-icon" aria-hidden="true">
-                      <Icon name="upload" size={26} />
+                      <IconUpload size={26} />
                     </span>
                     {file ? (
                       <strong>{file.name}</strong>
@@ -228,7 +235,7 @@ export function IntakePanel({
                       </p>
                       {built ? (
                         <div className="intake__built">
-                          <Icon name="check" size={18} />
+                          <IconCheck size={18} />
                           <span>
                             <strong>{built.name}</strong>
                             <span className="intake__hint">
@@ -261,7 +268,7 @@ export function IntakePanel({
                             className="intake__create-icon"
                             aria-hidden="true"
                           >
-                            <Icon name="sparkle" size={22} />
+                            <IconSparkles size={22} />
                           </span>
                           <span className="intake__create-text">
                             <strong>{m.intake_create_new()}</strong>
@@ -269,8 +276,7 @@ export function IntakePanel({
                               {m.intake_create_hint()}
                             </span>
                           </span>
-                          <Icon
-                            name="arrow_forward"
+                          <IconArrowRight
                             size={18}
                             className="intake__create-go"
                           />
@@ -292,8 +298,8 @@ export function IntakePanel({
         */}
         <div className="intake__combine">
           <span className="intake__combine-mark" aria-hidden="true">
-            <Icon name="arrow_forward" size={14} />
-            <Icon name="arrow_back" size={14} />
+            <IconArrowRight size={14} />
+            <IconArrowLeft size={14} />
           </span>
           <span className="ui-visually-hidden">{m.intake_combine()}</span>
         </div>
@@ -317,7 +323,7 @@ export function IntakePanel({
       <div className="intake__actions">
         <Button size="lg" disabled={!canContinue} onClick={() => void submit()}>
           {m.intake_continue()}
-          <Icon name="arrow_forward" size={18} />
+          <IconArrowRight size={18} />
         </Button>
       </div>
     </section>

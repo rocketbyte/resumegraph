@@ -1,6 +1,7 @@
-import { GlassPanel, Icon, ScoreRing } from '../ui/index.js';
+import { GlassPanel, ScoreRing } from '../ui/index.js';
 import './match-score.css';
 import { m } from '../i18n/index.js';
+import { IconArrowRight } from '@tabler/icons-react';
 
 export interface MatchScoreCardProps {
   /** The ORIGINAL resume's match, as `gap_analyst` judged it. */
@@ -57,7 +58,7 @@ export function MatchScoreCard({ before, after }: MatchScoreCardProps) {
             ) : (
               <p className="aside-card__movement">
                 <span className="aside-card__was">{before}%</span>
-                <Icon name="arrow_forward" size={14} />
+                <IconArrowRight size={14} />
                 <strong>{after}%</strong>
                 {delta > 0 && (
                   <span className="aside-card__delta">

@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Field, Icon, Input, Tabs } from '../../ui/index.js';
+import { Alert, Button, Field, Input, Tabs } from '../../ui/index.js';
 import type { AuthActions } from './actions.js';
 import { authErrorMessage, isEmailAlreadyInUse } from './authErrors.js';
 import { GoogleMark } from './GoogleMark.js';
 import { m } from '../../i18n/index.js';
+import { IconEye, IconEyeOff } from '@tabler/icons-react';
 
 type Mode = 'signin' | 'create';
 
@@ -177,10 +178,7 @@ export function SignInForm({
                 aria-pressed={revealed}
                 onClick={() => setRevealed((v) => !v)}
               >
-                <Icon
-                  name={revealed ? 'visibility_off' : 'visibility'}
-                  size={18}
-                />
+                {revealed ? <IconEyeOff size={18} /> : <IconEye size={18} />}
               </button>
             </span>
           )}

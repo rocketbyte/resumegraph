@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createBlankRunClient, type BlankRunClient } from '../api.js';
-import { Card, Icon } from '../ui/index.js';
+import { Card } from '../ui/index.js';
 import { StartResumeDialog } from './StartResumeDialog.js';
 import { m } from '../i18n/index.js';
 import { editorPath } from '../routes/documentRoutes.js';
+import { IconArrowRight, IconPlus } from '@tabler/icons-react';
 
 export interface NewDocumentCardProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -100,7 +101,7 @@ export function NewDocumentCard({
           aria-label={m.start_title()}
         >
           <span className="library-row__new-mark" aria-hidden="true">
-            <Icon name="add" size={18} />
+            <IconPlus size={18} />
           </span>
           <span className="library-row__main">
             <span className="library-row__title">{m.new_resume()}</span>
@@ -109,7 +110,7 @@ export function NewDocumentCard({
         </button>
         <Link to="/resumes/new" className="doc-new__alt library-row__alt">
           {m.new_resume_or_tailor()}
-          <Icon name="arrow_forward" size={14} />
+          <IconArrowRight size={14} />
         </Link>
         {dialog}
       </div>
@@ -132,7 +133,7 @@ export function NewDocumentCard({
          */}
         <span className="doc-card__preview doc-new__page">
           <span className="doc-new__mark" aria-hidden="true">
-            <Icon name="add" size={26} />
+            <IconPlus size={26} />
           </span>
         </span>
         <span className="doc-new__label">{m.new_resume()}</span>
@@ -147,7 +148,7 @@ export function NewDocumentCard({
        */}
       <Link to="/resumes/new" className="doc-new__alt">
         {m.new_resume_or_tailor()}
-        <Icon name="arrow_forward" size={14} />
+        <IconArrowRight size={14} />
       </Link>
 
       {dialog}

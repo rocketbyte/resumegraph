@@ -6,7 +6,6 @@ import {
   type CheckoutItem,
 } from '@cvgs/core';
 import { OrderSummary } from '../features/checkout/OrderSummary.js';
-import { BackBar } from '../ui/index.js';
 import { CheckoutAssurances } from '../features/checkout/CheckoutAssurances.js';
 import { CheckoutPayment } from '../features/checkout/CheckoutPayment.js';
 import { FlowStatus } from '../features/checkout/FlowStatus.js';
@@ -15,6 +14,8 @@ import { PlanInclusions } from '../features/checkout/PlanInclusions.js';
 import { orderSummaryLabels } from '../features/checkout/orderSummaryLabels.js';
 import '../features/checkout/checkout.css';
 import { m, rich } from '../i18n/index.js';
+import { IconArrowLeft } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface CheckoutProps {
   /** Starts a checkout at the provider; resolves with both completion routes. */
@@ -41,7 +42,7 @@ export interface CheckoutProps {
  * followed by a workspace screen that happens to take money.
  *
  * Taking the rail away removes every other way off the page, so the page owes
- * the reader an exit: `BackBar` is that, and it returns them wherever they came
+ * the reader an exit: the back button is that, and it returns them wherever they came
  * from rather than to a fixed screen.
  *
  * The link names WHAT is being bought; every amount comes from the catalog,
@@ -103,7 +104,15 @@ export function Checkout({
     return (
       <div className="checkout">
         <div className="checkout__bar">
-          <BackBar onBack={goBack} />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="self-start"
+            onClick={goBack}
+          >
+            <IconArrowLeft />
+            {m.common_back()}
+          </Button>
         </div>
         <section className="checkout-page">
           <header className="checkout-page__head">
@@ -133,7 +142,15 @@ export function Checkout({
        * and first in the corner the eye checks.
        */}
       <div className="checkout__bar">
-        <BackBar onBack={goBack} />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          onClick={goBack}
+        >
+          <IconArrowLeft />
+          {m.common_back()}
+        </Button>
         <FlowStatus />
       </div>
 

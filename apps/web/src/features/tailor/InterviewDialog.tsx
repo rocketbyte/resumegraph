@@ -15,12 +15,19 @@ import {
   type RoleOption,
 } from '@cvgs/core';
 import type { UseRun } from '../../hooks/useRun.js';
-import { Badge, Button, Dialog, Icon, Textarea } from '../../ui/index.js';
+import { Badge, Button, Dialog, Textarea } from '../../ui/index.js';
 import { ruleStatement } from '../../i18n/core-text.js';
 import './interview.css';
 import { m, rich } from '../../i18n/index.js';
 import { Buddy } from '@/components/buddy/Buddy';
 import { cn } from '@/lib/utils';
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconBulb,
+  IconCheck,
+  IconWand,
+} from '@tabler/icons-react';
 
 export interface InterviewDialogProps {
   run: UseRun;
@@ -153,7 +160,7 @@ function StepMark({ n, done }: { n: number; done: boolean }) {
       className={cn('coach-mark', done && 'coach-mark--done')}
       aria-hidden="true"
     >
-      {done ? <Icon name="check" size={12} /> : n}
+      {done ? <IconCheck size={12} /> : n}
     </span>
   );
 }
@@ -202,7 +209,7 @@ function WhereDidThisHappen({
                 onChange={() => toggleRole(role.role_key)}
               />
               <span className="coach-role__check" aria-hidden="true">
-                <Icon name="check" size={12} />
+                <IconCheck size={12} />
               </span>
               <span className="coach-role__title">{role.title}</span>
               <span className="coach-role__sub">
@@ -375,12 +382,12 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
         }}
       >
         {cursor > 0 ? m.coach_resume() : m.coach_start()}
-        <Icon name="arrow_forward" size={18} />
+        <IconArrowRight size={18} />
       </Button>
     ) : view === 'ask' ? (
       <>
         <Button variant="ghost" onClick={back}>
-          <Icon name="arrow_back" size={16} />
+          <IconArrowLeft size={16} />
           {m.common_back()}
         </Button>
         <span className="coach-footer__status" aria-live="polite">
@@ -396,7 +403,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
         </span>
         <Button disabled={!ready} onClick={next}>
           {last ? m.coach_generate() : m.coach_next()}
-          <Icon name={last ? 'auto_fix' : 'arrow_forward'} size={16} />
+          {last ? <IconWand size={16} /> : <IconArrowRight size={16} />}
         </Button>
       </>
     ) : view === 'leaving' ? (
@@ -523,7 +530,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                       aria-expanded={showTips}
                       onClick={() => setShowTips((s) => !s)}
                     >
-                      <Icon name="lightbulb" size={14} />
+                      <IconBulb size={14} />
                       {m.coach_tips()}
                     </button>
                   </div>
@@ -531,7 +538,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                     <ul className="coach-tips__list">
                       {tips.map((tip) => (
                         <li key={tip.id}>
-                          <Icon name="check" size={14} />
+                          <IconCheck size={14} />
                           <span>{ruleStatement(tip)}</span>
                         </li>
                       ))}
@@ -557,10 +564,11 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                   >
                     {nudge && (
                       <>
-                        <Icon
-                          name={nudge.good ? 'check' : 'lightbulb'}
-                          size={14}
-                        />
+                        {nudge.good ? (
+                          <IconCheck size={14} />
+                        ) : (
+                          <IconBulb size={14} />
+                        )}
                         {nudge.text}
                       </>
                     )}

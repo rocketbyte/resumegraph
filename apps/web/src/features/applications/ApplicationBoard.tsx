@@ -22,7 +22,7 @@ import type {
   ApplicationSummary,
   ClosedStage,
 } from '@cvgs/core';
-import { Button, Dialog, Icon } from '../../ui/index.js';
+import { Button, Dialog } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
 import {
   BOARD_COLUMNS,
@@ -40,6 +40,7 @@ import {
 import { stageTone } from './stageTone.js';
 import { stageLabel } from './labels.js';
 import { cn } from '@/lib/utils';
+import { IconSelector } from '@tabler/icons-react';
 
 /**
  * The keyboard lifts a card only from its handle. Without this, Enter on the
@@ -146,7 +147,7 @@ function Column({
           onClick={onToggle}
           title={m.track_closed_show()}
         >
-          <Icon name="unfold" size={18} />
+          <IconSelector size={18} />
           <span className="app-col__vertical">{stageLabel(id)}</span>
           <span className="app-col__count">{items.length}</span>
           <span className="sr-only">{m.track_closed_show()}</span>
@@ -180,7 +181,7 @@ function Column({
             title={m.track_closed_hide()}
             onClick={onToggle}
           >
-            <Icon name="unfold" size={16} />
+            <IconSelector size={16} />
           </button>
         )}
       </header>

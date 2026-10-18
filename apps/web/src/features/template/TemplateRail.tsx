@@ -5,11 +5,11 @@ import {
   type OfferedTemplate,
   type TemplateId,
 } from '@cvgs/core';
-import { Icon } from '../../ui/index.js';
 import { createTemplateClient, type TemplateClient } from '../../api.js';
 import { TEMPLATE_THUMBS } from './thumbnails.js';
 import { templateAtsLine, templateDescription } from '../../i18n/core-text.js';
 import { m } from '../../i18n/index.js';
+import { IconCheck } from '@tabler/icons-react';
 
 export interface TemplateRailProps {
   selected: TemplateId;
@@ -126,7 +126,7 @@ function GuaranteeBadge({ template }: { template: OfferedTemplate }) {
           <ul className="rail__ats">
             {template.ats.map((property) => (
               <li key={property}>
-                <Icon name="check" size={14} />
+                <IconCheck size={14} />
                 <span>{templateAtsLine(property)}</span>
               </li>
             ))}
@@ -228,7 +228,7 @@ export function TemplateRail({
 
                 {template.id === selected && (
                   <span className="tcard__check" aria-hidden="true">
-                    <Icon name="check" size={11} />
+                    <IconCheck size={11} />
                   </span>
                 )}
               </button>

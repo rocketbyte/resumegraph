@@ -9,6 +9,14 @@ import {
 import { ItemMenu, ItemMenuItem } from './ItemMenu.js';
 import { RenameDialog } from './RenameDialog.js';
 import { m } from '../i18n/index.js';
+import {
+  IconBriefcase,
+  IconFileText,
+  IconLayoutKanban,
+  IconMessages,
+  IconPencil,
+  IconTag,
+} from '@tabler/icons-react';
 
 export interface DocumentCardMenuProps {
   run: RunSummary;
@@ -116,7 +124,7 @@ export function DocumentCardMenu({
         {() => (
           <>
             <ItemMenuItem
-              icon={pending ? 'forum' : 'description'}
+              icon={pending ? IconMessages : IconFileText}
               to={
                 pending
                   ? `/resumes/${run.run_id}/interview`
@@ -130,12 +138,15 @@ export function DocumentCardMenu({
             </ItemMenuItem>
             {/* The preview with the posting open: that view is addressable. */}
             {tailored && (
-              <ItemMenuItem icon="work" to={`/resumes/${run.run_id}?job`}>
+              <ItemMenuItem
+                icon={IconBriefcase}
+                to={`/resumes/${run.run_id}?job`}
+              >
                 {m.menu_job_posting()}
               </ItemMenuItem>
             )}
             <ItemMenuItem
-              icon="edit"
+              icon={IconPencil}
               to={editable ? `/resumes/${run.run_id}/editor` : undefined}
               disabled={!editable}
               hint={
@@ -151,7 +162,7 @@ export function DocumentCardMenu({
             {/* A finished tailored resume is a job applied to, or about to be. */}
             {application ? (
               <ItemMenuItem
-                icon="board"
+                icon={IconLayoutKanban}
                 to={`/applications/${encodeURIComponent(application.application_id)}`}
               >
                 {m.track_open_application()}
@@ -161,7 +172,7 @@ export function DocumentCardMenu({
               tailored &&
               editable && (
                 <ItemMenuItem
-                  icon="board"
+                  icon={IconLayoutKanban}
                   onSelect={() => void trackRun(run.run_id)}
                 >
                   {m.track_this_application()}
@@ -169,7 +180,7 @@ export function DocumentCardMenu({
               )
             )}
             {/* Two applications to the same role need telling apart. */}
-            <ItemMenuItem icon="label" onSelect={() => setRenaming(true)}>
+            <ItemMenuItem icon={IconTag} onSelect={() => setRenaming(true)}>
               {m.menu_rename()}
             </ItemMenuItem>
           </>

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Icon } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
 import { cn } from '@/lib/utils';
+import { IconLayoutGrid, IconList } from '@tabler/icons-react';
 
 export type Layout = 'grid' | 'list';
 
@@ -64,10 +64,11 @@ export function LayoutToggle({
           title={option === 'grid' ? m.layout_grid() : m.layout_list()}
           onClick={() => onChange(option)}
         >
-          <Icon
-            name={option === 'grid' ? 'view_grid' : 'view_list'}
-            size={18}
-          />
+          {option === 'grid' ? (
+            <IconLayoutGrid size={18} />
+          ) : (
+            <IconList size={18} />
+          )}
         </button>
       ))}
     </div>

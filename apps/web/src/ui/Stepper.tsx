@@ -1,10 +1,10 @@
-import { Icon, type IconName } from './Icon.js';
+import { IconCheck, type Icon as TablerIcon } from '@tabler/icons-react';
 import { m } from '../i18n/index.js';
 import { cn } from '@/lib/utils';
 
 export interface StepItem {
   label: string;
-  icon: IconName;
+  icon: TablerIcon;
 }
 
 export interface StepperProps {
@@ -28,6 +28,7 @@ export function Stepper({
     <ol className="ui-stepper" aria-label={ariaLabel}>
       {steps.map((step, i) => {
         const state = i < current ? 'done' : i === current ? 'current' : 'todo';
+        const StepIcon = state === 'done' ? IconCheck : step.icon;
         return (
           <li
             key={step.label}
@@ -35,7 +36,7 @@ export function Stepper({
             aria-current={state === 'current' ? 'step' : undefined}
           >
             <span className="ui-stepper__marker">
-              <Icon name={state === 'done' ? 'check' : step.icon} size={18} />
+              <StepIcon size={18} />
             </span>
             <span className="ui-stepper__label">
               {step.label}

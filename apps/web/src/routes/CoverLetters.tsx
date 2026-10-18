@@ -11,7 +11,7 @@ import {
   type CoverLetterClient,
   type ResumeClient,
 } from '../api.js';
-import { Button, EmptyState, Icon, LoadingState } from '../ui/index.js';
+import { Button, EmptyState, LoadingState } from '../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -35,6 +35,7 @@ import { LibraryGroups } from '../features/library/LibraryGroups.js';
 import { titleOf } from '../documentTitle.js';
 import '../features/cover/cover.css';
 import { m } from '../i18n/index.js';
+import { IconArrowRight } from '@tabler/icons-react';
 
 export interface CoverLettersProps {
   /** Injectable for tests; default to the real fetch-backed clients. */
@@ -195,18 +196,17 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
         <LoadingState label={m.covers_loading()} />
       ) : shown.length === 0 ? (
         view === 'archived' ? (
-          <EmptyState icon="archive" title={m.lib_empty_archived_title()}>
+          <EmptyState title={m.lib_empty_archived_title()}>
             {m.covers_empty_archived()}
           </EmptyState>
         ) : (
           <EmptyState
-            icon="mail"
             mood="writing"
             title={m.covers_empty_title()}
             action={
               <Button onClick={() => setComposing(true)}>
                 {m.covers_empty_cta()}
-                <Icon name="arrow_forward" size={18} />
+                <IconArrowRight size={18} />
               </Button>
             }
           >

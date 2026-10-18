@@ -1,3 +1,4 @@
+import type { Icon as TablerIcon } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import {
   planDetails,
@@ -15,11 +16,9 @@ import {
   Badge,
   Button,
   Field,
-  Icon,
   Input,
   SegmentedControl,
   ThemeToggle,
-  type IconName,
 } from '../ui/index.js';
 import './settings.css';
 import { signOut as realSignOut, type SignInMethod } from '../auth.js';
@@ -36,6 +35,14 @@ import {
   useLocale,
   useUnsavedLocale,
 } from '../i18n/index.js';
+import {
+  IconCreditCard,
+  IconDownload,
+  IconLock,
+  IconLogout,
+  IconPalette,
+  IconUser,
+} from '@tabler/icons-react';
 
 export interface PreferencesProps {
   profile: UserProfile | null;
@@ -60,15 +67,19 @@ export interface PreferencesProps {
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 /** The page's topics, in order — the section list and the anchors share it. */
-const TOPICS: { id: string; icon: IconName; title: () => string }[] = [
-  { id: 'settings-profile', icon: 'person', title: () => m.settings_profile() },
-  { id: 'settings-billing', icon: 'card', title: () => m.settings_billing() },
+const TOPICS: { id: string; icon: TablerIcon; title: () => string }[] = [
+  { id: 'settings-profile', icon: IconUser, title: () => m.settings_profile() },
+  {
+    id: 'settings-billing',
+    icon: IconCreditCard,
+    title: () => m.settings_billing(),
+  },
   {
     id: 'settings-preferences',
-    icon: 'palette',
+    icon: IconPalette,
     title: () => m.settings_preferences(),
   },
-  { id: 'settings-data', icon: 'lock', title: () => m.settings_data() },
+  { id: 'settings-data', icon: IconLock, title: () => m.settings_data() },
 ];
 
 function jumpTo(id: string) {
@@ -179,7 +190,7 @@ export function Preferences({
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => void signOut()}>
-          <Icon name="logout" size={16} />
+          <IconLogout size={16} />
           {m.account_sign_out()}
         </Button>
       </div>
@@ -193,7 +204,7 @@ export function Preferences({
               className="settings__nav-item"
               onClick={() => jumpTo(topic.id)}
             >
-              <Icon name={topic.icon} size={16} />
+              <topic.icon size={16} />
               {topic.title()}
             </button>
           ))}
@@ -202,7 +213,7 @@ export function Preferences({
         <div className="settings__content">
           <SettingsSection
             id="settings-profile"
-            icon="person"
+            icon={IconUser}
             title={m.settings_profile()}
             description={m.settings_profile_desc()}
           >
@@ -283,7 +294,7 @@ export function Preferences({
 
           <SettingsSection
             id="settings-billing"
-            icon="card"
+            icon={IconCreditCard}
             title={m.settings_billing()}
             description={m.settings_billing_desc()}
           >
@@ -298,7 +309,7 @@ export function Preferences({
 
           <SettingsSection
             id="settings-preferences"
-            icon="palette"
+            icon={IconPalette}
             title={m.settings_preferences()}
             description={m.settings_preferences_desc()}
           >
@@ -336,7 +347,7 @@ export function Preferences({
 
           <SettingsSection
             id="settings-data"
-            icon="lock"
+            icon={IconLock}
             title={m.settings_data()}
             description={m.settings_data_desc()}
           >
@@ -353,7 +364,7 @@ export function Preferences({
                     disabled={exporting === 'working'}
                     onClick={() => void exportData()}
                   >
-                    <Icon name="download" size={16} />
+                    <IconDownload size={16} />
                     {m.settings_export_download()}
                   </Button>
                 </SettingsRow>

@@ -10,7 +10,7 @@ import {
 } from '@cvgs/core';
 import { NoCareerProfileError, type CoverLetterClient } from '../../api.js';
 import { documentDate, titleOf } from '../../documentTitle.js';
-import { Badge, Button, Dialog, Field, Icon, Input } from '../../ui/index.js';
+import { Badge, Button, Dialog, Field, Input } from '../../ui/index.js';
 import { TEMPLATE_THUMBS } from '../template/thumbnails.js';
 import { UsageGate } from '../billing/UsageGate.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
@@ -18,6 +18,14 @@ import { DownloadLetterButton } from './DownloadLetterButton.js';
 import { LetterSheet } from './LetterSheet.js';
 import { m, rich } from '../../i18n/index.js';
 import { cn } from '@/lib/utils';
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconBriefcase,
+  IconCheck,
+  IconFileText,
+  IconSparkles,
+} from '@tabler/icons-react';
 
 type Step = 'source' | 'details' | 'writing' | 'letter';
 type Tab = 'resume' | 'posting';
@@ -167,19 +175,19 @@ export function CoverLetterComposer({
             }}
           >
             {m.common_continue()}
-            <Icon name="arrow_forward" size={16} />
+            <IconArrowRight size={16} />
           </Button>
         )}
       </>
     ) : step === 'details' ? (
       <>
         <Button variant="secondary" onClick={() => go('source')}>
-          <Icon name="arrow_back" size={16} />
+          <IconArrowLeft size={16} />
           {m.common_back()}
         </Button>
         <Button disabled={blocked} onClick={() => void write()}>
           {m.composer_write()}
-          <Icon name="sparkle" size={16} />
+          <IconSparkles size={16} />
         </Button>
       </>
     ) : step === 'letter' && result ? (
@@ -215,7 +223,7 @@ export function CoverLetterComposer({
             aria-current={i === index ? 'step' : undefined}
           >
             <span className="composer-steps__dot" aria-hidden="true">
-              {i < index ? <Icon name="check" size={12} /> : i + 1}
+              {i < index ? <IconCheck size={12} /> : i + 1}
             </span>
             {label()}
           </li>
@@ -308,7 +316,7 @@ export function CoverLetterComposer({
                             <span className="composer-list__date">
                               {documentDate(run.created_at)}
                             </span>
-                            <Icon name="arrow_forward" size={16} />
+                            <IconArrowRight size={16} />
                           </button>
                         </li>
                       );
@@ -343,10 +351,11 @@ export function CoverLetterComposer({
         {step === 'details' && source && (
           <div className="composer-details">
             <div className="composer-chosen">
-              <Icon
-                name={source.kind === 'resume' ? 'description' : 'work'}
-                size={16}
-              />
+              {source.kind === 'resume' ? (
+                <IconFileText size={16} />
+              ) : (
+                <IconBriefcase size={16} />
+              )}
               <span>
                 {source.kind === 'resume'
                   ? m.composer_from_resume({ title: titleOf(source.run) })

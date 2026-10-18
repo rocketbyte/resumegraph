@@ -12,7 +12,7 @@ import type {
   ResumeClient,
   TemplateClient,
 } from '../api.js';
-import { Alert, Card, Icon, Loader, LoadingState } from '../ui/index.js';
+import { Alert, Card, Loader, LoadingState } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { useSidebarClaim } from '../shell/SidebarCollapse.js';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
@@ -25,6 +25,7 @@ import {
 } from '../features/template/useDesignerState.js';
 import '../features/template/designer.css';
 import { m, rich } from '../i18n/index.js';
+import { IconCheck, IconDeviceFloppy, IconPencil } from '@tabler/icons-react';
 
 export interface EditResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -297,7 +298,7 @@ export function EditResume({
                 title={m.editor_rename()}
                 onClick={() => setRenaming(true)}
               >
-                <Icon name="edit" size={16} />
+                <IconPencil size={16} />
               </button>
 
               {/*
@@ -327,7 +328,7 @@ export function EditResume({
                   title={SAVE_LABEL.error()}
                   onClick={() => void save()}
                 >
-                  <Icon name="save" size={16} />
+                  <IconDeviceFloppy size={16} />
                 </button>
               ) : (
                 /*
@@ -357,11 +358,10 @@ export function EditResume({
                    */}
                   {status === 'saving' ? (
                     <Loader variant="pulse" size="xs" />
+                  ) : status === 'dirty' ? (
+                    <IconDeviceFloppy size={16} />
                   ) : (
-                    <Icon
-                      name={status === 'dirty' ? 'save' : 'check'}
-                      size={16}
-                    />
+                    <IconCheck size={16} />
                   )}
                 </span>
               )}

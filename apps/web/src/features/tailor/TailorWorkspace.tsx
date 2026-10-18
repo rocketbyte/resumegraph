@@ -18,7 +18,6 @@ import {
   Alert,
   Button,
   GlassPanel,
-  Icon,
   Stepper,
   type StepItem,
 } from '../../ui/index.js';
@@ -33,6 +32,7 @@ import { useDocumentLinks } from '../applications/documentLinks.js';
 import './tailor.css';
 import { m } from '../../i18n/index.js';
 import { Buddy } from '@/components/buddy/Buddy';
+import { IconChecklist, IconFileText, IconMessages } from '@tabler/icons-react';
 
 /*
  * The first step is named for the STAGE, not for an action or an input.
@@ -48,9 +48,9 @@ import { Buddy } from '@/components/buddy/Buddy';
  * happen.
  */
 const steps = (): readonly StepItem[] => [
-  { label: m.tailor_step_prepare(), icon: 'description' },
-  { label: m.tailor_step_interview(), icon: 'forum' },
-  { label: m.tailor_step_review(), icon: 'fact_check' },
+  { label: m.tailor_step_prepare(), icon: IconFileText },
+  { label: m.tailor_step_interview(), icon: IconMessages },
+  { label: m.tailor_step_review(), icon: IconChecklist },
 ];
 
 /** Map the run phase to the stepper's 0-based position. */
@@ -297,7 +297,7 @@ export function TailorWorkspace({
           </h2>
           <p>{m.tailor_questions_intro({ count: run.questions.length })}</p>
           <Button onClick={() => setCoachOpen(true)}>
-            <Icon name="forum" size={16} />
+            <IconMessages size={16} />
             {run.cursor > 0
               ? m.menu_continue_interview()
               : m.tailor_open_interview()}
