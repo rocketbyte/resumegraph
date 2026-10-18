@@ -1,4 +1,4 @@
-import '../../thumbnails.css';
+import { THUMB } from '../../thumbStyles.js';
 
 /**
  * Harvard, at chooser scale.
@@ -14,20 +14,20 @@ import '../../thumbnails.css';
  */
 export function HarvardThumb() {
   return (
-    <span className="thumb" aria-hidden="true">
-      <span className="thumb__pad">
-        <span className="thumb__name" />
-        <span className="thumb__sub" />
+    <span className={THUMB} aria-hidden="true">
+      <span className="flex flex-1 flex-col gap-[3px] items-center py-[7px] px-[6px] in-data-[slot=row-thumb]:p-[3px] in-data-[slot=row-thumb]:gap-[2px]">
+        <span className="w-[58%] h-[4px] rounded-[1px] bg-(--t-ink)" />
+        <span className="w-[38%] h-[2px] rounded-[1px] bg-(--t-grey)" />
 
-        <span className="thumb__head" />
-        <span className="thumb__rule" />
-        <span className="thumb__line" />
-        <span className="thumb__line thumb__line--short" />
+        <span className="self-start w-[34%] h-[3px] mt-[3px] rounded-[1px] bg-(--t-ink)" />
+        <span className="w-full h-[1px] bg-(--t-grey)" />
+        <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+        <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
 
-        <span className="thumb__head" />
-        <span className="thumb__rule" />
-        <span className="thumb__line" />
-        <span className="thumb__line thumb__line--short" />
+        <span className="self-start w-[34%] h-[3px] mt-[3px] rounded-[1px] bg-(--t-ink)" />
+        <span className="w-full h-[1px] bg-(--t-grey)" />
+        <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+        <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
       </span>
     </span>
   );

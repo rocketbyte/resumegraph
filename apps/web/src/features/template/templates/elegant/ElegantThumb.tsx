@@ -1,4 +1,4 @@
-import '../../thumbnails.css';
+import { THUMB_PANELLED } from '../../thumbStyles.js';
 
 /**
  * Elegant, at chooser scale.
@@ -9,23 +9,23 @@ import '../../thumbnails.css';
  */
 export function ElegantThumb() {
   return (
-    <span className="thumb thumb--panelled" aria-hidden="true">
-      <span className="thumb__panel-main">
-        <span className="thumb__name thumb__name--left" />
-        <span className="thumb__sub thumb__sub--accent" />
-        <span className="thumb__head thumb__head--quiet" />
-        <span className="thumb__rule" />
-        <span className="thumb__line" />
-        <span className="thumb__line thumb__line--short" />
-        <span className="thumb__head thumb__head--quiet" />
-        <span className="thumb__rule" />
-        <span className="thumb__line" />
+    <span className={THUMB_PANELLED} aria-hidden="true">
+      <span className="flex flex-[1.7] flex-col gap-[3px] min-w-0 py-[7px] px-[5px]">
+        <span className="w-[58%] h-[4px] rounded-[1px] bg-(--t-ink) self-start" />
+        <span className="w-[38%] h-[2px] rounded-[1px] bg-[#2f6df6]" />
+        <span className="self-start w-[22%] h-[2px] mt-[3px] rounded-[1px] bg-(--t-grey)" />
+        <span className="w-full h-[1px] bg-(--t-grey)" />
+        <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+        <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
+        <span className="self-start w-[22%] h-[2px] mt-[3px] rounded-[1px] bg-(--t-grey)" />
+        <span className="w-full h-[1px] bg-(--t-grey)" />
+        <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
       </span>
-      <span className="thumb__panel thumb__panel--navy">
-        <span className="thumb__disc thumb__disc--onband" />
-        <span className="thumb__line thumb__line--onpanel" />
-        <span className="thumb__line thumb__line--onpanel thumb__line--short" />
-        <span className="thumb__line thumb__line--onpanel" />
+      <span className="flex flex-1 flex-col gap-[3px] items-center min-w-0 bg-[#1f3448] py-[7px] px-[5px]">
+        <span className="w-[14px] h-[14px] flex-none border-[length:1px] border-solid border-(--t-faint) rounded-[50%] border-[rgb(255_255_255_/_70%)]" />
+        <span className="w-full h-[2px] rounded-[1px] bg-[rgb(255_255_255_/_55%)]" />
+        <span className="w-[72%] h-[2px] rounded-[1px] bg-[rgb(255_255_255_/_55%)] self-start" />
+        <span className="w-full h-[2px] rounded-[1px] bg-[rgb(255_255_255_/_55%)]" />
       </span>
     </span>
   );

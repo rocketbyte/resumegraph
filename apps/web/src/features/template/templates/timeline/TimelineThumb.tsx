@@ -1,4 +1,4 @@
-import '../../thumbnails.css';
+import { THUMB } from '../../thumbStyles.js';
 
 /**
  * Timeline, at chooser scale.
@@ -9,25 +9,25 @@ import '../../thumbnails.css';
  */
 export function TimelineThumb() {
   return (
-    <span className="thumb" aria-hidden="true">
-      <span className="thumb__pad thumb__pad--left">
-        <span className="thumb__name thumb__name--left" />
-        <span className="thumb__sub thumb__sub--left thumb__sub--amber" />
+    <span className={THUMB} aria-hidden="true">
+      <span className="flex flex-1 flex-col gap-[3px] items-start py-[7px] px-[6px] in-data-[slot=row-thumb]:p-[3px] in-data-[slot=row-thumb]:gap-[2px]">
+        <span className="w-[58%] h-[4px] rounded-[1px] bg-(--t-ink) self-start" />
+        <span className="w-[38%] h-[2px] rounded-[1px] bg-[#d99328] self-start" />
 
-        <span className="thumb__head thumb__head--quiet" />
-        <span className="thumb__line" />
-        <span className="thumb__line thumb__line--short" />
+        <span className="self-start w-[22%] h-[2px] mt-[3px] rounded-[1px] bg-(--t-grey)" />
+        <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+        <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
 
-        <span className="thumb__head thumb__head--quiet" />
+        <span className="self-start w-[22%] h-[2px] mt-[3px] rounded-[1px] bg-(--t-grey)" />
         {[0, 1].map((i) => (
-          <span key={i} className="thumb__tl-row">
-            <span className="thumb__tl-when" />
-            <span className="thumb__tl-spine">
-              <span className="thumb__tl-dot" />
+          <span key={i} className="flex gap-[3px] w-full">
+            <span className="w-[22%] h-[2px] rounded-[1px] bg-(--t-grey)" />
+            <span className="relative w-[1px] self-stretch bg-(--t-faint)">
+              <span className="absolute top-0 left-[-1px] w-[3px] h-[3px] rounded-[50%] bg-(--t-ink)" />
             </span>
-            <span className="thumb__tl-what">
-              <span className="thumb__line thumb__line--short" />
-              <span className="thumb__line" />
+            <span className="flex flex-1 flex-col gap-[2px] min-w-0">
+              <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
+              <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
             </span>
           </span>
         ))}
