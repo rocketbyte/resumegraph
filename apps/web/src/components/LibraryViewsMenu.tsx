@@ -37,7 +37,7 @@ export function LibraryViewsMenu({ view, onView }: LibraryViewsMenuProps) {
             aria-label={m.views_more()}
             title={m.views_more()}
             className={cn(
-              'cursor-pointer rounded-[12px] text-(--color-text-muted) dark:border-border',
+              'cursor-pointer rounded-lg text-(--color-text-muted) dark:border-border',
               archived && 'text-primary',
             )}
           />

@@ -106,7 +106,7 @@ export function OnDemand({
           <input
             id="ondemand-qty-num"
             type="number"
-            className="h-10 w-[4.75rem] rounded-[12px] border border-(--color-border) bg-card px-(--space-2) text-center font-semibold text-inherit shadow-[0_1px_2px_oklch(0.4_0.03_60/0.06)]"
+            className="h-10 w-[4.75rem] rounded-lg border border-(--color-border) bg-card px-(--space-2) text-center font-semibold text-inherit shadow-xs"
             aria-label={m.plans_number_of_resumes()}
             min={CREDITS.min_quantity}
             max={CREDITS.max_quantity}

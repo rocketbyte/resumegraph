@@ -183,7 +183,7 @@ export function Sidebar({
             <span className="flex size-[38px] shrink-0 items-center justify-center">
               <BrandMark />
             </span>
-            <span className="font-heading text-[length:var(--text-xl)] leading-(--leading-snug) font-bold tracking-[-0.02em] whitespace-nowrap text-(--color-brand-ink) group-data-[collapsible=icon]:hidden">
+            <span className="font-heading text-[length:var(--text-lg)] leading-(--leading-snug) font-semibold tracking-[-0.015em] whitespace-nowrap text-(--color-text) group-data-[collapsible=icon]:hidden">
               Resume Graph
             </span>
           </div>
@@ -194,7 +194,7 @@ export function Sidebar({
                 size="lg"
                 tooltip={m.nav_tailor()}
                 isActive={tailoring}
-                className="mx-auto mt-[26px] mb-2 h-auto w-fit gap-2 rounded-full bg-primary py-[9px] pr-4 pl-3 text-sm font-semibold text-primary-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08),0_4px_12px_color-mix(in_srgb,var(--primary)_28%,transparent)] transition-[background-color,box-shadow] hover:bg-(--color-accent-hover) hover:text-primary-foreground hover:shadow-[0_1px_2px_rgb(0_0_0/0.08),0_6px_16px_color-mix(in_srgb,var(--primary)_34%,transparent)] data-active:bg-(--color-accent-hover) data-active:text-primary-foreground group-data-[collapsible=icon]:mt-5 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5"
+                className="mt-5 mb-2 h-9 w-full justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-(--color-accent-hover) hover:text-primary-foreground data-active:bg-(--color-accent-hover) data-active:text-primary-foreground group-data-[collapsible=icon]:mt-5 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5"
                 render={
                   <Link
                     to={TAILOR_PATH}
@@ -221,11 +221,11 @@ export function Sidebar({
                 <SidebarGroup className="px-0 pt-4 pb-0">
                   <SidebarGroupLabel
                     id={headingId}
-                    className="mb-3 h-auto px-3 text-[11px] font-bold tracking-[0.12em] text-muted-foreground uppercase"
+                    className="mb-2 h-auto px-3 text-[11px] font-medium tracking-[0.06em] text-(--color-text-subtle) uppercase"
                   >
                     {group.label}
                   </SidebarGroupLabel>
-                  <SidebarMenu aria-labelledby={headingId} className="gap-2">
+                  <SidebarMenu aria-labelledby={headingId} className="gap-0.5">
                     {group.items.map((item) => (
                       <SidebarMenuItem key={item.to}>
                         {item.soon ? (
@@ -234,7 +234,7 @@ export function Sidebar({
                           <span
                             data-nav-row=""
                             aria-label={item.label}
-                            className="flex items-center gap-3 rounded-(--radius-lg) px-3 py-2.5 text-sm font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 [&_svg]:size-5 [&_svg]:shrink-0"
+                            className="flex items-center gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 [&_svg]:size-5 [&_svg]:shrink-0"
                           >
                             <item.icon />
                             <span
@@ -251,7 +251,7 @@ export function Sidebar({
                           <SidebarMenuButton
                             tooltip={item.label}
                             isActive={item.owns(pathname)}
-                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2.5 text-sm font-medium text-(--color-text) hover:bg-(--color-surface-3) hover:text-(--color-text) data-active:bg-(--color-accent-surface) data-active:font-semibold data-active:text-(--color-accent-ink) group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25]"
+                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) hover:bg-(--color-surface-2) hover:text-(--color-text) data-active:bg-(--color-surface-3) data-active:text-(--color-text) group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25]"
                             render={
                               <Link
                                 to={item.to}

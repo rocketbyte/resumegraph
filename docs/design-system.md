@@ -5,16 +5,20 @@ primitives (`web-redesign`, #123). The marketing site still uses `libs/ui-tokens
 
 ## The look is the product's tokens
 
-The components are shadcn/ui's (preset `b3dQRyNXeb`: style Vega, Tabler icons), but they wear the
-product's own design tokens from `libs/ui-tokens` — the same look the app had before the
-component change:
+The components are shadcn/ui's (preset `b3dQRyNXeb`: style Vega, Tabler icons), wearing the
+product's own design tokens from `libs/ui-tokens`. The look is **clean and calm**
+(`web-clean-calm`, #138):
 
-| Setting | Value                                                          |
-| ------- | -------------------------------------------------------------- |
-| Fonts   | Plus Jakarta Sans (interface), Source Serif 4 (documents)      |
-| Colours | azure accent (`--color-accent`), warm neutrals, in both themes |
-| Radius  | 14px buttons and rows, 18px cards (`--radius: 14px`)           |
-| Icons   | Tabler (`@tabler/icons-react`)                                 |
+| Setting | Value                                                                             |
+| ------- | --------------------------------------------------------------------------------- |
+| Fonts   | Inter (interface), Source Serif 4 (documents)                                     |
+| Colours | one neutral grey scale; the accent blue only for primary actions, links and focus |
+| Radius  | 6px small, 8px controls (`--radius: 8px`), 12px cards and panels                  |
+| Depth   | hairline borders; no resting shadow on cards                                      |
+| Icons   | Tabler (`@tabler/icons-react`)                                                    |
+
+Hover, selection and the current navigation row use neutral fills (`surface-2`, `surface-3`), never
+an accent tint. Page titles are 24px semibold (`PAGE_TITLE`).
 
 `apps/web/src/theme.css` maps each shadcn variable (`--primary`, `--background`, …) onto a token
 (`--color-accent`, `--color-bg`, …). To change a colour, change the token in

@@ -1,0 +1,31 @@
+# web-clean-calm — Design
+
+## Palette (light)
+
+| Token                 | Value     | Use                                     |
+| --------------------- | --------- | --------------------------------------- |
+| `--color-bg`          | `#f7f7f8` | the page ground                         |
+| `--color-surface`     | `#ffffff` | cards, the sidebar, popovers, fields    |
+| `--color-surface-2`   | `#f3f3f5` | hover and muted fills, the switch track |
+| `--color-surface-3`   | `#ececef` | the current nav row, pressed fills      |
+| `--color-surface-4`   | `#e4e4e8` | the strongest neutral fill              |
+| `--color-border`      | `#e6e6ea` | hairlines: cards, fields, dividers      |
+| `--color-text`        | `#18181b` | text                                    |
+| `--color-text-muted`  | `#52525b` | secondary text (7.7:1 on white)         |
+| `--color-text-subtle` | `#71717a` | tertiary text (4.8:1 on white)          |
+
+The accent stays the product blue. shadcn's `--accent` (menu and list hover) maps to the neutral
+`surface-2` instead of a blue tint; `accent-surface` (used for the current nav row and the plan
+card) maps to neutral `surface-3`.
+
+## Type
+
+Inter (variable, 400–700) from Google Fonts, as the current face is loaded. `PAGE_TITLE` is
+`1.5rem/1.2`, semibold, `-0.015em`. Section labels in the sidebar are 11px medium, subtle,
+uppercase with `0.06em`.
+
+## Shape
+
+`--radius` (shadcn's base) is 8px, so `rounded-md`≈6px, `rounded-lg`=8px, `rounded-xl`≈11px.
+Hand-set radii from the last passes (`rounded-[12px]` on fields, the switch and the views menu) go
+back to the scale. Cards: `rounded-xl`, hairline, no resting shadow.

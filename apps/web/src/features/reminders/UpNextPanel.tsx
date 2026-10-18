@@ -396,7 +396,7 @@ export function UpNextBell({
             <Button
               variant="outline"
               size="icon-lg"
-              className="relative rounded-[12px] text-(--color-text-muted)"
+              className="relative rounded-lg text-(--color-text-muted)"
               aria-label={
                 total > 0 ? m.upnext_bell({ count: total }) : m.upnext_title()
               }

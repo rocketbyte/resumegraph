@@ -15,7 +15,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     <div
       ref={ref}
       className={cn(
-        'rounded-lg border border-(--color-border) bg-(--color-surface) p-(--space-5) shadow-(--shadow-sm)',
+        'rounded-xl border border-(--color-border) bg-(--color-surface) p-(--space-5)',
         interactive &&
           'cursor-pointer transition-[translate,box-shadow] duration-(--dur-base) ease-(--ease-out) hover:-translate-y-[2px] hover:shadow-(--shadow-md)',
         className,
