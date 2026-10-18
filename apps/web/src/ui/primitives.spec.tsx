@@ -1,27 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { Dropzone } from './Dropzone';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Stepper } from './Stepper';
 import { ScoreRing } from './ScoreRing';
 import { IconChecklist, IconMessages, IconUpload } from '@tabler/icons-react';
-
-describe('Dropzone', () => {
-  it('is keyboard-activatable and reports the chosen file', () => {
-    const onFile = vi.fn();
-    const clickSpy = vi.spyOn(HTMLInputElement.prototype, 'click');
-    render(<Dropzone label="Upload resume" onFile={onFile} />);
-
-    const zone = screen.getByRole('button', { name: 'Upload resume' });
-    fireEvent.keyDown(zone, { key: 'Enter' });
-    expect(clickSpy).toHaveBeenCalled();
-
-    const input = zone.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File(['cv'], 'cv.txt', { type: 'text/plain' });
-    fireEvent.change(input, { target: { files: [file] } });
-    expect(onFile).toHaveBeenCalledWith(file);
-    clickSpy.mockRestore();
-  });
-});
 
 describe('Stepper', () => {
   const steps = [

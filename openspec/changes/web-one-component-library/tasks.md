@@ -9,8 +9,8 @@
 - [x] 2.1 Migrate `Field`/`Input`/`Textarea` to the shadcn field components, rebased on Base UI `Field` so label, description and error wire themselves
 - [x] 2.2 Migrate `Dialog` to the shadcn composition
 - [x] 2.3 Replace `useDismiss` menus with `DropdownMenu`/`Popover`; replace the toast queue with sonner
-- [ ] 2.4 Replace legacy `Tabs`/`SegmentedControl` with shadcn `Tabs`/`ToggleGroup`; `BackBar`, `Loader`, `LoadingState`, `SidePanel` with library compositions
-- [ ] 2.5 `Dropzone` on `react-dropzone`
+- [x] 2.4 Replace legacy `Tabs`/`SegmentedControl` with shadcn `Tabs`/`ToggleGroup`; `BackBar`, `Loader`, `LoadingState`, `SidePanel` with library compositions
+- [x] 2.5 `Dropzone` on `react-dropzone`
 
 ## 3. Removal and checks
 

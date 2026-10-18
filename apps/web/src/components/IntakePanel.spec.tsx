@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  act,
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ResumeIntakeRequest } from '@cvgs/core';
 import { IntakePanel } from './IntakePanel';
@@ -6,12 +12,15 @@ import { IntakePanel } from './IntakePanel';
 const POSTING =
   'Senior SRE at Globex. Requirements: 5+ years running Kubernetes in production, Terraform, on-call ownership, incident reviews, and observability with Prometheus and Grafana. Nice to have: Go, AWS, and calm during outages.';
 
-function uploadFile(name = 'cv.txt') {
+async function uploadFile(name = 'cv.txt') {
   const input = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
-  fireEvent.change(input, {
-    target: { files: [new File(['resume'], name, { type: 'text/plain' })] },
+  // The drop zone reads files asynchronously, as a browser does.
+  await act(async () => {
+    fireEvent.change(input, {
+      target: { files: [new File(['resume'], name, { type: 'text/plain' })] },
+    });
   });
 }
 
@@ -49,7 +58,7 @@ describe('IntakePanel', () => {
     fillJob();
     expect(continueButton().disabled).toBe(true);
 
-    uploadFile();
+    await uploadFile();
     expect(continueButton().disabled).toBe(false);
   });
 

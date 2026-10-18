@@ -101,36 +101,41 @@ function mockClient(overrides: Partial<TailorClient> = {}): TailorClient {
 }
 
 /** Provide the resume through the dropzone's file input (the only upload path). */
-function uploadResume(name = 'cv.txt') {
+async function uploadResume(name = 'cv.txt') {
   const input = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
-  fireEvent.change(input, {
-    target: { files: [new File(['my resume'], name, { type: 'text/plain' })] },
+  // The drop zone reads files asynchronously, as a browser does.
+  await act(async () => {
+    fireEvent.change(input, {
+      target: {
+        files: [new File(['my resume'], name, { type: 'text/plain' })],
+      },
+    });
   });
 }
 
-function fillIntake() {
-  uploadResume();
+async function fillIntake() {
+  await uploadResume();
   fireEvent.change(screen.getByLabelText('Job posting'), {
     target: { value: POSTING },
   });
 }
 
 describe('tailoring flow', () => {
-  it('gates Continue until both inputs are present', () => {
+  it('gates Continue until both inputs are present', async () => {
     render(<App client={mockClient()} auth={stubAuth()} />);
     const button = screen.getByRole('button', {
       name: /continue to interview/i,
     }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    fillIntake();
+    await fillIntake();
     expect(button.disabled).toBe(false);
   });
 
   it('runs intake → one-question interview → streamed review', async () => {
     render(<App client={mockClient()} auth={stubAuth()} />);
-    fillIntake();
+    await fillIntake();
     fireEvent.click(
       screen.getByRole('button', { name: /continue to interview/i }),
     );
@@ -166,7 +171,7 @@ describe('tailoring flow', () => {
       },
     });
     render(<App client={client} auth={stubAuth()} />);
-    fillIntake();
+    await fillIntake();
     fireEvent.click(
       screen.getByRole('button', { name: /continue to interview/i }),
     );

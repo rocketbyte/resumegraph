@@ -5,7 +5,7 @@ import {
   type ResumeIntakeRequest,
   type ResumeObject,
 } from '@cvgs/core';
-import { Dropzone, GlassPanel } from '../ui/index.js';
+import { GlassPanel } from '../ui/index.js';
 import { ResumeBuilder } from './ResumeBuilder.js';
 import { m, rich } from '../i18n/index.js';
 import {
@@ -17,6 +17,7 @@ import {
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Dropzone } from '@/components/Dropzone';
 
 /**
  * Below this a paste is a title or a fragment, not a posting: there are no

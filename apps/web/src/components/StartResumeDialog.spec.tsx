@@ -45,8 +45,15 @@ const blankChoice = () => screen.getByRole('button', { name: /blank resume/i });
 const pdf = (name = 'resume.pdf') =>
   new File(['%PDF-1.4 ...'], name, { type: 'application/pdf' });
 
+/* A drop as a browser delivers it: `types` says files are being dragged. */
 const drop = (file: File) =>
-  fireEvent.drop(zone(), { dataTransfer: { files: [file] } });
+  fireEvent.drop(zone(), {
+    dataTransfer: {
+      files: [file],
+      types: ['Files'],
+      items: [{ kind: 'file', type: file.type, getAsFile: () => file }],
+    },
+  });
 
 describe('one tile, asked once', () => {
   it('names the tile for the question, not for one of the answers', () => {

@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { SUPPORTED_RESUME_TYPES } from '@cvgs/core';
 import { ImportError, type BlankRunClient } from '../api.js';
-import { Dropzone } from '../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -18,6 +17,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { Dropzone } from '@/components/Dropzone';
 
 export interface StartResumeDialogProps {
   open: boolean;

@@ -8,7 +8,6 @@ export { BrandMark } from './BrandMark.js';
 export { Card } from './Card.js';
 export { SidePanel, SidePanelCard, SidePanelColumn } from './SidePanel.js';
 export { EmptyState } from './EmptyState.js';
-export { Dropzone } from './Dropzone.js';
 export { Stepper, type StepItem } from './Stepper.js';
 export { ScoreRing } from './ScoreRing.js';
 export { GlassPanel } from './GlassPanel.js';

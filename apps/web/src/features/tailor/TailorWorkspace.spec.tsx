@@ -4,6 +4,7 @@ import {
   screen,
   waitFor,
   within,
+  act,
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -183,18 +184,23 @@ function renderWorkspace(
 }
 
 /** Provide the resume through the dropzone's file input (the only upload path). */
-function uploadResume(name = 'cv.txt') {
+async function uploadResume(name = 'cv.txt') {
   const input = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
-  fireEvent.change(input, {
-    target: { files: [new File(['my resume'], name, { type: 'text/plain' })] },
+  // The drop zone reads files asynchronously, as a browser does.
+  await act(async () => {
+    fireEvent.change(input, {
+      target: {
+        files: [new File(['my resume'], name, { type: 'text/plain' })],
+      },
+    });
   });
 }
 
 /** Fill the intake form and advance to the interview. */
 async function startRun() {
-  uploadResume();
+  await uploadResume();
   fireEvent.change(screen.getByLabelText('Job posting'), {
     target: { value: POSTING },
   });
@@ -258,7 +264,7 @@ describe('TailorWorkspace', () => {
 
   it('briefs the candidate on the job before the first question', async () => {
     renderWorkspace();
-    uploadResume();
+    await uploadResume();
     fireEvent.change(screen.getByLabelText('Job posting'), {
       target: { value: POSTING },
     });
@@ -694,7 +700,7 @@ describe('tailoring for a tracked application (#125)', () => {
         (screen.getByLabelText('Job posting') as HTMLTextAreaElement).value,
       ).toBe(POSTING),
     );
-    uploadResume();
+    await uploadResume();
     fireEvent.click(
       screen.getByRole('button', { name: /continue to interview/i }),
     );
