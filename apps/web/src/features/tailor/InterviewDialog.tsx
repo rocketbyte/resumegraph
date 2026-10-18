@@ -131,7 +131,7 @@ function Brief({
         </p>
       )}
       <p className="mx-auto my-0 max-w-[34rem] text-(--color-text-muted)">
-        {m.coach_avo_hello()}
+        {m.coach_hello()}
       </p>
 
       <ul className="m-0 flex list-none justify-center rounded-(--radius-xl) bg-(--color-surface-2) px-(--space-2) py-(--space-3) [&_li]:flex [&_li]:min-w-28 [&_li]:flex-col [&_li]:items-center [&_li]:px-(--space-5) [&_li+li]:border-l [&_li+li]:border-(--color-border) [&_strong]:text-(length:--text-xl) [&_strong]:leading-[1.1] [&_strong]:font-bold [&_strong]:text-(--color-text) [&_span]:text-(length:--text-xs) [&_span]:text-(--color-text-muted) max-[40rem]:[&_li]:min-w-0 max-[40rem]:[&_li]:px-(--space-3)">
@@ -556,7 +556,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                   </div>
 
                   <div className="flex flex-col gap-(--space-5)">
-                    {/* Avo asks; once an answer is under way it takes notes. */}
+                    {/* The buddy asks; once an answer is under way it takes notes. */}
                     <div className="flex items-start gap-(--space-3)">
                       <Buddy
                         mood={trimmed.length > 0 ? 'writing' : 'idle'}

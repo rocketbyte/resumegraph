@@ -352,7 +352,7 @@
     }
   }
 
-  /* Reduced motion: Avo holds the pose for its mood, still. */
+  /* Reduced motion: the buddy holds the pose for its mood, still. */
   @keyframes coach-in {
     from {
       opacity: 0;

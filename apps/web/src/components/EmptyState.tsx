@@ -9,7 +9,7 @@ import {
 import { Buddy, type BuddyMood } from '@/components/buddy/Buddy';
 
 export interface EmptyStateProps {
-  /** Avo's scene for this screen; it waves unless the screen has its own. */
+  /** The buddy's scene for this screen; it waves unless the screen has its own. */
   mood?: BuddyMood;
   title: string;
   /** What the empty space is for, in a sentence. */

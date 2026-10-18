@@ -222,7 +222,7 @@
   "coach_answer_label": "Your answer to {question}",
   "coach_asks_for": "The posting asks for",
   "coach_brief": "Let’s close the gaps in your resume",
-  "coach_avo_hello": "Hi, I’m Avo. A few quick questions, then I’ll add what you tell me to your resume.",
+  "coach_hello": "Hi! A few quick questions, then I’ll add what you tell me to your resume.",
   "coach_brief_for": "Let’s close the gaps for {title}",
   "coach_brief_ai": "AI writes the questions and your resume; review it before you send it.",
   "coach_brief_note": "No experience with something? Just say so. Nothing is sent until you finish.",

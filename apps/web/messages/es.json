@@ -222,7 +222,7 @@
   "coach_answer_label": "Tu respuesta a: {question}",
   "coach_asks_for": "La oferta pide",
   "coach_brief": "Cerremos las brechas de tu currículum",
-  "coach_avo_hello": "Hola, soy Avo. Unas preguntas rápidas y añadiré a tu currículum lo que me cuentes.",
+  "coach_hello": "¡Hola! Unas preguntas rápidas y añadiré a tu currículum lo que me cuentes.",
   "coach_brief_for": "Cerremos las brechas para {title}",
   "coach_brief_ai": "La IA redacta las preguntas y tu currículum; revísalo antes de enviarlo.",
   "coach_brief_note": "¿No tienes esa experiencia? Dilo sin problema. No se envía nada hasta que termines.",

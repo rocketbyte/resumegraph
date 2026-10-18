@@ -79,9 +79,9 @@ the mood for the moment:
 | `celebrate` | jumps with sparks                            | something the candidate waited for is done     |
 | `idle`      | breathes and blinks                          | the coach's avatar, a quiet presence           |
 
-`EmptyState` takes a `mood` (default `wave`) so each screen can give Avo its own scene.
+`EmptyState` takes a `mood` (default `wave`) so each screen can give the buddy its own scene.
 
-Avo is also the **interview coach** (`InterviewDialog`): it greets the candidate on the brief, asks
+The buddy is also the **interview coach** (`InterviewDialog`): it greets the candidate on the brief, asks
 each question from a speech bubble, takes notes (`working`) once an answer is under way, and types
 while the resume is written.
 
