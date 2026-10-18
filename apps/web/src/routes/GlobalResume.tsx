@@ -10,7 +10,6 @@ import { AddSourcePanel } from '../features/profile/AddSourcePanel.js';
 import { MergeReview } from '../features/profile/MergeReview.js';
 import { useCareerProfile } from '../features/profile/useCareerProfile.js';
 import '../features/template/designer.css';
-import '../features/profile/profile.css';
 import { m, rich } from '../i18n/index.js';
 import {
   IconArrowRight,
@@ -246,7 +245,10 @@ export function GlobalResume({
         people who read a privacy page are not the people making this choice,
         and nobody can consent to a trade they were not shown.
       */}
-      <div className="profile-retention">
+      <div
+        data-slot="profile-retention"
+        className="fixed right-(--side-panel-gutter) bottom-(--side-panel-gutter) z-25 m-0 flex w-(--side-panel-w) rounded-(--radius-2xl) bg-(--panel-glass-bg) p-[12px] shadow-[0_2px_6px_oklch(0.4_0.03_60/0.06),0_18px_40px_-20px_oklch(0.4_0.03_60/0.4),var(--ring-inset)] [backdrop-filter:var(--panel-blur)] max-[60rem]:static max-[60rem]:mt-(--space-5) max-[60rem]:w-auto print:hidden"
+      >
         <Button
           variant="outline"
           size="sm"

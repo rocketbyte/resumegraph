@@ -134,4 +134,9 @@
       overflow: visible;
     }
   }
+
+  /* The global resume's retention card sits under the centred panel. */
+  .shell__main:has([data-slot='profile-retention']) {
+    --side-panel-reserve: 62px;
+  }
 }

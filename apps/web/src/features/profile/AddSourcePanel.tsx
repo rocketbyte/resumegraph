@@ -72,20 +72,28 @@ export function AddSourcePanel({
   }, [resumeClient]);
 
   return (
-    <GlassPanel className="add-source">
-      <h2 className="add-source__title">{heading}</h2>
-      {note && <p className="add-source__note">{note}</p>}
+    <GlassPanel className="mt-(--space-5)">
+      <h2 className="mt-0 mb-(--space-2) text-(length:--text-lg) font-semibold">
+        {heading}
+      </h2>
+      {note && (
+        <p className="mt-0 mb-(--space-3) text-(length:--text-sm) text-(--color-text-muted)">
+          {note}
+        </p>
+      )}
 
       {runs.length > 0 && (
-        <section className="add-source__section">
+        <section className="mb-(--space-5) [&_h3]:mt-0 [&_h3]:mb-(--space-2) [&_h3]:text-(length:--text-sm)">
           <h3>{m.source_made_here()}</h3>
-          <p className="add-source__note">{m.source_made_here_note()}</p>
-          <ul className="add-source__runs">
+          <p className="mt-0 mb-(--space-3) text-(length:--text-sm) text-(--color-text-muted)">
+            {m.source_made_here_note()}
+          </p>
+          <ul className="m-0 grid list-none gap-(--space-2) p-0">
             {runs.map((run) => (
               <li key={run.run_id}>
                 <button
                   type="button"
-                  className="add-source__run"
+                  className="flex w-full cursor-pointer items-center gap-(--space-2) rounded-(--radius-md) border border-(--color-border) bg-transparent p-(--space-3) text-left text-inherit hover:not-disabled:border-(--color-accent) disabled:cursor-default disabled:opacity-60"
                   disabled={busy}
                   onClick={() => onAdd({ run_id: run.run_id })}
                 >
@@ -98,7 +106,7 @@ export function AddSourcePanel({
         </section>
       )}
 
-      <section className="add-source__section">
+      <section className="mb-(--space-5) [&_h3]:mt-0 [&_h3]:mb-(--space-2) [&_h3]:text-(length:--text-sm)">
         <h3>{m.source_elsewhere()}</h3>
         <Dropzone
           label={m.source_upload_label()}
@@ -125,7 +133,10 @@ export function AddSourcePanel({
       </section>
 
       {busy && (
-        <p className="add-source__working" aria-live="polite">
+        <p
+          className="flex items-center gap-(--space-2) text-(length:--text-sm) text-(--color-text-muted)"
+          aria-live="polite"
+        >
           <Spinner /> {m.source_working()}
         </p>
       )}
