@@ -15,8 +15,6 @@ import { CreditsCard } from '../features/plans/CreditsCard.js';
 import { PlanCard } from '../features/plans/PlanCard.js';
 import { UpgradeContext } from '../features/plans/UpgradeContext.js';
 import { AUDIENCE } from '../features/plans/upgradeCopy.js';
-import '../features/plans/plans.css';
-import '../features/plans/upgrade.css';
 import { m } from '../i18n/index.js';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
@@ -87,13 +85,13 @@ export function Upgrade({
   const goBack = onBack ?? (() => navigate(-1));
 
   return (
-    <div className="upgrade">
+    <div className="min-h-screen overflow-y-auto bg-(--color-bg) px-(--space-5) pt-(--space-5) pb-(--space-8) text-(--color-text) max-[700px]:px-(--space-4) max-[700px]:pt-(--space-4)">
       {/*
        * The way out and the reader's own numbers share the top line. The usage
        * pill is chrome — where you stand — rather than part of the pitch, and
        * under the headline it had begun to read as the page's opening argument.
        */}
-      <div className="upgrade__bar">
+      <div className="mx-auto mb-(--space-6) flex max-w-[64rem] flex-wrap items-center justify-between gap-(--space-4)">
         <Button
           variant="ghost"
           size="sm"
@@ -106,17 +104,21 @@ export function Upgrade({
         <UpgradeContext usage={usage} />
       </div>
 
-      <header className="upgrade__head">
+      <header className="mx-auto mb-(--space-6) max-w-[40rem] text-center max-[700px]:mb-(--space-5)">
         {/*
          * The headline names the DECISION, not the product. Somebody on this
          * page already knows what the product is — they clicked through from
          * inside it — and a second pitch reads as stalling.
          */}
-        <h1 className="upgrade__title">{m.upgrade_title()}</h1>
-        <p className="upgrade__lede">{m.upgrade_lede()}</p>
+        <h1 className="mb-(--space-3) text-[length:clamp(var(--text-xl),1.2rem_+_1.6vw,var(--text-3xl))] leading-(--leading-tight) font-bold tracking-(--tracking-tight) text-balance">
+          {m.upgrade_title()}
+        </h1>
+        <p className="mx-auto max-w-[52ch] text-(length:--text-base) leading-[1.55] text-pretty text-(--color-text-muted)">
+          {m.upgrade_lede()}
+        </p>
       </header>
 
-      <div className="plans upgrade__plans">
+      <div className="mx-auto mt-(--space-6) mb-(--space-4) grid w-full max-w-[64rem] flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,16.5rem),19.5rem))] [align-content:safe_center] items-stretch justify-center gap-(--space-5)">
         {cards.map(({ id, details }) => (
           /*
            * Who it is for, INSIDE the card, as its tagline. It used to sit in a
@@ -157,10 +159,15 @@ export function Upgrade({
        * the way out because a pricing page that never says how to leave is
        * quietly hoping you will not ask.
        */}
-      <p className="upgrade__footnote">{m.upgrade_prices_note()}</p>
+      <p className="mx-auto mt-(--space-6) max-w-[64rem] text-center text-(length:--text-sm) text-(--color-text-muted)">
+        {m.upgrade_prices_note()}
+      </p>
 
       {currentPlan && !cards.some((c) => c.id === currentPlan) && (
-        <p className="upgrade__grandfathered" role="status">
+        <p
+          className="mx-auto mt-(--space-6) max-w-[44rem] text-center text-(length:--text-sm) text-(--color-text-muted)"
+          role="status"
+        >
           {m.plans_retired({ plan: planDetails(currentPlan).name })}
         </p>
       )}

@@ -22,7 +22,8 @@ export function PlanLine({ text }: { text: string }) {
 
   return (
     <>
-      <strong className="plan__figure">{match[1]}</strong> {match[2]}
+      <strong className="font-semibold text-(--color-text)">{match[1]}</strong>{' '}
+      {match[2]}
     </>
   );
 }

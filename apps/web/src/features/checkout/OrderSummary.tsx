@@ -11,7 +11,7 @@ import {
   type BillingTerm,
   type CheckoutItem,
 } from '@resumegraph/core';
-import './order-summary.css';
+import { cn } from '@/lib/utils';
 
 const TERM_LABELS: Record<BillingTerm, string> = {
   monthly: 'Monthly',
@@ -123,13 +123,19 @@ export function OrderSummary({
   labels: t = ORDER_SUMMARY_LABELS,
 }: OrderSummaryProps) {
   return (
-    <section className="order-summary" aria-labelledby="order-summary-title">
+    <section
+      className="grid gap-(--space-3) rounded-(--radius-2xl) border border-(--color-border) bg-(--color-surface) p-(--space-5) shadow-(--shadow-md)"
+      aria-labelledby="order-summary-title"
+    >
       {/*
        * `aria-labelledby` rather than `aria-label`: the name is now on screen,
        * and a visible heading plus an invisible one of the same text is two
        * names for one region.
        */}
-      <h2 id="order-summary-title" className="order-summary__title">
+      <h2
+        id="order-summary-title"
+        className="text-(length:--text-xs) font-bold tracking-(--tracking-caps) uppercase text-(--color-text-subtle)"
+      >
         {t.title}
       </h2>
       {item.kind === 'subscription' ? (
@@ -142,7 +148,7 @@ export function OrderSummary({
           t={t}
         />
       )}
-      {action && <div className="order-summary__action">{action}</div>}
+      {action && <div className="mt-(--space-2)">{action}</div>}
     </section>
   );
 }
@@ -162,7 +168,10 @@ function SubscriptionLines({
   // A term the plan does not offer is a caller error, not something to guess at.
   if (!details) {
     return (
-      <p className="order-summary__unavailable" role="status">
+      <p
+        className="text-(length:--text-sm) text-(--color-text-muted)"
+        role="status"
+      >
         {t.unavailable(name)}
       </p>
     );
@@ -185,7 +194,7 @@ function SubscriptionLines({
         value={t.price(details.billed_cents)}
         emphasis
       />
-      <p className="order-summary__note">
+      <p className="text-(length:--text-xs) text-(--color-text-muted)">
         {t.renews(t.price(details.billed_cents), term)}
       </p>
     </>
@@ -218,14 +227,17 @@ function CreditLines({
     <>
       <Row label={t.item} value={t.grants} />
 
-      <div className="order-summary__qty">
-        <label className="order-summary__qty-label" htmlFor="order-qty">
+      <div className="flex items-center justify-between gap-(--space-3)">
+        <label
+          className="text-(length:--text-sm) text-(--color-text-muted)"
+          htmlFor="order-qty"
+        >
           {t.quantity}
         </label>
         <input
           id="order-qty"
           type="number"
-          className="order-summary__qty-input"
+          className="w-24 rounded-(--radius-md) border border-(--color-border-strong) bg-(--color-surface) p-(--space-2) text-right text-inherit tabular-nums aria-invalid:border-(--color-danger)"
           min={CREDITS.min_quantity}
           max={CREDITS.max_quantity}
           step={1}
@@ -250,18 +262,25 @@ function CreditLines({
          * Refused, never clamped. Clamping would show — and then charge — a
          * total for a quantity the buyer never named.
          */
-        <p id="order-qty-error" className="order-summary__error" role="status">
+        <p
+          id="order-qty-error"
+          className="text-(length:--text-sm) text-(--color-danger)"
+          role="status"
+        >
           {t.quantityRange(CREDITS.min_quantity, CREDITS.max_quantity)}
         </p>
       )}
 
       {more !== null && (
-        <p className="order-summary__note" role="status">
+        <p
+          className="text-(length:--text-xs) text-(--color-text-muted)"
+          role="status"
+        >
           {t.moreForSame(more, t.price(total))}{' '}
           {onQuantity && (
             <button
               type="button"
-              className="order-summary__more"
+              className="cursor-pointer p-0 font-semibold text-(--color-accent) underline underline-offset-2"
               onClick={() => change(more)}
             >
               {t.takeMore(more)}
@@ -270,7 +289,9 @@ function CreditLines({
         </p>
       )}
 
-      <p className="order-summary__note">{t.creditsNote(t.grants)}</p>
+      <p className="text-(length:--text-xs) text-(--color-text-muted)">
+        {t.creditsNote(t.grants)}
+      </p>
     </>
   );
 }
@@ -286,12 +307,29 @@ function Row({
 }) {
   return (
     <div
-      className={`order-summary__row${
-        emphasis ? ' order-summary__row--emphasis' : ''
-      }`}
+      className={cn(
+        'flex items-baseline justify-between gap-(--space-4) text-(length:--text-sm)',
+        emphasis &&
+          'border-t border-(--color-border) pt-(--space-3) text-(length:--text-base)',
+      )}
     >
-      <span className="order-summary__label">{label}</span>
-      <span className="order-summary__value">{value}</span>
+      <span
+        className={cn(
+          'text-(--color-text-muted)',
+          emphasis && 'font-bold text-(--color-text)',
+        )}
+      >
+        {label}
+      </span>
+      <span
+        className={cn(
+          'text-right font-semibold text-(--color-text) tabular-nums',
+          emphasis &&
+            'text-(length:--text-xl) font-bold tracking-(--tracking-tight)',
+        )}
+      >
+        {value}
+      </span>
     </div>
   );
 }

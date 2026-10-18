@@ -145,8 +145,11 @@ export function CheckoutPayment({
      * about to buy.
      */
     return (
-      <section className="checkout-pay" aria-label={m.pay_region()}>
-        <p className="checkout-pay__unavailable" role="status">
+      <section className="grid gap-(--space-3)" aria-label={m.pay_region()}>
+        <p
+          className="text-(length:--text-sm) text-(--color-text-muted)"
+          role="status"
+        >
           {m.pay_unavailable()}
         </p>
       </section>
@@ -155,8 +158,11 @@ export function CheckoutPayment({
 
   if (done) {
     return (
-      <section className="checkout-pay" aria-label={m.pay_region()}>
-        <p className="checkout-pay__done" role="status">
+      <section className="grid gap-(--space-3)" aria-label={m.pay_region()}>
+        <p
+          className="text-(length:--text-sm) text-(--color-text-muted)"
+          role="status"
+        >
           {m.pay_received()}
         </p>
       </section>
@@ -166,7 +172,7 @@ export function CheckoutPayment({
   const recurring = item.kind === 'subscription';
 
   return (
-    <section className="checkout-pay" aria-label={m.pay_region()}>
+    <section className="grid gap-(--space-3)" aria-label={m.pay_region()}>
       <PayPalScriptProvider
         options={{
           clientId: id,
@@ -199,9 +205,13 @@ export function CheckoutPayment({
              * Four provider-origin frames in our own layout. There is no
              * `input` of ours here and there must never be one.
              */}
-            <h2 className="checkout-pay__heading">{m.pay_by_card()}</h2>
+            <h2 className="text-(length:--text-sm) font-semibold">
+              {m.pay_by_card()}
+            </h2>
             <CardFields disabled={disabled} />
-            <p className="checkout-pay__or">or</p>
+            <p className="flex items-center gap-(--space-3) text-(length:--text-xs) tracking-(--tracking-caps) uppercase text-(--color-text-subtle) before:h-px before:flex-1 before:bg-(--color-border) before:content-[''] after:h-px after:flex-1 after:bg-(--color-border) after:content-['']">
+              or
+            </p>
           </PayPalCardFieldsProvider>
         )}
 
@@ -224,13 +234,19 @@ export function CheckoutPayment({
       </PayPalScriptProvider>
 
       {cancelled && !error && (
-        <p className="checkout-pay__cancelled" role="status">
+        <p
+          className="text-(length:--text-sm) text-(--color-text-muted)"
+          role="status"
+        >
           {m.pay_cancelled()}
         </p>
       )}
 
       {error && (
-        <p className="checkout-pay__error" role="alert">
+        <p
+          className="text-(length:--text-sm) text-(--color-danger)"
+          role="alert"
+        >
           {error}
         </p>
       )}
@@ -240,7 +256,7 @@ export function CheckoutPayment({
        * send it. Named rather than asserted: "your payment is secure" is
        * unfalsifiable, "processed by PayPal" is a fact about the integration.
        */}
-      <p className="checkout-pay__processor">
+      <p className="flex items-center justify-center gap-(--space-2) text-(length:--text-xs) font-medium text-(--color-text-subtle)">
         <LockIcon />
         {processorNote()}
       </p>

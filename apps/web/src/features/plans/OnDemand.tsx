@@ -59,15 +59,17 @@ export function OnDemand({
   const subscriptionIsCheaper = quantity > breakEven;
 
   return (
-    <div className="plan__ondemand">
-      <p className="plan__price">
-        <span className="plan__amount">
+    <div className="grid gap-(--space-3)">
+      <p className="flex items-baseline gap-(--space-2)">
+        <span className="text-(length:--text-2xl) leading-(--leading-tight) font-bold tracking-[-0.03em]">
           {formatMoney(creditUnitPriceCents(quantity))}
         </span>
-        <span className="plan__cadence">{m.plans_per_resume()}</span>
+        <span className="text-(length:--text-sm) text-(--color-text-muted)">
+          {m.plans_per_resume()}
+        </span>
       </p>
       {/* Every band up front, so the cheaper price is known before it is reached. */}
-      <p className="muted plan__qty-min">
+      <p className="muted text-(length:--text-xs)">
         {m.plans_volume_bands({
           bands: CREDITS.bands
             .map((b) =>
@@ -89,9 +91,12 @@ export function OnDemand({
        * three unrelated facts, and the total stopped looking like a consequence
        * of the number above it.
        */}
-      <div className="plan__qty-panel">
-        <div className="plan__qty-row">
-          <label className="plan__qty-label" htmlFor="ondemand-qty-num">
+      <div className="grid gap-(--space-2) rounded-lg border border-(--color-border) bg-(--color-canvas-sunken) p-(--space-3)">
+        <div className="flex items-center justify-between gap-(--space-3)">
+          <label
+            className="text-(length:--text-sm) text-(--color-text-muted)"
+            htmlFor="ondemand-qty-num"
+          >
             {m.plans_how_many()}
           </label>
           {/*
@@ -101,7 +106,7 @@ export function OnDemand({
           <input
             id="ondemand-qty-num"
             type="number"
-            className="plan__qty-input"
+            className="w-[4.75rem] rounded-(--radius-md) border border-(--color-border-strong) bg-(--color-surface) p-(--space-2) text-center font-semibold text-inherit"
             aria-label={m.plans_number_of_resumes()}
             min={CREDITS.min_quantity}
             max={CREDITS.max_quantity}
@@ -113,7 +118,7 @@ export function OnDemand({
         <input
           id="ondemand-qty"
           type="range"
-          className="plan__slider"
+          className="w-full min-w-0 flex-1 accent-(--color-accent)"
           aria-label={m.plans_how_many_slider()}
           min={CREDITS.min_quantity}
           max={CREDITS.max_quantity}
@@ -133,9 +138,11 @@ export function OnDemand({
           onChange={(e) => onQuantity(Number(e.target.value))}
         />
 
-        <p className="plan__total">
-          <strong className="plan__total-amount">{formatMoney(total)}</strong>
-          <span className="plan__total-for">
+        <p className="flex flex-wrap items-baseline gap-(--space-2) text-(length:--text-sm)">
+          <strong className="text-(length:--text-lg) font-bold tracking-(--tracking-tight) text-(--color-text)">
+            {formatMoney(total)}
+          </strong>
+          <span className="text-(length:--text-xs) text-(--color-text-muted)">
             {m.plans_total_for({ count: quantity })}
             {/*
              * The unit named as well as the friendly noun. "Resumes" is what
@@ -158,12 +165,15 @@ export function OnDemand({
        * things a buyer needs before naming a number, and stating the floor
        * without them refuses a quantity without saying why.
        */}
-      <p className="muted plan__qty-min">
+      <p className="muted text-(length:--text-xs)">
         {m.plans_qty_min({ min: CREDITS.min_quantity, grants: creditGrants() })}
       </p>
 
       {more !== null && (
-        <div className="plan__breakeven" role="status">
+        <div
+          className="grid justify-items-start gap-(--space-2) rounded-(--radius-md) border border-(--color-border) bg-(--color-surface) p-(--space-3) text-(length:--text-sm)"
+          role="status"
+        >
           <p>
             {m.plans_more_for_same({ count: more, total: formatMoney(total) })}
           </p>
@@ -178,7 +188,10 @@ export function OnDemand({
       )}
 
       {subscriptionIsCheaper && (
-        <div className="plan__breakeven" role="status">
+        <div
+          className="grid justify-items-start gap-(--space-2) rounded-(--radius-md) border border-(--color-border) bg-(--color-surface) p-(--space-3) text-(length:--text-sm)"
+          role="status"
+        >
           <p>
             {m.plans_breakeven({
               count: quantity,
