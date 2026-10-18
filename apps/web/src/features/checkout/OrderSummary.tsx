@@ -237,7 +237,7 @@ function CreditLines({
         <input
           id="order-qty"
           type="number"
-          className="w-24 rounded-(--radius-md) border border-(--color-border-strong) bg-(--color-surface) p-(--space-2) text-right text-inherit tabular-nums aria-invalid:border-(--color-danger)"
+          className="h-10 w-24 rounded-[12px] border border-(--color-border) bg-card px-(--space-3) text-right text-inherit tabular-nums shadow-[0_1px_2px_oklch(0.4_0.03_60/0.06)] aria-invalid:border-(--color-danger)"
           min={CREDITS.min_quantity}
           max={CREDITS.max_quantity}
           step={1}
