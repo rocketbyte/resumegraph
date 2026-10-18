@@ -115,6 +115,10 @@
   --animate-composer-back: composer-back 200ms var(--ease-out) both;
   --animate-letter-draft: letter-draft 1.4s ease-in-out infinite;
   --animate-auth-rise: auth-rise var(--dur-slow) var(--ease-out) both;
+  --animate-guest-fade: guest-fade 240ms var(--ease-out) both;
+  --animate-guest-in: guest-in 280ms var(--ease-out) both;
+  --animate-launch-float: launch-float 3s var(--ease-out) infinite alternate;
+  --animate-launch-write: launch-write 1.8s var(--ease-out) infinite;
 
   @keyframes composer-in {
     from {
@@ -132,6 +136,33 @@
     from {
       opacity: 0;
       transform: translateY(8px);
+    }
+  }
+  @keyframes guest-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes guest-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes launch-float {
+    to {
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes launch-write {
+    0% {
+      transform: scaleX(0);
+      opacity: 0.4;
+    }
+    45%,
+    100% {
+      transform: scaleX(1);
+      opacity: 1;
     }
   }
   @keyframes letter-draft {

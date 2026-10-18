@@ -9,7 +9,6 @@ import {
   linkWithEmail,
   linkWithGoogle,
 } from './session.js';
-import './guest.css';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -155,8 +154,8 @@ export function GuestSignUpDialog({
           <DialogTitle>{m.guest_signup_title()}</DialogTitle>
         </DialogHeader>
         <DialogBody>
-          <div className="guest-signup">
-            <p className="guest-signup__lede">
+          <div className="grid gap-(--space-4)">
+            <p className="leading-[1.55] text-(--color-text-muted)">
               {step.kind === 'exists-google'
                 ? m.guest_exists_google()
                 : step.kind === 'exists-password'
@@ -188,10 +187,12 @@ export function GuestSignUpDialog({
                     >
                       {m.auth_google()}
                     </Button>
-                    <p className="guest-signup__or">{m.auth_or_email()}</p>
+                    <p className="text-center text-(length:--text-sm) text-(--color-text-subtle)">
+                      {m.auth_or_email()}
+                    </p>
                   </>
                 )}
-                <form className="guest-signup__form" onSubmit={submit}>
+                <form className="grid gap-(--space-3)" onSubmit={submit}>
                   <Field>
                     <FieldLabel>{m.auth_email()}</FieldLabel>
                     <Input
@@ -233,7 +234,10 @@ export function GuestSignUpDialog({
             )}
 
             {error && (
-              <p className="guest-signup__error" role="alert">
+              <p
+                className="text-(length:--text-sm) text-(--color-danger)"
+                role="alert"
+              >
                 {error}
               </p>
             )}

@@ -10,7 +10,6 @@ import {
   GuestSignUpDialog,
   type GuestAccountActions,
 } from './GuestSignUpDialog.js';
-import './guest.css';
 import { IconPlus, IconWand } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/LoadingState';
@@ -20,6 +19,13 @@ export interface GuestLayoutProps {
   /** Injectable for tests. */
   accountActions?: GuestAccountActions;
 }
+
+const BAR_LINK =
+  'inline-flex h-[1.875rem] items-center gap-[6px] rounded-(--radius-full) px-(--space-3) text-[0.8125rem] font-medium text-(--color-text-muted) no-underline transition-[background-color,color] duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-surface-3) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-accent) [&_svg]:size-[14px]';
+
+/* On a phone the bar keeps its icons; the words stay for screen readers. */
+const BAR_LABEL =
+  'max-[40rem]:absolute max-[40rem]:size-px max-[40rem]:overflow-hidden max-[40rem]:[clip:rect(0_0_0_0)]';
 
 /**
  * The frame around the app's own screens for a visitor without an account: the
@@ -45,24 +51,32 @@ export function GuestLayout({ accountActions }: GuestLayoutProps) {
       <AccountPromptProvider value={promptAccount}>
         <ScreenActionSlotProvider value={actionSlot}>
           <HeaderLeadProvider value={brand}>
-            <div className="guest-frame" data-guest>
-              <div className="guest-frame__body shell__body">
+            {/* The header's colours: the brand blue and white in both themes;
+                dark mode's lighter accent read as another brand on a full bar. */}
+            <div
+              className="flex h-dvh flex-col bg-(--color-bg) [--guest-head-bg:var(--color-accent)] [--guest-head-h:4.5rem] [--guest-head-ink:#fff] dark:[--guest-head-bg:var(--blue-700)]"
+              data-guest
+            >
+              <div className="shell__body min-h-0 flex-1">
                 <div className="shell__screen-actions" ref={setActionSlot} />
-                <main className="shell__main guest-frame__page">
+                <main className="shell__main motion-safe:*:animate-guest-fade has-[.side-panel]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[[data-slot=side-column]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[>.section>[data-slot=preview-head]]:pt-0">
                   <Suspense fallback={<LoadingState />}>
                     <Outlet />
                   </Suspense>
                 </main>
               </div>
             </div>
-            <nav className="guest-frame__bar" aria-label={m.app_name()}>
-              <Link className="guest-frame__link" to="/resumes/new">
+            <nav
+              className="fixed bottom-(--space-4) left-(--space-4) z-45 flex items-center gap-[2px] rounded-(--radius-full) bg-(--panel-glass-bg) p-[3px] shadow-[inset_0_0_0_1px_var(--color-border),var(--shadow-sm),var(--shadow-md)] [backdrop-filter:var(--panel-blur)] motion-safe:animate-guest-fade max-[40rem]:left-1/2 max-[40rem]:-translate-x-1/2 print:hidden"
+              aria-label={m.app_name()}
+            >
+              <Link className={BAR_LINK} to="/resumes/new">
                 <IconWand size={16} />
-                <span>{m.nav_tailor()}</span>
+                <span className={BAR_LABEL}>{m.nav_tailor()}</span>
               </Link>
-              <Link className="guest-frame__link" to="/try">
+              <Link className={BAR_LINK} to="/try">
                 <IconPlus size={16} />
-                <span>{m.new_resume()}</span>
+                <span className={BAR_LABEL}>{m.new_resume()}</span>
               </Link>
               <Button size="sm" onClick={promptAccount}>
                 {m.guest_save()}
@@ -84,11 +98,13 @@ export function GuestLayout({ accountActions }: GuestLayoutProps) {
 /** The brand, set at the start of a screen's own header where it has one. */
 function GuestBrand() {
   return (
-    <div className="guest-frame__lockup">
-      <span className="guest-frame__lockup-mark">
+    <div className="flex items-center gap-(--space-3) text-(--guest-head-ink) print:hidden">
+      <span className="grid size-9 place-items-center rounded-lg bg-(--guest-head-ink) [&_svg]:size-6">
         <BrandMark tone="light" />
       </span>
-      <strong className="guest-frame__lockup-name">{m.app_name()}</strong>
+      <strong className="text-[1rem] font-bold tracking-[-0.02em] whitespace-nowrap max-[40rem]:hidden">
+        {m.app_name()}
+      </strong>
     </div>
   );
 }

@@ -897,4 +897,10 @@
     font-weight: 600;
     color: var(--color-text);
   }
+
+  /* Guest pages: the document clears the way back above and the bar below. */
+  [data-guest] .designer__canvas {
+    padding-top: var(--space-8);
+    padding-bottom: var(--space-12);
+  }
 }
