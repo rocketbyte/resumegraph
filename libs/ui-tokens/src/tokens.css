@@ -291,6 +291,19 @@
   /* Secondary text on one. 5.02:1 light, 6.57:1 dark — this one is used at
      11.5px, so it is the least forgiving pairing in the set. */
   --color-accent-ink-soft: oklch(0.52 0.06 256);
+  /* Selection, refined (#138): the accent mixed into the surface — the current
+     nav row, and a lighter step for hover. Both follow the theme, because they
+     mix whatever the accent and surface are. */
+  --color-selected: color-mix(
+    in oklab,
+    var(--color-accent) 9%,
+    var(--color-surface)
+  );
+  --color-hover-tint: color-mix(
+    in oklab,
+    var(--color-accent) 4%,
+    var(--color-surface)
+  );
   /* The product's name, in the rail. Near-black with a blue cast rather than
      the accent: set in the accent it competed with the mark beside it, and two
      blues at different lightnesses read as a mistake rather than a pair. */

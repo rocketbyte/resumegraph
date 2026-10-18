@@ -17,8 +17,9 @@ product's own design tokens from `libs/ui-tokens`. The look is **clean and calm*
 | Depth   | hairline borders; no resting shadow on cards                                      |
 | Icons   | Tabler (`@tabler/icons-react`)                                                    |
 
-Hover, selection and the current navigation row use neutral fills (`surface-2`, `surface-3`), never
-an accent tint. Page titles are 24px semibold (`PAGE_TITLE`).
+Hover and selection in controls use neutral fills (`surface-2`, `surface-3`). The current navigation
+row is the one tinted state: `--color-selected` (the accent mixed 9% into the surface) with accent-ink
+text and an accent icon; `--color-hover-tint` is the fainter hover beside it. Page titles are 24px semibold (`PAGE_TITLE`).
 
 `apps/web/src/theme.css` maps each shadcn variable (`--primary`, `--background`, …) onto a token
 (`--color-accent`, `--color-bg`, …). To change a colour, change the token in

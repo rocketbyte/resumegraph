@@ -14,7 +14,8 @@
 | `--color-text-muted`  | `#52525b` | secondary text (7.7:1 on white)         |
 | `--color-text-subtle` | `#71717a` | tertiary text (4.8:1 on white)          |
 
-The accent stays the product blue. shadcn's `--accent` (menu and list hover) maps to the neutral
+The accent stays the product blue. `--color-selected` (accent 9% into the surface) marks the current
+nav row, with `--color-accent-ink` text; `--color-hover-tint` (4%) is its hover. shadcn's `--accent` (menu and list hover) maps to the neutral
 `surface-2` instead of a blue tint; `accent-surface` (used for the current nav row and the plan
 card) maps to neutral `surface-3`.
 
