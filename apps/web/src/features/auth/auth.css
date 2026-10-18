@@ -453,15 +453,6 @@
     color: var(--color-accent);
   }
 
-  /* Full width, and each half an equal share — a two-option switch reads as a
-   switch only when the two options are the same size. */
-  .ui-tabs__list.auth-form__tabs {
-    display: flex;
-  }
-  .auth-form__tabs .ui-tab {
-    flex: 1;
-  }
-
   .auth-form__provider,
   .auth-form__submit {
     width: 100%;

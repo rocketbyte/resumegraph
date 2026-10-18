@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { themeController, type ThemePref } from './theme.js';
 import { m } from '../i18n/index.js';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 const OPTIONS: { value: ThemePref; label: () => string }[] = [
   { value: 'light', label: m.theme_light },
@@ -19,18 +20,20 @@ export function ThemeToggle() {
   );
 
   return (
-    <div className="ui-theme-toggle" role="group" aria-label={m.theme_group()}>
+    <ToggleGroup
+      variant="outline"
+      spacing={0}
+      aria-label={m.theme_group()}
+      value={[pref]}
+      onValueChange={(next) => {
+        if (next[0]) themeController.set(next[0] as ThemePref);
+      }}
+    >
       {OPTIONS.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          className="ui-theme-toggle__opt"
-          aria-pressed={pref === o.value}
-          onClick={() => themeController.set(o.value)}
-        >
+        <ToggleGroupItem key={o.value} value={o.value}>
           {o.label()}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

@@ -11,7 +11,7 @@ import {
 } from '@cvgs/core';
 import { BillingSection } from './BillingSection.js';
 import { SettingsRow, SettingsSection } from './SettingsSection.js';
-import { SegmentedControl, ThemeToggle } from '../ui/index.js';
+import { ThemeToggle } from '../ui/index.js';
 import './settings.css';
 import { signOut as realSignOut, type SignInMethod } from '../auth.js';
 import { TooManyAttemptsError } from '../api.js';
@@ -41,6 +41,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { initials } from '@/lib/initials';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 export interface PreferencesProps {
   profile: UserProfile | null;
@@ -307,15 +308,21 @@ export function Preferences({
                 label={m.settings_app_language()}
                 detail={m.settings_app_language_detail()}
               >
-                <SegmentedControl
+                <ToggleGroup
+                  variant="outline"
+                  spacing={0}
                   aria-label={m.settings_app_language()}
-                  options={locales.map((locale) => ({
-                    value: locale,
-                    label: LOCALE_NAMES[locale],
-                  }))}
-                  value={locale}
-                  onChange={chooseLocale}
-                />
+                  value={[locale]}
+                  onValueChange={(next) => {
+                    if (next[0]) chooseLocale(next[0] as typeof locale);
+                  }}
+                >
+                  {locales.map((option) => (
+                    <ToggleGroupItem key={option} value={option}>
+                      {LOCALE_NAMES[option]}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
               </SettingsRow>
               {unsavedLocale === locale && (
                 <p

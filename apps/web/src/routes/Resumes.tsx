@@ -29,15 +29,10 @@ import {
   LibraryViewsMenu,
   type LibraryView,
 } from '../components/LibraryViewsMenu.js';
-import {
-  Card,
-  EmptyState,
-  LoadingState,
-  SegmentedControl,
-  type SegmentOption,
-} from '../ui/index.js';
+import { Card, EmptyState, LoadingState } from '../ui/index.js';
 import { m, rich } from '../i18n/index.js';
 import { IconArrowRight } from '@tabler/icons-react';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 export interface ResumesProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -70,7 +65,7 @@ type Origin = 'all' | 'tailored' | 'scratch';
  * original means the resume the candidate UPLOADED before anything was tailored
  * — the opposite end of the product from a blank page.
  */
-const origins = (): readonly SegmentOption<Origin>[] => [
+const origins = (): readonly { value: Origin; label: string }[] => [
   { value: 'all', label: m.lib_filter_all() },
   { value: 'tailored', label: m.lib_filter_tailored() },
   { value: 'scratch', label: m.lib_filter_blank() },
@@ -338,12 +333,21 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
         {/* Tailoring is reached from the sidebar's own row, so this screen
             does not repeat it as a second control for one destination. */}
         <div className="resumes-head__tools">
-          <SegmentedControl<Origin>
-            options={origins()}
-            value={origin}
-            onChange={setFilter}
+          <ToggleGroup
+            variant="outline"
+            spacing={0}
             aria-label={m.lib_filter_label()}
-          />
+            value={[origin]}
+            onValueChange={(next) => {
+              if (next[0]) setFilter(next[0] as Origin);
+            }}
+          >
+            {origins().map((option) => (
+              <ToggleGroupItem key={option.value} value={option.value}>
+                {option.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
           <LayoutToggle layout={layout} onChange={chooseLayout} />
           <LibraryViewsMenu view={view} onView={setView} />
         </div>

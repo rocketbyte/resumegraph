@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { Tabs } from '../../ui/index.js';
 import type { AuthActions } from './actions.js';
 import { authErrorMessage, isEmailAlreadyInUse } from './authErrors.js';
 import { GoogleMark } from './GoogleMark.js';
@@ -9,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type Mode = 'signin' | 'create';
 
@@ -90,11 +90,11 @@ export function SignInForm({
         <p className="muted">{copy.body()}</p>
       </header>
 
+      {/* Two equal halves: a two-option switch reads as one only when both
+          options are the same size. */}
       <Tabs
-        className="auth-form__tabs"
-        aria-label={m.auth_mode_tabs()}
         value={mode}
-        onChange={(id) => {
+        onValueChange={(id) => {
           setMode(id as Mode);
           setError(null);
           setSuggestSignIn(false);
@@ -102,11 +102,16 @@ export function SignInForm({
           // across a mode switch leaves a new account's password on screen.
           setRevealed(false);
         }}
-        tabs={[
-          { id: 'signin', label: m.auth_sign_in() },
-          { id: 'create', label: m.auth_create_account() },
-        ]}
-      />
+      >
+        <TabsList
+          variant="default"
+          aria-label={m.auth_mode_tabs()}
+          className="w-full"
+        >
+          <TabsTrigger value="signin">{m.auth_sign_in()}</TabsTrigger>
+          <TabsTrigger value="create">{m.auth_create_account()}</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       <Button
         className="auth-form__provider"

@@ -365,7 +365,9 @@ describe('the app language', () => {
     const { onSaveProfile } = renderPrefs();
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Español' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Español', pressed: false }),
+    );
 
     expect(getLocale()).toBe('es');
     expect(document.documentElement.lang).toBe('es');
@@ -380,7 +382,9 @@ describe('the app language', () => {
       onSaveProfile: vi.fn(async () => Promise.reject(new Error('down'))),
     });
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Español' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Español', pressed: false }),
+    );
 
     expect(getLocale()).toBe('es');
     expect((await screen.findByRole('alert')).textContent).toMatch(

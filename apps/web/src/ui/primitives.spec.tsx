@@ -1,13 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { useState } from 'react';
 import { Dialog } from './Dialog';
 import { Dropzone } from './Dropzone';
 import { LoadingState } from './LoadingState';
-import { Tabs } from './Tabs';
 import { Stepper } from './Stepper';
 import { ScoreRing } from './ScoreRing';
-import { SegmentedControl, type SegmentOption } from './SegmentedControl';
 import { IconChecklist, IconMessages, IconUpload } from '@tabler/icons-react';
 
 describe('Dropzone', () => {
@@ -25,31 +22,6 @@ describe('Dropzone', () => {
     fireEvent.change(input, { target: { files: [file] } });
     expect(onFile).toHaveBeenCalledWith(file);
     clickSpy.mockRestore();
-  });
-});
-
-describe('Tabs', () => {
-  it('moves selection with arrow keys', () => {
-    function Harness() {
-      const [v, setV] = useState('a');
-      return (
-        <Tabs
-          aria-label="Modes"
-          value={v}
-          onChange={setV}
-          tabs={[
-            { id: 'a', label: 'A' },
-            { id: 'b', label: 'B' },
-          ]}
-        />
-      );
-    }
-    render(<Harness />);
-    const first = screen.getByRole('tab', { name: 'A' });
-    fireEvent.keyDown(first, { key: 'ArrowRight' });
-    expect(
-      screen.getByRole('tab', { name: 'B' }).getAttribute('aria-selected'),
-    ).toBe('true');
   });
 });
 
@@ -110,47 +82,6 @@ describe('ScoreRing', () => {
     expect(
       screen.getByRole('img', { name: 'Job match score: 100%' }),
     ).toBeTruthy();
-  });
-});
-
-describe('SegmentedControl', () => {
-  type Filter = 'all' | 'ready';
-  const options: readonly SegmentOption<Filter>[] = [
-    { value: 'all', label: 'All' },
-    { value: 'ready', label: 'Ready' },
-  ];
-
-  function Harness() {
-    const [value, setValue] = useState<Filter>('all');
-    return (
-      // Explicit type argument: inference widens `value` to `string` here,
-      // which then rejects the union-typed setter.
-      <SegmentedControl<Filter>
-        options={options}
-        value={value}
-        onChange={setValue}
-        aria-label="Filter"
-      />
-    );
-  }
-
-  it('is a single-choice group operable with the arrow keys', () => {
-    render(<Harness />);
-    const all = screen.getByRole('radio', { name: 'All' });
-    expect(all.getAttribute('aria-checked')).toBe('true');
-
-    fireEvent.keyDown(all, { key: 'ArrowRight' });
-    expect(
-      screen.getByRole('radio', { name: 'Ready' }).getAttribute('aria-checked'),
-    ).toBe('true');
-
-    // Wraps back around rather than dead-ending.
-    fireEvent.keyDown(screen.getByRole('radio', { name: 'Ready' }), {
-      key: 'ArrowRight',
-    });
-    expect(
-      screen.getByRole('radio', { name: 'All' }).getAttribute('aria-checked'),
-    ).toBe('true');
   });
 });
 

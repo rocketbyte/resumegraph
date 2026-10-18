@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { planDetails, type UsageView } from '@cvgs/core';
-import { ToastRegion, useToasts } from '../../ui/index.js';
 import { useBilling } from './BillingProvider.js';
 import { describeTransition, formatDay } from './transitions.js';
 import './billing.css';
 import { m, rich } from '../../i18n/index.js';
 import { Alert } from '@/components/ui/alert';
+import { toast } from 'sonner';
 
 /** Where a PayPal subscriber updates the card or balance a subscription charges. */
 export const PROVIDER_BILLING_URL = 'https://www.paypal.com/myaccount/autopay/';
@@ -21,7 +21,6 @@ export const PROVIDER_BILLING_URL = 'https://www.paypal.com/myaccount/autopay/';
 export function BillingNotices() {
   const billing = useBilling();
   const usage = billing?.usage ?? null;
-  const { toasts, push } = useToasts(6000);
   const previous = useRef<UsageView | null>(null);
 
   useEffect(() => {
@@ -30,8 +29,8 @@ export function BillingNotices() {
     previous.current = usage;
     if (!before) return;
     const message = describeTransition(before, usage);
-    if (message) push(message);
-  }, [usage, push]);
+    if (message) toast(message, { duration: 6000 });
+  }, [usage]);
 
   const subscription = usage?.subscription;
   const name = usage ? planDetails(usage.plan).name : '';
@@ -69,7 +68,6 @@ export function BillingNotices() {
           </span>
         </Alert>
       )}
-      <ToastRegion toasts={toasts} />
     </>
   );
 }

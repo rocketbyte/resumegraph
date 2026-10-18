@@ -169,7 +169,9 @@ describe('Resumes library', () => {
       renderResumes(mixedClient());
       await screen.findByText('Staff SRE');
 
-      fireEvent.click(screen.getByRole('radio', { name: 'Blank' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Blank', pressed: false }),
+      );
 
       expect(screen.getByText('My own words')).toBeTruthy();
       expect(screen.queryByText('Staff SRE')).toBeNull();
@@ -187,7 +189,9 @@ describe('Resumes library', () => {
       );
       await screen.findByText(/^Resume — /);
 
-      fireEvent.click(screen.getByRole('radio', { name: 'Tailored' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Tailored', pressed: false }),
+      );
 
       /* Still searching, now within the tailored documents — and none of them
          match "resume", so the list is empty rather than unfiltered. */
