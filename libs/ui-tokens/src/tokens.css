@@ -93,17 +93,34 @@
    * The private ramps stay for anything that has not been restyled yet.
    */
   /*
-   * A very light greige ground (beige mixed with grey) — not near-white. Every surface above it is a
+   * A very light greige ground (beige mixed with grey, 15% of the accent's
+   * pale blue mixed in) — not near-white. Every surface above it is a
    * rounded card, and cards only read as cards when the ground is a step down
    * from them: at #fdfdfd the frame between them disappeared.
    */
-  --color-bg: oklch(0.986 0.0035 80);
+  --color-bg: color-mix(
+    in oklab,
+    oklch(0.986 0.0035 80),
+    oklch(0.97 0.02 256) 15%
+  );
   --color-surface: oklch(0.995 0.004 75);
   /* Layered container ramp — a panel on a panel steps up, never invents a color.
-     The steps share the ground's greige hue, so hover and muted fills stay warm. */
-  --color-surface-2: oklch(0.966 0.0055 80);
-  --color-surface-3: oklch(0.947 0.0065 80);
-  --color-surface-4: oklch(0.925 0.0075 80);
+     The steps share the ground's greige-with-blue mix, so hover and muted fills match it. */
+  --color-surface-2: color-mix(
+    in oklab,
+    oklch(0.966 0.0055 80),
+    oklch(0.97 0.02 256) 15%
+  );
+  --color-surface-3: color-mix(
+    in oklab,
+    oklch(0.947 0.0065 80),
+    oklch(0.97 0.02 256) 15%
+  );
+  --color-surface-4: color-mix(
+    in oklab,
+    oklch(0.925 0.0075 80),
+    oklch(0.97 0.02 256) 15%
+  );
   /* `border` is decorative separation (cards, panels, dividers) and has no
      contrast minimum; `border-strong` bounds interactive controls and does. */
   /*
@@ -267,7 +284,11 @@
      inside it. Not the document's own paper, which is white in both themes
      because it is paper. */
   --color-canvas: #fffdfd;
-  --color-canvas-sunken: oklch(0.986 0.0035 80);
+  --color-canvas-sunken: color-mix(
+    in oklab,
+    oklch(0.986 0.0035 80),
+    oklch(0.97 0.02 256) 15%
+  );
 
   /* A blue-tinted surface: the current nav row, the plan card, the identity
      row, the score panel. `-tint` is a row INSIDE one of those, `-tile` a tile
