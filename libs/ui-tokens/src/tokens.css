@@ -115,7 +115,7 @@
    * Decorative only: `--color-border-strong` remains the one with a contrast
    * floor to meet, so nothing that bounds a control moves with this.
    */
-  --color-border: #ededf0;
+  --color-border: #e6e6ea;
   --color-border-strong: var(--neutral-450);
   --color-text: #18181b;
   /*
