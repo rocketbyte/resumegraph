@@ -17,7 +17,9 @@ product's own design tokens from `libs/ui-tokens`. The look is **clean and calm*
 | Depth   | hairline borders; no resting shadow on cards                                      |
 | Icons   | Tabler (`@tabler/icons-react`)                                                    |
 
-Hover and selection in controls use neutral fills (`surface-2`, `surface-3`). The current navigation
+The page ground is `bg-ground`: a faint accent light with a graph-paper dot grid and a soft accent
+glow, the product's own rather than a borrowed neutral. Paint a full-page screen with `bg-ground`,
+never a flat colour. Hover and selection in controls use neutral fills (`surface-2`, `surface-3`). The current navigation
 row is the one tinted state: `--color-selected` (the accent mixed 9% into the surface) with accent-ink
 text and an accent icon; `--color-hover-tint` is the fainter hover beside it. Page titles are 24px semibold (`PAGE_TITLE`).
 

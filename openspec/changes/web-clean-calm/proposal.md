@@ -11,8 +11,8 @@ hairlines instead of shadows, so every screen reads as one family.
 
 ## What Changes
 
-- **Colour.** The light theme's grounds, surfaces, fills and borders become one neutral grey scale
-  (no beige or blue tint). The accent blue stays for primary actions, links, focus and progress;
+- **Colour.** Surfaces, fills and borders become one neutral grey scale. The page ground is the
+  product's own: a faint accent light with a graph-paper dot grid and a soft glow (`bg-ground`). The accent blue stays for primary actions, links, focus and progress;
   hover and selection use neutral fills, and the current navigation row a light accent tint
   (`--color-selected`).
 - **Type.** The interface face becomes Figtree — warm, open letterforms that stay crisp at UI

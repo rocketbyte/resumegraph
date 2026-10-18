@@ -85,7 +85,7 @@ export function Upgrade({
   const goBack = onBack ?? (() => navigate(-1));
 
   return (
-    <div className="min-h-screen overflow-y-auto bg-(--color-bg) px-(--space-5) pt-(--space-5) pb-(--space-8) text-(--color-text) max-[700px]:px-(--space-4) max-[700px]:pt-(--space-4)">
+    <div className="min-h-screen overflow-y-auto bg-ground px-(--space-5) pt-(--space-5) pb-(--space-8) text-(--color-text) max-[700px]:px-(--space-4) max-[700px]:pt-(--space-4)">
       {/*
        * The way out and the reader's own numbers share the top line. The usage
        * pill is chrome — where you stand — rather than part of the pitch, and

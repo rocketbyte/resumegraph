@@ -56,7 +56,7 @@ export function GuestLayout({ accountActions }: GuestLayoutProps) {
             {/* The header's colours: the brand blue and white in both themes;
                 dark mode's lighter accent read as another brand on a full bar. */}
             <div
-              className="flex h-dvh flex-col bg-(--color-bg) [--guest-head-bg:var(--color-accent)] [--guest-head-h:4.5rem] [--guest-head-ink:#fff] dark:[--guest-head-bg:var(--blue-700)]"
+              className="flex h-dvh flex-col bg-ground [--guest-head-bg:var(--color-accent)] [--guest-head-h:4.5rem] [--guest-head-ink:#fff] dark:[--guest-head-bg:var(--blue-700)]"
               data-guest
             >
               <div className={cn(SHELL_BODY, 'min-h-0 flex-1')}>

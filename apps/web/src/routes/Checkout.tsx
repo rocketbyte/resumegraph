@@ -101,7 +101,7 @@ export function Checkout({
 
   if (!item) {
     return (
-      <div className="min-h-screen overflow-y-auto bg-(--color-bg) px-(--space-5) pt-(--space-5) pb-(--space-8) text-(--color-text)">
+      <div className="min-h-screen overflow-y-auto bg-ground px-(--space-5) pt-(--space-5) pb-(--space-8) text-(--color-text)">
         <div className="mx-auto mb-(--space-6) flex max-w-[74rem] items-center justify-between gap-(--space-4)">
           <Button
             variant="ghost"
@@ -135,7 +135,7 @@ export function Checkout({
   }
 
   return (
-    <div className="min-h-screen overflow-y-auto bg-(--color-bg) px-(--space-5) pt-(--space-5) pb-(--space-8) text-(--color-text)">
+    <div className="min-h-screen overflow-y-auto bg-ground px-(--space-5) pt-(--space-5) pb-(--space-8) text-(--color-text)">
       {/*
        * The exit and the reader's position, on one line. The exit is the only
        * way off this page that is not the browser's own — the page renders
