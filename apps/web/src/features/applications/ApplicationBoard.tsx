@@ -22,7 +22,6 @@ import type {
   ApplicationSummary,
   ClosedStage,
 } from '@cvgs/core';
-import { Dialog } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
 import {
   BOARD_COLUMNS,
@@ -42,6 +41,14 @@ import { stageLabel } from './labels.js';
 import { cn } from '@/lib/utils';
 import { IconSelector } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 /**
  * The keyboard lifts a card only from its handle. Without this, Enter on the
@@ -356,35 +363,45 @@ export function ApplicationBoard({
 
       <Dialog
         open={closing !== null}
-        onClose={() => setClosing(null)}
-        title={m.track_close_title()}
-        footer={
-          <Button variant="ghost" onClick={() => setClosing(null)}>
-            {m.track_cancel()}
-          </Button>
-        }
+        onOpenChange={(next) => {
+          if (!next) setClosing(null);
+        }}
       >
-        {closing && (
-          <>
-            <p className="muted">
-              {m.track_close_lede({
-                title: closing.title,
-                company: closing.company,
-              })}
-            </p>
-            <div className="app-close-reasons">
-              {CLOSED_REASONS.map((reason) => (
-                <Button
-                  key={reason}
-                  variant="outline"
-                  onClick={() => chooseReason(reason)}
-                >
-                  {stageLabel(reason)}
-                </Button>
-              ))}
-            </div>
-          </>
-        )}
+        <DialogContent showCloseButton={false} closeLabel={m.common_close()}>
+          <DialogHeader>
+            <DialogTitle>{m.track_close_title()}</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            {closing && (
+              <>
+                <p className="muted">
+                  {m.track_close_lede({
+                    title: closing.title,
+                    company: closing.company,
+                  })}
+                </p>
+                <div className="app-close-reasons">
+                  {CLOSED_REASONS.map((reason) => (
+                    <Button
+                      key={reason}
+                      variant="outline"
+                      onClick={() => chooseReason(reason)}
+                    >
+                      {stageLabel(reason)}
+                    </Button>
+                  ))}
+                </div>
+              </>
+            )}
+          </DialogBody>
+          <DialogFooter>
+            {
+              <Button variant="ghost" onClick={() => setClosing(null)}>
+                {m.track_cancel()}
+              </Button>
+            }
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
     </DndContext>
   );

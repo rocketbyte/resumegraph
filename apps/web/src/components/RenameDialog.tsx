@@ -1,11 +1,18 @@
 import { useState } from 'react';
 import { DOCUMENT_NAME_MAX } from '@cvgs/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
-import { Dialog } from '../ui/index.js';
 import { m } from '../i18n/index.js';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export interface RenameDialogProps {
   open: boolean;
@@ -77,38 +84,52 @@ export function RenameDialog({
   return (
     <Dialog
       open={open}
-      onClose={() => (busy ? undefined : onClose())}
-      title={m.rename_title()}
-      footer={
-        <>
-          <Button variant="outline" disabled={busy} onClick={onClose}>
-            {m.common_cancel()}
-          </Button>
-          <Button disabled={busy} loading={busy} onClick={() => void submit()}>
-            {m.common_save()}
-          </Button>
-        </>
-      }
+      onOpenChange={(next) => {
+        if (!next && !busy) onClose();
+      }}
     >
-      <Field>
-        <FieldLabel>{m.rename_name()}</FieldLabel>
-        <Input
-          value={draft}
-          placeholder={title}
-          maxLength={DOCUMENT_NAME_MAX}
-          autoFocus
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !busy) void submit();
-          }}
-        />
-        <FieldDescription>{m.rename_hint()}</FieldDescription>
-      </Field>
-      {failed && (
-        <p role="alert" className="doc-menu__error">
-          {m.rename_failed()}
-        </p>
-      )}
+      <DialogContent showCloseButton={false} closeLabel={m.common_close()}>
+        <DialogHeader>
+          <DialogTitle>{m.rename_title()}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <Field>
+            <FieldLabel>{m.rename_name()}</FieldLabel>
+            <Input
+              value={draft}
+              placeholder={title}
+              maxLength={DOCUMENT_NAME_MAX}
+              autoFocus
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !busy) void submit();
+              }}
+            />
+            <FieldDescription>{m.rename_hint()}</FieldDescription>
+          </Field>
+          {failed && (
+            <p role="alert" className="doc-menu__error">
+              {m.rename_failed()}
+            </p>
+          )}
+        </DialogBody>
+        <DialogFooter>
+          {
+            <>
+              <Button variant="outline" disabled={busy} onClick={onClose}>
+                {m.common_cancel()}
+              </Button>
+              <Button
+                disabled={busy}
+                loading={busy}
+                onClick={() => void submit()}
+              >
+                {m.common_save()}
+              </Button>
+            </>
+          }
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

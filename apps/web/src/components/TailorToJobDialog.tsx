@@ -1,11 +1,18 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Dialog } from '../ui/index.js';
 import { m, rich } from '../i18n/index.js';
 import { MIN_POSTING_CHARS } from './IntakePanel.js';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export interface TailorToJobDialogProps {
   open: boolean;
@@ -69,78 +76,91 @@ export function TailorToJobDialog({
   return (
     <Dialog
       open={open}
-      onClose={onClose}
-      /*
-       * WIDE, because this is the one dialog in the app that is really a form.
-       * At the default width a pasted posting is a column a few words across.
-       */
-      size="wide"
-      /*
-       * The title is the ACTION, not the action plus the document's name.
-       * Naming the document here put a quoted date in a heading and wrapped it
-       * onto two lines the moment a resume had a real name. The document is
-       * named in the first line of the body instead, where a long name is a
-       * sentence rather than a heading that breaks.
-       */
-      title={m.tailor_job_title()}
-      footer={
-        <>
-          <Button variant="outline" onClick={onClose}>
-            {m.common_cancel()}
-          </Button>
-          <Button disabled={!ready} onClick={start}>
-            {m.tailor_job_start()}
-          </Button>
-        </>
-      }
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
     >
-      {/*
-       * What happens, in the order it happens to THEM: you paste, we adapt.
-       *
-       * "Rewrite" was the wrong verb — it sounds like the document they wrote
-       * gets overwritten, which is the one thing this does not do. "A new resume
-       * from" says the original survives before the note below has to promise
-       * it.
-       *
-       * Framed as what the candidate GETS — a fit for the role, their best work
-       * first — rather than as what the product refuses to do. Leading with a
-       * denial ("never invents") answers a worry they have not had yet, in a
-       * dialog whose job is to explain an offer.
-       */}
-      <p>{rich(m.tailor_job_intro, { title: <strong>{title}</strong> })}</p>
+      <DialogContent
+        /*
+         * WIDE, because this is the one dialog in the app that is really a form.
+         * At the default width a pasted posting is a column a few words across.
+         */
+        size="wide"
+        showCloseButton={false}
+        closeLabel={m.common_close()}
+      >
+        <DialogHeader>
+          {/*
+           * The title is the ACTION, not the action plus the document's name.
+           * Naming the document here put a quoted date in a heading and wrapped
+           * it onto two lines the moment a resume had a real name. The document
+           * is named in the first line of the body instead, where a long name is
+           * a sentence rather than a heading that breaks.
+           */}
+          <DialogTitle>{m.tailor_job_title()}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          {/*
+           * What happens, in the order it happens to THEM: you paste, we adapt.
+           *
+           * "Rewrite" was the wrong verb — it sounds like the document they wrote
+           * gets overwritten, which is the one thing this does not do. "A new resume
+           * from" says the original survives before the note below has to promise
+           * it.
+           *
+           * Framed as what the candidate GETS — a fit for the role, their best work
+           * first — rather than as what the product refuses to do. Leading with a
+           * denial ("never invents") answers a worry they have not had yet, in a
+           * dialog whose job is to explain an offer.
+           */}
+          <p>{rich(m.tailor_job_intro, { title: <strong>{title}</strong> })}</p>
 
-      <Field>
-        <FieldLabel>{m.tailor_job_field()}</FieldLabel>
-        <Textarea
-          value={jobText}
-          rows={9}
-          autoFocus
-          placeholder={m.tailor_job_placeholder()}
-          onChange={(e) => setJobText(e.target.value)}
-        />
-        {jobLength > 0 && !ready
-          ? m.intake_job_too_short()
-          : m.tailor_job_hint() && (
-              <FieldDescription>
-                {jobLength > 0 && !ready
-                  ? m.intake_job_too_short()
-                  : m.tailor_job_hint()}
-              </FieldDescription>
-            )}
-      </Field>
+          <Field>
+            <FieldLabel>{m.tailor_job_field()}</FieldLabel>
+            <Textarea
+              value={jobText}
+              rows={9}
+              autoFocus
+              placeholder={m.tailor_job_placeholder()}
+              onChange={(e) => setJobText(e.target.value)}
+            />
+            {jobLength > 0 && !ready
+              ? m.intake_job_too_short()
+              : m.tailor_job_hint() && (
+                  <FieldDescription>
+                    {jobLength > 0 && !ready
+                      ? m.intake_job_too_short()
+                      : m.tailor_job_hint()}
+                  </FieldDescription>
+                )}
+          </Field>
 
-      {/*
-       * The cost, set apart rather than stacked as a third grey paragraph.
-       *
-       * It was one: the field's hint and this note were the same size and
-       * colour, one under the other, and read as a single block nobody would
-       * finish. This is the sentence that must not be missed — every other
-       * control on the card is free — so it is separated by a rule and carries
-       * its own emphasis.
-       */}
-      <p className="tailor-job__cost">
-        <strong>{m.tailor_job_cost()}</strong> {m.tailor_job_cost_rest()}
-      </p>
+          {/*
+           * The cost, set apart rather than stacked as a third grey paragraph.
+           *
+           * It was one: the field's hint and this note were the same size and
+           * colour, one under the other, and read as a single block nobody would
+           * finish. This is the sentence that must not be missed — every other
+           * control on the card is free — so it is separated by a rule and carries
+           * its own emphasis.
+           */}
+          <p className="tailor-job__cost">
+            <strong>{m.tailor_job_cost()}</strong> {m.tailor_job_cost_rest()}
+          </p>
+        </DialogBody>
+        <DialogFooter>
+          {
+            <>
+              <Button variant="outline" onClick={onClose}>
+                {m.common_cancel()}
+              </Button>
+              <Button disabled={!ready} onClick={start}>
+                {m.tailor_job_start()}
+              </Button>
+            </>
+          }
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

@@ -5,7 +5,7 @@ import type {
   ResumeClient,
   TemplateClient,
 } from '../api.js';
-import { Dialog, EmptyState, Loader, LoadingState } from '../ui/index.js';
+import { EmptyState, Loader, LoadingState } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { AddSourcePanel } from '../features/profile/AddSourcePanel.js';
 import { MergeReview } from '../features/profile/MergeReview.js';
@@ -20,6 +20,14 @@ import {
 } from '@tabler/icons-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -247,35 +255,45 @@ export function GlobalResume({
 
       <Dialog
         open={confirmingDelete}
-        onClose={() => setConfirmingDelete(false)}
-        title={m.career_delete_title()}
-        footer={
-          <>
-            <Button
-              variant="outline"
-              onClick={() => setConfirmingDelete(false)}
-            >
-              {m.menu_keep()}
-            </Button>
-            {/* Danger, not the accent: the accent is what every other primary
-                action in the product uses for "yes, go on". */}
-            <Button
-              variant="destructive"
-              onClick={() => {
-                setConfirmingDelete(false);
-                void p.remove();
-              }}
-            >
-              {m.menu_delete_confirm()}
-            </Button>
-          </>
-        }
+        onOpenChange={(next) => {
+          if (!next) setConfirmingDelete(false);
+        }}
       >
-        <p>{m.career_delete_body_1()}</p>
-        <p>
-          <strong>{m.career_delete_body_2_strong()}</strong>{' '}
-          {m.career_delete_body_2_rest()}
-        </p>
+        <DialogContent showCloseButton={false} closeLabel={m.common_close()}>
+          <DialogHeader>
+            <DialogTitle>{m.career_delete_title()}</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <p>{m.career_delete_body_1()}</p>
+            <p>
+              <strong>{m.career_delete_body_2_strong()}</strong>{' '}
+              {m.career_delete_body_2_rest()}
+            </p>
+          </DialogBody>
+          <DialogFooter>
+            {
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => setConfirmingDelete(false)}
+                >
+                  {m.menu_keep()}
+                </Button>
+                {/* Danger, not the accent: the accent is what every other primary
+                action in the product uses for "yes, go on". */}
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    setConfirmingDelete(false);
+                    void p.remove();
+                  }}
+                >
+                  {m.menu_delete_confirm()}
+                </Button>
+              </>
+            }
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
     </div>
   );

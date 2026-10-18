@@ -7,7 +7,6 @@ import {
   type PurchaseView,
   type UsageView,
 } from '@cvgs/core';
-import { Dialog } from '../ui/index.js';
 import { SettingsRow } from './SettingsSection.js';
 import { m, formatDate as formatDay } from '../i18n/index.js';
 import {
@@ -21,6 +20,13 @@ import {
 import { IconCheck } from '@tabler/icons-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export interface BillingSectionProps {
   usage: UsageView | null;
@@ -337,32 +343,43 @@ export function BillingSection({
 
       <Dialog
         open={confirmCancel}
-        onClose={() => setConfirmCancel(false)}
-        title={m.billing_cancel_title()}
+        onOpenChange={(next) => {
+          if (!next) setConfirmCancel(false);
+        }}
       >
-        <p>
-          {endsOn
-            ? m.billing_cancel_until({ plan: plan?.name ?? '', date: endsOn })
-            : m.billing_cancel_period()}
-        </p>
-        <p className="muted">{m.billing_extras_unaffected()}</p>
-        <div className="dialog-actions">
-          <Button
-            variant="outline"
-            onClick={() => setConfirmCancel(false)}
-            disabled={busy?.kind === 'cancel'}
-          >
-            {m.billing_keep_plan()}
-          </Button>
-          <Button
-            onClick={() => void cancel()}
-            disabled={busy?.kind === 'cancel'}
-          >
-            {busy?.kind === 'cancel'
-              ? m.billing_cancelling()
-              : m.billing_cancel_subscription()}
-          </Button>
-        </div>
+        <DialogContent showCloseButton={false} closeLabel={m.common_close()}>
+          <DialogHeader>
+            <DialogTitle>{m.billing_cancel_title()}</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <p>
+              {endsOn
+                ? m.billing_cancel_until({
+                    plan: plan?.name ?? '',
+                    date: endsOn,
+                  })
+                : m.billing_cancel_period()}
+            </p>
+            <p className="muted">{m.billing_extras_unaffected()}</p>
+            <div className="dialog-actions">
+              <Button
+                variant="outline"
+                onClick={() => setConfirmCancel(false)}
+                disabled={busy?.kind === 'cancel'}
+              >
+                {m.billing_keep_plan()}
+              </Button>
+              <Button
+                onClick={() => void cancel()}
+                disabled={busy?.kind === 'cancel'}
+              >
+                {busy?.kind === 'cancel'
+                  ? m.billing_cancelling()
+                  : m.billing_cancel_subscription()}
+              </Button>
+            </div>
+          </DialogBody>
+        </DialogContent>
       </Dialog>
     </>
   );

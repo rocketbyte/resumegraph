@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { SUPPORTED_RESUME_TYPES } from '@cvgs/core';
 import { ImportError, type BlankRunClient } from '../api.js';
-import { Dialog, Dropzone, Loader } from '../ui/index.js';
+import { Dropzone, Loader } from '../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -10,6 +10,13 @@ import { UsageGate } from '../features/billing/UsageGate.js';
 import './start-resume.css';
 import { m } from '../i18n/index.js';
 import { IconPlus, IconUpload } from '@tabler/icons-react';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export interface StartResumeDialogProps {
   open: boolean;
@@ -110,70 +117,87 @@ export function StartResumeDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={m.start_title()}>
-      {templateName && (
-        <p className="start-choices__template">
-          {m.start_with_template({ template: templateName })}
-        </p>
-      )}
-      <div className="start-choices">
-        <button
-          type="button"
-          className="start-choice"
-          onClick={() => void startBlank()}
-          disabled={busy !== null}
-        >
-          <span className="start-choice__mark" aria-hidden="true">
-            {busy === 'blank' ? (
-              <Loader variant="pulse" size="sm" />
-            ) : (
-              <IconPlus size={22} />
-            )}
-          </span>
-          <span className="start-choice__body">
-            <span className="start-choice__label">
-              {busy === 'blank' ? m.start_creating() : m.start_blank()}
-            </span>
-            <span className="start-choice__lede">{m.start_blank_lede()}</span>
-          </span>
-        </button>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <DialogContent showCloseButton={false} closeLabel={m.common_close()}>
+        <DialogHeader>
+          <DialogTitle>{m.start_title()}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          {templateName && (
+            <p className="start-choices__template">
+              {m.start_with_template({ template: templateName })}
+            </p>
+          )}
+          <div className="start-choices">
+            <button
+              type="button"
+              className="start-choice"
+              onClick={() => void startBlank()}
+              disabled={busy !== null}
+            >
+              <span className="start-choice__mark" aria-hidden="true">
+                {busy === 'blank' ? (
+                  <Loader variant="pulse" size="sm" />
+                ) : (
+                  <IconPlus size={22} />
+                )}
+              </span>
+              <span className="start-choice__body">
+                <span className="start-choice__label">
+                  {busy === 'blank' ? m.start_creating() : m.start_blank()}
+                </span>
+                <span className="start-choice__lede">
+                  {m.start_blank_lede()}
+                </span>
+              </span>
+            </button>
 
-        {/*
-         * A DROPZONE, not a button that opens one. Choosing this option and
-         * choosing the file are the same intention, and splitting them across
-         * two presses buys nothing.
-         */}
-        <Dropzone
-          onFile={(f) => void startFromFile(f)}
-          accept={SUPPORTED_RESUME_TYPES.join(',')}
-          label={m.start_upload_label()}
-          className="start-choice start-choice--import"
-        >
-          <span className="start-choice__mark" aria-hidden="true">
-            {busy === 'import' ? (
-              <Loader variant="pulse" size="sm" />
-            ) : (
-              <IconUpload size={22} />
-            )}
-          </span>
-          <span className="start-choice__body">
-            <span className="start-choice__label">
-              {busy === 'import' ? m.start_reading() : m.start_existing()}
-            </span>
-            <span className="start-choice__lede">
-              {m.start_existing_lede()}
-            </span>
-          </span>
-        </Dropzone>
-      </div>
+            {/*
+             * A DROPZONE, not a button that opens one. Choosing this option and
+             * choosing the file are the same intention, and splitting them across
+             * two presses buys nothing.
+             */}
+            <Dropzone
+              onFile={(f) => void startFromFile(f)}
+              accept={SUPPORTED_RESUME_TYPES.join(',')}
+              label={m.start_upload_label()}
+              className="start-choice start-choice--import"
+            >
+              <span className="start-choice__mark" aria-hidden="true">
+                {busy === 'import' ? (
+                  <Loader variant="pulse" size="sm" />
+                ) : (
+                  <IconUpload size={22} />
+                )}
+              </span>
+              <span className="start-choice__body">
+                <span className="start-choice__label">
+                  {busy === 'import' ? m.start_reading() : m.start_existing()}
+                </span>
+                <span className="start-choice__lede">
+                  {m.start_existing_lede()}
+                </span>
+              </span>
+            </Dropzone>
+          </div>
 
-      <UsageGate operation="source_addition" availability={importAvailable} />
+          <UsageGate
+            operation="source_addition"
+            availability={importAvailable}
+          />
 
-      {error && (
-        <p role="alert" className="start-choices__error">
-          {error}
-        </p>
-      )}
+          {error && (
+            <p role="alert" className="start-choices__error">
+              {error}
+            </p>
+          )}
+        </DialogBody>
+      </DialogContent>
     </Dialog>
   );
 }

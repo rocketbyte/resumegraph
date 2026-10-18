@@ -10,7 +10,6 @@ import {
 } from '@cvgs/core';
 import { NoCareerProfileError, type CoverLetterClient } from '../../api.js';
 import { documentDate, titleOf } from '../../documentTitle.js';
-import { Dialog } from '../../ui/index.js';
 import { TEMPLATE_THUMBS } from '../template/thumbnails.js';
 import { UsageGate } from '../billing/UsageGate.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
@@ -31,6 +30,14 @@ import { Badge } from '@/components/ui/badge';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 type Step = 'source' | 'details' | 'writing' | 'letter';
 type Tab = 'resume' | 'posting';
@@ -206,241 +213,260 @@ export function CoverLetterComposer({
   return (
     <Dialog
       open={open}
-      onClose={step === 'writing' ? () => undefined : onClose}
-      title={
-        step === 'letter' && result
-          ? (result.target_role ?? m.composer_your_letter())
-          : m.composer_new()
-      }
-      size={index === 2 ? 'sheet' : 'wide'}
-      closable={step !== 'writing'}
-      footer={footer}
+      onOpenChange={(next) => {
+        if (!next && step !== 'writing') onClose();
+      }}
     >
-      <ol className="composer-steps" aria-label={m.composer_steps()}>
-        {STEPS.map((label, i) => (
-          <li
-            key={i}
-            className={cn(
-              'composer-steps__step',
-              i < index && 'composer-steps__step--done',
-              i === index && 'composer-steps__step--on',
-            )}
-            aria-current={i === index ? 'step' : undefined}
-          >
-            <span className="composer-steps__dot" aria-hidden="true">
-              {i < index ? <IconCheck size={12} /> : i + 1}
-            </span>
-            {label()}
-          </li>
-        ))}
-      </ol>
-
-      <div
-        key={step}
-        ref={stage}
-        tabIndex={-1}
-        className={cn('composer-stage', back && 'composer-stage--back')}
+      <DialogContent
+        size={index === 2 ? 'sheet' : 'wide'}
+        showCloseButton={step !== 'writing'}
+        closeLabel={m.common_close()}
       >
-        {step === 'source' && (
-          <>
-            <div
-              className="composer-tabs"
-              role="tablist"
-              aria-label={m.composer_from_tabs()}
-            >
-              {(
-                [
-                  ['resume', m.composer_tab_resume()],
-                  ['posting', m.composer_tab_posting()],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === value}
-                  className={cn(
-                    'composer-tabs__tab',
-                    tab === value && 'composer-tabs__tab--on',
-                  )}
-                  onClick={() => setTab(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {tab === 'resume' ? (
-              runs.length === 0 ? (
-                <p className="composer-empty">
-                  {rich(m.composer_no_runs, {
-                    link: (
-                      <Link to="/resumes/new" onClick={onClose}>
-                        {m.composer_tailor_first()}
-                      </Link>
-                    ),
-                  })}
-                </p>
-              ) : (
-                <>
-                  {runs.length > FILTER_ABOVE && (
-                    <Input
-                      aria-label={m.composer_find()}
-                      placeholder={m.composer_find()}
-                      value={filter}
-                      onChange={(e) => setFilter(e.target.value)}
-                    />
-                  )}
-                  <ul className="composer-list">
-                    {shown.map((run) => {
-                      const Thumb =
-                        TEMPLATE_THUMBS[run.template_id ?? DEFAULT_TEMPLATE_ID];
-                      const score = run.match_score_after ?? run.match_score;
-                      return (
-                        <li key={run.run_id}>
-                          <button
-                            type="button"
-                            className="composer-list__row"
-                            onClick={() => {
-                              setSource({ kind: 'resume', run });
-                              go('details');
-                            }}
-                          >
-                            <span
-                              className="library-row__thumb"
-                              aria-hidden="true"
-                            >
-                              <Thumb />
-                            </span>
-                            <span className="composer-list__title">
-                              {titleOf(run)}
-                            </span>
-                            {score != null && <Badge>{score}%</Badge>}
-                            <span className="composer-list__date">
-                              {documentDate(run.created_at)}
-                            </span>
-                            <IconArrowRight size={16} />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {shown.length === 0 && (
-                    <p className="composer-empty">{m.composer_no_match()}</p>
-                  )}
-                </>
-              )
-            ) : (
-              <Field>
-                <FieldLabel>{m.composer_posting()}</FieldLabel>
-                <Textarea
-                  className="composer-posting"
-                  rows={9}
-                  maxLength={MAX_POSTING_CHARS}
-                  value={posting}
-                  onChange={(e) => setPosting(e.target.value)}
-                />
-                <FieldDescription>{m.composer_posting_hint()}</FieldDescription>
-              </Field>
-            )}
-          </>
-        )}
-
-        {step === 'details' && source && (
-          <div className="composer-details">
-            <div className="composer-chosen">
-              {source.kind === 'resume' ? (
-                <IconFileText size={16} />
-              ) : (
-                <IconBriefcase size={16} />
-              )}
-              <span>
-                {source.kind === 'resume'
-                  ? m.composer_from_resume({ title: titleOf(source.run) })
-                  : m.composer_from_posting()}
-              </span>
-              <button
-                type="button"
-                className="composer-chosen__change"
-                onClick={() => go('source')}
-              >
-                {m.composer_change()}
-              </button>
-            </div>
-
-            <Field>
-              <FieldLabel>{m.composer_addressed()}</FieldLabel>
-              <Input
-                placeholder={m.composer_addressed_placeholder()}
-                maxLength={120}
-                value={recipient}
-                onChange={(e) => setRecipient(e.target.value)}
-              />
-              <FieldDescription>{m.composer_addressed_hint()}</FieldDescription>
-            </Field>
-            <Field>
-              <FieldLabel>{m.composer_lead()}</FieldLabel>
-              <Textarea
-                rows={3}
-                maxLength={600}
-                placeholder={m.composer_lead_placeholder()}
-                value={emphasis}
-                onChange={(e) => setEmphasis(e.target.value)}
-              />
-              <FieldDescription>{m.composer_lead_hint()}</FieldDescription>
-            </Field>
-
-            {error === 'profile' && (
-              <p className="composer-error" role="alert">
-                {rich(m.composer_err_profile, {
-                  link: (
-                    <Link to="/global-resume" onClick={onClose}>
-                      {m.composer_add_profile()}
-                    </Link>
-                  ),
-                })}
-              </p>
-            )}
-            {error === 'failed' && (
-              <p className="composer-error" role="alert">
-                {m.composer_err_failed()}
-              </p>
-            )}
-            <UsageGate operation="run" availability={availability} />
-          </div>
-        )}
-
-        {step === 'writing' && (
-          <div className="composer-writing">
-            <div className="letter-sheet-frame">
-              <div
-                className="letter-sheet-page letter-sheet--draft"
-                aria-hidden="true"
-              >
-                {[30, 22, 0, 94, 100, 88, 97, 64, 0, 91, 99, 72].map(
-                  (width, i) => (
-                    <span
-                      key={i}
-                      className="letter-sheet__bar"
-                      style={{ width: `${width}%` }}
-                    />
-                  ),
+        <DialogHeader>
+          <DialogTitle>
+            {step === 'letter' && result
+              ? (result.target_role ?? m.composer_your_letter())
+              : m.composer_new()}
+          </DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <ol className="composer-steps" aria-label={m.composer_steps()}>
+            {STEPS.map((label, i) => (
+              <li
+                key={i}
+                className={cn(
+                  'composer-steps__step',
+                  i < index && 'composer-steps__step--done',
+                  i === index && 'composer-steps__step--on',
                 )}
-              </div>
-            </div>
-            <p className="composer-writing__status" role="status">
-              {reading ? m.composer_reading() : m.composer_writing()}
-            </p>
-          </div>
-        )}
+                aria-current={i === index ? 'step' : undefined}
+              >
+                <span className="composer-steps__dot" aria-hidden="true">
+                  {i < index ? <IconCheck size={12} /> : i + 1}
+                </span>
+                {label()}
+              </li>
+            ))}
+          </ol>
 
-        {step === 'letter' && result && (
-          <>
-            <LetterSheet letter={result.letter} date={result.created_at} />
-            <p className="composer-ai-note">{m.composer_ai_note()}</p>
-          </>
-        )}
-      </div>
+          <div
+            key={step}
+            ref={stage}
+            tabIndex={-1}
+            className={cn('composer-stage', back && 'composer-stage--back')}
+          >
+            {step === 'source' && (
+              <>
+                <div
+                  className="composer-tabs"
+                  role="tablist"
+                  aria-label={m.composer_from_tabs()}
+                >
+                  {(
+                    [
+                      ['resume', m.composer_tab_resume()],
+                      ['posting', m.composer_tab_posting()],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === value}
+                      className={cn(
+                        'composer-tabs__tab',
+                        tab === value && 'composer-tabs__tab--on',
+                      )}
+                      onClick={() => setTab(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {tab === 'resume' ? (
+                  runs.length === 0 ? (
+                    <p className="composer-empty">
+                      {rich(m.composer_no_runs, {
+                        link: (
+                          <Link to="/resumes/new" onClick={onClose}>
+                            {m.composer_tailor_first()}
+                          </Link>
+                        ),
+                      })}
+                    </p>
+                  ) : (
+                    <>
+                      {runs.length > FILTER_ABOVE && (
+                        <Input
+                          aria-label={m.composer_find()}
+                          placeholder={m.composer_find()}
+                          value={filter}
+                          onChange={(e) => setFilter(e.target.value)}
+                        />
+                      )}
+                      <ul className="composer-list">
+                        {shown.map((run) => {
+                          const Thumb =
+                            TEMPLATE_THUMBS[
+                              run.template_id ?? DEFAULT_TEMPLATE_ID
+                            ];
+                          const score =
+                            run.match_score_after ?? run.match_score;
+                          return (
+                            <li key={run.run_id}>
+                              <button
+                                type="button"
+                                className="composer-list__row"
+                                onClick={() => {
+                                  setSource({ kind: 'resume', run });
+                                  go('details');
+                                }}
+                              >
+                                <span
+                                  className="library-row__thumb"
+                                  aria-hidden="true"
+                                >
+                                  <Thumb />
+                                </span>
+                                <span className="composer-list__title">
+                                  {titleOf(run)}
+                                </span>
+                                {score != null && <Badge>{score}%</Badge>}
+                                <span className="composer-list__date">
+                                  {documentDate(run.created_at)}
+                                </span>
+                                <IconArrowRight size={16} />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      {shown.length === 0 && (
+                        <p className="composer-empty">
+                          {m.composer_no_match()}
+                        </p>
+                      )}
+                    </>
+                  )
+                ) : (
+                  <Field>
+                    <FieldLabel>{m.composer_posting()}</FieldLabel>
+                    <Textarea
+                      className="composer-posting"
+                      rows={9}
+                      maxLength={MAX_POSTING_CHARS}
+                      value={posting}
+                      onChange={(e) => setPosting(e.target.value)}
+                    />
+                    <FieldDescription>
+                      {m.composer_posting_hint()}
+                    </FieldDescription>
+                  </Field>
+                )}
+              </>
+            )}
+
+            {step === 'details' && source && (
+              <div className="composer-details">
+                <div className="composer-chosen">
+                  {source.kind === 'resume' ? (
+                    <IconFileText size={16} />
+                  ) : (
+                    <IconBriefcase size={16} />
+                  )}
+                  <span>
+                    {source.kind === 'resume'
+                      ? m.composer_from_resume({ title: titleOf(source.run) })
+                      : m.composer_from_posting()}
+                  </span>
+                  <button
+                    type="button"
+                    className="composer-chosen__change"
+                    onClick={() => go('source')}
+                  >
+                    {m.composer_change()}
+                  </button>
+                </div>
+
+                <Field>
+                  <FieldLabel>{m.composer_addressed()}</FieldLabel>
+                  <Input
+                    placeholder={m.composer_addressed_placeholder()}
+                    maxLength={120}
+                    value={recipient}
+                    onChange={(e) => setRecipient(e.target.value)}
+                  />
+                  <FieldDescription>
+                    {m.composer_addressed_hint()}
+                  </FieldDescription>
+                </Field>
+                <Field>
+                  <FieldLabel>{m.composer_lead()}</FieldLabel>
+                  <Textarea
+                    rows={3}
+                    maxLength={600}
+                    placeholder={m.composer_lead_placeholder()}
+                    value={emphasis}
+                    onChange={(e) => setEmphasis(e.target.value)}
+                  />
+                  <FieldDescription>{m.composer_lead_hint()}</FieldDescription>
+                </Field>
+
+                {error === 'profile' && (
+                  <p className="composer-error" role="alert">
+                    {rich(m.composer_err_profile, {
+                      link: (
+                        <Link to="/global-resume" onClick={onClose}>
+                          {m.composer_add_profile()}
+                        </Link>
+                      ),
+                    })}
+                  </p>
+                )}
+                {error === 'failed' && (
+                  <p className="composer-error" role="alert">
+                    {m.composer_err_failed()}
+                  </p>
+                )}
+                <UsageGate operation="run" availability={availability} />
+              </div>
+            )}
+
+            {step === 'writing' && (
+              <div className="composer-writing">
+                <div className="letter-sheet-frame">
+                  <div
+                    className="letter-sheet-page letter-sheet--draft"
+                    aria-hidden="true"
+                  >
+                    {[30, 22, 0, 94, 100, 88, 97, 64, 0, 91, 99, 72].map(
+                      (width, i) => (
+                        <span
+                          key={i}
+                          className="letter-sheet__bar"
+                          style={{ width: `${width}%` }}
+                        />
+                      ),
+                    )}
+                  </div>
+                </div>
+                <p className="composer-writing__status" role="status">
+                  {reading ? m.composer_reading() : m.composer_writing()}
+                </p>
+              </div>
+            )}
+
+            {step === 'letter' && result && (
+              <>
+                <LetterSheet letter={result.letter} date={result.created_at} />
+                <p className="composer-ai-note">{m.composer_ai_note()}</p>
+              </>
+            )}
+          </div>
+        </DialogBody>
+        <DialogFooter>{footer}</DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

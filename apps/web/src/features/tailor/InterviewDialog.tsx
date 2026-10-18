@@ -15,7 +15,6 @@ import {
   type RoleOption,
 } from '@cvgs/core';
 import type { UseRun } from '../../hooks/useRun.js';
-import { Dialog } from '../../ui/index.js';
 import { ruleStatement } from '../../i18n/core-text.js';
 import './interview.css';
 import { m, rich } from '../../i18n/index.js';
@@ -31,6 +30,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export interface InterviewDialogProps {
   run: UseRun;
@@ -437,191 +444,205 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
   return (
     <Dialog
       open={open}
-      onClose={requestClose}
-      title={
-        <span className="coach-title">
-          <Buddy mood="idle" size={30} />
-          {m.coach_title()}
-          {run.job && view === 'ask' && (
-            <span className="coach-title__role">{run.job.title}</span>
-          )}
-        </span>
-      }
-      size="wide"
-      closable={view !== 'writing' && view !== 'loading'}
-      className={cn('coach-dialog', `coach-dialog--${width}`)}
-      footer={footer}
+      onOpenChange={(next) => {
+        if (!next) requestClose();
+      }}
     >
-      <AutoHeight>
-        <div
-          key={view === 'ask' ? `ask-${cursor}` : view}
-          className={cn('coach-stage', backwards && 'coach-stage--back')}
-        >
-          {view === 'loading' && (
-            <div className="coach-center" aria-live="polite">
-              <Buddy mood="thinking" size={104} />
-              <p>{m.coach_loading()}</p>
-            </div>
-          )}
-
-          {view === 'brief' && (
-            <Brief
-              job={run.job}
-              questions={questions}
-              matchScore={run.matchScore}
-            />
-          )}
-
-          {view === 'ask' && question && (
-            <div className="coach-q">
-              <div className="coach-q__top">
-                <span className="coach-q__count">
-                  {questionLabel(cursor, total)}
-                </span>
-                <div className="coach-progress" aria-hidden="true">
-                  {questions.map((q, i) => (
-                    <span
-                      key={q.requirement_id}
-                      className={cn(
-                        'coach-progress__seg',
-                        i < cursor && 'coach-progress__seg--done',
-                        i === cursor && 'coach-progress__seg--on',
-                      )}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="coach-q__body">
-                {/* Avo asks; once an answer is under way it takes notes. */}
-                <div className="coach-ask-row">
-                  <Buddy
-                    mood={trimmed.length > 0 ? 'writing' : 'idle'}
-                    size={64}
-                    className="coach-ask__avo"
-                  />
-                  <div className="coach-ask">
-                    <p className="coach-ask__req">
-                      <Badge
-                        variant={
-                          question.priority === 'must_have'
-                            ? 'warning'
-                            : 'secondary'
-                        }
-                      >
-                        {question.priority === 'must_have'
-                          ? m.coach_must_have()
-                          : m.coach_nice_to_have()}
-                      </Badge>
-                      <span>{question.requirement}</span>
-                    </p>
-                    <p className="coach-q__text" aria-live="polite">
-                      {question.question}
-                    </p>
-                  </div>
-                </div>
-
-                <section className="coach-part">
-                  <div className="coach-part__head">
-                    <StepMark n={1} done={trimmed.length > 0} />
-                    <h4 className="coach-part__title">
-                      {m.coach_your_answer()}
-                    </h4>
-                    <button
-                      type="button"
-                      className="coach-tips__toggle"
-                      aria-expanded={showTips}
-                      onClick={() => setShowTips((s) => !s)}
-                    >
-                      <IconBulb size={14} />
-                      {m.coach_tips()}
-                    </button>
-                  </div>
-                  {showTips && (
-                    <ul className="coach-tips__list">
-                      {tips.map((tip) => (
-                        <li key={tip.id}>
-                          <IconCheck size={14} />
-                          <span>{ruleStatement(tip)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <Textarea
-                    ref={box}
-                    className="coach-answer__box"
-                    aria-label={m.coach_answer_label({
-                      question: questionLabel(cursor, total),
-                    })}
-                    rows={4}
-                    value={text}
-                    onChange={(e) => setText(e.target.value)}
-                    onKeyDown={onAnswerKey}
-                    placeholder={m.coach_placeholder()}
-                  />
-                  <p
-                    className={cn(
-                      'coach-answer__nudge',
-                      nudge?.good && 'coach-answer__nudge--good',
-                    )}
-                  >
-                    {nudge && (
-                      <>
-                        {nudge.good ? (
-                          <IconCheck size={14} />
-                        ) : (
-                          <IconBulb size={14} />
-                        )}
-                        {nudge.text}
-                      </>
-                    )}
-                  </p>
-                </section>
-
-                {asksWhere && (
-                  <section className="coach-part">
-                    <WhereDidThisHappen
-                      roles={roles}
-                      value={where}
-                      onChange={setWhere}
-                      name={`where-${question.requirement_id}`}
-                    />
-                  </section>
+      <DialogContent
+        size="wide"
+        showCloseButton={view !== 'writing' && view !== 'loading'}
+        closeLabel={m.common_close()}
+        className={cn('coach-dialog', `coach-dialog--${width}`)}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            {
+              <span className="coach-title">
+                <Buddy mood="idle" size={30} />
+                {m.coach_title()}
+                {run.job && view === 'ask' && (
+                  <span className="coach-title__role">{run.job.title}</span>
                 )}
-              </div>
-            </div>
-          )}
+              </span>
+            }
+          </DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <AutoHeight>
+            <div
+              key={view === 'ask' ? `ask-${cursor}` : view}
+              className={cn('coach-stage', backwards && 'coach-stage--back')}
+            >
+              {view === 'loading' && (
+                <div className="coach-center" aria-live="polite">
+                  <Buddy mood="thinking" size={104} />
+                  <p>{m.coach_loading()}</p>
+                </div>
+              )}
 
-          {view === 'leaving' && (
-            <div className="coach-center">
-              <Buddy mood="wave" size={88} />
-              <h3 className="coach-brief__title">{m.coach_leave_title()}</h3>
-              <p>{m.coach_leave_text()}</p>
-            </div>
-          )}
+              {view === 'brief' && (
+                <Brief
+                  job={run.job}
+                  questions={questions}
+                  matchScore={run.matchScore}
+                />
+              )}
 
-          {view === 'writing' && (
-            <div className="coach-center" aria-live="polite">
-              <Buddy mood="hustle" size={120} />
-              <p>
-                <strong>{m.tailor_writing()}</strong>
-              </p>
-              <p className="coach-center__sub">
-                {m.coach_writing_sub({ count: total })}
-              </p>
-            </div>
-          )}
+              {view === 'ask' && question && (
+                <div className="coach-q">
+                  <div className="coach-q__top">
+                    <span className="coach-q__count">
+                      {questionLabel(cursor, total)}
+                    </span>
+                    <div className="coach-progress" aria-hidden="true">
+                      {questions.map((q, i) => (
+                        <span
+                          key={q.requirement_id}
+                          className={cn(
+                            'coach-progress__seg',
+                            i < cursor && 'coach-progress__seg--done',
+                            i === cursor && 'coach-progress__seg--on',
+                          )}
+                        />
+                      ))}
+                    </div>
+                  </div>
 
-          {view === 'error' && (
-            <div className="coach-center" role="alert">
-              <p>
-                <strong>{m.crash_title()}</strong>
-              </p>
-              <p className="coach-center__sub">{run.error}</p>
+                  <div className="coach-q__body">
+                    {/* Avo asks; once an answer is under way it takes notes. */}
+                    <div className="coach-ask-row">
+                      <Buddy
+                        mood={trimmed.length > 0 ? 'writing' : 'idle'}
+                        size={64}
+                        className="coach-ask__avo"
+                      />
+                      <div className="coach-ask">
+                        <p className="coach-ask__req">
+                          <Badge
+                            variant={
+                              question.priority === 'must_have'
+                                ? 'warning'
+                                : 'secondary'
+                            }
+                          >
+                            {question.priority === 'must_have'
+                              ? m.coach_must_have()
+                              : m.coach_nice_to_have()}
+                          </Badge>
+                          <span>{question.requirement}</span>
+                        </p>
+                        <p className="coach-q__text" aria-live="polite">
+                          {question.question}
+                        </p>
+                      </div>
+                    </div>
+
+                    <section className="coach-part">
+                      <div className="coach-part__head">
+                        <StepMark n={1} done={trimmed.length > 0} />
+                        <h4 className="coach-part__title">
+                          {m.coach_your_answer()}
+                        </h4>
+                        <button
+                          type="button"
+                          className="coach-tips__toggle"
+                          aria-expanded={showTips}
+                          onClick={() => setShowTips((s) => !s)}
+                        >
+                          <IconBulb size={14} />
+                          {m.coach_tips()}
+                        </button>
+                      </div>
+                      {showTips && (
+                        <ul className="coach-tips__list">
+                          {tips.map((tip) => (
+                            <li key={tip.id}>
+                              <IconCheck size={14} />
+                              <span>{ruleStatement(tip)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <Textarea
+                        ref={box}
+                        className="coach-answer__box"
+                        aria-label={m.coach_answer_label({
+                          question: questionLabel(cursor, total),
+                        })}
+                        rows={4}
+                        value={text}
+                        onChange={(e) => setText(e.target.value)}
+                        onKeyDown={onAnswerKey}
+                        placeholder={m.coach_placeholder()}
+                      />
+                      <p
+                        className={cn(
+                          'coach-answer__nudge',
+                          nudge?.good && 'coach-answer__nudge--good',
+                        )}
+                      >
+                        {nudge && (
+                          <>
+                            {nudge.good ? (
+                              <IconCheck size={14} />
+                            ) : (
+                              <IconBulb size={14} />
+                            )}
+                            {nudge.text}
+                          </>
+                        )}
+                      </p>
+                    </section>
+
+                    {asksWhere && (
+                      <section className="coach-part">
+                        <WhereDidThisHappen
+                          roles={roles}
+                          value={where}
+                          onChange={setWhere}
+                          name={`where-${question.requirement_id}`}
+                        />
+                      </section>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {view === 'leaving' && (
+                <div className="coach-center">
+                  <Buddy mood="wave" size={88} />
+                  <h3 className="coach-brief__title">
+                    {m.coach_leave_title()}
+                  </h3>
+                  <p>{m.coach_leave_text()}</p>
+                </div>
+              )}
+
+              {view === 'writing' && (
+                <div className="coach-center" aria-live="polite">
+                  <Buddy mood="hustle" size={120} />
+                  <p>
+                    <strong>{m.tailor_writing()}</strong>
+                  </p>
+                  <p className="coach-center__sub">
+                    {m.coach_writing_sub({ count: total })}
+                  </p>
+                </div>
+              )}
+
+              {view === 'error' && (
+                <div className="coach-center" role="alert">
+                  <p>
+                    <strong>{m.crash_title()}</strong>
+                  </p>
+                  <p className="coach-center__sub">{run.error}</p>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </AutoHeight>
+          </AutoHeight>
+        </DialogBody>
+        <DialogFooter>{footer}</DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

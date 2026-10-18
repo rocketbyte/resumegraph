@@ -9,11 +9,19 @@ import {
   NoPostingError,
   type ResumeClient,
 } from '../api.js';
-import { Dialog, Loader } from '../ui/index.js';
+import { Loader } from '../ui/index.js';
 import './job-posting.css';
 import { m } from '../i18n/index.js';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export interface JobPostingDialogProps {
   open: boolean;
@@ -92,52 +100,67 @@ export function JobPostingDialog({
   return (
     <Dialog
       open={open}
-      onClose={onClose}
-      size="reading"
-      footer={
-        /*
-         * A visible way out.
-         *
-         * `Dialog` closes on ESC and on the scrim, and every other caller adds
-         * its own buttons — so a dialog with no footer has no control at all.
-         * That is survivable for a confirmation, which is read in one glance;
-         * it is not for a document somebody scrolls, where the scrim may be
-         * off-screen above and ESC is not a thing most people reach for.
-         */
-        <Button variant="outline" onClick={onClose}>
-          {m.common_close()}
-        </Button>
-      }
-      title={
-        <span className="posting__title">
-          {m.posting_title()}
-          {job?.title && (
-            <span className="posting__subtitle">
-              {[job.title, job.company].filter(Boolean).join(' · ')}
-            </span>
-          )}
-        </span>
-      }
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
     >
-      {error === 'missing' ? (
-        <p className="muted">{m.posting_missing()}</p>
-      ) : error === 'failed' ? (
-        <Alert variant="destructive">{m.posting_failed()}</Alert>
-      ) : !job ? (
-        <p className="posting__loading">
-          <Loader
-            variant="writing"
-            size="md"
-            label={m.posting_loading_label()}
-          />
-          {m.posting_loading()}
-        </p>
-      ) : (
-        <>
-          {marked && <PostingLegend />}
-          <article className="posting__text">{postingBody(blocks)}</article>
-        </>
-      )}
+      <DialogContent
+        size="reading"
+        showCloseButton={false}
+        closeLabel={m.common_close()}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            {
+              <span className="posting__title">
+                {m.posting_title()}
+                {job?.title && (
+                  <span className="posting__subtitle">
+                    {[job.title, job.company].filter(Boolean).join(' · ')}
+                  </span>
+                )}
+              </span>
+            }
+          </DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          {error === 'missing' ? (
+            <p className="muted">{m.posting_missing()}</p>
+          ) : error === 'failed' ? (
+            <Alert variant="destructive">{m.posting_failed()}</Alert>
+          ) : !job ? (
+            <p className="posting__loading">
+              <Loader
+                variant="writing"
+                size="md"
+                label={m.posting_loading_label()}
+              />
+              {m.posting_loading()}
+            </p>
+          ) : (
+            <>
+              {marked && <PostingLegend />}
+              <article className="posting__text">{postingBody(blocks)}</article>
+            </>
+          )}
+        </DialogBody>
+        <DialogFooter>
+          {
+            /*
+             * A visible way out.
+             *
+             * `Dialog` closes on ESC and on the scrim, and every other caller adds
+             * its own buttons — so a dialog with no footer has no control at all.
+             * That is survivable for a confirmation, which is read in one glance;
+             * it is not for a document somebody scrolls, where the scrim may be
+             * off-screen above and ESC is not a thing most people reach for.
+             */
+            <Button variant="outline" onClick={onClose}>
+              {m.common_close()}
+            </Button>
+          }
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

@@ -7,8 +7,8 @@
 ## 2. Forms and overlays (apps/web)
 
 - [x] 2.1 Migrate `Field`/`Input`/`Textarea` to the shadcn field components, rebased on Base UI `Field` so label, description and error wire themselves
-- [ ] 2.2 Migrate `Dialog` to the shadcn composition
-- [ ] 2.3 Replace `useDismiss` menus with `DropdownMenu`/`Popover`; replace the toast queue with sonner
+- [x] 2.2 Migrate `Dialog` to the shadcn composition
+- [x] 2.3 Replace `useDismiss` menus with `DropdownMenu`/`Popover`; replace the toast queue with sonner
 - [ ] 2.4 Replace legacy `Tabs`/`SegmentedControl` with shadcn `Tabs`/`ToggleGroup`; `BackBar`, `Loader`, `LoadingState`, `SidePanel` with library compositions
 - [ ] 2.5 `Dropzone` on `react-dropzone`
 

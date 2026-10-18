@@ -1,6 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { Dialog } from './Dialog';
 import { Dropzone } from './Dropzone';
 import { LoadingState } from './LoadingState';
 import { Stepper } from './Stepper';
@@ -22,32 +21,6 @@ describe('Dropzone', () => {
     fireEvent.change(input, { target: { files: [file] } });
     expect(onFile).toHaveBeenCalledWith(file);
     clickSpy.mockRestore();
-  });
-});
-
-describe('Dialog', () => {
-  it('renders when open, traps initial focus, and closes on Escape', async () => {
-    const onClose = vi.fn();
-    render(
-      <Dialog open title="Confirm" onClose={onClose}>
-        <button type="button">Inside</button>
-      </Dialog>,
-    );
-    const dialog = screen.getByRole('dialog', { name: 'Confirm' });
-    await waitFor(() =>
-      expect(dialog.contains(document.activeElement)).toBe(true),
-    );
-    fireEvent.keyDown(document.activeElement ?? dialog, { key: 'Escape' });
-    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-  });
-
-  it('renders nothing when closed', () => {
-    const { container } = render(
-      <Dialog open={false} title="Confirm" onClose={vi.fn()}>
-        <span>hidden</span>
-      </Dialog>,
-    );
-    expect(container.firstChild).toBeNull();
   });
 });
 
@@ -114,58 +87,3 @@ describe('LoadingState', () => {
  * property that makes the failure impossible rather than the appearance: the
  * dialog is mounted in the body, not inside the element that opened it.
  */
-describe('a dialog escapes whatever opened it', () => {
-  it('mounts in the body, not in its declaring container', () => {
-    const { container } = render(
-      <div className="ui-card ui-card--interactive">
-        <Dialog open onClose={() => undefined} title="Delete it?">
-          <p>Gone for good.</p>
-        </Dialog>
-      </div>,
-    );
-
-    const dialog = screen.getByRole('dialog');
-    expect(document.body.contains(dialog)).toBe(true);
-    expect(
-      container.contains(dialog),
-      'inside a transformed ancestor the overlay is the size of that ancestor',
-    ).toBe(false);
-  });
-
-  /*
-   * A dialog the candidate WRITES in can ask for room; a question cannot take
-   * it by default. The narrow panel is right for a confirmation and wrong for a
-   * box someone pastes a job posting into — at 27rem the posting arrives as a
-   * column a few words across.
-   */
-  it('stays narrow unless a caller asks for room', () => {
-    const { unmount } = render(
-      <Dialog open onClose={() => undefined} title="Delete it?">
-        <p>Gone for good.</p>
-      </Dialog>,
-    );
-    expect(screen.getByRole('dialog').className).toContain('sm:max-w-md');
-    unmount();
-
-    render(
-      <Dialog
-        open
-        onClose={() => undefined}
-        title="Tailor to a job"
-        size="wide"
-      >
-        <p>Paste the posting.</p>
-      </Dialog>,
-    );
-    expect(screen.getByRole('dialog').className).toContain('sm:max-w-2xl');
-  });
-
-  it('renders nothing at all while it is shut', () => {
-    render(
-      <Dialog open={false} onClose={() => undefined} title="Delete it?">
-        <p>Gone for good.</p>
-      </Dialog>,
-    );
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-});

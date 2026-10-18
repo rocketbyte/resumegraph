@@ -38,13 +38,23 @@ function DialogOverlay({
   );
 }
 
+/** Widths for what a dialog holds: a question, a form, a document, a workspace. */
+const DIALOG_SIZES = {
+  default: 'sm:max-w-md',
+  wide: 'sm:max-w-2xl',
+  reading: 'max-h-[85vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-3xl',
+  sheet: 'max-h-[92vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-4xl',
+} as const;
+
 function DialogContent({
   className,
   children,
+  size = 'default',
   showCloseButton = true,
   closeLabel = 'Close',
   ...props
 }: DialogPrimitive.Popup.Props & {
+  size?: keyof typeof DIALOG_SIZES;
   showCloseButton?: boolean;
   /** The close button's accessible name, in the reader's language. */
   closeLabel?: string;
@@ -55,7 +65,8 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-6 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+          'fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-6 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+          DIALOG_SIZES[size],
           className,
         )}
         {...props}
@@ -78,6 +89,20 @@ function DialogContent({
         )}
       </DialogPrimitive.Popup>
     </DialogPortal>
+  );
+}
+
+/** The dialog's content; scrolls inside the dialog when it is taller than the screen. */
+function DialogBody({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="dialog-body"
+      className={cn(
+        'min-h-0 overflow-x-hidden overflow-y-auto text-sm text-muted-foreground [&>p+p]:mt-3',
+        className,
+      )}
+      {...props}
+    />
   );
 }
 
@@ -146,6 +171,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
