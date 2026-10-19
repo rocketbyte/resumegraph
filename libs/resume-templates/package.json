@@ -124,11 +124,11 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "postcss": "^8.5.29",
+    "postcss": "^8.5.30",
     "prettier": "^3.9.10",
     "tsx": "^4.23.15",
     "yaml": "^2.9.1",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "scripts": {
     "generate-templates": "tsx scripts/generate-templates.ts",
