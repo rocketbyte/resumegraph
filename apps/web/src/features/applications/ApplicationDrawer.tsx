@@ -100,7 +100,8 @@ function formFrom(item?: ApplicationSummary): Form {
     stage:
       stage && (PIPELINE_STAGES as readonly string[]).includes(stage)
         ? (stage as PipelineStage)
-        : 'saved',
+        : /* The board starts at Applied, so a new card lands on it. */
+          'applied',
     posting_url: item?.posting_url ?? '',
     location: item?.location ?? '',
     work_mode: item?.work_mode ?? '',

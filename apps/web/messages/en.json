@@ -1269,8 +1269,6 @@
   "track_stage_withdrawn": "Withdrawn",
   "track_stage_no_response": "No response",
   "track_stage_closed": "Closed",
-  "track_closed_show": "Show closed applications",
-  "track_closed_hide": "Hide closed applications",
   "track_column_empty": "Drop an application here",
   "track_days_short": "{days}d in stage",
   "track_quiet": "No change for {days} days — time to follow up",

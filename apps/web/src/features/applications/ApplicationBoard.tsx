@@ -39,7 +39,6 @@ import {
 import { stageTone } from './stageTone.js';
 import { stageLabel } from './labels.js';
 import { cn } from '@/lib/utils';
-import { IconSelector } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -85,7 +84,7 @@ const columnCoordinates: KeyboardCoordinateGetter = (
   const item = active?.data.current?.['item'] as ApplicationSummary | undefined;
   const from =
     (over?.id as ColumnId | undefined) ?? (item && columnOf(item.stage));
-  const index = BOARD_COLUMNS.indexOf(from ?? 'saved');
+  const index = from ? BOARD_COLUMNS.indexOf(from) : 0;
   const next =
     BOARD_COLUMNS[
       Math.min(
@@ -131,45 +130,16 @@ function Column({
   id,
   items,
   children,
-  collapsed,
-  onToggle,
 }: {
   id: ColumnId;
   items: ApplicationSummary[];
   children: React.ReactNode;
-  collapsed?: boolean;
-  onToggle?: () => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   const label = m.track_column_label({
     stage: stageLabel(id),
     count: items.length,
   });
-
-  if (collapsed) {
-    return (
-      <section
-        id={`app-col-${id}`}
-        ref={setNodeRef}
-        className={cn(COLUMN, 'max-[719px]:min-h-0', isOver && COLUMN_OVER)}
-        aria-label={label}
-      >
-        <button
-          type="button"
-          className="inline-flex size-full cursor-pointer flex-col items-center justify-center gap-(--space-2) rounded-(--radius-sm) bg-transparent py-(--space-3) text-(--color-text-muted) hover:bg-(--color-surface-2) hover:text-(--color-text)"
-          aria-expanded="false"
-          onClick={onToggle}
-          title={m.track_closed_show()}
-        >
-          <IconSelector size={18} />
-          <span className="text-(length:--text-sm) font-semibold [writing-mode:vertical-rl]">
-            {stageLabel(id)}
-          </span>
-          <span className="sr-only">{m.track_closed_show()}</span>
-        </button>
-      </section>
-    );
-  }
 
   return (
     <section
@@ -186,18 +156,6 @@ function Column({
         <h2 className="m-0 text-(length:--text-sm) font-semibold">
           {stageLabel(id)}
         </h2>
-        {onToggle && (
-          <button
-            type="button"
-            className="ms-auto inline-flex size-[28px] cursor-pointer items-center justify-center rounded-(--radius-sm) bg-transparent text-(--color-text-muted) hover:bg-(--color-surface-2) hover:text-(--color-text)"
-            aria-expanded="true"
-            aria-label={m.track_closed_hide()}
-            title={m.track_closed_hide()}
-            onClick={onToggle}
-          >
-            <IconSelector size={16} />
-          </button>
-        )}
       </header>
       <div
         ref={setNodeRef}
@@ -232,7 +190,6 @@ export function ApplicationBoard({
 }: ApplicationBoardProps) {
   const board = useMemo(() => groupForBoard(items), [items]);
   const narrow = useNarrow();
-  const [closedOpen, setClosedOpen] = useState(false);
   const [dragging, setDragging] = useState<ApplicationSummary | null>(null);
   const [closing, setClosing] = useState<ApplicationSummary | null>(null);
 
@@ -318,7 +275,6 @@ export function ApplicationBoard({
               type="button"
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full border bg-background px-3 py-1 text-xs font-medium"
               onClick={() => {
-                if (id === 'closed') setClosedOpen(true);
                 document.getElementById(`app-col-${id}`)?.scrollIntoView({
                   behavior: 'smooth',
                   inline: 'start',
@@ -338,23 +294,16 @@ export function ApplicationBoard({
       <div
         className={cn(
           'grid min-h-48 flex-1 auto-cols-[16.5rem] grid-flow-col snap-x snap-proximity items-stretch gap-(--space-3) overflow-x-auto overscroll-x-contain pb-(--space-3)',
-          /* The whole pipeline on a wide screen; a narrow one scrolls. */
-          !closedOpen && 'grid-cols-[repeat(6,minmax(13.5rem,1fr))_3.25rem]',
+          /* The whole pipeline, Closed included, on a laptop beside the
+             sidebar; a narrower screen scrolls. */
+          'grid-cols-[repeat(6,minmax(10rem,1fr))]',
           'max-[719px]:min-h-0 max-[719px]:auto-cols-[88%] max-[719px]:grid-cols-none max-[719px]:snap-mandatory',
         )}
         role="region"
         aria-label={m.track_board_label()}
       >
         {BOARD_COLUMNS.map((id) => (
-          <Column
-            key={id}
-            id={id}
-            items={board[id]}
-            collapsed={id === 'closed' && !closedOpen}
-            onToggle={
-              id === 'closed' ? () => setClosedOpen((v) => !v) : undefined
-            }
-          >
+          <Column key={id} id={id} items={board[id]}>
             {board[id].map((item) => (
               <ApplicationCard
                 key={item.id}

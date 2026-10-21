@@ -166,12 +166,13 @@ function renderPage(
 const column = (name: RegExp) => screen.getByRole('region', { name });
 
 describe('the applications board', () => {
-  it('shows a column per stage with its count, closed applications folded away', async () => {
+  it('shows a column per stage with its count, closed ones last and saved ones off the board', async () => {
     renderPage(
       stubClient([
         summary({ id: 'a1', title: 'Data Analyst' }),
         summary({ id: 'a2', title: 'BI Engineer', stage: 'interviewing' }),
         summary({ id: 'a3', title: 'Old Role', stage: 'rejected' }),
+        summary({ id: 'a4', title: 'Someday Role', stage: 'saved' }),
       ]),
     );
     expect(await screen.findByText('Data Analyst')).toBeTruthy();
@@ -181,14 +182,10 @@ describe('the applications board', () => {
     expect(
       within(column(/^Interviewing, 1 application$/)).getByText('BI Engineer'),
     ).toBeTruthy();
-    // Closed is collapsed: counted, but its cards are not on the board.
-    expect(column(/^Closed, 1 application$/)).toBeTruthy();
-    expect(screen.queryByText('Old Role')).toBeNull();
-
-    fireEvent.click(
-      screen.getByRole('button', { name: /show closed applications/i }),
-    );
-    expect(screen.getByText('Old Role')).toBeTruthy();
+    expect(
+      within(column(/^Closed, 1 application$/)).getByText('Old Role'),
+    ).toBeTruthy();
+    expect(screen.queryByText('Someday Role')).toBeNull();
   });
 
   it('moves a card from its menu', async () => {
@@ -296,7 +293,7 @@ describe('the applications board', () => {
         expect.objectContaining({
           title: 'Product Analyst',
           company: 'Globex',
-          stage: 'saved',
+          stage: 'applied',
         }),
       ),
     );

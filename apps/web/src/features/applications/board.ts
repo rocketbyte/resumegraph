@@ -8,16 +8,27 @@ import {
   type PipelineStage,
 } from '@resumegraph/core';
 
-/** The board's columns: the pipeline, then one column for every closed stage. */
-export type ColumnId = PipelineStage | 'closed';
+/**
+ * The board's columns: the pipeline from Applied on, then one column for every
+ * closed stage. Saved is a list of roles not yet applied to — it lives in the
+ * List view, not on the board.
+ */
+export type ColumnId = Exclude<PipelineStage, 'saved'> | 'closed';
 
 export const BOARD_COLUMNS: readonly ColumnId[] = [
-  ...PIPELINE_STAGES,
+  ...PIPELINE_STAGES.filter(
+    (stage): stage is Exclude<PipelineStage, 'saved'> => stage !== 'saved',
+  ),
   'closed',
 ];
 
-export const columnOf = (stage: ApplicationStage): ColumnId =>
-  isClosedStage(stage) ? 'closed' : (stage as PipelineStage);
+/** The column a stage sits in; `null` for Saved, which has none. */
+export const columnOf = (stage: ApplicationStage): ColumnId | null =>
+  stage === 'saved'
+    ? null
+    : isClosedStage(stage)
+      ? 'closed'
+      : (stage as ColumnId);
 
 export type Board = Record<ColumnId, ApplicationSummary[]>;
 
@@ -26,7 +37,10 @@ export function groupForBoard(items: readonly ApplicationSummary[]): Board {
   const board = Object.fromEntries(
     BOARD_COLUMNS.map((c) => [c, [] as ApplicationSummary[]]),
   ) as Board;
-  for (const item of items) board[columnOf(item.stage)].push(item);
+  for (const item of items) {
+    const column = columnOf(item.stage);
+    if (column) board[column].push(item);
+  }
   for (const column of BOARD_COLUMNS) {
     board[column].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   }

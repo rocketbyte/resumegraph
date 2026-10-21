@@ -1269,8 +1269,6 @@
   "track_stage_withdrawn": "Retirada",
   "track_stage_no_response": "Sin respuesta",
   "track_stage_closed": "Cerradas",
-  "track_closed_show": "Mostrar postulaciones cerradas",
-  "track_closed_hide": "Ocultar postulaciones cerradas",
   "track_column_empty": "Suelta una postulación aquí",
   "track_days_short": "{days} d en la etapa",
   "track_quiet": "Sin cambios en {days} días: momento de dar seguimiento",

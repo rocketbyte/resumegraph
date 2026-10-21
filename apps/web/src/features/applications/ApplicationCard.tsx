@@ -106,54 +106,19 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
 
   return (
     <>
-      <div className="flex items-start gap-(--space-2)">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <button
-            type="button"
-            className="cursor-pointer bg-transparent p-0 text-left leading-(--leading-snug) font-semibold wrap-anywhere text-(--color-text) hover:text-(--color-accent) focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color-mix(in_oklab,var(--ring)_55%,transparent)]"
-            onClick={() => actions.onEdit(item)}
-          >
-            {item.title}
-          </button>
-          <span className="text-(length:--text-sm) wrap-anywhere text-(--color-text-muted)">
-            {item.company}
-          </span>
-        </div>
-        <ItemMenu
-          title={item.title}
-          label={m.track_menu_label()}
-          archived={Boolean(item.archived_at)}
-          onArchive={(archived) => actions.onArchive(item, archived)}
-          deleteNotice={m.track_delete_notice()}
-          onDelete={() => actions.onDelete(item)}
+      {/* The title and company take the card's whole width; its menu sits in
+          the footer, so a narrow column does not squeeze them. */}
+      <div className="flex min-w-0 flex-col">
+        <button
+          type="button"
+          className="cursor-pointer bg-transparent p-0 text-left leading-(--leading-snug) font-semibold wrap-anywhere text-(--color-text) hover:text-(--color-accent) focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color-mix(in_oklab,var(--ring)_55%,transparent)]"
+          onClick={() => actions.onEdit(item)}
         >
-          {() => (
-            <>
-              <ItemMenuItem
-                icon={IconPencil}
-                onSelect={() => actions.onEdit(item)}
-              >
-                {m.track_edit()}
-              </ItemMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>{m.track_move_to()}</DropdownMenuLabel>
-                {[...PIPELINE_STAGES, ...CLOSED_STAGES]
-                  .filter((stage) => stage !== item.stage)
-                  .map((stage) => (
-                    <DropdownMenuItem
-                      key={stage}
-                      aria-label={`${m.track_move_to()} ${stageLabel(stage)}`}
-                      onClick={() => actions.onMove(item, stage)}
-                    >
-                      <IconArrowRight />
-                      {stageLabel(stage)}
-                    </DropdownMenuItem>
-                  ))}
-              </DropdownMenuGroup>
-            </>
-          )}
-        </ItemMenu>
+          {item.title}
+        </button>
+        <span className="text-(length:--text-sm) wrap-anywhere text-(--color-text-muted)">
+          {item.company}
+        </span>
       </div>
 
       {(where.length > 0 || salary) && (
@@ -210,18 +175,55 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
         <NextRoundChip applicationId={item.id} />
         <DueMarker applicationId={item.id} />
         <DocumentGlyphs documents={item.documents} />
-        {handle && (
-          <button
-            type="button"
-            className="ms-auto inline-flex size-[28px] cursor-grab items-center justify-center rounded-(--radius-sm) bg-transparent p-0 text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--color-focus-ring)"
-            ref={handle.ref}
-            data-drag-handle=""
-            aria-label={`${m.track_move_to()}: ${item.title}, ${item.company}`}
-            {...handle.props}
+        <span className="ms-auto flex items-center">
+          {handle && (
+            <button
+              type="button"
+              className="inline-flex size-[28px] cursor-grab items-center justify-center rounded-(--radius-sm) bg-transparent p-0 text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--color-focus-ring)"
+              ref={handle.ref}
+              data-drag-handle=""
+              aria-label={`${m.track_move_to()}: ${item.title}, ${item.company}`}
+              {...handle.props}
+            >
+              <IconGripVertical size={18} />
+            </button>
+          )}
+          <ItemMenu
+            title={item.title}
+            label={m.track_menu_label()}
+            archived={Boolean(item.archived_at)}
+            onArchive={(archived) => actions.onArchive(item, archived)}
+            deleteNotice={m.track_delete_notice()}
+            onDelete={() => actions.onDelete(item)}
           >
-            <IconGripVertical size={18} />
-          </button>
-        )}
+            {() => (
+              <>
+                <ItemMenuItem
+                  icon={IconPencil}
+                  onSelect={() => actions.onEdit(item)}
+                >
+                  {m.track_edit()}
+                </ItemMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>{m.track_move_to()}</DropdownMenuLabel>
+                  {[...PIPELINE_STAGES, ...CLOSED_STAGES]
+                    .filter((stage) => stage !== item.stage)
+                    .map((stage) => (
+                      <DropdownMenuItem
+                        key={stage}
+                        aria-label={`${m.track_move_to()} ${stageLabel(stage)}`}
+                        onClick={() => actions.onMove(item, stage)}
+                      >
+                        <IconArrowRight />
+                        {stageLabel(stage)}
+                      </DropdownMenuItem>
+                    ))}
+                </DropdownMenuGroup>
+              </>
+            )}
+          </ItemMenu>
+        </span>
       </div>
     </>
   );
