@@ -205,7 +205,12 @@ export function Sidebar({
                 }
               >
                 <IconWand />
-                <span data-nav-label="">{m.nav_tailor()}</span>
+                <span
+                  data-nav-label=""
+                  className="group-data-[collapsible=icon]:hidden"
+                >
+                  {m.nav_tailor()}
+                </span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -271,7 +276,12 @@ export function Sidebar({
                             }
                           >
                             <item.icon />
-                            <span data-nav-label="">{item.label}</span>
+                            <span
+                              data-nav-label=""
+                              className="group-data-[collapsible=icon]:hidden"
+                            >
+                              {item.label}
+                            </span>
                           </SidebarMenuButton>
                         )}
                       </SidebarMenuItem>
