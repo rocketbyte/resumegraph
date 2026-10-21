@@ -371,7 +371,7 @@ export function Applications({
             </ToggleGroupItem>
           </ToggleGroup>
         )}
-        {archivedView === 'active' && view !== 'insights' && (
+        {archivedView === 'active' && (
           <UpNextBell
             onAdd={() => setRemindering(true)}
             onChanged={() => void reload()}
