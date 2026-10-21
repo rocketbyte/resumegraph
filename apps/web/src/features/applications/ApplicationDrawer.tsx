@@ -58,6 +58,7 @@ interface Form {
   location: string;
   work_mode: WorkMode | '';
   source: ApplicationSource | '';
+  deadline: string;
   currency: string;
   period: PayPeriod;
   posted_min: string;
@@ -104,6 +105,7 @@ function formFrom(item?: ApplicationSummary): Form {
     location: item?.location ?? '',
     work_mode: item?.work_mode ?? '',
     source: item?.source ?? '',
+    deadline: item?.deadline ?? '',
     currency: c?.currency ?? localCurrency(),
     period: c?.period ?? 'year',
     posted_min: c?.posted_min?.toString() ?? '',
@@ -130,6 +132,7 @@ function fieldsOf(form: Form) {
     posting_url: form.posting_url.trim() || undefined,
     work_mode: form.work_mode || undefined,
     source: form.source || undefined,
+    deadline: form.deadline || undefined,
     compensation: hasSalary
       ? {
           currency: form.currency.trim().toUpperCase(),
@@ -152,6 +155,7 @@ function patchOf(form: Form): ApplicationPatch {
     posting_url: fields.posting_url ?? null,
     work_mode: fields.work_mode ?? null,
     source: fields.source ?? null,
+    deadline: fields.deadline ?? null,
     compensation: fields.compensation ?? null,
   };
 }
@@ -407,6 +411,15 @@ export function ApplicationDrawer({
               </div>
             </fieldset>
           )}
+
+          <Field>
+            <FieldLabel>{m.track_fact_deadline()}</FieldLabel>
+            <Input
+              type="date"
+              value={form.deadline}
+              onChange={(e) => set('deadline', e.target.value)}
+            />
+          </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
