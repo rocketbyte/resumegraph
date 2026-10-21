@@ -101,7 +101,7 @@ const dayIn = (at: Date, timeZone: string) =>
   new Intl.DateTimeFormat('en-CA', { timeZone }).format(at);
 
 /** "Tomorrow, 7:00 PM": today and tomorrow by name, a later day by weekday. */
-function roundWhen(at: string, now = new Date()): string {
+export function soonLabel(at: string, now = new Date()): string {
   const timeZone = viewerZone();
   const ahead = Math.round(
     (Date.parse(dayIn(new Date(at), timeZone)) -
@@ -127,7 +127,7 @@ function roundWhen(at: string, now = new Date()): string {
 export function NextRoundStrip({ applicationId }: { applicationId: string }) {
   const at = useContext(Context).get(applicationId);
   if (!at) return null;
-  const when = roundWhen(at);
+  const when = soonLabel(at);
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-(--radius-sm) bg-(--color-surface-2) px-2.5 py-2 text-xs font-medium">
       <span className="inline-flex flex-1 items-center gap-2 whitespace-nowrap">

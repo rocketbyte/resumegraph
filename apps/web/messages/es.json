@@ -1577,6 +1577,25 @@
   "cal_month": "Mes",
   "cal_week": "Semana",
   "cal_agenda": "Agenda",
+  "cal_day": "Día",
+  "cal_lede_rounds": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} ronda esta semana",
+        "countPlural=other": "{count} rondas esta semana"
+      }
+    }
+  ],
+  "cal_lede_none": "Sin rondas esta semana",
+  "cal_lede_next": "próxima: {when}",
+  "cal_up_next": "A continuación",
+  "cal_up_next_empty": "No hay rondas en las próximas dos semanas.",
+  "cal_earlier": "Antes esta semana: {when} con {company}",
+  "cal_all_day": "Todo el día",
+  "cal_now": "Ahora, {time}",
+  "cal_view_application": "Ver postulación",
   "cal_grid_label": "Calendario. Usa las flechas para moverte entre días, Intro para programar, T para hoy.",
   "cal_day_count": [
     {

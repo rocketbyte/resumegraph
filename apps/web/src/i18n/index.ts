@@ -17,5 +17,10 @@ export {
   useLocale,
   type Locale,
 } from './locale.js';
-export { formatCurrency, formatDate, formatNumber } from './format.js';
+export {
+  formatCurrency,
+  formatDate,
+  formatDateRange,
+  formatNumber,
+} from './format.js';
 export { rich } from './rich.js';

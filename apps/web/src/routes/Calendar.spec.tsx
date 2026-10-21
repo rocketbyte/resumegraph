@@ -111,8 +111,9 @@ describe('Calendar', () => {
   it('schedules from an empty slot, asking which application', async () => {
     const c = client([]);
     renderCalendar(c, `/calendar?view=week&date=${dayKey(today)}`);
-    await screen.findByRole('grid');
-    const slot = screen.getAllByRole('button', { name: /at 14:00$/ })[3];
+    const slot = (
+      await screen.findAllByRole('button', { name: /at 14:00$/ })
+    )[3];
     fireEvent.click(slot as HTMLElement);
     const sheet = await screen.findByRole('dialog', {
       name: 'Schedule a round',
