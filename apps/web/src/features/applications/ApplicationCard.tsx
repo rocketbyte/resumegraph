@@ -25,7 +25,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { m } from '../../i18n/index.js';
-import { NextRoundChip } from '../interviews/nextRounds.js';
+import { NextRoundStrip } from '../interviews/nextRounds.js';
 import { useDueApplications } from '../reminders/upNext.js';
 import { daysInStage, isQuiet, salaryFigure } from './board.js';
 import { salaryText, stageLabel, workModeLabel } from './labels.js';
@@ -44,7 +44,11 @@ function DueMarker({ applicationId }: { applicationId: string }) {
 }
 
 export const APPLICATION_CARD =
-  'relative flex flex-none flex-col gap-(--space-2) rounded-(--radius-md) border border-(--color-border) bg-(--color-surface) p-(--space-3) shadow-(--shadow-sm)';
+  '@container relative flex flex-none flex-col gap-(--space-3) rounded-(--radius-md) border border-(--color-border) bg-(--color-surface) p-3.5';
+
+/** The company's first letter, for the card's tile. */
+const initialOf = (company: string) =>
+  (Array.from(company.trim())[0] ?? '').toLocaleUpperCase();
 
 /** How many resumes and letters an application holds, as two small glyphs. */
 export function DocumentGlyphs({
@@ -106,18 +110,29 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
 
   return (
     <>
-      {/* The title and company take the card's whole width; its menu sits in
-          the footer, so a narrow column does not squeeze them. */}
-      <div className="flex min-w-0 flex-col">
-        <button
-          type="button"
-          className="cursor-pointer bg-transparent p-0 text-left leading-(--leading-snug) font-semibold wrap-anywhere text-(--color-text) hover:text-(--color-accent) focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color-mix(in_oklab,var(--ring)_55%,transparent)]"
-          onClick={() => actions.onEdit(item)}
+      <div className="flex items-start gap-2.5">
+        {/* The company's initial, a landmark when scanning a column; only
+            where the card has room for it beside the title. */}
+        <span
+          aria-hidden="true"
+          className="hidden size-8 flex-none items-center justify-center rounded-(--radius-sm) bg-(--color-accent-weak) text-(length:--text-sm) font-bold text-(--color-accent-ink) @[11rem]:flex"
         >
-          {item.title}
-        </button>
-        <span className="text-(length:--text-sm) wrap-anywhere text-(--color-text-muted)">
-          {item.company}
+          {initialOf(item.company)}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <button
+            type="button"
+            className="cursor-pointer bg-transparent p-0 text-left text-[0.9375rem] leading-[1.45] font-semibold wrap-break-word text-(--color-text) hover:text-(--color-accent) focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color-mix(in_oklab,var(--ring)_55%,transparent)]"
+            onClick={() => actions.onEdit(item)}
+          >
+            {item.title}
+          </button>
+          <span className="text-[0.8125rem] leading-[1.4] wrap-break-word text-(--color-text-muted)">
+            {item.company}
+          </span>
+        </div>
+        <span className="-me-2 -mt-1.5 flex-none">
+          <CardMenu item={item} {...actions} />
         </span>
       </div>
 
@@ -136,6 +151,8 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
           )}
         </div>
       )}
+
+      <NextRoundStrip applicationId={item.id} />
 
       <div className="flex min-h-7 flex-wrap items-center gap-(--space-2) text-(length:--text-xs) text-(--color-text-subtle)">
         {isClosedStage(item.stage) && (
@@ -172,60 +189,64 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
             {'★'.repeat(item.interest)}
           </span>
         )}
-        <NextRoundChip applicationId={item.id} />
         <DueMarker applicationId={item.id} />
         <DocumentGlyphs documents={item.documents} />
-        <span className="ms-auto flex items-center">
-          {handle && (
-            <button
-              type="button"
-              className="inline-flex size-[28px] cursor-grab items-center justify-center rounded-(--radius-sm) bg-transparent p-0 text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--color-focus-ring)"
-              ref={handle.ref}
-              data-drag-handle=""
-              aria-label={`${m.track_move_to()}: ${item.title}, ${item.company}`}
-              {...handle.props}
-            >
-              <IconGripVertical size={18} />
-            </button>
-          )}
-          <ItemMenu
-            title={item.title}
-            label={m.track_menu_label()}
-            archived={Boolean(item.archived_at)}
-            onArchive={(archived) => actions.onArchive(item, archived)}
-            deleteNotice={m.track_delete_notice()}
-            onDelete={() => actions.onDelete(item)}
+        {/* The keyboard's way to lift the card; a pointer drags the body. */}
+        {handle && (
+          <button
+            type="button"
+            className="ms-auto inline-flex size-[28px] cursor-grab items-center justify-center rounded-(--radius-sm) bg-transparent p-0 text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--color-focus-ring)"
+            ref={handle.ref}
+            data-drag-handle=""
+            aria-label={`${m.track_move_to()}: ${item.title}, ${item.company}`}
+            {...handle.props}
           >
-            {() => (
-              <>
-                <ItemMenuItem
-                  icon={IconPencil}
-                  onSelect={() => actions.onEdit(item)}
-                >
-                  {m.track_edit()}
-                </ItemMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>{m.track_move_to()}</DropdownMenuLabel>
-                  {[...PIPELINE_STAGES, ...CLOSED_STAGES]
-                    .filter((stage) => stage !== item.stage)
-                    .map((stage) => (
-                      <DropdownMenuItem
-                        key={stage}
-                        aria-label={`${m.track_move_to()} ${stageLabel(stage)}`}
-                        onClick={() => actions.onMove(item, stage)}
-                      >
-                        <IconArrowRight />
-                        {stageLabel(stage)}
-                      </DropdownMenuItem>
-                    ))}
-                </DropdownMenuGroup>
-              </>
-            )}
-          </ItemMenu>
-        </span>
+            <IconGripVertical size={18} />
+          </button>
+        )}
       </div>
     </>
+  );
+}
+
+/** Edit, move, archive and delete, from the card's corner. */
+function CardMenu({
+  item,
+  ...actions
+}: { item: ApplicationSummary } & CardActions) {
+  return (
+    <ItemMenu
+      title={item.title}
+      label={m.track_menu_label()}
+      archived={Boolean(item.archived_at)}
+      onArchive={(archived) => actions.onArchive(item, archived)}
+      deleteNotice={m.track_delete_notice()}
+      onDelete={() => actions.onDelete(item)}
+    >
+      {() => (
+        <>
+          <ItemMenuItem icon={IconPencil} onSelect={() => actions.onEdit(item)}>
+            {m.track_edit()}
+          </ItemMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>{m.track_move_to()}</DropdownMenuLabel>
+            {[...PIPELINE_STAGES, ...CLOSED_STAGES]
+              .filter((stage) => stage !== item.stage)
+              .map((stage) => (
+                <DropdownMenuItem
+                  key={stage}
+                  aria-label={`${m.track_move_to()} ${stageLabel(stage)}`}
+                  onClick={() => actions.onMove(item, stage)}
+                >
+                  <IconArrowRight />
+                  {stageLabel(stage)}
+                </DropdownMenuItem>
+              ))}
+          </DropdownMenuGroup>
+        </>
+      )}
+    </ItemMenu>
   );
 }
 

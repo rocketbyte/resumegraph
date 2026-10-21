@@ -1269,7 +1269,30 @@
   "track_stage_withdrawn": "Retirada",
   "track_stage_no_response": "Sin respuesta",
   "track_stage_closed": "Cerradas",
-  "track_column_empty": "Suelta una postulación aquí",
+  "track_column_empty": "Arrastra una postulación aquí",
+  "track_add_to": "Añadir a {stage}",
+  "track_lede_active": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} postulación activa",
+        "countPlural=other": "{count} postulaciones activas"
+      }
+    }
+  ],
+  "track_lede_rounds": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} ronda esta semana",
+        "countPlural=other": "{count} rondas esta semana"
+      }
+    }
+  ],
+  "round_next_label": "Próxima ronda",
+  "track_search_shortcut": "Pulsa / para buscar",
   "track_days_short": "{days} d en la etapa",
   "track_quiet": "Sin cambios en {days} días: momento de dar seguimiento",
   "track_salary_asked": "Pediste {amount}",

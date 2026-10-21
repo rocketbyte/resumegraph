@@ -39,6 +39,7 @@ import {
 import { stageTone } from './stageTone.js';
 import { stageLabel } from './labels.js';
 import { cn } from '@/lib/utils';
+import { IconPlus } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -102,7 +103,7 @@ const columnCoordinates: KeyboardCoordinateGetter = (
 
 /* A stage's column; dark mode keeps its sunken ground even under a drop. */
 const COLUMN =
-  'flex min-h-48 snap-start flex-col rounded-lg border border-transparent bg-[color-mix(in_oklab,var(--color-surface-2)_55%,var(--color-canvas))] transition-[border-color,background] duration-(--dur-fast) ease-(--ease-out) motion-reduce:transition-none dark:bg-(--color-canvas-sunken)';
+  'flex min-h-48 snap-start flex-col gap-2.5 rounded-lg border border-transparent bg-(--color-surface-2) p-2.5 transition-[border-color,background] duration-(--dur-fast) ease-(--ease-out) motion-reduce:transition-none dark:bg-(--color-canvas-sunken)';
 const COLUMN_OVER = 'border-(--color-accent-line) bg-(--color-accent-tint)';
 
 /** The pointer decides where a pointer drop lands; the nearest column decides for a keyboard. */
@@ -130,10 +131,13 @@ function Column({
   id,
   items,
   children,
+  onAdd,
 }: {
   id: ColumnId;
   items: ApplicationSummary[];
   children: React.ReactNode;
+  /** Present where a new application can start in this column. */
+  onAdd?: () => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   const label = m.track_column_label({
@@ -148,22 +152,37 @@ function Column({
       data-stage={id}
       aria-label={label}
     >
-      <header className="flex items-center gap-(--space-2) px-(--space-3) pt-(--space-3) pb-(--space-2)">
+      <header className="flex h-8 items-center gap-(--space-2) px-1">
         <span
-          className={cn('size-2 shrink-0 rounded-full', stageTone(id).dot)}
+          className={cn('size-2 shrink-0 rounded-[2px]', stageTone(id).dot)}
           aria-hidden="true"
         />
-        <h2 className="m-0 text-(length:--text-sm) font-semibold">
-          {stageLabel(id)}
+        <h2 className="m-0 flex-1 text-[0.8125rem] leading-[1.4] font-semibold">
+          {stageLabel(id)}{' '}
+          <span
+            className="font-medium text-(--color-text-muted) tabular-nums"
+            aria-hidden="true"
+          >
+            {items.length}
+          </span>
         </h2>
+        {onAdd && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-(--color-text-muted)"
+            aria-label={m.track_add_to({ stage: stageLabel(id) })}
+            title={m.track_add_to({ stage: stageLabel(id) })}
+            onClick={onAdd}
+          >
+            <IconPlus />
+          </Button>
+        )}
       </header>
-      <div
-        ref={setNodeRef}
-        className="flex min-h-16 flex-1 flex-col gap-(--space-2) px-(--space-2) pb-(--space-2)"
-      >
+      <div ref={setNodeRef} className="flex min-h-16 flex-1 flex-col gap-2.5">
         {children}
         {items.length === 0 && (
-          <p className="m-0 rounded-(--radius-md) border border-dashed border-(--color-border) px-(--space-2) py-(--space-4) text-center text-(length:--text-sm) text-(--color-text-subtle)">
+          <p className="m-0 flex h-22 items-center justify-center rounded-(--radius-md) border border-dashed border-(--color-border-hover) px-(--space-2) text-center text-(length:--text-xs) font-medium text-(--color-text-muted)">
             {m.track_column_empty()}
           </p>
         )}
@@ -175,6 +194,8 @@ function Column({
 export interface ApplicationBoardProps extends CardActions {
   items: ApplicationSummary[];
   now?: Date;
+  /** Start a new application; offered from the first column. */
+  onAdd?: () => void;
 }
 
 /**
@@ -186,6 +207,7 @@ export interface ApplicationBoardProps extends CardActions {
 export function ApplicationBoard({
   items,
   now = new Date(),
+  onAdd,
   ...actions
 }: ApplicationBoardProps) {
   const board = useMemo(() => groupForBoard(items), [items]);
@@ -303,7 +325,12 @@ export function ApplicationBoard({
         aria-label={m.track_board_label()}
       >
         {BOARD_COLUMNS.map((id) => (
-          <Column key={id} id={id} items={board[id]}>
+          <Column
+            key={id}
+            id={id}
+            items={board[id]}
+            onAdd={id === BOARD_COLUMNS[0] ? onAdd : undefined}
+          >
             {board[id].map((item) => (
               <ApplicationCard
                 key={item.id}

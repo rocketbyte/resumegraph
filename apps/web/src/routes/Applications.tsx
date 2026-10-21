@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
@@ -13,6 +13,7 @@ import {
 import {
   ApplicationStageSchema,
   InsightsPeriodSchema,
+  isClosedStage,
   toApplicationSummary,
   type ApplicationPatch,
   type ApplicationStage,
@@ -25,7 +26,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '@/components/ui/input-group';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { track } from '../analytics.js';
 import {
@@ -311,6 +312,36 @@ export function Applications({
     setParam({ view: next });
   };
 
+  /* "/" jumps to the search, unless the candidate is already typing. */
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey)
+        return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.isContentEditable ||
+        target?.closest('input, textarea, select, [role="dialog"]')
+      )
+        return;
+      event.preventDefault();
+      search.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  /* In progress: applied and on, not yet closed or accepted. */
+  const active =
+    state.status === 'ready'
+      ? state.items.filter(
+          (item) =>
+            item.stage !== 'saved' &&
+            item.stage !== 'accepted' &&
+            !isClosedStage(item.stage),
+        ).length
+      : 0;
+
   const header = (
     <header className={PAGE_HEAD}>
       <div>
@@ -319,6 +350,13 @@ export function Applications({
             ? m.track_title_archived()
             : m.track_title()}
         </h1>
+        {archivedView === 'active' && state.status === 'ready' && (
+          <p className={cn(PAGE_LEDE, 'mt-1 text-sm')}>
+            {m.track_lede_active({ count: active })}
+            {nextRounds.thisWeek > 0 &&
+              ` · ${m.track_lede_rounds({ count: nextRounds.thisWeek })}`}
+          </p>
+        )}
         {archivedView === 'archived' && (
           <p className={PAGE_LEDE}>
             {m.lib_archived_lede()}{' '}
@@ -333,8 +371,9 @@ export function Applications({
         )}
       </div>
       <div className={cn(PAGE_TOOLS, 'w-full sm:w-auto')}>
-        <InputGroup className="min-w-0 flex-1 sm:w-64 sm:flex-none">
+        <InputGroup className="min-w-0 flex-1 max-sm:basis-full sm:w-64 sm:flex-none">
           <InputGroupInput
+            ref={search}
             type="search"
             value={query}
             aria-label={m.track_search_label()}
@@ -344,33 +383,15 @@ export function Applications({
           <InputGroupAddon>
             <IconSearch />
           </InputGroupAddon>
-        </InputGroup>
-        {archivedView === 'active' && (
-          <ToggleGroup
-            variant="segmented"
-            value={[view]}
-            onValueChange={(value) => value[0] && chooseView(value[0] as View)}
-            aria-label={m.track_title()}
-          >
-            <ToggleGroupItem value="board" aria-label={m.track_view_board()}>
-              <IconLayoutKanban />
-              <span className="hidden lg:inline">{m.track_view_board()}</span>
-            </ToggleGroupItem>
-            <ToggleGroupItem value="list" aria-label={m.track_view_list()}>
-              <IconList />
-              <span className="hidden lg:inline">{m.track_view_list()}</span>
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="insights"
-              aria-label={m.track_view_insights()}
+          <InputGroupAddon align="inline-end" className="max-sm:hidden">
+            <kbd
+              className="rounded-[4px] border px-1.5 font-sans text-[11px] leading-4 font-semibold text-(--color-text-muted)"
+              title={m.track_search_shortcut()}
             >
-              <IconChartBar />
-              <span className="hidden lg:inline">
-                {m.track_view_insights()}
-              </span>
-            </ToggleGroupItem>
-          </ToggleGroup>
-        )}
+              /
+            </kbd>
+          </InputGroupAddon>
+        </InputGroup>
         {archivedView === 'active' && (
           <UpNextBell
             onAdd={() => setRemindering(true)}
@@ -389,6 +410,34 @@ export function Applications({
         )}
       </div>
     </header>
+  );
+
+  /* Board, List and Insights as tabs under the header, as the page's views. */
+  const viewTabs = archivedView === 'active' && (
+    <Tabs value={view} onValueChange={(next) => chooseView(next as View)}>
+      <TabsList
+        variant="line"
+        aria-label={m.track_title()}
+        className="h-10 w-full justify-start gap-6 rounded-none border-b p-0"
+      >
+        {(
+          [
+            ['board', IconLayoutKanban, m.track_view_board()],
+            ['list', IconList, m.track_view_list()],
+            ['insights', IconChartBar, m.track_view_insights()],
+          ] as const
+        ).map(([value, Icon, label]) => (
+          <TabsTrigger
+            key={value}
+            value={value}
+            className="h-full flex-none px-0 text-[0.8125rem] after:bottom-[-1px] after:bg-primary data-active:font-semibold"
+          >
+            <Icon />
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 
   let body;
@@ -517,7 +566,13 @@ export function Applications({
       </div>
     );
   } else {
-    body = <ApplicationBoard items={shown} {...actions} />;
+    body = (
+      <ApplicationBoard
+        items={shown}
+        onAdd={() => go('/applications/new')}
+        {...actions}
+      />
+    );
   }
 
   const banner = archivedView === 'active' &&
@@ -554,6 +609,7 @@ export function Applications({
     <NextRoundsProvider value={nextRounds.next}>
       <div data-slot="page" className={PAGE}>
         {header}
+        {viewTabs}
         {banner}
         {body}
         <ReminderSheet

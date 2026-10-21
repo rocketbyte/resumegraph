@@ -1269,7 +1269,30 @@
   "track_stage_withdrawn": "Withdrawn",
   "track_stage_no_response": "No response",
   "track_stage_closed": "Closed",
-  "track_column_empty": "Drop an application here",
+  "track_column_empty": "Drag an application here",
+  "track_add_to": "Add to {stage}",
+  "track_lede_active": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} active application",
+        "countPlural=other": "{count} active applications"
+      }
+    }
+  ],
+  "track_lede_rounds": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} round coming up this week",
+        "countPlural=other": "{count} rounds coming up this week"
+      }
+    }
+  ],
+  "round_next_label": "Next round",
+  "track_search_shortcut": "Press / to search",
   "track_days_short": "{days}d in stage",
   "track_quiet": "No change for {days} days — time to follow up",
   "track_salary_asked": "Asked {amount}",

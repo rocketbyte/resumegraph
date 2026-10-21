@@ -17,10 +17,13 @@ const Context = createContext<Next>(new Map());
 
 /** The window read for chips: the schedule's widest, starting now. */
 const WINDOW_DAYS = 62;
+const DAY = 86_400_000;
 
 /** Each application's soonest scheduled round, from one schedule read. */
 export function useNextRounds(client: ApplicationClient, enabled: boolean) {
   const [next, setNext] = useState<Next>(new Map());
+  /* Rounds scheduled in the coming seven days, for the page's lede. */
+  const [thisWeek, setThisWeek] = useState(0);
   const [generation, setGeneration] = useState(0);
   const refresh = useCallback(() => setGeneration((g) => g + 1), []);
 
@@ -28,29 +31,37 @@ export function useNextRounds(client: ApplicationClient, enabled: boolean) {
     if (!enabled) return;
     let alive = true;
     const from = new Date();
-    const to = new Date(from.getTime() + WINDOW_DAYS * 86_400_000);
+    const to = new Date(from.getTime() + WINDOW_DAYS * DAY);
+    const weekEnd = new Date(from.getTime() + 7 * DAY).toISOString();
     client
       .schedule(from.toISOString(), to.toISOString())
       .then((items) => {
         if (!alive) return;
         const soonest = new Map<string, string>();
+        let week = 0;
         for (const item of items) {
           if (item.type !== 'interview' || item.status !== 'scheduled')
             continue;
+          if (item.starts_at < weekEnd) week += 1;
           const held = soonest.get(item.application_id);
           if (!held || item.starts_at < held)
             soonest.set(item.application_id, item.starts_at);
         }
         setNext(soonest);
+        setThisWeek(week);
       })
       /* The chip is a convenience; the board stands without it. */
-      .catch(() => alive && setNext(new Map()));
+      .catch(() => {
+        if (!alive) return;
+        setNext(new Map());
+        setThisWeek(0);
+      });
     return () => {
       alive = false;
     };
   }, [client, enabled, generation]);
 
-  return { next, refresh };
+  return { next, thisWeek, refresh };
 }
 
 export function NextRoundsProvider({
@@ -82,5 +93,53 @@ export function NextRoundChip({ applicationId }: { applicationId: string }) {
       <span className="sr-only">{m.round_next({ when: label })}</span>
       <span aria-hidden="true">{label}</span>
     </span>
+  );
+}
+
+/** The calendar day of an instant in the viewer's zone, as YYYY-MM-DD. */
+const dayIn = (at: Date, timeZone: string) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone }).format(at);
+
+/** "Tomorrow, 7:00 PM": today and tomorrow by name, a later day by weekday. */
+function roundWhen(at: string, now = new Date()): string {
+  const timeZone = viewerZone();
+  const ahead = Math.round(
+    (Date.parse(dayIn(new Date(at), timeZone)) -
+      Date.parse(dayIn(now, timeZone))) /
+      DAY,
+  );
+  const day =
+    ahead === 0
+      ? m.cal_today()
+      : ahead === 1
+        ? m.cal_tomorrow()
+        : formatDate(at, {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+            timeZone,
+          });
+  const time = formatDate(at, { hour: 'numeric', minute: '2-digit', timeZone });
+  return `${day}, ${time}`;
+}
+
+/** A card's "Next round" row: when the application's soonest round is. */
+export function NextRoundStrip({ applicationId }: { applicationId: string }) {
+  const at = useContext(Context).get(applicationId);
+  if (!at) return null;
+  const when = roundWhen(at);
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-(--radius-sm) bg-(--color-surface-2) px-2.5 py-2 text-xs font-medium">
+      <span className="inline-flex flex-1 items-center gap-2 whitespace-nowrap">
+        <IconCalendarEvent
+          className="size-3.5 shrink-0 text-(--color-warning-ink)"
+          aria-hidden="true"
+        />
+        {m.round_next_label()}
+      </span>
+      <span className="font-semibold whitespace-nowrap text-(--color-warning-ink)">
+        {when}
+      </span>
+    </p>
   );
 }
