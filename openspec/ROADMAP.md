@@ -2068,7 +2068,14 @@ search** (Applications · Calendar), above Workspace.
 | 136 | `workspace-typescript-and-name`   | modifies `monorepo-workspace`                                                                                    | 🔨     |
 | 137 | `web-tailwind-styles`             | modifies `design-system`                                                                                         | 🔨     |
 | 138 | `web-clean-calm`                  | modifies `design-system`                                                                                         | 🔨     |
+| 139 | `tailor-wizard`                   | modifies `tailoring-ux`, `runs-api`                                                                              | ✍️     |
 
+- `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
+  landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Résumé →
+  Job → Analysis → Coaching → Building → Template → the preview. The waits show the run's own data:
+  the candidate's résumé laid out, the posting's requirements settling into met / partial / missing,
+  the tailored résumé assembling as the writer streams. `POST /runs` adds a projected `requirements`
+  list (no résumé text). Motion (lazy) + `partial-json`. **Zero added LLM spend; no new PII.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,
