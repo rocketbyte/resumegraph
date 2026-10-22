@@ -276,13 +276,18 @@ jobs:
           # page early — passed CI on main and then deployed nothing at all,
           # which is the one failure this job can have that looks like success.
           #
+          # Fed as a here-string, never piped from `echo`: `grep -q` stops at the
+          # first match, a long file list then breaks the pipe, and under
+          # `pipefail` the match reads as a miss — which skipped every deploy of
+          # a large merge while CI on main showed green.
+          #
           # Marketing's list stays shorter on purpose: `scope:marketing` may not
           # depend on `scope:templates`, so adding it there would republish the
           # site for a lib it cannot import.
-          if echo "${CHANGED}" | grep -Eq '^(apps/(web|api)/|libs/(core|agents|ui-tokens|resume-templates)/|firestore\.|storage\.rules|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)'; then
+          if grep -Eq '^(apps/(web|api)/|libs/(core|agents|ui-tokens|resume-templates)/|firestore\.|storage\.rules|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)' <<< "${CHANGED}"; then
             app=true
           fi
-          if echo "${CHANGED}" | grep -Eq '^(apps/marketing/|libs/(core|ui-tokens)/|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)'; then
+          if grep -Eq '^(apps/marketing/|libs/(core|ui-tokens)/|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)' <<< "${CHANGED}"; then
             marketing=true
           fi
           echo "app=${app}" >> "$GITHUB_OUTPUT"
