@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
+  IconArchive,
   IconChartBar,
+  IconDownload,
   IconFileImport,
   IconLayoutKanban,
   IconList,
@@ -36,10 +38,9 @@ import {
   createResumeClient,
   type ApplicationClient,
 } from '../api.js';
-import {
-  LibraryViewsMenu,
-  type LibraryView,
-} from '../components/LibraryViewsMenu.js';
+import type { LibraryView } from '../components/LibraryViewsMenu.js';
+import { applicationsCsv } from '../features/applications/exportCsv.js';
+import { saveBlob } from '../features/interviews/rounds.js';
 import { ApplicationBoard } from '../features/applications/ApplicationBoard.js';
 import { ApplicationCard } from '../features/applications/ApplicationCard.js';
 import {
@@ -398,10 +399,28 @@ export function Applications({
             onChanged={() => void reload()}
           />
         )}
-        <LibraryViewsMenu
-          view={archivedView}
-          onView={(v) => setParam({ archived: v === 'archived' ? '1' : null })}
-        />
+        {/* What a tracker is most often asked for beyond itself: the list,
+            in a spreadsheet. Exactly what is shown — filters and search
+            apply — built in the browser, so nothing is sent anywhere. */}
+        {archivedView === 'active' && (
+          <Button
+            variant="outline"
+            size="lg"
+            disabled={shown.length === 0}
+            title={m.track_export_title()}
+            onClick={() =>
+              saveBlob(
+                new Blob([applicationsCsv(shown)], {
+                  type: 'text/csv;charset=utf-8',
+                }),
+                `applications-${new Date().toISOString().slice(0, 10)}.csv`,
+              )
+            }
+          >
+            <IconDownload />
+            <span className="max-sm:sr-only">{m.track_export()}</span>
+          </Button>
+        )}
         {archivedView === 'active' && (
           <Button size="lg" onClick={() => go('/applications/new')}>
             <IconPlus />
@@ -553,6 +572,16 @@ export function Applications({
               {stageLabel(stage)}
             </Button>
           ))}
+          {/* Archived applications, out of the way at the row's end. */}
+          <Button
+            size="sm"
+            variant="ghost"
+            className="ms-auto text-(--color-text-muted)"
+            onClick={() => setParam({ archived: '1', stage: null })}
+          >
+            <IconArchive />
+            {m.views_archived()}
+          </Button>
         </div>
         {/* The filters stay above an empty result, so another stage is
             one click away. */}
