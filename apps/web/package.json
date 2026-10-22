@@ -84,6 +84,6 @@
   },
   "devDependencies": {
     "@types/canvas-confetti": "1.9.0",
-    "shadcn": "4.21.4"
+    "shadcn": "4.22.1"
   }
 }
