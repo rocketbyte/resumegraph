@@ -85,6 +85,7 @@ import {
   PAGE_TITLE,
   PAGE_TOOLS,
 } from '@/components/page';
+import { useSettled } from '../hooks/useSettled.js';
 
 export interface ApplicationsProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -226,6 +227,7 @@ export function Applications({
 
   const { state, reload, moveStage, create, update, archive, remove, upsert } =
     useApplications(client, archivedView === 'archived');
+  const settled = useSettled(state.status !== 'loading');
   const [editing, setEditing] = useState<ApplicationSummary | null>(null);
   const [detailKey, setDetailKey] = useState(0);
   const [bannerHidden, setBannerHidden] = useState(bannerDismissed);
@@ -671,6 +673,8 @@ export function Applications({
         </Button>
       </div>
     );
+
+  if (!settled) return <LoadingState label={m.track_loading()} />;
 
   return (
     <NextRoundsProvider value={nextRounds.next}>

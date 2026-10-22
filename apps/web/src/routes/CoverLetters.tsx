@@ -45,6 +45,7 @@ import {
   PAGE_TITLE,
   PAGE_TOOLS,
 } from '@/components/page';
+import { useSettled } from '../hooks/useSettled.js';
 
 export interface CoverLettersProps {
   /** Injectable for tests; default to the real fetch-backed clients. */
@@ -162,6 +163,8 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
     setLetters((current) => current?.filter((l) => l.id !== id) ?? null);
   }, []);
 
+  const settled = useSettled(shown !== null);
+
   const itemProps = (letter: CoverLetterSummary) => ({
     letter,
     resumeTitle: letter.run_id ? resumeTitles.get(letter.run_id) : undefined,
@@ -170,6 +173,8 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
     onArchived: refile,
     onDeleted: forget,
   });
+
+  if (!settled) return <LoadingState label={m.covers_loading()} />;
 
   return (
     <div data-slot="page" className={PAGE}>

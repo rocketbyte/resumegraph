@@ -44,6 +44,7 @@ import {
   PAGE_TITLE,
   PAGE_TOOLS,
 } from '@/components/page';
+import { useSettled } from '../hooks/useSettled.js';
 
 export interface ResumesProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -304,10 +305,14 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
     );
   }, []);
 
+  const settled = useSettled(visible !== null || error);
+
   const forget = useCallback((runId: string) => {
     setRuns((current) => current?.filter((r) => r.run_id !== runId) ?? null);
     setLetters((current) => current.filter((l) => l.run_id !== runId));
   }, []);
+
+  if (!settled) return <LoadingState label={m.lib_loading()} />;
 
   return (
     <div data-slot="page" className={PAGE}>

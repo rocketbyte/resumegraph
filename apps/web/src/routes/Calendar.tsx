@@ -65,6 +65,8 @@ import {
 import { useUpNext } from '../features/reminders/upNext.js';
 import { formatDate, formatDateRange, m } from '../i18n/index.js';
 import { PAGE, PAGE_HEAD, PAGE_LEDE, PAGE_TITLE } from '@/components/page';
+import { useSettled } from '../hooks/useSettled.js';
+import { LoadingState } from '@/components/LoadingState';
 
 export interface CalendarProps {
   /** Injectable for tests; defaults to the shell's client. */
@@ -283,6 +285,7 @@ export function Calendar({ client: injected }: CalendarProps) {
 
   const [items, setItems] = useState<ScheduleItem[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const settled = useSettled(items !== null || failed);
   const [generation, setGeneration] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -350,6 +353,8 @@ export function Calendar({ client: injected }: CalendarProps) {
         : formatDateRange(first, last);
 
   const openDay = (key: string) => set({ view: 'day', date: key });
+
+  if (!settled) return <LoadingState />;
 
   return (
     <div data-slot="page" className={PAGE}>

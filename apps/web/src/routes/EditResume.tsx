@@ -192,13 +192,8 @@ export function EditResume({
     );
   }
 
-  if (!run) {
-    return (
-      <div data-slot="page" className={PAGE}>
-        <LoadingState label={m.saved_loading()} />
-      </div>
-    );
-  }
+  /* The page arrives whole: nothing but the wait until the résumé is here. */
+  if (!run) return <LoadingState label={m.saved_loading()} />;
 
   // A run that produced no tailored resume has nothing to design. Say what its
   // status is rather than offering an editor over nothing.
