@@ -7,12 +7,20 @@ import type { Transition, Variants } from 'motion/react';
  * the frame turns the movement off for readers who ask; fades remain.
  */
 
-/** The whole wizard sliding over the app, and back out. */
+/**
+ * The wizard arriving over the app: fast, with one small rebound as it lands —
+ * a sheet set down, not a panel dragged in. It leaves quicker still and without
+ * the rebound, since nobody waits to watch something go.
+ */
 export const FRAME: Transition = {
   type: 'spring',
-  stiffness: 260,
-  damping: 34,
-  mass: 0.9,
+  visualDuration: 0.42,
+  bounce: 0.24,
+};
+export const FRAME_OUT: Transition = {
+  type: 'tween',
+  duration: 0.26,
+  ease: [0.4, 0, 1, 1],
 };
 
 /** One step handing over to the next. */

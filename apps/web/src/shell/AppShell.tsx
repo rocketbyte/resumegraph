@@ -72,7 +72,12 @@ import {
   markLocaleUnsaved,
 } from '../i18n';
 import { LoadingState } from '@/components/LoadingState';
-import { SCREEN_ACTIONS, SHELL_BODY, SHELL_MAIN } from './shellStyles.js';
+import {
+  PAGE_ARRIVAL,
+  SCREEN_ACTIONS,
+  SHELL_BODY,
+  SHELL_MAIN,
+} from './shellStyles.js';
 import { cn } from '@/lib/utils';
 
 // Same reasoning: it mounts the same editor, so every other route would pay for
@@ -466,6 +471,7 @@ function ShellLayout({
               <main
                 className={cn(
                   SHELL_MAIN,
+                  PAGE_ARRIVAL,
                   'md:ps-[calc(var(--space-5)+1.25rem)]',
                   /* Room under the last row for the floating action. */
                   showsTailorButton(location.pathname) && 'pb-28',

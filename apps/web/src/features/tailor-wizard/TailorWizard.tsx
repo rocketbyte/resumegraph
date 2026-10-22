@@ -55,7 +55,7 @@ import { JobStep } from './JobStep.js';
 import { ResumeStep } from './ResumeStep.js';
 import { TemplateStep } from './TemplateStep.js';
 import { Leaving } from './Leaving.js';
-import { FRAME, STEP, stepVariants } from './motion.js';
+import { FRAME, FRAME_OUT, STEP, stepVariants } from './motion.js';
 import { NO_SOURCE, intakeOf, type Source } from './source.js';
 
 export type WizardStep =
@@ -317,17 +317,30 @@ export default function TailorWizard({
     <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">
         <AnimatePresence onExitComplete={exitTo}>
-          {!closing && (
+          {!closing && [
+            /* The app stays in view behind the sheet, dimmed: the wizard is
+               laid over it, not a place of its own. */
+            <motion.div
+              key="backdrop"
+              aria-hidden="true"
+              className="fixed inset-0 z-50 bg-[rgb(15_23_42/0.28)] backdrop-blur-[2px]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { duration: 0.24 } }}
+              exit={{ opacity: 0, transition: { duration: 0.22 } }}
+              onClick={requestLeave}
+            />,
             <motion.div
               key="wizard"
               role="dialog"
               aria-modal="true"
               aria-label={m.nav_tailor()}
-              className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-ground"
+              /* A page over the app: it travels the whole width, raised by a
+                 deep shadow on its leading edge and marked with a slim line
+                 of the brand's blue. */
+              className="fixed inset-y-0 right-0 left-0 z-50 flex flex-col overflow-hidden border-l-[3px] border-primary bg-ground shadow-[-24px_0_60px_-12px_rgb(15_23_42/0.35),-2px_0_8px_rgb(15_23_42/0.08)]"
               initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={FRAME}
+              animate={{ x: 0, transition: FRAME }}
+              exit={{ x: '100%', transition: FRAME_OUT }}
             >
               <header className="relative z-10 flex shrink-0 items-center gap-4 border-b bg-[color-mix(in_oklab,var(--color-bg)_72%,transparent)] px-[max(1rem,env(safe-area-inset-left))] py-3 backdrop-blur-md sm:px-6">
                 <span className="flex min-w-0 items-center gap-2.5 max-sm:hidden">
@@ -451,8 +464,8 @@ export default function TailorWizard({
                   </motion.div>
                 </AnimatePresence>
               </main>
-            </motion.div>
-          )}
+            </motion.div>,
+          ]}
         </AnimatePresence>
 
         <Dialog open={confirming} onOpenChange={setConfirming}>
