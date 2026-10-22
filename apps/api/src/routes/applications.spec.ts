@@ -426,9 +426,10 @@ describe('limits and deletion', () => {
       applications: { id: string; activity: { kind: string }[] }[];
     };
     expect(body.applications).toHaveLength(1);
-    expect(body.applications[0].activity.map((e) => e.kind)).toEqual([
-      'note',
+    // Both entries, in either order: they can share a millisecond.
+    expect(body.applications[0].activity.map((e) => e.kind).sort()).toEqual([
       'created',
+      'note',
     ]);
   });
 });
