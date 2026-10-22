@@ -76,7 +76,7 @@ const years = (role: RoleOption) => {
   return start === end ? start : `${start} – ${end}`;
 };
 
-const questionLabel = (index: number, total: number) =>
+export const questionLabel = (index: number, total: number) =>
   m.coach_question_of({ index: index + 1, total });
 
 /**
@@ -174,7 +174,7 @@ function Brief({
 }
 
 /** A section's number, which becomes a tick once that part is filled in. */
-function StepMark({ n, done }: { n: number; done: boolean }) {
+export function StepMark({ n, done }: { n: number; done: boolean }) {
   return (
     <span
       className={cn(
@@ -189,7 +189,7 @@ function StepMark({ n, done }: { n: number; done: boolean }) {
   );
 }
 
-function WhereDidThisHappen({
+export function WhereDidThisHappen({
   roles,
   value,
   onChange,

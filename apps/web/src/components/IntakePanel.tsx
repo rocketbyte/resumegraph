@@ -25,7 +25,7 @@ import { GlassPanel } from '@/components/GlassPanel';
  */
 export const MIN_POSTING_CHARS = 200;
 
-async function fileToBase64(file: File): Promise<string> {
+export async function fileToBase64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let binary = '';
   for (const b of bytes) binary += String.fromCharCode(b);

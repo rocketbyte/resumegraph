@@ -84,29 +84,30 @@ the run SHALL name the application and carry the job text only when the candidat
 
 ### Requirement: Writer output is streamed to the review step
 
-The SPA SHALL consume the streamed writer output during the **Building** step and SHALL render the
-tailored résumé **progressively as it streams**: each part of the structured résumé — the summary,
-each role with its bullets, the skills, the education — SHALL appear as soon as the streamed
-output contains it, in the order it arrives, and SHALL be replaced by the final structured résumé
-when the terminal result arrives. A part SHALL be shown only once it is complete enough to read; a
-stream that cannot be parsed yet SHALL leave the last readable state in place rather than show raw
-output. A failed stream SHALL leave the wizard at the Building step with the error and the retry
-the workspace already offered.
+The SPA SHALL consume the streamed writer output during the **Building** step and SHALL show the
+tailored résumé **assembling in view**, part by part in reading order — the summary, each role and
+then its bullets, the skills, the education. Where the stream carries the structured résumé, each
+part SHALL appear as soon as the stream holds it complete; where it does not, each part SHALL appear
+from the terminal result once it arrives. Only the writer's real output SHALL be shown: a part SHALL
+be shown only once it is complete, a stream that cannot be read yet SHALL leave the last readable
+state in place, and raw stream text SHALL never appear. Once every part is shown the wizard SHALL
+move to the Template step, showing exactly the returned `TailoredResume`. A failed stream SHALL
+leave the wizard at the Building step with the error and the retry the workspace already offered.
 
 #### Scenario: The résumé fills in as it streams
 
-- **WHEN** the writer has streamed the summary and the first role but not yet the skills
+- **WHEN** the stream holds the summary and the first role but not yet the skills
 - **THEN** the summary and the first role are shown and the skills are not
 
-#### Scenario: The final result replaces the progressive résumé
+#### Scenario: A result that arrives whole is assembled in view
 
-- **WHEN** the terminal result arrives
-- **THEN** the résumé shown is exactly the returned `TailoredResume` and the wizard moves to the
-  Template step
+- **WHEN** the writer's result arrives without the stream having carried any part of it
+- **THEN** its parts appear one after another in reading order, and then the Template step shows
+  exactly the returned `TailoredResume`
 
 #### Scenario: Raw output is never shown
 
-- **WHEN** a streamed chunk ends mid-token
+- **WHEN** a streamed chunk ends mid-token, or carries progress text rather than the résumé
 - **THEN** the previous readable résumé stays on screen and no raw stream text appears
 
 ## ADDED Requirements

@@ -106,3 +106,28 @@ export const partsOf = (r: StreamedResume): number =>
   r.experience.reduce((n, e) => n + 1 + e.bullets.length, 0) +
   r.skills.length +
   r.education.length;
+
+/**
+ * The résumé cut to its first `n` parts, in reading order — summary, each role
+ * then its bullets, the skill groups, the education. How the finished résumé is
+ * assembled in view when the stream did not carry it: the real words, revealed
+ * in the order a reader meets them.
+ */
+export function firstParts(r: StreamedResume, n: number): StreamedResume {
+  let left = n;
+  const take = () => left-- > 0;
+  const summary = r.summary && take() ? r.summary : undefined;
+  const experience: StreamedRole[] = [];
+  for (const role of r.experience) {
+    if (!take()) break;
+    const bullets: string[] = [];
+    for (const bullet of role.bullets) {
+      if (!take()) break;
+      bullets.push(bullet);
+    }
+    experience.push({ ...role, bullets });
+  }
+  const skills = r.skills.filter(() => take());
+  const education = r.education.filter(() => take());
+  return { name: r.name, summary, experience, skills, education };
+}

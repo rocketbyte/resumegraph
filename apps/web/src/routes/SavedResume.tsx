@@ -34,25 +34,21 @@ import { MatchScoreCard } from '../components/MatchScoreCard.js';
 import { JobPostingDialog } from '../components/JobPostingDialog.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { AddToProfileAction } from '../features/profile/AddToProfileAction.js';
+import { ApplicationAction } from '../features/applications/ApplicationAction.js';
 import { relativeTime } from '../relativeTime.js';
 import { statusLabel } from '../documentStatus.js';
 import { useHeaderLead } from './headerLead.js';
-import {
-  useLinksFor,
-  useTrackRun,
-} from '../features/applications/documentLinks.js';
 import { m, rich } from '../i18n/index.js';
 import { Buddy } from '@/components/buddy/Buddy';
 import { cn } from '@/lib/utils';
 import {
   IconCheck,
   IconDotsVertical,
-  IconLayoutKanban,
   IconMessages,
   IconPencil,
   IconWand,
 } from '@tabler/icons-react';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { LoadingState } from '@/components/LoadingState';
 import { Card } from '@/components/Card';
@@ -509,41 +505,6 @@ export function SavedResume({
         </SidePanelColumn>
       )}
     </div>
-  );
-}
-
-/**
- * The application this resume was written for: open it, or start tracking it
- * (#125). Nothing at all outside the shell, where there is no tracker.
- */
-function ApplicationAction({ runId }: { runId: string }) {
-  const [application] = useLinksFor('resume', runId);
-  const trackRun = useTrackRun();
-  const [busy, setBusy] = useState(false);
-  if (application) {
-    return (
-      <Link
-        to={`/applications/${encodeURIComponent(application.application_id)}`}
-        className={buttonVariants({ variant: 'outline' })}
-      >
-        <IconLayoutKanban size={16} />
-        {m.track_open_application()}
-      </Link>
-    );
-  }
-  if (!trackRun) return null;
-  return (
-    <Button
-      variant="outline"
-      loading={busy}
-      onClick={() => {
-        setBusy(true);
-        void trackRun(runId).finally(() => setBusy(false));
-      }}
-    >
-      <IconLayoutKanban size={16} />
-      {m.track_this_application()}
-    </Button>
   );
 }
 

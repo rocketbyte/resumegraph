@@ -44,17 +44,26 @@ model and less idiomatic for layout/exit; GSAP — imperative, larger, licence n
 too limited (no shared elements, no direction). Motion is the de-facto React choice and the
 smallest that does all of it.
 
-### 2. `partial-json` for the streamed résumé
+### 2. `partial-json` for the streamed résumé, and assembly from the result
 
-The writer streams JSON text. Rendering it progressively needs a tolerant parser that returns the
-largest valid object for an incomplete string. `partial-json` (≈1 kB, no dependencies) does exactly
-that, with flags to allow partial strings/arrays. The wizard accumulates deltas, re-parses on an
-animation frame (not per delta), and renders only _complete enough_ parts: a role appears once its
-title is closed, a bullet once its string is closed (`Allow.OBJ | Allow.ARR`, strings not partial).
-A parse that fails keeps the previous state — the spec's "raw output is never shown".
+The Anthropic adapter does **not** stream the writer's JSON today: it emits one progress ping
+("Generating…") and returns the structured result whole, because a partial document cannot be
+validated. The wizard therefore handles both shapes of stream with one renderer:
 
-_Alternatives:_ hand-written incremental parser — reinventing a solved problem; showing the
-`progress` string `useRun` already builds — not the résumé; waiting for `result` — no build-up.
+- **When the stream carries the résumé** (a future streaming adapter), `partial-json` (≈1 kB, no
+  dependencies) reads the largest valid object from the accumulated text, once per animation frame,
+  with strings not allowed to be partial — a field appears only once its closing quote has arrived.
+- **When it does not** (today), the Building step holds its writing state until the result arrives,
+  then reveals the result's parts in reading order (`firstParts`, about 90 ms apart), holds the
+  finished page for a beat, and moves on. Every word shown is the writer's output; only the pacing
+  is the wizard's. Reduced motion shows it whole at once.
+
+Making the adapter stream the structured output (forwarding the provider's JSON text deltas, then
+validating the completed document as today) is a separate change to the one adapter, verified
+against the live model with approval; this change does not depend on it.
+
+_Alternatives:_ hand-written incremental parser — reinventing a solved problem; a timed "fake
+progress" before the result — shows text the writer has not produced, which the product never does.
 
 ### 3. The wizard is a presentation over `useRun`, not a second state machine
 

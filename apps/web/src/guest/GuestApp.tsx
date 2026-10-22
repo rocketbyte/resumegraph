@@ -1,10 +1,19 @@
-import { useLayoutEffect } from 'react';
+import { lazy, Suspense, useLayoutEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { EditResume, SavedResume } from '../routes/documentRoutes.js';
-import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
 import { LaunchPage } from './LaunchPage.js';
 import { GuestLayout } from './GuestLayout.js';
 import { themeController } from '@/lib/theme';
+
+/* Tailoring is the full-screen wizard (#139), loaded when it opens. */
+const TailorWizard = lazy(
+  () => import('../features/tailor-wizard/TailorWizard.js'),
+);
+const wizard = (
+  <Suspense fallback={null}>
+    <TailorWizard guest allowCreate={false} />
+  </Suspense>
+);
 
 /**
  * The guest pages (`guest-try-before-signup`, #117), standalone and outside the
@@ -23,15 +32,10 @@ export default function GuestApp() {
     <Routes>
       <Route path="/try" element={<LaunchPage intent="new" />} />
       <Route path="/try/tailor" element={<LaunchPage intent="tailor" />} />
+      {/* Full screen, outside the guest layout: the wizard is the whole page. */}
+      <Route path="/resumes/new" element={wizard} />
+      <Route path="/resumes/:id/interview" element={wizard} />
       <Route element={<GuestLayout />}>
-        <Route
-          path="/resumes/new"
-          element={<TailorWorkspace allowCreate={false} />}
-        />
-        <Route
-          path="/resumes/:id/interview"
-          element={<TailorWorkspace allowCreate={false} />}
-        />
         <Route path="/resumes/:id" element={<SavedResume />} />
         <Route path="/resumes/:id/editor" element={<EditResume />} />
       </Route>

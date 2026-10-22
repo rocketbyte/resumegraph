@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_STREAMED, streamedResume } from './streamedResume.js';
+import {
+  EMPTY_STREAMED,
+  firstParts,
+  partsOf,
+  streamedResume,
+} from './streamedResume.js';
 
 /** The writer's output as it streams: the TailoredResume JSON, in order. */
 const full = JSON.stringify({
@@ -53,5 +58,21 @@ describe('the résumé as it streams', () => {
     expect(streamedResume('', before)).toBe(before);
     expect(streamedResume('{"resume_obj', before)).toBe(before);
     expect(streamedResume('')).toBe(EMPTY_STREAMED);
+  });
+});
+
+describe('the finished résumé, assembled in view', () => {
+  const whole = streamedResume(full);
+
+  it('reveals parts in reading order, a role before its bullets', () => {
+    const three = firstParts(whole, 3);
+    expect(three.summary).toBeTruthy();
+    expect(three.experience).toHaveLength(1);
+    expect(three.experience[0]?.bullets).toEqual(['Ran production Kubernetes']);
+    expect(three.skills).toEqual([]);
+  });
+
+  it('is the whole résumé once every part is revealed', () => {
+    expect(firstParts(whole, partsOf(whole))).toEqual(whole);
   });
 });

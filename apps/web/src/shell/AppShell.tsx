@@ -52,7 +52,6 @@ import { Sidebar } from './Sidebar.js';
 import { showsTailorButton, TailorButton } from './TailorButton.js';
 import { SidebarCollapseProvider } from './SidebarCollapse.js';
 import { Resumes } from '../routes/Resumes.js';
-import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
 import { InterviewLauncherProvider } from '../features/tailor/InterviewLauncher.js';
 import { DocumentLinksProvider } from '../features/applications/documentLinks.js';
 import { UpNextProvider, useUpNext } from '../features/reminders/upNext.js';
@@ -82,6 +81,12 @@ const GlobalResume = lazy(() =>
   import('../routes/GlobalResume.js').then((m) => ({
     default: m.GlobalResume,
   })),
+);
+
+// Tailoring is a full-screen wizard (#139) with its own animation library;
+// only opening it pays for that.
+const TailorWizard = lazy(
+  () => import('../features/tailor-wizard/TailorWizard.js'),
 );
 
 // The board brings its drag-and-drop library; only this section pays for it.
@@ -486,7 +491,7 @@ function ShellLayout({
                     {/* The career record — the source every document is made from
                   (#40). Its own address, above Documents in the nav. */}
                     <Route path="/global-resume" element={<GlobalResume />} />
-                    <Route path="/resumes/new" element={<TailorWorkspace />} />
+                    <Route path="/resumes/new" element={<TailorWizard />} />
                     {/*
                 An interview that was never finished, picked up again. Its own
                 path rather than a query flag, so it is linkable and so the
@@ -494,7 +499,7 @@ function ShellLayout({
               */}
                     <Route
                       path="/resumes/:id/interview"
-                      element={<TailorWorkspace />}
+                      element={<TailorWizard />}
                     />
                     <Route path="/resumes/:id" element={<SavedResume />} />
                     {/* The editor has its own address so a chosen template can be
