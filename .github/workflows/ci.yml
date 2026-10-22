@@ -570,8 +570,10 @@ jobs:
             echo "::error::VITE_API_BASE_URL is unset — cannot verify the deploy."
             exit 1
           fi
-          expected=$(node -e "
-            const { TEMPLATES } = require('./libs/core/dist/lib/template.js');
+          # The catalog comes from @resumekit/schema now; libs/core re-exports
+          # it, and the build above has already produced libs/core/dist.
+          expected=$(node --input-type=module -e "
+            const { TEMPLATES } = await import('./libs/core/dist/index.js');
             process.stdout.write(Object.keys(TEMPLATES).sort().join(','));
           ")
           # A cold Cloud Run instance can take a few seconds to answer.
