@@ -2548,6 +2548,202 @@ a.proof__panel:hover {
   color: var(--m-muted);
 }
 
+/* ------------------------------------------------------------ tracker ----- */
+
+/*
+ * The tracker band borrows the career profile's two-column layout and its
+ * points; the figure is a small board in the app's own shape. It moves only
+ * softly — a card lifts under the pointer, the next round breathes — and holds
+ * still for a reader who asked for less motion.
+ */
+.tk {
+  display: grid;
+  align-content: start;
+  align-self: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
+  background: var(--m-page);
+  box-shadow: var(--m-shadow-lift);
+  font-size: var(--text-sm);
+}
+.tk__board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tk__col {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--m-r-btn);
+  background: var(--m-panel);
+}
+.tk__col ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tk__stage {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0.25rem;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+.tk__stage span {
+  color: var(--m-muted);
+}
+.tk__card {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-btn);
+  background: var(--m-page);
+  transition:
+    translate 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tk__card:hover {
+  translate: 0 -2px;
+  box-shadow: 0 10px 22px -14px rgb(15 23 42 / 0.3);
+}
+.tk__card strong {
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+.tk__card > span {
+  font-size: var(--text-xs);
+  color: var(--m-muted);
+}
+.tk__next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--m-r-mock);
+  background: var(--m-brand-tint);
+  font-size: 0.7rem;
+  font-weight: var(--weight-semibold);
+  color: var(--m-brand-ink);
+  animation: tk-breathe 3.2s ease-in-out infinite;
+}
+.tk__next b {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--m-brand);
+  color: var(--m-on-brand);
+  font-weight: var(--weight-semibold);
+}
+@keyframes tk-breathe {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--m-brand) 12%, transparent);
+  }
+}
+@media (max-width: 40rem) {
+  .tk__board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tk__card {
+    transition: none;
+  }
+  .tk__card:hover {
+    translate: none;
+  }
+  .tk__next {
+    animation: none;
+  }
+}
+
+/* --- the bullet formula, under the problem: something worth saving --- */
+
+.formula {
+  display: grid;
+  gap: var(--space-3);
+  width: min(100%, 40rem);
+  margin: var(--space-8) auto 0;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-card);
+  background: var(--m-page);
+  box-shadow: var(--m-shadow-lift);
+  text-align: left;
+}
+.formula figcaption {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--m-brand-ink);
+}
+.formula__line {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: 0.7rem var(--space-4);
+  border-radius: var(--m-r-btn);
+  line-height: 1.5;
+}
+.formula__line span {
+  flex: none;
+  min-width: 3.75rem;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.formula__line--weak {
+  background: var(--m-panel);
+  color: var(--m-muted);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--m-muted) 45%, transparent);
+}
+.formula__line--weak span {
+  text-decoration: none;
+}
+.formula__line--strong {
+  background: var(--m-brand-tint);
+  font-weight: var(--weight-medium);
+}
+.formula__line--strong span {
+  color: var(--m-brand-ink);
+}
+.formula__rule {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+.formula__note {
+  font-size: var(--text-sm);
+  color: var(--m-muted);
+}
+.formula__note a {
+  color: var(--m-brand);
+  font-weight: var(--weight-semibold);
+}
+
+/* The tracker page opens on the same board, its two points beside it. */
+.tracker-page__lead .profile {
+  margin-top: var(--space-6);
+}
+.tracker-page__lead .clg-cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* --- the comparison, under the proof --- */
 
 .cmp {

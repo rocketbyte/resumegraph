@@ -70,6 +70,10 @@ function esFaq(freeLimit: number): FaqEntry[] {
       q: '¿También escribe la carta de presentación?',
       a: 'Sí. Se escribe a partir de tu currículum adaptado y de las mismas respuestas, para que la carta y el currículum cuenten la misma historia.',
     },
+    {
+      q: '¿Puedo llevar aquí el seguimiento de mis postulaciones?',
+      a: 'Sí, y es gratis en todos los planes. Cada postulación va a un tablero que mueves de enviada a entrevista y a oferta. Agrega las rondas de entrevista con su zona horaria y su enlace, crea recordatorios para dar seguimiento y deja vinculados el currículum y la carta que enviaste. Puedes descargarlo todo como hoja de cálculo cuando quieras.',
+    },
   ];
 }
 
@@ -126,6 +130,7 @@ export const ES: SiteCopy = {
     'Cartas de presentación a partir de tu currículum adaptado',
     `Traducción a ${languages} idiomas`,
     'Un perfil profesional con toda tu trayectoria',
+    'Seguimiento de postulaciones gratis, con calendario de entrevistas y recordatorios',
     'Exportación a PDF',
   ],
   problem: [
@@ -230,6 +235,54 @@ export const ES: SiteCopy = {
       ],
       next: 'Siguiente postulación',
       start: 'Empieza desde tu perfil profesional',
+    },
+  },
+  tracker: {
+    points: [
+      {
+        title: 'Sabes en qué va cada una.',
+        body: 'Mueve cada puesto de enviada a entrevista y a oferta en un tablero, u ordénalas en una lista. Filtra por etapa y encuentra cualquier puesto en segundos.',
+      },
+      {
+        title: 'No te pierdes ninguna entrevista.',
+        body: 'Agrega cada ronda con su zona horaria y su enlace. Tu calendario te muestra lo que viene y entras a la llamada con un clic.',
+      },
+      {
+        title: 'Te acuerdas de dar seguimiento.',
+        body: 'Crea recordatorios, mira qué toca hoy y cómo avanza tu búsqueda semana a semana.',
+      },
+      {
+        title: 'Gratis, y tus datos son tuyos.',
+        body: 'El seguimiento está en todos los planes y no consume tu cupo. Descárgalo como hoja de cálculo cuando quieras.',
+      },
+    ],
+    mock: {
+      title: 'Postulaciones',
+      meta: '4 activas · 1 entrevista esta semana',
+      columns: [
+        {
+          stage: 'Enviada',
+          cards: [
+            { role: 'Contador sénior', org: 'Clínica Del Valle' },
+            { role: 'Analista financiero', org: 'Grupo Ribera' },
+          ],
+        },
+        {
+          stage: 'Entrevistas',
+          cards: [
+            {
+              role: 'Gerente de finanzas',
+              org: 'Alimentos del Norte',
+              next: 'Próxima ronda · Mañana, 16:00',
+              join: 'Entrar',
+            },
+          ],
+        },
+        {
+          stage: 'Oferta',
+          cards: [{ role: 'Contralor', org: 'Aster & Vale' }],
+        },
+      ],
     },
   },
   coverageLabel: { strong: 'Sólido', partial: 'Parcial', none: 'Hueco' },
@@ -602,6 +655,10 @@ export const ES: SiteCopy = {
       links: [
         { text: 'Abrir la app', href: '%APP_URL%?from=footer' },
         { text: 'Adaptar un currículum gratis', href: '%APP_URL%?from=footer' },
+        {
+          text: 'Seguimiento de postulaciones',
+          href: '/es/seguimiento-de-postulaciones',
+        },
         { text: 'Afiliados', href: '/es/afiliados' },
         { text: 'De Vuelta al Trabajo', href: '/es/de-vuelta-al-trabajo' },
       ],

@@ -6,6 +6,7 @@ import {
   faqEntries,
   FOOTER_COLUMNS,
   CAREER_PROFILE,
+  TRACKER,
   COMPARISON,
   HERO_DEMO,
   HERO_VIDEO,
@@ -61,6 +62,7 @@ export type PageKey =
   | 'affiliates'
   | 'backToWork'
   | 'coverLetterGuide'
+  | 'jobTracker'
   | 'blog'
   | 'examples'
   | ArticleKey
@@ -82,6 +84,7 @@ export const PAGE_PATHS: Record<PageKey, Record<Locale, string>> = {
   terms: { en: '/terms', es: '/es/terminos' },
   affiliates: { en: '/affiliates', es: '/es/afiliados' },
   backToWork: { en: '/back-to-work', es: '/es/de-vuelta-al-trabajo' },
+  jobTracker: { en: '/job-tracker', es: '/es/seguimiento-de-postulaciones' },
   coverLetterGuide: {
     en: '/cover-letter-guide',
     es: '/es/guia-carta-de-presentacion',
@@ -169,6 +172,23 @@ export interface SiteCopy {
       roles: readonly { role: string; org: string; source: string }[];
       next: string;
       start: string;
+    };
+  };
+  /* The job application tracker band: its points, and the decorative board. */
+  tracker: {
+    points: readonly { title: string; body: string }[];
+    mock: {
+      title: string;
+      meta: string;
+      columns: readonly {
+        stage: string;
+        cards: readonly {
+          role: string;
+          org: string;
+          next?: string;
+          join?: string;
+        }[];
+      }[];
     };
   };
   coverageLabel: Record<Coverage, string>;
@@ -442,6 +462,7 @@ const EN_COPY: SiteCopy = {
   problemFix: 'In the demo',
   comparison: COMPARISON,
   careerProfile: CAREER_PROFILE,
+  tracker: TRACKER,
   coverageLabel: COVERAGE_LABEL,
   requirementMock: { ...REQUIREMENT_MOCK, meta: '4 requirements' },
   interviewMock: { ...INTERVIEW_MOCK, title: 'Quick questions' },

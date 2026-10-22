@@ -78,6 +78,7 @@ export const FEATURES = (languages: number) => [
   'Cover letters from your matched resume',
   `Translation into ${languages} languages`,
   'A career profile of your whole work history',
+  'A free job application tracker, with an interview calendar and reminders',
   'PDF export',
 ];
 
@@ -147,6 +148,10 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
     {
       q: 'Can it write the cover letter too?',
       a: 'Yes. It’s written from your tailored resume and the same answers, so your letter and your resume tell the same story.',
+    },
+    {
+      q: 'Can I keep track of my job applications here too?',
+      a: 'Yes, and it’s free on every plan. Each application goes on a board you move from applied to interviewing to offer. Add interview rounds with their time zone and meeting link, set reminders to follow up, and keep the resume and cover letter you sent linked to each one. You can export everything as a spreadsheet whenever you like.',
     },
   ];
 }
@@ -225,6 +230,64 @@ export const CAREER_PROFILE = {
     ],
     next: 'Next application',
     start: 'Start from your career profile',
+  },
+};
+
+/**
+ * The job application tracker band. Every point is something the tracker does
+ * today — the board and list, interview rounds with their own time zone and a
+ * meeting link to join from, reminders and the weekly view, the CSV export —
+ * and "free" is the catalog's own rule: on every plan, never metered.
+ *
+ * The board in the mock is invented, like every person on this page; it
+ * continues the accountant whose career profile is drawn just above.
+ */
+export const TRACKER = {
+  points: [
+    {
+      title: 'See where every application stands.',
+      body: 'Move each job from applied to interviewing to offer on a board, or sort them in a list. Filter by stage and find any role in seconds.',
+    },
+    {
+      title: 'Never miss an interview.',
+      body: 'Add each round with its time zone and meeting link. Your calendar shows what’s next, and you join the call in one click.',
+    },
+    {
+      title: 'Remember to follow up.',
+      body: 'Set reminders, see what’s due today, and watch how your search is going week by week.',
+    },
+    {
+      title: 'Free, and your data stays yours.',
+      body: 'The tracker is on every plan and never counts against your allowance. Export it as a spreadsheet anytime.',
+    },
+  ],
+  mock: {
+    title: 'Applications',
+    meta: '4 active · 1 interview this week',
+    columns: [
+      {
+        stage: 'Applied',
+        cards: [
+          { role: 'Senior Accountant', org: 'Brightline Health' },
+          { role: 'FP&A Analyst', org: 'Riverstone Group' },
+        ],
+      },
+      {
+        stage: 'Interviewing',
+        cards: [
+          {
+            role: 'Finance Manager',
+            org: 'Northgate Foods',
+            next: 'Next round · Tomorrow, 4:00 PM',
+            join: 'Join',
+          },
+        ],
+      },
+      {
+        stage: 'Offer',
+        cards: [{ role: 'Controller', org: 'Aster & Vale' }],
+      },
+    ],
   },
 };
 
@@ -609,6 +672,7 @@ export const FOOTER_COLUMNS = [
     links: [
       { text: 'Open the app', href: '%APP_URL%?from=footer' },
       { text: 'Match a resume free', href: '%APP_URL%?from=footer' },
+      { text: 'Job application tracker', href: '/job-tracker' },
       { text: 'Affiliates', href: '/affiliates' },
       { text: 'Back to Work Program', href: '/back-to-work' },
     ],

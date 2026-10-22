@@ -14,6 +14,8 @@ import {
   renderHeroFigure,
   renderIncluded,
   renderCareerProfile,
+  renderTracker,
+  renderTrackerBoard,
   renderComparison,
   type LanguageCatalog,
   articleDate,
@@ -118,6 +120,16 @@ const ROUTES: Record<string, Route> = {
     page: 'backToWork',
     locale: 'en',
     crumb: 'Back to Work Program',
+  },
+  'job-tracker/index.html': {
+    page: 'jobTracker',
+    locale: 'en',
+    crumb: 'Job Application Tracker',
+  },
+  'es/seguimiento-de-postulaciones/index.html': {
+    page: 'jobTracker',
+    locale: 'es',
+    crumb: 'Seguimiento de postulaciones',
   },
   'cover-letter-guide/index.html': {
     page: 'coverLetterGuide',
@@ -514,6 +526,8 @@ async function renderPage(html: string, path: string): Promise<string> {
     .replace('<!--SUBSCRIBE-->', renderSubscribe(SUBSCRIBE_URL, copy))
     .replace('<!--SHOWCASE-->', renderShowcase(copy))
     .replace('<!--CAREER_PROFILE-->', renderCareerProfile(copy))
+    .replace('<!--TRACKER-->', renderTracker(copy))
+    .replace('<!--TRACKER_BOARD-->', renderTrackerBoard(copy))
     .replace(
       '<!--INCLUDED-->',
       renderIncluded(catalog as unknown as LanguageCatalog, copy),
@@ -590,6 +604,11 @@ const REST = {
         esTerminos: resolve(import.meta.dirname, 'es/terminos/index.html'),
         esAfiliados: resolve(import.meta.dirname, 'es/afiliados/index.html'),
         backToWork: resolve(import.meta.dirname, 'back-to-work/index.html'),
+        jobTracker: resolve(import.meta.dirname, 'job-tracker/index.html'),
+        esSeguimiento: resolve(
+          import.meta.dirname,
+          'es/seguimiento-de-postulaciones/index.html',
+        ),
         coverLetterGuide: resolve(
           import.meta.dirname,
           'cover-letter-guide/index.html',
