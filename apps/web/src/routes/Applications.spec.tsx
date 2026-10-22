@@ -200,6 +200,31 @@ describe('the applications board', () => {
     expect(await screen.findByText('Data Analyst')).toBeTruthy();
   });
 
+  it("opens a card's next round to join its meeting", async () => {
+    const starts = new Date(Date.now() + 86_400_000).toISOString();
+    renderPage(
+      stubClient([summary({ id: 'a1', title: 'Data Analyst' })], {
+        schedule: vi.fn(async () => [
+          {
+            type: 'interview' as const,
+            id: 'r1',
+            application_id: 'a1',
+            company: 'Acme',
+            title: 'Data Analyst',
+            kind: 'technical' as const,
+            status: 'scheduled' as const,
+            starts_at: starts,
+            time_zone: 'UTC',
+            meeting_url: 'https://meet.example.com/abc',
+          },
+        ]),
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /next round/i }));
+    const join = await screen.findByRole('link', { name: /join/i });
+    expect(join.getAttribute('href')).toBe('https://meet.example.com/abc');
+  });
+
   it('moves a card from its menu', async () => {
     const client = stubClient([summary()]);
     renderPage(client);

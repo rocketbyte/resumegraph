@@ -13,13 +13,10 @@ import {
   IconBell,
   IconBriefcase,
   IconCheck,
-  IconCalendarPlus,
   IconChevronLeft,
   IconChevronRight,
   IconClipboardText,
   IconCode,
-  IconDownload,
-  IconExternalLink,
   IconFileText,
   IconFlag,
   IconPhone,
@@ -48,16 +45,14 @@ import { createApplicationClient, type ApplicationClient } from '../api.js';
 import { useDocumentLinks } from '../features/applications/documentLinks.js';
 import { ScheduleRoundSheet } from '../features/interviews/ScheduleRoundSheet.js';
 import { soonLabel } from '../features/interviews/nextRounds.js';
+import { RoundPopover } from '../features/interviews/RoundPopover.js';
 import {
   addDays,
   dayKey,
   days,
-  formatLabel,
   kindLabel,
   monthGrid,
   parseDay,
-  roundWhen,
-  saveBlob,
   startOfWeek,
   timeOf,
   viewerZone,
@@ -472,7 +467,7 @@ export function Calendar({ client: injected }: CalendarProps) {
           )}
         </div>
 
-        <UpNextPanel upcoming={upcoming} earlier={earlier} />
+        <UpNextPanel upcoming={upcoming} earlier={earlier} client={client} />
       </div>
 
       <ScheduleRoundSheet
@@ -1010,9 +1005,11 @@ function Agenda({
 function UpNextPanel({
   upcoming,
   earlier,
+  client,
 }: {
   upcoming: Interview[];
   earlier: Interview | undefined;
+  client: ApplicationClient;
 }) {
   const [next, ...later] = upcoming;
   const dayWord = (at: string) => soonLabel(at).split(',')[0];
@@ -1080,10 +1077,16 @@ function UpNextPanel({
         </p>
       )}
       {later.slice(0, 3).map((round) => (
-        <Link
+        <RoundPopover
           key={round.id}
-          to={`/applications/${encodeURIComponent(round.application_id)}?tab=interviews`}
-          className="flex min-w-0 items-center gap-2.5 rounded-lg border bg-card px-4 py-3 text-(--color-text) hover:border-(--color-border-hover) hover:text-(--color-text)"
+          round={round}
+          client={client}
+          render={
+            <button
+              type="button"
+              className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border bg-card px-4 py-3 text-start text-(--color-text) hover:border-(--color-border-hover)"
+            />
+          }
         >
           <span
             aria-hidden="true"
@@ -1099,7 +1102,7 @@ function UpNextPanel({
               {shortWhen(round.starts_at)}
             </span>
           </span>
-        </Link>
+        </RoundPopover>
       ))}
       {earlier && (
         <p className="mt-1 text-xs font-medium text-(--color-text-muted)">
@@ -1314,116 +1317,49 @@ function InterviewChip({
   const cancelled = item.status === 'cancelled';
   const completed = item.status === 'completed';
   const name = item.round_title ?? kindLabel(item.kind);
-  const when = roundWhen(item);
   return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            tabIndex={face === 'chip' ? -1 : 0}
-            style={style}
-            className={cn(faceClass(face), tone)}
-          />
-        }
-      >
-        {face === 'block' ? (
-          <>
-            <span className="flex max-w-full items-center gap-1.5 text-xs font-semibold">
-              <Glyph className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{item.company}</span>
-            </span>
-            <span className="max-w-full truncate text-[11px] font-medium tabular-nums">
-              {timeOf(item.starts_at)}
-              {completed && ` · ${m.round_status_completed()}`}
-              {cancelled && ` · ${m.round_status_cancelled()}`}
-            </span>
-          </>
-        ) : (
-          <>
-            <Glyph
-              className={cn(
-                'size-3.5 shrink-0',
-                face === 'row' && 'text-(--color-accent)',
-              )}
-              aria-hidden="true"
-            />
-            <span className="shrink-0 tabular-nums">
-              {timeOf(item.starts_at)}
-            </span>
-            <span className="truncate font-semibold">{item.company}</span>
-            {face === 'row' && (
-              <span className="truncate text-(--color-text-muted)">
-                · {name}
-              </span>
-            )}
-          </>
-        )}
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 gap-3">
-        <div className="grid gap-0.5">
-          <p className="font-medium">
-            {name}
+    <RoundPopover
+      round={item}
+      client={client}
+      render={
+        <button
+          type="button"
+          tabIndex={face === 'chip' ? -1 : 0}
+          style={style}
+          className={cn(faceClass(face), tone)}
+        />
+      }
+    >
+      {face === 'block' ? (
+        <>
+          <span className="flex max-w-full items-center gap-1.5 text-xs font-semibold">
+            <Glyph className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{item.company}</span>
+          </span>
+          <span className="max-w-full truncate text-[11px] font-medium tabular-nums">
+            {timeOf(item.starts_at)}
+            {completed && ` · ${m.round_status_completed()}`}
             {cancelled && ` · ${m.round_status_cancelled()}`}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {item.title} — {item.company}
-          </p>
-        </div>
-        <p className="text-sm">
-          {when.local}
-          {when.own && (
-            <span className="block text-xs text-muted-foreground">
-              {when.own}
-            </span>
+          </span>
+        </>
+      ) : (
+        <>
+          <Glyph
+            className={cn(
+              'size-3.5 shrink-0',
+              face === 'row' && 'text-(--color-accent)',
+            )}
+            aria-hidden="true"
+          />
+          <span className="shrink-0 tabular-nums">
+            {timeOf(item.starts_at)}
+          </span>
+          <span className="truncate font-semibold">{item.company}</span>
+          {face === 'row' && (
+            <span className="truncate text-(--color-text-muted)">· {name}</span>
           )}
-        </p>
-        {item.format && (
-          <p className="text-sm text-muted-foreground">
-            {formatLabel(item.format)}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          {item.meeting_url && !cancelled && (
-            <a
-              href={item.meeting_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ size: 'sm' })}
-            >
-              <IconVideo />
-              {m.round_join()}
-            </a>
-          )}
-          <Link
-            to={`/applications/${encodeURIComponent(item.application_id)}?tab=interviews`}
-            className={buttonVariants({ size: 'sm', variant: 'outline' })}
-          >
-            <IconExternalLink />
-            {m.track_open_application()}
-          </Link>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              void client
-                .roundCalendarFile(item.id)
-                .then((blob) => saveBlob(blob, 'interview.ics'))
-                .catch(() => toast.error(m.track_action_failed()))
-            }
-          >
-            <IconDownload />
-            {m.round_download_ics()}
-          </Button>
-          <Link
-            to={`/applications/${encodeURIComponent(item.application_id)}?tab=interviews`}
-            className={buttonVariants({ size: 'sm', variant: 'ghost' })}
-          >
-            <IconCalendarPlus />
-            {m.track_edit()}
-          </Link>
-        </div>
-      </PopoverContent>
-    </Popover>
+        </>
+      )}
+    </RoundPopover>
   );
 }

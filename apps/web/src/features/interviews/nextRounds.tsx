@@ -6,12 +6,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { IconCalendarEvent } from '@tabler/icons-react';
+import { IconCalendarEvent, IconVideo } from '@tabler/icons-react';
 import type { ApplicationClient } from '../../api.js';
 import { formatDate, m } from '../../i18n/index.js';
+import { RoundPopover, type ScheduledRound } from './RoundPopover.js';
 import { viewerZone } from './rounds.js';
 
-type Next = ReadonlyMap<string, string>;
+/** Each application's soonest scheduled round. */
+type Next = ReadonlyMap<string, ScheduledRound>;
 
 const Context = createContext<Next>(new Map());
 
@@ -37,15 +39,15 @@ export function useNextRounds(client: ApplicationClient, enabled: boolean) {
       .schedule(from.toISOString(), to.toISOString())
       .then((items) => {
         if (!alive) return;
-        const soonest = new Map<string, string>();
+        const soonest = new Map<string, ScheduledRound>();
         let week = 0;
         for (const item of items) {
           if (item.type !== 'interview' || item.status !== 'scheduled')
             continue;
           if (item.starts_at < weekEnd) week += 1;
           const held = soonest.get(item.application_id);
-          if (!held || item.starts_at < held)
-            soonest.set(item.application_id, item.starts_at);
+          if (!held || item.starts_at < held.starts_at)
+            soonest.set(item.application_id, item);
         }
         setNext(soonest);
         setThisWeek(week);
@@ -76,23 +78,35 @@ export function NextRoundsProvider({
 
 /** "Tue 10:00": the day and local time of the application's next round. */
 export function NextRoundChip({ applicationId }: { applicationId: string }) {
-  const at = useContext(Context).get(applicationId);
-  if (!at) return null;
-  const label = formatDate(at, {
+  const round = useContext(Context).get(applicationId);
+  if (!round) return null;
+  const label = formatDate(round.starts_at, {
     weekday: 'short',
     hour: 'numeric',
     minute: '2-digit',
     timeZone: viewerZone(),
   });
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-md whitespace-nowrap bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
-      title={m.round_next({ when: label })}
+    <RoundPopover
+      round={round}
+      render={
+        <button
+          type="button"
+          /* Inside a row that opens the application: this opens the round. */
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-md whitespace-nowrap bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary hover:bg-primary/15"
+          aria-label={m.round_next({ when: label })}
+        />
+      }
     >
-      <IconCalendarEvent className="size-3.5" aria-hidden="true" />
-      <span className="sr-only">{m.round_next({ when: label })}</span>
+      {round.meeting_url ? (
+        <IconVideo className="size-3.5" aria-hidden="true" />
+      ) : (
+        <IconCalendarEvent className="size-3.5" aria-hidden="true" />
+      )}
       <span aria-hidden="true">{label}</span>
-    </span>
+    </RoundPopover>
   );
 }
 
@@ -125,21 +139,38 @@ export function soonLabel(at: string, now = new Date()): string {
 
 /** A card's "Next round" row: when the application's soonest round is. */
 export function NextRoundStrip({ applicationId }: { applicationId: string }) {
-  const at = useContext(Context).get(applicationId);
-  if (!at) return null;
-  const when = soonLabel(at);
+  const round = useContext(Context).get(applicationId);
+  if (!round) return null;
+  const when = soonLabel(round.starts_at);
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-(--radius-sm) bg-(--color-surface-2) px-2.5 py-2 text-xs font-medium">
-      <span className="inline-flex flex-1 items-center gap-2 whitespace-nowrap">
-        <IconCalendarEvent
-          className="size-3.5 shrink-0 text-(--color-warning-ink)"
-          aria-hidden="true"
+    <RoundPopover
+      round={round}
+      render={
+        <button
+          type="button"
+          aria-label={`${m.round_next_label()}: ${when}`}
+          className="flex w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-0.5 rounded-(--radius-sm) bg-(--color-surface-2) px-2.5 py-2 text-start text-xs font-medium transition-colors hover:bg-(--color-surface-3)"
         />
+      }
+    >
+      <span className="inline-flex flex-1 items-center gap-2 whitespace-nowrap">
+        {/* A camera when there is a meeting to join from here. */}
+        {round.meeting_url ? (
+          <IconVideo
+            className="size-3.5 shrink-0 text-(--color-warning-ink)"
+            aria-hidden="true"
+          />
+        ) : (
+          <IconCalendarEvent
+            className="size-3.5 shrink-0 text-(--color-warning-ink)"
+            aria-hidden="true"
+          />
+        )}
         {m.round_next_label()}
       </span>
       <span className="font-semibold whitespace-nowrap text-(--color-warning-ink)">
         {when}
       </span>
-    </p>
+    </RoundPopover>
   );
 }
