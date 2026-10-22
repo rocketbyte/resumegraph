@@ -54,12 +54,12 @@ export interface UseRun {
    */
   requirements: RequirementView[];
   /**
-   * The résumé text the intake extracted for this run, when it was given a
+   * The resume text the intake extracted for this run, when it was given a
    * document — already in the browser, kept so the analysis can show it.
    * `null` when tailoring from the career record.
    */
   sourceText: string | null;
-  /** The writer's output so far, as streamed: the résumé's JSON, growing. */
+  /** The writer's output so far, as streamed: the resume's JSON, growing. */
   progress: string;
   /** The ORIGINAL resume's match, from `gap_analyst`. */
   matchScore: number | null;
@@ -244,7 +244,7 @@ export function useRun(client: TailorClient): UseRun {
 
   /*
    * A failed run, resumed from the step that failed — with nothing asked of
-   * the candidate again. The server holds the résumé, the posting and every
+   * the candidate again. The server holds the resume, the posting and every
    * answer; the app only says "go". If the retry fails too, the run's new
    * failure is read back so its reference can be shown.
    */

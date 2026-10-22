@@ -175,7 +175,7 @@ export function AppRoot({
       {/*
         A language switch re-renders this tree in place, from `useLocale` above:
         messages read the locale when called, so every screen speaks the new
-        one without losing its state or refetching what it loaded. The résumé
+        one without losing its state or refetching what it loaded. The resume
         editor's own words follow through the provider.
       */}
       <TemplateLocaleProvider locale={locale}>

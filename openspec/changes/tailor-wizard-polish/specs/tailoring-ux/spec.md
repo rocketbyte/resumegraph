@@ -3,19 +3,19 @@
 ### Requirement: Writer output is streamed to the review step
 
 The SPA SHALL consume the streamed writer output during the **Building** step and SHALL show the
-tailored résumé **assembling in view** on a whole page sized to the screen, part by part in reading
+tailored resume **assembling in view** on a whole page sized to the screen, part by part in reading
 order — the summary, each role and then its bullets, the skills, the education. Where the stream
-carries the structured résumé, each part SHALL appear as soon as the stream holds it complete; where
+carries the structured resume, each part SHALL appear as soon as the stream holds it complete; where
 it does not, each part SHALL appear from the terminal result once it arrives. Only the writer's real
-output SHALL be shown as the résumé: a part SHALL be shown only once it is complete, a stream that
+output SHALL be shown as the resume: a part SHALL be shown only once it is complete, a stream that
 cannot be read yet SHALL leave the last readable state in place, and raw stream text SHALL never
-appear. Until the first part is readable, the page SHALL show a drafting animation in a résumé's
+appear. Until the first part is readable, the page SHALL show a drafting animation in a resume's
 shape that contains no text, beside the posting's own keywords and the writer's phases. The phases
 SHALL be paced in time and SHALL NOT present a percentage. Once every part is shown the wizard SHALL
 move to the Template step, showing exactly the returned `TailoredResume`. A failed stream SHALL
 leave the wizard at the Building step with the error and the retry the workspace already offered.
 
-#### Scenario: The résumé fills in as it streams
+#### Scenario: The resume fills in as it streams
 
 - **WHEN** the stream holds the summary and the first role but not yet the skills
 - **THEN** the summary and the first role are shown and the skills are not
@@ -28,18 +28,18 @@ leave the wizard at the Building step with the error and the retry the workspace
 
 #### Scenario: Raw output is never shown
 
-- **WHEN** a streamed chunk ends mid-token, or carries progress text rather than the résumé
-- **THEN** the previous readable résumé stays on screen and no raw stream text appears
+- **WHEN** a streamed chunk ends mid-token, or carries progress text rather than the resume
+- **THEN** the previous readable resume stays on screen and no raw stream text appears
 
 #### Scenario: The wait shows the page being drafted
 
-- **WHEN** no part of the résumé is readable yet
+- **WHEN** no part of the resume is readable yet
 - **THEN** a whole page is shown drafting itself without text, with the posting's keywords and the
   writer's phases, and no percentage
 
 ### Requirement: The analysis is shown from the run's own data
 
-While the run is analyzed, the **Analysis** step SHALL lay out the candidate's résumé from the
+While the run is analyzed, the **Analysis** step SHALL lay out the candidate's resume from the
 source text the run was given — its name, sections, lines and bullets — on a page sized to the
 screen, and SHALL show it being read by a scanner whose light falls on exactly the lines it passes.
 When the create-run response arrives, the step SHALL show the posting's target role and its
@@ -50,10 +50,10 @@ analysis returns SHALL be indeterminate, and any line describing the work SHALL 
 not how much. When the analysis returns, the step SHALL hold long enough for the matches to be read,
 and SHALL offer _Continue_ to the Coaching step rather than advancing on a timer.
 
-#### Scenario: The candidate's own résumé is laid out while waiting
+#### Scenario: The candidate's own resume is laid out while waiting
 
 - **WHEN** the run has been created and the analysis has not returned
-- **THEN** lines from the candidate's own résumé text are shown on a page and no numeric progress
+- **THEN** lines from the candidate's own resume text are shown on a page and no numeric progress
   is shown
 
 #### Scenario: Requirements are matched from the gap report
@@ -69,25 +69,25 @@ and SHALL offer _Continue_ to the Coaching step rather than advancing on a timer
 ### Requirement: A template is chosen before the wizard finishes
 
 The **Template** step SHALL lead with the result: the tailored match score, shown rising from the
-original score when it rose, and **Open my résumé**. Below them it SHALL show the catalog's
-templates in one row and the finished résumé rendered in the selected one, re-rendering it as the
+original score when it rose, and **Open my resume**. Below them it SHALL show the catalog's
+templates in one row and the finished resume rendered in the selected one, re-rendering it as the
 candidate switches. The changes the writer made, and what is still missing, SHALL be available from
-a control on the step rather than shown as a list beside the résumé. Choosing a template SHALL save
-it as the résumé's presentation through the existing presentation request. **Open my résumé**
-finishes the wizard into that résumé's preview page; where the run has a posting and no linked
+a control on the step rather than shown as a list beside the resume. Choosing a template SHALL save
+it as the resume's presentation through the existing presentation request. **Open my resume**
+finishes the wizard into that resume's preview page; where the run has a posting and no linked
 application, the step SHALL also offer **Track this application**, or **Open application** when one
 is linked. A guest finishing the wizard SHALL reach the preview page with download unavailable and
 the offer to create an account, as the guest rules already provide.
 
-#### Scenario: The résumé is shown in the chosen template
+#### Scenario: The resume is shown in the chosen template
 
 - **WHEN** the candidate picks a different template
-- **THEN** the résumé is re-rendered in it and the choice is saved as the résumé's presentation
+- **THEN** the resume is re-rendered in it and the choice is saved as the resume's presentation
 
 #### Scenario: The improvement leads
 
 - **WHEN** the tailored score is higher than the original
-- **THEN** the step opens with the tailored score, its rise from the original, and Open my résumé
+- **THEN** the step opens with the tailored score, its rise from the original, and Open my resume
 
 #### Scenario: What changed is one step away
 
@@ -96,8 +96,8 @@ the offer to create an account, as the guest rules already provide.
 
 #### Scenario: Finishing opens the preview
 
-- **WHEN** the candidate chooses Open my résumé
-- **THEN** the wizard closes into that résumé's preview page
+- **WHEN** the candidate chooses Open my resume
+- **THEN** the wizard closes into that resume's preview page
 
 #### Scenario: A guest finishes without download
 

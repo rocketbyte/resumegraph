@@ -102,13 +102,13 @@ The catalog SHALL include a `meridian` template rendering a US-Letter document w
 - a full-bleed **crown band** carrying a monogram derived from the candidate's name, flanked by a
   rule on each side, above the name set in serif small capitals;
 - a full-bleed **contact rule** in the template's accent colour, holding the contact details the
-  résumé has, separated by drawn bullets;
+  resume has, separated by drawn bullets;
 - a body of **two columns** divided by a full-height hairline: a main column carrying the summary,
   experience, education, certifications, languages, personal information and locations; and a
   sidebar carrying the technical skills and the websites/profiles;
 - a **marker on the hairline beside each sidebar heading**, centred on that heading.
 
-Every section SHALL be omitted rather than rendered empty when the résumé holds no data for it.
+Every section SHALL be omitted rather than rendered empty when the resume holds no data for it.
 
 The monogram SHALL be derived from the name and SHALL NOT be separately editable, so it cannot
 disagree with the name below it.
@@ -118,13 +118,13 @@ and SHALL NOT also appear in the sidebar's technical skills.
 
 #### Scenario: The document renders the reference's sections
 
-- **WHEN** a résumé populating every section is rendered
+- **WHEN** a resume populating every section is rendered
 - **THEN** the crown band, contact rule, summary, experience, education, languages, personal
   information, locations, technical skills and websites sections all appear
 
 #### Scenario: An absent section is omitted
 
-- **WHEN** a résumé has no links
+- **WHEN** a resume has no links
 - **THEN** no websites section and no empty heading is rendered
 
 #### Scenario: The monogram follows the name
@@ -150,7 +150,7 @@ and SHALL state the order in which its text is read. Structural columns are sepa
 content set side by side, rather than one list reflowed into visual tracks.
 
 Such a template SHALL write its main column **before** its sidebar in the document, so that reading
-in document order yields the résumé in full and then the sidebar.
+in document order yields the resume in full and then the sidebar.
 
 Its guarantees SHALL NOT reuse the phrasing of a template whose columns are visual, because the
 property that makes those safe does not hold here.

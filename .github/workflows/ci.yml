@@ -272,7 +272,7 @@ jobs:
           # feeds BOTH halves of the app: the SPA bundles it for the editor and
           # the preview, and `apps/api/package.json` copies its `dist-export`
           # into the function artifact for the PDF renderer. So a fix confined to
-          # that lib — the pagination reset that had exported résumés breaking a
+          # that lib — the pagination reset that had exported resumes breaking a
           # page early — passed CI on main and then deployed nothing at all,
           # which is the one failure this job can have that looks like success.
           #

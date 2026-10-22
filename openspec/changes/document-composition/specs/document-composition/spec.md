@@ -3,7 +3,7 @@
 ### Requirement: A document's sections are stored, ordered data
 
 The stored presentation SHALL record the document's **composition**: which sections the document
-contains and in what order. Each entry SHALL either reference a section the résumé already has, or
+contains and in what order. Each entry SHALL either reference a section the resume already has, or
 describe a section the candidate added.
 
 An absent composition SHALL mean the template's own default order, so a document that has never
@@ -14,7 +14,7 @@ template changes, and switching template SHALL preserve every removal, addition 
 
 #### Scenario: An uncomposed document renders in the template's order
 
-- **WHEN** a résumé with no stored composition is rendered
+- **WHEN** a resume with no stored composition is rendered
 - **THEN** it shows the template's default sections in the template's default order
 
 #### Scenario: Composition survives a template change
@@ -27,7 +27,7 @@ template changes, and switching template SHALL preserve every removal, addition 
 A candidate SHALL be able to remove any section of the document. A removed section SHALL be absent
 from the rendered document and from every export.
 
-Removal SHALL be **omission, not deletion**: the résumé's own content SHALL be unchanged, so
+Removal SHALL be **omission, not deletion**: the resume's own content SHALL be unchanged, so
 re-adding the section SHALL restore it exactly as it was, including any edits made to it.
 
 Removing a section SHALL NOT alter the template, and SHALL NOT affect any other document using that
@@ -46,7 +46,7 @@ template.
 #### Scenario: Removal is scoped to the document
 
 - **WHEN** a candidate removes a section
-- **THEN** the template is unchanged and another résumé using it still offers that section
+- **THEN** the template is unchanged and another resume using it still offers that section
 
 ### Requirement: A candidate can add a section from a catalog of recognised sections
 
@@ -59,7 +59,7 @@ which sections the catalog contains.
 
 A candidate MAY set a heading that is not one the catalog recommends. When they do, the product
 SHALL state that a non-standard heading reduces how reliably applicant-tracking software segments
-the résumé. It SHALL NOT silently accept it, and SHALL NOT refuse it.
+the resume. It SHALL NOT silently accept it, and SHALL NOT refuse it.
 
 An added section SHALL NOT be able to specify its own typography, colour, width, column, or
 position. Appearance SHALL remain the template's.

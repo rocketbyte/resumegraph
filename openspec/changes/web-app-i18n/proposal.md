@@ -48,12 +48,12 @@ components rather than twice that, is the cheapest it will ever be.
 
 ## Non-goals
 
-- **The résumé templates.** What the templates print and the editing layer drawn inside
+- **The resume templates.** What the templates print and the editing layer drawn inside
   them (`libs/resume-templates`: section headings, field placeholders, the "add from
   career profile" picker, date-order warnings) stay English. Templates are a separate
   surface with their own contract, and a document's language is not the app's.
 - **The language of text the model writes.** Interview questions, requirement summaries,
-  the changes list, the tailored résumé and cover letters are generated in English. A
+  the changes list, the tailored resume and cover letters are generated in English. A
   Spanish app shows those generated passages in English until a later change.
 - **No translation of the candidate's own text.**
 - **No locale in the URL** (the app is authenticated and not indexed), **no server-side
@@ -108,7 +108,7 @@ components rather than twice that, is the cheapest it will ever be.
 ## Open questions for the owner
 
 1. **Generated text in the candidate's language.** Recommended as the next change:
-   interview questions in the app language, and the tailored résumé and cover letter in
+   interview questions in the app language, and the tailored resume and cover letter in
    a per-document language.
 2. **Templates.** Printed section headings in the document's language would be a
    `template-rendering` change with its own contract.

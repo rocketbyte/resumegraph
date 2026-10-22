@@ -16,7 +16,7 @@ describe('a document started from scratch', () => {
   });
 
   it('refuses a document addressed to nobody', () => {
-    // `ResumeObjectSchema` requires a name, correctly: a résumé with none is
+    // `ResumeObjectSchema` requires a name, correctly: a resume with none is
     // not a document. It comes from what the product already knows, so starting
     // from scratch never begins by asking for it again.
     expect(() => blankTailoredResume('')).toThrow();

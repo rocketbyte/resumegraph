@@ -31,7 +31,7 @@ being implemented:
 ## D2. Why the claim setter needs its own context
 
 `SidebarCollapse.tsx` already carries the reason this flag is not state in
-`AppShell`: the editor is a Craft.js document tree, a paginator and a résumé at
+`AppShell`: the editor is a Craft.js document tree, a paginator and a resume at
 real size, `TemplateEditor` is memoised, and that memo only holds while every
 prop it is handed is referentially stable. A re-render of the route that builds
 those props costs the whole document.
@@ -66,7 +66,7 @@ expanded when they leave.
 ## D4. Claim on the document, not on the route
 
 The route has three terminal states besides the editor: still loading, failed to
-load, and a run with no tailored résumé to edit. Claiming on mount moves the
+load, and a run with no tailored resume to edit. Claiming on mount moves the
 shell for all of them, so a candidate who opened a resume that turns out to be
 mid-interview watches the sidebar collapse to reveal a card telling them there
 is nothing to edit.

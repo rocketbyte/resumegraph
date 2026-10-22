@@ -4,7 +4,7 @@
 
 The placement decision is made in `libs/agents/src/lib/nodes/writer.ts` and consumed in
 `apps/api/src/routes/profile-sources.ts`, which hands `run.result.resume_object` to
-`matchDeterministically` as the incoming résumé. Nothing between those two points knows
+`matchDeterministically` as the incoming resume. Nothing between those two points knows
 which employer an answered experience belongs to, because nothing ever asked.
 
 ## Goals / Non-Goals
@@ -75,10 +75,10 @@ matches no grounding role exactly, the check falls back to comparing employers. 
 company is the misstatement that matters; the wrong one of two titles at one employer is
 caught by the review step and the merge's conflict flow.
 
-### 5. Role options come from the career record, not from the résumé text
+### 5. Role options come from the career record, not from the resume text
 
 At interview time the run holds `resume_text`, a blob. The career profile is the only
-structured résumé that exists before the writer runs. Structuring the upload instead would
+structured resume that exists before the writer runs. Structuring the upload instead would
 cost a model call that #41 meters as its **own** allowance — spending it inside `POST /runs`
 would charge a tailoring run for an ingestion, which is the accounting #41 explicitly refuses.
 

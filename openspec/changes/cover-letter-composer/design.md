@@ -2,7 +2,7 @@
 
 ## Context
 
-Comparable products (Jobscan, Kickresume, Rezi) ask for a résumé and the job, with optional
+Comparable products (Jobscan, Kickresume, Rezi) ask for a resume and the job, with optional
 direction (who to address, what to emphasize), and show the letter as a one-page business letter.
 Guidance used here:
 
@@ -17,18 +17,18 @@ Guidance used here:
 The steps are Source, Details and Letter, shown as a step row. Each step names its own action
 ("Continue", "Write my letter"). Moving between steps is a 200 ms fade and slide in the direction of
 travel. Reduced motion shows the change without movement. The modal is picker-sized for the first
-two steps and widens for the sheet. A résumé row advances on a single press, because the choice is
+two steps and widens for the sheet. A resume row advances on a single press, because the choice is
 the action. The posting tab needs text, so it continues with a button.
 
 ### 2. Notes steer and never ground
 
 The writer's prompt receives the notes under their own heading, and the system prompt says a note
 may choose the addressee and the emphasis, but no claim may come from it. The grounding rule is
-unchanged: the résumé or record, plus confirmed answers, are the only evidence.
+unchanged: the resume or record, plus confirmed answers, are the only evidence.
 
 ### 3. A posting letter is grounded in the career profile
 
-With no run, the evidence is the candidate's career profile, rendered as résumé text the same way the
+With no run, the evidence is the candidate's career profile, rendered as resume text the same way the
 runs route grounds a tailoring from the record. There are no answers. No career profile means the
 request is refused with `no_career_profile`, before anything is reserved. The posting is read by the
 job analyst alone, not by the full analyze step, because the letter needs the job spec and not a gap
@@ -44,4 +44,4 @@ and is not shown, so the page shows only the letter.
 ### 5. Entry points keep working
 
 `/cover-letters?run=<id>` (the documents' "Write letter") opens the composer on Details with that
-résumé chosen. `?letter=<id>` opens that letter's sheet.
+resume chosen. `?letter=<id>` opens that letter's sheet.

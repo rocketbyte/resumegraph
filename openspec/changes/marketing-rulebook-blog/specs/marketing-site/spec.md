@@ -2,9 +2,9 @@
 
 ## ADDED Requirements
 
-### Requirement: The commercial site publishes the product's résumé rulebook
+### Requirement: The commercial site publishes the product's resume rulebook
 
-The site SHALL publish the résumé standards the product writes to, as articles reachable without
+The site SHALL publish the resume standards the product writes to, as articles reachable without
 authentication in every language the site serves, and linked from the primary navigation.
 
 The section SHALL be named for what a reader is looking for rather than for its source: the

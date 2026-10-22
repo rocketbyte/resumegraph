@@ -129,12 +129,21 @@ Full reference: `apps/api/README.md` ("Errors and Sentry", "Failed processes and
   (`method: 'jsonSchema'`), parses the raw response itself, and **sets `thinking` explicitly** — a
   model's default must never decide whether a node pays for reasoning tokens.
 - **Truncated or refused responses are not repaired** (`LlmIncompleteOutputError`).
-- **Cache breakpoints: system block, declared stable boundary (the résumé), last block.** Keep
+- **Cache breakpoints: system block, declared stable boundary (the resume), last block.** Keep
   prompts' system text and schemas byte-stable — no dates, ids or per-user text above the
-  résumé — or every user's cache entry misses. Verify cache changes with `count_tokens` and a
+  resume — or every user's cache entry misses. Verify cache changes with `count_tokens` and a
   live read of `cache_read_input_tokens`, not by reading code.
 - Tier, effort or thinking changes trade quality for cost: measure them against the gated smoke
   test and the writer's quality signals before changing a default.
+
+## Spelling: "resume", never "résumé"
+
+- **Always write `resume` / `resumes` / `Resume` — never `résumé` (or `resumé`)**, everywhere:
+  UI copy and `messages/*.json`, marketing, code comments, tests, OpenSpec artifacts, commit
+  messages and PR text. The product is "Resume Graph"; one spelling across the product.
+- Spanish copy says "currículum", not either English spelling.
+- The only accented occurrences allowed are the guard in `apps/marketing/src/render.spec.ts` that
+  fails a page containing `/résumé/i`.
 
 ## Checking your work
 

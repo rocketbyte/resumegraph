@@ -9,7 +9,7 @@ rather than inferred:
   it is selected — no hover state, no cursor change, no affordance of any kind.
   The entire feature is announced by one sentence of prose above the document
   (`designer__hint`: "Click any line to edit it"). A candidate who does not read
-  that line has no way to discover that the résumé in front of them can be
+  that line has no way to discover that the resume in front of them can be
   changed at all.
 - **Work is saved only when the candidate notices an icon.** Save is manual, and
   the control is an unlabelled 16px icon at the end of a formatting toolbar. The
@@ -22,13 +22,13 @@ rather than inferred:
   be removed.
 - **Editing is mouse-only.** There is no keyboard path between fields, and
   pressing Enter at the end of a bullet does nothing — a new bullet requires
-  locating a `+` in the page margin. Anyone editing a résumé at speed is fighting
+  locating a `+` in the page margin. Anyone editing a resume at speed is fighting
   the interface.
 - **The document cannot be fitted to the screen.** The canvas is a fixed `8.5in`
   (816px) beside a template rail and the app sidebar; on a 1280px laptop the page
-  is clipped, and the only size control adjusts the **résumé's type scale** —
+  is clipped, and the only size control adjusts the **resume's type scale** —
   it changes the document, not the view. A candidate who shrinks the text to see
-  the whole page has silently altered their résumé.
+  the whole page has silently altered their resume.
 
 None of this needs new architecture. It is the layer the whole product is
 delivered through, and it is the cheapest remaining place to make the product
@@ -56,10 +56,10 @@ better.
   moves up, and Escape deselects. The mouse controls stay exactly as they are.
 
 - **Fit to width, separate from document size.** A view zoom that never touches
-  the résumé, defaulting to fitting the page in the available space, with the
+  the resume, defaulting to fitting the page in the available space, with the
   document's type scale relabelled so the two can no longer be confused.
 
-- **A clear empty and error surface.** A run with no résumé, a failed load and a
+- **A clear empty and error surface.** A run with no resume, a failed load and a
   failed save each say what happened and what to do, in place.
 
 ## Capabilities
@@ -85,7 +85,7 @@ new product surface.
   the debounce and the "no change, no request" rule bound that.
 - **LLM cost**: **zero change.** Nothing on this route has ever called a model,
   and nothing here starts.
-- **PII**: no change in exposure. The same résumé text, the same owner, the same
+- **PII**: no change in exposure. The same resume text, the same owner, the same
   endpoint. Autosave writes the same overlay more often; the undo stack is
   in-memory for the life of the screen and is never persisted or transmitted.
 - **Depends on**: `editor-performance` (#34) for undo and autosave — both are

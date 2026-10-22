@@ -10,7 +10,7 @@ Each entry SHALL be removable from that screen, through the record's versioned w
 The screen SHALL state that evidence is kept until deleted, and SHALL be where the settings control
 points when it offers to show what has been captured.
 
-An entry SHALL be presented as testimony rather than as résumé content: nothing on this screen SHALL
+An entry SHALL be presented as testimony rather than as resume content: nothing on this screen SHALL
 suggest that an evidence entry appears in a document.
 
 #### Scenario: Evidence is listed with the record

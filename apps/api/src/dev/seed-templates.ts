@@ -39,7 +39,7 @@ async function main(): Promise<void> {
     await ref.set({
       enabled: true,
       order: index,
-      // The default is what a freshly tailored résumé already uses; saying so in
+      // The default is what a freshly tailored resume already uses; saying so in
       // the chooser is the one emphasis the catalog can justify on its own.
       featured: id === DEFAULT_TEMPLATE_ID,
     });

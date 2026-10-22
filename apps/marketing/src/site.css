@@ -3741,7 +3741,7 @@ a.proof__panel:hover {
 /* ------------------------------------------------- template gallery ------ */
 
 /*
- * The gallery: every template the product ships, as a filled résumé.
+ * The gallery: every template the product ships, as a filled resume.
  *
  * Scrolling is the BROWSER'S. A carousel library would be a second script
  * element, which this site's CSP refuses and `render.spec.ts` fails on every
@@ -3755,7 +3755,7 @@ a.proof__panel:hover {
  */
 /*
  * The row runs the full width of the viewport, not the 72rem container the rest
- * of the page sits in — four résumés at a readable size need more room than a
+ * of the page sits in — four resumes at a readable size need more room than a
  * reading measure, and a scroller that stops short of the edge reads as a
  * mistake rather than as a boundary.
  *

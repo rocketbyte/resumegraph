@@ -57,7 +57,7 @@ document it changes.
 - **No change to the documents.** No template's rendered output moves by a pixel;
   the miniatures are new drawings beside the renderers, not derived from them.
 
-- **No live preview of the candidate's own résumé in the card.** That means
+- **No live preview of the candidate's own resume in the card.** That means
   rendering the real document twice at thumbnail scale on every keystroke, which
   is the editor's whole performance budget spent on a 5rem picture. The
   miniatures are static representations of the template's shape.
@@ -104,7 +104,7 @@ document it changes.
 
 **PII**
 
-- **None.** The rail renders the product's own catalog. No résumé text, no
+- **None.** The rail renders the product's own catalog. No resume text, no
   account identifier, and nothing owner-scoped passes through it — which is why
   it can be tested with no fixture beyond the catalog.
 

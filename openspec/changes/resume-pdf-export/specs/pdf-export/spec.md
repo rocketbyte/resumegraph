@@ -2,7 +2,7 @@
 
 ### Requirement: A render is a pure function of what is stored
 
-Rendering a résumé SHALL depend on **nothing but the stored document**: the structured résumé, its
+Rendering a resume SHALL depend on **nothing but the stored document**: the structured resume, its
 stored presentation — the template identifier, the overlay of edits, the document style, and the
 per-field formatting — and the renderer's own version.
 
@@ -20,7 +20,7 @@ in order to make a backend render possible.
 
 #### Scenario: The backend renders from storage alone
 
-- **WHEN** a résumé is rendered on the server from its stored résumé and presentation, with no
+- **WHEN** a resume is rendered on the server from its stored resume and presentation, with no
   editing session and no client involved
 - **THEN** the rendered document is the one the candidate saw in the editor
 
@@ -39,7 +39,7 @@ in order to make a backend render possible.
 #### Scenario: Storage holds a document, not an editor state
 
 - **WHEN** a stored presentation is inspected
-- **THEN** it holds a template identifier, résumé field paths and their values, a document style
+- **THEN** it holds a template identifier, resume field paths and their values, a document style
   and per-field formatting — and no component tree, node identifier, or measured layout
 
 ### Requirement: The exported PDF is the rendered document
@@ -68,13 +68,13 @@ sheet on screen.
 
 #### Scenario: Page boundaries agree
 
-- **WHEN** a résumé that spans more than one page is exported
+- **WHEN** a resume that spans more than one page is exported
 - **THEN** each page of the PDF begins with the block that begins the corresponding sheet in the
   editor
 
 #### Scenario: The candidate's formatting is honoured
 
-- **WHEN** a résumé with an overlay, a document style and per-field formatting is exported
+- **WHEN** a resume with an overlay, a document style and per-field formatting is exported
 - **THEN** the PDF shows the edited text, the chosen typeface, size scale and ink, and the
   per-field emphasis, alignment and ink — as the editor shows them
 
@@ -89,7 +89,7 @@ draws part of the document in columns.
 #### Scenario: The text can be extracted
 
 - **WHEN** text is extracted from an exported PDF
-- **THEN** the résumé's name, section headings, entries and bullets are present as text
+- **THEN** the resume's name, section headings, entries and bullets are present as text
 
 #### Scenario: A multi-column template extracts linearly
 
@@ -102,14 +102,14 @@ Rendering SHALL be performed by a service that is **not publicly reachable**. It
 authenticated calls from the application's own backend identity, and SHALL reject an unauthenticated
 call.
 
-The renderer SHALL be **stateless**: it SHALL retain no résumé content after it has responded, and
+The renderer SHALL be **stateless**: it SHALL retain no resume content after it has responded, and
 SHALL persist nothing of its own.
 
 The renderer SHALL be given the document to render directly. It SHALL NOT be pointed at an
 application URL, SHALL NOT hold or receive an end-user credential, and SHALL NOT perform an
 authenticated request on a candidate's behalf.
 
-The renderer SHALL NOT write résumé text, or any other personal data, to a log, an error report, or
+The renderer SHALL NOT write resume text, or any other personal data, to a log, an error report, or
 a trace attribute.
 
 #### Scenario: An unauthenticated call is refused
@@ -120,7 +120,7 @@ a trace attribute.
 #### Scenario: Nothing is retained
 
 - **WHEN** the render service has returned a rendered document
-- **THEN** it holds no résumé content and has persisted nothing
+- **THEN** it holds no resume content and has persisted nothing
 
 #### Scenario: The renderer holds no session
 
@@ -130,12 +130,12 @@ a trace attribute.
 #### Scenario: Personal data does not reach diagnostics
 
 - **WHEN** a render succeeds or fails
-- **THEN** no résumé text, answer, or other personal data appears in a log line, an error report,
+- **THEN** no resume text, answer, or other personal data appears in a log line, an error report,
   or a trace attribute
 
 ### Requirement: Export is owner-scoped, entitled, and unmetered
 
-Exporting a résumé SHALL be available only to the account that owns it; a request from any other
+Exporting a resume SHALL be available only to the account that owns it; a request from any other
 account SHALL be refused.
 
 Export SHALL require the `template_export` entitlement, the same grant that gates the export
@@ -145,7 +145,7 @@ Export SHALL NOT consume a run allowance or a credit, and SHALL NOT make a model
 
 #### Scenario: A non-owner cannot export
 
-- **WHEN** an account requests an export of a résumé it does not own
+- **WHEN** an account requests an export of a resume it does not own
 - **THEN** the request is refused
 
 #### Scenario: An unentitled account cannot export
@@ -155,15 +155,15 @@ Export SHALL NOT consume a run allowance or a credit, and SHALL NOT make a model
 
 #### Scenario: Exporting costs no allowance
 
-- **WHEN** an entitled owner exports a résumé
+- **WHEN** an entitled owner exports a resume
 - **THEN** no run allowance or credit is consumed and no model call is made
 
-### Requirement: An unchanged résumé is not re-rendered
+### Requirement: An unchanged resume is not re-rendered
 
-A rendered artifact SHALL be identified by the inputs that determine its bytes: the résumé, the
+A rendered artifact SHALL be identified by the inputs that determine its bytes: the resume, the
 overlay, the template, the document style, the per-field formatting, and the renderer's own version.
 
-Exporting a résumé whose inputs are unchanged SHALL return the artifact already rendered, without
+Exporting a resume whose inputs are unchanged SHALL return the artifact already rendered, without
 rendering again. Changing any of those inputs SHALL produce a new artifact.
 
 A change to the renderer — a template, a font, or the rendering engine — SHALL invalidate every
@@ -172,7 +172,7 @@ for a document that would now render differently.
 
 #### Scenario: A re-download does not re-render
 
-- **WHEN** an owner exports the same unchanged résumé twice
+- **WHEN** an owner exports the same unchanged resume twice
 - **THEN** the second export returns the already-rendered artifact and starts no new render
 
 #### Scenario: An edit produces a new artifact
@@ -193,7 +193,7 @@ SHALL NOT be served from a public URL.
 An artifact SHALL be delivered to its owner through a **short-lived** authorization that expires.
 
 A rendered artifact is derived personal data. It SHALL carry a retention limit after which it is
-removed, and SHALL be deleted when the résumé it was rendered from is deleted.
+removed, and SHALL be deleted when the resume it was rendered from is deleted.
 
 #### Scenario: An artifact is not publicly readable
 
@@ -205,9 +205,9 @@ removed, and SHALL be deleted when the résumé it was rendered from is deleted.
 - **WHEN** the authorization issued for a download is used after its lifetime
 - **THEN** it is refused
 
-#### Scenario: Deleting the résumé deletes its renders
+#### Scenario: Deleting the resume deletes its renders
 
-- **WHEN** a résumé is deleted
+- **WHEN** a resume is deleted
 - **THEN** every artifact rendered from it is deleted
 
 ### Requirement: A failed export fails visibly and changes nothing
@@ -215,7 +215,7 @@ removed, and SHALL be deleted when the résumé it was rendered from is deleted.
 If a render cannot be produced, the export SHALL report the failure to the candidate rather than
 returning an empty, partial, or placeholder file.
 
-A failed export SHALL leave the résumé, its overlay and its presentation unchanged, and SHALL leave
+A failed export SHALL leave the resume, its overlay and its presentation unchanged, and SHALL leave
 no partial artifact stored.
 
 #### Scenario: A failed render is reported
@@ -226,4 +226,4 @@ no partial artifact stored.
 #### Scenario: A failed render stores nothing
 
 - **WHEN** rendering fails
-- **THEN** no partial artifact is stored and nothing about the résumé changes
+- **THEN** no partial artifact is stored and nothing about the resume changes

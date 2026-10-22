@@ -34,7 +34,7 @@ export const EXPORT_READY_EXPRESSION = `window.${EXPORT_STATE_GLOBAL} === 'ready
 /**
  * JSON that is safe to embed inside a `<script>` element.
  *
- * A résumé is candidate-supplied text and may contain anything, including the
+ * A resume is candidate-supplied text and may contain anything, including the
  * characters that end a script element. `JSON.stringify` alone does not escape
  * them — a bullet reading `</script><img onerror=...>` would close the element
  * and the rest would be parsed as markup, inside a browser this service is about
@@ -42,7 +42,7 @@ export const EXPORT_READY_EXPRESSION = `window.${EXPORT_STATE_GLOBAL} === 'ready
  * into the document, so no tag can be formed, whatever the text says.
  *
  * U+2028 and U+2029 are escaped for a different reason — they are literal line
- * terminators in JavaScript but legal inside a JSON string, so a résumé
+ * terminators in JavaScript but legal inside a JSON string, so a resume
  * containing one would produce a syntax error rather than a document.
  */
 function embeddableJson(value: unknown): string {
@@ -53,11 +53,11 @@ function embeddableJson(value: unknown): string {
 }
 
 /**
- * One self-contained HTML document: the résumé, its presentation, the bundle
+ * One self-contained HTML document: the resume, its presentation, the bundle
  * that draws it, and the fonts it is drawn in.
  *
  * "Self-contained" is a security property before it is a performance one. The
- * renderer never resolves a URL, so it cannot be steered — by a crafted résumé
+ * renderer never resolves a URL, so it cannot be steered — by a crafted resume
  * or by anything else — into fetching from the network, from a metadata service,
  * or from any origin at all. It also means the printed document cannot depend on
  * what the renderer's host happens to have installed, which is what makes the

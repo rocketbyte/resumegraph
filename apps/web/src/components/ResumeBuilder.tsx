@@ -108,7 +108,7 @@ export function ResumeBuilder({
     onDone({
       name: name.trim(),
       /*
-       * Hand-built résumé: every candidate-only section starts empty.
+       * Hand-built resume: every candidate-only section starts empty.
        *
        * A builder authors none of them — the candidate fills them in the
        * document, where each section is offered even while it holds nothing.

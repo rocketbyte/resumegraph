@@ -40,7 +40,7 @@
       and suspended, and toasts on transitions.
 - [x] 3.3 `PlanCard`: a pending switch on its term with the date, "keep <term>" to undo, and no
       switch while past due. `BillingSection`: pending switch, past due and suspended.
-- [x] 3.4 Gate the AI entry points (start résumé, add to record, cover letter) on `useAvailability`,
+- [x] 3.4 Gate the AI entry points (start resume, add to record, cover letter) on `useAvailability`,
       and refresh usage when they finish.
 - [x] 3.5 Tests for the card's pending state and for availability gating.
 

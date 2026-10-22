@@ -127,6 +127,6 @@ features → objections → close, which is the order this page needs.
 - **PII:** **None, and none becomes possible.** The commercial surface holds no
   session, collects no input, and gains no form — the added sections are static
   markup and the mock panels are invented illustrative text, not a real
-  candidate's résumé. The existing requirement that this surface carry no
+  candidate's resume. The existing requirement that this surface carry no
   authentication and no personal data is restated in the delta rather than
   relaxed. No retention path changes because nothing is stored.

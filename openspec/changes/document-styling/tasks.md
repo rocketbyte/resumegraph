@@ -53,7 +53,7 @@
       and a spaced element is `display: flow-root` so nothing can escape into it. Removing the
       guesswork also removes the correction loop's half-pixel tolerance from the common case.
 - [x] 2.8 Where an entry SITS is read from the projection (`DocumentOverlayProvider`) rather than
-      from the authoring capability, which only the editor mounts. The saved-résumé view and the
+      from the authoring capability, which only the editor mounts. The saved-resume view and the
       export renderer were numbering entries by where they were DRAWN, so every per-path value on a
       reordered entry — its space, its bolding, its link — was read at the wrong address there.
 - [ ] 2.7 **Section** handles are wired in Harvard only. The other three lay out nine sections each —
@@ -92,7 +92,7 @@
       from every read-only surface, while the space it records prints.
 - [x] 3.6 The knobs stand outside the paper, in one column down the left. `paged.css` reserves the
       room beside the flow — the multipage mask clips to the flow's box, so a knob on the canvas
-      would have vanished on any résumé long enough to have a page break — and `fitZoom`'s clearance
+      would have vanished on any resume long enough to have a page break — and `fitZoom`'s clearance
       accounts for it, so zooming to "fit" fits the controls too.
 - [x] 3.5 No drag position is a free value: the pointer is quantised to the catalog's own fifths, so
       what a drag can express is exactly what the enum can hold. The gap eases into each new value
@@ -167,5 +167,5 @@ Found in use, after the feature shipped.
 - [ ] 5.1 `openspec validate document-styling --strict` passes.
 - [ ] 5.2 `pnpm nx affected -t lint typecheck test build` passes; `format:check`, `sync:check` clean.
 - [ ] 5.3 A stored presentation from before this change renders with zero pixel difference.
-- [ ] 5.4 In a browser: open a section up, tighten a two-page résumé onto one page, change the
+- [ ] 5.4 In a browser: open a section up, tighten a two-page resume onto one page, change the
       accent, apply a theme — on both templates.

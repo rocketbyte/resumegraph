@@ -44,7 +44,7 @@ than product decisions:
 
 ## What Changes
 
-- **A field registry replaces the node tree.** A context keyed by the résumé's
+- **A field registry replaces the node tree.** A context keyed by the resume's
   own paths, holding each field's value, which field is selected, and whether
   the document is editable. `Editor`/`Frame`/`Element` go; a field registers
   itself on mount.

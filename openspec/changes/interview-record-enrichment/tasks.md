@@ -25,7 +25,7 @@ requirement_id }[]`. Only answers attributed to a role; nothing for `outside_wor
 ## 3. Wiring it into the end of a run (`apps/api`)
 
 - [x] 3.1 After the writer's result is stored and streamed, harvest and apply. Failure here
-      never fails the run — the candidate has their résumé; the record is retried next time.
+      never fails the run — the candidate has their resume; the record is retried next time.
 - [x] 3.2 Optimistic-concurrency write through `CareerProfileStore.put`; a conflict re-reads
       and re-applies rather than clobbering.
 - [ ] 3.3 Residue only: when normalized comparison cannot settle a bullet, one
@@ -48,7 +48,7 @@ requirement_id }[]`. Only answers attributed to a role; nothing for `outside_wor
       record can now be seeded from two places, and two answers to "what does this source
       support" would drift apart.
 - [x] 3b.3 An existing-but-empty record is updated at its own version, not recreated.
-- [x] 3b.4 Tests: created from the generated résumé exactly; created even when the answer
+- [x] 3b.4 Tests: created from the generated resume exactly; created even when the answer
       was tied to no role; an empty record is filled and its version advances. (3 tests)
 
 ## 4. Grounding a run on the record (`apps/api`)

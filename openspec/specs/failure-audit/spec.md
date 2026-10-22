@@ -34,7 +34,7 @@ input, or by the provider redelivering it. A failure SHALL NOT be reported witho
 
 ### Requirement: Audit records hold no personal content and expire
 
-An audit record SHALL contain only identifiers, codes, counts and timestamps — never résumé text,
+An audit record SHALL contain only identifiers, codes, counts and timestamps — never resume text,
 answers, a posting, model output or an error message. Records SHALL expire 30 days after they are
 created and SHALL be keyed by account so they are deleted with it. An expired record SHALL NOT be
 read as open.
@@ -67,7 +67,7 @@ and the error report's reference.
 #### Scenario: A failed analysis is retried
 
 - **WHEN** the candidate retries a run whose analysis failed
-- **THEN** the analysis runs again from the stored résumé and posting and the run awaits answers
+- **THEN** the analysis runs again from the stored resume and posting and the run awaits answers
 
 #### Scenario: A run that has not failed is refused
 

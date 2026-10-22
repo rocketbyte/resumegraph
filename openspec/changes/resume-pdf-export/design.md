@@ -25,7 +25,7 @@ an operational problem rather than a product one, which is why the decision belo
 is to take the browser as a pinned, stock dependency instead of writing a service
 around it.
 
-Two constraints shape everything below. The résumé is dense PII, so a new compute
+Two constraints shape everything below. The resume is dense PII, so a new compute
 surface that touches it has to justify its exposure. And the document's fonts are
 currently the **reader's**, not the product's — six system stacks, resolved
 differently on every operating system — so "identical" is not reachable until the
@@ -38,11 +38,11 @@ product ships the typefaces it names.
 - The PDF is produced by the same components, the same stylesheets, the same page
   geometry and the same paginator as the on-screen document.
 - The PDF carries a real text layer, extractable by an ATS.
-- The same résumé renders the same way on any machine, in any browser, and on the
+- The same resume renders the same way on any machine, in any browser, and on the
   server.
-- The résumé reaches the renderer over a private path, and the renderer keeps
+- The resume reaches the renderer over a private path, and the renderer keeps
   nothing.
-- An unchanged résumé is not re-rendered.
+- An unchanged resume is not re-rendered.
 
 **Non-Goals:**
 
@@ -90,7 +90,7 @@ closed"), reaping Chrome's forked helpers before they exhaust PIDs, recycling a
 process that leaks across renders, a liveness check that proves the _browser_
 responds rather than that Node does, a timeout ladder where each layer is
 shorter than the one outside it, and shedding load instead of queueing into a
-timeout. None of that is a résumé problem. Writing it here means owning a class
+timeout. None of that is a resume problem. Writing it here means owning a class
 of bug that returns no product value, and discovering each item of the list in
 production.
 
@@ -98,7 +98,7 @@ Gotenberg has solved that list, is used in production widely, and publishes an
 image **preconfigured for Cloud Run's lifecycle**. It also supplies, as request
 parameters, three things this change would otherwise have had to build:
 `failOnConsoleExceptions` (a template that throws returns an error instead of a
-silently broken résumé), `generateTaggedPdf` (the structured text layer an ATS
+silently broken resume), `generateTaggedPdf` (the structured text layer an ATS
 reads), and `waitForExpression` (the paginator signalling that it has finished —
 see decision 3). Its stock image ships DejaVu, Noto CJK and Noto colour emoji, so
 a name in a script outside the shipped subsets renders as glyphs rather than as
@@ -114,7 +114,7 @@ the same architecture with the operational list above moved from a dependency
 into our backlog.
 
 _Alternative — a hosted HTML-to-PDF API (PDFShift, DocRaptor, Browserless
-cloud)._ Rejected on the constraint that governs this change: it sends résumé
+cloud)._ Rejected on the constraint that governs this change: it sends resume
 text out of the project. It is also two to three orders of magnitude more
 expensive per document than running the same engine ourselves.
 
@@ -158,7 +158,7 @@ keeps everything that is _application_ rather than _document_: the rail, the
 formatting toolbar, the download menu, `useDesignerState`, the route.
 
 The library carries a new `scope:templates` tag, may depend only on `scope:core`
-(the résumé schema and the catalogs) and `scope:design` (the token layer), and is
+(the resume schema and the catalogs) and `scope:design` (the token layer), and is
 barred from importing Firebase, Hono, or any server SDK — the same discipline
 `libs/core` and `libs/agents` already have.
 
@@ -194,7 +194,7 @@ carries `waitForExpression` naming that flag, so the page is printed when
 pagination has finished rather than after a guessed delay. The driver is the one
 piece of code that exists only for the export, and it decides nothing about
 pagination: it waits. `failOnConsoleExceptions` covers the case where it throws,
-so the export fails loudly instead of returning a résumé that silently paginated
+so the export fails loudly instead of returning a resume that silently paginated
 as one long page.
 
 This depends on `editor-performance` (#34) having made the page geometry a single
@@ -204,7 +204,7 @@ and the guarantee would be a coincidence.
 ### 4. The product ships its typefaces
 
 `DOCUMENT_FONTS` names six typefaces as system stacks, so the document is drawn
-in whatever the reader's machine substitutes — a résumé set in "Calibri" already
+in whatever the reader's machine substitutes — a resume set in "Calibri" already
 renders in Carlito on Linux, Candara on some Windows installs, and a fallback
 sans on macOS. A server render cannot match a screen whose font it does not know,
 and two candidates' screens do not match each other today either.
@@ -239,9 +239,9 @@ render container, so screen and file resolve the same face. The stacks stay in
 the catalog as the fallback behind the shipped face, so a font that fails to load
 degrades to today's behaviour rather than to nothing.
 
-**This changes how existing résumés render.** A document previously drawn in real
+**This changes how existing resumes render.** A document previously drawn in real
 Georgia is now drawn in Gelasio; the metrics match, so line breaks should hold,
-but "should" is not "do", and a saved résumé's pagination can shift by a line.
+but "should" is not "do", and a saved resume's pagination can shift by a line.
 That is the price of the guarantee, and it is stated in the proposal rather than
 discovered by a candidate. Nothing stored changes: this is presentation.
 
@@ -269,7 +269,7 @@ same reasoning the presentation endpoint is unmetered: no model call happens.
 
 Starting a browser is the expensive part, and most exports are re-downloads of a
 document nobody changed. The cache key is a hash over exactly the inputs that
-determine the bytes — the résumé object, the overlay, the template id, the
+determine the bytes — the resume object, the overlay, the template id, the
 document style, the field formats, and a **renderer version** the service
 declares. Anything else in the key would cause needless re-renders; anything less
 would serve a stale file. Bumping the renderer version — a template edit, a font
@@ -290,7 +290,7 @@ it. It also becomes the export's **automatic fallback**: when a render cannot be
 produced, the Download menu offers the print path rather than dead-ending.
 
 Stacked with the cache, that leaves the export with no hard-fail state. An
-unchanged résumé downloads with the renderer entirely offline, because its
+unchanged resume downloads with the renderer entirely offline, because its
 artifact is already stored. A changed one degrades to the path that was the
 whole export before this change. The service being down is a slower, worse
 export — not a broken product.
@@ -323,7 +323,7 @@ recorded here rather than discovered under load:
   engine must not be retried indefinitely; the failure carries the template id
   and the document hash, never the text.
 - **The image is pinned by digest, not by tag.** A floating tag means the same
-  résumé prints differently one Tuesday, silently. The digest is part of
+  resume prints differently one Tuesday, silently. The digest is part of
   `renderer_version`, so an engine change invalidates cached artifacts by the
   same mechanism a template change does — and a rollback restores the previous
   cache intact, because the old key was never overwritten.
@@ -342,7 +342,7 @@ recorded here rather than discovered under load:
   The image is pinned by digest, so an upstream change reaches production only
   when it is taken deliberately, and `renderer_version` makes taking it invalidate
   the cache. The dependency is MIT-licensed and self-hosted inside the project,
-  so there is no vendor with access to a résumé and no service that can be
+  so there is no vendor with access to a resume and no service that can be
   withdrawn; the escape hatch, if it were ever needed, is to write the browser
   service the earlier draft described, behind the same unchanged port.
 - **A stock service cannot be extended if a template needs something it does not
@@ -350,7 +350,7 @@ recorded here rather than discovered under load:
   every capability this change needs — CSS page sizing, backgrounds, tagged PDFs,
   waiting on an expression, failing on a console exception — is a request
   parameter today.
-- **Shipping fonts can shift an existing résumé's page breaks** → Metric-
+- **Shipping fonts can shift an existing resume's page breaks** → Metric-
   compatible faces are chosen wherever one exists precisely to bound this, the
   stacks remain as fallbacks, and the change is stated up front. A shift is
   visible in the editor before it is in a file, because both sides now use the
@@ -363,7 +363,7 @@ recorded here rather than discovered under load:
   for Safari and Firefox users the file becomes the authority, which is what a
   downloaded document should be. Shipping the fonts removes the largest remaining
   source of divergence.
-- **A new surface handling résumé text widens the PII boundary** → It is private,
+- **A new surface handling resume text widens the PII boundary** → It is private,
   stateless, credential-free, logs no payload, and is the minimum surface that can
   produce the artifact. Because the document it receives is self-contained, the
   renderer resolves no URL and reaches nothing outside itself. The alternative
@@ -394,6 +394,6 @@ candidate-facing switch happens only when everything behind it is proven.
 
 - Whether the render service should also produce the plain-text export, so that
   every artifact the product hands out comes from one place. It is a pure
-  function over the résumé today and works, so this change leaves it alone.
+  function over the resume today and works, so this change leaves it alone.
 - Whether a future share link should serve a rendered artifact directly. It would
   need a public-object story that this change deliberately does not open.

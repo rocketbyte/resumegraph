@@ -3,7 +3,7 @@
 [![Deploy to production](https://github.com/rocketbyte/resumegraph/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/rocketbyte/resumegraph/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
 [![Rollback](https://github.com/rocketbyte/resumegraph/actions/workflows/rollback.yml/badge.svg)](https://github.com/rocketbyte/resumegraph/actions/workflows/rollback.yml)
 
-Tailors a candidate's résumé to a job posting — without inventing experience — and exports it
+Tailors a candidate's resume to a job posting — without inventing experience — and exports it
 through ATS-safe templates. Product, stack and the build order live in `openspec/config.yaml` and
 `openspec/ROADMAP.md`; the API is documented in [`apps/api/README.md`](apps/api/README.md).
 

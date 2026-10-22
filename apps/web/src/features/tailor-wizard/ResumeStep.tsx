@@ -20,7 +20,7 @@ import { sourceReady, type Source, type SourceKind } from './source.js';
 
 /**
  * Where the experience comes from: the career record when there is one, a
- * document, or a résumé typed in here. One large choice each, so the decision
+ * document, or a resume typed in here. One large choice each, so the decision
  * reads as one decision; the chosen one opens beneath it.
  */
 export function ResumeStep({

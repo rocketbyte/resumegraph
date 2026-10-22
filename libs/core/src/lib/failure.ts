@@ -36,7 +36,7 @@ export const FAILURE_RETENTION_DAYS = 30;
  * One failed attempt at a process, kept so it can be retried and investigated.
  *
  * Identifiers, codes, counts and timestamps only. Never the error's message:
- * third-party messages can quote their input, which here is a résumé, an
+ * third-party messages can quote their input, which here is a resume, an
  * answer or a posting. The stack lives in the error report, behind its
  * scrubbing, and `sentry_event_id` joins the two.
  */

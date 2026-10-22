@@ -18,7 +18,7 @@ that component's own box, its outline, or anything else about how it is drawn. A
 parts of a document belongs to the document, not to the part below it.
 
 Neither the space nor its control SHALL introduce an element the document would not otherwise have.
-A résumé being edited and the same résumé being previewed or exported SHALL have the same structure,
+A resume being edited and the same resume being previewed or exported SHALL have the same structure,
 so that the two cannot lay out differently — an element present only while editing changes what the
 template's own selectors match, and the document on screen then stops being the document that gets
 sent.
@@ -32,7 +32,7 @@ once nothing is held. It SHALL follow the pointer at the pointer's own rate — 
 travels is the distance the gap opens — and SHALL be able to return a gap to nothing.
 
 It SHALL be **chrome**: absent from the printed page and from the exported document, and absent from
-every surface that only displays a résumé. The **space** it records is part of the document and
+every surface that only displays a resume. The **space** it records is part of the document and
 SHALL print; the handle that sets it SHALL NOT.
 
 Adjusting it SHALL move the content below by the space added, and SHALL change nothing else about the

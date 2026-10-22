@@ -148,7 +148,7 @@ The existing mouse controls SHALL remain.
 The editor SHALL let the candidate change how much of the document is visible, independently of the
 document itself. By default the page SHALL be fitted to the space available.
 
-Changing the view SHALL NOT alter the résumé: no stored value, no line breaking, no pagination, and
+Changing the view SHALL NOT alter the resume: no stored value, no line breaking, no pagination, and
 no exported output SHALL differ because of it. The view setting SHALL NOT be stored with the
 document.
 

@@ -9,8 +9,8 @@ in a different template costs no LLM tokens and no re-analysis.
 A template SHALL render every section the resume object populates and SHALL omit — rather than
 render empty — a section for which the resume holds no data.
 
-A template SHALL render the résumé's **custom sections** using the same section machinery it uses
-for the sections it knows, placing them after those sections in the order the résumé declares them.
+A template SHALL render the resume's **custom sections** using the same section machinery it uses
+for the sections it knows, placing them after those sections in the order the resume declares them.
 A custom section carries a heading and entries; it SHALL NOT carry a layout, so that a candidate
 cannot produce a document a template is unable to draw.
 
@@ -32,13 +32,13 @@ cannot produce a document a template is unable to draw.
 
 #### Scenario: Every template draws a custom section
 
-- **WHEN** a résumé carrying a custom section is rendered in each offered template
+- **WHEN** a resume carrying a custom section is rendered in each offered template
 - **THEN** each rendering shows that heading and its entries, styled as that template styles its
   own sections
 
-#### Scenario: A résumé with no custom sections is unchanged
+#### Scenario: A resume with no custom sections is unchanged
 
-- **WHEN** a résumé declaring no custom sections is rendered
+- **WHEN** a resume declaring no custom sections is rendered
 - **THEN** the document is identical to the one rendered before custom sections existed
 
 ## ADDED Requirements

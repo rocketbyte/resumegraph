@@ -41,7 +41,7 @@ does.
 #### Scenario: The problem is named before the solution is claimed
 
 - **WHEN** a visitor reads the page from the top
-- **THEN** they encounter the reason one résumé cannot answer every posting before they encounter
+- **THEN** they encounter the reason one resume cannot answer every posting before they encounter
   the page's account of how the product tailors one
 
 #### Scenario: The question step is described by how little it asks
@@ -109,7 +109,7 @@ which are still worth strengthening — as rendered illustrations of those surfa
 by one sentence of explanation.
 
 The illustrations SHALL be static markup authored in the page, containing invented illustrative
-content only. They SHALL NOT embed a screenshot, SHALL NOT contain any real candidate's résumé
+content only. They SHALL NOT embed a screenshot, SHALL NOT contain any real candidate's resume
 text, answers, or identity, and SHALL NOT require script to render.
 
 #### Scenario: A visitor sees the requirement split, the questions, and the match report
@@ -121,7 +121,7 @@ text, answers, or identity, and SHALL NOT require script to render.
 #### Scenario: The illustrations carry no personal data
 
 - **WHEN** the illustrations are inspected
-- **THEN** their content is invented for the page, and no résumé text, interview answer, or
+- **THEN** their content is invented for the page, and no resume text, interview answer, or
   identity belonging to any account appears in the served HTML
 
 #### Scenario: The illustrations render without script

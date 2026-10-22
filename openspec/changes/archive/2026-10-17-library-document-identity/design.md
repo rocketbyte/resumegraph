@@ -90,7 +90,7 @@ The `SegmentedControl` becomes All / Tailored / Blank, and the status filter goe
 The stored value stays `scratch` — the domain's word, what `?origin=` carries, and what an already
 saved link contains. Only the label reads "Blank", after the `Blank resume` tile that makes one.
 "Original" was considered and rejected: the score badge on these same cards reads "38% original",
-where original means the résumé the candidate UPLOADED before tailoring, so the word is taken and
+where original means the resume the candidate UPLOADED before tailoring, so the word is taken and
 taken for nearly the opposite thing.
 
 _Why:_ origin is permanent and is the axis a candidate browses by; status is transient, and every
@@ -139,7 +139,7 @@ first free-text field a summary has carried.
   assertion in `run-summary.spec.ts` fails on the new field by design; updating it is the moment the
   decision is recorded, not a formality to relax.
 - **A candidate can paste anything into a name, including more personal data than the card needs.**
-  → It is their own record, owner-scoped, under the same retention and delete path as the résumé it
+  → It is their own record, owner-scoped, under the same retention and delete path as the resume it
   titles. The cap bounds it; nothing forwards it off the runtime.
 - **Dropping the status filter removes something the screen had.** → It was unspecified and
   unrequested; status is on every card, and the row it shared could not hold two controls at
@@ -150,7 +150,7 @@ first free-text field a summary has carried.
   status it wrapped onto two lines, and it repeated what the dated title already said. Two
   documents started on the same day still share a title — the answer to that is to name one, which
   is what this change makes possible.
-- **A renamed tailored résumé can drift from the job it was written for.** → `target_role` and
+- **A renamed tailored resume can drift from the job it was written for.** → `target_role` and
   `job` are unchanged and still describe the posting; the saved-resume screen keeps showing them, so
   the posting is one press away from any name the candidate chose.
 - **Old clients show old titles for renamed documents.** → Accepted: the field is additive and

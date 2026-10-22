@@ -4,8 +4,8 @@
 
 A candidate cannot remove a section they do not want, and cannot add one the
 writer had no field for. A developer with no projects still gets a Projects-less
-résumé and a Skills section they would rather cut; a consultant with three
-publications has nowhere to put them. Both are ordinary résumé edits, and the
+resume and a Skills section they would rather cut; a consultant with three
+publications has nowhere to put them. Both are ordinary resume edits, and the
 product treats them as impossible.
 
 They are impossible because **a section is not a thing in this system**. Which
@@ -22,10 +22,10 @@ makes them dangerous:
   reordering an entry, so position is stable and the design holds. Sections that
   can be removed and reordered ends that guarantee: every stored overlay would
   silently re-target to different content, with no error — the wrong text on
-  somebody's résumé, discovered by them.
+  somebody's resume, discovered by them.
 - **Nothing stored records what version rendered it.** A change to a template, to
   the fonts, or to the composition rules re-renders every saved document under
-  new behaviour. That is how a saved one-page résumé becomes a page and a bit
+  new behaviour. That is how a saved one-page resume becomes a page and a bit
   without its owner touching it.
 
 ## What Changes
@@ -33,7 +33,7 @@ makes them dangerous:
 - **A section becomes a first-class part of the stored presentation.** The
   presentation gains an ordered **composition**: which sections the document
   contains and in what order. A section the candidate removes is absent from it;
-  the template is untouched, and the same résumé in another template still has
+  the template is untouched, and the same resume in another template still has
   every section available to re-add.
 
 - **Entries carry stable identifiers, and the overlay addresses them.** Ids are
@@ -91,7 +91,7 @@ makes them dangerous:
 
 ### Modified Capabilities
 
-- `domain-model`: résumé entries gain a server-assigned stable identifier.
+- `domain-model`: resume entries gain a server-assigned stable identifier.
   The writer's contract is unchanged — the model neither produces nor sees it.
 - `template-editing`: the editor gains section removal and section addition, and
   the overlay addresses fields by identity rather than by position.

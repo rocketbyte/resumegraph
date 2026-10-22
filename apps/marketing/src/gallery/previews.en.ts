@@ -5,7 +5,7 @@ import type { TemplatePreview } from './types.js';
  *
  * INVENTED, and the reason is the same one the mocks above carry: a page whose
  * promise is that it will not fabricate a candidate's experience cannot
- * advertise itself with somebody's real résumé. Nobody here is a customer, a
+ * advertise itself with somebody's real resume. Nobody here is a customer, a
  * testimonial, or a person — which is also why the gallery publishes no
  * structured data about them. Telling a search engine that four fabricated
  * people are real is not an SEO tactic, it is a false claim.

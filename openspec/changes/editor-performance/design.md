@@ -8,7 +8,7 @@ do, until what is left is a library used for none of its purpose:
 | What `@craftjs/core` provides                    | Used here?                                                                                                                             |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Drag, drop, canvases, drop indicators, a toolbox | No — `LOCKED_RULES` answers `false` to all four movement predicates and `connectors.drag` is never called                              |
-| A serialized node tree as the saved document     | No — `serialize.ts` stores a **domain overlay of résumé field paths**, and a spec scenario forbids any component name reaching storage |
+| A serialized node tree as the saved document     | No — `serialize.ts` stores a **domain overlay of resume field paths**, and a spec scenario forbids any component name reaching storage |
 | A resolver, so a saved tree can be rebuilt       | No — nothing is ever rebuilt from a tree; the document is re-derived from `ResumeObject` + overlay on every mount                      |
 | Undo/redo over a patch timeline                  | No — nothing in `apps/web` calls undo, and the timeline has no bound                                                                   |
 | `setProp` as per-field state                     | **Yes** — this is the whole of it                                                                                                      |
@@ -38,7 +38,7 @@ unit. None of that is inherent to the feature: the candidate typed one character
 into one field.
 
 Two constraints bound the redesign. First, the **stored overlay must not
-change** — résumés are already saved against it and #30/#31 built formatting and
+change** — resumes are already saved against it and #30/#31 built formatting and
 the save path on top of it. Second, the next change renders **this same DOM with
 this same CSS** in headless Chromium to produce the PDF, so the document's
 geometry must have exactly one definition and it must be a definition CSS can
@@ -62,7 +62,7 @@ express.
 
 - Undo/redo. Removing an unwired timeline is not removing a feature.
 - A rendering engine change: React, the same components, the same CSS.
-- Virtualizing the document. A résumé is one to three pages; the cost is in
+- Virtualizing the document. A resume is one to three pages; the cost is in
   re-measurement, not in the number of DOM nodes, and virtualizing a document
   that gets printed whole would be actively wrong.
 - Any change to what the templates draw.
@@ -95,7 +95,7 @@ read the value, not the DOM.
 ### 2. The overlay stores overrides, so it is never rediscovered
 
 Today the overlay is recovered by walking every node and diffing each value
-against the writer's résumé. Instead the store writes through the diff: on each
+against the writer's resume. Instead the store writes through the diff: on each
 write, the incoming value is compared with `readAtPath(base, path)` — already
 exported from `libs/core` — and the entry is **set when it differs and deleted
 when it matches**. The overrides map is therefore always exactly the overlay's
@@ -199,7 +199,7 @@ exactly what let the rail be tested on its own.
 renders with **no store at all**, through a read-only context flag: fields render
 as spans, nothing is selectable, nothing subscribes. The same components and the
 same CSS still produce it, so the editable and read-only views cannot drift —
-which was the point of sharing the tree in the first place — but the saved-résumé
+which was the point of sharing the tree in the first place — but the saved-resume
 view stops paying for an editor.
 
 ### 8. Static delivery gets an explicit cache policy

@@ -18,9 +18,9 @@ names stay, because they predate this change and are used throughout the app.
 
 `setArchived(owner, id, archived, at)` keeps an existing `archived_at` when archiving again, as
 documents do. The Firestore version runs in a transaction, so concurrent archives keep one date. Delete removes the letter outright and is confirmed first. A letter belongs to its
-résumé, and deleting the résumé already deletes its letters. This adds the letter-only deletion.
+resume, and deleting the resume already deletes its letters. This adds the letter-only deletion.
 
 ### 3. Opening stays inline
 
 Choosing a letter opens it above the list, as it does today. The card and the row are a single
-button target that opens the letter. The menu and the résumé link are raised above it.
+button target that opens the letter. The menu and the resume link are raised above it.

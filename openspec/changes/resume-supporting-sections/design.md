@@ -54,7 +54,7 @@ candidate-authored records the candidate did not author, which makes the
 attribution field mean less precisely where it is load-bearing.
 
 Third, a custom section is addressed by a minted `id`, so "the Achievements
-section" is a different object in every résumé. Nothing — not the rail, not the
+section" is a different object in every resume. Nothing — not the rail, not the
 spacing record, not a test — can name it across documents.
 
 ### 2. Three prose fields, not one list tagged by kind
@@ -96,7 +96,7 @@ That reason is about provenance, not about dots. A stored, candidate-chosen
 level does back a meter. So the rule is **narrowed to what it was protecting**:
 
 > A template MAY draw a proficiency meter only where every step it shows is
-> rendered from a value the résumé holds. Where no stored value backs one, it
+> rendered from a value the resume holds. Where no stored value backs one, it
 > draws nothing.
 
 `LANGUAGE_LEVELS = ['native', 'fluent', 'advanced', 'intermediate', 'beginner']`
@@ -105,13 +105,13 @@ rather than a percentage anyone chose. A sixth value would break that
 correspondence, which is a feature: the enum and the mark are the same fact.
 
 The level is also **always printed as its word**, beside the dots, in every
-template. The dots are the decoration; the word is the content. A résumé whose
+template. The dots are the decoration; the word is the content. A resume whose
 meaning survives only in a row of filled circles is unreadable to an ATS, and
 `double-column`'s donut chart is refused for the same reason this meter is
 allowed — one is backed and legible as text, the other is neither.
 
 `native` fills five, `beginner` fills one. No zero state: a language the
-candidate does not speak is not on the résumé.
+candidate does not speak is not on the resume.
 
 ### 5. Placement per template
 
@@ -147,7 +147,7 @@ Two rules make the "—" cells principled rather than arbitrary:
   scanning material; on a two-column template that is the rail, on a one-column
   template it is after the substance it supports.
 - **Passions is always last in its column**, because it is the least load-bearing
-  thing on a résumé and every reference that shows it puts it there.
+  thing on a resume and every reference that shows it puts it there.
 
 The four templates with no reference (`harvard`, `executive`, `meridian`,
 `cobalt`) inherit from the reference-backed template closest in structure —
@@ -178,7 +178,7 @@ The kit rule is already written: `(resume.x.length > 0 || authoring) && …`,
 where `authoring = useAuthoring() !== null`. Applying it to the four supporting
 sections is what makes the requirement true in both directions at once — the
 builder shows an empty Achievements section a candidate can type into, and the
-exported PDF of a résumé with no achievements has no Achievements heading.
+exported PDF of a resume with no achievements has no Achievements heading.
 
 This is also the one behaviour `Languages` does not have today, and getting it
 is most of why the section is being rebuilt rather than extended.
@@ -199,11 +199,11 @@ larger change this one does not start.
   sections when authoring, so a template that drops one fails the suite rather
   than shipping a hole. This is the same mechanism that already stops a template
   opting out of the editing capabilities.
-- **Résumés get longer.** Four more sections push more documents to two pages.
+- **Resumes get longer.** Four more sections push more documents to two pages.
   The content is the candidate's and the density and space controls already
   answer it; recorded so a later report meets a decision.
 - **A "Languages" skills group stops being special.** Covered in the proposal's
-  risk list: nothing is lost from the page, but the résumé is not byte-identical
+  risk list: nothing is lost from the page, but the resume is not byte-identical
   across the change, and that is preferred to guessing levels from a category
   string.
 - **`LANGUAGE_LEVELS` has five values because the meter has five dots.** The
@@ -213,7 +213,7 @@ larger change this one does not start.
 
 ## Migration Plan
 
-None. Four `.default([])` arrays: every stored résumé parses unchanged and
+None. Four `.default([])` arrays: every stored resume parses unchanged and
 renders identically until a candidate types into one. The only visible change to
 an existing document is the Languages group described above.
 

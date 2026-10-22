@@ -27,7 +27,7 @@ import TailorWizard from './TailorWizard';
 /*
  * Motion's timing is not what these tests are about: no animation, and the
  * reader prefers reduced motion, so the wizard's own pauses (the requirements
- * parting, the résumé assembling) collapse as they do for such a reader.
+ * parting, the resume assembling) collapse as they do for such a reader.
  */
 beforeAll(() => {
   MotionGlobalConfig.skipAnimations = true;
@@ -134,7 +134,7 @@ const resumes = {
   putPresentation: vi.fn(async () => ({})),
 } as unknown as ResumeClient;
 
-/** Where the finished wizard lands: the résumé's own page. */
+/** Where the finished wizard lands: the resume's own page. */
 function SavedStub() {
   const { id } = useParams();
   return <p>Saved resume {id}</p>;
@@ -175,7 +175,7 @@ async function uploadResume() {
   });
 }
 
-/** Résumé → Job → start, then past the analysis to the first question. */
+/** Resume → Job → start, then past the analysis to the first question. */
 async function reachCoaching() {
   await uploadResume();
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -200,12 +200,12 @@ function answerWith(text: string) {
   );
 }
 
-/** Past the assembly to the template, and out to the résumé. */
+/** Past the assembly to the template, and out to the resume. */
 async function finish() {
   fireEvent.click(
     await screen.findByRole(
       'button',
-      { name: /open my résumé/i },
+      { name: /open my resume/i },
       { timeout: 5000 },
     ),
   );
@@ -214,7 +214,7 @@ async function finish() {
 describe('the tailor wizard', () => {
   // The first test also pays for loading the template renderer.
   it(
-    'walks from the résumé to the written résumé',
+    'walks from the resume to the written resume',
     { timeout: 30_000 },
     async () => {
       renderWizard();
@@ -237,7 +237,7 @@ describe('the tailor wizard', () => {
     expect(start.hasAttribute('disabled')).toBe(true);
   });
 
-  it('shows what the résumé meets, partly meets and misses', async () => {
+  it('shows what the resume meets, partly meets and misses', async () => {
     renderWizard(
       mockClient({
         requirements: [

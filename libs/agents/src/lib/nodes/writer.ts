@@ -101,7 +101,7 @@ export function makeWriter(deps: PipelineDeps) {
               /*
                * Widened: the writer's schema omits `custom_sections` so the
                * model cannot emit a section it did not ground, while every
-               * consumer takes the full résumé. A written résumé has none.
+               * consumer takes the full resume. A written resume has none.
                */
               asResumeObject(tailored.resume_object),
               tailored.answer_placements,

@@ -2,7 +2,7 @@
 
 ## Why
 
-A résumé's links are the one field the four templates each solved differently,
+A resume's links are the one field the four templates each solved differently,
 and three of the four solved it by leaving it out.
 
 - **Harvard** renders `links` as a `Collection` inline in the contact line. It
@@ -16,7 +16,7 @@ and three of the four solved it by leaving it out.
   visible text**, so the document prints `https://linkedin.com/in/…` where
   Harvard prints `LinkedIn`.
 
-So the same résumé, moved between two templates, loses its labels — and moved
+So the same resume, moved between two templates, loses its labels — and moved
 to any of three, loses the ability to gain a link.
 
 There is a second defect, and it is the one that is hardest to see. Harvard's
@@ -43,11 +43,11 @@ not true of a control sitting inside a line of the header.
   label on the page — two places for one fact.
 
 - **Every template gets add and remove**, because every template now uses the
-  collection the shared field is built on. A résumé that arrives with no links
+  collection the shared field is built on. A resume that arrives with no links
   can gain one in any of the four.
 
 - **Labels everywhere.** The three URL-as-text templates render `label ?? url`,
-  so a résumé keeps its labels when it changes template.
+  so a resume keeps its labels when it changes template.
 
 - **No control costs the document a pixel.** The popover, the add affordance and
   every other part of the editing chrome are absolutely positioned,
@@ -76,7 +76,7 @@ not true of a control sitting inside a line of the header.
 ## Impact
 
 - **PII: none beyond what is already stored.** A link's label and address are
-  résumé content, already in `links[]`, already exported. No new field, no new
+  resume content, already in `links[]`, already exported. No new field, no new
   storage, no retention or delete impact.
 
 - **Cost: zero.** No model call. Nothing here reaches the API except the

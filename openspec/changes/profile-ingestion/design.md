@@ -1,12 +1,12 @@
 ## Context
 
 Every previous change in this product that involved a model asked it to **write**
-something: requirements, questions, a résumé, a cover letter. Each is grounded, and
+something: requirements, questions, a resume, a cover letter. Each is grounded, and
 grounding is enforced by the prompt plus a schema that shapes the output.
 
 Merging is different in kind. There is no new information to produce — both sources
 already exist and the answer is entirely determined by them. Asking a model to
-"merge these two résumés" would be asking it to re-emit text it was given, which is
+"merge these two resumes" would be asking it to re-emit text it was given, which is
 the single most reliable way to get text it was not given: a bullet from one source
 lightly rephrased toward the wording of the other, or two roles smoothed into one.
 Nothing in the output schema would catch it, because a rephrased bullet is a valid
@@ -47,7 +47,7 @@ This is what makes the guarantee structural. The node **has no field through whi
 sentence can arrive**, so "the merge cannot invent" stops being a property of a
 prompt — which is a hope — and becomes a property of a type, which is a test.
 
-_Alternative — ask for the merged résumé and diff it against the sources to catch
+_Alternative — ask for the merged resume and diff it against the sources to catch
 invention._ Rejected: a diff cannot distinguish a rephrasing from a normalization,
 so it either rejects legitimate merges or admits invented ones, and the threshold
 between those is exactly the judgement we were trying not to delegate.
@@ -64,7 +64,7 @@ is made at all**.
 
 Two reasons. The first is cost: `llm-cost-optimization` (#11) is the change in this
 repo authored from a measured 7× overrun, and its lesson is that the cheapest call
-is the one not made. Most re-uploads of one's own résumé differ in wording, not in
+is the one not made. Most re-uploads of one's own resume differ in wording, not in
 which jobs they list; the deterministic pass will settle most of them.
 
 The second is that a deterministic matcher is **reviewable**. When it matches two
@@ -79,8 +79,8 @@ not choose. The existing value stands, the difference is recorded as a conflict,
 the candidate resolves it when reviewing.
 
 The tempting heuristics are all wrong. "Prefer the more recent source" assumes
-recency implies accuracy; a résumé written last week can contain a typo that a
-résumé from 2022 does not. "Prefer the longer value" prefers verbosity. "Prefer the
+recency implies accuracy; a resume written last week can contain a typo that a
+resume from 2022 does not. "Prefer the longer value" prefers verbosity. "Prefer the
 existing record" is what the system does **provisionally**, and the difference
 between that and deciding is that the candidate is told.
 
@@ -90,7 +90,7 @@ rather than assumes.
 ### 4. A merge is proposed and held server-side, then applied
 
 `POST /career-profile/sources` runs the pipeline and stores a **pending merge**:
-both résumés, the plan, and the conflicts. It returns a summary — counts of what is
+both resumes, the plan, and the conflicts. It returns a summary — counts of what is
 new, what is matched, what conflicts — and the conflicts themselves, which the
 candidate must see to resolve.
 
@@ -100,14 +100,14 @@ the profile's `base_version`, and writes the record through #39's existing rules
 _Alternative — return the whole proposal to the client and have it `PUT` the result._
 Rejected on the principle already recorded for run state in the project context:
 state between two calls is a server-side row, never round-tripped through the
-client, **because it holds the full résumé**. A merge proposal holds two.
+client, **because it holds the full resume**. A merge proposal holds two.
 
 Pending merges expire. Unlike the profile, a proposal has no reason to outlive the
 decision it exists for, so it is the one record in this feature with a TTL.
 
 ### 5. Structuring is an extraction, and takes the extraction tier
 
-Turning résumé text into a `ResumeObject` is the same task `resume-extractor`
+Turning resume text into a `ResumeObject` is the same task `resume-extractor`
 already performs on upload, one level further up: not "what does this PDF say" but
 "what shape does what it says have". It is not a writing task, and routing it to the
 writer tier would be paying writer prices for extraction.
@@ -124,7 +124,7 @@ Folding it in needs no structuring call, and if the deterministic matcher settle
 it, no call at all.
 
 This matters more than it sounds: it means an existing user's first act — folding in
-the résumés they already made here — is free, so the record starts populated without
+the resumes they already made here — is free, so the record starts populated without
 anyone paying for the privilege of the product using data it already had.
 
 ### 7. Metering is a second operation, not a second use of the run counter
@@ -134,7 +134,7 @@ Adding a source is metered in the transaction that starts it, per the #8 gate.
 It is deliberately **not** charged against the tailoring-run allowance. `payments-
 checkout` (#25) established that plan inclusions state only real capabilities, and
 `web-account-settings` (#21) put the allowances on the plan card as data. A plan
-that says "30 tailored résumés" and spends one of them on an upload has made its own
+that says "30 tailored resumes" and spends one of them on an upload has made its own
 advertisement false — which is the specific failure both of those changes were
 written to avoid.
 
@@ -151,7 +151,7 @@ who cannot build a record cannot evaluate the product.
 - **The model matches two entries that are not the same role** → The candidate sees
   the matched pairs in review and can reject one. A wrong match is visible; it merges
   two roles whose employers differ, which is obvious on the review screen.
-- **Review is one more step between "add my résumé" and a finished record** → Real,
+- **Review is one more step between "add my resume" and a finished record** → Real,
   and accepted. The step exists because the alternative is a career record silently
   edited by a model. The summary is designed so a clean merge with no conflicts is
   one glance and one button.
@@ -161,7 +161,7 @@ who cannot build a record cannot evaluate the product.
 - **Two allowances is more billing surface to explain** → It is also the only version
   that keeps the existing plan card true. The card already renders inclusions from
   data, so it gains a line rather than a redesign.
-- **A pending merge holds two full résumés** → Server-side, owner-scoped, expiring,
+- **A pending merge holds two full resumes** → Server-side, owner-scoped, expiring,
   and never in a span. It is the shortest-lived PII in the product by design.
 
 ## Migration Plan
@@ -182,7 +182,7 @@ record already merged is a valid record with no dependency on this change's code
   documents support this") and it clutters the panel. Leaning toward recording it,
   and deciding when the panel has real data in it.
 - What the right free-plan allowance is. It should cover onboarding, which is a
-  question about real users' résumé counts, and the number is data — so it can be
+  question about real users' resume counts, and the number is data — so it can be
   set from measurement after launch without a deploy.
 - Whether the structuring call should also run on the **original uploaded document**
   for runs whose upload is still in Cloud Storage, rather than on the tailored

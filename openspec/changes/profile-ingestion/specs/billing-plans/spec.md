@@ -11,7 +11,7 @@ does not provide.
 
 The free plan's allowance SHALL be sufficient to build an initial career record from a document and
 a small number of previous runs, so that a candidate can evaluate the product without paying to give
-it their own résumé.
+it their own resume.
 
 #### Scenario: The allowance is catalog data
 

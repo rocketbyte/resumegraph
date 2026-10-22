@@ -2,7 +2,7 @@
 
 ## Why
 
-A candidate uploads a résumé where "GitHub" is a hyperlink. The address is lost before anything
+A candidate uploads a resume where "GitHub" is a hyperlink. The address is lost before anything
 reads it.
 
 `extractText` calls `unpdf`'s text extractor, which returns the page's **text content**. A PDF's
@@ -46,7 +46,7 @@ export to PDF, so a recovered address would reach an employer as something they 
   `links[]` through the intake response, the run contract and the writer's input would be three
   schema changes to carry a fact the text can already hold.
 
-- **Plain-text uploads are unchanged.** A `.txt` résumé has no annotations to read; its URLs are
+- **Plain-text uploads are unchanged.** A `.txt` resume has no annotations to read; its URLs are
   already visible text, which is the state this change puts PDFs into.
 
 ## Impact
@@ -55,7 +55,7 @@ export to PDF, so a recovered address would reach an employer as something they 
 - **Ports.** None. `ResumeExtractor.extractText` keeps its signature; the adapter reads more of
   the file it was already given.
 - **LLM spend.** A few dozen tokens of appended text per run. No extra call.
-- **PII.** A link a candidate published on their own résumé, carried no further than the résumé
+- **PII.** A link a candidate published on their own resume, carried no further than the resume
   text already goes, and deleted with it. No new store, no new identifier, and the product never
   fetches the address.
 - **Not in scope.** DOCX, which is still unsupported at the boundary; and inline links — this

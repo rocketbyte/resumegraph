@@ -1,13 +1,13 @@
 ## 1. Stable identity (`libs/core`, `apps/api`)
 
 - [ ] 1.1 `libs/core` — optional `id` on `ExperienceSchema`, `EducationSchema`, `SkillGroupSchema`.
-      Optional so every résumé already stored stays valid; absent from every prompt and every model
+      Optional so every resume already stored stays valid; absent from every prompt and every model
       output schema, so it costs nothing and no model can get it wrong.
 - [ ] 1.2 `libs/core` — `withEntryIds(resume)`: a pure function assigning ids where absent,
       deterministic for a given input, used both on persistence and on read of historical runs.
-- [ ] 1.3 `apps/api` — assign ids when a run's résumé is persisted. After the model has answered;
+- [ ] 1.3 `apps/api` — assign ids when a run's resume is persisted. After the model has answered;
       no prompt, node or model call is touched.
-- [ ] 1.4 Test: a résumé stored before ids validates, gains ids on read, and renders unchanged;
+- [ ] 1.4 Test: a resume stored before ids validates, gains ids on read, and renders unchanged;
       rewriting an entry's text leaves its id alone.
 
 ## 2. Identity-addressed paths + the v1→v2 migration (`libs/core`)
@@ -15,7 +15,7 @@
 - [ ] 2.1 `libs/core` — path grammar accepts `experience.<id>.title` alongside the positional form,
       resolved by one pure function that the overlay and the renderer both use.
 - [ ] 2.2 `libs/core` — `migratePresentation(v1, resume)`: positional paths resolved against the
-      résumé as stored and rewritten to ids. Pure, no I/O, no model call.
+      resume as stored and rewritten to ids. Pure, no I/O, no model call.
 - [ ] 2.3 `libs/core` — an edit that cannot be carried is **reported**, not dropped; the document
       still renders.
 - [ ] 2.4 Property test — the acceptance criterion for the whole migration: for every v1 document,
@@ -49,9 +49,9 @@
 
 ## 5. Composition (`libs/core`, `libs/resume-templates`, `apps/web`)
 
-- [ ] 5.1 `libs/core` — `sections` on the presentation: an ordered list of references to résumé
+- [ ] 5.1 `libs/core` — `sections` on the presentation: an ordered list of references to resume
       sections and of added sections. Absent means the template's default order.
-- [ ] 5.2 Removal is omission — the résumé keeps its content, so re-adding restores it with its
+- [ ] 5.2 Removal is omission — the resume keeps its content, so re-adding restores it with its
       edits.
 - [ ] 5.3 `apps/web` — remove sits on the section it removes, behind a quiet control revealed on
       hover or focus. One **"+ Add section"** control at the end of the document opens a menu

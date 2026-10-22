@@ -6,7 +6,7 @@
 writer, and rejects a declared placement the candidate did not authorise. What it does not
 do is carry the result anywhere but the run.
 
-`profile-ingestion` (#41) can fold a résumé into the record, but only as a whole document,
+`profile-ingestion` (#41) can fold a resume into the record, but only as a whole document,
 through a merge proposal the candidate reviews.
 
 This change adds the third thing: the single bullet that came from a single answer, going
@@ -33,7 +33,7 @@ to the single role that answer named.
 
 The writer has already written the sentence, in the candidate's voice, from their answer.
 Asking a second model call to write it again would cost tokens to produce a _different_
-sentence — so the tailored résumé and the record would disagree about what the candidate
+sentence — so the tailored resume and the record would disagree about what the candidate
 said they did. Harvesting keeps them identical, which is also what makes "added to the
 resume created **and** the global resume" literally true rather than approximately.
 
@@ -81,8 +81,8 @@ it twice.
 
 ### 5. Grounding on the record is the cache-friendly shape, with one honest cost
 
-`llm-cost-optimization` (#11) put the résumé first behind a cache breakpoint because one
-candidate tailors ONE résumé to MANY postings. Grounding on the record makes that
+`llm-cost-optimization` (#11) put the resume first behind a cache breakpoint because one
+candidate tailors ONE resume to MANY postings. Grounding on the record makes that
 _more_ true — it is the same bytes for every posting, where uploaded files differ.
 
 The cost: merging into the record after a run mutates it, so the next run's cached prefix
@@ -125,7 +125,7 @@ work, not a `StateGraph` node.
 ### 8. Layering, so each piece has one reason to change
 
 - **`libs/core`** — pure and framework-free: harvest the answer-derived bullets from a
-  tailored résumé plus its placements, and apply them to a record at a role. No I/O, no
+  tailored resume plus its placements, and apply them to a record at a role. No I/O, no
   LLM. Property-tested the way `merge.ts` is: every string in the result appears in an
   input.
 - **`libs/agents`** — unchanged except the writer's declaration. No new call site.

@@ -310,7 +310,7 @@ const post = (
     ...(body !== undefined && { body: JSON.stringify(body) }),
   });
 
-describe('notes on a letter from a résumé', () => {
+describe('notes on a letter from a resume', () => {
   it('reach the writer as direction', async () => {
     const runStore = createInMemoryRunStore();
     const run = await seedReadyRun(runStore);

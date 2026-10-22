@@ -3,7 +3,7 @@
 ### Requirement: A screen may claim the sidebar's width while it is open
 
 A screen whose content needs the full width SHALL be able to **claim** the sidebar, collapsing it
-for as long as that screen is open, and SHALL release it on leaving. The résumé editor SHALL claim
+for as long as that screen is open, and SHALL release it on leaving. The resume editor SHALL claim
 it; no other screen does.
 
 A claim SHALL take width and SHALL NOT give it: claiming a sidebar the candidate has already
@@ -41,7 +41,7 @@ reduced motion still gets content that fits the room it has.
 
 #### Scenario: The editor takes the width while it is open
 
-- **WHEN** a candidate opens the résumé editor and its document is on the page
+- **WHEN** a candidate opens the resume editor and its document is on the page
 - **THEN** the sidebar collapses to its rail and the editor takes the width
 
 #### Scenario: A loading screen does not move the shell

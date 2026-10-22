@@ -183,7 +183,7 @@ describe('marking the analyst’s keywords in the text', () => {
     expect(marks(spans)).toEqual(['Kubernetes:evidenced']);
   });
 
-  it('marks a requirement the résumé does not evidence as a gap', () => {
+  it('marks a requirement the resume does not evidence as a gap', () => {
     const spans = markLineWith('Terraform experience required.', [
       req('tf', ['Terraform'], false),
     ]);

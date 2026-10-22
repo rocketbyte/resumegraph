@@ -38,7 +38,7 @@ The catalog SHALL include `crimson`, `engineer`, `split`, `academic`, `alta`, `p
 `docs/template-references/`, on a US-Letter page. No template's name or description SHALL name the
 author or the project of the design it follows.
 
-Each SHALL place every section of the résumé — summary, experience, education, skills,
+Each SHALL place every section of the resume — summary, experience, education, skills,
 achievements, courses, languages, certifications, passions, custom sections, contact details and
 links — even where its reference has none, and SHALL meet the editing contract
 (`docs/template-contract.md`).
@@ -49,17 +49,17 @@ a photograph SHALL be drawn as the candidate's initials.
 
 #### Scenario: Every section is offered
 
-- **WHEN** any of the ten is opened for editing on a résumé with every section filled
+- **WHEN** any of the ten is opened for editing on a resume with every section filled
 - **THEN** every section is drawn as a renameable section with its own rail
 
 #### Scenario: Skills are units, not a comma run
 
-- **WHEN** a résumé with the group "Languages" holding "Java", "Python" and "Go" is rendered in
+- **WHEN** a resume with the group "Languages" holding "Java", "Python" and "Go" is rendered in
   any of the ten
 - **THEN** each of the three skills is its own element, and no element's text reads
   "Java, Python, Go"
 
-#### Scenario: What the résumé does not hold is not drawn
+#### Scenario: What the resume does not hold is not drawn
 
 - **WHEN** a template whose reference shows skill bars, a chart, logos or a photograph is rendered
 - **THEN** no bar, chart or logo is drawn, and the photograph's slot holds the initials

@@ -4,7 +4,7 @@
 
 The library shows two kinds of document as one kind of card, and one of them has no name.
 
-A résumé started from the blank page is a run with no posting behind it: no `target_role`, no job,
+A resume started from the blank page is a run with no posting behind it: no `target_role`, no job,
 no match score. `DocumentCard` therefore titles it `'Untitled resume'` — and **that is its name
 forever**, because `RunSummary` has no name field and `DocumentCardMenu` has no rename action. Make
 three and the library shows three cards reading "Untitled resume", identical but for a date,
@@ -35,7 +35,7 @@ leaving the spec describing a screen that no longer exists.
   seen it.
 
 - **A document can be renamed**, from the library card's menu and from the editor's title, for
-  both origins. A tailored résumé named after its posting is a good default and a poor permanent
+  both origins. A tailored resume named after its posting is a good default and a poor permanent
   name once there are two applications to the same role.
 
 - **The library filters by origin** — everything, tailored, or from scratch — replacing the
@@ -58,7 +58,7 @@ None. This is an identity and browsing change to a library that already exists.
 
 ### Modified Capabilities
 
-- `resume-library`: the listing covers **both** origins, not tailored résumés only; entries carry a
+- `resume-library`: the listing covers **both** origins, not tailored resumes only; entries carry a
   name and state their origin; the section filters by origin and by status independently, and
   search matches the name.
 - `runs-api`: `RunSummary` and `RunView` carry `name`; a run's name can be changed through the API;

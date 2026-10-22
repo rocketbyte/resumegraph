@@ -67,7 +67,7 @@ the same as no overrides.
 
 A stored presentation naming a disabled template still renders in it. Disabling
 is "stop offering this", not "restyle everybody who picked it" — a candidate
-returning to a saved résumé must find the document they left, and an operator
+returning to a saved resume must find the document they left, and an operator
 toggling a flag should not be able to silently rewrite existing work.
 
 ### 4. The rail is a chooser, then a description, then reassurance
@@ -104,7 +104,7 @@ rule should look deliberate, not forgotten.
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Config and catalog drift, so a template is offered that cannot render | The catalog is the set of templates that exist; config for an unknown id is ignored, never additive |
 | An operator disables everything                                       | `resolveTemplates` guarantees a non-empty result (Decision 2)                                       |
-| A saved résumé uses a disabled template                               | It still renders (Decision 3); disabling affects the chooser only                                   |
+| A saved resume uses a disabled template                               | It still renders (Decision 3); disabling affects the chooser only                                   |
 | The old `/design` link breaks                                         | It redirects, permanently, to `/editor`                                                             |
 | Firestore unreachable when the editor loads                           | No config means catalog defaults; the editor opens and works                                        |
 

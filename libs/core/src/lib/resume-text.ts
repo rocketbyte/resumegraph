@@ -104,9 +104,9 @@ export function renderText(r: ResumeObject): TextExport {
   /*
    * The candidate's own sections, after the ones this format already knows —
    * the same order the templates draw them in, so the text export and the
-   * document describe one résumé rather than two.
+   * document describe one resume rather than two.
    *
-   * Optional-chained: a writer résumé read straight out of storage has never
+   * Optional-chained: a writer resume read straight out of storage has never
    * been through the schema that defaults this field, so it is genuinely
    * absent rather than empty.
    */

@@ -2,7 +2,7 @@
 
 ## Why
 
-The product tells the writer to date a résumé correctly and never checks that the candidate did.
+The product tells the writer to date a resume correctly and never checks that the candidate did.
 
 `GUIDE` — the digest every agent is given — carries two rules from the knowledge base:
 
@@ -11,7 +11,7 @@ The product tells the writer to date a résumé correctly and never checks that 
 - `date-format`: _"Show dates as YYYY-MM and use 'Present' for the current role."_
 
 Both bind the **writer**. Neither binds the **editor**, where a candidate can now add a role, drag
-it anywhere, and type any date into it. Nothing says a word. A résumé can be saved, exported and
+it anywhere, and type any date into it. Nothing says a word. A resume can be saved, exported and
 sent with a role that ends before it starts, or with 2019 sitting above 2024 — and the first reader
 to notice is the recruiter doing the six-second scan the rule is about.
 
@@ -27,10 +27,10 @@ shipped, and the date fields education can be typed into are the ones `a97dcc1` 
 
 - **The editor says so where the problem is** — on the date itself, not in a panel listing
   problems elsewhere. Friendly and non-blocking: nothing is refused, nothing is auto-corrected, and
-  a résumé with an odd but deliberate history can be saved exactly as typed. A candidate who means
+  a resume with an odd but deliberate history can be saved exactly as typed. A candidate who means
   it is not required to argue with the product.
 
-- **The check is a pure function over the résumé** (`libs/core`), so the same answer is available
+- **The check is a pure function over the resume** (`libs/core`), so the same answer is available
   to anything that later wants it and no rule lives in a component.
 
 - **It reaches the fields through the path they already have.** Issues are keyed by
@@ -48,7 +48,7 @@ None. Dates belong to `domain-model`; saying so in the editor belongs to `templa
 
 ### Modified Capabilities
 
-- `domain-model`: the résumé's dates have a defined chronological order, and disagreement with it
+- `domain-model`: the resume's dates have a defined chronological order, and disagreement with it
   is reportable.
 - `template-editing`: the editor reports a date that disagrees with it, without refusing it.
 
@@ -61,7 +61,7 @@ None. Dates belong to `domain-model`; saying so in the editor belongs to `templa
 - **Cost.** **Zero LLM spend.** Comparing two dates is arithmetic; nothing here calls a model, and
   deliberately — a check the product can make itself must not become a billable request.
 - **PII.** Employment dates are personal data and this adds no new place they are held: the check
-  is computed in the browser from the résumé already on screen, produces paths and an enum, and is
+  is computed in the browser from the resume already on screen, produces paths and an enum, and is
   never stored, never sent, and never recorded in telemetry. No date reaches a span attribute.
 
 ## Non-goals
@@ -71,7 +71,7 @@ None. Dates belong to `domain-model`; saying so in the editor belongs to `templa
   never-invent rule applies to dates too — silently reordering somebody's history is inventing one.
 - **Reordering the entries for them.** Offered later, perhaps; it is a different thing from noticing.
 - **Validating the date FORMAT.** `date-format` is the writer's rule and the placeholders already
-  teach it; rejecting `Jan 2022` as text would make the editor refuse a résumé the reference
+  teach it; rejecting `Jan 2022` as text would make the editor refuse a resume the reference
   document is written in.
 - **Gaps between roles.** A real thing a recruiter reads, and not an error — flagging every career
   break as a problem would be the product moralising about a life.

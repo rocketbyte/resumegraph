@@ -1,6 +1,6 @@
 # PDF export
 
-The résumé as a file: the **same** components, stylesheets, page geometry and
+The resume as a file: the **same** components, stylesheets, page geometry and
 paginator that draw it on screen, printed by a real browser engine on the server.
 
 There is one definition of every template. The PDF is not a second rendering of
@@ -46,7 +46,7 @@ and all. The reason is narrower, and it is **pagination**.
 margins that collapsed. `pagination.ts` states the constraint plainly — reading
 the layout is a browser question, and every measurement outside a browser is
 zero. Server-rendered markup therefore arrives **unpaginated**: no pushed
-margins, one sheet reported however long the résumé is, and the page breaks left
+margins, one sheet reported however long the resume is, and the page breaks left
 to whatever Chromium's own `break-*` rules decide. That is exactly the
 screen/paper divergence this feature exists to eliminate.
 
@@ -76,8 +76,8 @@ so the two cannot disagree. Everything else is one definition used twice.
 | **Renderer reachability**      | `--ingress=internal --no-allow-unauthenticated`, with an IAM policy naming exactly one invoker: the API's service account. Not `allUsers`, not `allAuthenticatedUsers`.                                     |
 | **Renderer privileges**        | Runs as `cvgs-render-sa` with **no roles at all**. It needs no Google API — it receives a document and returns bytes.                                                                                       |
 | **Credentials in the browser** | None. The renderer is never pointed at a URL and never holds a session; the document is pushed to it.                                                                                                       |
-| **SSRF**                       | The document is fully self-contained — CSS, fonts and bundle inlined. The renderer resolves no URL, so no résumé can steer it at a metadata service or an internal address. Asserted by `document.spec.ts`. |
-| **Script injection**           | `<` is escaped to `<` in the embedded payload, so no résumé text can close the script element and become markup. Asserted with a hostile fixture.                                                           |
+| **SSRF**                       | The document is fully self-contained — CSS, fonts and bundle inlined. The renderer resolves no URL, so no resume can steer it at a metadata service or an internal address. Asserted by `document.spec.ts`. |
+| **Script injection**           | `<` is escaped to `<` in the embedded payload, so no resume text can close the script element and become markup. Asserted with a hostile fixture.                                                           |
 | **PII in diagnostics**         | Failures carry a status code and never the renderer's body, which can quote the document.                                                                                                                   |
 | **Artifact exposure**          | Bytes are streamed over the authenticated request. **No signed URLs** — a signed URL is a bearer credential in a query string that lands in history, referrers and logs.                                    |
 | **Artifact retention**         | Private, owner-scoped `exports/{uid}/`, 30-day TTL, `cache-control: no-store`.                                                                                                                              |
@@ -139,7 +139,7 @@ pnpm nx serve api       # terminal 2
 pnpm nx serve web       # terminal 3
 ```
 
-Open a finished résumé → **Download → PDF**. The file downloads.
+Open a finished resume → **Download → PDF**. The file downloads.
 
 A cover letter → **Download PDF**, in the letter's own dialog. Same check:
 
@@ -246,7 +246,7 @@ Record the cold and cached timings — they are what tells you whether
 
 ### 4. Confirm the fallback
 
-Scale the renderer to zero capacity and export a résumé that has never been
+Scale the renderer to zero capacity and export a resume that has never been
 exported. The menu must report the failure and open the browser's print dialog,
 not dead-end:
 
@@ -290,7 +290,7 @@ keys were never overwritten.
 
 **If exports start failing**, the order to check:
 
-1. `x-cvgs-render` on a known-good résumé — if `cached`, the API is fine and the
+1. `x-cvgs-render` on a known-good resume — if `cached`, the API is fine and the
    renderer is the problem.
 2. Cloud Run logs for the service. `failOnConsoleExceptions` means a template
    that throws returns an error rather than a silently blank page, so a real

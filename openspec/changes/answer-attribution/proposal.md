@@ -2,12 +2,12 @@
 
 ## Why
 
-The interview asks what the résumé did not prove — "what Terraform have you run?" — and
+The interview asks what the resume did not prove — "what Terraform have you run?" — and
 the candidate answers in their own words. Those words name no employer, because nobody
 asks them to. So when the `writer` works the answer into a bullet, it picks an experience
 entry to hang it on with nothing to go on but plausibility.
 
-Until #41 that guess was contained: it lived on one tailored résumé, for one posting, and
+Until #41 that guess was contained: it lived on one tailored resume, for one posting, and
 the candidate reviewed it. #41 removed the containment. A finished run can now be folded
 into the career record, and the merge matches **entries** by employer, title and dates
 (`matchDeterministically`) — it never re-examines whether a bullet belongs inside the entry

@@ -15,7 +15,7 @@ SHALL be identical with and without it.
 The optional `requirements` field SHALL list **every requirement of that `JobSpec`, in its order**,
 each with its id, its text, its priority, and the evidence the gap report gave it (`strong`,
 `partial` or `none`) — **projected from the `JobSpec` and gap report the analyze segment already
-produced**. It SHALL NOT carry the gap report's quoted résumé proof or any other résumé text, and
+produced**. It SHALL NOT carry the gap report's quoted resume proof or any other resume text, and
 it SHALL NOT trigger any additional model call, prompt, or output field.
 
 #### Scenario: A run is created and returns questions
@@ -32,15 +32,15 @@ it SHALL NOT trigger any additional model call, prompt, or output field.
 
 #### Scenario: The response lists every requirement with its evidence
 
-- **WHEN** `POST /runs` completes analysis of a posting with requirements the résumé proves,
+- **WHEN** `POST /runs` completes analysis of a posting with requirements the resume proves,
   partly proves and does not prove
 - **THEN** the response's `requirements` lists each of them in the spec's order with evidence
   `strong`, `partial` and `none` respectively
 
-#### Scenario: Requirements carry no résumé text
+#### Scenario: Requirements carry no resume text
 
-- **WHEN** the gap report quotes résumé text as proof for a requirement
-- **THEN** that requirement's entry in the response carries no proof and no résumé text
+- **WHEN** the gap report quotes resume text as proof for a requirement
+- **THEN** that requirement's entry in the response carries no proof and no resume text
 
 #### Scenario: The job summary costs no additional tokens
 

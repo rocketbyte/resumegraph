@@ -25,7 +25,7 @@ import { ScoreDial } from './ScoreDial.js';
 import { Ticker } from './Ticker.js';
 import { DRIFT, SETTLE, cascade, rise } from './motion.js';
 
-/** At most this many of the résumé's lines are laid out; the page clips the rest. */
+/** At most this many of the resume's lines are laid out; the page clips the rest. */
 const MAX_LINES = 44;
 /** How long the requirements stay together before they part into lanes. */
 const SORT_AFTER_MS = 650;
@@ -62,7 +62,7 @@ export type ResumeLine = {
   kind: 'name' | 'heading' | 'bullet' | 'text';
 };
 
-/** The source résumé as lines worth showing: no blanks, each told what it is. */
+/** The source resume as lines worth showing: no blanks, each told what it is. */
 export function resumeLines(text: string | null): ResumeLine[] {
   if (!text) return [];
   return text
@@ -78,7 +78,7 @@ export function resumeLines(text: string | null): ResumeLine[] {
       const bullet = /^[•\-*·▪–]\s*/.test(line);
       return {
         text: bullet ? line.replace(/^[•\-*·▪–]\s*/, '') : line,
-        /* A résumé opens with its owner's name, often in capitals — it
+        /* A resume opens with its owner's name, often in capitals — it
            is the name, not a section. */
         kind:
           i === 0 ? 'name' : heading ? 'heading' : bullet ? 'bullet' : 'text',
@@ -88,10 +88,10 @@ export function resumeLines(text: string | null): ResumeLine[] {
 
 /**
  * What the run found, shown as it is found (#139, #140). While analysis runs,
- * the candidate's own résumé is laid out on a page and read by a scanner whose
+ * the candidate's own resume is laid out on a page and read by a scanner whose
  * light inks the very lines it passes — no figure is shown that the run did
  * not produce. When it answers, the posting's requirements arrive together and
- * part into what the résumé already shows, partly shows, and does not yet
+ * part into what the resume already shows, partly shows, and does not yet
  * show; the score fills its dial. The candidate moves on.
  */
 export function AnalysisStep({
@@ -308,7 +308,7 @@ function Reading() {
   );
 }
 
-/** The résumé's lines, set like a page. Drawn twice: in ink, and in the scanner's light. */
+/** The resume's lines, set like a page. Drawn twice: in ink, and in the scanner's light. */
 function Lines({ lines, lit = false }: { lines: ResumeLine[]; lit?: boolean }) {
   return (
     <motion.ol
@@ -350,7 +350,7 @@ function Lines({ lines, lit = false }: { lines: ResumeLine[]; lit?: boolean }) {
 }
 
 /**
- * The candidate's résumé on a page, read by a scanner. The beam and the band
+ * The candidate's resume on a page, read by a scanner. The beam and the band
  * of light it casts share one motion value, so the lines it passes over are
  * exactly the lines that light up — in step at any speed, on any screen.
  */

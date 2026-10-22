@@ -8,8 +8,8 @@ array. Each `Match` MUST reference a `requirement_id`, an `evidence` value of ex
 `partial`, or `none`, an optional verbatim `resume_proof`, and a `question` that is
 non-empty when evidence is `partial` or `none` and empty when evidence is `strong`.
 
-`roles` SHALL list the roles the audited résumé holds — employer, title, start and end, as the
-résumé states them, in the same fields and date format as a résumé's experience entry — and SHALL
+`roles` SHALL list the roles the audited resume holds — employer, title, start and end, as the
+resume states them, in the same fields and date format as a resume's experience entry — and SHALL
 default to empty, so that a report stored before it existed parses unchanged.
 
 The conditional `question` rule cannot be expressed in JSON Schema and is erased when the
@@ -49,17 +49,17 @@ judged against it.
 `libs/core` SHALL define a framework-free, pure derivation of a **post-tailoring match score** for a
 completed run, computed from data the run already holds: the job specification's requirements, their
 priority and keywords, the gap report's per-requirement evidence, the candidate's answers, the
-writer's `still_missing` list, and the tailored résumé's text.
+writer's `still_missing` list, and the tailored resume's text.
 
 The derivation SHALL NOT make a model call, SHALL NOT read the content of any answer, SHALL read the
-tailored résumé's text only to find the requirements' keywords in it, and SHALL yield a single
+tailored resume's text only to find the requirements' keywords in it, and SHALL yield a single
 integer in `[0, 100]`.
 
 A requirement SHALL count as **reported missing** when a `still_missing` entry names its id, its
 text or any of its keywords, as a whole term. A requirement SHALL count as **closed** when all of
 the following hold: the gap report scored its evidence as `partial` or `none`; the candidate supplied
 a non-empty answer for it; it is not reported missing; and one of its keywords appears, as a whole
-term, in the tailored résumé's text. A requirement reported missing SHALL NOT count as closed
+term, in the tailored resume's text. A requirement reported missing SHALL NOT count as closed
 regardless of whether it was answered.
 
 Requirements SHALL be weighted by their priority, and a `must_have` SHALL carry strictly more weight
@@ -77,7 +77,7 @@ score sent when the writer finishes SHALL be the same number a later read derive
 #### Scenario: Closing weak requirements raises the score
 
 - **WHEN** a completed run's weak requirements were answered, none were reported still missing, and
-  their keywords appear in the tailored résumé
+  their keywords appear in the tailored resume
 - **THEN** the derived score is higher than the run's pre-tailoring score
 
 #### Scenario: Closing every weak requirement reaches full match
@@ -99,7 +99,7 @@ score sent when the writer finishes SHALL be the same number a later read derive
 #### Scenario: An answer that never reached the page earns nothing
 
 - **WHEN** a weak requirement was answered and not reported missing, but none of its keywords
-  appears in the tailored résumé
+  appears in the tailored resume
 - **THEN** it does not count as closed
 
 #### Scenario: Must-haves move the score more than nice-to-haves

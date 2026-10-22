@@ -12,9 +12,9 @@
       same 17rem did flush (`design.md`, Open Questions).
 - [x] 1.3 The canvas column **reserves** the panel's width. Floating is a presentation, not a
       removal from the layout — if the panel overlays, the right-hand column of every line of the
-      résumé is covered.
+      resume is covered.
 - [x] 1.4 Give the panel a keyboard route that does not cross the document (`design.md` D2): a
-      résumé is hundreds of editable fields, and "tab to the controls" must not mean "tab past all
+      resume is hundreds of editable fields, and "tab to the controls" must not mean "tab past all
       of them". This ships **with** 1.1, not after it — the reorder without it is a regression for
       exactly the users the reorder was meant to serve.
 
@@ -91,9 +91,9 @@
       Original note: This change assumes the shell draws no top bar. That removal is
       implemented but its `app-shell` delta is still unwritten — write it, or confirm it is written,
       before archiving this, so the two are not reconciled by accident (`design.md`, Risks).
-- [ ] 5.5 **Needs a person.** Open the editor on a laptop-height screen with a long résumé. Does the
+- [ ] 5.5 **Needs a person.** Open the editor on a laptop-height screen with a long resume. Does the
       panel read as resting on the page or as a floating obstruction? Is the document obviously the
-      subject now? And scroll the résumé to its last page: does the panel sit still in a way that
+      subject now? And scroll the resume to its last page: does the panel sit still in a way that
       feels stable rather than stuck?
 
 ## Notes

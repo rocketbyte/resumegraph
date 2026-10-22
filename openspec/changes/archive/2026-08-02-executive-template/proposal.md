@@ -4,7 +4,7 @@
 
 The catalog holds one template. Every argument for the chooser built in #31 — a
 grid, a selected state, an order, a badge — is currently an argument about a list
-of one, and a candidate whose industry does not read a Harvard résumé has nowhere
+of one, and a candidate whose industry does not read a Harvard resume has nowhere
 to go.
 
 It is also the first real test of the claim the architecture has been making
@@ -67,7 +67,7 @@ second template either demonstrates that or exposes it.
 - **No change to the date format.** Dates render as stored — `YYYY-MM` and
   `Present` — which is what the knowledge base requires and what Harvard shows.
   The reference's `01/2024 - Current` is a display convention this product does
-  not use, and a per-template format would make the same résumé say two things.
+  not use, and a per-template format would make the same resume say two things.
 
 - **No LLM call, no metering, no new endpoint.**
 
@@ -103,7 +103,7 @@ second template either demonstrates that or exposes it.
 
 **PII**
 
-- None added. The template reads the résumé it is given and stores nothing.
+- None added. The template reads the resume it is given and stores nothing.
 
 **Risk**
 

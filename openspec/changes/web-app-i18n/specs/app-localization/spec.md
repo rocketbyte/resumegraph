@@ -32,7 +32,7 @@ notices. This SHALL include the editor's own controls in the app, the interview 
 checkout order summary, which the app supplies with its words. Messages SHALL be compiled ahead of
 time into typed functions, so a reference to a missing message or a missing parameter fails
 type-checking. Sentences SHALL be single messages with parameters, never assembled from fragments;
-markup inside a sentence SHALL be placed by the app around the translated sentence. The résumé
+markup inside a sentence SHALL be placed by the app around the translated sentence. The resume
 templates, and text written by the model or by the candidate, are outside this requirement.
 
 #### Scenario: A missing parameter fails the type check
@@ -138,7 +138,7 @@ it never paints in one language and then switches to another.
 ### Requirement: Dates, numbers and prices follow the active locale
 
 Dates, relative times, numbers and prices shown by the app SHALL be formatted with the platform's
-`Intl` formatters for the active locale. Dates inside a résumé are data and SHALL be shown as
+`Intl` formatters for the active locale. Dates inside a resume are data and SHALL be shown as
 written.
 
 #### Scenario: A price is formatted in Spanish
@@ -146,9 +146,9 @@ written.
 - **WHEN** a price of 2295 cents in USD is shown with the app language `es`
 - **THEN** it is formatted by the Spanish number rules
 
-#### Scenario: Résumé dates are left as written
+#### Scenario: Resume dates are left as written
 
-- **WHEN** a résumé entry dated `2022-02` is shown with the app language `es`
+- **WHEN** a resume entry dated `2022-02` is shown with the app language `es`
 - **THEN** the entry's date is unchanged
 
 ### Requirement: Transport failures are not shown verbatim
@@ -159,6 +159,6 @@ translated general message.
 
 #### Scenario: An unknown failure is not shown verbatim
 
-- **WHEN** writing a tailored résumé fails with `stream failed: 502`
+- **WHEN** writing a tailored resume fails with `stream failed: 502`
 - **THEN** the candidate sees a translated message saying it could not be finished, and not the
   status text

@@ -129,7 +129,7 @@ describe('scoreAfterTailoring', () => {
     expect(after).toBe(52);
   });
 
-  it('credits an answer only when its keywords reached the tailored résumé', () => {
+  it('credits an answer only when its keywords reached the tailored resume', () => {
     const input = {
       jobSpec: spec([{ id: 'terraform' }]),
       gapReport: report(50, [{ id: 'terraform', evidence: 'none' }]),
@@ -460,7 +460,7 @@ describe('requirementOutcomes', () => {
     /*
      * A run still awaiting answers has no `still_missing`, so the "answered and
      * not reported missing" clause would credit every answered requirement on
-     * the strength of the question having been answered — the résumé taking
+     * the strength of the question having been answered — the resume taking
      * credit for work nothing has done. `tailored: false` is what stops that,
      * and it is why the dialog is safe to offer during an interview.
      */

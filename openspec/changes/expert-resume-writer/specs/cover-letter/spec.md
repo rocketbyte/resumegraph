@@ -6,7 +6,7 @@ The cover letter writer SHALL verify, without a model call, that every figure in
 paragraphs appears in the resume text, the candidate's answers or the posting's keywords. A
 violation SHALL be returned to the writer within its bounded repair budget, identified by
 paragraph only. The letter's system prompt SHALL carry the knowledge base's keyword, impact and
-field-expertise rules, rendered by `buildGuide`, and not the résumé layout rules.
+field-expertise rules, rendered by `buildGuide`, and not the resume layout rules.
 
 #### Scenario: An invented figure in a letter is sent back
 

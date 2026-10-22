@@ -73,7 +73,7 @@ Strategy order: `globalVariable` (this session), `custom-device`, `preferredLang
 - **Switching** calls `setLocale(..., { reload: false })`, updates `<html lang>`, and
   notifies a tiny external store (`useSyncExternalStore`). `AppRoot` reads it, so the whole
   tree re-renders in place: no remount, so no screen loses its state or refetches its data.
-  The one memoised component, the résumé editor, takes its words through
+  The one memoised component, the resume editor, takes its words through
   `TemplateLocaleProvider`, whose context change reaches it.
 - **The sign-in page** reads the locale with `useLocale()` too, so a half-typed email
   survives the switch.
@@ -115,7 +115,7 @@ price format). English defaults keep any other caller unchanged; the app passes
 
 `src/i18n/format.ts` caches `Intl.DateTimeFormat`/`NumberFormat` per locale and options;
 relative time uses a cached `RelativeTimeFormat`. Money is formatted by locale
-(`$22.95` / `22,95 US$`). Résumé dates are data and are left as written.
+(`$22.95` / `22,95 US$`). Resume dates are data and are left as written.
 
 ### 9. Errors
 

@@ -38,7 +38,7 @@ const DURATION_S = Number(args.duration ?? 300);
 const RAMP_S = Number(args.ramp ?? 60);
 const STORE = join(dirname(fileURLToPath(import.meta.url)), '.users.json');
 
-// Names the canned résumé's employer, so the writer's grounding check passes
+// Names the canned resume's employer, so the writer's grounding check passes
 // against the fake model's output.
 const RESUME = `Ada Lovelace
 SRE at Acme Corp (2020-01 – Present)

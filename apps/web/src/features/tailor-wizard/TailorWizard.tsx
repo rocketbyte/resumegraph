@@ -84,7 +84,7 @@ export interface TailorWizardProps {
   client?: TailorClient;
   profileClient?: CareerProfileClient;
   resumeClient?: ResumeClient;
-  /** Offer typing a résumé in. Off for guests, who upload. */
+  /** Offer typing a resume in. Off for guests, who upload. */
   allowCreate?: boolean;
   /** A visitor without an account (#117): no record, no tracker, no download. */
   guest?: boolean;
@@ -196,7 +196,7 @@ export default function TailorWizard({
         view.presentation?.edits ?? [],
         view.presentation?.template_id ?? DEFAULT_TEMPLATE_ID,
       );
-      /* An empty document falls through to the Résumé step rather than
+      /* An empty document falls through to the Resume step rather than
          quietly tailoring from the career record instead. */
       if (!text) return;
       setHandoffText(text);
@@ -208,7 +208,7 @@ export default function TailorWizard({
 
   const [pre, setPre] = useState<'resume' | 'job'>('resume');
   const [continued, setContinued] = useState(false);
-  /* The finished résumé is assembled on the Building step before it is dressed. */
+  /* The finished resume is assembled on the Building step before it is dressed. */
   const [assembled, setAssembled] = useState(false);
   const derived: WizardStep | null =
     run.phase === 'intake'

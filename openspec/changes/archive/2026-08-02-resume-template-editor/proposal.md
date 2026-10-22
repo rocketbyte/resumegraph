@@ -37,7 +37,7 @@ the change that reads the grant and lifts that prohibition.
   as data, exactly the way `PLANS` is data. Adding template #2 is a catalog entry plus a renderer,
   never a refactor of the editor.
 
-- **The first template is the Harvard-style résumé**, rebuilt to the supplied reference: US Letter
+- **The first template is the Harvard-style resume**, rebuilt to the supplied reference: US Letter
   page geometry, centered name block, rule-underlined section headings, two-column experience
   entries (employer/title left, location/dates right), hanging-indent bullets, and an inline
   `Category: item, item` skills block. It renders **on paper, in paper colours, in both app

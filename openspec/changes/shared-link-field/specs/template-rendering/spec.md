@@ -20,10 +20,10 @@ not single-column SHALL NOT claim to be.
 
 #### Scenario: Every template renders a link by its text
 
-- **WHEN** a résumé whose links carry text is rendered in any template in the catalog
+- **WHEN** a resume whose links carry text is rendered in any template in the catalog
 - **THEN** that template shows each link's text, and its address only where there is no text
 
 #### Scenario: Every template offers to add a link
 
-- **WHEN** a résumé with no links is opened for editing in any template in the catalog
+- **WHEN** a resume with no links is opened for editing in any template in the catalog
 - **THEN** that template offers a control to add one

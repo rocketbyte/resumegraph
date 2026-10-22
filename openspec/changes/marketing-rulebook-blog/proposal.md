@@ -3,7 +3,7 @@
 ## Why
 
 The site has one commercial page and no reason for anyone to arrive at it. A
-candidate searching "how long should a résumé be" or "formato de currículum ATS"
+candidate searching "how long should a resume be" or "formato de currículum ATS"
 is exactly the audience for this product and there is nothing here for them to
 find.
 
@@ -41,7 +41,7 @@ string injected into every agent call. That rulebook has never been published.
   middle of a job search.
 
 - **Two 2026 developments are covered**, because advice written against 2018
-  research alone is now incomplete. Résumé screening became a high-risk use under
+  research alone is now incomplete. Resume screening became a high-risk use under
   the EU AI Act on 2 August 2026, carrying human-oversight and transparency
   obligations; Illinois has required employers to tell applicants when AI is used
   in hiring decisions since 1 January 2026. A 2026 survey of hiring teams found
@@ -50,14 +50,14 @@ string injected into every agent call. That rulebook has never been published.
   there is for specific, checkable detail over polished generic writing.
 
 - **Four articles carry researched context, every passage cited.** The evidence
-  is real and checkable: the "75% of résumés are rejected by an ATS" figure
+  is real and checkable: the "75% of resumes are rejected by an ATS" figure
   traces to a 2012 sales pitch from a company that published no methodology and
   closed the next year, and Jobscan — who sell ATS optimisation — say plainly
   that an ATS rarely rejects anyone and the claim "is simply not true"; what it
   does is index you for a search that 99.7% of recruiters use. Ladders' eye
   tracking measured six seconds in 2012 and 7.4 in 2018, and mapped the fixed
   path attention takes. ResumeGo's simulation of 482 recruiters over 7,712
-  résumé choices found a 2.3× preference for two pages.
+  resume choices found a 2.3× preference for two pages.
 
 - **The articles are positive and consistent with each other.** They explain how
   screening works rather than characterising common beliefs as false, and none
@@ -109,15 +109,15 @@ string injected into every agent call. That rulebook has never been published.
 1. **The Spanish rule renderings have not been read by a native speaker** of the
    target market — the same caveat as the rest of the Spanish site.
 2. **`length-by-seniority` may still want revisiting in `libs/core`.** ResumeGo's
-   study is the strongest evidence available on résumé length, and it is warmer
+   study is the strongest evidence available on resume length, and it is warmer
    toward two pages than the current rule ("one page under ten years") is. The
    articles no longer editorialise about that — they give guidance a reader can
    act on — so the question now lives here rather than on the site. Changing the
    rule is `resume-knowledge-base`'s call.
 
 3. **Two figures widely repeated for 2026 were deliberately not used.** Several
-   aggregators cite "80% of hiring managers can spot an AI résumé at a glance"
-   and "62% reject AI résumés that lack personalisation" and attribute them to a
+   aggregators cite "80% of hiring managers can spot an AI resume at a glance"
+   and "62% reject AI resumes that lack personalisation" and attribute them to a
    survey that, on checking the publisher's own report, contains neither. They
    are not on the site.
 

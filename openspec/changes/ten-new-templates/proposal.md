@@ -2,7 +2,7 @@
 
 ## Why
 
-The catalog holds seventeen templates, drawn from résumé-builder references. The designs most
+The catalog holds seventeen templates, drawn from resume-builder references. The designs most
 candidates actually reach for — the ones that circulate on GitHub and in the Overleaf gallery and
 are recommended in engineering, research and academic communities — are LaTeX designs, and none of
 them is offered. A candidate who has used one for years, or whose field expects one, has to give it
@@ -64,11 +64,11 @@ original project.
   designs are reproduced in proportion. A4 support is its own change.
 - **New catalog typefaces.** The faces the designs need ship as template faces (see What
   Changes); none joins `DOCUMENT_FONTS` or the typeface picker.
-- **Skill rating bars, charts, logos and photographs.** The references draw them; the résumé holds
+- **Skill rating bars, charts, logos and photographs.** The references draw them; the resume holds
   no value behind them (`docs/template-contract.md`). Portraits are initials, logos are not drawn,
   bars and charts are not drawn.
 - **The marketing gallery.** None of the ten gets a panel in this change.
-- **New résumé fields.** Publications, talks and grants are custom sections; no schema change.
+- **New resume fields.** Publications, talks and grants are custom sections; no schema change.
 
 ## Impact
 

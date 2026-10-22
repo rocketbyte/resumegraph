@@ -51,7 +51,7 @@ SHALL match the inventory.
 
 ### Requirement: Uploaded originals are not retained
 
-A route that accepts an uploaded résumé SHALL extract its text in memory and SHALL NOT write
+A route that accepts an uploaded resume SHALL extract its text in memory and SHALL NOT write
 the uploaded bytes to storage. A failed extraction SHALL still be reported and audited, under
 an identifier that names the attempt.
 
@@ -94,4 +94,4 @@ after the account was deleted.
 
 - **WHEN** an account with a purchase is deleted
 - **THEN** the purchase remains with an `expires_ttl` ten years after the deletion
-- **AND** no record keyed to that uid holds an email, a name, or résumé content
+- **AND** no record keyed to that uid holds an email, a name, or resume content

@@ -20,7 +20,7 @@
 
 ## 2. The nodes (`libs/agents`)
 
-- [x] 2.1 `profile_structurer` — résumé text → `ResumeObject`. Grounded in the document only: no
+- [x] 2.1 `profile_structurer` — resume text → `ResumeObject`. Grounded in the document only: no
       role, bullet or date it does not contain, missing fields left missing. Reuses the **extractor**
       routing tier; this is extraction, not writing.
 - [x] 2.2 `profile_merger` — takes only the residue and emits a `MergePlan`. Its structured output
@@ -34,12 +34,12 @@
 
 ## 3. Pending merges (`libs/core`, `apps/api`)
 
-- [x] 3.1 `PendingMergeSchema` — id, owner, both résumés, plan, conflicts, `expires_at`.
+- [x] 3.1 `PendingMergeSchema` — id, owner, both resumes, plan, conflicts, `expires_at`.
 - [x] 3.2 `PendingMergeStore` port; in-memory fake; Firestore adapter with a TTL policy **from the
       start**, not retrofitted.
 - [x] 3.3 `MergeSummary` — counts of new / matched / conflicting, plus the conflicts. This, not the
-      résumés, is what the API returns.
-- [x] 3.4 Test that the summary carries no résumé content beyond the conflicting values themselves.
+      resumes, is what the API returns.
+- [x] 3.4 Test that the summary carries no resume content beyond the conflicting values themselves.
 
 ## 4. Metering and the catalog (`libs/core`, `apps/api`)
 
@@ -68,7 +68,7 @@
 
 ## 6. The surface (`apps/web`)
 
-- [x] 6.1 Global resume gains **Add a résumé** — upload, or pick from finished runs. The empty state
+- [x] 6.1 Global resume gains **Add a resume** — upload, or pick from finished runs. The empty state
       from #40 gains its second entry, which until now was deliberately absent.
 - [x] 6.2 The review screen: what is new, what matched, what conflicts. A clean merge with no
       conflicts is one glance and one button — the common case must not cost a decision.
@@ -88,13 +88,13 @@
 
 - [x] 8.1 `openspec validate profile-ingestion --strict` passes.
 - [x] 8.2 `pnpm nx affected -t lint typecheck test build` passes; `format:check`, `sync:check` clean.
-- [ ] 8.3 Measure, do not estimate: run a real ingestion of a two-page résumé against a populated
+- [ ] 8.3 Measure, do not estimate: run a real ingestion of a two-page resume against a populated
       record and record the token counts per node, in the way #11 established. Compare against the
       priced expectation and write the number down.
 - [ ] 8.4 In a browser: add a previous run (expect zero model calls), add a document that overlaps it
       (expect matches and at least one conflict), resolve, apply, and confirm the sources panel now
       shows a record built from two sources with shared provenance.
-- [ ] 8.5 Confirm no span, log line or error report from this path contains résumé text.
+- [ ] 8.5 Confirm no span, log line or error report from this path contains resume text.
 
 ## 10. The first source builds the record (added after #42)
 

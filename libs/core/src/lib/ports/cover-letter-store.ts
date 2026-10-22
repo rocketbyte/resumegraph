@@ -40,11 +40,11 @@ export interface CoverLetterStore {
   /**
    * Hard-delete every letter written from one run.
    *
-   * A cover letter is grounded in a run's résumé and the answers behind it, so
+   * A cover letter is grounded in a run's resume and the answers behind it, so
    * its text carries the same personal data the run does. Deleting the document
    * and leaving the letter would keep that content under a job the candidate
    * can no longer see, and would leave the letters screen offering a letter for
-   * a résumé that is gone.
+   * a resume that is gone.
    *
    * Yields the ids removed, so what was rendered from them can go too.
    */

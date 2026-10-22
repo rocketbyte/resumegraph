@@ -44,7 +44,7 @@ run in the library is a dead end: it has no action.
   runs API and one field to the run view.
 - **Cost:** one Firestore write per failure. A retried analysis draws one allowance, like the
   first attempt; a retried rewrite draws none and is rate limited (#94).
-- **PII:** records hold ids, codes, counts, timestamps and the account uid — never résumé text,
+- **PII:** records hold ids, codes, counts, timestamps and the account uid — never resume text,
   answers, postings, model output or error messages. They point at runs, which already hold
   personal data under their own retention; they add none. Retained 30 days; deleted with the
   account.

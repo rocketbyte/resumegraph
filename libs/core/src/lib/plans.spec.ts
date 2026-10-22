@@ -471,7 +471,7 @@ describe('a locked feature names an unlock somebody can buy', () => {
   /*
    * The export gate hard-coded "included from Starter" and linked to
    * `?plan=starter`. Starter was retired from sale, so the one screen with a
-   * buyer's undivided attention — they have just made the résumé and want to
+   * buyer's undivided attention — they have just made the resume and want to
    * download it — advertised a plan nobody could purchase and sent them to a
    * selection that parses to null.
    *

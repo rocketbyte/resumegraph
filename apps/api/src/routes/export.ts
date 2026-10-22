@@ -19,7 +19,7 @@ import {
 } from '../export/cache.js';
 
 /**
- * `POST /runs/:id/export` — the résumé as a file.
+ * `POST /runs/:id/export` — the resume as a file.
  *
  * Four gates, in this order, and the order is the point:
  *
@@ -204,7 +204,7 @@ async function deliver(
  *
  * Deliberately not a signed URL. A signed URL is a bearer credential in a query
  * string: it lands in browser history, in a `Referer`, and in any log that
- * records URLs, and it grants the résumé to whoever holds it for as long as it
+ * records URLs, and it grants the resume to whoever holds it for as long as it
  * lives. Streaming the bytes back over the request that was already
  * authenticated grants nothing extra and leaves nothing behind — the
  * authorization is the caller's own token, which is short-lived by construction.

@@ -66,7 +66,7 @@ export type AccountDeletionResponse = z.infer<
 export const PERSONAL_DATA_EXPORT_FORMAT = 'resumegraph.personal-data/v1';
 
 /**
- * A run as exported: everything stored, résumé and answers included. The run
+ * A run as exported: everything stored, resume and answers included. The run
  * record's fields are typed by the `RunStore` port; the export pins the ones a
  * reader needs to orient and carries the rest as stored.
  */

@@ -128,7 +128,7 @@ describe('toRunSummary', () => {
  *
  * The library card, the editor header and the search box all ask this question,
  * and before there was one answer to it the card derived its own — which is how
- * a résumé started from a blank page came to be called "Tailored resume".
+ * a resume started from a blank page came to be called "Tailored resume".
  */
 describe('documentTitle', () => {
   /* Deliberately not `toLocaleDateString`: the point of the parameter is that

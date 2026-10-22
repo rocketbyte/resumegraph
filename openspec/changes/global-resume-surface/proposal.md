@@ -8,14 +8,14 @@ that no screen calls. A record that exists only in Firestore is a migration wait
 to happen, not a feature.
 
 There is also a sequencing problem worth naming. #41 builds a profile from an
-uploaded résumé, which needs a model call, metering, and a merge that has to be
+uploaded resume, which needs a model call, metering, and a merge that has to be
 reviewed by a human. If the **first** way to get a profile is the one with an LLM in
 it, then the record's storage, its editing, its provenance display and its deletion
 all get exercised for the first time behind a model call — and every defect in them
 looks like a model defect. Building the by-hand path first inverts that: by the time
 ingestion arrives, everything downstream of it already works.
 
-Finally, the by-hand path is not a stopgap. A candidate with no résumé to upload —
+Finally, the by-hand path is not a stopgap. A candidate with no resume to upload —
 a first job, a career change, someone whose only CV is on a networking site they
 would rather not export — currently cannot use this product at all. The intake
 requires a document. "Start from scratch" is the missing front door, and it costs
@@ -25,12 +25,12 @@ nothing to run because it calls no model.
 
 - **A `Global resume` section in the sidebar, first in Workspace.** It goes above
   Documents because it is what Documents are made from. `Documents` continues to
-  list tailored résumés and is not touched.
+  list tailored resumes and is not touched.
 
 - **`/global-resume` — one route, three honest states.**
-  - **No record yet**: an empty state that explains what the global résumé is, what
+  - **No record yet**: an empty state that explains what the global resume is, what
     it will be used for, and offers **Start from scratch**. (The second entry,
-    _Build it from a résumé you already have_, is added by #41; until then it is
+    _Build it from a resume you already have_, is added by #41; until then it is
     absent, not disabled — a control that does nothing is worse than none.)
   - **A record**: the document, rendered through the template the owner chose and
     edited in place.
@@ -46,9 +46,9 @@ nothing to run because it calls no model.
   document.
 
 - **The editor stops being bound to a run.** Today it edits `runs/{id}.presentation`
-  — an overlay over a résumé the writer produced. The global résumé has no run and
+  — an overlay over a resume the writer produced. The global resume has no run and
   no overlay: its edits change the record itself. The editor's document surface
-  therefore takes **a résumé object and a way to save one**, and the two callers
+  therefore takes **a resume object and a way to save one**, and the two callers
   supply their own. This is a refactor of what the editor depends on, not of what it
   does or how it looks.
 
@@ -59,8 +59,8 @@ nothing to run because it calls no model.
   a record is built from four documents.
 
 - **The privacy trade is stated where it is made.** The screen says plainly that the
-  global résumé is kept until deleted, unlike a tailored run, and offers **Delete my
-  global résumé** — a confirmed, destructive action that removes the record and
+  global resume is kept until deleted, unlike a tailored run, and offers **Delete my
+  global resume** — a confirmed, destructive action that removes the record and
   leaves the account, its runs and its documents intact.
 
 ## Capabilities
@@ -74,7 +74,7 @@ nothing to run because it calls no model.
 ### Modified Capabilities
 
 - `app-shell`: adds the Global resume section to primary navigation.
-- `template-editing`: the editor edits a résumé object supplied by its caller,
+- `template-editing`: the editor edits a resume object supplied by its caller,
   rather than one it fetches from a run.
 
 ## Impact
@@ -96,19 +96,19 @@ nothing to run because it calls no model.
   from-scratch profile holds a name and nothing else.
 - **Depends on**: `career-profile-core` (#39) for the record and its API;
   `document-composition` (#37) for placeholder guidance and for a document whose
-  sections can be added and removed — a from-scratch résumé is unusable without
+  sections can be added and removed — a from-scratch resume is unusable without
   both; `editor-usability` (#35) for autosave and undo, because a candidate typing
   a career from nothing will lose work without them.
 
 ## Non-goals
 
-- **No export, download, or print from the global résumé.** It is the record, not a
+- **No export, download, or print from the global resume.** It is the record, not a
   document for an employer: it is deliberately longer than any ATS guarantee holds
   for, and offering a download would invite someone to send it. Export stays on
-  tailored résumés. Stated on the screen rather than merely omitted.
+  tailored resumes. Stated on the screen rather than merely omitted.
 - **No building from an uploaded document.** That is #41 — it needs a model, a
   merge, and metering.
-- **No change to Documents.** Tailored résumés keep their list, their page and their
+- **No change to Documents.** Tailored resumes keep their list, their page and their
   editor exactly as they are.
 - **No template chooser on this screen.** The record renders in the template the
   owner last used; picking a template is a property of a document being sent

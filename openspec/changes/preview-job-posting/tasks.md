@@ -4,7 +4,7 @@
 
 - [x] 1.1 `libs/core`: extract `requirementOutcomes` in `match-score.ts` — one outcome per entry in
       `gapReport.matches`, joined to the job spec by requirement id, carrying the requirement's
-      priority and keywords and whether the tailored résumé evidences it. Take the tailored result
+      priority and keywords and whether the tailored resume evidences it. Take the tailored result
       explicitly so a run with no result credits only `strong` evidence.
 - [x] 1.2 `libs/core`: re-express `requirementCoverage` as a count over `requirementOutcomes`,
       leaving `total = matches.length` and the `reportedMissing` loose match exactly as they are.
@@ -42,7 +42,7 @@
       `job_text`, response built from `job_text`, `job_spec` and `deriveRequirementOutcomes`.
 - [x] 3.2 `apps/api`: assert in `routes/runs.spec.ts` — an owner reads their posting; a non-owner is
       refused indistinguishably from a missing run; a scratch run has no posting; the route is
-      unmetered and calls no model; the response carries no résumé text or answers.
+      unmetered and calls no model; the response carries no resume text or answers.
 - [x] 3.3 `apps/api`: assert in `routes/runs.spec.ts` that the evidenced count in the outcomes
       equals `requirements_evidenced` from `GET /runs/:id` for the same run.
 - [x] 3.4 `apps/api`: extend `trace-shape.spec.ts` so the posting read records the run id and

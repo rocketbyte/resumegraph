@@ -110,7 +110,7 @@ describe('a PDF’s links survive extraction', () => {
   it('leaves a document with no links byte-identical', async () => {
     const out = await extract(pdfWith('Ada Lovelace'));
     expect(out).toContain('Ada Lovelace');
-    // Nothing appended: a résumé carrying no links is unaffected by this change.
+    // Nothing appended: a resume carrying no links is unaffected by this change.
     expect(out).not.toContain('Links in this document');
   });
 });
@@ -119,7 +119,7 @@ describe('other upload types are unchanged', () => {
   it('decodes plain text as-is', async () => {
     const bytes = new TextEncoder().encode('Ada Lovelace\nhttps://example.com');
     const out = await createResumeExtractor().extractText(bytes, 'text/plain');
-    // A .txt résumé's addresses are already characters; nothing to recover.
+    // A .txt resume's addresses are already characters; nothing to recover.
     expect(out).toBe('Ada Lovelace\nhttps://example.com');
   });
 
@@ -133,7 +133,7 @@ describe('other upload types are unchanged', () => {
 describe('a PDF’s LINES survive extraction', () => {
   /*
    * The defect these close. `unpdf`'s `extractText` returns a page as one flat
-   * string, so every line break became a space and a real résumé arrived as a
+   * string, so every line break became a space and a real resume arrived as a
    * single 500-character paragraph: the name, the headline, the contact line
    * and every section heading run together. The model given that took the
    * candidate's CITY as their name and attached no bullets to their one role.
@@ -176,7 +176,7 @@ describe('a PDF’s LINES survive extraction', () => {
 
   it('marks a column break more widely than a word space', async () => {
     /*
-     * Résumés are full of right-aligned dates and locations, and
+     * Resumes are full of right-aligned dates and locations, and
      * `Acme    2020 – Present` says "two fields" where one space would read as
      * one. A hint, not a structure — nothing downstream parses it.
      */

@@ -364,7 +364,7 @@ Changing formatting SHALL mark the document unsaved by the same rule text edits 
 
 ### Requirement: The editing surface is the Editor
 
-The surface where a candidate edits a résumé SHALL be named the **Editor**, in its heading, in the
+The surface where a candidate edits a resume SHALL be named the **Editor**, in its heading, in the
 controls that lead to it, and in its address.
 
 The address it previously occupied SHALL continue to resolve, redirecting to the new one, so that a
@@ -483,7 +483,7 @@ occupy the rail until they are asked for.
 The chooser SHALL render the offered templates from the served list, in the order given, and SHALL
 remain a list when only one template is offered.
 
-The default template SHALL be selected for a résumé that has never had one stored.
+The default template SHALL be selected for a resume that has never had one stored.
 
 #### Scenario: The chooser shows what is offered, in order
 
@@ -524,7 +524,7 @@ The default template SHALL be selected for a résumé that has never had one sto
 
 #### Scenario: A new resume starts on the default template
 
-- **WHEN** a résumé that has never been edited is opened in the editor
+- **WHEN** a resume that has never been edited is opened in the editor
 - **THEN** the catalog's default template is selected
 
 ### Requirement: The rail is the document's control column

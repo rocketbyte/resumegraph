@@ -3,7 +3,7 @@
 ## Why
 
 The editor is the one screen in the app that is short of width. It renders a
-résumé at real size beside a control rail, and the sidebar takes 268px off the
+resume at real size beside a control rail, and the sidebar takes 268px off the
 front of that — on a 13-inch laptop the page ends up smaller than the paper it
 represents, and the candidate's first act on arriving is to collapse the
 sidebar by hand, every time.
@@ -34,7 +34,7 @@ that has no use for a rail.
   moved, two seconds later — one wait, which outlasts the sidebar's own 200ms
   transition many times over and so does two jobs at once: never measure a
   column that is still changing size, and leave a beat between the movements.
-  The menu hides, the screen rests, then the résumé grows.
+  The menu hides, the screen rests, then the resume grows.
 
 - **A claim is not a preference.** The candidate's choice is never overwritten,
   so nothing has to remember a "state before the editor" and there is no

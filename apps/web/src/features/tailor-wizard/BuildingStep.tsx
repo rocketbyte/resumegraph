@@ -36,11 +36,11 @@ function useStreamed(text: string): StreamedResume {
 
 /** One part every this many milliseconds, when the result is assembled in view. */
 const PART_MS = 90;
-/** The finished résumé holds this long before the wizard moves on. */
+/** The finished resume holds this long before the wizard moves on. */
 const HOLD_MS = 900;
 
 /**
- * The finished résumé, put together in view. When the stream carried its parts
+ * The finished resume, put together in view. When the stream carried its parts
  * they are already on screen and the rest arrive; when it did not (the writer
  * answers in one piece), every part arrives from the result, in reading order.
  * Then a beat to see it whole, and on.
@@ -83,7 +83,7 @@ function useAssembly(
   return whole && shown !== null ? firstParts(whole, shown) : streamed;
 }
 
-/** A part of the résumé arriving: it rises into place the moment it is readable. */
+/** A part of the resume arriving: it rises into place the moment it is readable. */
 function Arrive({
   children,
   className,
@@ -118,9 +118,9 @@ const SectionTitle = ({ children }: { children: ReactNode }) => (
 const PHASE_AT_MS = [0, 7000, 18000, 32000, 48000];
 
 /**
- * The tailored résumé, written in view (#139, #140). A whole page, the size
+ * The tailored resume, written in view (#139, #140). A whole page, the size
  * the screen allows, on a slow liquid halo. Until the writer's words arrive the
- * page drafts itself in a résumé's shape while the posting's own keywords drift
+ * page drafts itself in a resume's shape while the posting's own keywords drift
  * in and dissolve into it, and a short list says what the writer is doing.
  * When the words arrive they are set on the same page, part by part.
  */
@@ -341,7 +341,7 @@ const DRAFT: { heading: number; lines: number[] }[] = [
  * The page drafting itself while the writer works: the name, the contact line,
  * then each section's heading and lines, inked left to right with a bright
  * nib at the tip. Once full it lifts away and starts a fresh draft — it never
- * pretends to be the résumé, only to be the writing of one.
+ * pretends to be the resume, only to be the writing of one.
  */
 function Draft() {
   const reduce = useReducedMotion();

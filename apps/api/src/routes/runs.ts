@@ -69,10 +69,10 @@ import { exportSubjectPrefix } from '../export/cache.js';
  * The questions this run still has for its owner, if any.
  *
  * TWO cases, one field, because to a client they are the same thing —
- * questions whose answers would change the résumé:
+ * questions whose answers would change the resume:
  *
  * 1. A waiting interview, so it can be picked up again.
- * 2. A FINISHED résumé carrying gaps nobody was ever asked about. The writer
+ * 2. A FINISHED resume carrying gaps nobody was ever asked about. The writer
  *    reported them unevidenced and refused to invent them, which is the product
  *    working exactly as intended; leaving the candidate a list they cannot act
  *    on is not.
@@ -205,7 +205,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
    *
    * The career record when there is one — attribution, placement and the
    * record's enrichment all key against it. Without one, the roles the analyst
-   * read in the uploaded résumé (#140): a first tailoring, or a guest's, then
+   * read in the uploaded resume (#140): a first tailoring, or a guest's, then
    * asks where an answer happened like any other, and the writer places it
    * under the employer the candidate named. A run analysed before the analyst
    * named roles has none, and its answers stay unplaced as they always were.
@@ -228,7 +228,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
    * stand in front of billable work, and putting it in front of free work would
    * charge a candidate for pressing New.
    *
-   * It lands at `done` immediately because it IS done — an empty résumé is a
+   * It lands at `done` immediately because it IS done — an empty resume is a
    * complete document with nothing in it yet, and the editor is where it gets
    * filled in. Any other status would send the library card into an interview
    * that does not exist.
@@ -245,7 +245,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
 
     /*
      * The candidate's own name, from what the product already knows: the career
-     * record if they have one, else the account they signed in with. A résumé
+     * record if they have one, else the account they signed in with. A resume
      * must carry a name — `ResumeObjectSchema` requires it — and starting from
      * scratch should not begin by asking for something already on file.
      */
@@ -282,7 +282,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
   });
 
   /*
-   * POST /runs/import — a document built from a résumé the candidate already has.
+   * POST /runs/import — a document built from a resume the candidate already has.
    *
    * Registered before `/runs/:id` for the reason `/runs/blank` records: a
    * literal segment and a parameter are the same shape to the router, and the
@@ -299,7 +299,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
    * call. Reserved BEFORE the model call and released if it fails, so a failed
    * import costs the candidate nothing. Independent of the tailoring allowance
    * by construction: the meter keeps the two counters apart, so exhausting
-   * imports cannot eat the résumés a plan advertises.
+   * imports cannot eat the resumes a plan advertises.
    */
   r.post('/runs/import', async (c) => {
     const owner = await deps.owner(c);
@@ -352,7 +352,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
      * A name, always.
      *
      * `ResumeObjectSchema` requires one, and the structurer usually finds it —
-     * but a résumé whose name is an image, or a file that was mostly unreadable,
+     * but a resume whose name is an image, or a file that was mostly unreadable,
      * can come back with it blank. The fallbacks are the ones `/runs/blank`
      * uses, ending in the same placeholder the candidate edits.
      */
@@ -400,7 +400,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
    * by id alone would be the one operation that took the caller's word for
    * whose document it was.
    *
-   * A HARD delete. A run holds the candidate's résumé text and their interview
+   * A HARD delete. A run holds the candidate's resume text and their interview
    * answers, both personal data, so "delete this document" has to mean the
    * record is gone rather than hidden. Hiding is what a `drop` edit does INSIDE
    * a document, where the match score and the requirement audit are derived
@@ -408,9 +408,9 @@ export function runsRoutes(deps: RunsDeps): Hono {
    * run itself is gone.
    *
    * The cover letters written from it go too. A letter is grounded in this
-   * run's résumé and answers, so its text carries the same personal data —
+   * run's resume and answers, so its text carries the same personal data —
    * keeping it would leave that content under a job the candidate can no longer
-   * see, and leave the letters screen offering a letter for a résumé that is
+   * see, and leave the letters screen offering a letter for a resume that is
    * not there. Letters FIRST: if that fails the run stays, and the candidate
    * can press delete again. The other order can strand letters with no document
    * to reach them from.
@@ -483,7 +483,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
         // Projection of the spec analyze already produced — no extra LLM call.
         job: summarizeJob(job_spec),
         // Every requirement with its evidence (#139): the same projection
-        // discipline, and never the report's quoted résumé proof.
+        // discipline, and never the report's quoted resume proof.
         requirements: requirementsOf(job_spec, gap_report),
       });
     } catch (err) {
@@ -647,15 +647,15 @@ export function runsRoutes(deps: RunsDeps): Hono {
       };
 
       /*
-       * No record yet, or one that says nothing: the résumé just generated
+       * No record yet, or one that says nothing: the resume just generated
        * BECOMES the record, exactly as written.
        *
        * There is nothing to merge against, so there is no plan, no conflict and
        * no review — the same reasoning `POST /career-profile/sources` uses for a
-       * first source, and it costs no model call because this résumé is already
+       * first source, and it costs no model call because this resume is already
        * structured.
        *
-       * Worth knowing what is being kept: a tailored résumé is shaped by the
+       * Worth knowing what is being kept: a tailored resume is shaped by the
        * posting it was written for — the headline mirrors that job title and the
        * summary argues for it. Seeding from it verbatim is the product decision,
        * and the record is editable afterwards.
@@ -849,7 +849,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
           job_spec: jobSpec,
           gap_report: gapReport,
           /* Everything the run knows, not only what this request carried:
-             a follow-up about one gap must not cost the résumé the answers
+             a follow-up about one gap must not cost the resume the answers
              that produced it. */
           answers: mergedWriterAnswers,
           grounding: groundingResume,
@@ -1101,10 +1101,10 @@ export function runsRoutes(deps: RunsDeps): Hono {
        * The questions this run still has for the candidate.
        *
        * TWO cases, one field, because to the client they are the same thing —
-       * questions whose answers would change the résumé:
+       * questions whose answers would change the resume:
        *
        * 1. A waiting interview, picked up again.
-       * 2. A FINISHED résumé with gaps nobody was ever asked about. The writer
+       * 2. A FINISHED resume with gaps nobody was ever asked about. The writer
        *    reported them unevidenced and refused to invent them, which is the
        *    product working; leaving the candidate a list they cannot act on is
        *    not. `unclosedGaps` excludes anything already answered, so the offer
@@ -1243,7 +1243,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
    * is addressed.
    *
    * Offered for a run in ANY status, unlike the presentation route, which needs
-   * a finished résumé to present. A document waiting on an interview is still a
+   * a finished resume to present. A document waiting on an interview is still a
    * document in the library, and it is the one a candidate is most likely to
    * want to tell apart from its neighbours.
    *
@@ -1295,7 +1295,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
 
   /**
    * Archive a document, or restore it. Hides it from the library's default
-   * view and touches nothing else — the résumé, its posting, its answers and
+   * view and touches nothing else — the resume, its posting, its answers and
    * its letters stay exactly as they were. Idempotent: archiving twice keeps
    * the first date.
    */

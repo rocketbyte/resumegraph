@@ -3,7 +3,7 @@
 ## Why
 
 After #42 the record grounds every run — and **nothing writes to its evidence log**.
-#39 defined it, #40 does not fill it, #41 merges résumés rather than answers, and
+#39 defined it, #40 does not fill it, #41 merges resumes rather than answers, and
 #42 reads it and finds it empty. The one thing the product collects that exists
 nowhere else — the candidate's own words about what they have actually done — is
 still filed under the run that asked for it and read by nothing afterwards.
@@ -25,8 +25,8 @@ and is treated as one rather than slipped in as an implementation detail.
   verbatim, with the question each answered and the run it came from. Nothing is
   rewritten on the way in; that rule is #39's and it is not relaxed here.
 
-- **Nothing model-written enters the record.** The tailored résumé's bullets are the
-  writer's prose, and they stay on the run. A candidate who wants a finished résumé
+- **Nothing model-written enters the record.** The tailored resume's bullets are the
+  writer's prose, and they stay on the run. A candidate who wants a finished resume
   folded into their record can do it through #41's ingestion, with its review. This
   change writes only what the candidate typed themselves.
 
@@ -103,7 +103,7 @@ None. This change connects capabilities that already exist.
 - **No capture from anywhere but a finished run's confirmed answers.** Not from
   abandoned runs, not from partially answered ones, not from anything typed into a
   field and not submitted.
-- **No inference from evidence to résumé content.** Evidence stays evidence. Turning
+- **No inference from evidence to resume content.** Evidence stays evidence. Turning
   an answer into a bullet is what the writer does, per run, grounded — and it stays
   there.
 - **No cross-account learning of any kind.** Nothing a candidate types informs

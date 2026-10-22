@@ -11,9 +11,9 @@ breakpoint never makes a request more expensive — it only lets a shorter prefi
   module constant, so it is stable by construction; declaring it per prompt would be ceremony.
   On a model whose minimum the prefix does not reach (Haiku 4.5), the marker caches nothing and
   costs nothing — an uncached prefix pays no write premium.
-- **Three breakpoints: system, the declared stable boundary (résumé or career record), the
+- **Three breakpoints: system, the declared stable boundary (resume or career record), the
   last block.** Within the four allowed. The last block still serves repairs, which re-send the
-  same prefix seconds later; its extra write is now only the few hundred tokens after the résumé.
+  same prefix seconds later; its extra write is now only the few hundred tokens after the resume.
 - **5-minute TTL everywhere.** Same as today, so the worst case (no reuse) costs exactly what it
   costs now.
 

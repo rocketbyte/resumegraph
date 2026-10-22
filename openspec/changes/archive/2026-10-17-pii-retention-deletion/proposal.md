@@ -2,14 +2,14 @@
 
 ## Why
 
-The product holds a person's résumé, their employment history, the answers they gave about
+The product holds a person's resume, their employment history, the answers they gave about
 it, and everything written from them. It is offered worldwide. Today:
 
 - **Nothing states how long any of it is kept**, and nothing enforces it except three TTLs
   (`rate_limits`, `process_failures`, `pending_merges`). One of those three does not actually
   work: `pending_merges.expires_at` is an ISO string, Firestore TTL deletes only on Timestamp
   fields, and no TTL policy is declared for the collection. So a proposal holding **two full
-  résumés** is hidden from reads but kept indefinitely.
+  resumes** is hidden from reads but kept indefinitely.
 - **There is no way to delete an account.** The Preferences danger zone opens a dialog that
   says deletion is unavailable, and the privacy policy tells people to email a mailbox.
 - **Deleting a document leaves files behind.** `DELETE /runs/:id` removes the run and its
@@ -61,7 +61,7 @@ user, wherever they live, rather than maintaining per-jurisdiction behaviour.
   - Once a deletion is requested it is final: there is no grace period and no undo.
 - **Self-service data export**: `GET /me/export` returns one versioned JSON document with
   everything held about the account. That covers the profile, every document with its
-  résumé, answers, result and presentation, every cover letter, the career record, usage, the
+  resume, answers, result and presentation, every cover letter, the career record, usage, the
   subscription and the purchases. The export is rate limited.
 - **The app**: the Preferences danger zone gains "Download your data" and a working "Delete
   account" dialog. The dialog states exactly what is erased, what is kept and why, and that
@@ -104,10 +104,10 @@ user, wherever they live, rather than maintaining per-jurisdiction behaviour.
   omitted from the export by design.
 - **Customer-managed encryption keys.** Google's default encryption at rest and in transit
   meets the standard for this data. The policy documents the choice.
-- **Changing the global résumé screen's "no export" rule** (`global-resume`, #40). That rule
+- **Changing the global resume screen's "no export" rule** (`global-resume`, #40). That rule
   is about sending the career record to employers as a document. The account data export is a
   machine-readable copy for the owner under their access right. It lives in Settings, is
-  labelled as such, and is not a résumé.
+  labelled as such, and is not a resume.
 
 ## Impact
 
@@ -135,7 +135,7 @@ user, wherever they live, rather than maintaining per-jurisdiction behaviour.
   account's own documents.
 - **PII:**
   - _Retention._ Every store's retention is now stated and enforced (see the inventory).
-  - _Deletion._ Account deletion erases résumé text, answers, results, presentations, cover
+  - _Deletion._ Account deletion erases resume text, answers, results, presentations, cover
     letters, the career record, pending proposals, the profile, usage, failure records, rate
     counters, stored files and the identity.
   - _What survives._ Purchases, the subscription record and payment events survive under a

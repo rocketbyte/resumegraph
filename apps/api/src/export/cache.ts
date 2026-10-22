@@ -9,7 +9,7 @@ import {
 /**
  * How long a rendered artifact survives.
  *
- * A rendered résumé is derived personal data, so it expires whether or not
+ * A rendered resume is derived personal data, so it expires whether or not
  * anyone asks it to. Long enough that a candidate downloading the same document
  * over a week of applications never waits for a re-render; short enough that an
  * abandoned export does not sit in a bucket indefinitely.

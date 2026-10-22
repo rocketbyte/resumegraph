@@ -112,7 +112,7 @@ order. Sections that follow it SHALL NOT be interleaved with it.
 The chooser SHALL render the offered templates from the served list, in the order given, and SHALL
 remain a list when only one template is offered.
 
-The default template SHALL be selected for a résumé that has never had one stored.
+The default template SHALL be selected for a resume that has never had one stored.
 
 #### Scenario: The chooser shows what is offered, in order
 
@@ -159,7 +159,7 @@ The default template SHALL be selected for a résumé that has never had one sto
 
 #### Scenario: A new resume starts on the default template
 
-- **WHEN** a résumé that has never been edited is opened in the editor
+- **WHEN** a resume that has never been edited is opened in the editor
 - **THEN** the catalog's default template is selected
 
 ## ADDED Requirements

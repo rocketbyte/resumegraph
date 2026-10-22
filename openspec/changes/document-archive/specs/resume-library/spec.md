@@ -3,7 +3,7 @@
 ### Requirement: A document can be archived and restored
 
 A document's menu SHALL offer to archive it. Archiving SHALL hide the document from the library's
-default view, and SHALL NOT delete or change the résumé, its posting, its interview answers, or any
+default view, and SHALL NOT delete or change the resume, its posting, its interview answers, or any
 cover letter written from it. An archived document's menu SHALL offer to restore it, which returns
 it to the default view unchanged.
 

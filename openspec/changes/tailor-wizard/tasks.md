@@ -1,7 +1,7 @@
 ## 1. Requirements projection (libs/core, apps/api)
 
-- [x] 1.1 libs/core: add `RequirementViewSchema` `{ id, text, priority, evidence }`, an optional `requirements` on `CreateRunResponseSchema`, and the pure `requirementsOf(spec, gap)` beside `summarizeJob` — never carrying `resume_proof`; unit test the projection (order kept, evidence mapped, no résumé text)
-- [x] 1.2 apps/api: `POST /runs` includes `requirements`; extend the create-run route test to assert it is present and carries no résumé text
+- [x] 1.1 libs/core: add `RequirementViewSchema` `{ id, text, priority, evidence }`, an optional `requirements` on `CreateRunResponseSchema`, and the pure `requirementsOf(spec, gap)` beside `summarizeJob` — never carrying `resume_proof`; unit test the projection (order kept, evidence mapped, no resume text)
+- [x] 1.2 apps/api: `POST /runs` includes `requirements`; extend the create-run route test to assert it is present and carries no resume text
 
 ## 2. Foundations (apps/web)
 
@@ -16,12 +16,12 @@
 
 ## 4. Steps (apps/web)
 
-- [x] 4.1 apps/web: Résumé step — career record (default), upload (react-dropzone), type it in; exactly one source; Next gated
+- [x] 4.1 apps/web: Resume step — career record (default), upload (react-dropzone), type it in; exactly one source; Next gated
 - [x] 4.2 apps/web: Job step — posting field, application caption and unedited-posting rule; starting the run gated on a posting
-- [x] 4.3 apps/web: Analysis step — the source résumé laid out line by line while waiting (indeterminate, no numbers), then requirements settling into met / partial / missing with the report's score; Continue to coach
+- [x] 4.3 apps/web: Analysis step — the source resume laid out line by line while waiting (indeterminate, no numbers), then requirements settling into met / partial / missing with the report's score; Continue to coach
 - [x] 4.4 apps/web: Coaching step — the existing interview card logic (Question N of M, role attribution, back, one batched submission), restyled for the wizard
-- [x] 4.5 apps/web: Building step — the résumé assembling from the parsed stream, or from the result in reading order when the stream did not carry it; then the Template step; failure shows the error and retry
-- [x] 4.6 apps/web: Template step — `TemplateDocument` at preview scale, the catalog rail switching templates and saving the presentation, the audit (scores, changes, still missing), Track/Open application, Open my résumé into the preview
+- [x] 4.5 apps/web: Building step — the resume assembling from the parsed stream, or from the result in reading order when the stream did not carry it; then the Template step; failure shows the error and retry
+- [x] 4.6 apps/web: Template step — `TemplateDocument` at preview scale, the catalog rail switching templates and saving the presentation, the audit (scores, changes, still missing), Track/Open application, Open my resume into the preview
 
 ## 5. Retire the workspace and verify (apps/web)
 

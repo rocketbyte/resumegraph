@@ -5,7 +5,7 @@
 ### Requirement: One offer asks which way to start
 
 The Resumes section SHALL present a **single** way into a new document, and activating it SHALL ask
-which way the candidate wants: a blank page, or a résumé they already have.
+which way the candidate wants: a blank page, or a resume they already have.
 
 The offer SHALL be named for the **question** rather than for either answer, so that activating it
 cannot promise one outcome and then ask whether that outcome was intended.
@@ -26,7 +26,7 @@ allowance — and SHALL state the accepted file formats, **before** either is ch
 #### Scenario: The offer is named for the question
 
 - **WHEN** the offer is shown
-- **THEN** it is named for starting a résumé rather than for starting a blank one
+- **THEN** it is named for starting a resume rather than for starting a blank one
 
 #### Scenario: Asking creates nothing
 
@@ -54,10 +54,10 @@ allowance — and SHALL state the accepted file formats, **before** either is ch
 - **WHEN** one way is already under way
 - **THEN** the other cannot be started, so a second document is never created unasked
 
-### Requirement: An imported résumé opens in the editor, populated
+### Requirement: An imported resume opens in the editor, populated
 
 On a successful import the app SHALL open the new document in the editor, with the fields the
-résumé supplied already filled in, so the candidate's first act is to correct what was read rather
+resume supplied already filled in, so the candidate's first act is to correct what was read rather
 than to type what they already had.
 
 The editor SHALL be the correction surface: the app SHALL NOT require the candidate to approve the
@@ -75,7 +75,7 @@ reopening it, and SHALL distinguish, in what it tells them:
 
 - a file whose format is not accepted, naming the formats that are;
 - a file too large to accept;
-- a file that yielded **too little text to build a résumé from** — which is what a scanned or
+- a file that yielded **too little text to build a resume from** — which is what a scanned or
   image-only document produces, and which SHALL NOT be reported as success nor as a generic
   failure;
 - an exhausted allowance, which is not a failure of the file;
@@ -90,7 +90,7 @@ No failure SHALL leave a document created but empty.
 
 #### Scenario: A scanned document is reported as unreadable, not as empty
 
-- **WHEN** a chosen file yields too little text to build a résumé from
+- **WHEN** a chosen file yields too little text to build a resume from
 - **THEN** the view says the file could not be read, and no document is created
 
 #### Scenario: An exhausted allowance is reported as such

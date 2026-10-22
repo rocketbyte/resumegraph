@@ -2162,7 +2162,7 @@ describe('the template gallery', () => {
    * have: server-rendering the editor yields "a document of exactly the right
    * shape with every field `undefined`" — correct structure, no content.
    */
-  it.each(locales)('fills every panel with a résumé (%s)', (l) => {
+  it.each(locales)('fills every panel with a resume (%s)', (l) => {
     const previews = LOCALES[l].templateGallery.previews;
     const html = galleryFor(l);
     for (const id of ids) {
@@ -2184,7 +2184,7 @@ describe('the template gallery', () => {
 
   /*
    * The panel draws the WHOLE record. A panel that stopped early left half the
-   * paper white, which reads as an empty résumé — the opposite of the point.
+   * paper white, which reads as an empty resume — the opposite of the point.
    */
   it.each(locales)('draws the whole record in the panel (%s)', (l) => {
     const previews = LOCALES[l].templateGallery.previews;
@@ -2245,7 +2245,7 @@ describe('the template gallery', () => {
 
   /*
    * Depth, asserted as a floor rather than left to taste. A panel showing one
-   * role and a skills line is a layout sample; a résumé that stops half way
+   * role and a skills line is a layout sample; a resume that stops half way
    * down the page reads as an empty document, which is the opposite of what
    * this section is for.
    */
@@ -2262,7 +2262,7 @@ describe('the template gallery', () => {
   });
 
   /* Four renderings of one person would show the templates and say nothing
-     about whose résumé they are for. */
+     about whose resume they are for. */
   it.each(locales)('gives each template a different candidate (%s)', (l) => {
     const previews = LOCALES[l].templateGallery.previews;
     const names = ids.map((id) => previews[id].name);

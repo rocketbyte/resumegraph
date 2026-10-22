@@ -51,7 +51,7 @@ runs.
 
 ### Requirement: Structure loss is a defect of extraction, not of the reader
 
-Every consumer of an uploaded résumé — tailoring and importing alike — SHALL receive the same
+Every consumer of an uploaded resume — tailoring and importing alike — SHALL receive the same
 line-preserving text, so that no consumer has to reconstruct a structure extraction discarded.
 
 #### Scenario: Tailoring and importing read the same text

@@ -31,7 +31,7 @@ const full = JSON.stringify({
 /** The stream cut just before `marker` — what the screen has at that moment. */
 const upTo = (marker: string) => full.slice(0, full.indexOf(marker));
 
-describe('the résumé as it streams', () => {
+describe('the resume as it streams', () => {
   it('shows only the parts already complete, never a half-written word', () => {
     const r = streamedResume(upTo('by 40%'));
     expect(r.summary).toBe('Site reliability engineer who keeps payments up.');
@@ -46,7 +46,7 @@ describe('the résumé as it streams', () => {
     expect(streamedResume(upTo('"bullets":[]}')).experience).toHaveLength(2);
   });
 
-  it('reads the whole résumé once the stream is complete', () => {
+  it('reads the whole resume once the stream is complete', () => {
     const r = streamedResume(full);
     expect(r.experience.map((e) => e.company)).toEqual(['Acme', 'Initech']);
     expect(r.skills[0]?.items).toEqual(['Kubernetes', 'Go']);
@@ -61,7 +61,7 @@ describe('the résumé as it streams', () => {
   });
 });
 
-describe('the finished résumé, assembled in view', () => {
+describe('the finished resume, assembled in view', () => {
   const whole = streamedResume(full);
 
   it('reveals parts in reading order, a role before its bullets', () => {
@@ -72,7 +72,7 @@ describe('the finished résumé, assembled in view', () => {
     expect(three.skills).toEqual([]);
   });
 
-  it('is the whole résumé once every part is revealed', () => {
+  it('is the whole resume once every part is revealed', () => {
     expect(firstParts(whole, partsOf(whole))).toEqual(whole);
   });
 });

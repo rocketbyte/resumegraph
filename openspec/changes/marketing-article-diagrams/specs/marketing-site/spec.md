@@ -129,11 +129,11 @@ inline and is therefore paid for on every article view rather than cached once.
 
 Article figures SHALL depict invented content only, on the same basis as the
 existing illustrations: a site whose promise is that it will not fabricate a
-candidate's experience cannot illustrate itself with a real résumé. A figure
+candidate's experience cannot illustrate itself with a real resume. A figure
 SHALL NOT contradict the claims of the article it accompanies.
 
 #### Scenario: No personal data enters an illustration
 
-- **WHEN** a figure depicts résumé or posting content
+- **WHEN** a figure depicts resume or posting content
 - **THEN** that content is invented for the page
 - **AND** no personal data is introduced by this capability

@@ -186,7 +186,7 @@ export function useDesignerState(
   );
   const [savedSpacing, setSavedSpacing] = useState<ResumeSectionSpacing>([]);
   /*
-   * A résumé never saved starts in the app's language; a stored one without a
+   * A resume never saved starts in the app's language; a stored one without a
    * language has always printed English, and keeps doing so.
    */
   const appLocale = useLocale();

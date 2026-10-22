@@ -41,7 +41,7 @@ function covers(rect: number[], item: PositionedText): boolean {
  *
  * A hyperlink in a PDF is an `/Annots` entry with a `/URI` action and a
  * rectangle — never a character in the page's text. `extractText` therefore
- * loses every address in the document, which is why an uploaded résumé whose
+ * loses every address in the document, which is why an uploaded resume whose
  * "GitHub" is a link arrived here as the bare word.
  *
  * The annotation does not carry the anchor text either: `contents` is undefined
@@ -71,7 +71,7 @@ async function recoverLinks(pdf: {
     for (const annotation of links) {
       const url = String(annotation['url']).trim();
       /*
-       * The SAME boundary the editor enforces. A résumé is exported and
+       * The SAME boundary the editor enforces. A resume is exported and
        * reopened elsewhere, so a `javascript:` target is a script-injection
        * vector wherever it entered from — including a file somebody uploaded.
        * Dropped rather than repaired: guessing what a malformed address meant
@@ -105,7 +105,7 @@ async function recoverLinks(pdf: {
  * costs three schema changes less.
  *
  * Labelled, because an address on its own tells the writer nothing about which
- * part of the résumé it belongs to.
+ * part of the resume it belongs to.
  */
 function linksAsText(links: RecoveredLink[]): string {
   if (links.length === 0) return '';
@@ -121,7 +121,7 @@ function linksAsText(links: RecoveredLink[]): string {
  * Not zero: a line mixing sizes or a superscript puts its items on baselines a
  * fraction apart, and a bold run is often emitted with a baseline that differs
  * in the last decimal. Two user-space units is well under a line's leading at
- * any résumé font size and well over that jitter.
+ * any resume font size and well over that jitter.
  */
 const SAME_LINE = 2;
 
@@ -147,7 +147,7 @@ const WORD_GAP = 0.25;
  * ## Why this exists
  *
  * `unpdf`'s `extractText` returns a page as one flat string: every line break
- * in the document becomes a space. A résumé carries almost all of its structure
+ * in the document becomes a space. A resume carries almost all of its structure
  * in exactly those breaks, so what reached the model was one 500-character
  * paragraph in which the name, the headline, the contact line and every section
  * heading ran together — `Apple 2026-10 – Present Principal Software Engineer
@@ -166,7 +166,7 @@ const WORD_GAP = 0.25;
  * ordered left to right, and the groups are emitted top to bottom — PDF user
  * space has `y` increasing UPWARD, hence the descending sort.
  *
- * A wide horizontal gap becomes TWO spaces rather than one. Résumés are full of
+ * A wide horizontal gap becomes TWO spaces rather than one. Resumes are full of
  * right-aligned dates and locations, and `Apple    2026-10 – Present` says
  * "two fields" where `Apple 2026-10 – Present` reads as one. It is a hint, not
  * a structure: nothing downstream parses it, and a producer that lays out
@@ -225,7 +225,7 @@ function positioned(content: { items: readonly unknown[] }): PositionedText[] {
  * uses `unpdf` (serverless-friendly, no native deps), loaded lazily so the text
  * path stays light. Unsupported types throw a typed error.
  *
- * A PDF's LINKS are recovered too — see `recoverLinks`. A plain-text résumé
+ * A PDF's LINKS are recovered too — see `recoverLinks`. A plain-text resume
  * needs no equivalent: its addresses are already characters in the file.
  */
 export function createResumeExtractor(): ResumeExtractor {
@@ -252,7 +252,7 @@ export function createResumeExtractor(): ResumeExtractor {
         const body = pages.join('\n\n');
         /*
          * A document with no links extracts to exactly its text content, so
-         * this change is invisible to every résumé that carries none.
+         * this change is invisible to every resume that carries none.
          */
         const links = await recoverLinks(
           pdf as unknown as Parameters<typeof recoverLinks>[0],

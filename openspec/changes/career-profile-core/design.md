@@ -88,7 +88,7 @@ and the most dangerous thing to reshape. Turning it into a bullet requires writi
 prose, and prose written from prose is where invention enters.
 
 So evidence is stored **exactly as typed**, with the question it answered and the
-run that collected it, and it is never a résumé field. It is grounding material:
+run that collected it, and it is never a resume field. It is grounding material:
 another input the analysts and the writer may read, on the same footing as the
 source resume. Promoting evidence into the record's bullets is a separate decision
 with a separate risk, and it belongs to #43 where a human confirms it.
@@ -123,7 +123,7 @@ because that is where its first caller was. The server needs the same function t
 ground a run on the profile (#42), and the review screen's "Copy as text" and #20's
 reuse path need it to keep producing exactly what they produce today.
 
-A server-side copy would be a second definition of "what this résumé says", drifting
+A server-side copy would be a second definition of "what this resume says", drifting
 from the one the candidate sees on the Copy button. It moves to `libs/core`, where
 it depends on nothing and both sides import it. Its existing tests move with it.
 
@@ -136,7 +136,7 @@ else's.
 
 `GET` on a candidate with no profile is **404, not an empty profile**. The
 difference is the entire first-run experience: #40 must know whether to show the
-record or to offer to create one, and an empty record that renders as a blank résumé
+record or to offer to create one, and an empty record that renders as a blank resume
 would look like data loss.
 
 ## Risks / Trade-offs

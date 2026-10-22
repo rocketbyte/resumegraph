@@ -20,7 +20,7 @@ import {
 } from '@resumegraph/core';
 
 /**
- * `POST /runs/:id/export` — the résumé as a file.
+ * `POST /runs/:id/export` — the resume as a file.
  *
  * What is defended here is the gate, not the typography: who may reach the
  * renderer, what a failure leaves behind, and that a document already rendered
@@ -140,7 +140,7 @@ describe('POST /runs/:id/export', () => {
     expect(renderer.render).not.toHaveBeenCalled();
   });
 
-  it('refuses a run with no tailored résumé', async () => {
+  it('refuses a run with no tailored resume', async () => {
     const store = createInMemoryRunStore();
     const renderer = fakeRenderer();
     const run = await store.create({
@@ -177,7 +177,7 @@ describe('POST /runs/:id/export', () => {
     vi.unstubAllEnvs();
   });
 
-  it('serves a second export of an unchanged résumé without rendering', async () => {
+  it('serves a second export of an unchanged resume without rendering', async () => {
     const store = createInMemoryRunStore();
     const renderer = fakeRenderer();
     const app = appWith({ runStore: store, renderer, plan: 'pro' });
@@ -192,7 +192,7 @@ describe('POST /runs/:id/export', () => {
     expect(renderer.render).toHaveBeenCalledOnce();
   });
 
-  it('renders again once the résumé changes', async () => {
+  it('renders again once the resume changes', async () => {
     const store = createInMemoryRunStore();
     const renderer = fakeRenderer();
     const app = appWith({ runStore: store, renderer, plan: 'pro' });

@@ -103,7 +103,7 @@ describe('DELETE /runs/:id', () => {
 
   it('removes the document, and its cover letters with it', async () => {
     /*
-     * A HARD delete. A run holds the candidate's résumé text and their
+     * A HARD delete. A run holds the candidate's resume text and their
      * interview answers; a letter written from it carries the same content, so
      * keeping the letter would leave that under a job they can no longer see.
      */
@@ -367,7 +367,7 @@ describe('PUT /runs/:id/name', () => {
   it('costs no allowance and calls no model', async () => {
     /*
      * Naming is typing. If this ever metered, pressing Rename would spend a
-     * résumé — and the #8 gate is about billable endpoints, which this is not.
+     * resume — and the #8 gate is about billable endpoints, which this is not.
      */
     const runStore = createInMemoryRunStore();
     const run = await aRun(runStore);
@@ -444,7 +444,7 @@ describe('POST /runs/blank', () => {
     expect(llm.calls).toHaveLength(0);
 
     const stored = await runStore.get(run_id, 'user-1');
-    /* `done` because it IS done — an empty résumé is a complete document with
+    /* `done` because it IS done — an empty resume is a complete document with
        nothing in it yet, and any other status sends the library card into an
        interview that does not exist. */
     expect(stored?.status).toBe('done');
@@ -526,7 +526,7 @@ describe('POST /runs', () => {
     });
   });
 
-  it('lists every requirement with its evidence, and no résumé proof', async () => {
+  it('lists every requirement with its evidence, and no resume proof', async () => {
     const { app } = appWith([sampleJobSpec, sampleGapReport]);
     const res = await app.request('/runs', {
       method: 'POST',
@@ -538,7 +538,7 @@ describe('POST /runs', () => {
       ['kubernetes', 'strong'],
       ['terraform', 'none'],
     ]);
-    // The gap report quotes the résumé as proof; that never leaves the server.
+    // The gap report quotes the resume as proof; that never leaves the server.
     expect(JSON.stringify(body)).not.toContain('Ran production Kubernetes');
   });
 
@@ -752,7 +752,7 @@ describe('answer attribution', () => {
     ]);
   });
 
-  it('offers the uploaded résumé’s roles to a candidate with no record', async () => {
+  it('offers the uploaded resume’s roles to a candidate with no record', async () => {
     /* A first tailoring, or a guest's: the roles the analyst read are the
        places an answer can have happened (#140). */
     const { app } = appWith([sampleJobSpec, sampleGapReport]);
@@ -770,7 +770,7 @@ describe('answer attribution', () => {
     ).toEqual([['Acme', 'SRE']]);
   });
 
-  it('offers no roles when neither a record nor the résumé names one', async () => {
+  it('offers no roles when neither a record nor the resume names one', async () => {
     const { app } = appWith([sampleJobSpec, { ...sampleGapReport, roles: [] }]);
 
     const created = await jsonOf<CreateRunResponse>(
@@ -916,7 +916,7 @@ describe('a finished run enriches the record', () => {
     education: [],
     certifications: [],
   };
-  /* The résumé the run is tailored from: the same role the writer returns. */
+  /* The resume the run is tailored from: the same role the writer returns. */
   const enrichBody = {
     resume_text:
       'Ada Lovelace — Senior Engineer, Acme Corp (2021-03 – Present). Ran the platform.',
@@ -951,7 +951,7 @@ describe('a finished run enriches the record', () => {
     return store;
   }
 
-  /* The analyst names the role the uploaded résumé holds — the same one. */
+  /* The analyst names the role the uploaded resume holds — the same one. */
   const gapReport = {
     ...sampleGapReport,
     roles: [
@@ -1016,7 +1016,7 @@ describe('a finished run enriches the record', () => {
     expect(created?.version).toBe(1);
     // Exactly the generated resume, not a reduction of it.
     /*
-     * The RECORD holds a full résumé; the writer's schema omits
+     * The RECORD holds a full resume; the writer's schema omits
      * `custom_sections` so the model cannot emit one. Widened on both sides,
      * so this asserts the content matched rather than the shapes did.
      */
@@ -1527,12 +1527,12 @@ describe('GET /runs', () => {
 });
 
 /*
- * What the résumé preview needs in order to say what a saved résumé IS — the
+ * What the resume preview needs in order to say what a saved resume IS — the
  * posting it was built against, when it last moved, and how much of that
  * posting it now evidences. All three are projections of the stored record: no
  * model call, no migration, and nothing here that is not already on the run.
  */
-describe('GET /runs/:id — what a saved résumé is', () => {
+describe('GET /runs/:id — what a saved resume is', () => {
   const finish = async () => {
     const store = createInMemoryRunStore();
     const grounded = groundedTailored;
@@ -1561,7 +1561,7 @@ describe('GET /runs/:id — what a saved résumé is', () => {
 
   /*
    * The regression this closes: `job` was sent ONLY while an interview was
-   * waiting, so the screen showing a finished résumé among ten others could
+   * waiting, so the screen showing a finished resume among ten others could
    * never name the job it was for — the one place that fact matters most.
    */
   it('names the posting on a FINISHED run, not only a waiting one', async () => {
@@ -1585,8 +1585,8 @@ describe('GET /runs/:id — what a saved résumé is', () => {
     expect(view.requirements_evidenced).toBe(2);
   });
 
-  it('leaves coverage absent for a run that produced no résumé', async () => {
-    // A count describing a résumé that does not exist would be a number about
+  it('leaves coverage absent for a run that produced no resume', async () => {
+    // A count describing a resume that does not exist would be a number about
     // nothing. Absent, not zero — zero reads as "covered none of it".
     const { app } = appWith([sampleJobSpec, sampleGapReport]);
     const created = await jsonOf<CreateRunResponse>(
@@ -1614,7 +1614,7 @@ describe('GET /runs/:id — what a saved résumé is', () => {
 });
 
 /**
- * A finished résumé that still has gaps nobody was asked about.
+ * A finished resume that still has gaps nobody was asked about.
  *
  * The writer reporting a requirement as unevidenced is the product working: it
  * refused to invent experience. Leaving the candidate a list they cannot act on
@@ -1699,7 +1699,7 @@ describe('closing the gaps on a finished resume', () => {
      * round-trip through the client — they are PII and no response carries them
      * — so a follow-up can only send the ONE answer it collected. Replacing
      * would drop the original interview and re-run the writer with less than it
-     * had the first time, producing a worse résumé from an action the candidate
+     * had the first time, producing a worse resume from an action the candidate
      * took to improve it.
      */
     const runStore = createInMemoryRunStore();
@@ -1766,7 +1766,7 @@ describe('closing the gaps on a finished resume', () => {
   });
 });
 
-describe('GET /runs/:id/job — the posting a résumé was tailored against', () => {
+describe('GET /runs/:id/job — the posting a resume was tailored against', () => {
   const JOB_TEXT = [
     'Site Reliability Engineer at Acme.',
     '',
@@ -1839,7 +1839,7 @@ describe('GET /runs/:id/job — the posting a résumé was tailored against', ()
     expect(view.requirements[0].keywords).toEqual(['Kubernetes']);
   });
 
-  it('agrees with the coverage count the résumé page prints', async () => {
+  it('agrees with the coverage count the resume page prints', async () => {
     /*
      * The property the shared rule exists for: a candidate can see the marks on
      * the posting and the "2 / 2" beside the score at the same time, and two
@@ -1856,7 +1856,7 @@ describe('GET /runs/:id/job — the posting a résumé was tailored against', ()
     );
   });
 
-  it('credits only the original résumé while the interview is still waiting', async () => {
+  it('credits only the original resume while the interview is still waiting', async () => {
     /*
      * No writer output yet, so an answered requirement has not been grounded by
      * anything. Crediting it here would be the product taking credit for work
@@ -1896,7 +1896,7 @@ describe('GET /runs/:id/job — the posting a résumé was tailored against', ()
     expect((await app.request(`/runs/${created.run_id}/job`)).status).toBe(404);
   });
 
-  it('carries no résumé text and no interview answers', async () => {
+  it('carries no resume text and no interview answers', async () => {
     const { app, run_id } = await finished();
     const raw = await (await app.request(`/runs/${run_id}/job`)).text();
     expect(raw).not.toContain('RESUME');
@@ -1940,7 +1940,7 @@ describe('GET /runs/:id/job — the posting a résumé was tailored against', ()
   });
 });
 
-describe('POST /runs/import — a document from a résumé they already have', () => {
+describe('POST /runs/import — a document from a resume they already have', () => {
   const RESUME_TEXT =
     'Ada Lovelace\nSRE at Acme\nOperated Kubernetes in production';
 
@@ -1951,7 +1951,7 @@ describe('POST /runs/import — a document from a résumé they already have', (
       headers: { 'content-type': 'application/json' },
     });
 
-  it('creates a populated document from the résumé text', async () => {
+  it('creates a populated document from the resume text', async () => {
     /*
      * The whole point: the candidate does not retype what they already have.
      * `sampleTailored.resume_object` is what the fake structurer returns.
@@ -2024,7 +2024,7 @@ describe('POST /runs/import — a document from a résumé they already have', (
   it('leaves the tailoring allowance alone', async () => {
     /*
      * The allowances are independent on purpose: a plan advertising a number of
-     * tailored résumés has to deliver that number however many documents the
+     * tailored resumes has to deliver that number however many documents the
      * candidate imported.
      */
     const metering = createTestMetering();

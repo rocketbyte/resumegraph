@@ -26,7 +26,7 @@ rule ("token-only, no colour literals") that nothing enforced.
   hairline / track / gradient), the readable ink on a tinted surface, the success
   pairing, the brand ink, the danger ink, the scrollbar, and the panel ring.
 - Every component stylesheet that hard-coded one of those literals reads the token
-  instead — the shell, the résumé preview, the editor, the career record, the
+  instead — the shell, the resume preview, the editor, the career record, the
   score card, the base stylesheet.
 - The dark values are chosen for the **job** each token does, not as a dimmed copy
   of the light one: a tinted panel is a step off the ground it rests on in both
@@ -41,8 +41,8 @@ rule ("token-only, no colour literals") that nothing enforced.
   `:root` applies to both themes, and no stylesheet outside the token library may
   set one.
 
-Deliberately unchanged: the résumé's own paper is white in both themes. It is a
-document, and a dark-mode résumé is a résumé nobody can print.
+Deliberately unchanged: the resume's own paper is white in both themes. It is a
+document, and a dark-mode resume is a resume nobody can print.
 
 ## Capabilities
 
@@ -75,5 +75,5 @@ document, and a dark-mode résumé is a résumé nobody can print.
 
 **PII**
 
-- **None.** This change touches colour only. No résumé text, no answers, nothing
+- **None.** This change touches colour only. No resume text, no answers, nothing
   reaching a log or a span.

@@ -109,19 +109,19 @@ page together.
 
 ### Requirement: A document can be rendered read-only without an editing surface
 
-A résumé rendered for reading SHALL use the same template components and the same stylesheets as
+A resume rendered for reading SHALL use the same template components and the same stylesheets as
 the editable document, so that the two cannot drift apart.
 
 A read-only rendering SHALL NOT create an editing surface: it SHALL hold no editing state, offer no
 selection, and present no input control. Its cost SHALL be that of rendering the document.
 
-#### Scenario: A saved résumé renders through the same template
+#### Scenario: A saved resume renders through the same template
 
-- **WHEN** a saved résumé is displayed read-only
+- **WHEN** a saved resume is displayed read-only
 - **THEN** it is drawn by the same template components and stylesheets as the editable document,
   with its overlay and style applied
 
 #### Scenario: A read-only document has no editing state
 
-- **WHEN** a saved résumé is displayed read-only
+- **WHEN** a saved resume is displayed read-only
 - **THEN** no field is selectable, no input control is present, and no editing state is created

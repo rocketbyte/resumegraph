@@ -34,7 +34,7 @@ rather than guessed at:
   collector for every node in the document and re-walks the whole node map to
   recompute the overlay from scratch.
 
-Two smaller costs sit beside them. The read-only saved-résumé view instantiates
+Two smaller costs sit beside them. The read-only saved-resume view instantiates
 a full editor store to show a document nobody can edit. And the app is served
 with no cache policy at all — Firebase Hosting's default applies one hour to
 everything, so content-hashed assets are re-fetched needlessly while a fresh
@@ -81,14 +81,14 @@ cost has to be bounded before a second consumer depends on it.
 - **The editor's core becomes `libs/doc-editor`, holding no product knowledge.**
   The field store, selection, pagination, page geometry and the formatting
   primitives are product-free already — they address fields by path and know
-  nothing about résumés — so the rewrite is the moment to draw that boundary,
+  nothing about resumes — so the rewrite is the moment to draw that boundary,
   enforced by a lint rule rather than by intention. This is what makes the editor
   extractable as a standalone open-source library later, and what lets the server
-  renderer reuse the paginator. The **last** résumé knowledge leaves the editor in
+  renderer reuse the paginator. The **last** resume knowledge leaves the editor in
   `document-composition` (#35), which is what turns hard-coded template sections
   into a composition the editor can render without knowing what it is rendering.
 
-- **The read-only view stops being an editor.** A saved résumé renders through
+- **The read-only view stops being an editor.** A saved resume renders through
   the same components with editing switched off structurally — no store, no
   selection, no measurement of an editable surface.
 
@@ -145,7 +145,7 @@ scale; it introduces no new product surface.
   `apps/api`, every endpoint, and every stored document.
 - **LLM cost**: **zero change.** No prompt, node, model call, or model-output
   field is touched; nothing on this route has ever called a model.
-- **PII**: no change in exposure. The same résumé text is rendered to the same
+- **PII**: no change in exposure. The same resume text is rendered to the same
   owner in the same browser; no new field is stored, transmitted, logged, or
   attached to a span. The field store is in-memory for the life of the screen
   and is not persisted anywhere the overlay is not already persisted.
@@ -153,7 +153,7 @@ scale; it introduces no new product surface.
 ## Non-goals
 
 - **No change to the stored presentation.** The overlay format, its validation,
-  `PUT /runs/:id/presentation`, and every résumé already saved are untouched.
+  `PUT /runs/:id/presentation`, and every resume already saved are untouched.
   Nothing migrates.
 - **No visual change.** Not one template moves by a pixel; this change is about
   what the same pixels cost to produce.

@@ -36,7 +36,7 @@ candidate asks for a file.
 
 ### Requirement: Rendered artifacts have their own private storage location with a lifecycle
 
-Rendered documents SHALL be stored in a **private** location, separate from the résumé originals,
+Rendered documents SHALL be stored in a **private** location, separate from the resume originals,
 under a prefix scoped to the owning account.
 
 That location SHALL carry a lifecycle rule that removes artifacts after their retention limit

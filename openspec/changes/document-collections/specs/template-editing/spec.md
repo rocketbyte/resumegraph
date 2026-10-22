@@ -39,7 +39,7 @@ Every authoring operation SHALL be reachable from the keyboard.
 
 An editable document SHALL make its customisable regions visible at rest. Every item of every
 collection SHALL be outlined, distinctly from the document's own rules and borders, so that a
-candidate learns the résumé can be restructured without being told so in prose.
+candidate learns the resume can be restructured without being told so in prose.
 
 Selecting a region SHALL reveal **what can be done to it**: the region SHALL be named, and the
 operations available on it — reorder, add, remove or hide — SHALL be presented together, attached
@@ -83,9 +83,9 @@ operations, and no editing cursor.
 - **WHEN** a region is selected and then deselected
 - **THEN** no block of the document has moved and the page count is unchanged
 
-#### Scenario: A read-only résumé offers nothing
+#### Scenario: A read-only resume offers nothing
 
-- **WHEN** a saved résumé is displayed outside the editor, or rendered for export
+- **WHEN** a saved resume is displayed outside the editor, or rendered for export
 - **THEN** it carries no outline, no region name, no action, and no editing cursor
 
 ### Requirement: A writer-produced entry is hidden, never deleted

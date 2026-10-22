@@ -40,7 +40,7 @@ the top right of the content area, which is where this change puts the rail.
 - Changing what any control does, or the tab behaviour that governs them.
 - Adding a control the product has no feature for (see D4).
 - Touching the overlay model, the renderer, or any template.
-- Restyling the résumé. The panel is chrome and takes tokens; the document is
+- Restyling the resume. The panel is chrome and takes tokens; the document is
   not and takes none.
 
 ## Decisions
@@ -51,7 +51,7 @@ the top right of the content area, which is where this change puts the rail.
 
 **Why.** The left edge is where the eye returns at the start of every line. A
 control column there is placed where the document's most-used position is, and
-the résumé becomes the second thing on a screen that exists to show it. Putting
+the resume becomes the second thing on a screen that exists to show it. Putting
 the rail right also stops the editor opening with three vertical bands of grey —
 sidebar, rail, canvas — before it shows anything the candidate came for.
 
@@ -75,7 +75,7 @@ screen-reader user and a keyboard user get a sequence nobody designed, and it is
 invisible to everyone reviewing the change in a browser. Reordering the markup
 keeps all three orders identical.
 
-The cost is real and specific: a résumé is hundreds of editable fields, so
+The cost is real and specific: a resume is hundreds of editable fields, so
 "tab to the controls" becomes "tab past the whole document". That is why the
 reachability requirement is in the same change rather than a follow-up — the
 reorder without it is a regression for exactly the users the reorder was
@@ -95,7 +95,7 @@ translates. Its **contents** scroll within it when taller than it.
 **Why.** "A floating component that never scrolls" is the intent, and read
 literally it deletes every control below the fold on a laptop. #48 already
 fought this exact bug from the other direction — the canvas grew past the
-viewport and the foot of the résumé was clipped out of reach — and the answer
+viewport and the foot of the resume was clipped out of reach — and the answer
 then is the answer now: bound the box to the viewport and let the content inside
 it scroll.
 

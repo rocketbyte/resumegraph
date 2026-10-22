@@ -3,7 +3,7 @@
 ## Why
 
 The pipeline is honest — it does not invent — but it writes like a careful generalist, not like a
-recruiter who knows the field. Measured against what a professional résumé writer delivers, five
+recruiter who knows the field. Measured against what a professional resume writer delivers, five
 things fall short:
 
 1. **Relevance is not the organizing principle.** Bullets keep the order the source resume gave
@@ -86,9 +86,9 @@ None.
   role profile (~160 tokens of schema and ~100 output tokens on the Haiku node; ~60 input tokens
   in each later node's job spec). The writer's +~720 input tokens cost about what ~145 output
   tokens do at a 5:1 output/input price ratio; the bullet budget and the bounded `changes` list
-  are expected to remove more output than that on any résumé with older roles (two old roles
+  are expected to remove more output than that on any resume with older roles (two old roles
   trimmed to two bullets is ~150–300 output tokens). Expected net: roughly flat per run, and
-  lower on long résumés. `usage` per node is already logged, so this is verifiable on the first
+  lower on long resumes. `usage` per node is already logged, so this is verifiable on the first
   real runs. A figure/employer repair costs a writer call; its count is on the span.
 - **PII.** No new storage or transmission. Corrections name locations (`experience[1].bullets[2]`)
   and never text; span attributes are counts. `role_profile` describes the posting, not the

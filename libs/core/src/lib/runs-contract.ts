@@ -98,9 +98,9 @@ function head(spec: JobSpec): Omit<JobSummary, 'keywords'> {
 }
 
 /**
- * One requirement of the analyzed posting and how far the résumé proves it, as
+ * One requirement of the analyzed posting and how far the resume proves it, as
  * the client may see it (#139). The posting's words and the gap report's
- * verdict only: the report's quoted `resume_proof` is résumé text and never
+ * verdict only: the report's quoted `resume_proof` is resume text and never
  * leaves the server.
  */
 export const RequirementViewSchema = z.object({
@@ -149,15 +149,15 @@ export const CreateRunResponseSchema = z.object({
 export type CreateRunResponse = z.infer<typeof CreateRunResponseSchema>;
 
 /**
- * `POST /runs/import` request — a document built from a résumé the candidate
+ * `POST /runs/import` request — a document built from a resume the candidate
  * already has.
  *
  * TEXT, not a file. Extracting a PDF is `POST /intake/resume`'s job and it
  * already does it, including recovering the hyperlinks a PDF's text content
  * does not carry; a second upload path here would be a second place deciding
- * what a résumé file is and where the original gets stored.
+ * what a resume file is and where the original gets stored.
  *
- * @pii The text IS the candidate's résumé.
+ * @pii The text IS the candidate's resume.
  */
 export const ImportRunRequestSchema = z.object({
   resume_text: z.string().min(1),

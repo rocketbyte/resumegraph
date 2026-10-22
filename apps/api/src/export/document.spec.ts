@@ -6,7 +6,7 @@ import { buildExportDocument, EXPORT_READY_EXPRESSION } from './document.js';
  * The exported document, checked without a browser.
  *
  * Two properties are worth a test here, and both are security properties before
- * they are correctness ones: the document resolves nothing, and no résumé text
+ * they are correctness ones: the document resolves nothing, and no resume text
  * can become markup.
  */
 
@@ -49,11 +49,11 @@ describe('buildExportDocument', () => {
   });
 
   /*
-   * A résumé is candidate-supplied text and may say anything, including the
+   * A resume is candidate-supplied text and may say anything, including the
    * characters that end a script element. If it could, the rest of the bullet
    * would be parsed as markup inside the renderer's browser.
    */
-  it('cannot be escaped by a résumé that contains markup', () => {
+  it('cannot be escaped by a resume that contains markup', () => {
     const hostile = resume({
       name: '</script><img src=x onerror=alert(1)>',
       summary: '</SCRIPT ><svg onload=alert(2)>',

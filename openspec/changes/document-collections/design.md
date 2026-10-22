@@ -33,7 +33,7 @@ would. Resolution is total by construction:
 - a duplicated slot keeps its first occurrence.
 
 So every stored ordering yields a permutation of exactly the entries that exist, and a writer
-re-run that changes the array's length degrades to the writer's own order rather than to a résumé
+re-run that changes the array's length degrades to the writer's own order rather than to a resume
 that will not open — the rule `applyPresentation` already follows for a stale path.
 
 **The editor must address the base order, not the rendered order.** A template renders display
@@ -121,7 +121,7 @@ One repagination on drop.
 
 ## 5. An addition's text belongs to the addition
 
-`presentationEdits` refuses a `set` whose path does not address the writer's résumé, and the
+`presentationEdits` refuses a `set` whose path does not address the writer's resume, and the
 refusal is right — that comment describes a real retargeting bug. The branch that was missing is
 where the value goes instead.
 
@@ -173,7 +173,7 @@ in a support ticket.
 ## 9. Reordering can contradict the knowledge base
 
 `GUIDE` requires reverse-chronological experience. A free reorder lets a candidate produce a
-résumé the product's own rulebook calls wrong. It is **permitted and flagged**, not refused: the
+resume the product's own rulebook calls wrong. It is **permitted and flagged**, not refused: the
 same "permitted with its cost stated" stance the knowledge base takes on a custom heading. The
 check is a pure function over dates in `libs/core`, so the editor and any later reviewer read one
 definition.

@@ -323,7 +323,7 @@ describe('requirementsOf (the analysis the wizard shows)', () => {
     ]);
   });
 
-  it('never carries the résumé text the report quotes as proof', () => {
+  it('never carries the resume text the report quotes as proof', () => {
     expect(JSON.stringify(requirementsOf(spec, gap))).not.toContain('Initech');
   });
 });

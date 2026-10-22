@@ -6,7 +6,7 @@ The marketing home page SHALL render one preview panel for each template in the
 `libs/core` catalog, in both languages, and SHALL render a panel for no template
 that is not in the catalog.
 
-Each panel SHALL show a filled résumé — a candidate name, a summary, at least
+Each panel SHALL show a filled resume — a candidate name, a summary, at least
 one dated role with bullets, and skills — so that a visitor sees a document
 rather than an empty layout.
 
@@ -34,7 +34,7 @@ on the existing design tokens. It SHALL NOT be a raster image, an `<img>`
 element, a screenshot, or a PDF thumbnail.
 
 Every candidate depicted SHALL be invented for the page. A preview SHALL NOT
-contain a real person's résumé, a customer's data, or any personal data, and
+contain a real person's resume, a customer's data, or any personal data, and
 SHALL NOT be presented as a testimonial or an endorsement.
 
 #### Scenario: No image is introduced

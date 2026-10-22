@@ -5,8 +5,8 @@
 `web-app-i18n` (#74) made the app speak Spanish and deliberately stopped at the edge of the
 document: everything drawn by `libs/resume-templates` — the editor's rails, toolbars, the zoom
 control, the "add from career profile" picker, field guidance, date warnings, and the section
-headings a résumé prints — is still English. A Spanish candidate therefore edits a Spanish app
-around an English editor, and prints "Experience" on a Spanish résumé.
+headings a resume prints — is still English. A Spanish candidate therefore edits a Spanish app
+around an English editor, and prints "Experience" on a Spanish resume.
 
 The library is also headed for open source. Its text cannot be solved the way the app's was:
 Paraglide is an app build step, and a library that needs its consumer's compiler, catalog or
@@ -23,7 +23,7 @@ JSON file, and never be composed from English grammar at runtime — today the e
 - **Two languages, kept apart.** The **editor language** (controls, accessible names, guidance,
   warnings) follows the surface that mounts the editor. The **document language** (what prints:
   default section headings, language levels, the document's accessible name) is a property of the
-  document, so a Spanish candidate can write an English résumé for an English job and the PDF
+  document, so a Spanish candidate can write an English resume for an English job and the PDF
   matches the screen.
 - **English fallback per message.** Without a provider everything is English, exactly as today —
   so the export renderer, tests and any third-party consumer work with zero setup. A consumer's
@@ -34,8 +34,8 @@ JSON file, and never be composed from English grammar at runtime — today the e
   `this`, plural, counted, title case) and every sentence is one message that places them;
   `withArticle` and the `s`-suffix pluralisers are deleted.
 - **The presentation gains an optional `language`** (`ResumePresentation.language`, a
-  `LocaleSchema` code). Absent means English, so every existing résumé prints exactly as it did.
-  A résumé created in the app is saved with the app's language, and the editor's style rail gets
+  `LocaleSchema` code). Absent means English, so every existing resume prints exactly as it did.
+  A resume created in the app is saved with the app's language, and the editor's style rail gets
   a **Document language** control. The export renderer reads it from the stored presentation.
 - **The app wires it:** the editor language follows the app's locale; the document language
   follows the presentation.
@@ -46,7 +46,7 @@ JSON file, and never be composed from English grammar at runtime — today the e
 ## Non-goals
 
 - **Translating the candidate's text** or anything the model writes (see #74's open question 1).
-- **Date formats inside a résumé.** Dates are the candidate's data and print as written.
+- **Date formats inside a resume.** Dates are the candidate's data and print as written.
 - **Changing `libs/core`'s English.** Core stays English; the library looks its text up by the
   stable keys core already has, the same rule #74 applied to the app.
 - **Publishing the package.** This makes the library's text ready for it; packaging, licence and
@@ -57,7 +57,7 @@ JSON file, and never be composed from English grammar at runtime — today the e
 
 ### New Capabilities
 
-- `template-localization`: how the résumé library chooses, resolves and falls back its words; the
+- `template-localization`: how the resume library chooses, resolves and falls back its words; the
   catalog format and its checks; the editor/document language split; the document language on the
   presentation and in the export.
 
@@ -72,7 +72,7 @@ behaviour is stated once, in `template-localization`.
   `collections/`, `nodes/`, `kit/`, `letter/`, the 17 templates, and `export/entry.tsx`);
   `libs/core` (`ResumePresentation.language`, `PutPresentationRequest.language`); `apps/web`
   (provider around the editor and previews, the Document language control, saving the language on
-  a new résumé); `apps/api` (`PUT /runs/:id/presentation` persists `language` — through the
+  a new resume); `apps/api` (`PUT /runs/:id/presentation` persists `language` — through the
   existing `RunStore`, owned by its original change; no new adapter).
 - **Dependencies:** none.
 - **Performance:** both catalogs are imported JSON (a few KB each) in the editor and export

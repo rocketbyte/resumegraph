@@ -5,7 +5,7 @@
 Three templates exist. Two are one column, and the third — Meridian (#45) — is
 two, but it is a **dark** page: a full-bleed charcoal crown band over a
 terracotta contact rule, and its whole visual argument is the band. A candidate
-who wants a side-by-side résumé that is nevertheless **ink on white paper** has
+who wants a side-by-side resume that is nevertheless **ink on white paper** has
 no option, and neither does a candidate who prints on a machine, or through a
 browser, that will not paint background colours: Executive and Meridian both
 disclose that they force their bands to print, which is a promise about a
@@ -20,7 +20,7 @@ is worth building for three reasons that are not "a fourth arrangement":
   a guarantee no template in the catalog can currently make, and it is
   checkable in the stylesheet rather than by eye.
 - **It is the first template whose rail is on the left, and whose rail carries
-  résumé substance** — the professional summary, the technical skills, **and the
+  resume substance** — the professional summary, the technical skills, **and the
   education**. Meridian's sidebar held keywords and links; nothing was lost if a
   parser read only the main column. Here a parser that skipped the narrow column
   would miss the candidate's degrees. That forces the reading-order requirement
@@ -98,7 +98,7 @@ is worth building for three reasons that are not "a fourth arrangement":
 - **No change to the date format.** The reference writes `01/2024 to Current`
   and `06/2017`. The product writes `2024-01 - Present`, because that is what
   the knowledge base requires and what the other three templates show. A
-  per-template date format would make one résumé say two things.
+  per-template date format would make one resume say two things.
 
 - **No new paginator vocabulary.** Cobalt uses `data-flow`, `data-split` and
   `data-keep-with-next` exactly as #45 defined them. If this template needed a
@@ -153,8 +153,8 @@ is worth building for three reasons that are not "a fourth arrangement":
 
 **PII**
 
-- None added. The template renders the résumé it is given and stores nothing.
-  The miniature in the chooser draws boxes, never résumé text.
+- None added. The template renders the resume it is given and stores nothing.
+  The miniature in the chooser draws boxes, never resume text.
 
 **Ordering**
 

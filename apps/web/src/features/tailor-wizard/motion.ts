@@ -30,7 +30,7 @@ export const STEP: Transition = {
   damping: 36,
 };
 
-/** Small things arriving: lines, chips, parts of the résumé. */
+/** Small things arriving: lines, chips, parts of the resume. */
 export const SETTLE: Transition = {
   type: 'spring',
   stiffness: 420,

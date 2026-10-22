@@ -24,7 +24,7 @@
       AGPL, and its exception covers the PDF path only — see `design.md` decision 4), Arimo,
       Carlito, Gelasio, EB Garamond, Tinos — with their licences recorded beside them.
 - [x] 2.2 `@font-face` declarations in the library's stylesheet, subset to the Latin ranges a
-      résumé uses, `font-display: swap`, and each family listed **ahead of** its existing stack in
+      resume uses, `font-display: swap`, and each family listed **ahead of** its existing stack in
       `DOCUMENT_FONTS` so a failed load degrades to today's behaviour.
 - [x] 2.3 `libs/core` — `DOCUMENT_FONTS` entries name the supplied family; the stacks stay as the
       declared fallback. No entry is added or removed; no stored value changes.
@@ -68,18 +68,18 @@ write here — only the document it is given. Gated on 2.6.
       contains no credential, no signed URL and no account identifier.
 - [ ] 3.5 Fidelity test: for a fixture spanning three pages, the break positions the driver computes
       equal the sheet positions the editor computes for the same input.
-- [ ] 3.6 Purity test: the builder takes the stored résumé, the stored presentation and the renderer
+- [ ] 3.6 Purity test: the builder takes the stored resume, the stored presentation and the renderer
       version, and reads nothing else — no viewport, no locale, no clock, no session.
 - [ ] 3.7 Determinism test: the same stored document builds byte-identical HTML twice, and renders
       byte-identical PDFs at a fixed renderer version.
 - [ ] 3.8 Render tests against the real service: a fixture renders; the PDF has a text layer;
       extraction over the Executive template's two-column skills list reads in document order; a
       template that throws is reported as a failure (`failOnConsoleExceptions`) rather than
-      returning a résumé silently paginated as one page.
+      returning a resume silently paginated as one page.
 
 ## 4. The port and the endpoint (`libs/core`, `apps/api`)
 
-- [ ] 4.1 `libs/core` — `DocumentRenderer` port in `domain-ports`: résumé + presentation +
+- [ ] 4.1 `libs/core` — `DocumentRenderer` port in `domain-ports`: resume + presentation +
       template id → rendered bytes + renderer version. Framework-free.
 - [ ] 4.2 `apps/api` — the Gotenberg adapter: posts the built document to
       `/forms/chromium/convert/html` with `preferCssPageSize`, `printBackground`,
@@ -93,24 +93,24 @@ write here — only the document it is given. Gated on 2.6.
       not be retried indefinitely; the failure carries the template id and the document hash,
       never the text.
 - [ ] 4.3 `apps/api` — `POST /runs/:id/export`: owner-scoped, gated on the `template_export` grant,
-      **unmetered**. Loads the run and its presentation; refuses a run with no tailored résumé.
+      **unmetered**. Loads the run and its presentation; refuses a run with no tailored resume.
 - [ ] 4.4 `apps/api` — refuse at startup to advertise export when the service location is not
       configured, rather than failing when a candidate asks.
 - [ ] 4.5 `apps/api` — telemetry: the export is a span with the template id and the cache outcome;
-      no résumé text, no file name, no signed URL.
+      no resume text, no file name, no signed URL.
 - [ ] 4.6 Tests: a non-owner is refused; an unentitled account is refused and told what grants it;
       an export consumes no allowance and makes no model call; a render failure returns an error
       and stores nothing.
 
 ## 5. The artifact cache (`apps/api`)
 
-- [ ] 5.1 Cache key: a hash over résumé, overlay, template id, style, formats and renderer version.
+- [ ] 5.1 Cache key: a hash over resume, overlay, template id, style, formats and renderer version.
       Nothing else — anything more re-renders needlessly, anything less serves a stale file.
 - [ ] 5.2 Store under a private `exports/{owner}/{key}.pdf` prefix; deliver through a short-lived
       signed URL.
 - [ ] 5.3 `storage.rules` + a bucket lifecycle rule expiring the prefix, so retention does not
       depend on a job running.
-- [ ] 5.4 Tests: a second export of an unchanged résumé starts no render; a one-character edit
+- [ ] 5.4 Tests: a second export of an unchanged resume starts no render; a one-character edit
       renders again; a renderer-version bump renders again; a signed URL expires.
 
 ## 6. The editor's download (`apps/web`)
@@ -125,7 +125,7 @@ write here — only the document it is given. Gated on 2.6.
       reloads, and finds all of it.
 - [ ] 6.3 `window.print()` remains reachable as the browser's own print, stops being described as
       the product's page-accurate export, and becomes the export's automatic fallback. Stacked with
-      the cache this leaves no hard-fail state: an unchanged résumé downloads with the renderer
+      the cache this leaves no hard-fail state: an unchanged resume downloads with the renderer
       offline, and a changed one degrades to the path that worked before this change.
 - [ ] 6.4 Tests: choosing PDF calls the endpoint and does not open the print dialog; a running
       export is visible; a failure is reported, downloads nothing, and offers the print fallback;
@@ -134,7 +134,7 @@ write here — only the document it is given. Gated on 2.6.
 ## 7. Deployment (Cloud Run)
 
 - [ ] 7.1 Deploy `gotenberg/gotenberg:8-chromium-cloudrun` **pinned by digest**, not by tag — a
-      floating tag means the same résumé prints differently one Tuesday, silently. Record the
+      floating tag means the same resume prints differently one Tuesday, silently. Record the
       digest where `renderer_version` reads it.
 - [ ] 7.2 Service configuration, per design decision 8: `--cpu=1 --memory=2Gi --concurrency=1
 --min-instances=0 --cpu-boost`, `--max-instances` set explicitly as the cost and blast-radius

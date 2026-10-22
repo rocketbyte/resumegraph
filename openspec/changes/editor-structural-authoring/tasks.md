@@ -9,14 +9,14 @@ because the overlay's shape is what every later step is written against.
       reject on scheme, whitespace, control characters and percent-encoded spoofing. Return a
       result the caller can report, never a silent drop.
 - [x] 1.2 Add `CustomSectionSchema` (heading, entries, `author`) and `custom_sections` to
-      `ResumeObjectSchema`, optional with an empty default. Assert a résumé without the field
+      `ResumeObjectSchema`, optional with an empty default. Assert a resume without the field
       parses and yields `[]`.
 - [x] 1.3 Widen `ResumeEdits` to the discriminated union (`set` | `append` | `drop` | `section`),
       with `kind` defaulting to `set` on read. Assert every overlay fixture written before this
       change parses and applies identically.
 - [x] 1.4 Extend `applyPresentation` to resolve appends, drops and custom sections into the
       returned `ResumeObject`. Keep the existing fallback: an overlay that will not apply renders
-      the writer's résumé.
+      the writer's resume.
 - [x] 1.5 Extend `presentationEdits` so structural operations survive the diff — today it filters
       everything that is not an existing field path.
 - [x] 1.6 Assert a `drop` naming anything other than one of the overlay's own additions is refused
@@ -27,7 +27,7 @@ because the overlay's shape is what every later step is written against.
 
 - [x] 2.1 Render `custom_sections` in `HarvardDocument`, `ExecutiveDocument`, `MeridianDocument`
       and `CobaltDocument`, reusing each template's own section machinery.
-- [x] 2.2 Assert a résumé with no custom sections renders byte-identically to before.
+- [x] 2.2 Assert a resume with no custom sections renders byte-identically to before.
 - [x] 2.3 Render a field's link target as an anchor with `rel="noopener noreferrer"`, without
       changing the field's box.
 - [x] 2.4 Carry the address into the ATS-safe plain-text export, which cannot hold an annotation.
@@ -56,7 +56,7 @@ because the overlay's shape is what every later step is written against.
       a candidate-authored section from a written one. The guarantee is recorded in the data; making
       it visible is outstanding.
 - [x] 4.3 Confirm the match score and requirement audit are unchanged by candidate-authored
-      content — they are derived against the writer's résumé and must stay that way.
+      content — they are derived against the writer's resume and must stay that way.
 
 ## 5. Verification
 

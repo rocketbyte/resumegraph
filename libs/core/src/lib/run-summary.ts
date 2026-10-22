@@ -33,7 +33,7 @@ export function deriveMatchScoreAfter(record: RunRecord): number | undefined {
   });
 }
 
-/** The written résumé as text, for the keyword check the score makes. */
+/** The written resume as text, for the keyword check the score makes. */
 function tailoredTextOf(result: NonNullable<RunRecord['result']>): string {
   return resumeObjectToText(asResumeObject(result.resume_object));
 }
@@ -110,7 +110,7 @@ export function toRunSummary(record: RunRecord): RunSummary {
     template_id: record.presentation?.template_id,
     status: record.status,
     /* No posting behind it means the candidate started from a blank page — the
-       one fact the card needs to stop calling it a tailored résumé. */
+       one fact the card needs to stop calling it a tailored resume. */
     origin: record.job_text === undefined ? 'scratch' : 'tailored',
     /*
      * The name its owner gave it, and the first CANDIDATE-AUTHORED field a

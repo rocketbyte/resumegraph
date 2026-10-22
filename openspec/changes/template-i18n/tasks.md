@@ -30,7 +30,7 @@
 ## 4. Wire the app
 
 - [x] 4.1 `TemplateLocaleProvider` with the app's locale around the editor and previews.
-- [x] 4.2 `useDesignerState`: load and save `language` (the app's locale for a new résumé, English
+- [x] 4.2 `useDesignerState`: load and save `language` (the app's locale for a new resume, English
       for a stored one without it); the Document language control in the style rail.
 - [x] 4.3 `apps/web` catalog: the control's words.
 

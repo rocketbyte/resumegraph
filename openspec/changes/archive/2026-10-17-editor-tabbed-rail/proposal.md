@@ -48,7 +48,7 @@ reverses that decision rather than re-arguing it.
   per template, and a test holds it against the guarantee text and the renderer.
 
 - **The document moves up.** The editor's chrome above the document is reduced
-  to what the shell needs, so the résumé is the first substantial thing on the
+  to what the shell needs, so the resume is the first substantial thing on the
   screen.
 
 - **The document stays still.** Scrolling, switching tabs, and revealing the

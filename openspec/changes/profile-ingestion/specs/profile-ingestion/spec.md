@@ -1,9 +1,9 @@
 ## ADDED Requirements
 
-### Requirement: A document or a previous résumé can be added to the career record
+### Requirement: A document or a previous resume can be added to the career record
 
 The candidate SHALL be able to add a **source** to their career record: a document they upload, or a
-résumé they already produced in a finished run.
+resume they already produced in a finished run.
 
 Adding a source SHALL be initiated by the candidate. The system SHALL NOT fold a source into the
 record without being asked.
@@ -14,17 +14,17 @@ way as one naming a run that does not exist.
 
 #### Scenario: A document is added
 
-- **WHEN** the candidate adds an uploaded résumé to their career record
+- **WHEN** the candidate adds an uploaded resume to their career record
 - **THEN** its content becomes part of the record, subject to review
 
-#### Scenario: A previous résumé is added
+#### Scenario: A previous resume is added
 
-- **WHEN** the candidate adds a résumé from one of their finished runs
+- **WHEN** the candidate adds a resume from one of their finished runs
 - **THEN** its content becomes part of the record, subject to review
 
 #### Scenario: Nothing is added unasked
 
-- **WHEN** a candidate uploads a résumé or finishes a run without asking for it to be added
+- **WHEN** a candidate uploads a resume or finishes a run without asking for it to be added
 - **THEN** the career record is unchanged
 
 #### Scenario: Another account's run cannot be added
@@ -34,9 +34,9 @@ way as one naming a run that does not exist.
 
 ### Requirement: The merge cannot introduce text that no source contains
 
-The step that decides how an incoming résumé relates to the existing record SHALL produce a **plan
+The step that decides how an incoming resume relates to the existing record SHALL produce a **plan
 expressed as decisions over identifiers** — which incoming entry corresponds to which existing
-entry, and which incoming bullet duplicates which existing bullet. It SHALL NOT produce résumé text.
+entry, and which incoming bullet duplicates which existing bullet. It SHALL NOT produce resume text.
 
 Every identifier in the plan SHALL be one that was present in the inputs. A plan naming an
 identifier that was not SHALL be **rejected in full**, and the merge SHALL fail rather than be
@@ -51,7 +51,7 @@ its sources.
 #### Scenario: The plan carries no prose
 
 - **WHEN** the merge step's output is inspected
-- **THEN** it contains identifiers and decisions, and no résumé text
+- **THEN** it contains identifiers and decisions, and no resume text
 
 #### Scenario: An unknown identifier fails the merge
 
@@ -72,7 +72,7 @@ A model SHALL be consulted only for what that leaves undecided. When nothing is 
 model call SHALL be made**.
 
 Adding a source that is a previous run SHALL require **no structuring call**, because that run's
-résumé is already structured.
+resume is already structured.
 
 Every model call SHALL be behind a usage reservation taken **before** the call is made.
 
@@ -129,7 +129,7 @@ The candidate's resolution SHALL be applied exactly: the value they choose is th
 Adding a source SHALL produce a **pending merge** that does not alter the career record, and SHALL
 return a summary of what would change — what is new, what matched, and what conflicts.
 
-The pending merge SHALL be held **server-side** and identified by a reference. The résumé content it
+The pending merge SHALL be held **server-side** and identified by a reference. The resume content it
 holds SHALL NOT be returned to the client except as the summary and the conflicts the candidate must
 see to decide.
 
@@ -137,7 +137,7 @@ The candidate SHALL be able to **apply** or **discard** a pending merge. Applyin
 record through the record's existing versioned write, so a merge cannot overwrite an edit made while
 it was pending.
 
-A pending merge SHALL **expire**, and expiry SHALL delete the résumé content it holds.
+A pending merge SHALL **expire**, and expiry SHALL delete the resume content it holds.
 
 #### Scenario: Proposing changes nothing
 
@@ -149,10 +149,10 @@ A pending merge SHALL **expire**, and expiry SHALL delete the résumé content i
 - **WHEN** a merge is proposed
 - **THEN** the candidate is shown what is new, what matched, and what conflicts
 
-#### Scenario: Résumé content stays server-side
+#### Scenario: Resume content stays server-side
 
 - **WHEN** the response to a proposed merge is inspected
-- **THEN** it carries the summary and the conflicts, not the full résumés being merged
+- **THEN** it carries the summary and the conflicts, not the full resumes being merged
 
 #### Scenario: A merge cannot clobber a concurrent edit
 
@@ -162,7 +162,7 @@ A pending merge SHALL **expire**, and expiry SHALL delete the résumé content i
 #### Scenario: A forgotten merge does not persist
 
 - **WHEN** a pending merge is neither applied nor discarded
-- **THEN** it expires and the résumé content it held is deleted
+- **THEN** it expires and the resume content it held is deleted
 
 ### Requirement: A merged record shows every source that supports a fact
 

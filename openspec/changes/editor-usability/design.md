@@ -8,11 +8,11 @@ interaction layer, the answer is: only if they already know how.
 The document renders as plain text with no affordance (`EditableText` returns a
 bare `<span>` until `selected`), saving is a 16px unlabelled icon, there is no
 undo wired to anything, there is no keyboard path, and the only size control
-changes the résumé rather than the view.
+changes the resume rather than the view.
 
 The constraint that shapes every fix: **the document is the product**. Anything
 added to make editing easier must be invisible when nothing is selected and
-absent from print, or it stops being a résumé and becomes an app screenshot.
+absent from print, or it stops being a resume and becomes an app screenshot.
 
 ## Goals / Non-Goals
 
@@ -47,7 +47,7 @@ The hint sentence shrinks to a short line, because a design that announces itsel
 does not also need to be explained.
 
 _Alternative — a permanent dotted outline on every field._ Honest but ugly: it
-turns a résumé into a form, and this document is meant to look like the artifact
+turns a resume into a form, and this document is meant to look like the artifact
 it will become.
 
 ### 2. Autosave, with manual save kept
@@ -110,11 +110,11 @@ cannot disagree with what is on screen.
 
 A view zoom scales the canvas with a CSS transform, defaults to fitting the page
 width in the available space, and is **never stored** — it is not a property of
-the résumé and must not travel to another screen or into an export.
+the resume and must not travel to another screen or into an export.
 
 The document's type scale is relabelled from a bare percentage to _Text size_
 with the document group's label, so the two controls read as what they are: one
-changes the résumé, one changes the view.
+changes the resume, one changes the view.
 
 A transform is chosen deliberately over changing the page's CSS width: the
 document's layout, line breaks and pagination must not depend on the size of the
@@ -131,7 +131,7 @@ DOM contains no control, so the guarantee is checked rather than remembered.
 
 - **Autosave can save a mistake before the candidate notices** → Undo is in the
   same change, deliberately: autosave without undo is worse than neither. Save
-  writes an overlay, never destroys the writer's résumé, and every field is
+  writes an overlay, never destroys the writer's resume, and every field is
   restorable to its original.
 - **Autosave increases write volume on the presentation endpoint** → Debounced,
   and skipped entirely when nothing changed. Unmetered and free of model calls,

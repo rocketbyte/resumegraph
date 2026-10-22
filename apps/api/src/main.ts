@@ -255,10 +255,10 @@ if (!underFirebaseCli && !process.env['VITEST'] && !underFunctionsRuntime) {
 }
 
 /**
- * Put a finished, exportable résumé in front of a developer.
+ * Put a finished, exportable resume in front of a developer.
  *
  * Looking at the export by hand otherwise needs a real model call to produce a
- * tailored résumé and a real purchase to grant `template_export` — slow and
+ * tailored resume and a real purchase to grant `template_export` — slow and
  * expensive, to look at a PDF.
  *
  * Guarded twice, and both guards matter. `CVGS_SEED_DEMO` must be asked for
@@ -280,6 +280,6 @@ async function seedDemoIfAsked(): Promise<void> {
   const { seedDemo } = await import('./dev/demo-fixture.js');
   const owner = process.env['CVGS_SEED_OWNER'] ?? 'dev-user';
   const runId = await seedDemo(deps.runStore, deps.subscriptionStore, owner);
-  console.log(`[seed] exportable résumé for ${owner}: ${runId}`);
+  console.log(`[seed] exportable resume for ${owner}: ${runId}`);
   console.log(`[seed] open http://localhost:4200/resumes/${runId}/editor`);
 }

@@ -8,7 +8,7 @@
 export interface TemplatePreview {
   name: string;
   role: string;
-  /** One line, the way a résumé header carries it. */
+  /** One line, the way a resume header carries it. */
   contact: string;
   links: readonly { label: string; url: string }[];
   summary: string;

@@ -52,7 +52,7 @@ docker tag "${UPSTREAM}" "${IMAGE_PATH}:latest"
 docker push "${IMAGE_PATH}:latest"
 
 # Pinned by DIGEST, never by tag. A tag lets the engine move underneath cached
-# artifacts, and the same résumé would print differently one Tuesday.
+# artifacts, and the same resume would print differently one Tuesday.
 DIGEST="$(gcloud artifacts docker images describe "${IMAGE_PATH}:latest" \
   --format='value(image_summary.digest)')"
 echo "==> Pinned digest ${DIGEST}"

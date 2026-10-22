@@ -5,7 +5,7 @@ Three requirements arrived together, and they turn out to be one problem:
 1. A candidate should be able to remove a section and add one the writer had no
    field for.
 2. The editor should be extractable as a standalone library, which means it
-   cannot know what a résumé is.
+   cannot know what a resume is.
 3. A saved document must render identically on the server, forever.
 
 All three are blocked by the same fact: **the document's structure is not data.**
@@ -18,7 +18,7 @@ The constraints are unusually tight, and they come from the product rather than
 from taste:
 
 - The knowledge base's `standard-headings` rule states that ATS software segments
-  a résumé by recognised headings and that creative labels break segmentation.
+  a resume by recognised headings and that creative labels break segmentation.
   Every template's card claims ATS safety. So "add any section you like, call it
   anything" would make the product's central advertised guarantee false.
 - The overlay must stay **template-independent**, or switching templates loses
@@ -35,7 +35,7 @@ from taste:
 - An edit survives reordering, insertion and deletion of anything around it.
 - A template renders a composition it did not hard-code.
 - A saved document renders as its owner last saw it, indefinitely.
-- The editor layer holds no knowledge of résumés.
+- The editor layer holds no knowledge of resumes.
 
 **Non-Goals:**
 
@@ -80,7 +80,7 @@ the section feature rather than alongside it: a positional overlay under a
 reorderable document is a silent data-corruption bug, and there is no version of
 this feature that is safe without it.
 
-### 3. Composition lives in the presentation, not in the résumé
+### 3. Composition lives in the presentation, not in the resume
 
 The presentation gains `sections`: an ordered list, each entry either a reference
 to a domain section (`summary`, `skills`, `experience`, `education`,
@@ -89,7 +89,7 @@ blocks.
 
 It belongs in the presentation, not in `ResumeObject`, for the reason the overlay
 does: `ResumeObject` is the **grounding record** — what the model wrote from the
-résumé and the answers. Composition is what the candidate chose to show. Mixing
+resume and the answers. Composition is what the candidate chose to show. Mixing
 them would put candidate-authored content into the artifact the product's honesty
 claim rests on.
 
@@ -97,7 +97,7 @@ Absent composition means the template's default order, so every existing documen
 is unchanged and the field is genuinely optional.
 
 _Removal is omission, not deletion._ A removed section is absent from the
-composition; the résumé still holds its content. Re-adding it restores it intact,
+composition; the resume still holds its content. Re-adding it restores it intact,
 and a template switch cannot lose it. Deleting the underlying data would make
 "remove Skills" an irreversible act on the grounding record.
 
@@ -111,7 +111,7 @@ in Harvard's rules-and-hanging-indents or Executive's small-caps-over-hairlines
 without either template knowing the word "Projects".
 
 This is the change's largest refactor and its load-bearing idea: it is what makes
-added sections possible, what lets the editor stop knowing about résumés, and
+added sections possible, what lets the editor stop knowing about resumes, and
 what keeps one template's ATS guarantees honest — a vocabulary can be held to
 them by test, an arbitrary block cannot.
 
@@ -127,7 +127,7 @@ text for each field. It is derived from the `standard-headings` rule rather than
 typed independently, so the catalog cannot drift from the advice the product
 gives.
 
-A custom heading is allowed — a résumé is the candidate's — but the control
+A custom heading is allowed — a resume is the candidate's — but the control
 states plainly that a non-standard heading reduces ATS segmentation. Refusing it
 outright would be the product overriding its owner; hiding the cost would be the
 product lying. Saying it is the honest third option, and it is what the knowledge
@@ -141,7 +141,7 @@ value.** It is not stored, not in the overlay, not exported, not extractable, an
 a field showing one is empty. An export whose custom section is entirely
 placeholders **omits that section and tells the candidate why**.
 
-Without that rule, the first support ticket is a résumé sent to an employer
+Without that rule, the first support ticket is a resume sent to an employer
 reading "Describe the project and your role in it."
 
 The editor already has this concept — `EditableText` takes `placeholder` and
@@ -158,7 +158,7 @@ This is the answer to the gap `resume-pdf-export` left open: shipping the fonts
 no longer reflows saved documents, because a document authored at render version
 1 keeps rendering at version 1 until its owner opens it and saves. Migrating is
 then a visible, owner-initiated act with the change shown in the editor, rather
-than a silent overnight reflow of everybody's résumé.
+than a silent overnight reflow of everybody's resume.
 
 _Alternative — reflow everything and announce it._ Defensible only while the
 saved corpus is small, and it stops being defensible on a date nobody notices
@@ -169,7 +169,7 @@ passing.
 The editor becomes `libs/doc-editor`, holding the document model, the field
 store, selection, pagination, formatting and the vocabulary contract — and
 **depending on no product type**. `libs/resume-templates` holds the two templates
-and the résumé↔document adapter; `apps/web` holds the application.
+and the resume↔document adapter; `apps/web` holds the application.
 
 The discipline is a lint boundary — `scope:editor` may depend on nothing internal
 — not a speculative plugin system. Designing a general-purpose extension API

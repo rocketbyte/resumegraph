@@ -10,14 +10,14 @@ this editor" a structural guarantee rather than a promise.
 It is now too strict in two specific ways, and a candidate meets both within a minute of opening
 the screen.
 
-**They cannot make the document theirs.** A résumé is a personal document. The one everybody
+**They cannot make the document theirs.** A resume is a personal document. The one everybody
 actually wants to change — the typeface, whether it runs a little tighter to fit on one page, a
 heading that reads better bold or centred — is exactly what the editor refuses. Every competing
 tool offers this; a candidate who needs Garamond because that is what their industry reads has no
 recourse but to leave.
 
 **They cannot see the pages.** The designer renders one continuous 8.5in-wide sheet that simply
-grows. A résumé is judged on being one page, or on where the second page begins — and the editor
+grows. A resume is judged on being one page, or on where the second page begins — and the editor
 that produces it will not say. The candidate finds out at the print dialog, which is the worst
 possible moment and the one place the product has no ability to help.
 
@@ -32,7 +32,7 @@ possible moment and the one place the product has no ability to help.
   Calibri, Times), a **palette of professional ink tones**, and a **document scale bounded to
   85–120%**. Every reachable combination still satisfies the template's stated ATS guarantees, so
   the rail's "ATS-safe by construction" claim stays true. There is no colour picker, no font
-  upload, no free numeric size — a candidate cannot produce a pink 40pt résumé, because that is
+  upload, no free numeric size — a candidate cannot produce a pink 40pt resume, because that is
   not a thing this editor can express.
 
 - **Formatting applies per field, never per word.** Selecting a bullet and pressing Bold bolds

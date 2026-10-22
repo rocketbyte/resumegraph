@@ -42,7 +42,7 @@ When `CVGS_LLM=fake`, the composition root SHALL use a deterministic model that 
 #### Scenario: The fake model completes a run
 
 - **WHEN** a run is analyzed and written with `CVGS_LLM=fake`
-- **THEN** it completes with a valid tailored résumé and no provider call
+- **THEN** it completes with a valid tailored resume and no provider call
 
 #### Scenario: The fake model is refused in production
 

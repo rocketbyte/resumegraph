@@ -6,7 +6,7 @@
 
 A run SHALL store its own summary, kept current by the run store on create and update. Listing an owner's runs SHALL read only the stored summaries. A run without one SHALL be summarized from the full record and backfilled when first listed.
 
-#### Scenario: A listing does not read résumé text
+#### Scenario: A listing does not read resume text
 
 - **WHEN** an owner's runs are listed
 - **THEN** the store reads only each run's `summary` field

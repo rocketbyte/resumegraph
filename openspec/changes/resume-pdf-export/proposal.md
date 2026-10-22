@@ -27,7 +27,7 @@ template.
 One thing has to change for that guarantee to be true rather than nearly true.
 The document's six typefaces are declared today as **system font stacks** — the
 document is drawn in whatever the candidate's machine happens to have, so the
-same résumé already renders differently on macOS, on Windows, and on a Linux
+same resume already renders differently on macOS, on Windows, and on a Linux
 container. Pixel parity between a screen and a server is not reachable while the
 fonts are the machine's. The product therefore has to ship the fonts it names.
 
@@ -63,10 +63,10 @@ fonts are the machine's. The product therefore has to ship the fonts it names.
 - **The product ships its typefaces.** Each of the six catalog entries gains a
   bundled font file, chosen to be metric-compatible with the typeface it names
   where such a font exists. The same files are served to the browser and inlined
-  into the document sent for printing, so a résumé looks the same on the
+  into the document sent for printing, so a resume looks the same on the
   candidate's screen, on a colleague's screen, and in the downloaded file — and
   the renderer needs no fonts of its own for any face the product offers.
-  **This can change where an existing résumé's page break falls**, because the
+  **This can change where an existing resume's page break falls**, because the
   document is no longer drawn in whatever font the reader's machine substituted.
 
 - **A new endpoint, `POST /runs/:id/export`.** Owner-scoped, entitlement-gated on
@@ -76,9 +76,9 @@ fonts are the machine's. The product therefore has to ship the fonts it names.
   publicly reachable and accepts only authenticated service-to-service calls.
 
 - **Rendered PDFs are cached and expire.** A render is keyed by a hash of exactly
-  what determines the output — résumé, overlay, template, style, formats, and the
+  what determines the output — resume, overlay, template, style, formats, and the
   renderer's own version — and stored in Cloud Storage. Re-downloading an
-  unchanged résumé returns the stored file without starting a browser; changing
+  unchanged resume returns the stored file without starting a browser; changing
   one character produces a different key and a new render.
 
 - **The editor's Download menu keeps its shape and changes what PDF means.** The
@@ -89,7 +89,7 @@ fonts are the machine's. The product therefore has to ship the fonts it names.
   described as page-accurate — the file the product produces now is — but when a
   render cannot be produced the Download menu falls back to the browser's own
   print rather than dead-ending. With the artifact cache in front of it, an
-  export has no hard-fail state: an unchanged résumé downloads with the renderer
+  export has no hard-fail state: an unchanged resume downloads with the renderer
   entirely offline, and a new one degrades to the path that worked before this
   change.
 
@@ -97,7 +97,7 @@ fonts are the machine's. The product therefore has to ship the fonts it names.
 
 ### New Capabilities
 
-- `pdf-export`: producing the résumé as a PDF file that is identical to the
+- `pdf-export`: producing the resume as a PDF file that is identical to the
   rendered document — the render service, the export endpoint, the artifact
   cache, and the fidelity guarantee binding the two renderings to one source.
 
@@ -154,10 +154,10 @@ fonts are the machine's. The product therefore has to ship the fonts it names.
 - **LLM cost**: **zero change.** No prompt, node, model call, or model-output
   field is touched. Exporting a document the writer already produced is
   arithmetic and typesetting.
-- **PII**: this change moves résumé text to a **new compute surface**, which is
+- **PII**: this change moves resume text to a **new compute surface**, which is
   the fact that governs its design. The render service is stateless and holds
   nothing after a response; it is not publicly reachable and accepts only the
-  API's service identity; it writes no résumé text to a log or a span; and the
+  API's service identity; it writes no resume text to a log or a span; and the
   artifacts it produces are private objects with a TTL, never public URLs. The
   browser it runs is given content directly and is never pointed at a URL, so no
   credential and no session ever enters it.

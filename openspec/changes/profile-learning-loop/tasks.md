@@ -15,12 +15,12 @@
 
 - [ ] 2.1 In `POST /runs/:id/answers`, after the result is stored and streamed, capture the answers
       into the record — respecting the preference.
-- [ ] 2.2 **After**, never before or during: the candidate's résumé is the expensive thing and must
+- [ ] 2.2 **After**, never before or during: the candidate's resume is the expensive thing and must
       not be at risk from a record write.
 - [ ] 2.3 Failures are caught, logged for operators, and never surfaced as a failed run. A version
       conflict retries once, then gives up quietly — a lost capture costs one re-asked question.
 - [ ] 2.4 Nothing from `result` is captured. Assert it: after a run, the record holds the answers and
-      contains no bullet from the tailored résumé.
+      contains no bullet from the tailored resume.
 - [ ] 2.5 Route tests: capture on; capture off; a failing store; a version conflict; a repeated
       submission.
 
@@ -36,7 +36,7 @@
 ## 4. Managing evidence (`apps/web`)
 
 - [ ] 4.1 On the Global resume screen: the evidence list — question, text, date, source run —
-      structurally distinct from the document, so nothing suggests it is résumé content.
+      structurally distinct from the document, so nothing suggests it is resume content.
 - [ ] 4.2 Remove an entry through `PUT /career-profile` with its version check. No second write path
       and no dedicated endpoint.
 - [ ] 4.3 No edit affordance anywhere on an entry. Asserted, because "deletable but not editable" is

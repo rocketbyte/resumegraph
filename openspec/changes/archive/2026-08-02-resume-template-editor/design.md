@@ -27,7 +27,7 @@ also gives (drag, drop, layout manipulation, style props).
 
 **Goals**
 
-- A resume that looks like a résumé — on screen and on paper — in one named, chooseable template.
+- A resume that looks like a resume — on screen and on paper — in one named, chooseable template.
 - Text the candidate can correct in place, with the design unreachable.
 - A persisted edit that survives a template switch and never overwrites the model's output.
 - Adding template #2 = one catalog entry + one renderer file.
