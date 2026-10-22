@@ -215,10 +215,13 @@ export function createApp(deps: RunsDeps): Hono {
        * trace spans the click and the work it caused. They are NOT
        * CORS-safelisted, so omitting them here does not merely degrade tracing:
        * every cross-origin API call fails preflight and the app stops working.
+       * `if-match` is the same trap for every edit: applications, rounds and
+       * reminders send their version in it, so without it no change saves.
        */
       allowHeaders: [
         'content-type',
         'authorization',
+        'if-match',
         'x-owner-id',
         APP_CHECK_HEADER,
         'sentry-trace',
