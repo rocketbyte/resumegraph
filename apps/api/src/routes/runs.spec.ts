@@ -513,6 +513,22 @@ describe('POST /runs', () => {
     });
   });
 
+  it('lists every requirement with its evidence, and no résumé proof', async () => {
+    const { app } = appWith([sampleJobSpec, sampleGapReport]);
+    const res = await app.request('/runs', {
+      method: 'POST',
+      body: JSON.stringify(createBody),
+      headers: { 'content-type': 'application/json' },
+    });
+    const body = await jsonOf<CreateRunResponse>(res);
+    expect(body.requirements?.map((r) => [r.id, r.evidence])).toEqual([
+      ['kubernetes', 'strong'],
+      ['terraform', 'none'],
+    ]);
+    // The gap report quotes the résumé as proof; that never leaves the server.
+    expect(JSON.stringify(body)).not.toContain('Ran production Kubernetes');
+  });
+
   /**
    * Cost guard for `web-stitch-redesign` (#19): the job summary is a projection
    * of a spec the analyze segment already produced. If it ever starts costing a

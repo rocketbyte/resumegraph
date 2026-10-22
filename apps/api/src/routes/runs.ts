@@ -26,6 +26,7 @@ import {
   resumeObjectToText,
   scoreAfterTailoring,
   SubmitAnswersRequestSchema,
+  requirementsOf,
   summarizeJob,
   unclosedGaps,
   type AnswerAttribution,
@@ -460,6 +461,9 @@ export function runsRoutes(deps: RunsDeps): Hono {
         ),
         // Projection of the spec analyze already produced — no extra LLM call.
         job: summarizeJob(job_spec),
+        // Every requirement with its evidence (#139): the same projection
+        // discipline, and never the report's quoted résumé proof.
+        requirements: requirementsOf(job_spec, gap_report),
       });
     } catch (err) {
       const reference = await deps.reportFailure(err, {

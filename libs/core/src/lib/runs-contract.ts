@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { AnswerAttributionSchema, RoleOptionSchema } from './attribution.js';
 import { TailoredResumeSchema } from './tailoring.js';
 import { ResumePresentationSchema, TemplateIdSchema } from '@resumekit/schema';
+import type { GapReport } from './gap.js';
 import type { JobSpec } from './job.js';
 
 /**
@@ -97,6 +98,40 @@ function head(spec: JobSpec): Omit<JobSummary, 'keywords'> {
 }
 
 /**
+ * One requirement of the analyzed posting and how far the résumé proves it, as
+ * the client may see it (#139). The posting's words and the gap report's
+ * verdict only: the report's quoted `resume_proof` is résumé text and never
+ * leaves the server.
+ */
+export const RequirementViewSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  priority: z.enum(['must_have', 'nice_to_have']),
+  evidence: z.enum(['strong', 'partial', 'none']),
+});
+export type RequirementView = z.infer<typeof RequirementViewSchema>;
+
+/**
+ * Every requirement of the spec, in its order, with the evidence the gap report
+ * gave it. Pure: no I/O, no LLM. A requirement the report did not score reads as
+ * `none` — unproven, which is what an absent verdict means.
+ */
+export function requirementsOf(
+  spec: JobSpec,
+  gap: GapReport,
+): RequirementView[] {
+  const evidence = new Map(
+    gap.matches.map((m) => [m.requirement_id, m.evidence] as const),
+  );
+  return spec.requirements.map((req) => ({
+    id: req.id,
+    text: req.text,
+    priority: req.priority,
+    evidence: evidence.get(req.id) ?? 'none',
+  }));
+}
+
+/**
  * `POST /runs` response (no resume text — that stays server-side).
  *
  * `job` is optional: runs created before the summary existed, and any older
@@ -108,6 +143,8 @@ export const CreateRunResponseSchema = z.object({
   match_score: z.int().min(0).max(100),
   questions: z.array(QuestionSchema),
   job: JobSummarySchema.optional(),
+  /** Every requirement with its evidence, for showing the analysis (#139). */
+  requirements: z.array(RequirementViewSchema).optional(),
 });
 export type CreateRunResponse = z.infer<typeof CreateRunResponseSchema>;
 
