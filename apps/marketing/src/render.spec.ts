@@ -2709,6 +2709,10 @@ describe('the order of the page', () => {
    *
    * The career profile follows the proof: the same honesty, applied across
    * every application — and the reason the second one is faster.
+   *
+   * The tracker follows what is included: it is what happens once the
+   * application has gone out, and, free on every plan, it reassures the
+   * reader just before the price.
    */
   it.each([
     [
@@ -2721,6 +2725,7 @@ describe('the order of the page', () => {
         'profile',
         'templates',
         'included',
+        'tracker',
         'pricing',
         'faq',
       ],
@@ -2735,6 +2740,7 @@ describe('the order of the page', () => {
         'perfil',
         'plantillas',
         'incluido',
+        'seguimiento',
         'precios',
         'faq',
       ],

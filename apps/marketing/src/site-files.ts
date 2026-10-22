@@ -75,6 +75,7 @@ export function renderLlmsTxt(catalog: SummaryCatalog): string {
 - [Home](${abs(PAGE_PATHS.home.en)}): how it works, the templates, pricing and FAQ
 - [Resume examples](${abs(PAGE_PATHS.examples.en)}): one invented example per template, by job
 - [Blog](${abs(PAGE_PATHS.blog.en)}): the rules it writes to, with sources
+- [Job application tracker](${abs(PAGE_PATHS.jobTracker.en)}): a free board for every application, interview rounds with meeting links, reminders, insights and CSV export
 - [Cover letter guide](${abs(PAGE_PATHS.coverLetterGuide.en)}): how to write one, three shapes, openings by career and full examples
 - [Back to Work Program](${abs(PAGE_PATHS.backToWork.en)}): free access for people out of work and in a difficult situation
 - [Pricing](${abs('/#pricing')}): plans and credits; the free plan needs no card

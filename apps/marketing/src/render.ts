@@ -524,6 +524,59 @@ export function renderCareerProfile(copy: SiteCopy = EN): string {
 }
 
 /**
+ * The job application tracker band: its points beside a decorative board — a
+ * few applications across three stages, one with its next interview and the
+ * meeting to join. The board is `aria-hidden`; the points carry the meaning.
+ */
+export function renderTracker(copy: SiteCopy = EN): string {
+  const points = copy.tracker.points
+    .map(
+      (p) => `<li>
+              <h3>${esc(p.title)}</h3>
+              <p>${esc(p.body)}</p>
+            </li>`,
+    )
+    .join('');
+  return `${renderTrackerBoard(copy)}
+          <ul class="profile__points">${points}</ul>`;
+}
+
+/**
+ * The decorative board on its own — the home page band and the tracker page
+ * draw the same one, so the product looks the same wherever it is described.
+ */
+export function renderTrackerBoard(copy: SiteCopy = EN): string {
+  const t = copy.tracker;
+  const columns = t.mock.columns
+    .map((col) => {
+      const cards = col.cards
+        .map(
+          (card) => `<li class="tk__card">
+                  <strong>${esc(card.role)}</strong>
+                  <span>${esc(card.org)}</span>${
+                    card.next
+                      ? `
+                  <span class="tk__next"><span>${esc(card.next)}</span>${
+                    card.join ? `<b>${esc(card.join)}</b>` : ''
+                  }</span>`
+                      : ''
+                  }
+                </li>`,
+        )
+        .join('');
+      return `<li class="tk__col">
+              <p class="tk__stage">${esc(col.stage)} <span>${col.cards.length}</span></p>
+              <ul>${cards}</ul>
+            </li>`;
+    })
+    .join('');
+  return `<figure class="tk" aria-hidden="true">
+            <p class="cp__head"><span>${esc(t.mock.title)}</span><span class="cp__meta">${esc(t.mock.meta)}</span></p>
+            <ul class="tk__board">${columns}</ul>
+          </figure>`;
+}
+
+/**
  * The honesty band, in the same plain shape as `renderProblem`.
  *
  * It sits between how the product works and what it produces, which is where
