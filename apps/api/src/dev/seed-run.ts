@@ -1,8 +1,8 @@
 /**
- * Seed a finished, exportable résumé into the EMULATOR's Firestore.
+ * Seed a finished, exportable resume into the EMULATOR's Firestore.
  *
  * Exporting needs two things the pipeline would otherwise have to produce: a run
- * with a tailored résumé, and an account whose plan grants `template_export`.
+ * with a tailored resume, and an account whose plan grants `template_export`.
  * Reaching that by hand costs a real model call and a real purchase, which is a
  * slow and expensive way to look at a PDF.
  *

@@ -18,7 +18,7 @@ told to use.
 
 - **Missing:** a `still_missing` entry that names any keyword marks the requirement missing.
 - **Closed:** additionally requires that one of its keywords appears, as a whole term, in the
-  tailored résumé's text.
+  tailored resume's text.
 
 The cost is one string scan, and no model call. Both errors now lean towards understating the
 score.
@@ -29,7 +29,7 @@ unchecked.
 
 ### 2. The analyst names the roles
 
-The gap analyst already reads the whole résumé, so it lists the roles with the four fields and
+The gap analyst already reads the whole resume, so it lists the roles with the four fields and
 the date format the writer uses (`ExperienceSchema.pick`). An offered role then keys to the entry
 the writer writes; where the writer reformats one, placement falls back to the employer as it
 already does.
@@ -55,6 +55,6 @@ call; and parsing roles from text, which breaks on real PDFs.
   That is the honest error to make; the writer is instructed to use the posting's words.
 - **A missed or mistaken role.** If the analyst misses one, that role is simply not offered: the
   candidate can still say "a job not listed here". If it invents one, it cannot reach the
-  résumé: the writer is told to keep employers exactly as written, and the placement check keys
-  against the résumé the writer wrote.
+  resume: the writer is told to keep employers exactly as written, and the placement check keys
+  against the resume the writer wrote.
 - **GPU.** The canvas is capped at 1280×720 pixels and at most two are drawn at once.

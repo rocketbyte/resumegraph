@@ -144,7 +144,7 @@ cannot be reported without being audited, or the reverse.
 
 A record holds the account uid, process, step, subject, error class and code, attempt number,
 Sentry event id, and timestamps. **Never the error message** (third-party messages can quote a
-résumé) and never any input. Records expire after **30 days** (`expires_ttl`, Firestore TTL; reads
+resume) and never any input. Records expire after **30 days** (`expires_ttl`, Firestore TTL; reads
 ignore expired ones too), and are keyed by uid for account deletion.
 
 `POST /runs/:id/retry` resumes a `failed` run from the step that failed, using only what the run
@@ -252,7 +252,7 @@ All model calls go through one adapter, `adapters/anthropic-llm.ts` (`LlmPort`).
 - **A response stopped at `max_tokens` or refused** raises `LlmIncompleteOutputError` and is not
   repaired: a retry at the same cap pays for the same truncation.
 - **Three cache breakpoints:** the system block (system prompt + output schema — the same for every
-  user, so one user's call warms the next), the résumé, and the last block (for repairs). 5-minute
+  user, so one user's call warms the next), the resume, and the last block (for repairs). 5-minute
   TTL throughout. Sonnet 5 caches from 1,024 tokens; Haiku 4.5 from 4,096, so the Haiku nodes do
   not cache.
 

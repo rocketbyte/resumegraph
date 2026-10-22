@@ -19,7 +19,7 @@ export type CoverLetterUsage = Omit<NodeUsage, 'node'>;
 
 /*
  * The rules a letter can act on: keywords, impact and honest figures, and the
- * field's own voice. Layout, dates and bullet counts are about a résumé page.
+ * field's own voice. Layout, dates and bullet counts are about a resume page.
  */
 const LETTER_GUIDE = buildGuide(KNOWLEDGE_BASE, [
   'skills-keywords',
@@ -116,7 +116,7 @@ export function makeCoverLetterWriter(deps: PipelineDeps) {
         ),
         { model, stream: Boolean(onDelta), onDelta },
         deps.repairAttempts,
-        /* The same honesty rule as the résumé: no figure the candidate did not state. */
+        /* The same honesty rule as the resume: no figure the candidate did not state. */
         (letter) => {
           const figures = unsourcedFiguresIn(
             letter.paragraphs.map((p, i) => [`paragraphs[${i}]`, p] as const),

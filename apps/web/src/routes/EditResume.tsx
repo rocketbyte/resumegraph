@@ -192,7 +192,7 @@ export function EditResume({
     );
   }
 
-  /* The page arrives whole: nothing but the wait until the résumé is here. */
+  /* The page arrives whole: nothing but the wait until the resume is here. */
   if (!run) return <LoadingState label={m.saved_loading()} />;
 
   // A run that produced no tailored resume has nothing to design. Say what its

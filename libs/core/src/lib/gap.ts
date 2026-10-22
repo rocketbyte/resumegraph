@@ -51,7 +51,7 @@ export const MatchSchema = z
 export type Match = z.infer<typeof MatchSchema>;
 
 /**
- * One role the audited résumé holds, as the résumé states it — the same four
+ * One role the audited resume holds, as the resume states it — the same four
  * fields, and the same date format, the writer uses for an experience entry, so
  * a role named here keys (`roleKey`) to the entry the writer later writes.
  */
@@ -80,9 +80,9 @@ export const GapReportSchema = z.object({
     .describe('Exactly one entry per requirement in the job spec.'),
   /*
    * The places an interview answer can be attributed to, for a run that has no
-   * career record behind it (#140). An uploaded résumé is a blob until the
+   * career record behind it (#140). An uploaded resume is a blob until the
    * writer structures it, and the interview comes before the writer — so the
-   * analyst, which reads the résumé anyway, names its roles while it does.
+   * analyst, which reads the resume anyway, names its roles while it does.
    * Defaulted empty: every report stored before this parses unchanged.
    */
   roles: z

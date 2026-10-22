@@ -15,7 +15,7 @@ Inherited constraints:
 
 - `libs/ui-tokens` is CSS only (`scope:design`), consumed by `apps/web` and
   `apps/marketing`. A token added here serves both surfaces.
-- Templates take no design tokens. A résumé is a document, not chrome.
+- Templates take no design tokens. A resume is a document, not chrome.
 - The theme is always explicit: `THEME_BOOT_SNIPPET` stamps `data-theme` before
   first paint, so `[data-theme='dark']` is sufficient and no
   `prefers-color-scheme` query is needed in component CSS.
@@ -33,7 +33,7 @@ Inherited constraints:
 - Restyling anything in light mode. Light values are preserved where they were
   already right, and adjusted only where a token merged two near-identical
   literals or where AA demanded it.
-- Theming the résumé. It is white paper in both themes.
+- Theming the resume. It is white paper in both themes.
 - A dark treatment for the marketing site, which has its own surfaces.
 
 ## Decisions
@@ -98,9 +98,9 @@ theme.
 **Decision.** The preview's page and the editor's sheet stay `#fff` in both
 themes.
 
-**Why.** It is paper. A résumé is printed, sent, and read by someone who did not
+**Why.** It is paper. A resume is printed, sent, and read by someone who did not
 choose the candidate's theme, and the template that renders it takes no tokens by
-an architectural rule this change does not touch. A dark résumé is also a résumé
+an architectural rule this change does not touch. A dark resume is also a resume
 nobody can print.
 
 ### D5. The guard is "a pale token has a dark answer"

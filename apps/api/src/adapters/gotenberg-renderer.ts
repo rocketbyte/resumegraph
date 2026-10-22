@@ -18,7 +18,7 @@ import {
  * Everything hard about running Chromium in production is operational, not
  * product — shared-memory sizing, reaping forked helpers, recycling a leaking
  * process, proving the *browser* is alive rather than the process around it,
- * shedding load instead of queueing into a timeout. None of that is a résumé
+ * shedding load instead of queueing into a timeout. None of that is a resume
  * problem, and writing it here would mean owning a class of bug that returns no
  * product value. Gotenberg is that code, already written and widely run.
  *
@@ -195,7 +195,7 @@ export function createGotenbergRenderer(
        * A template that throws must FAIL, not print.
        *
        * Without this a broken document renders as a blank or half-drawn page and
-       * is delivered to the candidate as their résumé. Turning a script error
+       * is delivered to the candidate as their resume. Turning a script error
        * into a failed request is the difference between an export that is
        * occasionally wrong and one that is occasionally unavailable — and only
        * one of those can be recovered by trying again.
@@ -222,7 +222,7 @@ export function createGotenbergRenderer(
       if (!res.ok) {
         /*
          * The status and nothing else. Gotenberg's error body can quote the
-         * document that failed, and the document is the candidate's résumé — so
+         * document that failed, and the document is the candidate's resume — so
          * it must not reach a log, a span or an error report.
          */
         throw new Error(`render failed: ${res.status}`);

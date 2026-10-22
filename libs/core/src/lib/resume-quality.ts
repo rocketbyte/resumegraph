@@ -275,7 +275,7 @@ export function unknownEmployers(
     .map(({ where }) => where);
 }
 
-/** Abbreviations a résumé and its rewrite may spell differently. */
+/** Abbreviations a resume and its rewrite may spell differently. */
 const ABBREVIATIONS: Record<string, string> = {
   sr: 'senior',
   jr: 'junior',

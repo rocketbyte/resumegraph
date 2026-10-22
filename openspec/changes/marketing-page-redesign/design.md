@@ -183,7 +183,7 @@ the illustration's meaning rather than a stream of decorative fragments.
 Their content is invented for the page. This is stated in the spec delta rather
 than left to good behaviour: the page's whole promise is that the product does
 not fabricate a candidate's experience, and a landing page illustrating that
-promise with a real candidate's résumé would be the most complete failure of it
+promise with a real candidate's resume would be the most complete failure of it
 available.
 
 ## D6 — Risks

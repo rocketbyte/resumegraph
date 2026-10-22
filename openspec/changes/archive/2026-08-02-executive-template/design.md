@@ -37,15 +37,15 @@ section to it.
 Both could be fixed by adding fields — and both would change the **writer's
 structured-output schema**, which is the model's contract. That means a prompt
 change, a cost change, a fabrication surface (a model asked for languages will
-supply them whether or not the résumé evidences any), and a `domain-model`
+supply them whether or not the resume evidences any), and a `domain-model`
 delta. None of that belongs to a template.
 
 So languages are read from the `skills` group whose category names them, which
-is where a writer already puts them and where the candidate's own résumé had
+is where a writer already puts them and where the candidate's own resume had
 them. The section renders when that group exists and is omitted when it does not
 — the same rule every other section follows.
 
-_What this costs:_ a résumé with no such group shows no Languages section. That
+_What this costs:_ a resume with no such group shows no Languages section. That
 is the honest outcome; the alternative is a heading over nothing.
 
 ### 2. The colour belongs to the header, not the page
@@ -67,7 +67,7 @@ Its skills list is genuinely two columns — but implemented as CSS `columns` ov
 **one** `<ul>`, so the DOM order and therefore the extracted text stay linear. A
 parser reads the same sequence a single-column list would give. That is worth
 stating precisely, because "two columns" is otherwise a reason to distrust a
-résumé, and the distinction between visual columns and structural ones is exactly
+resume, and the distinction between visual columns and structural ones is exactly
 what makes this safe.
 
 The navy header carries white text, which disappears on paper if the browser
@@ -100,7 +100,7 @@ it is offered.
 | ----------------------------------------------------------- | ------------------------------------------------------------------------ |
 | White-on-navy vanishes when backgrounds are not printed     | `print-color-adjust: exact`, and the guarantee list says so              |
 | Two columns read as an ATS risk                             | CSS columns over one list, so extracted text is linear; asserted by test |
-| A résumé with no languages group shows no Languages section | Correct behaviour — every section omits rather than renders empty        |
+| A resume with no languages group shows no Languages section | Correct behaviour — every section omits rather than renders empty        |
 | Entry locations silently absent                             | Named here and in the proposal as a domain gap, not a rendering bug      |
 
 ## Migration Plan

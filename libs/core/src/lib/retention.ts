@@ -19,7 +19,7 @@ export type LegalBasis =
   | 'legal_obligation';
 
 export type DataCategory =
-  /** Résumés, answers, generated documents — the most sensitive. */
+  /** Resumes, answers, generated documents — the most sensitive. */
   | 'content'
   /** The account itself: identity, email, names, preferences, usage. */
   | 'account'
@@ -86,7 +86,7 @@ export const DATA_INVENTORY = [
     store: 'runs',
     medium: 'firestore',
     holds:
-      'Each document: the résumé text, the job posting, the interview answers, the written résumé, its design and its name.',
+      'Each document: the resume text, the job posting, the interview answers, the written resume, its design and its name.',
     category: 'content',
     basis: 'contract',
     retention: { kind: 'until_deleted' },
@@ -143,7 +143,7 @@ export const DATA_INVENTORY = [
   {
     store: 'career_profiles',
     medium: 'firestore',
-    holds: 'The career record built from résumés and answers.',
+    holds: 'The career record built from resumes and answers.',
     category: 'content',
     basis: 'contract',
     retention: { kind: 'until_deleted' },
@@ -162,7 +162,7 @@ export const DATA_INVENTORY = [
   {
     store: 'pending_merges',
     medium: 'firestore',
-    holds: 'A proposed change to the career record, holding two résumés.',
+    holds: 'A proposed change to the career record, holding two resumes.',
     category: 'content',
     basis: 'contract',
     retention: { kind: 'ttl', hours: 24 },
@@ -182,7 +182,7 @@ export const DATA_INVENTORY = [
     store: 'storage:resumes/',
     medium: 'storage',
     holds:
-      'Uploaded résumé files. No longer written; swept by lifecycle within a day.',
+      'Uploaded resume files. No longer written; swept by lifecycle within a day.',
     category: 'content',
     basis: 'contract',
     retention: { kind: 'not_retained' },
@@ -343,7 +343,7 @@ export const PROCESSORS = [
     name: 'Anthropic',
     purpose: 'The language model that analyses and writes.',
     receives:
-      'Résumé text, the job posting, interview answers and the career record, per request.',
+      'Resume text, the job posting, interview answers and the career record, per request.',
     location: 'United States. Standard Contractual Clauses.',
     retention:
       'Not used for training. Deleted within 30 days, or not retained under zero-data-retention.',

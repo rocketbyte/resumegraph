@@ -1,7 +1,7 @@
 ## 1. Score
 
 - [x] 1.1 libs/core: keywords count in `reportedMissing`; a closed requirement needs a keyword in the tailored text (`tailoredText`), applied by `scoreAfterTailoring` and `requirementOutcomes`
-- [x] 1.2 libs/core: `run-summary` passes the tailored résumé's text; apps/api's `score` event uses the merged answers and the text
+- [x] 1.2 libs/core: `run-summary` passes the tailored resume's text; apps/api's `score` event uses the merged answers and the text
 - [x] 1.3 Regression tests in `match-score.spec` (a keyword-only `still_missing` entry; a keyword absent from the page)
 
 ## 2. Roles for an upload

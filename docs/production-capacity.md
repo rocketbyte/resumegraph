@@ -304,7 +304,7 @@ patched version in `pnpm-workspace.yaml` → `overrides`; remove the pin once it
 A run stores its own `summary`, the exact object `GET /runs` returns, and listing reads only
 that field. A run without one (written before #98) is summarized and backfilled the first time
 it is listed. Cover-letter listings select only their summary fields. So a library costs a few
-hundred bytes per document to list, whatever the résumés weigh.
+hundred bytes per document to list, whatever the resumes weigh.
 
 `GET /runs?limit=1..100&cursor=` pages newest first. It uses the composite index
 `runs(owner_id asc, created_at desc, __name__ desc)` in `firestore.indexes.json`, deployed with

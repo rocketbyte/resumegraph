@@ -36,7 +36,7 @@ Meridian's columns are grid tracks holding different sections. Nothing about
 that arrangement is linear, and the phrasing that made Executive safe would be a
 lie here. So the guarantee states the arrangement and its consequence:
 
-> Two columns — the main résumé is written first, so extracted text reads it
+> Two columns — the main resume is written first, so extracted text reads it
 > through before the sidebar
 
 That is verifiable in code (a test asserts the main column precedes the aside in
@@ -145,7 +145,7 @@ content that spans a boundary.
 
 A **mask** rather than a strip painted over the flow, because the canvas behind
 it is `--color-surface-2` in the editor and the page background in the
-saved-résumé view: a cover that has to match a background is a cover that is
+saved-resume view: a cover that has to match a background is a cover that is
 wrong in one of the two places. The mask repeats on `--page-h` and `--page-gap`,
 the same two properties the sheets are positioned with, so the holes cannot drift
 from the gaps; it is removed in print, where there is no gap and a mask would cut
@@ -153,7 +153,7 @@ the document.
 
 _What this costs:_ a mask promotes the flow to a composited layer, and the flow
 is what the candidate types into. So it is applied only when the document
-actually has a boundary (`[data-multipage]`) — a one-page résumé, which is what
+actually has a boundary (`[data-multipage]`) — a one-page resume, which is what
 the product tells people to aim for, carries none. `editor-performance` (#34)
 owns measuring whether the multi-page case is worth more than that.
 
@@ -167,7 +167,7 @@ Meridian keeps the split. `--m-font` — the candidate's choice from
 `DOCUMENT_FONTS` — sets the body, the entries, the bullets and the rail.
 `--m-display` is the template's own serif stack and sets the name and the
 headings, because that pairing **is** the design: rendering the display type in
-Calibri does not produce a Meridian résumé with a different font, it produces a
+Calibri does not produce a Meridian resume with a different font, it produces a
 different template.
 
 The stack is a system stack from the same family of choices as
@@ -230,7 +230,7 @@ size control preserves the relationships rather than breaking them.
 ## Migration Plan
 
 None. A new catalog entry and a new renderer; nothing stored changes shape, and
-a résumé already using another template is untouched.
+a resume already using another template is untouched.
 
 ## Open Questions
 

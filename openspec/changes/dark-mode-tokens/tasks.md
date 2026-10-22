@@ -19,7 +19,7 @@
 - [x] 2.3 `features/template/designer.css`, `features/tailor/tailor.css`,
       `features/profile/profile.css`, `styles.css` — the remaining inks, the danger ink, the
       scrollbar.
-- [x] 2.4 **Leave what is legitimately literal.** The résumé's paper (D4), `var(--token, #fff)`
+- [x] 2.4 **Leave what is legitimately literal.** The resume's paper (D4), `var(--token, #fff)`
       fallbacks, shadow alphas, and the two saturated accent gradients that read correctly on either
       ground. A sweep that also changed those would be a sweep nobody could review.
 - [x] 2.5 Update the comments that named the old literals. A comment quoting a value that is no
@@ -58,7 +58,7 @@
 - [x] 5.1 `openspec validate dark-mode-tokens --strict` passes.
 - [x] 5.2 `pnpm nx run-many -t lint test typecheck -p web core` passes with `--skip-nx-cache`.
 - [x] 5.3 No new dependency, no contract change, no PII: this change touches colour only.
-- [ ] 5.4 **Needs a person.** Open the app in dark mode — the résumé preview, the editor, the career
+- [ ] 5.4 **Needs a person.** Open the app in dark mode — the resume preview, the editor, the career
       record, the plan card. The measured figures say the text is legible; they do not say the
       screen looks like one product. And the open question in `design.md` (dark's accent is still
       the pre-reskin indigo) is a judgement someone has to make by looking.

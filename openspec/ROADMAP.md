@@ -336,7 +336,7 @@ depend on retention (#28) or templates (#29-38).
   with **no TTL by design** — a career record that expired would silently destroy what the candidate
   built — so retention here is "until the owner deletes it", the owner is given a delete that does
   not require deleting their account, and account deletion must remove the record. #41 adds the
-  `pending_merges` collection, which is the opposite case: it holds two full résumés and expires on
+  `pending_merges` collection, which is the opposite case: it holds two full resumes and expires on
   its own, TTL'd from the start rather than retrofitted — the deployment needs a Firestore TTL policy
   on its `expires_at` field, because a proposal the API merely refuses to return still holds the
   resumes. Account deletion removes any outstanding proposals. #43 adds the statement that **interview answers
@@ -428,7 +428,7 @@ browser engine rendering the templates that already exist. `template-rendering` 
   `resolveTemplates`, so availability changes without a deploy while the **renderer-bound facts
   stay in `libs/core`**: a row cannot change how a renderer draws, and an ATS guarantee that is not
   verifiable in code is not a guarantee. Resolution can never return empty, and disabling a template
-  removes it from the chooser but never restyles a résumé already using it. The collection needs
+  removes it from the chooser but never restyles a resume already using it. The collection needs
   **no security rule** — same reasoning already recorded for the payment collections. **Zero LLM
   spend change.**
 - `executive-template`: the **second** template, and the first real test of the claim the
@@ -437,7 +437,7 @@ browser engine rendering the templates that already exist. `template-rendering` 
   reference: navy header band with a derived monogram, small-capital headings over hairline rules, a
   **two-column skills list**, and the reference's remaining sections. Its ATS guarantees are **its
   own and do not claim a single column** — the columns are CSS columns over ONE list, so the text a
-  parser extracts stays linear, which is the distinction that makes a multi-column résumé safe. Two
+  parser extracts stays linear, which is the distinction that makes a multi-column resume safe. Two
   things the reference prints have no home in `ResumeObject` — a per-entry location, and languages as
   a list — and neither is invented: languages come from the skills group that names them, entry
   locations are omitted, and both are recorded as the `domain-model` question they are rather than
@@ -463,7 +463,7 @@ browser engine rendering the templates that already exist. `template-rendering` 
   inside one task and never across keystrokes. The memo that exists to keep a selection alive is
   defeated by every keystroke, because `setEdits` closes over `edits`. And the whole editor is built
   on a page-builder whose every feature the design deliberately refuses: no drag, no drop, no
-  toolbox, and an overlay of **résumé field paths** rather than the library's node tree — yet the
+  toolbox, and an overlay of **resume field paths** rather than the library's node tree — yet the
   bundle carries its drag-and-drop engine, a collector per node, and an **unbounded undo timeline**
   nothing is wired to. `@craftjs/core` is **removed** in favour of a path-keyed field store, so a
   keystroke re-renders one field and writes through the diff instead of rediscovering the overlay by
@@ -478,13 +478,13 @@ browser engine rendering the templates that already exist. `template-rendering` 
 - `editor-usability`: the editor is correct and hard to use, and every complaint is visible in the
   code rather than inferred. **Nothing looks editable** — `EditableText` is a bare `<span>` until
   selected, so the whole feature is announced by one sentence of prose; a candidate who does not read
-  it never learns the résumé can be changed. **Work is saved only if you notice an icon** — save is
+  it never learns the resume can be changed. **Work is saved only if you notice an icon** — save is
   manual and the control is an unlabelled 16px glyph, with a `beforeunload` dialog as the only thing
   between an hour of edits and losing them, on an endpoint that is unmetered and calls no model.
   **There is no undo** — removing a bullet is one destructive click, and #37 makes that far worse.
   **Editing is mouse-only** — no Tab between fields, and Enter at the end of a bullet does nothing.
   **The page cannot be fitted to the screen** — the canvas is a fixed 8.5in and the only size control
-  changes the _résumé's_ type scale, so a candidate who shrinks the text to see the whole page has
+  changes the _resume's_ type scale, so a candidate who shrinks the text to see the whole page has
   silently altered their document. Adds hover affordance, autosave with a plain-language state,
   bounded undo/redo with typing coalesced into steps, full keyboard editing (IME-safe), and a view
   zoom that is never stored. **Reverses an earlier call in #34**: deleting the unused undo timeline
@@ -537,8 +537,8 @@ browser engine rendering the templates that already exist. `template-rendering` 
   crash recovery and health checking are a dependency's solved problem rather than this change's
   backlog. Fidelity stops being a test and becomes the architecture. The one thing that
   has to change for it to be true: the six typefaces are declared today as **system stacks**, so a
-  résumé already renders differently on every OS — the product starts **shipping the fonts it
-  names**, metric-compatible where such a face exists, which can shift where an existing résumé's
+  resume already renders differently on every OS — the product starts **shipping the fonts it
+  names**, metric-compatible where such a face exists, which can shift where an existing resume's
   page break falls. Adds an owner-scoped, entitled, **unmetered** `POST /runs/:id/export` behind a
   `DocumentRenderer` port; the service is private to the API's service identity, holds nothing, and
   never receives a credential or a URL. Renders are cached on a hash of exactly what determines the
@@ -546,12 +546,12 @@ browser engine rendering the templates that already exist. `template-rendering` 
   new compute surface, which is why that surface is stateless, private, and logs no payload. #28
   gains the exports prefix.
 
-## Phase 6 — One résumé behind every résumé
+## Phase 6 — One resume behind every resume
 
 The product has always started from a document the candidate hands it, so it re-learns the same
 career on every job and throws away the interview answers that were the most expensive thing it
 collected. This phase makes the candidate's career a **record the product keeps** — one per account,
-accumulated from the résumés they upload, the résumés they produce here, and the answers they give —
+accumulated from the resumes they upload, the resumes they produce here, and the answers they give —
 and makes tailoring read it instead of asking for a file.
 
 Ordered so that each change lands something usable and nothing is exercised for the first time behind
@@ -581,7 +581,7 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
 - `career-profile-core`: the second long-lived record in the product, after the account. One
   **career profile** per owner holding the candidate's career as a **`ResumeObject`** — not a second
-  résumé shape, because the schema imposes no length limit (length is a knowledge-base rule about a
+  resume shape, because the schema imposes no length limit (length is a knowledge-base rule about a
   document sent to an employer) and reusing it buys the templates, the editor, the paginator and the
   serializer for free. Around it: the `sources` it was built from, `provenance` linking a field to
   what supports it, and an **evidence log** of answers confirmed in the candidate's own words.
@@ -599,8 +599,8 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   data flows. Three honest states: no record, a record, a failure. **Start from scratch** asks only
   for the name and the contact details the candidate chooses to show, then drops them into the
   editor on a document whose sections carry #37's **placeholder guidance** — the mechanism #37 built
-  for added sections, used for a whole document, so a candidate with no résumé at all can finally
-  use this product. The editor **stops being bound to a run**: it takes a résumé, a presentation and
+  for added sections, used for a whole document, so a candidate with no resume at all can finally
+  use this product. The editor **stops being bound to a run**: it takes a resume, a presentation and
   a save function from its caller, with the tailored path passing exactly what it already had — a
   refactor whose acceptance criterion is that the existing editor tests pass **unmodified**.
   Provenance becomes visible (sources panel, per-field on selection), the unbounded retention is
@@ -611,7 +611,7 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   finished run into the record — and is designed almost entirely around making the merge unable to
   invent. Matching is **deterministic first** (employer + title + dates after normalization; bullets
   identical after normalization), so most re-uploads settle with **no model call at all**, and a
-  previous run needs **no structuring call** because its résumé is already structured. What the
+  previous run needs **no structuring call** because its resume is already structured. What the
   model does get returns a **plan expressed as identifiers** — "incoming entry _x_ is existing entry
   _y_", "incoming bullet _b_ duplicates _c_" — drawn from a closed set that was in its input and
   applied by a **pure function**. There is no field in the output through which prose could arrive,
@@ -619,11 +619,11 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   the result appears in an input. Disagreements between sources become **conflicts the candidate
   resolves** — never "prefer the more recent", which assumes recency implies accuracy. A merge is
   **proposed server-side and applied on review**, never round-tripped through the client, and expires.
-  Metered as its **own allowance**, not the tailoring run's: a plan advertising 30 tailored résumés
+  Metered as its **own allowance**, not the tailoring run's: a plan advertising 30 tailored resumes
   that spends one on an upload has made its own advertisement false. #28 gains the pending-merge
   collection.
 - `answer-attribution`: the interview learns to ask **where**. Until #41 the `writer`'s choice of
-  which job to hang an answered experience on was contained on one tailored résumé; #41 folds a
+  which job to hang an answered experience on was contained on one tailored resume; #41 folds a
   finished run into the record, and the merge matches _entries_ by employer/title/dates without ever
   re-examining whether a bullet belongs inside the one it arrived in — so the guess became a fact in
   the record with **no TTL**, with provenance attesting it. Which job an experience happened at is
@@ -648,7 +648,7 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   layout for. Uploading stays a choice, and a supplied document still drives that run. Going the
   other way: the bullet the writer **already wrote** for an affirmative, attributed answer is
   carried into the record at the role the candidate named — **harvested, not regenerated**, so the
-  tailored résumé and the record cannot disagree about what the candidate said, and so the happy
+  tailored resume and the record cannot disagree about what the candidate said, and so the happy
   path costs **zero additional model calls**. `AnswerPlacement` gains a `bullet_index`; `bullets`
   stays `string[]`, which is what the side-channel was for. Duplication is refused by normalized
   comparison **scoped to one role**, with `profile_merger` consulted only for the residue, batched
@@ -899,7 +899,7 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   selection, changing tab never moves the document — and left its **placement** where #47 found it:
   a full-height slab welded to the left edge, flush against the sidebar. Three things are wrong with
   that. The **left edge is where the eye returns on every line**, so a control column there competes
-  for the one position the reader keeps coming back to, and the résumé becomes the second thing on a
+  for the one position the reader keeps coming back to, and the resume becomes the second thing on a
   screen that exists to show it. Two flush panes read as **three vertical bands of grey** before
   they read as a document. And **save and export have nowhere to be**: `template-editing` still
   requires them "in the surrounding shell's own bar", a bar the shell no longer draws, so they sit
@@ -922,7 +922,7 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 | --- | ------------------------- | --------------------------- | ------ |
 | 54  | `resume-preview-redesign` | (modifies `resume-library`) | ⬜     |
 
-- `resume-preview-redesign`: the saved-résumé page is where a candidate first sees what the product
+- `resume-preview-redesign`: the saved-resume page is where a candidate first sees what the product
   built for them, and it is now the least considered surface in the app — a bare `<h1>` and a loose
   link over an unframed document, on a shell that has been rounded and lifted around it. Worse, it
   **shows the score and hides the receipts**: the writer records `changes[]` (what it changed, and
@@ -956,7 +956,7 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
   surfaces out of things that were not tokens. This promotes them — the ground a document rests on,
   the tinted panel family, the readable ink on a tinted surface, the success pairing, the panel ring
   — and adds the check that was missing: **a token whose light value is pale and which dark does not
-  answer fails the build.** The résumé's own paper stays white in both themes; it is a document.
+  answer fails the build.** The resume's own paper stays white in both themes; it is a document.
   **Zero LLM spend**; no schema, endpoint or stored shape moves; no PII — this change is colour.
 
 ## Phase 11 — The document a candidate can finish
@@ -968,16 +968,16 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
 - `editor-structural-authoring`: #29 locked the document and was right to. The overlay is a list of
   `{path, value}` pairs, `presentationEdits` discards any path that is not already a field of the
-  writer's résumé, and `template-editing` says it in product terms — a candidate may not add a job,
+  writer's resume, and `template-editing` says it in product terms — a candidate may not add a job,
   a school or a section, because "those are claims about their history, which the product grounds
   through the interview rather than through free typing". That rule stops the **product** inventing
   history and should keep doing so. Applied to the **candidate** it says something else: that a
   person may not state a true fact about their own life because the pipeline did not think to ask.
-  The interview is bounded to the gaps between one résumé and one posting, so everything outside
+  The interview is bounded to the gaps between one resume and one posting, so everything outside
   that frame has no route onto the page at all — a missed role, the volunteering section their old
-  résumé had. This gives the overlay three structural operations beside its replacements (append an
+  resume had. This gives the overlay three structural operations beside its replacements (append an
   entry, declare a custom section, drop an addition of its own), each carrying **stored authorship**
-  rather than authorship inferred from shape: the guarantee was never "the résumé contains only what
+  rather than authorship inferred from shape: the guarantee was never "the resume contains only what
   the interview grounded", it was "the writer never states what it cannot ground", and a marked
   section keeps that checkable while an unmarked one makes writer output and free text
   indistinguishable to the attribution surface and the audit. Removal is **asymmetric** — the
@@ -995,7 +995,7 @@ merges anything into it. #42 makes the answers #41 folds in placeable at all.
 
 - `document-collections`: #56 gave the overlay three structural operations and wired them to three
   named rail actions, and the gap between the two loses work. `presentationEdits` stores a
-  replacement only where its path addresses the **writer's** résumé — an appended entry lives past
+  replacement only where its path addresses the **writer's** resume — an appended entry lives past
   the end of that array, so every field of it is dropped and the entry renders, and exports, as the
   placeholder string `ControlRail` minted it with: a job at an organisation called "Organisation".
   Those placeholders are stored **content**, not guidance, although `EditableText` has carried a
@@ -1085,7 +1085,7 @@ single owning change so features never overlap:
   `apps/web` keeps Plus Jakarta Sans, because `design-system` is owned by (#14/#19/#55) and a landing
   page must not reskin the application as a side effect. **Zero LLM spend**; no schema, endpoint or
   stored shape moves; **no PII** — the surface holds no session, gains no form, and the illustrations
-  are invented copy, never a candidate's résumé.
+  are invented copy, never a candidate's resume.
 
 ## Phase 13 — The legal front door
 
@@ -1094,10 +1094,10 @@ single owning change so features never overlap:
 | 59  | `marketing-legal-pages` | (modifies `marketing-site`) | ⬜     |
 
 - `marketing-legal-pages`: the commercial site has one page, and a product that takes a person's
-  résumé, their employment history and their answers about it — and charges for the result — cannot
+  resume, their employment history and their answers about it — and charges for the result — cannot
   ship a front door with no privacy policy and no terms. The FAQ answers "what happens to my
-  résumé" in two sentences, which is right for a FAQ and nowhere near enough for the thing it
-  describes; nothing on the site names the **model provider** that receives résumé text and
+  resume" in two sentences, which is right for a FAQ and nowhere near enough for the thing it
+  describes; nothing on the site names the **model provider** that receives resume text and
   interview answers in order to produce the rewrite, which is the single most material disclosure
   this product owes anybody. Adds `/privacy` and `/terms` as static pages on the same build and the
   same stylesheet, a Legal column in the footer, and both URLs in the sitemap. The policy is written
@@ -1223,9 +1223,9 @@ single owning change so features never overlap:
   schema or stored shape moves; **no PII** — the figures are drawn from the rulebook's own
   dimensions, and the site still ships no images.
 
-- `marketing-template-gallery`: the product ships four résumé templates and the commercial page
+- `marketing-template-gallery`: the product ships four resume templates and the commercial page
   never showed one — a visitor was asked to believe the output was good without being shown a line
-  of it. This puts every catalog template on the home page as a **filled résumé**: four invented
+  of it. This puts every catalog template on the home page as a **filled resume**: four invented
   candidates in four careers, both languages, each with a `Select Template` action opening the app
   at `?template=<id>` — the parameter the editor **already** reads, so nothing on the app side
   moves. Two constraints settled the technique before preference did. A carousel library is a
@@ -1233,7 +1233,7 @@ single owning change so features never overlap:
   scroll-snap — which also gets momentum, touch and keyboard scrolling for free and cannot break
   when a script fails to load. And the previews are **marketing-owned markup, not the real
   renderers**: those are React plus Craft.js, and their own test records that `renderToStaticMarkup`
-  "renders an empty résumé" without throwing, so a build that server-rendered them would ship four
+  "renders an empty resume" without throwing, so a build that server-rendered them would ship four
   blank pages and pass every check. Hover blur is scoped to `@media (hover: hover)`, so a touch
   visitor never meets an obscured panel with an invisible button. The catalog is asserted **both
   ways** — a template added to `libs/core` fails the marketing build rather than quietly not
@@ -1253,7 +1253,7 @@ single owning change so features never overlap:
 - `library-template-previews`: the Resumes list drew four grey bars on every card — a stand-in for
   a rasterized thumbnail that needed a render service (#21) nobody built. Meanwhile the app grew
   four visibly different templates and already drew a **miniature per template** for the chooser
-  (`TEMPLATE_THUMBS`), and the landing page started showing filled résumé panels to logged-out
+  (`TEMPLATE_THUMBS`), and the landing page started showing filled resume panels to logged-out
   visitors. The one missing piece is that a summary never said which template its resume uses. This
   adds `template_id` to the `GET /runs` summary — **one four-value enum, no resume text**, the same
   argument that admitted the match score — and points each card at the miniature the chooser
@@ -1275,7 +1275,7 @@ single owning change so features never overlap:
 | --- | --------------------------- | ---------------------- | ------ |
 | 67  | `editor-claims-the-sidebar` | (modifies `app-shell`) | ⬜     |
 
-- `editor-claims-the-sidebar`: the editor is the one screen short of width — a résumé at real size
+- `editor-claims-the-sidebar`: the editor is the one screen short of width — a resume at real size
   beside a control rail, with 268px of sidebar in front of it — so a candidate's first act on
   arriving was to collapse the sidebar by hand, every time, and their last act on leaving was to
   forget to put it back. A screen can now **claim** the width while it is open. The claim is
@@ -1308,7 +1308,7 @@ single owning change so features never overlap:
   four solved it by leaving it out. Harvard rendered a `Collection` inline in the contact line with
   `label ?? url`; Cobalt, Executive and Meridian rendered a bare `.map()` of the URL as the visible
   text behind `{links.length > 0 && …}` — **no collection, so no way to add a link at all**, and a
-  résumé moved between templates lost its labels. One shared `LinkField` now owns what a link is —
+  resume moved between templates lost its labels. One shared `LinkField` now owns what a link is —
   the text shown and the address behind it — while where it SITS stays the template's decision. The
   address is edited in a **popover on the field**, replacing reading a URL out of the rail while
   looking at its label on the page, and it writes the `links[]` entry rather than a text format,
@@ -1338,7 +1338,7 @@ single owning change so features never overlap:
   called, and ~1MB of dependency that pulls all of lodash. And it leaks: **props frozen at mount**
   is why a link's address updated its field and left the document pointing at the old URL, and why
   presentation has to travel by context; **opaque node ids** are why `LinkField` scans the node map
-  for the path it already knows. A **field registry keyed by the résumé's own paths** replaces the
+  for the path it already knows. A **field registry keyed by the resume's own paths** replaces the
   tree — the path was always the identity and the node id a layer in front of it. Unusually
   low-risk for a framework removal, because the two things that normally make one hard are already
   independent by earlier decisions: the overlay is domain-shaped and never held Craft's tree, and
@@ -1357,7 +1357,7 @@ single owning change so features never overlap:
 - `library-document-identity`: the blank page shipped without a change, and the library still
   describes a section that "lists the user's saved **tailored** resumes". Two kinds of document are
   drawn as one kind of card, and one of them has no name: `RunSummary` carries none and the menu
-  offers no rename, so every from-scratch résumé is titled `Untitled resume` **permanently** — make
+  offers no rename, so every from-scratch resume is titled `Untitled resume` **permanently** — make
   three and the grid shows three identical cards between twenty named after the jobs they were
   written for. They are also unfindable, because `?q=` matches `target_role`, the one field they do
   not have. `origin` has recorded which kind a document is since `896c4a2` and no card reads it
@@ -1377,11 +1377,11 @@ single owning change so features never overlap:
 
 - `preview-job-posting`: the preview names the posting and will not show it. `RunView.job` is a
   **summary** — title, company, seniority, eight keywords capped for display — so the one screen
-  whose subject is "here is the résumé we optimized for that job" reduces the job to a line of
+  whose subject is "here is the resume we optimized for that job" reduces the job to a line of
   provenance, while the posting itself sits on the run record as `job_text` and has never left the
-  server. A candidate holding eleven tailored résumés cannot check what any of them was written
+  server. A candidate holding eleven tailored resumes cannot check what any of them was written
   against, and the posting they applied to may already be gone from the job board. The run also
-  knows more than it says: `requirementCoverage` computes which requirements the résumé now
+  knows more than it says: `requirementCoverage` computes which requirements the resume now
   evidences to print "24 / 31", then discards the per-requirement detail — the candidate is told
   how many are covered and never which. A new owner-scoped `GET /runs/:id/job` returns the posting
   **verbatim** plus its requirements, each carrying its outcome; **its own endpoint**, because a
@@ -1399,14 +1399,14 @@ single owning change so features never overlap:
   changes — the posting is third-party free text the candidate pasted, so the read is owner-scoped
   and no part of it ever reaches a span.
 
-## Phase 24 — Bring the résumé you already have
+## Phase 24 — Bring the resume you already have
 
 | #   | Change                   | Capabilities                            | Status |
 | --- | ------------------------ | --------------------------------------- | ------ |
 | 72  | `import-resume-document` | (modifies `runs-api`, `resume-library`) | ⬜     |
 
 - `import-resume-document`: the blank page is the only way into the editor, and it starts by asking
-  the candidate to type a résumé they already have — the single largest piece of work the product
+  the candidate to type a resume they already have — the single largest piece of work the product
   asks of a new user, demanded before they have seen it do anything. The machinery to avoid it is
   **already built and already tested for another screen**: `POST /intake/resume` takes a PDF, stores
   it owner-scoped and extracts its text (including the hyperlinks a PDF's text content does not
@@ -1417,14 +1417,14 @@ single owning change so features never overlap:
   `POST /runs/import` composes what exists rather than adding an upload path or a second extractor.
   Metered as a **`source_addition`**: the same work at the same price as folding a document into the
   record, reserved before the model call and released if it fails, and independent of the tailoring
-  allowance so imports cannot eat the résumés a plan advertises. The document is **`scratch`**, not
+  allowance so imports cannot eat the resumes a plan advertises. The document is **`scratch`**, not
   tailored — written for no posting, so no score, no gap report, no audit — and carries an empty
   `changes` list, because that field describes work a writer did and no writer ran. **One
   extractor-tier call**; **no new kind of PII** — the file is stored where intake already stores it
   and the text sits on the run record exactly as it does for every tailored run, under the same
   delete path. Named non-goals: **DOCX** (needs a parser dependency; refused by name rather than
   silently, the rule `.docx` export already follows) and **populating the career record**, which is
-  the real cost — a candidate can hand over their résumé and still have an empty record.
+  the real cost — a candidate can hand over their resume and still have an empty record.
 
 ## Phase 25 — Dates that read the way a recruiter reads them
 
@@ -1432,18 +1432,18 @@ single owning change so features never overlap:
 | --- | ------------------- | --------------------------------------------- | ------ |
 | 73  | `resume-date-order` | (modifies `domain-model`, `template-editing`) | ⬜     |
 
-- `resume-date-order`: the product tells the writer to date a résumé correctly and never checked
+- `resume-date-order`: the product tells the writer to date a resume correctly and never checked
   that the candidate did. `GUIDE` carries **`reverse-chronological`** ("most recent first within a
   six-second scan") and **`date-format`** ("YYYY-MM, and 'Present'"), and both bind the MODEL only
   — the editor lets a candidate add a role, drag it anywhere and type any date into it, so a
-  résumé could be exported with 2019 above 2024, or a role that ends before it starts, and the first
+  resume could be exported with 2019 above 2024, or a role that ends before it starts, and the first
   reader to notice was the recruiter doing that scan. A pure check in `libs/core` against the rules
   **already documented** rather than a new opinion, reaching the fields through the PATH they
   already know themselves by — so every template gets it unedited and one added later gets it free.
   **Friendly and non-blocking**: nothing is refused, nothing is auto-corrected, nothing is
   reordered. A genuine overlap, a career break or a deliberate ordering stays exactly as typed,
   because silently rewriting somebody's history is inventing one. Unreadable dates are left alone
-  — `Feb 2024` is how the reference résumé is written and a half-typed `20` is a candidate
+  — `Feb 2024` is how the reference resume is written and a half-typed `20` is a candidate
   mid-keystroke. **Zero LLM spend**; **no new PII** — computed in the browser, returning paths and
   an enum, never stored, never sent, never a span attribute. Editor chrome only: the preview and
   the exported PDF are byte-identical.
@@ -1466,7 +1466,7 @@ single owning change so features never overlap:
   account's `locale` (new, optional on `UserProfile`) is adopted once per session. A Language
   section in Settings and a switch on the sign-in page. `libs/ui-billing` takes its words as an
   optional `labels` prop. CI checks catalog parity and core-text parity. **Out of scope:** the
-  résumé templates (printed words and the editing layer inside them — owned by `template-i18n`,
+  resume templates (printed words and the editing layer inside them — owned by `template-i18n`,
   #91) and model-written text, which stays English. Ships **English + Spanish**. **Zero LLM spend**; **no PII**.
 
 ## Phase 27 — The subscription after checkout
@@ -1519,7 +1519,7 @@ single owning change so features never overlap:
 
 - `cover-letter-library`: cover letters were a plain list with no way to archive or delete one. They
   take the documents library's shape (grid or list, date groups, an Archived view) and gain a
-  menu to open the résumé, archive, restore or delete. The layout pieces are shared by both pages.
+  menu to open the resume, archive, restore or delete. The layout pieces are shared by both pages.
   **Zero LLM spend**; deleting reduces PII held.
 
 ## Phase 31 — Writing a letter, not filling a form
@@ -1530,7 +1530,7 @@ single owning change so features never overlap:
 
 - `cover-letter-composer`: the Cover letters page opened with a dropdown form and showed letters as
   cards of paragraphs. It becomes a library led by **New cover letter**, which opens a three-step
-  composer: a résumé from a minimal list, or a pasted posting; optional notes; then the letter on a
+  composer: a resume from a minimal list, or a pasted posting; optional notes; then the letter on a
   **US Letter sheet**. **Notes steer and never ground.** A letter from a posting is grounded in the
   **career profile** (job analyst plus writer, metered as one letter). The posting and the notes are
   not stored.
@@ -1590,7 +1590,7 @@ single owning change so features never overlap:
 
 - `template-catalog-expansion`: four templates becomes seventeen — Ivy League, Classic, Compact,
   Timeline, Modern, Stylish, Creative, Contemporary, Double Column (and with logos), Elegant (and
-  with logos) and Polished. Each is built from the shared kit, holds every section the résumé
+  with logos) and Polished. Each is built from the shared kit, holds every section the resume
   record can express, and draws **initials** where its reference shows a photo or a logo, since
   the resume stores neither. The landing gallery becomes a curated shop window. The four sections
   the references draw and the record cannot hold are #85's, not this change's. **Zero LLM spend.**
@@ -1665,7 +1665,7 @@ single owning change so features never overlap:
 | --- | --------------- | ----------------------- | ------ |
 | 91  | `template-i18n` | `template-localization` | 🔨     |
 
-- `template-i18n`: the résumé library speaks the candidate's language — the part #74 left English.
+- `template-i18n`: the resume library speaks the candidate's language — the part #74 left English.
   `libs/resume-templates` ships its own JSON catalogs (`en`, `es`) resolved with no i18n
   dependency, English fallback per message, and any consumer can add a language with one file —
   the library is headed for open source. The **editor language** (controls, guidance, warnings)
@@ -1688,7 +1688,7 @@ single owning change so features never overlap:
 
 - `shared-prompt-cache`: the system prompt plus the output schema is most of every request
   (5.0k of ~5.7k tokens on the writer) and identical for every user, but it was only cached
-  together with one candidate's résumé. The adapter now marks the system block too, so one
+  together with one candidate's resume. The adapter now marks the system block too, so one
   user's call warms the cache for the next: ~40% off a run with the cache warm, nothing extra
   with it cold. The shared entry holds no personal data; the 5-minute TTL stays.
 
@@ -1733,7 +1733,7 @@ single owning change so features never overlap:
   instance) and `apiWork` (model calls, extraction, rendering; 1 GiB, concurrency 8) — with
   instance bounds as deploy params and the web routing long work to `VITE_API_WORK_URL`. A
   provider at capacity is `503 model_busy` with `Retry-After`, never a generic failure. Runs
-  store their own summary so a listing never reads résumé text; `GET /runs` pages by cursor.
+  store their own summary so a listing never reads resume text; `GET /runs` pages by cursor.
   App Check and verified email are staged switches, off by default. A canned model plus an
   unrefusing meter (`CVGS_LLM=fake` + `CVGS_LOAD_TEST=1`, refused in production) make a staging
   load test free; `tools/load-test/run.mjs` drives it. `tools/setup-monitoring.sh` creates
@@ -2072,15 +2072,15 @@ search** (Applications · Calendar), above Workspace.
 | 140 | `tailor-wizard-polish`            | modifies `tailoring-ux`, `domain-model`, `answer-attribution`                                                    | ✍️     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
-  landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Résumé →
+  landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
   Job → Analysis → Coaching → Building → Template → the preview. The waits show the run's own data:
-  the candidate's résumé laid out, the posting's requirements settling into met / partial / missing,
-  the tailored résumé assembling as the writer streams. `POST /runs` adds a projected `requirements`
-  list (no résumé text). Motion (lazy) + `partial-json`. **Zero added LLM spend; no new PII.**
+  the candidate's resume laid out, the posting's requirements settling into met / partial / missing,
+  the tailored resume assembling as the writer streams. `POST /runs` adds a projected `requirements`
+  list (no resume text). Motion (lazy) + `partial-json`. **Zero added LLM spend; no new PII.**
 - `tailor-wizard-polish`: an **honest tailored score** (a requirement the writer names by a keyword
   stays open; an answer counts only once its keyword is on the page — runs no longer all score
-  100%), **roles for an uploaded résumé** (the gap analyst lists them, so a first tailoring or a
-  guest can say where an answer happened), and the wizard finished: a scanned résumé page, a
+  100%), **roles for an uploaded resume** (the gap analyst lists them, so a first tailoring or a
+  guest can say where an answer happened), and the wizard finished: a scanned resume page, a
   drafting page on a liquid halo, the improvement leading the Template step, fixed-size inputs.
   Paper shaders + `canvas-confetti` (lazy). **No added model call; roles stored with the run.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
@@ -2194,7 +2194,7 @@ accepted`, closed as `rejected | withdrawn | no_response`. One pure rule in `lib
 - **Cost discipline** — model routing, three tiers, one per node (`extractorModel` Haiku /
   `analystModel` Sonnet / `writerModel` Sonnet, all env-overridable), per-run cost
   attribution, rate limiting, and prompt caching with breakpoints on the **system block**
-  (system prompt + schema, shared by every user — `shared-prompt-cache`, #93), the résumé, and
+  (system prompt + schema, shared by every user — `shared-prompt-cache`, #93), the resume, and
   the **last user block** (`llm-cost-optimization`, #11). The earlier "no caching — shared prefix below
   Opus's 4,096-token minimum" note was measured wrong: it holds for a _system-block_
   breakpoint (~1.4k tokens) but not for the full request prefix (~4.1k on the writer).

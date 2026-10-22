@@ -19,7 +19,7 @@ Three things have changed since.
    for the template chooser: page-shaped, box-only, no image and no asset to
    load. The list is drawing a worse picture than the app already owns.
 
-3. **The marketing site shows filled résumé panels on the landing page.** A
+3. **The marketing site shows filled resume panels on the landing page.** A
    visitor is shown documents; the same person, signed in, is shown grey bars.
 
 The one thing missing is that a summary does not say which template its resume
@@ -56,7 +56,7 @@ so the list cannot draw the right miniature even though the drawing is there.
 
 ## Non-goals
 
-- **Not the candidate's actual résumé content.** The miniature is a drawing of
+- **Not the candidate's actual resume content.** The miniature is a drawing of
   the template's SHAPE — the rule `TEMPLATE_THUMBS` already states — not a
   rendering of anybody's name, roles or bullets. Real content in the list is the
   option this change explicitly does not take; see the PII impact below.

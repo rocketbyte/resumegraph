@@ -134,7 +134,7 @@ export function roleOptions(resume: ResumeObject): RoleOption[] {
 }
 
 /**
- * A résumé holding only the roles an uploaded document names — the grounding a
+ * A resume holding only the roles an uploaded document names — the grounding a
  * run has when there is no career record (#140).
  *
  * Enough for everything grounding is used for before and after the writer:

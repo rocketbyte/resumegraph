@@ -7,7 +7,7 @@ that draws its document, so that what the chooser shows for a template is decide
 rather than by the chooser.
 
 The miniature SHALL depict the template's distinguishing structure — its header treatment and its
-column count — rather than the content of any particular résumé. It SHALL contain no résumé text
+column count — rather than the content of any particular resume. It SHALL contain no resume text
 and no account data.
 
 Every template the catalog offers SHALL have a miniature. A template with no miniature SHALL NOT be
@@ -29,7 +29,7 @@ card's accessible name SHALL remain its template's name.
 #### Scenario: A miniature carries no personal data
 
 - **WHEN** a miniature is rendered
-- **THEN** it draws only the template's structure, and no text from any résumé
+- **THEN** it draws only the template's structure, and no text from any resume
 
 #### Scenario: The miniature adds nothing for assistive technology
 

@@ -40,7 +40,7 @@ as a role the writer invented.
 
 - **WHEN** a recovered link's rectangle covers text in the document
 - **THEN** the extracted text states which words carried the link, so a bare address is never
-  attributed to the wrong part of the résumé
+  attributed to the wrong part of the resume
 
 #### Scenario: A hostile target is discarded
 

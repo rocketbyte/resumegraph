@@ -58,7 +58,7 @@ export type AnswerPlacement = z.infer<typeof AnswerPlacementSchema>;
  */
 export const TailoredResumeSchema = z.object({
   /*
-   * The résumé the writer produces, WITHOUT the candidate-only fields.
+   * The resume the writer produces, WITHOUT the candidate-only fields.
    *
    * Omitted rather than merely undocumented: custom sections, achievements,
    * courses, passions and languages exist so a candidate can state history the
@@ -70,8 +70,8 @@ export const TailoredResumeSchema = z.object({
    * Derived from `CANDIDATE_ONLY_FIELDS` rather than spelled out, so a field
    * added to that list is omitted here without anyone remembering to.
    *
-   * Everything downstream reads the résumé as a full `ResumeObject`, where each
-   * of them defaults to empty — so a writer résumé simply has none.
+   * Everything downstream reads the resume as a full `ResumeObject`, where each
+   * of them defaults to empty — so a writer resume simply has none.
    */
   resume_object: ResumeObjectSchema.omit(
     Object.fromEntries(CANDIDATE_ONLY_FIELDS.map((f) => [f, true])) as {
@@ -117,7 +117,7 @@ export type TailoredResume = z.infer<typeof TailoredResumeSchema>;
  * and the export is the same export.
  *
  * The NAME is the one field that cannot be blank: `ResumeObjectSchema` requires
- * it, correctly, since a résumé addressed to nobody is not a document. It comes
+ * it, correctly, since a resume addressed to nobody is not a document. It comes
  * from what the product already knows about the candidate — their career record
  * or their account — so starting from scratch does not begin by asking them to
  * retype their own name.
@@ -127,7 +127,7 @@ export type TailoredResume = z.infer<typeof TailoredResumeSchema>;
  * to run. Those are derived against a posting, and this one has none.
  */
 /**
- * A document TRANSCRIBED from a résumé the candidate already had.
+ * A document TRANSCRIBED from a resume the candidate already had.
  *
  * The three report fields are empty and that is the point. `changes` is the
  * writer's account of what it rewrote and `still_missing` is what it refused to

@@ -38,7 +38,7 @@ export const CoverLetterViewSchema = z.object({
    * Absent means the day it was written — see {@link letterPrintedDate}.
    */
   date: z.string().optional(),
-  /** The tailored résumé it was written from; absent for one written from a posting. */
+  /** The tailored resume it was written from; absent for one written from a posting. */
   run_id: z.string().optional(),
   created_at: z.string(),
   target_role: z.string().optional(),

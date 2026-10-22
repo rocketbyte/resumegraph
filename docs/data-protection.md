@@ -41,17 +41,17 @@ is needed anywhere. The app stores only what sign-in and the user's own preferen
 
 | Purpose                                    | Data                                                                    | Data subjects | Legal basis                                    | Recipients              |
 | ------------------------------------------ | ----------------------------------------------------------------------- | ------------- | ---------------------------------------------- | ----------------------- |
-| Produce tailored résumés and cover letters | Résumé text, postings, answers, the career record, generated documents  | Users         | Contract (Art. 6(1)(b))                        | Google Cloud, Anthropic |
+| Produce tailored resumes and cover letters | Resume text, postings, answers, the career record, generated documents  | Users         | Contract (Art. 6(1)(b))                        | Google Cloud, Anthropic |
 | Run the account                            | Email, names, language, sign-in identity, usage                         | Users         | Contract                                       | Google Cloud            |
 | Take payment                               | Plan, amounts, dates, provider references                               | Buyers        | Contract, then legal obligation (Art. 6(1)(c)) | Google Cloud, PayPal    |
 | Keep the service secure and reliable       | Account id, request counts, failure codes, error traces without content | Users         | Legitimate interests (Art. 6(1)(f))            | Google Cloud, Sentry    |
 | Prove a deletion happened                  | Account id, timestamps, counts                                          | Former users  | Legal obligation (accountability)              | Google Cloud            |
 
-**Content supplied about third parties.** Résumés name former employers and sometimes
+**Content supplied about third parties.** Resumes name former employers and sometimes
 colleagues or referees. That is incidental to the candidate's own purpose. The terms forbid
-uploading another person's résumé without their agreement.
+uploading another person's resume without their agreement.
 
-**Special-category data** (GDPR Art. 9) is not requested and not needed. A résumé or an answer
+**Special-category data** (GDPR Art. 9) is not requested and not needed. A resume or an answer
 can still carry it: a health-related gap, a photo, a religious affiliation. The policy asks users
 to leave it out. Anything they include is processed only to produce their own documents, and is
 deletable at any time. **[OWNER]** Run a data protection impact assessment (DPIA) before launch:
@@ -68,13 +68,13 @@ restates it.
 
 | Store                                          | Holds                                               | Retention                                   | Enforced by                                     | On account deletion |
 | ---------------------------------------------- | --------------------------------------------------- | ------------------------------------------- | ----------------------------------------------- | ------------------- |
-| `runs`                                         | résumé text, posting, answers, result, design, name | until the owner deletes it                  | owner delete / account deletion                 | erased              |
+| `runs`                                         | resume text, posting, answers, result, design, name | until the owner deletes it                  | owner delete / account deletion                 | erased              |
 | `cover_letters`                                | letters                                             | until deleted; deleted with their run       | owner delete / cascade                          | erased              |
 | `applications`                                 | tracked jobs: role, company, stage, posting, salary | until the owner deletes it                  | owner delete / account deletion                 | erased              |
 | `application_activity`                         | stage changes and notes on each application         | until deleted; deleted with its application | owner delete (cascade) / account deletion       | erased              |
 | `career_profiles`                              | the career record                                   | until deleted                               | owner delete (self-service)                     | erased              |
 | `resume_versions`                              | each resume in every language it was translated to  | until the owner deletes the resume          | owner delete (cascade) / account deletion       | erased              |
-| `pending_merges`                               | two résumés, briefly                                | 24 h                                        | Firestore TTL `expires_ttl`                     | erased              |
+| `pending_merges`                               | two resumes, briefly                                | 24 h                                        | Firestore TTL `expires_ttl`                     | erased              |
 | `storage:exports/`                             | rendered PDFs                                       | 30 days; deleted with their document        | bucket lifecycle + cascade                      | erased              |
 | `storage:resumes/`                             | uploaded files                                      | **not retained**                            | not written; 1-day lifecycle sweeps old objects | erased              |
 | `process_failures`                             | ids and codes                                       | 30 days                                     | Firestore TTL `expires_ttl`                     | erased              |
@@ -108,7 +108,7 @@ notice sent first. It needs transactional email, which does not exist yet.
 | Processor               | Receives                                                                                 | Location           | Transfer safeguard                    | DPA                                                                                                                 |
 | ----------------------- | ---------------------------------------------------------------------------------------- | ------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Google Cloud / Firebase | everything stored; reCAPTCHA (App Check): browser and interaction signals                | US (`us-central1`) | SCCs; EU–US Data Privacy Framework    | Cloud Data Processing Addendum. **[OWNER]** accept it in the console.                                               |
-| Anthropic               | résumé text, posting, answers, career record, per request                                | US                 | SCCs                                  | Anthropic's DPA under its Commercial Terms. **[OWNER]** Confirm it is in force and request **zero-data-retention**. |
+| Anthropic               | resume text, posting, answers, career record, per request                                | US                 | SCCs                                  | Anthropic's DPA under its Commercial Terms. **[OWNER]** Confirm it is in force and request **zero-data-retention**. |
 | Sentry                  | step names, timings, error types, uid                                                    | US                 | SCCs; DPF                             | Sentry DPA. **[OWNER]** accept it.                                                                                  |
 | Umami                   | page addresses, referrer, browser, device, country, three step names; no cookies, no uid | US                 | its own terms; no personal data kept  | Umami Cloud terms. **[OWNER]** accept them.                                                                         |
 | PayPal                  | uid (as `custom_id`), item, amount                                                       | global             | its own, as an independent controller | not needed (independent controller)                                                                                 |
@@ -191,7 +191,7 @@ subscription exists.
 1. **Contain.** Revoke the credential, disable the path, and preserve the logs.
 2. **Assess within 24 hours.**
    - What data was affected, whose, and how many people?
-   - Could it identify people or harm them? Résumé content and answers count as high risk.
+   - Could it identify people or harm them? Resume content and answers count as high risk.
 3. **Notify.**
    - **Authority:** the lead supervisory authority within **72 hours** of becoming aware,
      unless the breach is unlikely to result in a risk to people. Where local law is stricter

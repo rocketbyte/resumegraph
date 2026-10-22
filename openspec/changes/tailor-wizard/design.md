@@ -5,11 +5,11 @@ workspace (Prepare → Interview → Review) over the `useRun` state machine
 (`intake → analyzing → interview → writing → review | error`). Guests reach the same component at
 `/try/tailor` through `GuestApp`, outside the shell. The run's data the client sees:
 
-- **Before analysis:** the résumé source — extracted text from `POST /intake/resume`, the career
-  record the intake loaded, or a résumé typed in — and the posting.
+- **Before analysis:** the resume source — extracted text from `POST /intake/resume`, the career
+  record the intake loaded, or a resume typed in — and the posting.
 - **After `POST /runs`:** `match_score`, `job` (title, company, seniority, keywords) and the
-  `questions` (one per requirement the résumé did not fully prove, with `role_options` for
-  attribution). Requirements the résumé _does_ prove are not sent.
+  `questions` (one per requirement the resume did not fully prove, with `role_options` for
+  attribution). Requirements the resume _does_ prove are not sent.
 - **During `POST /runs/:id/answers`:** an SSE stream of `delta` frames — the writer's native
   structured output, i.e. the `TailoredResume` JSON as it is generated — then `result` and `score`.
 
@@ -26,7 +26,7 @@ the product's tokens; Avo (the buddy) already animates long waits with CSS.
   readers who prefer reduced motion.
 
 **Non-Goals:** pipeline or prompt changes; new guest rules; editing in the wizard; the marketing
-site; the follow-up interview dialog on a finished résumé (see proposal).
+site; the follow-up interview dialog on a finished resume (see proposal).
 
 ## Decisions
 
@@ -44,13 +44,13 @@ model and less idiomatic for layout/exit; GSAP — imperative, larger, licence n
 too limited (no shared elements, no direction). Motion is the de-facto React choice and the
 smallest that does all of it.
 
-### 2. `partial-json` for the streamed résumé, and assembly from the result
+### 2. `partial-json` for the streamed resume, and assembly from the result
 
 The Anthropic adapter does **not** stream the writer's JSON today: it emits one progress ping
 ("Generating…") and returns the structured result whole, because a partial document cannot be
 validated. The wizard therefore handles both shapes of stream with one renderer:
 
-- **When the stream carries the résumé** (a future streaming adapter), `partial-json` (≈1 kB, no
+- **When the stream carries the resume** (a future streaming adapter), `partial-json` (≈1 kB, no
   dependencies) reads the largest valid object from the accumulated text, once per animation frame,
   with strings not allowed to be partial — a field appears only once its closing quote has arrived.
 - **When it does not** (today), the Building step holds its writing state until the result arrives,
@@ -68,8 +68,8 @@ progress" before the result — shows text the writer has not produced, which th
 ### 3. The wizard is a presentation over `useRun`, not a second state machine
 
 `useRun` keeps owning requests, phases, answers and retry. The wizard derives its step from
-(`phase`, the local pre-run step `résumé | job`, and whether the candidate pressed _Continue_ on the
-analysis): `intake` → Résumé/Job; `analyzing` → Analysis (waiting); `interview` → Analysis (results,
+(`phase`, the local pre-run step `resume | job`, and whether the candidate pressed _Continue_ on the
+analysis): `intake` → Resume/Job; `analyzing` → Analysis (waiting); `interview` → Analysis (results,
 until Continue) then Coaching; `writing` → Building; `review` → Template. `useRun` gains only
 what the wizard must read and does not have: the `requirements` list from the create-run response
 and an `onDelta` subscription for the raw stream (today it folds deltas into `progress`). Tests of
@@ -87,11 +87,11 @@ Leaving returns with `navigate(-1)` when there is history inside the app, else t
 
 ### 5. Scenes
 
-- **Résumé:** the intake's existing sources, restyled as three large choices (career record,
+- **Resume:** the intake's existing sources, restyled as three large choices (career record,
   upload with `react-dropzone` as today, type it in), one selected.
 - **Job:** a single large textarea with the application caption when present.
-- **Analysis:** left, the candidate's résumé laid out line by line from the source text (lines fade
-  and rise in a staggered cascade, capped so a long résumé still finishes in about a second); right,
+- **Analysis:** left, the candidate's resume laid out line by line from the source text (lines fade
+  and rise in a staggered cascade, capped so a long resume still finishes in about a second); right,
   an indeterminate scanning state with Avo working. When the response arrives, the posting's
   requirements drop in as chips (must-have first) and travel (`layoutId`) into three lanes — _met_,
   _partial_, _missing_ — while the match score counts up to the report's value. _Continue_ appears.
@@ -102,12 +102,12 @@ Leaving returns with `navigate(-1)` when there is history inside the app, else t
 - **Template:** `TemplateDocument` from `@resumekit/react` renders the result at preview scale; a
   horizontal rail of the catalog's templates (the list `TemplateRail` already reads) switches it,
   with a cross-fade; the audit sits beside it (`MatchScoreCard`, changes, still missing). The choice
-  is saved with the existing `putPresentation`. Then _Open my résumé_.
+  is saved with the existing `putPresentation`. Then _Open my resume_.
 
 ### 6. Performance and accessibility
 
 Only `transform`/`opacity` animate; lists animate as a whole with staggered children rather than
-per-item layout passes where possible; the résumé line cascade and streamed parts use
+per-item layout passes where possible; the resume line cascade and streamed parts use
 `will-change` only while animating. `MotionConfig reducedMotion="user"` makes every transition
 instant for readers who ask. Each step's heading receives focus on entry (`tabIndex={-1}`) and a
 polite live region names the step. Controls are interactive from their first frame — no
@@ -122,11 +122,11 @@ stay valid; the wizard degrades to the questions-only view when it is absent (a 
 
 ## Risks / Trade-offs
 
-- [The stream is not guaranteed to be the résumé's JSON in schema order] → render by key, not by
+- [The stream is not guaranteed to be the resume's JSON in schema order] → render by key, not by
   position, and fall back to the indeterminate building state if no readable part appears; the
   final `result` is always authoritative.
 - [Re-parsing a growing string on every frame] → parse at most once per animation frame on the
-  accumulated text; the résumé JSON is small (tens of kB), so this is well under a millisecond.
+  accumulated text; the resume JSON is small (tens of kB), so this is well under a millisecond.
 - [A long analysis makes the line cascade finish early] → the cascade is the first second only;
   after it, the scanning state and Avo carry the wait, indeterminate and honest.
 - [Motion adds a dependency] → lazy-loaded with the wizard route; nothing else imports it.

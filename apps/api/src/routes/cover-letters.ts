@@ -162,7 +162,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
   const bodyOf = (c: Context) =>
     c.req.json().catch(() => ({}) as Record<string, never>);
 
-  // POST /runs/:id/cover-letter — from a tailored résumé, with optional notes.
+  // POST /runs/:id/cover-letter — from a tailored resume, with optional notes.
   r.post('/runs/:id/cover-letter', async (c) => {
     const owner = await deps.owner(c);
     const run = await deps.runStore.get(c.req.param('id'), owner);
@@ -310,7 +310,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
     return c.json({ archived_at: summary.archived_at ?? null });
   });
 
-  // DELETE /cover-letters/:id — the letter and its PDFs; its résumé is untouched.
+  // DELETE /cover-letters/:id — the letter and its PDFs; its resume is untouched.
   r.delete('/cover-letters/:id', async (c) => {
     const owner = await deps.owner(c);
     const id = c.req.param('id');

@@ -10,7 +10,7 @@ the screen exists to show. Four horizontal bands of chrome before any content.
 Three specific things are wrong with it.
 
 **It is not called what it is.** "Design" suggests choosing a look. The screen is
-where a candidate edits their résumé — the text, the formatting, the template —
+where a candidate edits their resume — the text, the formatting, the template —
 and the URL says `/design` too. Nobody looking for "the editor" would guess it.
 
 **The actions are scattered and incomplete.** Save sits in its own bar above the

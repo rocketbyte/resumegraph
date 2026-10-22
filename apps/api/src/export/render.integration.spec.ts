@@ -82,7 +82,7 @@ async function assertGotenberg(): Promise<void> {
  */
 const enabled = Boolean(RENDER_URL) && existsSync(join(BUNDLE, 'bundle.js'));
 
-/** A résumé long enough to need several sheets, so breaks are actually decided. */
+/** A resume long enough to need several sheets, so breaks are actually decided. */
 function longResume(roles: number): ResumeObject {
   return {
     name: 'Ada Lovelace',
@@ -189,7 +189,7 @@ describe.skipIf(!enabled)('render against a real browser', () => {
   }, 60_000);
 
   /*
-   * The ATS promise. An export that renders the résumé as an image would pass
+   * The ATS promise. An export that renders the resume as an image would pass
    * every other test in this file and fail the only reader that matters.
    */
   it('carries a real text layer, in reading order', async () => {
@@ -197,7 +197,7 @@ describe.skipIf(!enabled)('render against a real browser', () => {
     const extracted = text(path);
 
     // Uppercase: the template sets `text-transform`, and extraction reports
-    // what was drawn rather than what the résumé stored.
+    // what was drawn rather than what the resume stored.
     expect(extracted).toContain('ADA LOVELACE');
     expect(extracted).toContain('Site Reliability Engineer');
     expect(extracted).toContain('Operated production Kubernetes clusters');
@@ -249,7 +249,7 @@ describe.skipIf(!enabled)('render against a real browser', () => {
    * draws the document. While that default named only system families the file
    * came out in whatever the *renderer's host* had installed — Liberation Sans
    * in the container, Helvetica Neue on the candidate's Mac — so screen and
-   * file disagreed for every résumé that had not opened the typeface control.
+   * file disagreed for every resume that had not opened the typeface control.
    * `pdffonts` is the only place that shows it: the document looks fine.
    */
   it('draws a default document in the supplied face, not the host’s', async () => {

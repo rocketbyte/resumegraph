@@ -13,7 +13,7 @@ the order the keyboard moves through the document's fields are all the same orde
 A template SHALL NOT place a column visually ahead of a column that is written before it.
 
 The order a template states SHALL name the sections a reader reaches first, rather than naming a
-column, because a column name tells a candidate nothing about their résumé.
+column, because a column name tells a candidate nothing about their resume.
 
 Its guarantees SHALL NOT reuse the phrasing of a template whose columns are visual, because the
 property that makes those safe does not hold here.
@@ -48,7 +48,7 @@ The catalog SHALL include a `cobalt` template rendering a US-Letter document wit
 
 - a **crest**: a hexagonal outline in the template's accent carrying initials derived from the
   candidate's name, set beside the name over two lines in the template's display face, with the
-  contact details the résumé holds stacked and right-aligned against the opposite margin;
+  contact details the resume holds stacked and right-aligned against the opposite margin;
 - a **hairline closing the header**, spanning the full text width;
 - a body of **two columns with no divider between them**: a narrow leading rail carrying the
   professional summary, the technical skills, the education and the certifications; and a wide
@@ -57,7 +57,7 @@ The catalog SHALL include a `cobalt` template rendering a US-Letter document wit
 - **every section heading set in the accent and underlined by a hairline spanning its own
   column**.
 
-Every section SHALL be omitted rather than rendered empty when the résumé holds no data for it.
+Every section SHALL be omitted rather than rendered empty when the resume holds no data for it.
 
 The crest's initials SHALL be derived from the name and SHALL NOT be separately editable, so they
 cannot disagree with the name beside them. The crest SHALL carry no text of its own and SHALL have
@@ -71,14 +71,14 @@ renders, so the document cannot show two locations that disagree.
 
 #### Scenario: The document renders the reference's sections
 
-- **WHEN** a résumé populating every section is rendered
+- **WHEN** a resume populating every section is rendered
 - **THEN** the crest, the name, the contact block, the summary, the technical skills, the
   education, the experience, the languages, the personal information, the locations and the
   websites sections all appear
 
 #### Scenario: An absent section is omitted
 
-- **WHEN** a résumé has no links
+- **WHEN** a resume has no links
 - **THEN** no websites section and no empty heading is rendered
 
 #### Scenario: The initials follow the name
@@ -99,7 +99,7 @@ renders, so the document cannot show two locations that disagree.
 
 #### Scenario: The languages group leaves the rail
 
-- **WHEN** a résumé has a skills group whose category names languages
+- **WHEN** a resume has a skills group whose category names languages
 - **THEN** it is rendered in the languages section and does not appear among the technical skills
 
 ### Requirement: A template may guarantee that it prints without background colour

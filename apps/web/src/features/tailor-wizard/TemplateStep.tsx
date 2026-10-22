@@ -34,11 +34,11 @@ import { ScoreDial } from './ScoreDial.js';
 import { SETTLE, cascade, rise } from './motion.js';
 
 /**
- * The finished résumé, dressed (#139, #140). What the candidate came for leads:
+ * The finished resume, dressed (#139, #140). What the candidate came for leads:
  * how much better it now matches, in one figure that moves; the templates, in
  * one row; and the page itself. What the writer changed is one click away
  * rather than a column of prose nobody reads at this moment. Choosing a
- * template saves it as the résumé's presentation — the same request the editor
+ * template saves it as the resume's presentation — the same request the editor
  * makes — so the preview opens on what was chosen here.
  */
 export function TemplateStep({

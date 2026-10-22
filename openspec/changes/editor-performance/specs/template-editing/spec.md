@@ -108,7 +108,7 @@ status changing — so that editing controls cannot disappear from under the cur
 
 #### Scenario: Typing re-renders only the field being typed in
 
-- **WHEN** a candidate types into one field of a multi-section résumé
+- **WHEN** a candidate types into one field of a multi-section resume
 - **THEN** no other field of the document re-renders
 
 #### Scenario: The overlay is not rediscovered on each keystroke

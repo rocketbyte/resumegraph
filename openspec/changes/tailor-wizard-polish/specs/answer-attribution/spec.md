@@ -5,10 +5,10 @@
 The system SHALL ask, for each interview question, which of the candidate's own roles the
 answered experience happened at, and SHALL offer as choices only roles drawn from what the run is
 grounded in: the career record when the candidate has one, and otherwise the roles the gap analysis
-read in the résumé the run was given.
+read in the resume the run was given.
 
 The system SHALL NOT infer the role from the answer's text, from the requirement, or from any
-model output other than the analysis's list of the résumé's own roles. It SHALL NOT pre-select a
+model output other than the analysis's list of the resume's own roles. It SHALL NOT pre-select a
 role.
 
 The choices SHALL include, besides the candidate's roles, the honest alternatives: experience
@@ -22,11 +22,11 @@ An answer MAY name more than one role.
 - **WHEN** an interview question is presented for a run grounded in a record
 - **THEN** the roles offered are exactly the distinct roles that record holds
 
-#### Scenario: An uploaded résumé's roles are offered when there is no record
+#### Scenario: An uploaded resume's roles are offered when there is no record
 
-- **WHEN** a candidate with no career record tailors an uploaded résumé whose analysis listed its
+- **WHEN** a candidate with no career record tailors an uploaded resume whose analysis listed its
   roles
-- **THEN** the roles offered are the roles that résumé holds
+- **THEN** the roles offered are the roles that resume holds
 
 #### Scenario: Nothing is chosen on the candidate's behalf
 

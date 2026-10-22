@@ -11,11 +11,11 @@ Three things are wrong with that, and one of them is new.
 
 - **The document's left edge is where the eye returns on every line.** A column
   of chrome there competes with the text for the one position the reader keeps
-  coming back to. The résumé is the subject of this screen; on a left rail it is
+  coming back to. The resume is the subject of this screen; on a left rail it is
   the second thing on it.
 - **Two flush panes read as two panes of chrome, not as a document.** The rail
   is a slab that runs edge to edge and butts against the sidebar, so the editor
-  presents three vertical bands of grey before it presents a résumé. Nothing
+  presents three vertical bands of grey before it presents a resume. Nothing
   about the surface says which of the three the candidate came for.
 - **Save and export have nowhere to be.** `template-editing` currently requires
   them "in the **surrounding shell's own bar**". That bar was removed when the
@@ -55,7 +55,7 @@ below, sitting over the page rather than being welded into it.
   panel before the document they are editing.
 
 - **The panel is reachable from the keyboard without traversing the document.**
-  This is the cost of the previous point and it is paid explicitly: a résumé is
+  This is the cost of the previous point and it is paid explicitly: a resume is
   hundreds of editable fields, and a panel that can only be reached by tabbing
   past all of them is a panel keyboard users do not have.
 
@@ -83,7 +83,7 @@ below, sitting over the page rather than being welded into it.
 - **No change to the overlay model, the document renderer, or any template.**
 
 - **No change to how the document itself is styled.** The panel is product
-  chrome and takes design-system tokens; the résumé inside it takes none, and
+  chrome and takes design-system tokens; the resume inside it takes none, and
   that boundary does not move.
 
 ## Capabilities
@@ -129,7 +129,7 @@ introducing a second owner for the same surface.
 
 **PII**
 
-- None added. The résumé's content is personal data and this change does not
+- None added. The resume's content is personal data and this change does not
   move, copy, or transmit any of it — it relocates the controls beside it. No
   new span, log, or payload.
 
@@ -142,7 +142,7 @@ introducing a second owner for the same surface.
   scrolling is held by a requirement and a scenario, not by whoever implements
   it remembering.
 - **A floating panel can overlay the document instead of sitting beside it.**
-  If the canvas does not reserve the panel's width, the résumé slides underneath
+  If the canvas does not reserve the panel's width, the resume slides underneath
   it and the right-hand column of every line is covered. Floating is a
   presentation, not a removal from the layout.
 - **New DOM order can cost keyboard users the rail.** Document-first markup is

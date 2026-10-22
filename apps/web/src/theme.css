@@ -370,7 +370,7 @@
   }
 
   /* Reduced motion: the buddy holds the pose for its mood, still. */
-  /* The tailor wizard's reading band, down the candidate's résumé (#139). */
+  /* The tailor wizard's reading band, down the candidate's resume (#139). */
   @keyframes wizard-scan {
     from {
       transform: translateY(-100%);

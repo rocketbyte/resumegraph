@@ -26,7 +26,7 @@ Inherited constraints:
   run — this change reads more of that one payload, never a second request.
 - `tailored-match-score` (#27) requires one shared score card, never a per-page
   copy, and requires a labelled fallback when there is no after-score.
-- Templates take no design tokens; the résumé inside the frame is not restyled.
+- Templates take no design tokens; the resume inside the frame is not restyled.
 
 ## Goals / Non-Goals
 
@@ -39,11 +39,11 @@ Inherited constraints:
 
 **Non-Goals:**
 
-- Computing any figure from the résumé's text, on the page or anywhere else.
+- Computing any figure from the resume's text, on the page or anywhere else.
   Requirement coverage is derived from the audit the run already stored, by the
   rule the score already uses (D3).
 - Changing the score, its source, or the shared card's fallback.
-- Restyling the résumé.
+- Restyling the resume.
 - Touching the live review step.
 
 ## Decisions
@@ -54,7 +54,7 @@ Inherited constraints:
 **role · company · last updated**, and the two actions.
 
 **Why.** The page currently says "Tailored resume" and nothing else. A candidate
-with eleven résumés cannot tell which posting this one was built against, which
+with eleven resumes cannot tell which posting this one was built against, which
 is the single most useful fact about it. `job.title` and `job.company` are on the
 run and go unused.
 
@@ -67,10 +67,10 @@ above a document.
 **Decision.** A second panel in the side column, under the score, listing
 `result.changes[]`.
 
-**Why.** The score says the résumé improved. The changes say _how_, in the
+**Why.** The score says the resume improved. The changes say _how_, in the
 writer's own words, each tied to a requirement. The page already shows them —
 in an aside that scrolls away with the document, so on the second page of a
-résumé the account of what was done to it is simply gone. Pinning it is the
+resume the account of what was done to it is simply gone. Pinning it is the
 change; the content was already right.
 
 **Framing matters.** These are the writer's account of its own work, not an
@@ -79,7 +79,7 @@ change helped, and the spec says so — otherwise the page is making a quality
 claim it cannot support.
 
 **Why in the column and not under the document.** It is commentary _about_ the
-document, read alongside it. Below the résumé it would be found only by someone
+document, read alongside it. Below the resume it would be found only by someone
 who scrolled past the thing they came for.
 
 ### D3. No keyword-coverage figure — a different count, honestly derived
@@ -101,7 +101,7 @@ reader would take it as "how many the posting has". The count the tile asks for
 is not merely underived — it is **unobtainable from what the client is sent**.
 
 **And the original reason still holds.** Deriving coverage by matching keyword
-text against the résumé is a bad test wearing a precise number: "Go" matches
+text against the resume is a bad test wearing a precise number: "Go" matches
 "Google", "React" in a skills list counts the same as "React" in three years of
 experience, and a keyword the writer deliberately left out because the candidate
 confirmed no experience would read as a failure rather than as the product
@@ -114,7 +114,7 @@ a percentage — which is the point: a count that could disagree with the score
 beside it would make both unreadable. It is `requirementCoverage` in `libs/core`,
 called by the same `derive*` path as the score, so a run finished before this
 existed carries it with no migration and no backfill, and nothing on the page
-computes anything from the résumé's text.
+computes anything from the resume's text.
 
 `tailoring-ux` and `billing-plans` both already forbid presenting what the
 product does not do. A fabricated denominator on the page whose subject is
@@ -127,7 +127,7 @@ honesty is the worst available place to break that.
   feature, not a tile — and it is not this change. Requirement coverage needed
   none of that, because the audit had already done the scoring.
 - **Show `job.keywords.length` alone.** Rejected: a count of what the posting
-  asked for, presented on the tailored résumé's score panel, reads as a count of
+  asked for, presented on the tailored resume's score panel, reads as a count of
   what was achieved.
 - **Drop the tiles.** Rejected: `still_missing` is genuinely valuable and
   currently invisible — it is the product declining to fabricate, which is the
@@ -149,12 +149,12 @@ panel's contents stay reachable, rather than a single panel doing both.
 
 ### D5. The document is framed, not restyled
 
-**Decision.** The résumé sits in a panel — a page on a ground — matching the
+**Decision.** The resume sits in a panel — a page on a ground — matching the
 editor's canvas.
 
 **Why.** The two screens show the same document; presenting it two ways makes
 the editor look like a different product from the preview. The frame is chrome
-and takes tokens; the résumé is a template and takes none. That boundary is an
+and takes tokens; the resume is a template and takes none. That boundary is an
 architectural rule and this change does not touch it.
 
 ## Risks / Trade-offs
@@ -176,17 +176,17 @@ architectural rule and this change does not touch it.
 - **Three new fields on the run view.** `updated_at`, the posting summary on a
   finished run, and two coverage integers. None is personal data: a timestamp,
   the POSTING's role and company, and two counts. The response still carries no
-  résumé text and no interview answers, and a test asserts it.
+  resume text and no interview answers, and a test asserts it.
 
 ## Open Questions
 
 - ~~**Is "updated" the right timestamp?**~~ **Settled.** The stored `RunRecord`
   has always carried `updated_at` and the view simply never projected it. It is
   projected now and shown as elapsed time ("updated 4 minutes ago"), because the
-  question a candidate holding eleven résumés is asking is which one is current,
+  question a candidate holding eleven resumes is asking is which one is current,
   and a date makes them do the subtraction. A run with no timestamp shows no
   phrase at all.
 - **Should the status pill appear for a finished run at all?** The canvas shows
-  `GENERATED` permanently. For a run that produced a résumé, the résumé's
+  `GENERATED` permanently. For a run that produced a resume, the resume's
   presence says so — the pill may be worth showing only for states that are not
   "finished", where it carries real information.

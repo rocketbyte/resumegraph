@@ -32,7 +32,7 @@ that is already in force.
   could truthfully say its columns were visual, because they are `columns` over
   one list. Meridian's are structural, so its guarantees say the honest thing
   instead: the main column is written **first** in the document, so extracted
-  text reads the résumé through and then the rail. This template does not claim
+  text reads the resume through and then the rail. This template does not claim
   what the other two claim, and the chooser shows the difference.
 
 - **`PagedSheet` learns about independent flows.** A `[data-flow]` ancestor
@@ -78,7 +78,7 @@ that is already in force.
 - **No change to the date format.** The reference writes `01/2024 - Current`.
   The product writes `2024-01 - Present`, because that is what the knowledge
   base requires and what the other two templates show. A per-template date
-  format would make one résumé say two things.
+  format would make one resume say two things.
 
 - **No second paginator.** The two-column case is handled by generalising the
   one that exists, not by giving this template a renderer of its own.
@@ -122,14 +122,14 @@ that is already in force.
 
 **PII**
 
-- None added. The template renders the résumé it is given and stores nothing.
+- None added. The template renders the resume it is given and stores nothing.
 
 **Risk**
 
 - **Two structural columns are a real ATS risk, unlike Executive's visual
   ones.** Mitigated as far as markup can mitigate it — the main column is first
   in the DOM, there is no table and no positioned overlay, so a parser reading in
-  document order gets the whole résumé and then the rail — and **disclosed** in
+  document order gets the whole resume and then the rail — and **disclosed** in
   the template's guarantees rather than hidden behind the phrasing the
   single-column templates use. A candidate choosing this template is told what
   it is.

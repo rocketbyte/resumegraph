@@ -1361,7 +1361,7 @@ export interface TemplateCatalog {
 }
 
 /**
- * The template gallery: every template the product ships, as a filled résumé.
+ * The template gallery: every template the product ships, as a filled resume.
  *
  * These previews are marketing's OWN markup, not the real renderers, and that is
  * a decision rather than an oversight. `@resumekit/react` is React plus
@@ -1369,7 +1369,7 @@ export interface TemplateCatalog {
  * obvious shortcut: `renderToStaticMarkup` "produces a document of exactly the
  * right shape with every field `undefined`, because Craft.js populates node
  * props in an effect and the server renderer runs none. It does not throw." A
- * static build that server-rendered them would ship four blank résumés and pass
+ * static build that server-rendered them would ship four blank resumes and pass
  * every check.
  *
  * The process for adding one is `docs/marketing-template-previews.md`.
@@ -1381,11 +1381,11 @@ export interface TemplateCatalog {
  * `render.spec.ts` asserts it against the catalog in both directions, but the
  * APPEARANCE is guarded by review. Redesign a template, revisit its panel.
  *
- * The résumé body is `aria-hidden`. It is illustrative filler, and reading four
- * invented résumés aloud is noise to somebody who came here to choose a layout —
+ * The resume body is `aria-hidden`. It is illustrative filler, and reading four
+ * invented resumes aloud is noise to somebody who came here to choose a layout —
  * the template name, its ATS guarantee and the action carry the meaning. A
  * crawler still reads every word of it, which is the point: this is the only
- * on-topic prose on the page that talks about résumés as documents.
+ * on-topic prose on the page that talks about resumes as documents.
  *
  * Scrolling is the browser's. A carousel library would be a second <script>,
  * which the CSP refuses and which `render.spec.ts` fails, and native scrolling

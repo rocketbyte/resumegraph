@@ -10,7 +10,7 @@ An answer SHALL be stored **exactly as the candidate typed it**. Nothing SHALL r
 or normalize it on the way in.
 
 **Only text the candidate personally typed and submitted** SHALL be captured. Model-written content
-— including the tailored résumé the run produced — SHALL NOT enter the record by this path.
+— including the tailored resume the run produced — SHALL NOT enter the record by this path.
 
 Answers from a run that did not finish SHALL NOT be captured.
 
@@ -30,7 +30,7 @@ succeed and the failure SHALL be recorded for operators rather than shown as a f
 #### Scenario: Generated content does not enter the record
 
 - **WHEN** a run finishes
-- **THEN** the résumé it produced is not added to the career record
+- **THEN** the resume it produced is not added to the career record
 
 #### Scenario: An abandoned run leaves nothing behind
 
@@ -40,7 +40,7 @@ succeed and the failure SHALL be recorded for operators rather than shown as a f
 #### Scenario: A capture failure does not break the run
 
 - **WHEN** the record cannot be updated after a run finishes
-- **THEN** the run still succeeds and the candidate receives their résumé
+- **THEN** the run still succeeds and the candidate receives their resume
 
 ### Requirement: Captured evidence is visible, attributable, and removable
 

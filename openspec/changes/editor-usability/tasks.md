@@ -65,7 +65,7 @@
 
 ## 6. Empty and error surfaces (`apps/web`)
 
-- [ ] 6.1 A run with no résumé, a failed load, and a failed save each say what happened and what to
+- [ ] 6.1 A run with no resume, a failed load, and a failed save each say what happened and what to
       do next, in place rather than as a dead end.
 
 ## 7. Verification

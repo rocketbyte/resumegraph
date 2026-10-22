@@ -12,7 +12,7 @@ in the sidebar and behave differently.
 - The cover-letter list takes the Documents library's shape: a grid/list toggle (remembered per
   device, and a list above eight letters), date groups, compact cards and aligned rows, and a
   three-dots views menu with an **Archived** view held in `?view=archived`.
-- Each letter has a menu: Open, Open résumé (the document it was written from), Archive or
+- Each letter has a menu: Open, Open resume (the document it was written from), Archive or
   Restore, and Delete, which asks for confirmation.
 - `PUT /cover-letters/:id/archive` and `DELETE /cover-letters/:id`, both owner-scoped. The letter
   summary carries `archived_at`.

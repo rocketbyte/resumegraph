@@ -14,7 +14,7 @@
 - [ ] 2.0 Create `libs/doc-editor` (tags `scope:editor`, `type:lib`) depending on **nothing
       internal** — a lint boundary, not an intention. It holds the field store, selection,
       pagination, page geometry and the formatting primitives, all of which already address fields
-      by path and know nothing about résumés. `scope:web` and `scope:templates` may depend on it.
+      by path and know nothing about resumes. `scope:web` and `scope:templates` may depend on it.
       This is the boundary that makes the editor extractable as an open-source library; publishing
       is not in this change's scope, and holding the boundary is.
 - [ ] 2.1 `libs/doc-editor` — `document-store.ts`: `overrides: Map<path, EditValue>`,
@@ -23,7 +23,7 @@
 - [ ] 2.2 `libs/doc-editor` — writes go through the diff, against a `baseValue(path)` resolver the
       **consumer injects**. The store deletes the override when a write matches the base and sets it
       when it differs, so the overrides map is the overlay's content by construction rather than by
-      rediscovery — and the library never learns what a résumé is. `apps/web` injects
+      rediscovery — and the library never learns what a resume is. `apps/web` injects
       `readAtPath(base, path)` from `@cvgs/core`; that import stays on the application side of the
       boundary.
 - [ ] 2.3 `libs/doc-editor` — `document-store-context.tsx`: provider + `useFieldValue(path,

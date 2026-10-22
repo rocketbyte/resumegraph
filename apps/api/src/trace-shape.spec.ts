@@ -351,9 +351,9 @@ describe('the trace actually contains the work', () => {
     expect(JSON.stringify(errors)).not.toContain(SECRET);
   });
 
-  it('records an import without the résumé', async () => {
+  it('records an import without the resume', async () => {
     /*
-     * A résumé is the densest personal data the product holds, and an import
+     * A resume is the densest personal data the product holds, and an import
      * puts a whole one through a model call. The span may say what happened and
      * how much of it; it may not say who the candidate worked for.
      */

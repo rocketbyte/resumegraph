@@ -21,7 +21,7 @@ rendered experience[1]: { company: 'Organisation', title: 'Role', … }
 ```
 
 The filter is correct about what it refuses — an out-of-range `set` would retarget the next time
-the writer produced a résumé of a different length, which is what its comment says. What is
+the writer produced a resume of a different length, which is what its comment says. What is
 missing is the other half: an addition's text belongs to the addition, and nothing writes it
 there. So the entry renders, and exports, as the placeholder it was minted with.
 
@@ -132,7 +132,7 @@ the positions — see `design.md`, decision 1.
 - **LLM spend.** Zero. No prompt, node, model call, or model-output field is touched. Nothing here
   enters the pipeline.
 
-- **PII.** Every value this change makes storable is résumé text — the densest personal data in
+- **PII.** Every value this change makes storable is resume text — the densest personal data in
   the product. It lives in the presentation overlay on the run document, in the same owner scope,
   under the same retention, deleted by the run deletion `pii-retention-deletion` (#28) already
   performs. No new collection, no new identifier, no new retention path. A placeholder is not

@@ -86,8 +86,8 @@ const enabled = Boolean(RENDER_URL) && existsSync(join(BUNDLE, 'bundle.js'));
 /**
  * A finished run, optionally with distinct content.
  *
- * `headline` varies the résumé because the cache is keyed on what determines
- * the BYTES — not on the run id. Two runs carrying an identical résumé for the
+ * `headline` varies the resume because the cache is keyed on what determines
+ * the BYTES — not on the run id. Two runs carrying an identical resume for the
  * same owner legitimately share one artifact, which is the design working; a
  * test that wants a fresh render therefore has to ask for a different document,
  * not merely a different run.

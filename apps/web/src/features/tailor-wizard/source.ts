@@ -6,7 +6,7 @@ import {
 import { fileToBase64 } from '../../components/IntakePanel.js';
 
 /**
- * Where this run's experience comes from. Exactly one at a time, so the résumé
+ * Where this run's experience comes from. Exactly one at a time, so the resume
  * a run is built from is never ambiguous — the rule the intake always had.
  */
 export type SourceKind = 'record' | 'file' | 'built';
@@ -26,7 +26,7 @@ export const sourceReady = (s: Source, hasRecord: boolean): boolean =>
 /**
  * The intake request for the source; `null` means "tailor from my career
  * record", which the server reads itself rather than having the browser send
- * the résumé back.
+ * the resume back.
  */
 export async function intakeOf(s: Source): Promise<ResumeIntakeRequest | null> {
   if (s.kind === 'record') return null;

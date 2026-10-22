@@ -44,15 +44,15 @@
 - [x] 3.2 `libs/resume-templates` — Cobalt, Executive, Meridian: replace `resume.links.map(...)`
       with a `Collection` of `LinkField`, so all three gain add and remove (D4).
 - [x] 3.3 `libs/resume-templates` — those three bind to `label ?? url` instead of `url`, so a
-      résumé keeps its labels across a template change. This changes what they print, which is the
+      resume keeps its labels across a template change. This changes what they print, which is the
       intent.
 - [x] 3.4 `libs/resume-templates` — the websites section must still be omitted when there are no
       links AND the document is read-only, so the preview and the export are unchanged for a
-      résumé with none.
+      resume with none.
 
 ## 4. Tests
 
-- [x] 4.1 `libs/resume-templates` — the layout invariant, per template: the same résumé rendered
+- [x] 4.1 `libs/resume-templates` — the layout invariant, per template: the same resume rendered
       for editing and for reading yields DOMs that differ only by elements carrying `data-chrome`
       (D5). Scoped to Craft's `enabled` state; the authoring-context case is 2.4 and is an
       `it.todo`.
@@ -60,7 +60,7 @@
       empty state renders a field and not a block, and the contact paragraph contains no block
       element. The first version of 4.1 passed while the dashed button was on screen, because it
       strips `[data-chrome]` before comparing and the button carried it.
-- [x] 4.2 `libs/resume-templates` — every template offers an add control for a résumé with no
+- [x] 4.2 `libs/resume-templates` — every template offers an add control for a resume with no
       links, and renders `label` in preference to `url`.
 - [x] 4.3 `libs/resume-templates` — the popover writes the entry: typing in either field reaches
       the NODE the save collects, not merely the input. Includes the anchor following a changed
@@ -71,14 +71,14 @@
 ## 5. What the first pass shipped, and what a candidate found
 
 The feature was implemented and every test above passed, and pressing "Add links" on a real
-résumé still did nothing at all. None of it was visible to the suite, which handed the
+resume still did nothing at all. None of it was visible to the suite, which handed the
 template an array of links rather than driving the overlay that produces one.
 
 - [x] 5.1 `libs/core` — **the add was refused by a schema and skipped in silence.**
       `COLLECTIONS.links.item` was the writer's `LinkSchema`, whose `url` is `.min(1)`, so the
       blank link `mint()` produces did not parse. `collectionOrder` and `applyEdits` both SKIP an
       addition that does not parse — deliberately, so a stored overlay outliving its code cannot
-      stop a résumé opening — so the append edit was written, saved, and drawn by nothing. Add
+      stop a resume opening — so the append edit was written, saved, and drawn by nothing. Add
       `DraftLinkSchema`, the draft-tolerant schema every other collection already had, and use it
       for the item and in `PresentedResumeSchema`.
 - [x] 5.2 `libs/core` — assert the RULE, not the instance: what an appendable collection mints,
@@ -117,7 +117,7 @@ template an array of links rather than driving the overlay that produces one.
 - [x] 5.10 `libs/resume-templates` — **the popover opened on a PROPERTY where it should open on
       an ACT.** "This link has no text and no address" was taken as "the candidate just added
       this", on the reasoning that only `collection.add()` mints a blank pair. True of one press,
-      false of a document: a résumé carrying blank links drew one panel per link, stacked over the
+      false of a document: a resume carrying blank links drew one panel per link, stacked over the
       page, at every render. The collection knows the act and nothing downstream does, so
       `SectionCollectionHandle` answers `justAdded(index)` from the ref its own `insert` minted,
       `EntryRenderProps` carries it, and the panel opens on that alone.

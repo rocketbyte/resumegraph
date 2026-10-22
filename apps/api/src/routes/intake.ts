@@ -12,7 +12,7 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 
 /**
  * Resume + job intake routes. The upload is read in memory and never stored:
- * nothing reads an original back, so keeping one would be holding a résumé for
+ * nothing reads an original back, so keeping one would be holding a resume for
  * no purpose (`data-retention`, #28).
  */
 export function intakeRoutes(deps: RunsDeps): Hono {

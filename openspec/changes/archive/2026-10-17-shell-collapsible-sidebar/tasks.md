@@ -40,7 +40,7 @@
       authenticated screen, so a collapsed sidebar is always escapable.
 - [x] 4.2 `apps/web` — a keyboard shortcut for the same action, ignored while focus is in a text
       field or a `contenteditable` — the editor is full of both, and stealing a keystroke there
-      would corrupt a résumé.
+      would corrupt a resume.
 
 ## 5. Tests
 

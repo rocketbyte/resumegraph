@@ -3,10 +3,10 @@
 ## Why
 
 The blank page is the only way into the editor, and it starts by asking the candidate to type
-a résumé they already have.
+a resume they already have.
 
 `NewDocumentCard` mints a run whose `result` is `blankTailoredResume(name)` — every field empty but
-the name. For somebody whose résumé exists as a PDF, the product's answer is: retype it. That is
+the name. For somebody whose resume exists as a PDF, the product's answer is: retype it. That is
 the single largest piece of work the product asks of a new user, and it asks for it before they
 have seen anything the product does.
 
@@ -14,14 +14,14 @@ The machinery to avoid it is **already built and already tested**, for a differe
 
 - `POST /intake/resume` takes a PDF, stores it owner-scoped, and extracts its text — including the
   hyperlinks a PDF's text content does not carry.
-- `profile_structurer` turns résumé text into a `ResumeObject`, routed to the cheap extractor tier,
+- `profile_structurer` turns resume text into a `ResumeObject`, routed to the cheap extractor tier,
   under a prompt that forbids rewriting: _"This is a TRANSCRIPTION task, not a writing task."_
 
 `/global-resume` uses both to build the career record. The documents screen uses neither.
 
 ## What Changes
 
-- **A second way to start a document: from a résumé the candidate already has.** Upload a PDF (or
+- **A second way to start a document: from a resume the candidate already has.** Upload a PDF (or
   paste text), and the new document opens in the editor with the name, contact, links, summary,
   skills, experience, education and certifications already filled in.
 
@@ -44,7 +44,7 @@ The machinery to avoid it is **already built and already tested**, for a differe
   has. The import fills in the fields; it does not invent a job.
 
 - **The two answers sit on one screen**, and the import half takes the file directly. Choosing
-  "from an existing résumé" and choosing the file are one intention, and a dialog whose second step
+  "from an existing resume" and choosing the file are one intention, and a dialog whose second step
   is a file picker is two dialogs wearing one title.
 
 - **The writer's report stays empty.** `changes` and `still_missing` describe work a writer did, and
@@ -60,15 +60,15 @@ handling belongs to `resume-intake` and is used unchanged.
 
 ### Modified Capabilities
 
-- `runs-api`: a document can be created from an existing résumé's text, metered and owner-scoped.
-- `resume-library`: the section offers importing a résumé beside starting a blank one.
+- `runs-api`: a document can be created from an existing resume's text, metered and owner-scoped.
+- `resume-library`: the section offers importing a resume beside starting a blank one.
 - `resume-intake`: PDF extraction preserves the document's line structure. Found by importing a
-  real résumé: `unpdf`'s `extractText` returns a page as one flat string, so a 500-character résumé
+  real resume: `unpdf`'s `extractText` returns a page as one flat string, so a 500-character resume
   arrived as ONE line with the name, the headline, the contact line and every section heading run
   together. The model given that took the candidate's city as their name and attached no bullets to
   their only role. The positions were always there — the link recovery in the same adapter already
   reads each item's transform — so the fix is to use them. **This is not confined to importing:**
-  every tailoring run has been reading résumés through the same flattening.
+  every tailoring run has been reading resumes through the same flattening.
 
 ## Impact
 
@@ -83,7 +83,7 @@ handling belongs to `resume-intake` and is used unchanged.
   call. A tailoring run remains three calls and a separate allowance: exhausting imports must not
   consume the tailoring the plan advertises, which the meter already guarantees by keeping the two
   allowances independent.
-- **PII.** A résumé is the densest personal data the product holds, and this adds **no new kind** of
+- **PII.** A resume is the densest personal data the product holds, and this adds **no new kind** of
   it. The uploaded file is stored by the intake path that already stores it, under the same
   owner-scoped key; the extracted text is stored on the run record exactly as `resume_text` is for
   every tailored run, and is deleted by the same `RunStore.remove` under the same retention window
@@ -100,11 +100,11 @@ handling belongs to `resume-intake` and is used unchanged.
   export: the picker says which formats it takes, and a Word file is refused with that sentence
   rather than a generic failure.
 - **Populating the career record.** Decided deliberately, and it is the one real cost of this
-  change: a candidate can now hand the product their résumé and still have an empty record, so the
+  change: a candidate can now hand the product their resume and still have an empty record, so the
   next tailoring run asks for the same file again. Converging the two upload paths means merge
   review for a record that already has content, which is a larger change; this one stays a
   document.
-- **Improving the résumé on the way in.** The structurer transcribes and is told in the strongest
+- **Improving the resume on the way in.** The structurer transcribes and is told in the strongest
   terms not to rewrite. An import that quietly polished the wording would be writing without being
   asked, on a document the candidate believes is theirs.
 - **Tailoring it during import.** No posting is involved, so there is nothing to tailor against.

@@ -1,9 +1,9 @@
 # Design — retire-craftjs
 
-## D1. What replaces it: a registry keyed by the résumé's own paths
+## D1. What replaces it: a registry keyed by the resume's own paths
 
 Craft supplies a node tree with opaque ids, and every use of it in this codebase
-immediately translates back to a résumé path. `valuesFromNodes` walks the map
+immediately translates back to a resume path. `valuesFromNodes` walks the map
 looking for nodes that carry `path`. `LinkField` scans for the node whose `path`
 is the one it wants. The path is already the identity; the node id is a layer
 between us and it.
@@ -40,7 +40,7 @@ nothing downstream of it.
 **The editing UI.** `PlainTextField` is the contenteditable that does the work,
 and its own comment explains why a `<span contenteditable>` rather than an
 `<input>`: a form control "is an ATOMIC inline box … it cannot be split across
-two of them", and a résumé's text wraps. It has no Craft import. `EditableText`
+two of them", and a resume's text wraps. It has no Craft import. `EditableText`
 is a thin wrapper that supplies selection and a write function — exactly the two
 things the registry supplies.
 

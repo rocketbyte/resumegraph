@@ -75,7 +75,7 @@ same terms as nodes the writer produced.
 ### Requirement: A candidate may state history the interview did not ask about
 
 The candidate SHALL be able to append an entry to a listed section, and to declare a custom section
-with its own heading. The interview is bounded to the gaps between one résumé and one posting, so it
+with its own heading. The interview is bounded to the gaps between one resume and one posting, so it
 cannot be the only route by which a true fact reaches the document.
 
 Every such addition SHALL be recorded as **candidate-authored**, and that authorship SHALL be
@@ -100,7 +100,7 @@ custom section can only ever have come from a candidate.
 
 #### Scenario: The writer cannot produce a custom section
 
-- **WHEN** the pipeline's résumé output schema is inspected
+- **WHEN** the pipeline's resume output schema is inspected
 - **THEN** it has no field in which a custom section can be expressed
 
 #### Scenario: An added entry can be removed again
@@ -139,4 +139,4 @@ The link SHALL apply to the whole field. Linking part of a sentence is out of sc
 #### Scenario: The plain-text export keeps the address
 
 - **WHEN** a document containing a linked field is exported as ATS-safe plain text
-- **THEN** the address is present as text, because a plain-text résumé cannot carry an annotation
+- **THEN** the address is present as text, because a plain-text resume cannot carry an annotation

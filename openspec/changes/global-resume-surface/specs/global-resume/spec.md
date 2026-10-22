@@ -67,7 +67,7 @@ support.
 ### Requirement: The record is readable and editable in place
 
 When the candidate has a career record, the screen SHALL render it as a document and SHALL let the
-candidate edit its text directly, using the same editing surface tailored résumés use.
+candidate edit its text directly, using the same editing surface tailored resumes use.
 
 An edit SHALL change the **record itself**. The screen SHALL NOT store the candidate's career record
 as a difference against some other document.

@@ -2,8 +2,8 @@
 
 ## Modal, not a page — and addressable anyway
 
-The action is reference. The candidate is reading a résumé and wants to check what it was written
-against; then they go back to reading the résumé. A route would unmount `TemplateDocument`, refetch
+The action is reference. The candidate is reading a resume and wants to check what it was written
+against; then they go back to reading the resume. A route would unmount `TemplateDocument`, refetch
 the run on return, and drop them at the top of a document they were halfway down. A modal leaves
 the page mounted underneath and costs nothing to close.
 
@@ -34,7 +34,7 @@ change, because nothing in the product edits it.
 
 `requirementCoverage` already decides this, and then discards the per-requirement answer:
 
-- `strong` evidence in the original résumé → evidenced;
+- `strong` evidence in the original resume → evidenced;
 - otherwise, the candidate answered (non-empty) **and** the writer did not report it in
   `still_missing` → evidenced;
 - otherwise → a gap.

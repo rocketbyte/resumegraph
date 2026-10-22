@@ -16,25 +16,25 @@
 
 ## 2. The header card
 
-- [x] 2.1 `SavedResume.tsx` — a header card carrying the résumé's name, the run's status, and the
+- [x] 2.1 `SavedResume.tsx` — a header card carrying the resume's name, the run's status, and the
       target **role and company** from `job`. Those two fields are on the run today and unused, and
-      they are the most useful fact about a résumé for someone holding eleven of them.
+      they are the most useful fact about a resume for someone holding eleven of them.
 - [x] 2.2 Export and the editor entry move **into** that card. `resume-library` still requires the
-      editor entry to be absent — not disabled — for a run that produced no résumé. Export is the
+      editor entry to be absent — not disabled — for a run that produced no resume. Export is the
       editor's own `DownloadMenu` given a visible label, not a second export: one format list, one
       file-naming rule, one entitlement message. Gated on `template_export` and falling CLOSED, so a
       failed usage read cannot unlock a paid format.
 - [x] 2.3 Omit role and company when the run carries neither. No placeholder, no empty field.
 - [x] 2.4 **Settled and shown.** The stored `RunRecord` has always carried `updated_at`; the view
       simply never projected it. It does now, rendered as elapsed time ("updated 4 minutes ago") —
-      the question is which résumé is current, and a date makes the reader do the subtraction. A run
+      the question is which resume is current, and a date makes the reader do the subtraction. A run
       without one shows no phrase rather than an unparsed value.
 
 ## 3. The document, framed
 
-- [x] 3.1 The résumé sits on a framed surface, matching the editor's canvas — one document should
+- [x] 3.1 The resume sits on a framed surface, matching the editor's canvas — one document should
       not look like two objects across two screens.
-- [x] 3.2 **The résumé itself is not restyled.** The frame is chrome and takes tokens; the document
+- [x] 3.2 **The resume itself is not restyled.** The frame is chrome and takes tokens; the document
       is a template and takes none. That boundary is an architectural rule.
 
 ## 4. Score and improvements
@@ -70,7 +70,7 @@
 - [x] 5.1 The page names the role and company when the run carries them, and omits both when it
       does not — no placeholder.
 - [x] 5.2 Export and the editor entry are in the header card; the editor entry is absent for a run
-      that produced no résumé.
+      that produced no resume.
 - [x] 5.3 Recorded changes are presented; a run with none renders no empty panel.
 - [x] 5.4 The still-missing count is presented; absent when the run records none.
 - [x] 5.5 **No keyword figure appears anywhere on the page**, asserted with a run that carries both
@@ -79,7 +79,7 @@
       no audit falls back to the change count rather than showing half a figure.
 - [x] 5.8 The API projects the posting on a FINISHED run (it used to send it only alongside a
       waiting interview, so this page could never name the job), the last-changed time, and coverage
-      — absent for a run that produced nothing — and the response still carries no résumé text or
+      — absent for a run that produced nothing — and the response still carries no resume text or
       answers.
 - [x] 5.9 `requirementCoverage` in `libs/core`: the denominator is the audit's own, an unanswered or
       blank-answered requirement does not count, one the writer reported still missing does not
@@ -97,7 +97,7 @@
 - [x] 6.2 `pnpm nx run-many -t lint test typecheck -p web` passes. Run it with `--skip-nx-cache`:
       a cached result has already hidden a real failure on this codebase.
 - [x] 6.3 No new token, no new dependency, no new endpoint, and no second copy of the score card.
-- [x] 6.4 Confirm nothing added here reaches a span or a log — the changes list and the résumé are
+- [x] 6.4 Confirm nothing added here reaches a span or a log — the changes list and the resume are
       personal data, and this page now displays more of both.
 - [ ] 6.5 **Needs a person.** Open a real finished run beside the canvas. Does the improvements
       panel read as evidence or as filler? And is the gaps-left count reassuring — the product
@@ -115,10 +115,10 @@
   see 5.7 and 6.5.
 - **The page could never show its provenance in production.** Task 2.1 said role and company were
   "on the run today and unused". They were on the run only while an interview was WAITING: the API
-  scoped `job` to `awaiting_answers`, so on a finished résumé — the only state this page renders —
+  scoped `job` to `awaiting_answers`, so on a finished resume — the only state this page renders —
   the line never appeared. Fixed in `runs-api` rather than worked around here.
 - **Scrolling.** The shell's content card was `overflow: hidden` under a `100vh` shell, so nothing
-  on any screen scrolled and page two of a résumé was unreachable. The card is the scrollport now;
+  on any screen scrolled and page two of a resume was unreachable. The card is the scrollport now;
   the editor keeps its own. That is a shell fix, not this change's, and it is what 5.7 was hiding
   behind.
 - **`SidePanelColumn` / `SidePanelCard`** are new siblings of `SidePanel`, not replacements. The

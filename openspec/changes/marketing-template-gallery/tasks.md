@@ -26,7 +26,7 @@
 
 - [ ] 4.1 In `apps/marketing/src/render.spec.ts`, assert catalog binding both ways — every `TEMPLATES` id has a panel, every panel has a catalog id — in both locales.
 - [ ] 4.2 Assert every panel's action links the configured app origin with a `template` value accepted by `TemplateIdSchema`.
-- [ ] 4.3 Assert each panel contains a name, a summary, a dated role, and skills — a filled résumé, not an empty frame.
+- [ ] 4.3 Assert each panel contains a name, a summary, a dated role, and skills — a filled resume, not an empty frame.
 - [ ] 4.4 Assert the hover treatment is confined to a hover media query, and that the action markup exists independently of it.
 - [ ] 4.5 Assert the existing one-script-per-page guarantee still holds, script bodies stay byte-identical, and no inline `style`/`<style>`/`<img>` was introduced.
 - [ ] 4.6 Assert the home page's structured data contains no entity describing a preview candidate.

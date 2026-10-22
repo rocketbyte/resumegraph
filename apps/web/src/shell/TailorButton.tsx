@@ -7,8 +7,8 @@ const TAILOR_PATH = '/resumes/new';
 
 /**
  * Where the button floats: the workspaces. Not on the landing page, and not
- * anywhere under a résumé — the tailoring flow is where it leads, and the
- * editor and saved résumé keep their own save bar and side panel there.
+ * anywhere under a resume — the tailoring flow is where it leads, and the
+ * editor and saved resume keep their own save bar and side panel there.
  */
 export const showsTailorButton = (pathname: string): boolean =>
   pathname !== '/' && !/^\/resumes\/.+/.test(pathname);

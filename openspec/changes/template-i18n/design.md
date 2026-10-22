@@ -2,13 +2,13 @@
 
 ## Context
 
-`libs/resume-templates` draws the résumé everywhere: the editor, the read-only previews, and the
+`libs/resume-templates` draws the resume everywhere: the editor, the read-only previews, and the
 headless renderer that prints the PDF (`export/entry.tsx`). Its text is of two different kinds:
 
 | Kind         | Examples                                                                                               | Whose language     |
 | ------------ | ------------------------------------------------------------------------------------------------------ | ------------------ |
 | **Editor**   | rail and toolbar buttons, zoom control, the profile picker, field guidance, date warnings, link editor | the person editing |
-| **Document** | default section headings ("Experience"), language levels ("Native"), the document's accessible name    | the résumé         |
+| **Document** | default section headings ("Experience"), language levels ("Native"), the document's accessible name    | the resume         |
 
 The app's catalog (#74) is compiled by Paraglide into `apps/web`. The library cannot use it: the
 dependency would run the wrong way (`scope:templates` knows nothing of the app), the export bundle
@@ -84,8 +84,8 @@ heading still wins (`heading || title`).
 ### 6. The presentation stores the document language
 
 `ResumePresentationSchema.language: LocaleSchema.optional()` and the same on
-`PutPresentationRequestSchema`. Absent means English: every stored résumé keeps printing what it
-printed. The app writes the app's locale on a résumé's first save and whenever the candidate uses
+`PutPresentationRequestSchema`. Absent means English: every stored resume keeps printing what it
+printed. The app writes the app's locale on a resume's first save and whenever the candidate uses
 the Document language control. The API stores it with the rest of the presentation; the export
 reads it from there with no new parameter.
 
@@ -94,6 +94,6 @@ reads it from there with no new parameter.
 - **Forms that do not fit a language.** A language that inflects nouns by case could need more
   forms than `a`/`this`/`one`/`other`. The catalog is open (extra keys are ignored), and a message
   may avoid a form it cannot place. Acceptable for a library shipping `en` and `es`.
-- **Default heading changes on language change.** Switching a résumé's language changes every
+- **Default heading changes on language change.** Switching a resume's language changes every
   default heading at once — intended. A renamed heading is the candidate's text and does not move.
 - **Drift between the catalog and core.** Caught by the parity spec.

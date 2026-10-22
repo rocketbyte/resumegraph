@@ -50,7 +50,7 @@ The system SHALL add, when a run finishes, the bullet the writer derived from ea
 the candidate attributed to a role the record holds — to that role, without a further
 confirmation and without an additional model call.
 
-The tailored résumé SHALL be unaffected: it contains exactly what it contains today.
+The tailored resume SHALL be unaffected: it contains exactly what it contains today.
 
 An answer the candidate attributed to no role, or to a role the record does not hold,
 SHALL NOT be placed under any role.
@@ -60,10 +60,10 @@ SHALL NOT be placed under any role.
 - **WHEN** a finished run carries an answer attributed to a role the record holds
 - **THEN** that role in the record gains the bullet the writer derived from that answer
 
-#### Scenario: The tailored résumé is unchanged
+#### Scenario: The tailored resume is unchanged
 
 - **WHEN** enrichment runs
-- **THEN** the résumé returned for the run is identical to the one produced without it
+- **THEN** the resume returned for the run is identical to the one produced without it
 
 #### Scenario: An unplaced answer enriches nothing
 
@@ -77,24 +77,24 @@ SHALL NOT be placed under any role.
 
 ### Requirement: A first tailoring creates the record
 
-The system SHALL create the career record from the résumé a run generated, exactly as
+The system SHALL create the career record from the resume a run generated, exactly as
 generated, when that run finishes for an owner who has no record or one that says nothing —
 without a further confirmation and without an additional model call.
 
 #### Scenario: The first run brings the record into existence
 
 - **WHEN** a run finishes for an owner with no career record
-- **THEN** the record exists and holds exactly the résumé that run generated
+- **THEN** the record exists and holds exactly the resume that run generated
 
 #### Scenario: A record that says nothing is filled rather than left empty
 
 - **WHEN** a run finishes for an owner whose record has no content
-- **THEN** that record is updated to hold the generated résumé
+- **THEN** that record is updated to hold the generated resume
 
 #### Scenario: Creating it costs no model call
 
 - **WHEN** the record is created from a finished run
-- **THEN** no model call is made, because that résumé is already structured
+- **THEN** no model call is made, because that resume is already structured
 
 ### Requirement: The record never gains the same experience twice
 
@@ -133,7 +133,7 @@ vocabulary it already uses, so the owner can see what a run contributed and remo
 - **WHEN** a bullet has been added to the record from a run
 - **THEN** the record attributes it to that run
 
-### Requirement: An uploaded résumé is offered to the record, never taken
+### Requirement: An uploaded resume is offered to the record, never taken
 
 When a run was grounded on a supplied document, the system SHALL offer, after the run, to
 add that document's experience to the record, and SHALL NOT add it without the owner

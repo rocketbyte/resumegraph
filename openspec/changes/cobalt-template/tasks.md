@@ -100,7 +100,7 @@
       (23.5 → 22pt), the heading's bottom margin (8.5 → 6.5pt), and the section gap
       (20 → 16.5pt, which was 3.4pt too open).
 - [ ] 7.5 **NOT DONE — needs the running app.** Verify in the real editor, not only in a static
-      render: open a two-page résumé, confirm each column breaks by its own height, confirm the
+      render: open a two-page resume, confirm each column breaks by its own height, confirm the
       rail's skills list breaks between items rather than across the sheet gap, and Tab from the
       name through both columns to confirm the keyboard order is the page's order (`design.md`,
       decision 1). Reaching the editor needs a signed-in account and a completed run, which is not

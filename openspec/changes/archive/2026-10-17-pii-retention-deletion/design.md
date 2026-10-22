@@ -18,7 +18,7 @@ This document covers the engineering decisions.
 {
   store: 'runs',                        // collection, 'storage:<prefix>', or 'auth'
   medium: 'firestore' | 'storage' | 'auth',
-  holds: 'Résumé text, answers, …',     // plain words, reused by the docs
+  holds: 'Resume text, answers, …',     // plain words, reused by the docs
   category: 'content' | 'account' | 'financial' | 'operational',
   basis: 'contract' | 'legitimate_interests' | 'legal_obligation',
   retention: { kind: 'until_deleted' }
@@ -45,10 +45,10 @@ retention change is reviewed like any other behaviour change.
 
 | Store                                          | Holds                                            | Retention                                  | On account deletion |
 | ---------------------------------------------- | ------------------------------------------------ | ------------------------------------------ | ------------------- |
-| `runs`                                         | résumé text, answers, result, presentation, name | until the owner deletes it                 | erase               |
+| `runs`                                         | resume text, answers, result, presentation, name | until the owner deletes it                 | erase               |
 | `cover_letters`                                | letters                                          | until deleted (cascades from its run)      | erase               |
 | `career_profiles`                              | the career record                                | until deleted (self-service delete exists) | erase               |
-| `pending_merges`                               | two résumés, briefly                             | **24 h TTL**                               | erase               |
+| `pending_merges`                               | two resumes, briefly                             | **24 h TTL**                               | erase               |
 | `users`                                        | email, names, locale                             | account lifetime                           | erase               |
 | `usage`                                        | counts, credit balance                           | account lifetime                           | erase               |
 | `process_failures`                             | ids, codes                                       | **30 d TTL**                               | erase               |

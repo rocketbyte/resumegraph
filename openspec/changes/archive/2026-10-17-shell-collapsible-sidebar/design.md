@@ -144,7 +144,7 @@ The obvious implementation puts the flag in `AppShell`'s state beside
 for a reason `drawerOpen` never exposed: `drawerOpen` only changes on a narrow
 viewport, where the routed content is a list. This flag changes on a wide one,
 where the routed content can be the **editor** — a Craft.js document tree, a
-paginator, and a résumé.
+paginator, and a resume.
 
 `TemplateEditor` is already `memo`ised, so the tree should not re-render. Should
 is not a measurement: the memo only holds if every prop is referentially stable

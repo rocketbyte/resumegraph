@@ -2,19 +2,19 @@
 
 ## Why
 
-The commercial site has one page. A product that takes a person's résumé, their
+The commercial site has one page. A product that takes a person's resume, their
 employment history and their answers about it — and charges money for the
 result — cannot ship a front door with no privacy policy and no terms.
 
 Three specific gaps:
 
-- **Nothing tells a visitor what happens to their résumé.** The FAQ answers it in
+- **Nothing tells a visitor what happens to their resume.** The FAQ answers it in
   two sentences, which is the right length for a FAQ and nowhere near enough for
-  the thing it is describing. A résumé plus a set of interview answers is dense
+  the thing it is describing. A resume plus a set of interview answers is dense
   personal data: employment history, employers, dates, and whatever the candidate
   volunteered about gaps in it.
 
-- **Nothing names the sub-processors.** The résumé text is sent to a model
+- **Nothing names the sub-processors.** The resume text is sent to a model
   provider to produce the rewrite. That is the single most material disclosure
   this product owes anybody, and the site does not make it.
 
@@ -45,7 +45,7 @@ Three specific gaps:
   runtime.
 
 - **The terms state the product's own guarantee**: the rewrite draws on the
-  source résumé and the candidate's confirmed answers, and reports what it cannot
+  source resume and the candidate's confirmed answers, and reports what it cannot
   cover rather than inventing it. It also states plainly what the product is not
   — it does not apply for jobs, and it does not promise interviews or offers.
 

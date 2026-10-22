@@ -43,4 +43,4 @@ skips every `DomainError` as an "expected outcome". Two things now hide real fai
 - **Cost:** more Sentry events — the ones that were being lost.
 - **PII:** unchanged rules. Reports carry the error, its stack, scalar tags and the account uid;
   the existing `beforeSend` scrubbing applies. Error messages from the model path name schema
-  paths and rules, never résumé text.
+  paths and rules, never resume text.

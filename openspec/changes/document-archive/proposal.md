@@ -10,7 +10,7 @@ which a candidate wants out of the way but may want back.
 ## What Changes
 
 - A document can be **archived** from its card menu, and **restored** the same way. Archiving hides
-  it from the library's default view. It deletes nothing: the résumé, the posting, the answers, and
+  it from the library's default view. It deletes nothing: the resume, the posting, the answers, and
   any cover letter stay exactly as they were.
 - The library's filter row gains a **more** control (three dots) that opens extra views. Its first
   entry is **Archived**, which shows only archived documents. The view is held in the address
@@ -43,4 +43,4 @@ None.
 
 - Archiving in bulk, and archiving cover letters on their own.
 - Excluding archived documents from other pickers. The cover-letter picker still lists every
-  finished résumé.
+  finished resume.

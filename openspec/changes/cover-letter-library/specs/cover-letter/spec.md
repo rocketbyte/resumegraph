@@ -16,7 +16,7 @@ not-found answer.
 #### Scenario: Deleting removes only the letter
 
 - **WHEN** the owner confirms deleting a cover letter
-- **THEN** the letter is gone, and the résumé it was written from is unchanged
+- **THEN** the letter is gone, and the resume it was written from is unchanged
 
 #### Scenario: Another account's letter cannot be changed
 

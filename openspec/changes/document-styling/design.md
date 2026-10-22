@@ -58,10 +58,10 @@ points into it.
 
 "Space above Experience" is not a property of any field, so it cannot ride in
 `ResumeFormats`, which is keyed by `ResumeFieldPathSchema` and validates against
-the résumé's shape.
+the resume's shape.
 
 It becomes its own small list on the presentation, keyed by a **section id** from
-a fixed enum — the sections the résumé already has. That needs no composition
+a fixed enum — the sections the resume already has. That needs no composition
 model and no new identity scheme, so it is independent of #37.
 
 A list rather than a map, for the reason `edits` and `formats` are both lists:
@@ -100,7 +100,7 @@ fact. That is a label, and it is not worth a second source of truth.
 Every new field is optional, and absent means what the template does today.
 `DEFAULT_DOCUMENT_STYLE` gains `accent` and `density` at the values that render
 identically to now. So no stored document changes, nothing migrates, and the
-diff to every existing résumé is zero pixels until somebody moves a control.
+diff to every existing resume is zero pixels until somebody moves a control.
 
 ### 7. The guarantees are tested, not asserted
 
@@ -115,7 +115,7 @@ the reason it is bounded.
 - **More controls make the toolbar busier** → Section spacing belongs on the
   section, not in the global bar; themes collapse four decisions into one; the
   bar's existing two-group structure (document / selected line) still holds.
-- **A candidate can make a worse-looking résumé** → True of the existing font and
+- **A candidate can make a worse-looking resume** → True of the existing font and
   ink controls too. Bounding limits the damage to "not the prettiest arrangement"
   rather than "unreadable when printed".
 - **Density plus scale can interact to overflow a page** → Both are bounded, both

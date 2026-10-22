@@ -115,7 +115,7 @@ that same bar. The bar cannot absorb them.
 
 **PII**
 
-- None added. The rail shows control labels and template names; no résumé text
+- None added. The rail shows control labels and template names; no resume text
   moves into it.
 
 **Ordering and overlap**

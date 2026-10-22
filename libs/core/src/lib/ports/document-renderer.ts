@@ -28,7 +28,7 @@ export interface RenderedDocument {
 }
 
 /**
- * Producing the résumé as a file.
+ * Producing the resume as a file.
  *
  * The port exists so the application depends on "a document goes in, a PDF comes
  * out" and never on a browser, an HTTP shape or a vendor. Its implementation is

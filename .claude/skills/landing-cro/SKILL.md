@@ -50,7 +50,7 @@ outcome, not the mechanism. One CTA, one supporting reassurance line under it.
 ### 2. Problem & Solution — Interest
 
 Open on the pain the docs actually describe, then show the fix. This product's
-real pain is specific and should be used: **one résumé sent to every posting,
+real pain is specific and should be used: **one resume sent to every posting,
 screened by a system that reads it differently than a person does.**
 
 ### 3. Benefits & Features — Desire
@@ -90,7 +90,7 @@ When the product does earn testimonials, they belong here — real ones, attribu
 The top three **structural or technical** objections, not marketing fluff. Check
 `faqEntries` in `content.ts` first and extend rather than duplicate. Strong
 candidates for this product: _does it invent experience?_, _will an ATS parse
-it?_, _what happens to my résumé data?_
+it?_, _what happens to my resume data?_
 
 The FAQ is marked up as `FAQPage` structured data — so every answer must be a
 real answer, and the question must be one a person asks.

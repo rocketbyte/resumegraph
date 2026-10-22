@@ -15,7 +15,7 @@ Text that wraps in the document SHALL remain able to wrap while it is being edit
 field — an overlay, a spacing handle, a popover, an add or remove affordance — SHALL take no width
 and no height in the layout and SHALL be withheld from print, so that the DOM the editor lays out
 and the DOM the preview and the export lay out differ only by elements that take no space. A
-control placed in the flow is a control that moves the document, and the same résumé then sits
+control placed in the flow is a control that moves the document, and the same resume then sits
 differently on screen than in the file it produces.
 
 #### Scenario: Selection does not shift the layout
@@ -35,7 +35,7 @@ differently on screen than in the file it produces.
 
 #### Scenario: The editor's layout is the document's layout
 
-- **WHEN** the same résumé is rendered for editing and for reading
+- **WHEN** the same resume is rendered for editing and for reading
 - **THEN** the two differ only by elements that occupy no space in the layout
 
 #### Scenario: An entry's outline does not draw over what is beside it
@@ -53,12 +53,12 @@ differently on screen than in the file it produces.
 
 ### Requirement: A link is one field, shared by every template
 
-A résumé's links SHALL be edited through **one shared field**, used by every template, so that what
+A resume's links SHALL be edited through **one shared field**, used by every template, so that what
 a link is does not depend on which template is rendering it. A link SHALL carry the text the
 document shows and the address it points at, and the document SHALL show the text — falling back to
 the address only when there is no text, so nothing renders blank.
 
-Every template SHALL let a candidate **add and remove** links, including a résumé that arrived with
+Every template SHALL let a candidate **add and remove** links, including a resume that arrived with
 none. A template that renders no control for links leaves the candidate nothing to press, and the
 links a writer did not produce are unreachable for the life of that document.
 
@@ -83,7 +83,7 @@ placing a caret in the text and opening a panel over it at the same time.
 
 The popover SHALL open by itself only for a link the candidate has **just added**, and never
 because a link is empty. Opening is a response to an act; emptiness is a property of the document,
-true of every blank link at every render, so a résumé carrying several of them drew a panel for
+true of every blank link at every render, so a resume carrying several of them drew a panel for
 each one stacked over the page.
 
 The popover's fields SHALL hold a **draft**: nothing reaches the document until the candidate
@@ -107,12 +107,12 @@ A link SHALL remain a followable address in the exported file.
 
 #### Scenario: Every template can gain a link
 
-- **WHEN** a candidate opens a résumé with no links in any template
+- **WHEN** a candidate opens a resume with no links in any template
 - **THEN** a control to add one is offered, and adding it produces an editable link
 
 #### Scenario: A link keeps its text across templates
 
-- **WHEN** a résumé whose links have text is rendered in each template
+- **WHEN** a resume whose links have text is rendered in each template
 - **THEN** each shows the text rather than the address
 
 #### Scenario: A link with no text shows its address
@@ -133,7 +133,7 @@ A link SHALL remain a followable address in the exported file.
 #### Scenario: A blank link says what belongs in it
 
 - **WHEN** a link has neither text nor address
-- **THEN** the field shows the collection's guidance, drawn rather than written into the résumé
+- **THEN** the field shows the collection's guidance, drawn rather than written into the resume
 
 #### Scenario: Nothing is written until the link is confirmed
 
@@ -147,17 +147,17 @@ A link SHALL remain a followable address in the exported file.
 
 #### Scenario: A link nobody just added stays shut
 
-- **WHEN** a résumé containing blank links is opened for editing
+- **WHEN** a resume containing blank links is opened for editing
 - **THEN** no popover opens by itself, however many of them there are
 
 #### Scenario: An empty addition does not outlive the session that made it
 
-- **WHEN** a résumé carrying additions with nothing in them is opened for editing
+- **WHEN** a resume carrying additions with nothing in them is opened for editing
 - **THEN** they are not drawn, and are gone from the stored overlay after the next save
 
 #### Scenario: One way to add, wherever the links are
 
-- **WHEN** a candidate looks at a résumé's links in any template
+- **WHEN** a candidate looks at a resume's links in any template
 - **THEN** the collection offers a single add control, and no link carries one of its own
 
 #### Scenario: Opening the popover moves nothing
@@ -167,5 +167,5 @@ A link SHALL remain a followable address in the exported file.
 
 #### Scenario: A link is followable in the export
 
-- **WHEN** a résumé with an addressed link is exported
+- **WHEN** a resume with an addressed link is exported
 - **THEN** the link is a followable address in the file

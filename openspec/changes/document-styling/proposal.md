@@ -4,7 +4,7 @@
 
 A candidate can change the typeface, the size scale, the document ink, and one
 line's bold/alignment/ink. They cannot open up the space above a section that is
-crowding the one before it, cannot tighten a résumé that spills four lines onto a
+crowding the one before it, cannot tighten a resume that spills four lines onto a
 second page, cannot change the colour a template rules its headings with, and
 cannot restyle the whole document in one move.
 
@@ -23,7 +23,7 @@ simply have not been added yet.
 Bounded rather than free, and the reason is in the codebase rather than in
 taste. `INK_COLORS` states it: _"deliberately dark and low-chroma: a resume is
 read on paper and in an ATS, and a palette is what keeps 'readable when printed
-in greyscale' true."_ Free colours produce résumés that vanish in greyscale;
+in greyscale' true."_ Free colours produce resumes that vanish in greyscale;
 free margins produce a fourth page the knowledge base's length rule exists to
 prevent. Every template card advertises ATS guarantees, and a bounded set is the
 only version of this where those cards stay true — because every reachable
@@ -101,6 +101,6 @@ None. This extends an existing capability's catalogs and controls.
   position remain the template's. This adds air between things; it does not move
   them.
 - **No per-word styling.** Formatting stays per field, as #30 decided — no mark
-  model, so the stored résumé remains the strings the writer produced.
+  model, so the stored resume remains the strings the writer produced.
 - **No template redesign.** Both templates keep their current appearance as the
   default value of every new token.

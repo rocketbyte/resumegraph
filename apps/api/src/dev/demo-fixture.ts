@@ -1,5 +1,5 @@
 /**
- * The demo résumé, and the two ways to plant it.
+ * The demo resume, and the two ways to plant it.
  *
  * Deliberately separate from `seed-run.ts`: that file is a COMMAND and runs on
  * import, so a dev server importing it to seed its own memory stores would also
@@ -208,7 +208,7 @@ export function demoRun(owner: string): RunRecord {
   return {
     run_id: randomUUID(),
     owner_id: owner,
-    resume_text: 'Seeded résumé — see apps/api/src/dev/seed-run.ts' as never,
+    resume_text: 'Seeded resume — see apps/api/src/dev/seed-run.ts' as never,
     job_text: JOB_TEXT,
     job_spec: JOB_SPEC,
     gap_report: GAP_REPORT,

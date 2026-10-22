@@ -7,7 +7,7 @@
       relocation moved no bytes; changing one during the move would remove the only evidence.
 - [x] 1.3 Export from `libs/core`'s barrel; delete the `apps/web` module and repoint its two callers
       (`ReviewStep`'s copy affordance, `IntakePanel`'s reuse path) at `@cvgs/core`.
-- [x] 1.4 Assert in the web test suite that no module under `apps/web` defines a second résumé-to-text
+- [x] 1.4 Assert in the web test suite that no module under `apps/web` defines a second resume-to-text
       serializer.
 
 ## 2. The record (`libs/core`) — framework-free, depends on nothing internal

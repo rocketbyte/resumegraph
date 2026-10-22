@@ -2,10 +2,10 @@
 
 ## ADDED Requirements
 
-### Requirement: The saved résumé can open the posting it was tailored against
+### Requirement: The saved resume can open the posting it was tailored against
 
-The saved-résumé page SHALL offer, among the actions grouped with the document's identity, a
-control that opens **the job posting the résumé was tailored against**.
+The saved-resume page SHALL offer, among the actions grouped with the document's identity, a
+control that opens **the job posting the resume was tailored against**.
 
 The control SHALL be present whenever the run has a posting, **including a run that has not
 finished** — a candidate whose interview is still waiting is the one most likely to want to read
@@ -16,13 +16,13 @@ The control SHALL be identified by an icon with an accessible name rather than b
 so that it costs the header no room that the document's own actions need. The page's **primary**
 action SHALL keep its label.
 
-The posting SHALL open **over** the résumé rather than replacing it, so that closing it returns the
+The posting SHALL open **over** the resume rather than replacing it, so that closing it returns the
 candidate to the document exactly where they were reading, without the document being fetched
 again.
 
-#### Scenario: A tailored résumé offers its posting
+#### Scenario: A tailored resume offers its posting
 
-- **WHEN** a saved résumé whose run has a posting is opened
+- **WHEN** a saved resume whose run has a posting is opened
 - **THEN** the page offers a control that opens that posting
 
 #### Scenario: A document from a blank page offers nothing
@@ -43,11 +43,11 @@ again.
 #### Scenario: Closing the posting returns to the document unchanged
 
 - **WHEN** the posting is opened and then closed
-- **THEN** the résumé is still displayed and was not fetched again
+- **THEN** the resume is still displayed and was not fetched again
 
-### Requirement: A library card offers the posting its résumé was written for
+### Requirement: A library card offers the posting its resume was written for
 
-The overflow menu on a library card SHALL offer the job posting the résumé was written for,
+The overflow menu on a library card SHALL offer the job posting the resume was written for,
 carrying the reader to the posting view rather than presenting a second copy of it, so that the
 two surfaces cannot come to show a posting differently.
 
@@ -58,7 +58,7 @@ that document will never have a posting, and an entry captioned with a permanent
 than no entry.
 
 Whether a document has a posting SHALL be decided by the same fact on both the card and the
-résumé's own page, so a card cannot offer what the page then declines to show.
+resume's own page, so a card cannot offer what the page then declines to show.
 
 #### Scenario: A tailored document offers its posting from the card
 
@@ -107,7 +107,7 @@ Opening and closing the posting SHALL preserve anything else the address carries
 #### Scenario: Back closes the posting
 
 - **WHEN** the candidate opens the posting and then navigates back
-- **THEN** the posting closes and the résumé remains displayed
+- **THEN** the posting closes and the resume remains displayed
 
 #### Scenario: Other state in the address survives
 
@@ -121,7 +121,7 @@ and its bulleted lists presented as such, rather than as one unbroken block or a
 where the source happened to wrap.
 
 Within that text, the occurrences of each requirement's recorded keywords SHALL be **marked with
-that requirement's outcome** — evidenced by the tailored résumé, or still a gap — and the marking
+that requirement's outcome** — evidenced by the tailored resume, or still a gap — and the marking
 SHALL be explained by a legend, so that a colour is never the only thing carrying the meaning.
 
 The marks SHALL be a **reading aid only**: the page SHALL NOT derive or display any count from
@@ -142,7 +142,7 @@ SHALL be shown in its place.
 
 #### Scenario: An evidenced requirement is marked as evidenced
 
-- **WHEN** the posting contains a keyword of a requirement the tailored résumé evidences
+- **WHEN** the posting contains a keyword of a requirement the tailored resume evidences
 - **THEN** that occurrence is marked as evidenced
 
 #### Scenario: A remaining gap is marked as a gap
@@ -172,7 +172,7 @@ phone. Its container SHALL be bounded by the height of the viewport and SHALL sc
 vertically rather than extending past the screen, and long unbroken strings in the posting — a
 pasted address, for instance — SHALL wrap rather than widen it.
 
-The posting SHALL be fetched when it is opened rather than with the résumé, and the page SHALL
+The posting SHALL be fetched when it is opened rather than with the resume, and the page SHALL
 report both a load in progress and a failed load rather than showing an empty posting.
 
 #### Scenario: A long posting scrolls vertically within the screen
@@ -187,7 +187,7 @@ report both a load in progress and a failed load rather than showing an empty po
 
 #### Scenario: The posting is fetched on opening
 
-- **WHEN** the résumé page is displayed and the posting has not been opened
+- **WHEN** the resume page is displayed and the posting has not been opened
 - **THEN** the posting has not been fetched
 
 #### Scenario: A failing load is reported

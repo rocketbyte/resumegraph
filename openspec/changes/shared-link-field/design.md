@@ -70,7 +70,7 @@ is the visible text and the label is unreachable. They move to `label ?? url` �
 the fallback Harvard already uses, so a link with no label still shows its
 address and nothing renders blank.
 
-This changes what those three templates print. That is the intent: a résumé that
+This changes what those three templates print. That is the intent: a resume that
 moves between templates should not lose its labels, and a printed
 `https://www.linkedin.com/in/…` is worse than `LinkedIn` on a document whose
 whole job is to be read by a person in six seconds.

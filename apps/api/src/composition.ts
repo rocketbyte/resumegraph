@@ -219,7 +219,7 @@ export interface RunsDeps {
   /** Owner id plus the token's email — used only by `/me`. */
   identity: IdentityResolver;
   /**
-   * Producing the résumé as a PDF, or absent when the renderer is not
+   * Producing the resume as a PDF, or absent when the renderer is not
    * configured. Absent is a supported state: the export route reports itself
    * unavailable and every other route is unaffected.
    */
@@ -331,7 +331,7 @@ export function deployedMisconfiguration(
   if (env['CVGS_STORE'] === 'memory') {
     return 'CVGS_STORE=memory in a deployed runtime';
   }
-  // A canned model serving real users would hand them sample résumés.
+  // A canned model serving real users would hand them sample resumes.
   if (env['CVGS_LLM'] === 'fake' && env['CVGS_LOAD_TEST'] !== '1') {
     return 'CVGS_LLM=fake in a deployed runtime without CVGS_LOAD_TEST=1';
   }

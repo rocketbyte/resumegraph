@@ -5,7 +5,7 @@
 ### Requirement: The editor points out a date that breaks chronological order
 
 The editor SHALL indicate, **on the date field itself**, when that date disagrees with the
-résumé's chronological order — not in a separate list the candidate has to go and read.
+resume's chronological order — not in a separate list the candidate has to go and read.
 
 The indication SHALL explain what was noticed in plain language. The explanation SHALL be available
 to a candidate who is not using a pointer, and the MARK itself SHALL be visible without any
@@ -57,16 +57,16 @@ to keep it exactly as typed.
 
 ### Requirement: The marking is editor chrome and never prints
 
-The indication SHALL appear only where the résumé is being edited. The read-only preview and the
+The indication SHALL appear only where the resume is being edited. The read-only preview and the
 exported document SHALL be unchanged by it — no marker, no message, and no attribute that a reader
 of the exported file could mistake for content.
 
 #### Scenario: The preview is unmarked
 
-- **WHEN** a résumé with a disagreeing date is shown read-only
+- **WHEN** a resume with a disagreeing date is shown read-only
 - **THEN** no marking appears
 
 #### Scenario: The export is unchanged
 
-- **WHEN** a résumé with a disagreeing date is exported
+- **WHEN** a resume with a disagreeing date is exported
 - **THEN** the output carries no marking and no message

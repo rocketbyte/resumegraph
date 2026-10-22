@@ -45,7 +45,7 @@ function termsOf(needles: readonly (string | undefined)[]): RegExp[] {
  *
  * Matching on the id and the text alone missed nearly every entry the writer
  * actually wrote, so every answered requirement counted as closed and a
- * tailored résumé scored 100% whatever the writer had flagged. The keywords
+ * tailored resume scored 100% whatever the writer had flagged. The keywords
  * err the other way: an entry that mentions a keyword two requirements share
  * keeps both open, which understates the score rather than overstating it —
  * the direction a number a candidate trusts must err in.
@@ -73,7 +73,7 @@ function reportedMissing(
 }
 
 /**
- * Whether the tailored résumé says what this requirement screens for: one of
+ * Whether the tailored resume says what this requirement screens for: one of
  * its keywords, as a whole term, somewhere in the written text.
  *
  * The writer is told to use the posting's keywords wherever an answer grounds
@@ -144,7 +144,7 @@ export interface RequirementOutcomeInput extends ScoreAfterTailoringInput {
    * nothing missing" from "there is no writer output yet", and the difference
    * decides the answer. Without it, a run that is still AWAITING ANSWERS would
    * credit every answered requirement as covered on the strength of the
-   * question having been answered — crediting the résumé for work nothing has
+   * question having been answered — crediting the resume for work nothing has
    * done yet, on the screen where the candidate is deciding what else to say.
    *
    * Defaults to `true`, so the two existing callers — which only ever run with
@@ -274,7 +274,7 @@ export function requirementCoverage(
  *
  * A requirement qualifies when the writer reported it unevidenced **and** the
  * candidate was never asked about it, or was asked and did not answer. Those
- * are the only ones where more information could change the résumé — and they
+ * are the only ones where more information could change the resume — and they
  * are what makes the "still not evidenced" list an offer rather than a verdict.
  *
  * Computed from the STRUCTURED requirements, never by parsing `still_missing`
@@ -323,7 +323,7 @@ export interface ScoreAfterTailoringInput {
   /** The writer's `still_missing` list. */
   stillMissing: readonly string[];
   /**
-   * The tailored résumé as plain text, when there is one. Read only for the
+   * The tailored resume as plain text, when there is one. Read only for the
    * requirements' own keywords — whether the posting's words made it onto the
    * page — never for what the candidate said about themselves.
    */
@@ -343,7 +343,7 @@ export interface ScoreAfterTailoringInput {
  *
  * A requirement is CLOSED when it was weak (`partial`/`none`), the candidate
  * answered it, the writer did not report it still missing, and the tailored
- * résumé carries one of its keywords.
+ * resume carries one of its keywords.
  *
  * Four properties, each deliberate:
  *

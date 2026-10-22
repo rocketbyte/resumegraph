@@ -2,11 +2,11 @@
 
 ### Requirement: The editor edits a document supplied by its caller
 
-The editing surface SHALL take the résumé it edits, the presentation it displays it with, and the
+The editing surface SHALL take the resume it edits, the presentation it displays it with, and the
 means of saving, **from its caller**. It SHALL NOT fetch a run, and SHALL NOT assume the document it
 edits is derived from one.
 
-A caller that edits a **tailored résumé** SHALL continue to supply the writer's output plus an
+A caller that edits a **tailored resume** SHALL continue to supply the writer's output plus an
 overlay, and SHALL continue to save an overlay — so the writer's output stays intact underneath and
 an edit stays reversible, exactly as before.
 
@@ -15,7 +15,7 @@ and save it directly, and SHALL NOT be required to express its content as a diff
 another document.
 
 This SHALL be a change of what the editor depends on and SHALL NOT change what it does: the editing
-behavior, the rendered output, and the guarantees of the tailored-résumé path SHALL be unchanged,
+behavior, the rendered output, and the guarantees of the tailored-resume path SHALL be unchanged,
 demonstrated by the existing editor tests passing without modification.
 
 #### Scenario: The editor does not fetch
@@ -26,7 +26,7 @@ demonstrated by the existing editor tests passing without modification.
 
 #### Scenario: The tailored path is unchanged
 
-- **WHEN** a candidate edits a tailored résumé
+- **WHEN** a candidate edits a tailored resume
 - **THEN** the writer's output is preserved underneath, an overlay is saved, and the behavior is
   identical to before this change
 

@@ -12,7 +12,7 @@ const SAMPLES: unknown[] = [
   sampleGapReport,
   sampleTailored,
   sampleCoverLetter,
-  /* The structurer's answer — an imported résumé (`POST /runs/import`). Last,
+  /* The structurer's answer — an imported resume (`POST /runs/import`). Last,
      so a schema the others satisfy is never answered with it. */
   sampleTailored.resume_object,
 ];

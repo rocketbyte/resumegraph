@@ -8,14 +8,14 @@
       `intermediate`, `beginner`), `LanguageLevelSchema`, `LanguageSchema`
       (`{ name, level }`), and `languages` on `ResumeObjectSchema`, `.default([])`. The
       comment records that the enum has five values because the meter has five steps.
-- [x] 1.3 `libs/core` — `asResumeObject` widens a writer résumé with all five empty arrays
+- [x] 1.3 `libs/core` — `asResumeObject` widens a writer resume with all five empty arrays
       rather than one, and its `Omit<>` names all five so a missed field is a type error.
 - [x] 1.4 `libs/core` — `template.ts`: `RESUME_SECTIONS` gains `achievements`, `courses`,
       `passions`, `languages`. Its comment is updated to say these are sections the object
       has, not the start of a composition model.
 - [x] 1.5 `libs/core` — `tailoring.ts`: `TailoredResumeSchema.resume_object` omits the four
       alongside `custom_sections`.
-- [x] 1.6 `libs/core` — tests: a résumé with none of the four parses and yields four empty
+- [x] 1.6 `libs/core` — tests: a resume with none of the four parses and yields four empty
       arrays; an achievement whose `description` is an array is rejected; a language whose
       `level` is `"C1"` is rejected; the JSON Schema derived from `TailoredResume` declares
       none of the four properties and is **byte-identical to the one before this change**,
@@ -46,7 +46,7 @@
 - [x] 3.3 `libs/resume-templates` — each template's Languages block becomes a real
       `DocumentSection` reading `resume.languages`, so it carries the gap and the rail every
       other section has.
-- [x] 3.4 `libs/resume-templates` — test: a résumé with a `"Languages"` skills group renders
+- [x] 3.4 `libs/resume-templates` — test: a resume with a `"Languages"` skills group renders
       that group among the skills and renders no language from it.
 
 ## 4. The four sections, per template (`libs/resume-templates`)
@@ -89,16 +89,16 @@ authoring and omitted while reading.
 - [ ] 6.2 `apps/web` — `features/template/templates/<id>/<Id>Thumb.tsx`: a supporting block in
       the miniatures whose reference shows one, and `thumbnails.css` boxes for it.
 - [ ] 6.3 `apps/web` — test: the four sections appear in the builder on every template with an
-      empty résumé.
+      empty resume.
 
 ## 8. Renaming a section (added after review)
 
 - [x] 8.1 `libs/core` — `section_headings` on `ResumeObject`, a loose
       `Record<string, string>` defaulted `{}` and listed in `CANDIDATE_ONLY_FIELDS`. Loose
-      rather than keyed by the enum so a stale key cannot make the whole résumé fail to parse
+      rather than keyed by the enum so a stale key cannot make the whole resume fail to parse
       and cost the candidate every OTHER edit.
 - [x] 8.2 `libs/core` — `applyPresentation` seeds `section_headings` before the replacements
-      run, so a résumé stored before the field existed still takes a rename.
+      run, so a resume stored before the field existed still takes a rename.
 - [x] 8.3 `libs/core` — `presentationEdits` takes the template's `defaults` and refuses a value
       equal to one. Without it, merely opening a document reported one edit per section and
       marked it unsaved.
@@ -112,7 +112,7 @@ authoring and omitted while reading.
       `heading={resume.section_headings?.<id>}` to every section, including through
       `DescribedEntries` and `LanguageList`.
 - [x] 8.7 `apps/web` — the save path carries the registry's defaults into `presentationEdits`.
-- [x] 8.8 Tests: a rename applies, applies to a résumé stored before the field existed, records
+- [x] 8.8 Tests: a rename applies, applies to a resume stored before the field existed, records
       nothing when untouched, and leaves no trace when typed back. `conformance.spec.tsx`
       asserts every section of every template is renameable.
 
@@ -140,4 +140,4 @@ authoring and omitted while reading.
 --skip-nx-cache`.
 - [ ] 7.4 Verify in a browser, on at least one template per structural family: each new
       section renders where `design.md` says, the space control works in its gap, and a
-      résumé with no supporting data looks exactly as designed.
+      resume with no supporting data looks exactly as designed.

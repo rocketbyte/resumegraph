@@ -111,7 +111,7 @@ export interface RunStore {
    * Hard-delete one run. Owner-scoped like every other read here, and a no-op
    * for a run that does not exist or belongs to somebody else.
    *
-   * A run holds the candidate's résumé text and their interview answers, both
+   * A run holds the candidate's resume text and their interview answers, both
    * of which are personal data — so "delete this document" has to mean the
    * record is gone, not hidden. Hidden is what a `drop` edit does INSIDE a
    * document, where the match score and the requirement audit are derived

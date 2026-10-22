@@ -2,7 +2,7 @@
 
 - [x] 1.1 `attribution.ts`: `roleKey(entry)` from `normalizeEmployer`/`normalizeTitle` + raw
       dates — the same rules `sameRole` matches on, so attribution and merging agree.
-- [x] 1.2 `indexOfRole` / `findRole` — resolve a key against a résumé.
+- [x] 1.2 `indexOfRole` / `findRole` — resolve a key against a resume.
 - [x] 1.3 `RoleOptionSchema` + `roleOptions(resume)` — the closed choice list, de-duplicated
       on the key so two entries the merge would call one role are offered once.
 - [x] 1.4 `AnswerAttributionSchema` — discriminated union over `roles` (min 1 key),
@@ -79,7 +79,7 @@
 ## 7. The record (`libs/core`)
 
 - [x] 7.1 `EvidenceEntry.attribution`, optional — absent means unplaced, never inferred.
-- [x] 7.2 `unplacedEvidence` / `evidenceAtRole`, both reconciling against the live résumé.
+- [x] 7.2 `unplacedEvidence` / `evidenceAtRole`, both reconciling against the live resume.
 
 ## 8. Verification
 

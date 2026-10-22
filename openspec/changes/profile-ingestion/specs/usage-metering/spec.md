@@ -6,7 +6,7 @@ Adding a source to the career record SHALL consume a **source-additions** allowa
 separately from the tailoring-run allowance.
 
 Adding a source SHALL NOT consume the tailoring-run allowance. A plan that advertises a number of
-tailored résumés SHALL deliver that number regardless of how many sources the candidate has added.
+tailored resumes SHALL deliver that number regardless of how many sources the candidate has added.
 
 The allowance SHALL be reserved in the **same transaction** that starts the operation, before any
 model call, in the same way a tailoring run reserves its own — and SHALL be released when the
@@ -23,7 +23,7 @@ candidate SHALL be told which allowance was exhausted.
 #### Scenario: Tailoring is unaffected by ingestion
 
 - **WHEN** a candidate adds several sources
-- **THEN** the number of tailored résumés they may still produce is unchanged
+- **THEN** the number of tailored resumes they may still produce is unchanged
 
 #### Scenario: The cap precedes the spend
 

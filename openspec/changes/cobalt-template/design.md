@@ -38,7 +38,7 @@ not depend on a browser setting.
 #45 introduced:
 
 > Such a template SHALL write its main column **before** its sidebar in the
-> document, so that reading in document order yields the résumé in full and then
+> document, so that reading in document order yields the resume in full and then
 > the sidebar.
 
 That was true of Meridian and is not statable here. Meridian's main column is
@@ -64,13 +64,13 @@ keyboard order become one order by construction rather than by a rule about
 which column is the important one.
 
 Meridian satisfies the rewritten rule with no change: its main column is written
-first _and_ is on the left, and its guarantee sentence ("the résumé is written
+first _and_ is on the left, and its guarantee sentence ("the resume is written
 first, so extracted text reads it through before the sidebar") remains a true
 statement of its reading order. Its existing test — the main column precedes the
 aside in document order — still passes and still means what it meant.
 
 Cobalt's guarantee then states its own order concretely, because "left column
-first" tells a candidate nothing about their résumé:
+first" tells a candidate nothing about their resume:
 
 > Two columns, written in the order they are read — extracted text runs summary,
 > skills and education, then the work history
@@ -114,7 +114,7 @@ This is checkable in the stylesheet rather than by eye: `cobalt.css` declares no
 A test asserts both, so the guarantee cannot quietly stop being true when
 somebody adds a highlight later.
 
-_What this costs:_ the template gives up the one device that makes a résumé look
+_What this costs:_ the template gives up the one device that makes a resume look
 designed at a glance in a thumbnail rail. The miniature has to earn its
 distinctiveness from the crest and the column split instead — see decision 8.
 
@@ -392,7 +392,7 @@ than a fourth exception.
 ## Migration Plan
 
 None. A new catalog entry and a new renderer; nothing stored changes shape, and
-a résumé already using another template is untouched. `TemplateIdSchema` gains a
+a resume already using another template is untouched. `TemplateIdSchema` gains a
 member, which is additive: every stored `template_id` still parses.
 
 ## Open Questions

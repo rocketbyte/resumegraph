@@ -14,13 +14,13 @@
  *
  * Structural rather than an import of either the domain outcome or the wire
  * type, so this module depends on NEITHER — it is given ids, the strings to
- * look for, and whether the résumé evidences them. `RequirementOutcomeView`
+ * look for, and whether the resume evidences them. `RequirementOutcomeView`
  * satisfies it as it stands.
  */
 export interface MarkableRequirement {
   requirement_id: string;
   keywords: readonly string[];
-  /** Whether the tailored résumé evidences this requirement. */
+  /** Whether the tailored resume evidences this requirement. */
   covered: boolean;
 }
 

@@ -30,20 +30,20 @@ The catalog SHALL include an `executive` template rendering a US-Letter document
   followed by bullets;
 - education, languages, personal information, locations, and websites/profiles sections.
 
-Every section SHALL be omitted rather than rendered empty when the résumé holds no data for it.
+Every section SHALL be omitted rather than rendered empty when the resume holds no data for it.
 
 The monogram SHALL be derived from the name and SHALL NOT be separately editable, so it cannot
 disagree with the name above it.
 
 #### Scenario: The document renders the reference's sections
 
-- **WHEN** a résumé populating every section is rendered
+- **WHEN** a resume populating every section is rendered
 - **THEN** the header, summary, skills, experience, education, languages, personal information,
   locations and websites sections all appear
 
 #### Scenario: An absent section is omitted
 
-- **WHEN** a résumé has no links
+- **WHEN** a resume has no links
 - **THEN** no websites section and no empty heading is rendered
 
 #### Scenario: The monogram follows the name
@@ -64,7 +64,7 @@ disagree with the name above it.
 ### Requirement: A presentation applies to any template
 
 An overlay stored while one template was selected SHALL apply unchanged when another is selected,
-because it addresses résumé fields rather than template structure.
+because it addresses resume fields rather than template structure.
 
 #### Scenario: Edits survive a switch between two real templates
 

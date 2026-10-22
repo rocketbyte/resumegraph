@@ -14,8 +14,8 @@ user — the system prompt plus the structured-output schema — is most of the 
 | structurer     | Haiku 4.5 |    199 |  2,903 |         3,110 |                3,244 |
 | `job_analyst`  | Haiku 4.5 |    326 |  1,000 |         1,334 |                1,384 |
 
-The adapter only marks the end of the request and the résumé, so that shared prefix is cached
-_together with one candidate's résumé_ and one user's call never helps another's. Every call
+The adapter only marks the end of the request and the resume, so that shared prefix is cached
+_together with one candidate's resume_ and one user's call never helps another's. Every call
 writes the whole prefix to the cache at 1.25× and, with repairs now rare, almost never reads it.
 
 `runs-api` forbids a system-block breakpoint because the system prefix "would be below the
@@ -52,4 +52,4 @@ prompt tokens against ~$0.008 for its 810 output tokens.
   `gap_analyst` and cover-letter call — roughly 40% of a run's cost. With the cache cold nothing
   changes: the prefix was already written at 1.25× through the last-block breakpoint.
 - **PII:** none. The new cache entry contains only the system prompt and the schema, which hold
-  no personal data. Entries that include résumé text keep the 5-minute TTL.
+  no personal data. Entries that include resume text keep the 5-minute TTL.

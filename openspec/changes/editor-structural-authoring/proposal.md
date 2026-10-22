@@ -2,7 +2,7 @@
 
 ## Why
 
-The editor can correct the résumé it was given and cannot complete it.
+The editor can correct the resume it was given and cannot complete it.
 
 `resume-template-editor` (#29) locked the document on purpose: the overlay is a list of
 `{path, value}` pairs, `presentationEdits` discards any path that is not already a field of the
@@ -15,15 +15,15 @@ canvas, and `connectors.drag` is never called.
 That rule was written to stop the **product** inventing history, and it is worth keeping for the
 product. Applied to the candidate it says something different and wrong: that a person may not state
 a true fact about their own life because the pipeline did not ask about it. The interview is
-bounded — it asks about the gaps between one résumé and one posting — so anything outside that
+bounded — it asks about the gaps between one resume and one posting — so anything outside that
 frame has no route onto the page at all. A candidate whose extraction missed a role, or who wants
-the volunteering section their old résumé had, is told the document is finished when it is not.
+the volunteering section their old resume had, is told the document is finished when it is not.
 
 The second gap is smaller and entirely mechanical. `ResumeObject.links` has carried
 `{label, url}` since the schema was written, PDF export is `window.print()`, and browsers emit real
 clickable annotations for `<a href>` when printing to PDF. The product already holds the URLs and
 already exports through the one pipeline that would honour them, and every template renders them as
-dead text. A candidate who writes "GitHub" on their résumé gets a word, not a link, in the file they
+dead text. A candidate who writes "GitHub" on their resume gets a word, not a link, in the file they
 send to an employer.
 
 ## What Changes
@@ -36,14 +36,14 @@ send to an employer.
 
 - **Candidate-authored content is marked as such, permanently.** Every structural addition carries
   an authorship marker recording that it came from the candidate rather than from the writer. This
-  is what preserves the product's actual claim: the guarantee was never "the résumé contains only
+  is what preserves the product's actual claim: the guarantee was never "the resume contains only
   what the interview grounded", it was "the product never wrote a thing it could not ground". A
   section the candidate typed themselves does not weaken that claim — an unmarked one does, because
   it makes writer output and free text indistinguishable to every later reader, including the
   attribution surface and the audit that derives the match score.
 
-- **Custom sections become a first-class part of the résumé.** `ResumeObject` gains an optional
-  `custom_sections` array — a heading plus entries — defaulted empty, so every résumé written before
+- **Custom sections become a first-class part of the resume.** `ResumeObject` gains an optional
+  `custom_sections` array — a heading plus entries — defaulted empty, so every resume written before
   this change parses unchanged and no migration runs. Templates render them after the sections they
   know, in declaration order.
 
@@ -82,7 +82,7 @@ send to an employer.
 
 - **LLM spend.** Zero. Nothing here calls a model; the pipeline is not entered.
 
-- **PII.** Custom sections and candidate-authored entries are résumé content and therefore personal
+- **PII.** Custom sections and candidate-authored entries are resume content and therefore personal
   data of the densest kind. They live inside the presentation overlay already covered by
   `pii-retention-deletion` (#28) and are deleted with the run that owns them — no new collection, no
   new retention path, and no new identifier. Link URLs are candidate-supplied and stored verbatim;

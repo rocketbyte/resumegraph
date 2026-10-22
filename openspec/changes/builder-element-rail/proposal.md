@@ -10,7 +10,7 @@ The builder shows its controls in two different ways:
   above.
 
 The margin reads as clutter, the two pieces look unrelated, and the per-gap knobs cost work on
-every render of a long résumé.
+every render of a long resume.
 
 ## What Changes
 

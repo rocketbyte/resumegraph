@@ -8,7 +8,7 @@ The API SHALL expose `GET /me/export`, returning one JSON document as an attachm
 document SHALL conform to a versioned schema in `libs/core`, and SHALL contain:
 
 - the account profile;
-- every run in full (résumé text, posting, answers, result, presentation, name, dates);
+- every run in full (resume text, posting, answers, result, presentation, name, dates);
 - every cover letter in full;
 - the career record;
 - the current usage;
@@ -21,7 +21,7 @@ The response SHALL NOT be cached and SHALL NOT be stored.
 #### Scenario: The export contains the documents in full
 
 - **WHEN** an account with two runs and a cover letter calls `GET /me/export`
-- **THEN** the body validates against the export schema and holds both runs' résumé text and
+- **THEN** the body validates against the export schema and holds both runs' resume text and
   answers and the letter's text
 
 #### Scenario: Another account's data is never included

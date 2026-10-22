@@ -65,7 +65,7 @@ same page. A guiding empty state SHALL lead to the composer when there are no le
 - **WHEN** the user has no cover letters yet
 - **THEN** the section shows a guiding empty state that opens the composer
 
-#### Scenario: A résumé's Write letter opens the composer on it
+#### Scenario: A resume's Write letter opens the composer on it
 
-- **WHEN** the user arrives from a résumé's Write letter action
-- **THEN** the composer is open with that résumé chosen
+- **WHEN** the user arrives from a resume's Write letter action
+- **THEN** the composer is open with that resume chosen

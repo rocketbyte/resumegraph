@@ -36,20 +36,20 @@ The catalog SHALL include an `executive` template rendering a US-Letter document
   followed by bullets;
 - education, languages, personal information, locations, and websites/profiles sections.
 
-Every section SHALL be omitted rather than rendered empty when the résumé holds no data for it.
+Every section SHALL be omitted rather than rendered empty when the resume holds no data for it.
 
 The monogram SHALL be derived from the name and SHALL NOT be separately editable, so it cannot
 disagree with the name above it.
 
 #### Scenario: The document renders the reference's sections
 
-- **WHEN** a résumé populating every section is rendered
+- **WHEN** a resume populating every section is rendered
 - **THEN** the header, summary, skills, experience, education, languages, personal information,
   locations and websites sections all appear
 
 #### Scenario: An absent section is omitted
 
-- **WHEN** a résumé has no links
+- **WHEN** a resume has no links
 - **THEN** no websites section and no empty heading is rendered
 
 #### Scenario: The monogram follows the name
@@ -70,7 +70,7 @@ disagree with the name above it.
 ### Requirement: A presentation applies to any template
 
 An overlay stored while one template was selected SHALL apply unchanged when another is selected,
-because it addresses résumé fields rather than template structure.
+because it addresses resume fields rather than template structure.
 
 #### Scenario: Edits survive a switch between two real templates
 
@@ -389,7 +389,7 @@ that draws its document, so that what the chooser shows for a template is decide
 rather than by the chooser.
 
 The miniature SHALL depict the template's distinguishing structure — its header treatment and its
-column count — rather than the content of any particular résumé. It SHALL contain no résumé text
+column count — rather than the content of any particular resume. It SHALL contain no resume text
 and no account data.
 
 Every template the catalog offers SHALL have a miniature. A template with no miniature SHALL NOT be
@@ -411,7 +411,7 @@ card's accessible name SHALL remain its template's name.
 #### Scenario: A miniature carries no personal data
 
 - **WHEN** a miniature is rendered
-- **THEN** it draws only the template's structure, and no text from any résumé
+- **THEN** it draws only the template's structure, and no text from any resume
 
 #### Scenario: The miniature adds nothing for assistive technology
 

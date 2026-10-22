@@ -38,7 +38,7 @@ offering it in the builder never puts an empty heading on an exported resume.
 
 ### Requirement: Every section can be renamed where it is printed
 
-The builder SHALL let the candidate rename **every** named section of the résumé by editing the
+The builder SHALL let the candidate rename **every** named section of the resume by editing the
 heading in the document, on every template in the catalog. The heading SHALL be edited where it is
 printed, not in a panel beside it.
 

@@ -5,7 +5,7 @@
 The system SHALL maintain, for each account, at most one **career profile**: an owner-scoped record
 of what that candidate has done, independent of any single job application.
 
-The profile SHALL carry the candidate's career as a **résumé object of the same shape the product
+The profile SHALL carry the candidate's career as a **resume object of the same shape the product
 already renders**, so that no second document type, renderer, or serializer is required to present
 it. The profile SHALL impose no length limit on that record — length is a property of a document
 sent to an employer, not of the record it is drawn from.
@@ -19,10 +19,10 @@ exists and says nothing".
 - **WHEN** a career profile is requested for an account
 - **THEN** at most one record is returned, scoped to that account
 
-#### Scenario: The record is a résumé object
+#### Scenario: The record is a resume object
 
 - **WHEN** a career profile is inspected
-- **THEN** its career record validates against the same résumé schema the product renders and
+- **THEN** its career record validates against the same resume schema the product renders and
   serializes, with no additional length constraint applied
 
 #### Scenario: No profile is distinguishable from an empty one
@@ -37,7 +37,7 @@ a human-readable label, and when it was added — and SHALL record **provenance*
 the career record to the sources that support it.
 
 Provenance SHALL be addressed by the same field-path vocabulary the product already uses to address
-résumé fields, so a field has one address across every feature that annotates it.
+resume fields, so a field has one address across every feature that annotates it.
 
 Provenance SHALL be stored such that clearing an entry actually clears it, rather than being
 re-merged by the persistence layer.
@@ -76,7 +76,7 @@ An evidence entry SHALL be stored **exactly as the candidate typed it**. The sys
 rewrite, summarize, or paraphrase an answer on its way into the log.
 
 An evidence entry SHALL NOT be a field of the career record. It is grounding material, on the same
-footing as a source document — never résumé text presented as the candidate's own writing without
+footing as a source document — never resume text presented as the candidate's own writing without
 their confirmation.
 
 #### Scenario: An answer is stored as typed
@@ -89,10 +89,10 @@ their confirmation.
 - **WHEN** an evidence entry is read
 - **THEN** it carries the question it answered and when it was captured
 
-#### Scenario: Evidence is not résumé content
+#### Scenario: Evidence is not resume content
 
 - **WHEN** the career record is rendered
-- **THEN** evidence entries do not appear as résumé fields
+- **THEN** evidence entries do not appear as resume fields
 
 ### Requirement: The record is versioned and concurrent writes are refused, not merged
 

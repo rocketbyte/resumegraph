@@ -3,11 +3,11 @@
 The editor built across #29–#37 is a good document editor bound to the wrong thing.
 `EditResume.tsx` takes a `runId`, fetches `GET /runs/:id`, reads `result.resume_object`
 and `presentation`, and saves through `PUT /runs/:id/presentation`. Every one of
-those is a run. The global résumé is a document with no run behind it, and its edits
+those is a run. The global resume is a document with no run behind it, and its edits
 are not an overlay — there is no writer output underneath to preserve.
 
 So the question this change actually has to answer is: what is the smallest change
-to the editor that lets it edit two different things, without making the résumé
+to the editor that lets it edit two different things, without making the resume
 overlay's guarantees weaker for the run that still needs them?
 
 ## Goals / Non-Goals
@@ -22,7 +22,7 @@ overlay's guarantees weaker for the run that still needs them?
 **Non-Goals:**
 
 - Export from the record; building it from an upload (#41); any AI assistance;
-  any change to the tailored-résumé flow.
+  any change to the tailored-resume flow.
 
 ## Decisions
 
@@ -31,18 +31,18 @@ overlay's guarantees weaker for the run that still needs them?
 `EditResume` splits in two. The **screen** owns loading, saving and the specific
 chrome of its route. The **editor** takes what it edits:
 
-- the résumé object to display,
+- the resume object to display,
 - the presentation (template, formatting, composition) to display it with,
 - `onChange` / `onSave`, supplied by the screen.
 
 The run screen keeps exactly today's behavior: it loads the run, applies the overlay,
-and saves an overlay. The global-résumé screen loads the profile, edits
+and saves an overlay. The global-resume screen loads the profile, edits
 `profile.resume` directly, and saves the whole record.
 
 _Alternative — give the profile a presentation overlay too, so both callers are
 identical._ Rejected. An overlay exists to keep the writer's output intact
 underneath, so an edit stays reversible and the grounding record survives. Nothing
-generated the profile's résumé, so there is nothing underneath to protect: an
+generated the profile's resume, so there is nothing underneath to protect: an
 overlay over it would be a diff against a base that only ever changes when the diff
 does. Two writers, one for each caller, is honest; one writer pretending both
 documents have the same structure is not.
@@ -58,7 +58,7 @@ later "fixes" the empty list.
 The alternative is a multi-step form: add a role, add another, add education, add
 skills. It is the obvious design and it is worse for this product.
 
-A résumé is a document, and the candidate is about to spend an hour in an editor
+A resume is a document, and the candidate is about to spend an hour in an editor
 that shows them a document. A wizard that collects the same facts through a
 different metaphor means learning two interfaces and discovering, at the end, that
 the thing they built does not look how they expected. The placeholder mechanism
@@ -68,7 +68,7 @@ export. A from-scratch profile is one whose sections are all in that state.
 
 So the form asks only for what a placeholder cannot stand in for — the name, and
 whatever contact details the candidate chooses to show — and then puts them in the
-editor, looking at their own résumé with every section labelled by what it is for.
+editor, looking at their own resume with every section labelled by what it is for.
 
 _Risk accepted:_ a candidate could abandon this and leave a profile that is a name
 and placeholders. That record renders as nearly empty, reports itself as such, and
@@ -78,7 +78,7 @@ is one confirmed click to delete. The alternative — no profile until it is com
 ### 3. Global resume is first in the sidebar
 
 `Documents` is first today. The record goes above it, because the navigation should
-read in the direction the data flows: the global résumé is the source, tailored
+read in the direction the data flows: the global resume is the source, tailored
 documents are derived from it, cover letters are derived from those.
 
 This is also the cheapest way to teach the model of the product. A candidate who
@@ -112,7 +112,7 @@ So the screen states it where the record is, in one sentence, with the delete be
 it. The delete is confirmed (typed confirmation is overkill for a record the owner
 can rebuild; a confirmation dialog naming what will be removed is not), removes the
 record, and explicitly leaves runs and documents alone — which the dialog says,
-because "delete my global résumé" could reasonably be read as deleting everything.
+because "delete my global resume" could reasonably be read as deleting everything.
 
 ### 6. No export, stated on the screen
 
@@ -155,5 +155,5 @@ next deploy, and is not read by anything else.
   default is a different decision from hiding reassurance. Decide once #41 makes it
   non-trivial.
 - Whether the profile's template choice should default to the last template the
-  candidate used on a tailored résumé. It is a nice touch and it couples two records
+  candidate used on a tailored resume. It is a nice touch and it couples two records
   that are otherwise independent; left until someone asks.

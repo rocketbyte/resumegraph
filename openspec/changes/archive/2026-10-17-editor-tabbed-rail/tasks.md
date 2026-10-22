@@ -44,7 +44,7 @@
 ## 4. The document first, and still (`apps/web`)
 
 - [x] 4.1 `apps/web` — `EditResume.tsx` / `GlobalResume.tsx`: remove the chrome above the document
-      that the shell already provides, so the résumé is the first substantial thing on the screen.
+      that the shell already provides, so the resume is the first substantial thing on the screen.
 - [x] 4.2 `apps/web` — the rail cannot move the document: the panels do not size the layout, so a
       tall Templates tab and a short Design tab leave the canvas where it is (`design.md`,
       decision 5).
@@ -132,7 +132,7 @@ the editor rather than by review. Recorded here rather than silently patched.
 - [x] 9.4 `apps/web` — **`align-items: start` → `stretch`, which is the bug this nearly shipped
       with.** `start` was right while the rail was sticky, and with the panes scrolling it made the
       canvas shrink-wrap its content: it grew to 2172px inside an 992px viewport, the overflow was
-      clipped by the shell rather than scrolled, and **the foot of the résumé was unreachable**. A
+      clipped by the shell rather than scrolled, and **the foot of the resume was unreachable**. A
       pane that shrink-wraps its content is a pane with nothing to scroll.
 - [x] 9.5 `apps/web` — lifted below `60rem`: two fixed-height scrollers on a narrow screen are
       worse than a page that simply scrolls.

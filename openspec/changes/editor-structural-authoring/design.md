@@ -42,14 +42,14 @@ record says so. An _unmarked_ section would break it, by making the two indistin
 ## Decision 3: custom sections live in `ResumeObject`, not only in the overlay
 
 A custom section could live purely in the overlay, leaving `ResumeObject` untouched. Rejected: the
-overlay is a diff, and every consumer that renders a résumé — the four templates, the plain-text
+overlay is a diff, and every consumer that renders a resume — the four templates, the plain-text
 export, the preview, the cover-letter grounding — takes a `ResumeObject`. Keeping custom sections
 out of it would mean each of those consumers learning to merge a diff, which is precisely the
 coupling `applyPresentation` exists to prevent.
 
 So `applyPresentation` resolves the overlay into a `ResumeObject` that carries the custom sections,
 and everything downstream keeps taking one object. The field is `custom_sections`, optional with an
-empty default, so the schema change is backward-compatible by construction and no stored résumé is
+empty default, so the schema change is backward-compatible by construction and no stored resume is
 rewritten.
 
 **The pipeline's output schema does not gain this field.** The writer has no way to emit a custom
@@ -102,7 +102,7 @@ The candidate may `drop` only entries carrying their own `ref` — that is, only
 added. Writer-produced entries stay.
 
 This is not paternalism about the document; it is about what the rest of the system believes. The
-match score, the requirement audit, and `still_missing[]` are all derived against the résumé the
+match score, the requirement audit, and `still_missing[]` are all derived against the resume the
 writer produced. A candidate who deletes a grounded role leaves a document whose score describes a
 document that no longer exists. Editing the role's text already lets them correct it; emptying it is
 the existing `set` path. Removing it structurally is the operation that breaks the derivation, and
@@ -114,7 +114,7 @@ The refusal is visible and explained, matching the existing rule for the last bu
 
 - **The overlay's union widens the surface a stored document can express.** Mitigated by keeping
   `set` byte-identical, defaulting `kind`, and validating the whole overlay in one place with a
-  fallback to the writer's résumé — `presentedResume` already renders the base rather than failing
+  fallback to the writer's resume — `presentedResume` already renders the base rather than failing
   when an overlay will not apply, and that path now covers a wider set of malformed inputs.
 
 - **Four templates must render an unbounded number of custom sections.** Mitigated by giving custom

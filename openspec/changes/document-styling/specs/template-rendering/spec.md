@@ -89,7 +89,7 @@ A document SHALL be able to record extra space above an **individual entry** —
 qualification, one skills group — from the same scale the sections use, so that a candidate can
 separate two jobs without opening up every job.
 
-Entry spacing SHALL be addressed by the entry's own path in the résumé, through the per-field
+Entry spacing SHALL be addressed by the entry's own path in the resume, through the per-field
 formatting record that already travels the save path, so that the space follows the entry when the
 document is reordered rather than staying at the position it was set in.
 

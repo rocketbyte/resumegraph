@@ -32,7 +32,7 @@ store's retention and deletion rules.
 
 #### Scenario: Nothing of the upload outlives the request
 
-- **WHEN** a résumé is ingested
+- **WHEN** a resume is ingested
 - **THEN** no object is written to the file store
 
 ## REMOVED Requirements

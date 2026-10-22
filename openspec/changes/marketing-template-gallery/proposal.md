@@ -2,7 +2,7 @@
 
 ## Why
 
-The product ships four résumé templates — Harvard, Executive, Meridian, Cobalt —
+The product ships four resume templates — Harvard, Executive, Meridian, Cobalt —
 each with a distinct layout and a written ATS guarantee. The commercial site
 never shows one. A visitor deciding whether to start is asked to believe that
 the output is good without being shown a single line of it.
@@ -16,14 +16,14 @@ page just does not use any of it.
 ## What Changes
 
 - **A template gallery on the marketing home page, in both languages.** One
-  panel per template in the catalog, each showing a filled résumé — a name, a
+  panel per template in the catalog, each showing a filled resume — a name, a
   summary, dated roles with bullets, skills — so the visitor sees a document
   rather than a layout diagram.
 
 - **Four invented candidates, four different careers**, one per template, so the
-  gallery reads as a range of people rather than one résumé restyled four times.
+  gallery reads as a range of people rather than one resume restyled four times.
   Invented, on the same basis as the existing mocks: a site promising it will not
-  fabricate a candidate's experience cannot advertise itself with a real résumé.
+  fabricate a candidate's experience cannot advertise itself with a real resume.
 
 - **A free-scrolling, snapping row**, built from CSS only. No carousel library
   and no script — see the constraint below, which settles this before preference
@@ -45,7 +45,7 @@ page just does not use any of it.
 
 - **SEO is a requirement of this change, not a hope.** The gallery adds
   crawlable, on-topic prose the page does not currently have — template names,
-  their honest ATS guarantees, résumé vocabulary — and it is constrained so it
+  their honest ATS guarantees, resume vocabulary — and it is constrained so it
   cannot pay for that with the things that actually rank: no layout shift, no
   new LCP candidate, no horizontal page scroll, and a stated weight budget.
 
@@ -56,7 +56,7 @@ page just does not use any of it.
   `renderToStaticMarkup` "produces a document of exactly the right shape with
   every field `undefined`, because Craft.js populates node props in an effect
   and the server renderer runs none. It does not throw. It renders an empty
-  résumé." A marketing build that server-rendered them would ship four blank
+  resume." A marketing build that server-rendered them would ship four blank
   pages and pass. The previews are marketing-owned markup that echoes each
   template's signature.
 - **No change to the Nx boundary.** `apps/marketing` continues to depend on
@@ -111,9 +111,9 @@ None. The home page is part of the existing site capability.
 **Cost and PII**
 
 - **Zero LLM spend.** The previews are authored markup rendered at build time.
-- **No PII.** Every candidate shown is invented for the page. No real résumé,
+- **No PII.** Every candidate shown is invented for the page. No real resume,
   no customer, no testimonial, and no personal data of any kind enters the
   marketing site.
-- **Page weight** is the live risk, since four filled résumés are inline on the
+- **Page weight** is the live risk, since four filled resumes are inline on the
   most important page on the site. It is budgeted in design and asserted by
   test rather than discovered in a Lighthouse run.

@@ -199,7 +199,7 @@ describe('load testing', () => {
   it('completes a run on the fake model', async () => {
     const { app } = appWith(createLoadTestLlm({ latencyMs: 0 }));
     const created = await post(app, '/runs', {
-      // The canned résumé's employer, so the writer's grounding check passes.
+      // The canned resume's employer, so the writer's grounding check passes.
       resume_text: 'RESUME — SRE at Acme Corp (2020-01 – Present)',
       job_text: 'J',
     });

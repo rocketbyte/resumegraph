@@ -39,7 +39,7 @@ needing the same option go into the format once (`template-author` rule), not tw
      Prefer `groups: grid` where the reference prints "Category: a, b, c" (Engineer, Crimson,
      Scholar). `inline` is not used by any of the ten.
 3. **Skill bars, charts and ratings are not drawn** (Hipster, Portrait, Alta's "day of my life"):
-   the résumé holds no value behind them. Skills print as in decision 2, in the slot the bars
+   the resume holds no value behind them. Skills print as in decision 2, in the slot the bars
    occupied. **Language dots are allowed** (Alta, Hipster) through `LanguageList`'s meter, with
    the level word printed beside it — both asserted by the conformance suite.
 4. **Portraits are initials** (`avatar` → `InitialsAvatar`) in the slot and shape the reference
@@ -47,7 +47,7 @@ needing the same option go into the format once (`template-author` rule), not tw
    Curve's square. **Logos are not drawn** (Hipster's entry logos).
 5. **Icons are CSS masks** (`contact: … icons: true`, `kit/contact-icons.css`, or a mask on a
    pseudo-element), never text: nothing extractable. **One repeated mark per section**, never a
-   different picture per entry — nothing in the résumé says which picture an entry deserves.
+   different picture per entry — nothing in the resume says which picture an entry deserves.
 6. **Headings are fields.** A heading whose first letters are coloured (Crimson, Prism) or set in a
    tab (Portrait) uses the format's `headingAccent: <n>` (see "Format options" below): the first
    letters are drawn in `<prefix>__heading-lead` while the heading stays one renameable field and

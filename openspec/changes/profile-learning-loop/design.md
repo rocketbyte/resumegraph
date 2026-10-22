@@ -25,7 +25,7 @@ second throws away the thing that makes the product work.
 
 **Non-Goals:**
 
-- Promoting answers into résumé bullets; suppressing questions by our own rule;
+- Promoting answers into resume bullets; suppressing questions by our own rule;
   capturing anything not personally typed and submitted; any cross-account learning.
 
 ## Decisions
@@ -50,7 +50,7 @@ what the product knows.
 Two boundaries, both narrow on purpose.
 
 **Only their words.** The writer's bullets are model prose grounded in a source; they
-belong on the run. If a candidate wants a finished résumé in their record, #41 will
+belong on the run. If a candidate wants a finished resume in their record, #41 will
 merge it with review, provenance and an allowance. Letting it in as a side effect of
 finishing a run would mean the record — the thing whose provenance panel exists to
 prove nothing was invented — quietly filling with generated text.
@@ -81,8 +81,8 @@ should ever disappear.
 `gap_report` already holds every requirement with its evidence score. A requirement
 scored `strong` produced no question, and today nothing tells the candidate that.
 
-Before this change that was invisible-but-fine — the score reflected the résumé they
-had just uploaded, so a short interview meant a good résumé. Now a short interview
+Before this change that was invisible-but-fine — the score reflected the resume they
+had just uploaded, so a short interview meant a good resume. Now a short interview
 means the record did the work, and that is the product's value proposition
 demonstrating itself. Leaving it silent wastes the one moment the accumulation is
 obviously worth something.
@@ -117,7 +117,7 @@ would need its own concurrency story, and this one already has the right one.
 ### 7. Capture failure never fails the run
 
 Capture happens after the writer's result is stored and streamed. If it fails, the
-run has still succeeded, the candidate still has their résumé, and the failure is
+run has still succeeded, the candidate still has their resume, and the failure is
 logged — never surfaced as a broken run.
 
 The reverse — a completed, paid-for tailoring reported as failed because a record
@@ -136,7 +136,7 @@ lost capture costs one re-asked question next time.
   projection already contemplated there.
 - **An answer given for one job is used for another** → That is the feature, and it
   is what "your experience" means. It is also why the answers are stored as evidence
-  rather than as résumé content: the writer decides per job whether an answer is
+  rather than as resume content: the writer decides per job whether an answer is
   relevant, grounded, the same way it always has.
 - **A candidate switches careers and old evidence misleads** → Every entry is dated,
   attributed and deletable, and the record screen shows them. Not solved

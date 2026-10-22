@@ -93,7 +93,7 @@ off / monitor / enforce path:
 ## D5. Fake model for load
 
 `createLoadTestLlm({ latencyMs })` answers each call with the first canned sample that parses
-against the requested schema: job spec, gap report, tailored résumé or cover letter. It waits
+against the requested schema: job spec, gap report, tailored resume or cover letter. It waits
 a latency drawn around the real call's, and emits streaming deltas at a realistic cadence.
 
 It is guarded like dev auth: in a deployed runtime, `CVGS_LLM=fake` without `CVGS_LOAD_TEST=1`

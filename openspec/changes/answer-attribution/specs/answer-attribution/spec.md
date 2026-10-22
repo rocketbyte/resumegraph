@@ -51,7 +51,7 @@ The system SHALL NOT alter an employer, a title, or a date in order to make a pl
 
 #### Scenario: Placed where the candidate said
 
-- **WHEN** an answer attributed to one role is worked into the résumé
+- **WHEN** an answer attributed to one role is worked into the resume
 - **THEN** the bullet derived from it appears under that role and under no other
 
 #### Scenario: An unplaced answer stays out of the experience section
@@ -68,7 +68,7 @@ A declaration that the candidate's attribution does not support SHALL be rejecte
 re-attempted within a bounded budget, and SHALL fail the run rather than being written when
 that budget is exhausted.
 
-The rejection message SHALL name only identifiers and the rule, never résumé text, answer
+The rejection message SHALL name only identifiers and the rule, never resume text, answer
 text, or an employer.
 
 #### Scenario: A bullet under an unnamed role goes back
@@ -84,7 +84,7 @@ text, or an employer.
 #### Scenario: The correction leaks nothing
 
 - **WHEN** a rejection message is produced
-- **THEN** it contains no employer name, no answer text, and no résumé text
+- **THEN** it contains no employer name, no answer text, and no resume text
 
 ### Requirement: A role is addressed durably enough to survive the record changing
 

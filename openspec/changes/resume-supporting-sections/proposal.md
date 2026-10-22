@@ -47,7 +47,7 @@ can only choose between them if the record says which one it is holding.
 ## What Changes
 
 - **Four new fields on `ResumeObject`**, each with the shape its references
-  actually draw, and each defaulted empty so every résumé written before this
+  actually draw, and each defaulted empty so every resume written before this
   change parses unchanged and nothing is migrated:
 
   | Field            | Shape                    | Why that shape                                                                         |
@@ -105,7 +105,7 @@ can only choose between them if the record says which one it is holding.
   nothing: the extractor and the writer prompts are untouched, so **zero LLM
   spend change and no prompt, schema or retry-cost change**.
 
-- **No migration.** Four defaulted-empty arrays. A stored résumé parses
+- **No migration.** Four defaulted-empty arrays. A stored resume parses
   unchanged and renders identically until a candidate types into one.
 
 - **No icons invented per achievement.** Several references show a different
@@ -137,7 +137,7 @@ can only choose between them if the record says which one it is holding.
   sections, and a template SHALL draw a proficiency meter only where every step
   it shows is backed by a stored value.
 - `template-editing`: the builder SHALL offer all four supporting sections on
-  every template, including when the résumé holds no entry for one.
+  every template, including when the resume holds no entry for one.
 
 ## Impact
 
@@ -145,7 +145,7 @@ can only choose between them if the record says which one it is holding.
 
 - `libs/core/src/lib/resume.ts` — `AchievementSchema`, `CourseSchema`,
   `PassionSchema`, `LanguageSchema`, `LANGUAGE_LEVELS`, and the four fields on
-  `ResumeObjectSchema`. `asResumeObject` widens a writer résumé with four empty
+  `ResumeObjectSchema`. `asResumeObject` widens a writer resume with four empty
   arrays rather than one.
 - `libs/core/src/lib/template.ts` — `RESUME_SECTIONS` gains `achievements`,
   `courses`, `passions`, `languages`.
@@ -188,8 +188,8 @@ can only choose between them if the record says which one it is holding.
 
 - `achievements`, `courses`, `passions` and `languages` are **personal data** and
   are marked as such alongside the fields already carrying the `@pii` marker on
-  `ResumeObjectSchema`. They live inside the résumé document, so they inherit
-  its retention and its hard-delete path unchanged — deleting a résumé deletes
+  `ResumeObjectSchema`. They live inside the resume document, so they inherit
+  its retention and its hard-delete path unchanged — deleting a resume deletes
   them, and no new store, collection or TTL is introduced. `languages` in
   particular can carry national-origin signal, so it is never logged, never a
   span attribute, and never leaves the runtime: the observability rule that no
@@ -211,10 +211,10 @@ can only choose between them if the record says which one it is holding.
   this change can quietly rot. Mitigated structurally rather than by care:
   `conformance.spec.tsx` already runs over `TEMPLATE_RENDERERS`, so the section
   count is asserted there once and a template that drops one fails the suite.
-- **A résumé grows by four sections, so more of them run to two pages.** That is
+- **A resume grows by four sections, so more of them run to two pages.** That is
   a real outcome and the right one — the content is the candidate's, and the
   density control and the space controls already exist to answer it. Recorded so
-  a later "résumés got longer" report meets a decision rather than a surprise.
+  a later "resumes got longer" report meets a decision rather than a surprise.
 - **`isLanguages` is deleted while #32 and #45 still name it.** Their specs
   describe reading languages out of a skills group, which stops being true.
   Their requirements are modified here rather than left to contradict the code —
@@ -224,7 +224,7 @@ can only choose between them if the record says which one it is holding.
   that group is pulled out of the skills rail and printed under a Languages
   heading; afterwards it stays in the skills rail, and the new Languages
   section starts empty. Nothing is lost — every keyword is still on the page —
-  but the résumé is not byte-identical across the change. Accepted rather than
+  but the resume is not byte-identical across the change. Accepted rather than
   migrated: a category string is not reliable enough to promote into typed
   records with levels, and guessing that "Languages" means English/Native is
   exactly the invention this product exists not to do. The candidate retypes

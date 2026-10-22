@@ -34,7 +34,7 @@
       the allowance cost stated before a file is chosen, a progress state while extracting, and a
       distinct message for each failure the spec lists.
 - [x] 3.3 `apps/web`: reject a file whose type is not accepted, and one that extracts to too little
-      text to be a résumé, before any document is created.
+      text to be a resume, before any document is created.
 - [x] 3.4 `apps/web`: ONE tile, which asks which way. Built as a second tile first and changed by
       request — `ImportResumeCard` and its tile styles are gone, and the logic moved into
       `StartResumeDialog` behind `NewDocumentCard`. The tile is renamed from "Blank resume" to "New
@@ -74,7 +74,7 @@
       Measured after: both report `row`/`flex-start`/`flex-start` and identical mark and label
       positions.
 
-## 6. The extraction defect the first real résumé exposed
+## 6. The extraction defect the first real resume exposed
 
 - [x] 6.1 `apps/api`: rebuild PDF text from the text items' POSITIONS instead of `extractText`,
       which returns a page as one flat string. Group by baseline, order each line left to right,
@@ -90,7 +90,7 @@
       left to right whatever order it was drawn in, a page reads top to bottom, a column break is
       wider than a word space, baseline jitter does not split a line, and a split run gains no space.
 - [x] 6.5 `openspec`: a `resume-intake` delta, because this is not confined to importing — every
-      tailoring run has been reading résumés through the same flattening.
+      tailoring run has been reading resumes through the same flattening.
 
 ## 7. Close-out
 

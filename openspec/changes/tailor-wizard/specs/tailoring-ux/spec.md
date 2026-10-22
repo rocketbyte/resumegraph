@@ -5,7 +5,7 @@
 Tailoring SHALL be presented as a **full-screen wizard** that covers the whole screen, outside the
 app's shell, for a guest and for a signed-in candidate alike. Opening it SHALL slide it in over the
 current screen; leaving it SHALL return to the screen it was opened from. The wizard SHALL move
-through its steps in order — **Résumé, Job, Analysis, Coaching, Building, Template** — showing one
+through its steps in order — **Resume, Job, Analysis, Coaching, Building, Template** — showing one
 step at a time with a progress indicator that marks completed, current and pending steps
 distinctly and follows the run's progress. Steps whose input the candidate gave SHALL be reachable
 again with **Back** until the run is created; once the run is created, Back SHALL NOT discard it.
@@ -21,7 +21,7 @@ run has been created.
 #### Scenario: Completed and pending steps are distinguishable
 
 - **WHEN** the wizard is at the Coaching step
-- **THEN** Résumé, Job and Analysis are marked complete, Coaching current, and Building and
+- **THEN** Resume, Job and Analysis are marked complete, Coaching current, and Building and
   Template pending
 
 #### Scenario: The wizard is full screen for guests and accounts
@@ -32,7 +32,7 @@ run has been created.
 #### Scenario: Back returns to an earlier input before the run starts
 
 - **WHEN** the candidate is at the Job step and presses Back
-- **THEN** the Résumé step is shown with their choice kept
+- **THEN** the Resume step is shown with their choice kept
 
 #### Scenario: Leaving after the run started asks first
 
@@ -41,12 +41,12 @@ run has been created.
 
 ### Requirement: Intake panel captures resume and job
 
-The wizard's **Résumé** step SHALL offer the sources the candidate has: **their career record**,
+The wizard's **Resume** step SHALL offer the sources the candidate has: **their career record**,
 which SHALL be the default when they have one; **a document** by drag-and-drop or file browse;
-and, where offered, **typing a résumé in**. Exactly one source SHALL be selected at a time, so the
-submitted résumé is never ambiguous; choosing a document SHALL replace the career record as the
+and, where offered, **typing a resume in**. Exactly one source SHALL be selected at a time, so the
+submitted resume is never ambiguous; choosing a document SHALL replace the career record as the
 source for this run only. The **Job** step SHALL take the posting in a text field. _Next_ on the
-Résumé step SHALL be disabled until a source is ready, and starting the run from the Job step
+Resume step SHALL be disabled until a source is ready, and starting the run from the Job step
 SHALL be disabled until a posting is given. When the wizard is opened for a tracked application,
 the Job step SHALL show that application's posting, captioned with its company and editable, and
 the run SHALL name the application and carry the job text only when the candidate edited it.
@@ -54,7 +54,7 @@ the run SHALL name the application and carry the job text only when the candidat
 #### Scenario: The career record is the default source
 
 - **WHEN** a candidate with a career record opens the wizard
-- **THEN** the Résumé step has the career record selected and Next is enabled
+- **THEN** the Resume step has the career record selected and Next is enabled
 
 #### Scenario: A document can be provided by drop or browse
 
@@ -64,7 +64,7 @@ the run SHALL name the application and carry the job text only when the candidat
 #### Scenario: Next is gated on a source
 
 - **WHEN** no source is selected or ready
-- **THEN** Next on the Résumé step is disabled
+- **THEN** Next on the Resume step is disabled
 
 #### Scenario: The run is gated on a posting
 
@@ -85,8 +85,8 @@ the run SHALL name the application and carry the job text only when the candidat
 ### Requirement: Writer output is streamed to the review step
 
 The SPA SHALL consume the streamed writer output during the **Building** step and SHALL show the
-tailored résumé **assembling in view**, part by part in reading order — the summary, each role and
-then its bullets, the skills, the education. Where the stream carries the structured résumé, each
+tailored resume **assembling in view**, part by part in reading order — the summary, each role and
+then its bullets, the skills, the education. Where the stream carries the structured resume, each
 part SHALL appear as soon as the stream holds it complete; where it does not, each part SHALL appear
 from the terminal result once it arrives. Only the writer's real output SHALL be shown: a part SHALL
 be shown only once it is complete, a stream that cannot be read yet SHALL leave the last readable
@@ -94,7 +94,7 @@ state in place, and raw stream text SHALL never appear. Once every part is shown
 move to the Template step, showing exactly the returned `TailoredResume`. A failed stream SHALL
 leave the wizard at the Building step with the error and the retry the workspace already offered.
 
-#### Scenario: The résumé fills in as it streams
+#### Scenario: The resume fills in as it streams
 
 - **WHEN** the stream holds the summary and the first role but not yet the skills
 - **THEN** the summary and the first role are shown and the skills are not
@@ -107,14 +107,14 @@ leave the wizard at the Building step with the error and the retry the workspace
 
 #### Scenario: Raw output is never shown
 
-- **WHEN** a streamed chunk ends mid-token, or carries progress text rather than the résumé
-- **THEN** the previous readable résumé stays on screen and no raw stream text appears
+- **WHEN** a streamed chunk ends mid-token, or carries progress text rather than the resume
+- **THEN** the previous readable resume stays on screen and no raw stream text appears
 
 ## ADDED Requirements
 
 ### Requirement: The analysis is shown from the run's own data
 
-While the run is analyzed, the **Analysis** step SHALL lay out the candidate's résumé from the
+While the run is analyzed, the **Analysis** step SHALL lay out the candidate's resume from the
 source text the run was given — its sections and lines — so the candidate sees their own material
 being read. When the create-run response arrives, the step SHALL show the posting's target role and
 its requirements, each settling against the candidate's experience as **met**, **partial** or
@@ -124,10 +124,10 @@ analysis returns SHALL be indeterminate. When the analysis returns, the step SHA
 for the matches to be read, and SHALL offer _Continue_ to the Coaching step rather than advancing on
 a timer.
 
-#### Scenario: The candidate's own résumé is laid out while waiting
+#### Scenario: The candidate's own resume is laid out while waiting
 
 - **WHEN** the run has been created and the analysis has not returned
-- **THEN** lines from the candidate's own résumé text are shown and no numeric progress is shown
+- **THEN** lines from the candidate's own resume text are shown and no numeric progress is shown
 
 #### Scenario: Requirements are matched from the gap report
 
@@ -141,25 +141,25 @@ a timer.
 
 ### Requirement: A template is chosen before the wizard finishes
 
-The **Template** step SHALL show the finished résumé rendered in a selected template beside its
+The **Template** step SHALL show the finished resume rendered in a selected template beside its
 audit — the match score before and after tailoring, the changes made, and what is still missing —
-and SHALL let the candidate switch among the catalog's templates, re-rendering the résumé in each.
-Choosing a template SHALL save it as the résumé's presentation through the existing presentation
-request. The step SHALL offer **Open my résumé**, which finishes the wizard into that résumé's
+and SHALL let the candidate switch among the catalog's templates, re-rendering the resume in each.
+Choosing a template SHALL save it as the resume's presentation through the existing presentation
+request. The step SHALL offer **Open my resume**, which finishes the wizard into that resume's
 preview page; where the run has a posting and no linked application, it SHALL also offer **Track
 this application**, or **Open application** when one is linked. A guest finishing the wizard SHALL
 reach the preview page with download unavailable and the offer to create an account, as the guest
 rules already provide.
 
-#### Scenario: The résumé is shown in the chosen template
+#### Scenario: The resume is shown in the chosen template
 
 - **WHEN** the candidate picks a different template
-- **THEN** the résumé is re-rendered in it and the choice is saved as the résumé's presentation
+- **THEN** the resume is re-rendered in it and the choice is saved as the resume's presentation
 
 #### Scenario: Finishing opens the preview
 
-- **WHEN** the candidate chooses Open my résumé
-- **THEN** the wizard closes into that résumé's preview page
+- **WHEN** the candidate chooses Open my resume
+- **THEN** the wizard closes into that resume's preview page
 
 #### Scenario: A guest finishes without download
 

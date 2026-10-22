@@ -47,7 +47,7 @@ the product until it did.
 The privacy policy SHALL name each external party that receives personal data in the course of
 providing the service, and SHALL state what each one receives.
 
-The model provider SHALL be named explicitly, because résumé text and interview answers are
+The model provider SHALL be named explicitly, because resume text and interview answers are
 transmitted to it to produce the output, and that is the most material disclosure the product owes.
 
 Where a stated constraint is enforced in code — such as the observability boundary carrying no
@@ -57,19 +57,19 @@ transmitted — the policy SHALL describe that constraint as it is enforced.
 #### Scenario: The model provider is disclosed
 
 - **WHEN** the privacy policy is read
-- **THEN** the provider that receives résumé text and interview answers in order to produce the
+- **THEN** the provider that receives resume text and interview answers in order to produce the
   rewrite is named, together with what it receives
 
 #### Scenario: The observability boundary is described as enforced
 
 - **WHEN** the policy describes error and performance reporting
-- **THEN** it states that no résumé text, job posting text or interview answer is transmitted, and
+- **THEN** it states that no resume text, job posting text or interview answer is transmitted, and
   that the account identifier is the only identifier that leaves the runtime
 
 ### Requirement: The terms state the product's guarantee and its limits
 
 The terms of service SHALL state the grounding guarantee the pipeline enforces — that a rewrite
-draws only on the source résumé and the candidate's confirmed answers, and reports a requirement it
+draws only on the source resume and the candidate's confirmed answers, and reports a requirement it
 cannot cover rather than writing it in.
 
 The terms SHALL state plainly what the product does not do, including that it does not apply for

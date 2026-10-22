@@ -16,7 +16,7 @@ arrive:
    the reads that paint the app.
 3. **Cold starts.** `minInstances` is 0, so the first request after idle waits seconds.
 4. **The renderer** allows 5 concurrent PDFs.
-5. **Listing reads whole documents.** `GET /runs` reads every run in full — résumé text,
+5. **Listing reads whole documents.** `GET /runs` reads every run in full — resume text,
    answers, the tailored result — to build summary cards. Cost and latency grow with each
    document an account keeps.
 6. **Free allowances invite fake sign-ups.** Nothing proves a request came from the real app,

@@ -10,7 +10,7 @@ optional `headline`, `summary`, `skills`, `experience[]`, `education[]`,
 (e.g. `"2021-03"`, `"Present"`). The schema MUST be renderable by a template without
 re-parsing free text.
 
-`custom_sections[]` SHALL default to empty, so that every résumé written before it existed parses
+`custom_sections[]` SHALL default to empty, so that every resume written before it existed parses
 unchanged and no stored document requires migration. Each entry SHALL carry a heading and its own
 entries, and SHALL record that it was authored by the candidate.
 
@@ -74,7 +74,7 @@ shape of the operation.
 
 #### Scenario: An append survives the base gaining an entry
 
-- **WHEN** an overlay appends an entry, and the base résumé is later replaced by one with a
+- **WHEN** an overlay appends an entry, and the base resume is later replaced by one with a
   different number of entries in that section
 - **THEN** the appended entry is still present exactly once and is still identifiable
 
@@ -85,8 +85,8 @@ shape of the operation.
 
 #### Scenario: An overlay that will not apply still renders a document
 
-- **WHEN** an overlay cannot be applied to the résumé it is stored against
-- **THEN** the writer's own résumé is rendered rather than an error, as it is for replacements
+- **WHEN** an overlay cannot be applied to the resume it is stored against
+- **THEN** the writer's own resume is rendered rather than an error, as it is for replacements
 
 ### Requirement: A link target is validated in the domain layer
 

@@ -3,8 +3,8 @@
 ## Why
 
 After #39 and #40 a candidate has a career record they can build by typing. Everyone
-who already has a résumé — which is most people, and all of the product's existing
-users — has to retype it into a product that has been reading their résumés for
+who already has a resume — which is most people, and all of the product's existing
+users — has to retype it into a product that has been reading their resumes for
 months.
 
 The material is already there. Every finished run holds a `TailoredResume` with a
@@ -14,7 +14,7 @@ structured views of the same career and no way to combine them.
 
 Combining them is the whole difficulty, and it is where this product can most easily
 break its own rule. Merging "Senior Engineer, Acme, 2021-03 – 2023-06" from one
-résumé with the same role described differently in another means deciding they are
+resume with the same role described differently in another means deciding they are
 the same role and deciding which bullets say the same thing. Handed to a model as a
 free-form rewrite, that is an invitation to produce a smoothed-over third version of
 a career that neither source states — a fabrication that looks like a tidy-up.
@@ -24,10 +24,10 @@ instruction.
 
 ## What Changes
 
-- **A source can be added to the career record**: an uploaded document, or a résumé
+- **A source can be added to the career record**: an uploaded document, or a resume
   the candidate already produced in a finished run. Both land through one path.
 
-- **Structuring is one grounded call, and only for documents.** Turning résumé text
+- **Structuring is one grounded call, and only for documents.** Turning resume text
   into a `ResumeObject` is what the writer already does minus a target job. A run
   source needs **no model call at all** — the run already holds the structured
   object — so folding in previous work is free of tokens.
@@ -56,7 +56,7 @@ instruction.
   pending merge held **server-side** and returns a summary of what would change plus
   the conflicts; applying it resolves the conflicts and writes the record. The
   proposal is never round-tripped through the client, for the reason already
-  recorded for run state: it holds the full résumé. Pending merges expire.
+  recorded for run state: it holds the full resume. Pending merges expire.
 
 - **Provenance finally earns its shape.** After a merge, a bullet present in two
   sources carries both, and the sources panel from #40 shows a record built from
@@ -65,7 +65,7 @@ instruction.
 - **Metering: a new billable operation, with its own allowance.** Adding a source
   calls a model, so it is metered in the same transaction that starts it — the #8
   gate binds it. It is **not** charged as a tailoring run: a plan advertising "30
-  tailored résumés" that silently spends one on an upload would make an advertised
+  tailored resumes" that silently spends one on an upload would make an advertised
   inclusion false. The catalog gains a per-plan **source-additions** allowance as
   data, alongside the run allowance.
 
@@ -88,7 +88,7 @@ instruction.
 - **Code**: `libs/core` — merge-plan schemas, the deterministic matcher, and
   `applyMergePlan` (pure); `libs/agents` — a `profile_structurer` node and a
   `profile_merger` node; `apps/api` — `POST /career-profile/sources`, the pending-
-  merge store and its routes, meter call sites; `apps/web` — the "add a résumé"
+  merge store and its routes, meter call sites; `apps/web` — the "add a resume"
   entry on the Global resume screen and the merge-review surface.
 - **API**: `POST /career-profile/sources`, `GET /career-profile/merges/:id`,
   `POST /career-profile/merges/:id/apply`, `DELETE /career-profile/merges/:id`. The
@@ -101,10 +101,10 @@ instruction.
   routing reuses the existing tiers — structuring is an extraction task and takes the
   extractor tier, not the writer's. Prompt caching applies as it does elsewhere.
   Every call is behind a reservation taken **before** the spend.
-- **PII**: this is where résumé text moves most. The pending merge holds two full
-  résumés and is therefore server-side, owner-scoped, and **expiring** — it is the
+- **PII**: this is where resume text moves most. The pending merge holds two full
+  resumes and is therefore server-side, owner-scoped, and **expiring** — it is the
   only record in this feature with a TTL, because unlike the profile it has no reason
-  to outlive the decision it exists for. No résumé text, no entry title, and no
+  to outlive the decision it exists for. No resume text, no entry title, and no
   matching decision enters a span or a log line; the merge nodes report counts only,
   under the same rule `sentry-observability` (#24) set. `pii-retention-deletion`
   (#28) gains the pending-merge collection.
@@ -115,7 +115,7 @@ instruction.
 
 ## Non-goals
 
-- **No model-written résumé content, anywhere in this change.** The merge plan's
+- **No model-written resume content, anywhere in this change.** The merge plan's
   output vocabulary is identifiers. The structuring call produces a `ResumeObject`
   from one document and is grounded in it exactly as the writer is grounded in its
   source — it may not add a role, a bullet, or a date the document does not contain.
@@ -131,4 +131,4 @@ instruction.
   normalization; "frontend" and "React" are not the same skill and the product will
   not decide that they are.
 - **No re-tailoring of existing documents.** Adding a source changes the record, not
-  any résumé already produced from it.
+  any resume already produced from it.

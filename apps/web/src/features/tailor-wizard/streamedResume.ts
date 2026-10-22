@@ -1,7 +1,7 @@
 import { Allow, parse } from 'partial-json';
 
 /*
- * The tailored résumé as far as the writer has streamed it (#139).
+ * The tailored resume as far as the writer has streamed it (#139).
  *
  * The writer streams its structured output — the `TailoredResume` JSON — as it
  * is generated. `partial-json` reads the largest valid object out of an
@@ -108,8 +108,8 @@ export const partsOf = (r: StreamedResume): number =>
   r.education.length;
 
 /**
- * The résumé cut to its first `n` parts, in reading order — summary, each role
- * then its bullets, the skill groups, the education. How the finished résumé is
+ * The resume cut to its first `n` parts, in reading order — summary, each role
+ * then its bullets, the skill groups, the education. How the finished resume is
  * assembled in view when the stream did not carry it: the real words, revealed
  * in the order a reader meets them.
  */

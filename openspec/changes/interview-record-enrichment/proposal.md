@@ -3,13 +3,13 @@
 ## Why
 
 The interview is the only moment this product learns something it could not have read
-off a document. The candidate is asked what their résumé did not prove, they answer in
+off a document. The candidate is asked what their resume did not prove, they answer in
 their own words, and — since `answer-attribution` (#42) — they say which job it happened
 at. That is first-hand, attributed, un-inventable fact.
 
-Today all of it dies with the run. The writer works the answer into one tailored résumé
+Today all of it dies with the run. The writer works the answer into one tailored resume
 and the career record never hears about it, so the same candidate is asked the same
-question next month. The only route into the record is folding a whole tailored résumé
+question next month. The only route into the record is folding a whole tailored resume
 in by hand, which nobody discovers, and which brings a document shaped by one posting —
 headline mirroring that job title, keywords injected verbatim — into a record that is
 supposed to describe a career.
@@ -39,7 +39,7 @@ This change closes the loop in both directions: the record becomes what tailorin
   comparison before any model is asked, and re-applying the same run replaces its own
   earlier contribution rather than appending beside it.
 
-- **An uploaded résumé is never folded in silently.** Experience in an upload that the
+- **An uploaded resume is never folded in silently.** Experience in an upload that the
   record does not hold is **offered** at review, through `profile-ingestion`'s existing
   proposal-and-review. Handing over a file is not the same act as answering a question
   about one job, and it does not carry the same consent.

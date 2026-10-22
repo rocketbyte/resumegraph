@@ -31,7 +31,7 @@ vote:
 
 **Goals:**
 
-- Show every catalog template as a filled résumé, in both languages.
+- Show every catalog template as a filled resume, in both languages.
 - Let a decided visitor jump straight into the editor on that template.
 - Add crawlable on-topic content without costing layout stability, LCP, or
   weight.
@@ -58,7 +58,7 @@ crown band over two columns; Cobalt's hexagonal crest beside a serif name.
 `renderToStaticMarkup` of those components "produces a document of exactly the
 right shape with every field `undefined`, because Craft.js populates node props
 in an effect and the server renderer runs none. It does not throw." A marketing
-build doing the same thing would emit four correctly-shaped blank résumés and
+build doing the same thing would emit four correctly-shaped blank resumes and
 every test would pass. Importing the library would also add React and Craft.js
 to a static site's build and cross an Nx boundary the workspace pins on purpose.
 
@@ -138,11 +138,11 @@ viewport, or it inherits responsibility for a metric it cannot control.
 
 **Decision:** asserted against the built home page in both locales.
 
-**Why:** four filled résumés is the largest block of markup this site would have
+**Why:** four filled resumes is the largest block of markup this site would have
 added to its most important page. A number that fails the build is the only
 version of this constraint that survives contact with a later edit. 6 KB is
 roughly 1.5 KB per panel — enough for a name, summary, two roles with bullets,
-and a skills line, and not enough for a full two-page résumé, which is the right
+and a skills line, and not enough for a full two-page resume, which is the right
 pressure: a preview should read as a document at a glance, not be one.
 
 ### 7. No structured data for invented people
@@ -155,7 +155,7 @@ heading and a list.
 true. Marking up four invented candidates as people would be a
 misrepresentation, and the request that this change help SEO is precisely a
 reason not to do it. The honest SEO gain here is crawlable on-topic prose — the
-template names, their real ATS guarantees, résumé vocabulary — which needs no
+template names, their real ATS guarantees, resume vocabulary — which needs no
 markup to count.
 
 **Considered and rejected:** an `ItemList` of the templates. Defensible, but the
@@ -170,7 +170,7 @@ not have.
   previews to each template's _signature_ rather than a faithful copy, so a
   small design change does not falsify them.
 
-- **Four résumés of invented people could read as testimonials.** → The section
+- **Four resumes of invented people could read as testimonials.** → The section
   heading and lede name them as template previews, and no name is presented as a
   customer. No quotes, no photos, no company logos.
 

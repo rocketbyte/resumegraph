@@ -82,5 +82,5 @@
 - [ ] 9.3 In a browser, end to end: no record → start from scratch → land in the editor on a
       placeholder document → type a role → reload and see it → check the sources panel → delete →
       back to the empty state, with Documents intact.
-- [ ] 9.4 Open a tailored résumé's editor and confirm it is unchanged — same chrome, same saving,
+- [ ] 9.4 Open a tailored resume's editor and confirm it is unchanged — same chrome, same saving,
       same output.

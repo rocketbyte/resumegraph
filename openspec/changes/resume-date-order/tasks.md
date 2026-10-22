@@ -30,7 +30,7 @@
 - [x] 3.1 `apps/web`: mount the provider inside `FieldRegistryProvider`, which is what keeps the
       marking out of the preview and out of the export.
 - [x] 3.2 `apps/web`: 4 tests — an inverted range is marked and says why, the LATER of two
-      out-of-order entries is the one marked, a correct résumé is unmarked, and the read-only
+      out-of-order entries is the one marked, a correct resume is unmarked, and the read-only
       document carries no marker and no message.
 
 ## 4. Found on review
@@ -51,7 +51,7 @@
       not "invisible".
 
 - [x] 4.4 `libs/core` + `libs/resume-templates`: judge the order the document is DRAWN in, not the
-      order its paths are numbered in. A path follows the JOB — a reordered résumé renders
+      order its paths are numbered in. A path follows the JOB — a reordered resume renders
       `experience.2` in first place and its fields keep saying `experience.2.*` — so the index says
       where an entry STARTED and the check is a claim about where it is NOW. The index walk
       therefore said nothing about a document the candidate had just dragged into the wrong order,

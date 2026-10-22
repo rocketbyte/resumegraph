@@ -2,7 +2,7 @@
 
 ## ADDED Requirements
 
-### Requirement: The résumé library ships its own catalogs and needs no i18n dependency
+### Requirement: The resume library ships its own catalogs and needs no i18n dependency
 
 `libs/resume-templates` SHALL take every string it shows from JSON catalogs it ships (English and
 Spanish), resolved by code inside the library with no internationalisation dependency. The English
@@ -44,43 +44,43 @@ given to the library's provider. The document language — default section headi
 levels, and the document's accessible name — SHALL be `presentation.language`, absent meaning
 English. A section heading the candidate typed SHALL be printed as typed in any language.
 
-#### Scenario: A Spanish editor on an English résumé
+#### Scenario: A Spanish editor on an English resume
 
-- **WHEN** the editor language is `es` and the résumé's language is `en`
+- **WHEN** the editor language is `es` and the resume's language is `en`
 - **THEN** the controls are Spanish and the section headings print "Experience", "Education"
 
-#### Scenario: A Spanish résumé prints Spanish headings
+#### Scenario: A Spanish resume prints Spanish headings
 
-- **WHEN** the résumé's language is `es` and the candidate has not renamed Experience
+- **WHEN** the resume's language is `es` and the candidate has not renamed Experience
 - **THEN** the heading prints "Experiencia"
 
 #### Scenario: A renamed heading is not translated
 
-- **WHEN** the candidate renamed Experience to "Trayectoria" and the résumé's language is `en`
+- **WHEN** the candidate renamed Experience to "Trayectoria" and the resume's language is `en`
 - **THEN** the heading prints "Trayectoria"
 
 ### Requirement: The document language is stored with the presentation and honoured by the export
 
 `ResumePresentation` SHALL carry an optional `language` locale code, accepted by the presentation
 save and stored with it. The export renderer SHALL draw the document in the stored language, so
-the file prints the headings the editor showed. A résumé first saved from the app SHALL be saved
+the file prints the headings the editor showed. A resume first saved from the app SHALL be saved
 with the app's language; a stored presentation without a language SHALL keep printing English. The
 editor SHALL offer a Document language control, and changing it SHALL be saved like any other
 presentation change.
 
 #### Scenario: The PDF matches the screen
 
-- **WHEN** a résumé whose presentation language is `es` is exported
+- **WHEN** a resume whose presentation language is `es` is exported
 - **THEN** the PDF's default headings are the Spanish ones shown in the editor
 
-#### Scenario: Existing résumés are unchanged
+#### Scenario: Existing resumes are unchanged
 
-- **WHEN** a résumé saved before this change is opened or exported
+- **WHEN** a resume saved before this change is opened or exported
 - **THEN** its default headings are English
 
-#### Scenario: A new résumé starts in the app's language
+#### Scenario: A new resume starts in the app's language
 
-- **WHEN** a candidate using the app in Spanish saves a new résumé for the first time
+- **WHEN** a candidate using the app in Spanish saves a new resume for the first time
 - **THEN** its presentation is saved with language `es`
 
 ### Requirement: The catalogs are checked in CI

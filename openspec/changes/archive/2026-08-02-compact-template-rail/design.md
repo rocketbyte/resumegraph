@@ -29,7 +29,7 @@ violated, rather than with the lock tests it has nothing to do with.
 template at thumbnail scale would guarantee it never drifts, and it is the wrong
 trade. It means two more full document renders on every keystroke — inside the
 editor's tightest budget, where pagination already measures the whole flow — to
-draw something 5rem tall. It also renders the _candidate's_ résumé into a picker,
+draw something 5rem tall. It also renders the _candidate's_ resume into a picker,
 which is a picture of their content where a picture of the template's shape is
 what the question needs. The miniatures are static, and the risk of drift is
 bounded by their being an abstraction: they depict a header band and a column
@@ -39,7 +39,7 @@ count, not a font stack.
 
 The rail is a picker in a sidebar, next to the document it changes. Its job is
 answered by shape and name, not by legibility of the miniature's contents — you
-cannot read a résumé at 5rem and nobody tries.
+cannot read a resume at 5rem and nobody tries.
 
 |                             | before | after   |
 | --------------------------- | ------ | ------- |

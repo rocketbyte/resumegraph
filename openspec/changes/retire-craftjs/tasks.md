@@ -2,7 +2,7 @@
 
 - [x] 1.1 `libs/resume-templates` — add `fields/field-registry.tsx`: a context holding `enabled`,
       the selected path, each registered field's value, and `register` / `set` / `select`. Keyed by
-      the résumé's own paths, because the path is already the identity and the node id was a layer
+      the resume's own paths, because the path is already the identity and the node id was a layer
       between us and it (`design.md` D1).
 - [x] 1.2 `libs/resume-templates` — `useField(path, initial)`: registers on mount, unregisters on
       unmount, and returns `{ value, selected, select, set }`. This is the whole surface a node
@@ -68,7 +68,7 @@
 - [x] 5.2 `libs/resume-templates` — `LinkField.spec.tsx`'s editing-vs-reading DOM comparison still
       passes for all four templates. It is the cheapest proof that the rendered document did not
       change shape.
-- [ ] 5.3 Export: render a résumé through `render.integration.spec.ts` against a local Gotenberg
+- [ ] 5.3 Export: render a resume through `render.integration.spec.ts` against a local Gotenberg
       and confirm the page count and the text layer are unchanged (`CVGS_RENDER_IT=…`).
 - [x] 5.4 `nx affected -t lint typecheck test build` and `nx format:check` green.
 - [ ] 5.5 Confirm by hand that in-place editing still feels the same: click, type, wrap a long
