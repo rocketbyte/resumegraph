@@ -6,6 +6,8 @@ import {
   type RequirementOutcome,
 } from './match-score.js';
 import { postedTitle } from './job.js';
+import { asResumeObject } from '@resumekit/schema';
+import { resumeObjectToText } from './resume-text.js';
 import type { RunRecord } from './ports/run-store.js';
 import type { RunSummary } from './runs-contract.js';
 
@@ -27,7 +29,13 @@ export function deriveMatchScoreAfter(record: RunRecord): number | undefined {
     gapReport: record.gap_report,
     answers: record.answers ?? [],
     stillMissing: record.result.still_missing,
+    tailoredText: tailoredTextOf(record.result),
   });
+}
+
+/** The written résumé as text, for the keyword check the score makes. */
+function tailoredTextOf(result: NonNullable<RunRecord['result']>): string {
+  return resumeObjectToText(asResumeObject(result.resume_object));
 }
 
 /**
@@ -62,6 +70,7 @@ export function deriveRequirementOutcomes(
     gapReport: record.gap_report,
     answers: record.answers ?? [],
     stillMissing: record.result?.still_missing ?? [],
+    ...(record.result && { tailoredText: tailoredTextOf(record.result) }),
     tailored: Boolean(record.result),
   });
 }
@@ -76,6 +85,7 @@ export function deriveRequirementCoverage(
     gapReport: record.gap_report,
     answers: record.answers ?? [],
     stillMissing: record.result.still_missing,
+    tailoredText: tailoredTextOf(record.result),
   });
 }
 

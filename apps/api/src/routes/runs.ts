@@ -24,6 +24,7 @@ import {
   RenameRunRequestSchema,
   RUN_PAGE_MAX,
   resumeObjectToText,
+  rolesAsGrounding,
   scoreAfterTailoring,
   SubmitAnswersRequestSchema,
   requirementsOf,
@@ -197,6 +198,26 @@ export function runsRoutes(deps: RunsDeps): Hono {
       .catch(degraded('career_profile'));
     if (!profile || !careerProfileHasContent(profile)) return undefined;
     return profile.resume;
+  }
+
+  /**
+   * The roles THIS run's answers can be attributed to.
+   *
+   * The career record when there is one — attribution, placement and the
+   * record's enrichment all key against it. Without one, the roles the analyst
+   * read in the uploaded résumé (#140): a first tailoring, or a guest's, then
+   * asks where an answer happened like any other, and the writer places it
+   * under the employer the candidate named. A run analysed before the analyst
+   * named roles has none, and its answers stay unplaced as they always were.
+   */
+  async function runGrounding(
+    owner: string,
+    run: Pick<RunRecord, 'gap_report'>,
+  ): Promise<ResumeObject | undefined> {
+    const record = await grounding(owner);
+    if (record) return record;
+    const roles = run.gap_report?.roles ?? [];
+    return roles.length > 0 ? rolesAsGrounding(roles) : undefined;
   }
 
   /*
@@ -457,7 +478,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
         questions: deriveQuestions(
           gap_report,
           job_spec,
-          await grounding(owner),
+          await runGrounding(owner, { gap_report }),
         ),
         // Projection of the spec analyze already produced — no extra LLM call.
         job: summarizeJob(job_spec),
@@ -725,7 +746,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
      * record edited mid-interview degrades the answer to unplaced instead of
      * silently pointing it at whatever now sits in that slot.
      */
-    const groundingResume = await grounding(owner);
+    const groundingResume = await runGrounding(owner, run);
     const questions = deriveQuestions(gapReport, jobSpec, groundingResume);
     const questionById = new Map(questions.map((q) => [q.requirement_id, q]));
     const roles = questions[0]?.role_options ?? [];
@@ -900,11 +921,16 @@ export function runsRoutes(deps: RunsDeps): Hono {
           await stream.writeSSE({
             event: 'score',
             data: String(
+              /* The number a reload derives: every answer the run holds,
+                 and the words that reached the page. */
               scoreAfterTailoring({
                 jobSpec,
                 gapReport,
-                answers: storedAnswers,
+                answers: mergedAnswers,
                 stillMissing: tailored.still_missing,
+                tailoredText: resumeObjectToText(
+                  asResumeObject(tailored.resume_object),
+                ),
               }),
             ),
           });
@@ -1011,7 +1037,9 @@ export function runsRoutes(deps: RunsDeps): Hono {
      * `run.job_spec` does not survive into a closure and the alternative was
      * asserting it away.
      */
-    const openQuestions = await questionsStillOpen(run, () => grounding(owner));
+    const openQuestions = await questionsStillOpen(run, () =>
+      runGrounding(owner, run),
+    );
     const failure =
       run.status === 'failed' ? await failureOf(owner, run) : undefined;
     const view: RunView = {

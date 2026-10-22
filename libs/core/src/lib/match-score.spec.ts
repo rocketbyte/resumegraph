@@ -41,6 +41,7 @@ function report(
       resume_proof: '',
       question: m.evidence === 'strong' ? '' : `What about ${m.id}?`,
     })),
+    roles: [],
   };
 }
 
@@ -110,6 +111,40 @@ describe('scoreAfterTailoring', () => {
       stillMissing: ['Could not evidence Terraform at scale.'],
     });
     expect(after).toBe(60);
+  });
+
+  it('recognizes a still_missing entry that names only a keyword', () => {
+    /* The writer's own words: neither the id nor the requirement's text. Read
+       as closed, every answered gap scored and a run reached 100%. */
+    const jobSpec = spec([
+      { id: 'terraform-iac', text: 'Use Terraform for infrastructure as code' },
+    ]);
+    jobSpec.requirements[0].keywords = ['Terraform'];
+    const after = scoreAfterTailoring({
+      jobSpec,
+      gapReport: report(52, [{ id: 'terraform-iac', evidence: 'none' }]),
+      answers: answersFor('terraform-iac'),
+      stillMissing: ['Terraform — the answer was not tied to an employer'],
+    });
+    expect(after).toBe(52);
+  });
+
+  it('credits an answer only when its keywords reached the tailored résumé', () => {
+    const input = {
+      jobSpec: spec([{ id: 'terraform' }]),
+      gapReport: report(50, [{ id: 'terraform', evidence: 'none' }]),
+      answers: answersFor('terraform'),
+      stillMissing: [],
+    };
+    expect(
+      scoreAfterTailoring({ ...input, tailoredText: 'Ran Kubernetes.' }),
+    ).toBe(50);
+    expect(
+      scoreAfterTailoring({
+        ...input,
+        tailoredText: 'Provisioned the estate with Terraform.',
+      }),
+    ).toBe(100);
   });
 
   it('does not read a short id inside another word as reported missing', () => {

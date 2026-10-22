@@ -116,6 +116,7 @@ export const sampleGapReport: GapReport = {
       question: 'Have you provisioned infrastructure with Terraform?',
     },
   ],
+  roles: [{ company: 'Acme', title: 'SRE', start: '2020-01', end: 'Present' }],
 };
 
 export const sampleTailored: TailoredResume = {

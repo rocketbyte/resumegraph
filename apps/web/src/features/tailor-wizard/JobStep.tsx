@@ -53,11 +53,13 @@ export function JobStep({
       <div className="flex flex-col gap-2">
         <Textarea
           aria-label={m.intake_job_description()}
-          rows={14}
           value={jobText}
           onChange={(e) => onJobText(e.target.value)}
           placeholder={m.intake_job_placeholder()}
-          className="min-h-72 resize-y bg-card text-[0.9375rem] leading-relaxed"
+          /* Its size is the room the page has, not the length of the paste:
+             a long posting scrolls inside the box, and the actions below it
+             stay where they are. */
+          className="h-[clamp(14rem,calc(100dvh-25rem),38rem)] resize-none overflow-y-auto bg-card text-[0.9375rem] leading-relaxed field-sizing-fixed"
         />
         <p className="text-sm text-(--color-text-muted)" aria-live="polite">
           {tooShort ? m.intake_job_too_short() : m.intake_job_hint()}

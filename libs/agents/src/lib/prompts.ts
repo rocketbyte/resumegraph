@@ -46,7 +46,10 @@ export const GAP_ANALYST_SYSTEM = withGuide(
     '- Answerable in two or three sentences. Invite a number without demanding one ' +
     '("roughly how many…", "by how much…").\n' +
     '- Never leading, never yes/no only, and never about something the resume ' +
-    'already proves.',
+    'already proves.\n\n' +
+    "Then list the resume's roles in roles: employer, title and dates exactly as " +
+    'the resume states them, dates as YYYY-MM. The candidate picks from them to ' +
+    'say where an answer happened, so never add, merge or rename one.',
   ['skills-keywords', 'impact-quantification'],
 );
 

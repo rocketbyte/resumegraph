@@ -194,6 +194,12 @@ const GAP_REPORT: RunRecord['gap_report'] = {
       question: 'Have you run a service mesh in production?',
     },
   ],
+  roles: RESUME.experience.map(({ company, title, start, end }) => ({
+    company,
+    title,
+    start,
+    end,
+  })),
 };
 
 /** The seeded run, as a value — so both dev paths write the same fixture. */
