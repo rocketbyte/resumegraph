@@ -240,6 +240,9 @@ describe('the applications board', () => {
     });
     expect(handle.getAttribute('aria-pressed')).toBe('true');
 
+    /* The sensor listens for Escape from the next tick after a lift, as any
+       person's next key press is; pressing it in the same tick races that. */
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     await act(async () => {
       fireEvent.keyDown(document, { code: 'Escape', key: 'Escape' });
     });
