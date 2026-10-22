@@ -60,12 +60,16 @@ import {
 import { useApplication } from './useApplication.js';
 import { DocumentsTab } from './ApplicationDocuments.js';
 import { InterviewsTab } from '../interviews/InterviewsTab.js';
+import { FORM_SHEET } from '@/components/form-sheet';
 import { kindLabel } from '../interviews/rounds.js';
 import { NextSteps } from '../reminders/NextSteps.js';
 import { MarkAppliedSheet } from './MarkAppliedSheet.js';
 import { useDocumentLinks } from './documentLinks.js';
 import { useLibrary, type ApplicationLibrary } from './useLibrary.js';
 
+/** A tab under the header: sized to its label, underlined in the accent. */
+const DETAIL_TAB =
+  'h-full flex-none px-0 after:bottom-[-1px] after:bg-primary data-active:font-semibold';
 export type DetailTab =
   'overview' | 'documents' | 'interviews' | 'notes' | 'posting';
 
@@ -168,7 +172,10 @@ export function ApplicationDetail({
       <SheetContent
         side={narrow ? 'bottom' : 'right'}
         closeLabel={m.common_close()}
-        className="gap-0 p-0 data-[side=bottom]:max-h-[94dvh] data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
+        className={cn(
+          FORM_SHEET,
+          'data-[side=bottom]:max-h-[94dvh] data-[side=right]:sm:max-w-2xl',
+        )}
       >
         {app.state.status === 'loading' && (
           <div className="grid gap-3 p-6" aria-busy="true">
@@ -196,10 +203,18 @@ export function ApplicationDetail({
         )}
         {view && (
           <Fragment key={view.id}>
-            <SheetHeader className="gap-4 border-b p-5">
-              <div className="flex items-start gap-3 pr-9">
+            <SheetHeader className="gap-4 px-6 pt-6 pb-5">
+              <div className="flex items-start gap-3 pr-10">
+                <span
+                  aria-hidden="true"
+                  className="flex size-10 flex-none items-center justify-center rounded-md bg-(--color-accent-weak) text-base font-bold text-(--color-accent-ink)"
+                >
+                  {(
+                    Array.from(view.company.trim())[0] ?? ''
+                  ).toLocaleUpperCase()}
+                </span>
                 <div className="grid min-w-0 gap-1">
-                  <SheetTitle className="font-heading text-xl leading-tight">
+                  <SheetTitle className="font-heading text-xl leading-tight font-semibold">
                     {view.title}
                   </SheetTitle>
                   <SheetDescription>
@@ -287,12 +302,12 @@ export function ApplicationDetail({
             >
               <TabsList
                 variant="line"
-                className="w-full justify-start border-b px-5 max-sm:h-11 max-sm:overflow-x-auto max-sm:px-3 max-sm:[scrollbar-width:none] max-sm:[&>*]:flex-none"
+                className="h-10 w-full justify-start gap-5 rounded-none border-b px-6 max-sm:h-11 max-sm:overflow-x-auto max-sm:px-3 max-sm:[scrollbar-width:none] max-sm:[&>*]:flex-none"
               >
-                <TabsTrigger value="overview">
+                <TabsTrigger value="overview" className={DETAIL_TAB}>
                   {m.track_tab_overview()}
                 </TabsTrigger>
-                <TabsTrigger value="documents">
+                <TabsTrigger value="documents" className={DETAIL_TAB}>
                   {m.track_tab_documents()}
                   {view.documents.length > 0 && (
                     <span className="text-xs text-muted-foreground tabular-nums">
@@ -300,15 +315,17 @@ export function ApplicationDetail({
                     </span>
                   )}
                 </TabsTrigger>
-                <TabsTrigger value="interviews">
+                <TabsTrigger value="interviews" className={DETAIL_TAB}>
                   {m.track_tab_interviews()}
                 </TabsTrigger>
-                <TabsTrigger value="notes">{m.track_tab_notes()}</TabsTrigger>
-                <TabsTrigger value="posting">
+                <TabsTrigger value="notes" className={DETAIL_TAB}>
+                  {m.track_tab_notes()}
+                </TabsTrigger>
+                <TabsTrigger value="posting" className={DETAIL_TAB}>
                   {m.track_tab_posting()}
                 </TabsTrigger>
               </TabsList>
-              <div className="min-h-0 flex-1 overflow-y-auto p-5">
+              <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
                 <TabsContent value="overview">
                   <Overview
                     view={view}
