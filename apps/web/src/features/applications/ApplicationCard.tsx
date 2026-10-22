@@ -44,7 +44,7 @@ function DueMarker({ applicationId }: { applicationId: string }) {
 }
 
 export const APPLICATION_CARD =
-  '@container relative flex flex-none flex-col gap-(--space-3) rounded-(--radius-md) border border-(--color-border) bg-(--color-surface) p-3.5';
+  '@container relative flex flex-none flex-col gap-(--space-3) rounded-(--radius-md) border border-(--color-border) bg-(--color-surface) p-3.5 transition-[translate,box-shadow,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-[0_10px_24px_-14px_rgb(15_23_42/0.28)] motion-safe:hover:-translate-y-0.5';
 
 /** The company's first letter, for the card's tile. */
 const initialOf = (company: string) =>

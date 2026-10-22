@@ -168,6 +168,10 @@
    * the page a transformed box, and every fixed-position descendant would be
    * laid out against it instead of the viewport.
    */
+  /* A sidebar icon arriving at its section: one soft pop, then still. */
+  /* A checkbox's tick, set down with a small spring. */
+  --animate-check-pop: check-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-nav-pop: nav-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
   --animate-page-in: page-in 240ms cubic-bezier(0.2, 0, 0, 1) backwards;
   /* The same arrival for a reader who asked for less motion: a fade only. */
   --animate-page-fade: guest-fade 160ms var(--ease-out) backwards;
@@ -400,6 +404,17 @@
   @keyframes coach-pop {
     50% {
       transform: scale(1.18);
+    }
+  }
+  @keyframes check-pop {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+  }
+  @keyframes nav-pop {
+    40% {
+      transform: scale(1.18) rotate(-6deg);
     }
   }
   @keyframes page-in {
