@@ -5,7 +5,6 @@ import {
   NewApplicationSchema,
   PIPELINE_STAGES,
   PayPeriodSchema,
-  WorkModeSchema,
   type ApplicationPatch,
   type ApplicationSource,
   type ApplicationSummary,
@@ -14,7 +13,7 @@ import {
   type PipelineStage,
   type WorkMode,
 } from '@resumegraph/core';
-import { IconChevronDown } from '@tabler/icons-react';
+import { IconLink, IconMinus, IconPlus } from '@tabler/icons-react';
 import {
   Select,
   SelectContent,
@@ -49,6 +48,23 @@ import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/components/ui/input-group';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import {
+  FORM_OPTIONAL,
+  FORM_SHEET,
+  FORM_SHEET_BODY,
+  FORM_SHEET_FOOTER,
+  FORM_SHEET_HEADER,
+  FORM_SHEET_TITLE,
+} from '@/components/form-sheet';
+
+/** Work modes as a person reads them, most flexible first. */
+const WORK_MODES: readonly WorkMode[] = ['remote', 'hybrid', 'onsite'];
 
 interface Form {
   title: string;
@@ -292,22 +308,22 @@ export function ApplicationDrawer({
       <SheetContent
         side={narrow ? 'bottom' : 'right'}
         closeLabel={m.common_close()}
-        className="gap-0 p-0 data-[side=bottom]:max-h-[92dvh] data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
+        className={FORM_SHEET}
       >
-        <SheetHeader className="border-b p-5 pr-12">
-          <SheetTitle className="font-heading text-lg">
+        <SheetHeader className={FORM_SHEET_HEADER}>
+          <SheetTitle className={FORM_SHEET_TITLE}>
             {base ? m.track_form_edit_title() : m.track_form_add_title()}
           </SheetTitle>
-          {base && (
-            <SheetDescription>
-              {m.track_close_lede({ title: base.title, company: base.company })}
-            </SheetDescription>
-          )}
+          <SheetDescription>
+            {base
+              ? m.track_close_lede({ title: base.title, company: base.company })
+              : m.track_form_add_lede()}
+          </SheetDescription>
         </SheetHeader>
 
         <form
           id={formId}
-          className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5"
+          className={FORM_SHEET_BODY}
           onSubmit={submit}
           noValidate
         >
@@ -317,6 +333,7 @@ export function ApplicationDrawer({
               <FieldLabel>{m.track_form_role()}</FieldLabel>
               <Input
                 value={form.title}
+                placeholder={m.track_form_role_placeholder()}
                 maxLength={200}
                 autoFocus
                 required
@@ -328,6 +345,7 @@ export function ApplicationDrawer({
               <FieldLabel>{m.track_form_company()}</FieldLabel>
               <Input
                 value={form.company}
+                placeholder={m.track_form_company_placeholder()}
                 maxLength={200}
                 required
                 onChange={(e) => set('company', e.target.value)}
@@ -337,50 +355,59 @@ export function ApplicationDrawer({
           </div>
 
           <Field invalid={Boolean(errors.posting_url)}>
-            <FieldLabel>{m.track_form_link()}</FieldLabel>
-            <Input
-              type="url"
-              inputMode="url"
-              placeholder="https://"
-              value={form.posting_url}
-              onChange={(e) => set('posting_url', e.target.value)}
-            />
+            <FieldLabel>
+              {m.track_form_link()}{' '}
+              <span className={FORM_OPTIONAL}>{m.form_optional()}</span>
+            </FieldLabel>
+            <InputGroup>
+              <InputGroupAddon>
+                <IconLink />
+              </InputGroupAddon>
+              <InputGroupInput
+                type="url"
+                inputMode="url"
+                placeholder="https://"
+                value={form.posting_url}
+                onChange={(e) => set('posting_url', e.target.value)}
+              />
+            </InputGroup>
             <FieldError>{errors.posting_url}</FieldError>
           </Field>
 
           {!base && (
             <fieldset className="grid gap-2">
-              <legend className="mb-2 text-sm font-medium">
+              <legend className="mb-2 font-medium">
                 {m.track_form_where()}
               </legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 {(['saved', 'applied'] as const).map((stage) => (
-                  <label key={stage} className="cursor-pointer">
+                  <label
+                    key={stage}
+                    className="group flex cursor-pointer items-start gap-2.5 rounded-md border p-3 transition-colors hover:bg-(--color-hover-tint) has-checked:border-primary has-checked:bg-(--color-accent-weak) has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+                  >
                     <input
                       type="radio"
                       name="stage"
                       value={stage}
-                      className="peer sr-only"
+                      className="mt-0.5 accent-primary outline-none"
                       checked={form.stage === stage}
                       onChange={() => set('stage', stage)}
                     />
-                    <span className="flex h-full items-start gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/50 peer-checked:border-primary peer-checked:bg-primary/5 peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50">
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          'mt-1.5 size-2.5 shrink-0 rounded-full',
-                          stageTone(stage).dot,
-                        )}
-                      />
-                      <span className="grid gap-0.5">
-                        <span className="text-sm font-medium">
-                          {stageLabel(stage)}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {stage === 'saved'
-                            ? m.track_form_saved_hint()
-                            : m.track_form_applied_hint()}
-                        </span>
+                    <span className="grid gap-0.5">
+                      <span className="flex items-center gap-1.5 text-[0.8125rem] font-semibold">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'size-2 shrink-0 rounded-[2px]',
+                            stageTone(stage).dot,
+                          )}
+                        />
+                        {stageLabel(stage)}
+                      </span>
+                      <span className="text-xs text-(--color-text-muted) group-has-checked:text-(--color-accent-ink)">
+                        {stage === 'saved'
+                          ? m.track_form_saved_hint()
+                          : m.track_form_applied_hint()}
                       </span>
                     </span>
                   </label>
@@ -389,13 +416,14 @@ export function ApplicationDrawer({
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <label
                   htmlFor={`${formId}-later`}
-                  className="text-sm text-muted-foreground"
+                  className="text-[0.8125rem] text-(--color-text-muted)"
                 >
                   {m.track_form_further()}
                 </label>
-                <div className="w-44">
+                <div>
                   <ChoiceSelect
                     id={`${formId}-later`}
+                    triggerClassName="h-8 w-auto gap-2 border-0 bg-(--color-surface-2) font-semibold shadow-none dark:bg-(--color-surface-2)"
                     value={
                       form.stage === 'saved' || form.stage === 'applied'
                         ? ''
@@ -413,45 +441,65 @@ export function ApplicationDrawer({
             </fieldset>
           )}
 
-          <Field>
-            <FieldLabel>{m.track_fact_deadline()}</FieldLabel>
-            <Input
-              type="date"
-              value={form.deadline}
-              onChange={(e) => set('deadline', e.target.value)}
-            />
-          </Field>
-
           <div className="grid gap-4 sm:grid-cols-2">
+            <Field>
+              <FieldLabel>{m.track_fact_deadline()}</FieldLabel>
+              <Input
+                type="date"
+                value={form.deadline}
+                onChange={(e) => set('deadline', e.target.value)}
+              />
+            </Field>
             <Field>
               <FieldLabel>{m.track_form_location()}</FieldLabel>
               <Input
                 value={form.location}
+                placeholder={m.track_form_location_placeholder()}
                 maxLength={200}
                 onChange={(e) => set('location', e.target.value)}
               />
             </Field>
-            <Field>
-              <FieldLabel>{m.track_form_work_mode()}</FieldLabel>
-              {select(
-                form.work_mode,
-                WorkModeSchema.options,
-                workModeLabel,
-                (v) => set('work_mode', v),
-              )}
-            </Field>
           </div>
 
-          <details
-            className="group rounded-lg border"
-            open={more}
-            onToggle={(e) => setMore((e.target as HTMLDetailsElement).open)}
-          >
-            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+          {/* One of three, or none: pressing the chosen one again clears it. */}
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 font-medium">
+              {m.track_form_work_mode()}
+            </legend>
+            <ToggleGroup
+              variant="segmented"
+              className="w-full"
+              value={form.work_mode ? [form.work_mode] : []}
+              onValueChange={(value) =>
+                set('work_mode', (value[0] as WorkMode | undefined) ?? '')
+              }
+            >
+              {WORK_MODES.map((mode) => (
+                <ToggleGroupItem key={mode} value={mode} className="flex-1">
+                  {workModeLabel(mode)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </fieldset>
+
+          <div className="border-t pt-2">
+            <button
+              type="button"
+              aria-expanded={more}
+              aria-controls={`${formId}-more`}
+              onClick={() => setMore((open) => !open)}
+              className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-md text-[0.8125rem] font-semibold hover:text-(--color-accent)"
+            >
+              {more ? (
+                <IconMinus className="size-4" />
+              ) : (
+                <IconPlus className="size-4" />
+              )}
               {m.track_form_more()}
-              <IconChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="grid gap-4 border-t p-4">
+            </button>
+          </div>
+          {more && (
+            <div id={`${formId}-more`} className="grid gap-4">
               <fieldset className="grid gap-4">
                 <legend className="mb-1 text-sm font-medium">
                   {m.track_form_salary()}
@@ -517,10 +565,10 @@ export function ApplicationDrawer({
                 )}
               </Field>
             </div>
-          </details>
+          )}
         </form>
 
-        <SheetFooter className="flex-row justify-end gap-2 border-t p-4">
+        <SheetFooter className={FORM_SHEET_FOOTER}>
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             {m.track_cancel()}
           </Button>
@@ -541,8 +589,11 @@ export function ChoiceSelect<T extends string>({
   label,
   onChange,
   emptyLabel,
+  triggerClassName,
 }: {
   id?: string;
+  /** Overrides for the trigger, e.g. a compact inline choice. */
+  triggerClassName?: string;
   value: T | '';
   options: readonly T[];
   label: (option: T) => string;
@@ -562,7 +613,7 @@ export function ChoiceSelect<T extends string>({
         onChange(!next || next === NONE ? '' : (next as T))
       }
     >
-      <SelectTrigger id={id} className="w-full">
+      <SelectTrigger id={id} className={cn('w-full', triggerClassName)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

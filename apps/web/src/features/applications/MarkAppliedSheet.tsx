@@ -17,6 +17,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import {
+  FORM_SHEET,
+  FORM_SHEET_BODY,
+  FORM_SHEET_FOOTER,
+  FORM_SHEET_HEADER,
+  FORM_SHEET_TITLE,
+} from '@/components/form-sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ApplicationRefusedError } from '../../api.js';
@@ -144,10 +151,10 @@ export function MarkAppliedSheet({
       <SheetContent
         side={narrow ? 'bottom' : 'right'}
         closeLabel={m.common_close()}
-        className="gap-0 p-0 data-[side=bottom]:max-h-[92dvh] data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+        className={FORM_SHEET}
       >
-        <SheetHeader className="border-b p-5 pr-12">
-          <SheetTitle className="font-heading text-lg">
+        <SheetHeader className={FORM_SHEET_HEADER}>
+          <SheetTitle className={FORM_SHEET_TITLE}>
             {m.track_sent_title()}
           </SheetTitle>
           <SheetDescription>
@@ -159,7 +166,7 @@ export function MarkAppliedSheet({
           id={formId}
           noValidate
           onSubmit={submit}
-          className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5"
+          className={FORM_SHEET_BODY}
         >
           {failure && (
             <Alert variant="destructive">
@@ -281,7 +288,7 @@ export function MarkAppliedSheet({
           )}
         </form>
 
-        <SheetFooter className="flex-row justify-end gap-2 border-t p-4">
+        <SheetFooter className={FORM_SHEET_FOOTER}>
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             {m.track_cancel()}
           </Button>

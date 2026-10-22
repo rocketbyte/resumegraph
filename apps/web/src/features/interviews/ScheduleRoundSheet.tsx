@@ -21,6 +21,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
+import {
+  FORM_SHEET,
+  FORM_SHEET_BODY,
+  FORM_SHEET_FOOTER,
+  FORM_SHEET_HEADER,
+  FORM_SHEET_TITLE,
+} from '@/components/form-sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { m } from '../../i18n/index.js';
@@ -197,10 +205,10 @@ export function ScheduleRoundSheet({
       <SheetContent
         side={narrow ? 'bottom' : 'right'}
         closeLabel={m.common_close()}
-        className="gap-0 p-0 data-[side=bottom]:max-h-[92dvh] data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
+        className={cn(FORM_SHEET, 'data-[side=right]:sm:max-w-lg')}
       >
-        <SheetHeader className="border-b p-5 pr-12">
-          <SheetTitle className="font-heading text-lg">
+        <SheetHeader className={FORM_SHEET_HEADER}>
+          <SheetTitle className={FORM_SHEET_TITLE}>
             {editing ? m.round_form_edit_title() : m.round_form_title()}
           </SheetTitle>
           <SheetDescription>
@@ -217,7 +225,7 @@ export function ScheduleRoundSheet({
           id={formId}
           noValidate
           onSubmit={submit}
-          className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5"
+          className={FORM_SHEET_BODY}
         >
           {failure && (
             <Alert variant="destructive">
@@ -414,7 +422,7 @@ export function ScheduleRoundSheet({
           </Field>
         </form>
 
-        <SheetFooter className="flex-row justify-end gap-2 border-t p-4">
+        <SheetFooter className={FORM_SHEET_FOOTER}>
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             {m.track_cancel()}
           </Button>
