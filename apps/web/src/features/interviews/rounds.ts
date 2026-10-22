@@ -42,10 +42,18 @@ export function viewerZone(): string {
 
 /** Every IANA zone the platform knows, for the zone field. */
 export function knownZones(): string[] {
+  /*
+   * The platform's list names canonical zones only: "UTC" — what a browser set
+   * to UTC reports as its own zone — is not in it. Without it, the reader's
+   * own default zone would fail the form's check and nothing could be
+   * scheduled. The server accepts any zone the platform can format.
+   */
+  const own = [viewerZone(), 'UTC'];
   try {
-    return Intl.supportedValuesOf('timeZone');
+    const listed = Intl.supportedValuesOf('timeZone');
+    return [...new Set([...listed, ...own])];
   } catch {
-    return [viewerZone()];
+    return [...new Set(own)];
   }
 }
 
