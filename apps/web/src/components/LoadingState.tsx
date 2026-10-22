@@ -41,7 +41,8 @@ export function LoadingState({
     <div
       data-slot="loading-state"
       className={cn(
-        'grid min-h-dvh flex-1 place-items-center px-(--space-4) py-(--space-6) text-(--color-text-subtle)',
+        /* Shown only if the wait lasts: a quick load flashes nothing. */
+        'grid min-h-dvh flex-1 animate-wait-in place-items-center px-(--space-4) py-(--space-6) text-(--color-text-subtle)',
         className,
       )}
     >

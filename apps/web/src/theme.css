@@ -159,6 +159,23 @@
   --animate-coach-rise: coach-rise 220ms var(--ease-out) both;
   --animate-coach-pop: coach-pop 260ms var(--ease-out);
   --animate-guest-fade: guest-fade 240ms var(--ease-out) both;
+  /*
+   * A page arriving: it fades in and settles the last few pixels into place,
+   * on the standard decelerating curve — quick enough never to be waited on,
+   * long enough that a screen is never simply swapped. Opacity and transform
+   * only: both stay on the compositor, and neither softens text mid-flight.
+   * `backwards`, never `both`: a fill that outlived the animation would leave
+   * the page a transformed box, and every fixed-position descendant would be
+   * laid out against it instead of the viewport.
+   */
+  --animate-page-in: page-in 240ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  /* The same arrival for a reader who asked for less motion: a fade only. */
+  --animate-page-fade: guest-fade 160ms var(--ease-out) backwards;
+  /*
+   * A wait that shows itself only if it lasts: invisible for its first
+   * ~200ms, then fading in. A load that is quick never flashes a spinner.
+   */
+  --animate-wait-in: wait-in 400ms linear backwards;
   --animate-guest-in: guest-in 280ms var(--ease-out) both;
   --animate-launch-float: launch-float 3s var(--ease-out) infinite alternate;
   --animate-launch-write: launch-write 1.8s var(--ease-out) infinite;
@@ -383,6 +400,18 @@
   @keyframes coach-pop {
     50% {
       transform: scale(1.18);
+    }
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes wait-in {
+    0%,
+    50% {
+      opacity: 0;
     }
   }
   @keyframes guest-fade {

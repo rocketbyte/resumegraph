@@ -14,7 +14,12 @@ import { IconPlus, IconWand } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/LoadingState';
 import { BrandMark } from '@/components/BrandMark';
-import { SCREEN_ACTIONS, SHELL_BODY, SHELL_MAIN } from '@/shell/shellStyles';
+import {
+  PAGE_ARRIVAL,
+  SCREEN_ACTIONS,
+  SHELL_BODY,
+  SHELL_MAIN,
+} from '@/shell/shellStyles';
 import { cn } from '@/lib/utils';
 
 export interface GuestLayoutProps {
@@ -64,7 +69,8 @@ export function GuestLayout({ accountActions }: GuestLayoutProps) {
                 <main
                   className={cn(
                     SHELL_MAIN,
-                    'motion-safe:*:animate-guest-fade has-[[data-slot=side-panel]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[[data-slot=side-column]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[>.section>[data-slot=preview-head]]:pt-0',
+                    PAGE_ARRIVAL,
+                    'has-[[data-slot=side-panel]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[[data-slot=side-column]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter)*2)] has-[>.section>[data-slot=preview-head]]:pt-0',
                   )}
                 >
                   <Suspense fallback={<LoadingState />}>

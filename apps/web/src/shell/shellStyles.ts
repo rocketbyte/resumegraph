@@ -14,6 +14,15 @@ export const SHELL_BODY =
 export const SCREEN_ACTIONS =
   'sticky top-(--space-4) z-44 ms-auto mt-(--space-4) me-(--space-5) -mb-(--space-4) flex w-fit items-center justify-end gap-(--space-2) rounded-(--radius-full) border border-(--color-border) bg-(--panel-glass-bg) p-(--space-2) shadow-(--shadow-md) [backdrop-filter:var(--panel-blur)] empty:hidden';
 
+/*
+ * Every page settles in as it mounts. Each route's root is a direct child of
+ * the main column, so one rule here covers every screen — and only screens:
+ * a banner above them or a wait in their place is left to its own timing. A
+ * reader who asked for less motion gets a fade only.
+ */
+export const PAGE_ARRIVAL =
+  'motion-safe:[&>:not([data-slot=loading-state],[data-slot=alert])]:animate-page-in motion-reduce:[&>:not([data-slot=loading-state],[data-slot=alert])]:animate-page-fade';
+
 export const SHELL_MAIN = [
   'relative mx-auto flex w-full max-w-(--container-wide) flex-[1_0_auto] flex-col px-(--space-5) py-(--space-6)',
   'has-[[data-slot=side-panel]]:pe-[calc(var(--side-panel-w)+var(--side-panel-gutter))]',
