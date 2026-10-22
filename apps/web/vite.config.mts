@@ -112,9 +112,9 @@ function refuseProductionInDev(mode: string): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => config(mode));
+export default defineConfig(({ mode, command }) => config(mode, command));
 
-const config = (mode: string): UserConfig => ({
+const config = (mode: string, command: 'build' | 'serve'): UserConfig => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/web',
   // Load VITE_* vars from the workspace-root .env so one file drives both apps.
@@ -141,18 +141,26 @@ const config = (mode: string): UserConfig => ({
      * one chosen this session, else this device's remembered choice, else the
      * browser's languages, else English; the account's saved language is
      * applied once the profile loads — see `src/i18n/locale.tsx`.
+     *
+     * Only for the dev server, where it recompiles on save. A build and a test
+     * run read what `web:i18n-compile` already wrote (both depend on it): with
+     * the plugin in them too, CI's parallel build and tests each rewrote
+     * `src/paraglide` while the other was reading it, and the build failed
+     * on messages that were there a moment before.
      */
-    paraglideVitePlugin({
-      project: './project.inlang',
-      outdir: './src/paraglide',
-      strategy: [
-        'globalVariable',
-        'custom-device',
-        'preferredLanguage',
-        'baseLocale',
-      ],
-      emitTsDeclarations: true,
-    }),
+    command === 'serve' &&
+      !process.env['VITEST'] &&
+      paraglideVitePlugin({
+        project: './project.inlang',
+        outdir: './src/paraglide',
+        strategy: [
+          'globalVariable',
+          'custom-device',
+          'preferredLanguage',
+          'baseLocale',
+        ],
+        emitTsDeclarations: true,
+      }),
     react(),
     // Tailwind v4 and the shadcn/ui theme (`web-redesign`, #123).
     tailwindcss(),
