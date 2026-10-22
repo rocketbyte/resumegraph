@@ -24,7 +24,7 @@ import {
   type MeteredOperation,
   type PurchaseView,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { AccountClient, BillingClient } from '../../api.js';
 
 /**

@@ -7,7 +7,7 @@ import {
   type LlmMessage,
   type LlmPort,
   type LlmResult,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { z } from 'zod';
 
 /**

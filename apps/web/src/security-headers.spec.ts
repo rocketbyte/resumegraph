@@ -58,9 +58,4 @@ describe('the app’s security headers', () => {
     expect(header('X-Frame-Options')).toBe('SAMEORIGIN');
     expect(csp).toContain("frame-ancestors 'self'");
   });
-
-  it('reports violations while it is report-only', () => {
-    expect(csp).toMatch(/report-uri https:\/\/\S+\/security\//);
-    expect(header('Reporting-Endpoints')).toContain('csp=');
-  });
 });

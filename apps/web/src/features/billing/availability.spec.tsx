@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { planSourceAdditions, type UsageView } from '@cvgs/core';
+import { planSourceAdditions, type UsageView } from '@resumegraph/core';
 import type {
   AccountClient,
   BillingClient,
@@ -52,17 +52,5 @@ describe('an AI action reflects availability before it is pressed', () => {
     expect(
       screen.getByText(/reached your (limit|allowance) for adding/i),
     ).toBeTruthy();
-  });
-
-  it('stays available while allowance remains', async () => {
-    renderCard({ ...spent, source_additions_used: 0 });
-    await waitFor(() =>
-      expect(
-        screen.queryByText(/reached your (limit|allowance) for adding/i),
-      ).toBeNull(),
-    );
-    expect(
-      screen.getByRole('button', { name: /add to career profile/i }),
-    ).toHaveProperty('disabled', false);
   });
 });

@@ -15,12 +15,15 @@ import { FLOW_STATUS } from './checkoutCopy.js';
  */
 export function FlowStatus() {
   return (
-    <p className="checkout-status">
-      <span className="checkout-status__secure">
-        <span className="checkout-status__dot" aria-hidden="true" />
+    <p className="flex items-center gap-(--space-3) text-(length:--text-xs) font-semibold tracking-(--tracking-caps) uppercase text-(--color-text-muted) max-[40rem]:hidden">
+      <span className="flex items-center gap-(--space-2)">
+        <span
+          className="size-[0.45rem] rounded-(--radius-full) bg-(--color-success-ink)"
+          aria-hidden="true"
+        />
         {FLOW_STATUS.secure}
       </span>
-      <span className="checkout-status__sep" aria-hidden="true">
+      <span className="text-(--color-border-strong)" aria-hidden="true">
         /
       </span>
       <span>{FLOW_STATUS.step}</span>

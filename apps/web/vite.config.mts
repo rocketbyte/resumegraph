@@ -1,6 +1,15 @@
-/// <reference types='vitest' />
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+/// <reference types='vitest/config' />
+import { realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  defineConfig,
+  loadEnv,
+  searchForWorkspaceRoot,
+  type Plugin,
+  type UserConfig,
+} from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 
@@ -36,6 +45,25 @@ const sentryUpload = uploadingSourceMaps
  * #120), so anyone can tell which release a tab is running. A meta element, not
  * a script, so the CSP's script hash is untouched; absent locally and in tests.
  */
+/**
+ * The resumekit checkout this app is linked to (`pnpm dev:link`), if any.
+ *
+ * Installed from the registry, `@resumekit/react` resolves into pnpm's store
+ * under `node_modules`; linked, it resolves to a sibling checkout, which Vite
+ * must be allowed to serve. Found from the link itself, so there is nothing to
+ * configure and nothing to forget to unset.
+ */
+function linkedResumekit(): string[] {
+  try {
+    const pkg = realpathSync(
+      `${import.meta.dirname}/node_modules/@resumekit/react`,
+    );
+    return pkg.includes('/node_modules/') ? [] : [resolve(pkg, '../..')];
+  } catch {
+    return [];
+  }
+}
+
 function releaseMeta(release: string | undefined): Plugin[] {
   if (!release) return [];
   return [
@@ -52,7 +80,41 @@ function releaseMeta(release: string | undefined): Plugin[] {
   ];
 }
 
-export default defineConfig(({ mode }) => ({
+/** The Firebase projects that hold real users' data (`.firebaserc`: `prod`). */
+const PRODUCTION_PROJECTS = ['resume-graph-stack'];
+
+/**
+ * The dev server never signs anyone into production: a local app pointed at
+ * the real project would read and write real accounts. Production builds are
+ * unaffected — only `vite` serving on a developer's machine is refused.
+ *
+ * Checked when a dev server actually starts (`configureServer`), not when the
+ * config is read: tools read this config in "serve" mode without serving —
+ * Nx builds its project graph that way — and a CI build configured for
+ * production must not be refused by it.
+ */
+function refuseProductionInDev(mode: string): Plugin {
+  return {
+    name: 'refuse-production-in-dev',
+    apply: 'serve',
+    configureServer() {
+      if (process.env['VITEST']) return;
+      const project = loadEnv(mode, `${import.meta.dirname}/../..`, 'VITE_')[
+        'VITE_FIREBASE_PROJECT_ID'
+      ];
+      if (project && PRODUCTION_PROJECTS.includes(project)) {
+        throw new Error(
+          `The dev server must not use the production Firebase project (${project}). ` +
+            'Use the emulator project (demo-cvgs) or staging; see .env.example.',
+        );
+      }
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => config(mode));
+
+const config = (mode: string): UserConfig => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/web',
   // Load VITE_* vars from the workspace-root .env so one file drives both apps.
@@ -60,12 +122,19 @@ export default defineConfig(({ mode }) => ({
   server: {
     port: 4200,
     host: 'localhost',
+    fs: {
+      allow: [
+        searchForWorkspaceRoot(import.meta.dirname),
+        ...linkedResumekit(),
+      ],
+    },
   },
   preview: {
     port: 4200,
     host: 'localhost',
   },
   plugins: [
+    refuseProductionInDev(mode),
     /*
      * Compiles messages/{en,es}.json into one typed, tree-shakable function per
      * message (`src/paraglide`, generated and git-ignored). The locale is the
@@ -85,6 +154,8 @@ export default defineConfig(({ mode }) => ({
       emitTsDeclarations: true,
     }),
     react(),
+    // Tailwind v4 and the shadcn/ui theme (`web-redesign`, #123).
+    tailwindcss(),
     ...sentryUpload,
     ...releaseMeta(
       loadEnv(mode, `${import.meta.dirname}/../..`, 'VITE_RELEASE_VERSION')[
@@ -101,9 +172,25 @@ export default defineConfig(({ mode }) => ({
   define: {
     __SENTRY_DEBUG__: false,
   },
-  // Resolve workspace libs (@cvgs/*) to their TS source via the shared condition.
+  /*
+   * Workspace libs (@resumegraph/*) resolve to their TS source through the shared
+   * condition. `@resumekit/source` does the same for a LINKED resumekit
+   * checkout; the published packages do not carry it, so an install from the
+   * registry resolves their built `dist`. One React and one zod, whichever it
+   * is: a linked checkout has its own copies, and two Reacts break every hook.
+   */
   resolve: {
-    conditions: ['@cvgs/source', 'module', 'browser', 'development', 'default'],
+    // `@/…` is how the shadcn/ui components import each other (components.json).
+    alias: [{ find: /^@\//, replacement: `${import.meta.dirname}/src/` }],
+    conditions: [
+      '@resumegraph/source',
+      '@resumekit/source',
+      'module',
+      'browser',
+      'development',
+      'default',
+    ],
+    dedupe: ['react', 'react-dom', 'zod'],
   },
   // Uncomment this if you are using workers.
   // worker: {
@@ -134,6 +221,12 @@ export default defineConfig(({ mode }) => ({
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
     /*
+     * `@resumekit/react` ships its modules unbundled, each importing its own
+     * stylesheet. Vitest would hand a dependency to Node as-is, and Node cannot
+     * load `.css`; inlining it sends the package through Vite like source.
+     */
+    server: { deps: { inline: ['@resumekit/react'] } },
+    /*
      * Well above vitest's 5s default, because this suite renders a real editor:
      * mounting the resume, typing into it, switching template and waiting for
      * the overlay to re-project takes seconds on an idle machine and 8-12s when
@@ -158,4 +251,4 @@ export default defineConfig(({ mode }) => ({
       provider: 'v8' as const,
     },
   },
-}));
+});

@@ -4,7 +4,7 @@ import {
   type Purchase,
   type Subscription,
   type Usage,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 
 /**

@@ -1,4 +1,4 @@
-import type { CheckoutItem } from '@cvgs/core';
+import type { CheckoutItem } from '@resumegraph/core';
 
 /**
  * Where a selection is paid for.

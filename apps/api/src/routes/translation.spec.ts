@@ -4,7 +4,7 @@ import {
   shownResume,
   type LlmPort,
   type ResumeLanguages,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryResumeVersionStore } from '../dev/memory.js';

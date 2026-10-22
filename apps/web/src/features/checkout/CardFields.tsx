@@ -7,8 +7,10 @@ import {
   usePayPalCardFields,
 } from '@paypal/react-paypal-js';
 import type { PayPalCardFieldsStateObject } from '@paypal/react-paypal-js';
-import { themeController } from '../../ui/theme.js';
 import { m } from '../../i18n/index.js';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { themeController } from '@/lib/theme';
 
 /**
  * Each field below is a document served by the provider and embedded as a
@@ -103,7 +105,7 @@ export function CardFields({ disabled }: CardFieldsProps) {
   const ready = Boolean(cardFieldsForm) && Boolean(state?.isFormValid);
 
   return (
-    <div className="card-fields">
+    <div className="grid gap-(--space-3)">
       <Field label={m.card_name()}>
         <PayPalNameField
           placeholder={m.card_name()}
@@ -120,7 +122,7 @@ export function CardFields({ disabled }: CardFieldsProps) {
         />
       </Field>
 
-      <div className="card-fields__pair">
+      <div className="grid grid-cols-2 gap-(--space-3)">
         <Field label={m.card_expiry()}>
           <PayPalExpiryField
             placeholder={m.card_expiry_placeholder()}
@@ -138,7 +140,10 @@ export function CardFields({ disabled }: CardFieldsProps) {
       </div>
 
       {errors.length > 0 && (
-        <ul className="card-fields__errors" role="status">
+        <ul
+          className="m-0 grid list-none gap-(--space-1) p-0 text-(length:--text-sm) text-(--color-danger)"
+          role="status"
+        >
           {errors.map((code) => (
             <li key={code}>{(MESSAGES[code] ?? m.card_err_generic)()}</li>
           ))}
@@ -146,14 +151,17 @@ export function CardFields({ disabled }: CardFieldsProps) {
       )}
 
       {submitError && (
-        <p className="card-fields__errors" role="alert">
+        <p
+          className="m-0 grid list-none gap-(--space-1) p-0 text-(length:--text-sm) text-(--color-danger)"
+          role="alert"
+        >
           {submitError}
         </p>
       )}
 
       <button
         type="button"
-        className="ui-btn ui-btn--primary card-fields__submit"
+        className={cn(buttonVariants(), 'w-full')}
         disabled={disabled || busy || !ready}
         onClick={async () => {
           if (!cardFieldsForm) return;
@@ -203,8 +211,10 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="card-fields__field">
-      <span className="card-fields__label">{label}</span>
+    <div className="grid gap-(--space-1)">
+      <span className="text-(length:--text-xs) text-(--color-text-muted)">
+        {label}
+      </span>
       {/*
        * The box is OURS and the frame inside it is the provider's. Border,
        * background and radius live out here because the frame's own document
@@ -212,7 +222,9 @@ function Field({
        * provider's style contract has no background property to pass across
        * either. So the frame contributes text and nothing else.
        */}
-      <div className="card-fields__box">{children}</div>
+      <div className="box-border flex h-10 items-center rounded-(--radius-md) border border-(--color-border-strong) bg-(--color-surface) px-(--space-3) scheme-light dark:scheme-dark [&_iframe]:block [&_iframe]:size-full [&_iframe]:border-0 [&_iframe]:bg-transparent">
+        {children}
+      </div>
     </div>
   );
 }

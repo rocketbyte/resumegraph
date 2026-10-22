@@ -4,14 +4,14 @@ import {
   EXPORT_STATE_GLOBAL,
   isLetterPayload,
   type ExportPayload,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * The document bundle: the same components, stylesheets, geometry and paginator
  * the editor draws with, built to run standalone in the renderer's browser.
  *
  * A bundle rather than server-rendered markup because pagination is a
- * measurement of real layout — see `libs/resume-templates/src/export/entry.tsx`
+ * measurement of real layout — see `src/export/entry.tsx` in `@resumekit/react`
  * for why that cannot leave a browser.
  *
  * Held as strings rather than paths so this module is pure — a test builds a

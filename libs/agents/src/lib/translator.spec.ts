@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LlmMessage, LlmPort } from '@cvgs/core';
+import type { LlmMessage, LlmPort } from '@resumegraph/core';
 import { makeResumeTranslator } from './translator.js';
 
 const routing = {

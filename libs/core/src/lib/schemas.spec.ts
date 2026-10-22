@@ -1,11 +1,11 @@
 import { JobSpecSchema, RequirementSchema, type JobSpec } from './job.js';
-import { summarizeJob } from './runs-contract.js';
+import { requirementsOf, summarizeJob } from './runs-contract.js';
 import { GapReportSchema, MatchSchema } from './gap.js';
 import {
   CANDIDATE_ONLY_FIELDS,
   ResumeObjectSchema,
   asResumeObject,
-} from './resume.js';
+} from '@resumekit/schema';
 import { TailoredResumeSchema } from './tailoring.js';
 import { parse, safeParse, ValidationError } from './errors.js';
 
@@ -271,5 +271,59 @@ describe('summarizeJob (job projection for the run response)', () => {
   it('caps the keyword list so the panel cannot be flooded', () => {
     const many = Array.from({ length: 20 }, (_, i) => [`kw-${i}`]);
     expect(summarizeJob(spec(many)).keywords).toHaveLength(8);
+  });
+});
+
+describe('requirementsOf (the analysis the wizard shows)', () => {
+  const spec = parse(JobSpecSchema, {
+    title: 'Data Engineer',
+    company: 'Acme',
+    seniority: 'senior',
+    requirements: [
+      {
+        id: 'sql',
+        text: 'Advanced SQL',
+        priority: 'must_have',
+        keywords: ['SQL'],
+      },
+      {
+        id: 'dbt',
+        text: 'dbt models',
+        priority: 'nice_to_have',
+        keywords: ['dbt'],
+      },
+      {
+        id: 'go',
+        text: 'Go services',
+        priority: 'must_have',
+        keywords: ['Go'],
+      },
+    ],
+  });
+  const gap = parse(GapReportSchema, {
+    match_score: 61,
+    verdict: 'Strong on SQL.',
+    matches: [
+      {
+        requirement_id: 'sql',
+        evidence: 'strong',
+        resume_proof: 'Wrote the SQL that runs payroll at Initech',
+      },
+      { requirement_id: 'dbt', evidence: 'partial', question: 'How much dbt?' },
+    ],
+  });
+
+  it('lists every requirement in order with its evidence', () => {
+    expect(
+      requirementsOf(spec, gap).map((r) => [r.id, r.priority, r.evidence]),
+    ).toEqual([
+      ['sql', 'must_have', 'strong'],
+      ['dbt', 'nice_to_have', 'partial'],
+      ['go', 'must_have', 'none'],
+    ]);
+  });
+
+  it('never carries the résumé text the report quotes as proof', () => {
+    expect(JSON.stringify(requirementsOf(spec, gap))).not.toContain('Initech');
   });
 });

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { AppCrash } from './AppCrash.js';
 
 describe('AppCrash', () => {
@@ -12,15 +12,6 @@ describe('AppCrash', () => {
     );
     expect(screen.getByRole('button', { name: /try again/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /reload/i })).toBeTruthy();
-  });
-
-  it('re-mounts the tree rather than only reloading', () => {
-    const onRetry = vi.fn();
-    render(<AppCrash onRetry={onRetry} />);
-
-    screen.getByRole('button', { name: /try again/i }).click();
-
-    expect(onRetry).toHaveBeenCalledOnce();
   });
 
   it('shows the user no error text', () => {

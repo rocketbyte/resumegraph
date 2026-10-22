@@ -1,4 +1,4 @@
-import { KNOWLEDGE_BASE } from '@cvgs/core';
+import { KNOWLEDGE_BASE } from '@resumegraph/core';
 import { describe, expect, it } from 'vitest';
 import { makeWriter } from './nodes/writer.js';
 import {

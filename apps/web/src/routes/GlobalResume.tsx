@@ -5,22 +5,30 @@ import type {
   ResumeClient,
   TemplateClient,
 } from '../api.js';
-import {
-  Alert,
-  Button,
-  Dialog,
-  EmptyState,
-  Icon,
-  Loader,
-  LoadingState,
-} from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { AddSourcePanel } from '../features/profile/AddSourcePanel.js';
 import { MergeReview } from '../features/profile/MergeReview.js';
 import { useCareerProfile } from '../features/profile/useCareerProfile.js';
-import '../features/template/designer.css';
-import '../features/profile/profile.css';
 import { m, rich } from '../i18n/index.js';
+import {
+  IconArrowRight,
+  IconDeviceFloppy,
+  IconUpload,
+} from '@tabler/icons-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
+import { LoadingState } from '@/components/LoadingState';
+import { EmptyState } from '@/components/EmptyState';
+import { PAGE, PAGE_TITLE } from '@/components/page';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -71,8 +79,8 @@ export function GlobalResume({
 
   if (p.load === 'failed') {
     return (
-      <div className="section">
-        <Alert tone="danger">
+      <div data-slot="page" className={PAGE}>
+        <Alert variant="destructive">
           {m.career_load_failed()}{' '}
           <button type="button" className="linklike" onClick={p.reload}>
             {m.common_try_again()}
@@ -93,27 +101,32 @@ export function GlobalResume({
    */
   if (p.load === 'absent' || !p.profile || !p.presented) {
     return (
-      <EmptyState
-        as="h1"
-        icon="description"
-        title={m.career_empty_title()}
-        action={
-          <Link to="/resumes/new" className="ui-btn ui-btn--primary ui-btn--md">
-            {m.career_empty_cta()}
-            <Icon name="arrow_forward" size={18} />
-          </Link>
-        }
-        footnote={m.career_empty_footnote()}
-      >
-        {m.career_empty()}
-      </EmptyState>
+      <div data-slot="page" className={PAGE}>
+        <header>
+          <h1 className={PAGE_TITLE}>{m.nav_career_profile()}</h1>
+        </header>
+        <EmptyState
+          as="h2"
+          mood="working"
+          title={m.career_empty_title()}
+          action={
+            <Link to="/resumes/new" className={buttonVariants()}>
+              {m.career_empty_cta()}
+              <IconArrowRight size={18} />
+            </Link>
+          }
+          footnote={m.career_empty_footnote()}
+        >
+          {m.career_empty()}
+        </EmptyState>
+      </div>
     );
   }
 
   const profile = p.profile;
 
   return (
-    <div className="section">
+    <div data-slot="page" className={PAGE}>
       <h1 className="sr-only">{m.nav_career_profile()}</h1>
       <DocumentWorkbench
         actions={
@@ -124,18 +137,18 @@ export function GlobalResume({
 
             <button
               type="button"
-              className="fmt__action"
+              className="inline-flex items-center justify-center gap-[3px] w-[1.875rem] h-[1.875rem] text-(--color-text-muted) bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer shadow-(--shadow-sm) [transition:background_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out)] p-0 hover:not-disabled:text-(--color-text) hover:not-disabled:bg-(--color-surface-2) hover:not-disabled:shadow-(--shadow-md) hover:not-disabled:[transform:translateY(-1px)] active:not-disabled:shadow-none active:not-disabled:[transform:translateY(0)] disabled:shadow-none disabled:text-(--color-text-subtle) disabled:cursor-default disabled:opacity-[0.55] motion-reduce:[transition:none] motion-reduce:hover:not-disabled:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] data-pending:text-(--color-on-accent) data-pending:bg-(--color-accent) data-pending:border-(--color-accent) data-[tone=error]:text-(--color-on-danger) data-[tone=error]:bg-(--color-danger-fill) data-[tone=error]:border-(--color-danger-fill)"
               aria-label={m.career_add_resume()}
               title={m.career_add_resume()}
               disabled={p.ingest !== 'idle'}
               onClick={() => setAdding((open) => !open)}
             >
-              <Icon name="upload" size={16} />
+              <IconUpload size={16} />
             </button>
 
             <button
               type="button"
-              className="fmt__action"
+              className="inline-flex items-center justify-center gap-[3px] w-[1.875rem] h-[1.875rem] text-(--color-text-muted) bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer shadow-(--shadow-sm) [transition:background_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out)] p-0 hover:not-disabled:text-(--color-text) hover:not-disabled:bg-(--color-surface-2) hover:not-disabled:shadow-(--shadow-md) hover:not-disabled:[transform:translateY(-1px)] active:not-disabled:shadow-none active:not-disabled:[transform:translateY(0)] disabled:shadow-none disabled:text-(--color-text-subtle) disabled:cursor-default disabled:opacity-[0.55] motion-reduce:[transition:none] motion-reduce:hover:not-disabled:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] data-pending:text-(--color-on-accent) data-pending:bg-(--color-accent) data-pending:border-(--color-accent) data-[tone=error]:text-(--color-on-danger) data-[tone=error]:bg-(--color-danger-fill) data-[tone=error]:border-(--color-danger-fill)"
               data-tone={
                 p.save === 'error' || p.save === 'conflict'
                   ? 'error'
@@ -148,9 +161,9 @@ export function GlobalResume({
               onClick={() => void p.commit()}
             >
               {p.save === 'saving' ? (
-                <Loader variant="pulse" size="xs" />
+                <Spinner />
               ) : (
-                <Icon name="save" size={16} />
+                <IconDeviceFloppy size={16} />
               )}
             </button>
           </>
@@ -191,11 +204,11 @@ export function GlobalResume({
       )}
 
       {p.ingestError === 'quota_exceeded' && (
-        <Alert tone="warning">{m.career_quota()}</Alert>
+        <Alert variant="warning">{m.career_quota()}</Alert>
       )}
 
       {p.ingestError === 'failed' && (
-        <Alert tone="danger">
+        <Alert variant="destructive">
           {m.career_add_failed()}{' '}
           <button
             type="button"
@@ -208,7 +221,7 @@ export function GlobalResume({
       )}
 
       {p.save === 'conflict' && (
-        <Alert tone="warning">
+        <Alert variant="warning">
           {rich(m.career_conflict, {
             reload: (
               <button type="button" className="linklike" onClick={p.reload}>
@@ -220,7 +233,7 @@ export function GlobalResume({
       )}
 
       {p.save === 'error' && (
-        <Alert tone="danger">{m.career_save_failed()}</Alert>
+        <Alert variant="destructive">{m.career_save_failed()}</Alert>
       )}
 
       {/*
@@ -230,9 +243,12 @@ export function GlobalResume({
         people who read a privacy page are not the people making this choice,
         and nobody can consent to a trade they were not shown.
       */}
-      <div className="profile-retention">
+      <div
+        data-slot="profile-retention"
+        className="fixed right-(--side-panel-gutter) bottom-(--side-panel-gutter) z-25 m-0 flex w-(--side-panel-w) rounded-(--radius-2xl) bg-(--panel-glass-bg) p-[12px] shadow-[0_2px_6px_oklch(0.4_0.03_60/0.06),0_18px_40px_-20px_oklch(0.4_0.03_60/0.4),var(--ring-inset)] [backdrop-filter:var(--panel-blur)] max-[60rem]:static max-[60rem]:mt-(--space-5) max-[60rem]:w-auto print:hidden"
+      >
         <Button
-          variant="secondary"
+          variant="outline"
           size="sm"
           onClick={() => setConfirmingDelete(true)}
         >
@@ -242,35 +258,45 @@ export function GlobalResume({
 
       <Dialog
         open={confirmingDelete}
-        onClose={() => setConfirmingDelete(false)}
-        title={m.career_delete_title()}
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => setConfirmingDelete(false)}
-            >
-              {m.menu_keep()}
-            </Button>
-            {/* Danger, not the accent: the accent is what every other primary
-                action in the product uses for "yes, go on". */}
-            <Button
-              variant="danger"
-              onClick={() => {
-                setConfirmingDelete(false);
-                void p.remove();
-              }}
-            >
-              {m.menu_delete_confirm()}
-            </Button>
-          </>
-        }
+        onOpenChange={(next) => {
+          if (!next) setConfirmingDelete(false);
+        }}
       >
-        <p>{m.career_delete_body_1()}</p>
-        <p>
-          <strong>{m.career_delete_body_2_strong()}</strong>{' '}
-          {m.career_delete_body_2_rest()}
-        </p>
+        <DialogContent showCloseButton={false} closeLabel={m.common_close()}>
+          <DialogHeader>
+            <DialogTitle>{m.career_delete_title()}</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <p>{m.career_delete_body_1()}</p>
+            <p>
+              <strong>{m.career_delete_body_2_strong()}</strong>{' '}
+              {m.career_delete_body_2_rest()}
+            </p>
+          </DialogBody>
+          <DialogFooter>
+            {
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => setConfirmingDelete(false)}
+                >
+                  {m.menu_keep()}
+                </Button>
+                {/* Danger, not the accent: the accent is what every other primary
+                action in the product uses for "yes, go on". */}
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    setConfirmingDelete(false);
+                    void p.remove();
+                  }}
+                >
+                  {m.menu_delete_confirm()}
+                </Button>
+              </>
+            }
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
     </div>
   );

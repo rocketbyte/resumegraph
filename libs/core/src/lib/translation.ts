@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { LocaleSchema } from './user.js';
-import { ResumeObjectSchema, type ResumeObject } from './resume.js';
-import { RESUME_SECTIONS } from './template.js';
-import { isPresentDate, PRESENT_WORDS } from './resume-dates.js';
+import { LocaleSchema } from '@resumekit/schema';
+import { ResumeObjectSchema, type ResumeObject } from '@resumekit/schema';
+import { RESUME_SECTIONS } from '@resumekit/schema';
+import { isPresentDate, PRESENT_WORDS } from '@resumekit/schema';
 
 /**
  * Translating a resume (`resume-translation`, #100).

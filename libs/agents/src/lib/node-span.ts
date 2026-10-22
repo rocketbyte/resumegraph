@@ -1,4 +1,4 @@
-import { noopTracer, type LlmUsage, type SpanHandle } from '@cvgs/core';
+import { noopTracer, type LlmUsage, type SpanHandle } from '@resumegraph/core';
 import type { PipelineDeps } from './state.js';
 
 /** The nodes that report themselves, named as they are in the graph. */

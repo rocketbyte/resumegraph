@@ -195,6 +195,23 @@ export class UnsupportedMediaTypeError extends DomainError {
   }
 }
 
+/** An edit was made against a version that is no longer the stored one. */
+export class ApplicationVersionConflictError extends DomainError {
+  constructor(readonly current_version: number) {
+    super('the record changed since it was read', 'version_conflict');
+  }
+}
+
+/** An account or an application reached one of its record caps. */
+export class ApplicationLimitError extends DomainError {
+  constructor(
+    readonly limit:
+      'applications' | 'notes' | 'documents' | 'interviews' | 'reminders',
+  ) {
+    super(`limit reached: ${limit}`, 'limit_reached');
+  }
+}
+
 /** A discriminated result so callers can branch without try/catch. */
 export type ParseResult<T> =
   { ok: true; value: T } | { ok: false; error: ValidationError };

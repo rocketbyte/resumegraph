@@ -1,11 +1,30 @@
-import type { CoverLetterSummary } from '@cvgs/core';
+import type { CoverLetterSummary } from '@resumegraph/core';
 import { documentDate } from '../../documentTitle.js';
-import { Card } from '../../ui/index.js';
 import {
   CoverLetterMenu,
   type CoverLetterMenuProps,
 } from './CoverLetterMenu.js';
+import { ApplicationChip } from '../applications/documentLinks.js';
 import { m } from '../../i18n/index.js';
+import { Card } from '@/components/Card';
+import {
+  DOC_CARD,
+  DOC_FOOT,
+  DOC_META,
+  DOC_OPEN,
+  DOC_PREVIEW,
+  DOC_TITLE,
+  ROW,
+  ROW_ACTIONS,
+  ROW_DATE,
+  ROW_MAIN,
+  ROW_OPEN,
+  ROW_SCORE,
+  ROW_STATUS,
+  ROW_SUB,
+  ROW_THUMB,
+} from '@/features/library/libraryStyles';
+import { cn } from '@/lib/utils';
 
 export type CoverLetterItemProps = Omit<CoverLetterMenuProps, 'title'> & {
   /** The resume it was written from, when that resume is known. */
@@ -21,22 +40,40 @@ const sourceOf = (title: string, resumeTitle?: string): string | undefined =>
   resumeTitle && resumeTitle !== title ? resumeTitle : undefined;
 
 /** A page with a salutation, three paragraphs and a sign-off. */
-function LetterThumb() {
+function LetterThumb({ compact = false }: { compact?: boolean }) {
+  /* In a row's 2rem thumbnail every stroke is a hairline. */
+  const stroke = compact && 'm-0 h-px';
   return (
-    <span className="letter-thumb" aria-hidden="true">
-      <span className="letter-thumb__to" />
+    <span
+      className={cn(
+        'flex aspect-[8.5/11] flex-col gap-[3px] bg-white px-[9%] py-[10%]',
+        compact && 'gap-px p-[3px]',
+      )}
+      aria-hidden="true"
+    >
+      <span
+        className={cn(
+          'mb-[4px] h-[3px] w-[34%] rounded-[1px] bg-[#2c2c2c]',
+          stroke,
+        )}
+      />
       {[88, 96, 72, 94, 90, 60, 92, 80].map((width, i) => (
         <span
           key={i}
-          className={
-            i === 2 || i === 5
-              ? 'letter-thumb__line letter-thumb__line--end'
-              : 'letter-thumb__line'
-          }
+          className={cn(
+            'h-[2px] rounded-[1px] bg-[#c8c8c8]',
+            (i === 2 || i === 5) && 'mb-[4px]',
+            stroke,
+          )}
           style={{ width: `${width}%` }}
         />
       ))}
-      <span className="letter-thumb__sign" />
+      <span
+        className={cn(
+          'mt-[2px] h-[3px] w-[26%] rounded-[1px] bg-[#2c2c2c]',
+          stroke,
+        )}
+      />
     </span>
   );
 }
@@ -47,27 +84,29 @@ export function CoverLetterCard(props: CoverLetterItemProps) {
   const title = letterTitle(letter);
   const resumeTitle = sourceOf(title, props.resumeTitle);
   return (
-    <Card interactive className="doc-card">
-      <div className="doc-card__preview">
+    <Card interactive className={DOC_CARD}>
+      <div className={DOC_PREVIEW}>
         <LetterThumb />
       </div>
       <div>
-        <p className="doc-card__title">
+        <p className={DOC_TITLE}>
           <button
             type="button"
-            className="doc-card__open letter-open"
+            data-slot="card-open"
+            className={cn(DOC_OPEN, 'cursor-pointer text-left')}
             aria-label={m.letter_open({ title })}
             onClick={() => onOpen(letter.id)}
           >
             {title}
           </button>
         </p>
-        <p className="doc-card__meta">{documentDate(letter.created_at)}</p>
+        <p className={DOC_META}>{documentDate(letter.created_at)}</p>
+        <ApplicationChip kind="cover_letter" id={letter.id} />
       </div>
-      <div className="doc-card__foot">
+      <div className={DOC_FOOT}>
         {resumeTitle && (
           <span
-            className="letter-from"
+            className="min-w-0 overflow-hidden text-(length:--text-xs) text-ellipsis whitespace-nowrap text-(--color-text-muted)"
             title={m.letter_from({ title: resumeTitle })}
           >
             {m.letter_from({ title: resumeTitle })}
@@ -85,31 +124,31 @@ export function CoverLetterRow(props: CoverLetterItemProps) {
   const title = letterTitle(letter);
   const resumeTitle = sourceOf(title, props.resumeTitle);
   return (
-    <div className="library-row">
-      <span className="library-row__thumb" aria-hidden="true">
-        <LetterThumb />
+    <div className={ROW}>
+      <span className={ROW_THUMB} data-slot="row-thumb" aria-hidden="true">
+        <LetterThumb compact />
       </span>
-      <div className="library-row__main">
+      <div className={ROW_MAIN}>
         <button
           type="button"
-          className="library-row__open letter-open"
+          data-slot="row-open"
+          className={cn(ROW_OPEN, 'cursor-pointer text-left')}
           aria-label={m.letter_open({ title })}
           onClick={() => onOpen(letter.id)}
         >
           {title}
         </button>
-        <span className="library-row__sub">
+        <span className={ROW_SUB}>
           {resumeTitle
             ? m.letter_from({ title: resumeTitle })
             : m.letter_cover_letter()}
         </span>
+        <ApplicationChip kind="cover_letter" id={letter.id} />
       </div>
-      <span className="library-row__score" />
-      <span className="library-row__status" />
-      <span className="library-row__date">
-        {documentDate(letter.created_at)}
-      </span>
-      <div className="library-row__actions">
+      <span className={ROW_SCORE} />
+      <span className={ROW_STATUS} />
+      <span className={ROW_DATE}>{documentDate(letter.created_at)}</span>
+      <div className={ROW_ACTIONS}>
         <CoverLetterMenu {...props} title={title} />
       </div>
     </div>

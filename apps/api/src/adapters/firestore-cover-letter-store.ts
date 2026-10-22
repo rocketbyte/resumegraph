@@ -5,7 +5,7 @@ import {
   type CoverLetterStore,
   type CoverLetterSummary,
   type CoverLetterView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 import { deleteMatching } from './firestore-erase.js';
 

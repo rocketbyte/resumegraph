@@ -1,7 +1,7 @@
-import { INK_COLORS, type FieldAlign, type InkId } from '@cvgs/core';
+import { INK_COLORS, type FieldAlign, type InkId } from '@resumegraph/core';
 import { inkName } from '../../i18n/core-text.js';
-import './controls.css';
 import { m } from '../../i18n/index.js';
+import { cn } from '@/lib/utils';
 
 /**
  * The control primitives the rail's sections are built from.
@@ -79,7 +79,7 @@ export function InkSwatches({
 }: InkSwatchesProps) {
   return (
     <div
-      className={large ? 'fmt__inks fmt__inks--large' : 'fmt__inks'}
+      className={cn('flex gap-[3px]', large && '[&>*]:size-[1.375rem]')}
       role="group"
       aria-label={label}
     >
@@ -87,7 +87,7 @@ export function InkSwatches({
         <button
           key={id}
           type="button"
-          className="fmt__ink"
+          className="w-[1.125rem] h-[1.125rem] border border-(--color-border-strong) rounded-[50%] cursor-pointer p-0 hover:not-disabled:[transform:scale(1.12)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[2px] disabled:cursor-not-allowed disabled:opacity-[0.4] aria-pressed:shadow-[0_0_0_2px_var(--color-surface),_0_0_0_4px_var(--color-accent)]"
           style={{ background: ink.hex }}
           title={
             clearable && value === id

@@ -1,12 +1,12 @@
 import { normalizeUrl } from './merge.js';
-import type { ResumeObject } from './resume.js';
+import type { ResumeObject } from '@resumekit/schema';
 import type { TailoredResume } from './tailoring.js';
 import {
   DEFAULT_TEMPLATE_ID,
   ResumeEditsSchema,
   type ResumeEdits,
   type ResumePresentation,
-} from './template.js';
+} from '@resumekit/schema';
 
 export interface CarriedFromRecord {
   /** The writer's resume, with the person's own details filled from the record. */

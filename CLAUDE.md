@@ -68,8 +68,10 @@ index is `openspec/ROADMAP.md`. Read both before working on this repo.
   `GUIDE` constant, and ports. Framework code (Firebase, Anthropic/LangChain, Stripe) appears
   ONLY as adapters behind those ports. Use-cases and the graph depend on interfaces, never SDKs.
 - **Nx boundaries.** Enforced by tags (`scope:*`, `type:app|lib`): no app imports another
-  app; `libs/core` imports nothing internal; `apps/web` → `libs/core` + `libs/ui-tokens`;
-  `apps/marketing` → `libs/core` + `libs/ui-tokens` + `@cvgs/resume-templates/static` (build time only); `apps/api` → `libs/core` + `libs/agents`;
+  app; `libs/core` imports nothing internal but `@resumekit/schema` (zod only), which it
+  re-exports; `apps/web` → `libs/core` + `libs/ui-tokens` + `@resumekit/react`;
+  `apps/marketing` → `libs/core` + `libs/ui-tokens` + `@resumekit/react/static` (build time only);
+  `apps/api` → `libs/core` + `libs/agents` (the PDF bundle as an asset, never an import);
   `libs/agents` → `libs/core`; `libs/ui-tokens` (`scope:design`) → nothing (CSS only).
 - **Zod is the single source of truth**; TS types are `z.infer`red. The same schema validates
   API I/O, constrains LLM structured output, and types the UI.
@@ -141,28 +143,61 @@ Full reference: `apps/api/README.md` ("Errors and Sentry", "Failed processes and
   (e.g. `TailorClient`), also run `pnpm exec tsc -b apps/web/tsconfig.spec.json`.
 - Anything that calls the real model spends money — get approval first.
 
-## Resume templates
+## Writing tests
 
-- **Building or changing a resume template goes through the `template-author` agent**
-  (`.claude/agents/template-author.md`). The contract it follows is
-  `docs/template-contract.md`.
-- **Templates are described, not hand-written.** Each is `templates/<id>/<id>.template.yaml` plus
-  `<id>.css`; the package's `generate-templates` script writes `<Id>Document.tsx` and
-  `entries.tsx`. Never edit a generated file — `check-templates` (CI) fails on drift. A missing
-  option goes into the format (`src/compiler/`), not into one template.
-- Editing capabilities are shared components in `libs/resume-templates/src/kit/`, `collections/`
-  and `rail/`. A template places and styles them, and never re-implements them.
-  `templates/conformance.spec.tsx` runs over every registered template.
+The suite is deliberately small (`web-behaviour-tests`, #135): a test exists to catch a defect a user
+or the business would notice, and must survive a refactor that keeps behaviour. Before adding one,
+ask "what user-visible failure does this catch that no existing test does?" — if there is no answer,
+don't write it.
+
+- **Test behaviour, not construction.** Drive a screen the way a user does (roles, labels, text) and
+  assert what they see or the request it sends. Never assert class names, `data-*` styling hooks,
+  DOM nesting, CSS or source text read from disk, render counts, or a component's internal state.
+- **One screen, a few tests:** its main path, its main failure, and the rules it owns (money,
+  permissions, saving, privacy). Not one test per wording, per variant, or per edge of the same rule.
+- **Unit tests only for modules with real rules** — pricing and billing state, PII scrubbing,
+  security headers, parsing, scheduling/time zones, conflict handling, catalog consistency. A
+  formatting helper, a one-line mapper, or a hook used by one screen is covered through that screen.
+- **Don't test dependencies.** shadcn/Base UI (Escape, arrow keys, focus return, portals), sonner,
+  react-dropzone and `@resumekit/react` (rendering, pagination, editing kit DOM) have their own
+  suites. A thin wrapper over a library component gets no spec of its own.
+- **Don't test copy or styling.** No assertions that text is short, avoids words, or is emphasised;
+  no layout or theme-token checks. Visual changes are verified by looking, not by a test.
+- **Fake at the boundary, not inside.** Screens take injected clients (`client`, `resumes`, …);
+  pass a small fake. Use `vi.mock` only for what cannot be injected (payment provider SDK,
+  Firebase). Never mock a module of our own to reach into a component.
+- **No duplicates.** If a route test already proves it, a component test of the same thing is
+  removed, and vice versa — keep the one closest to the user.
+- **A bug fix may add one regression test** at the level the user hit it, only when the existing
+  tests could not have caught it.
+- When the user says not to add tests for a change, add none.
+
+## Resume templates (resumekit)
+
+- **The resume builder is a separate, public package**: `@resumekit/react` (templates, editing
+  kit, paginator, `/static`, PDF bundle) and `@resumekit/schema` (resume, catalog, presentation
+  overlay), from [rocketbyte/resumekit](https://github.com/rocketbyte/resumekit). Template work
+  happens there, through its `template-author` agent and `docs/template-contract.md`. This repo
+  never edits the builder; it pins it. Read `docs/resumekit.md`.
+- **One exact version, from the catalog** in `pnpm-workspace.yaml`. Both packages move together;
+  upgrading is changing that version (then `pnpm install`) in its own PR.
+- **Working on a template from this repo**: `pnpm dev:link` (sibling `../resumekit`, or
+  `RESUMEKIT_DIR`) → edits there reach `nx serve web` live, no build, no reinstall.
+  `pnpm dev` in the checkout rebuilds `/static` and the PDF bundle on save. `pnpm dev:unlink`
+  before committing the lockfile; the pre-commit hook and CI refuse a committed link.
+- `libs/core` re-exports `@resumekit/schema`; import resume types from `@resumegraph/core` as before.
+  `CoverLetterSchema` (the writer's structured output) stays in core; the package only knows a
+  letter's shape (`Letter`).
 
 ## Marketing template previews
 
 - **Adding a resume template to the landing page gallery — or fixing a panel — starts by reading
   `docs/marketing-template-previews.md`.** Invoke the `add-template-preview` skill.
 - **A panel is the template itself** (#113): its read-only page, server-rendered at build time by
-  `@cvgs/resume-templates/static` and styled by the templates' own pruned CSS
-  (`src/papers.css`). A panel that looks wrong is a template that looks wrong — fix the template.
-  `static/parity.spec.tsx` holds the static render to the browser's for every template.
-- Marketing may import **only** `@cvgs/resume-templates/static` (lint). Papers are rendered in
+  `@resumekit/react/static` and styled by the templates' own pruned CSS
+  (`src/papers.css`). A panel that looks wrong is a template that looks wrong — fix the template
+  in resumekit. Its `static/parity.spec.tsx` holds the static render to the browser's.
+- Marketing may import **only** `@resumekit/react/static` (lint). Papers are rendered in
   picture mode: inert links, headings as `div[data-h]`, no editor attributes. A `site.css` rule
   that reaches into a paper fails `render.spec.ts`.
 - **No carousel or animation library.** `render.spec.ts` asserts one byte-identical `<script>`

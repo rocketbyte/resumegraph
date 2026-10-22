@@ -9,7 +9,7 @@ import {
   type DocumentRenderer,
   type RenderDocumentRequest,
   type ResumeObject,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 import {
   EXPORT_TTL_SECONDS,

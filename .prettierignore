@@ -9,3 +9,4 @@ apps/web/src/paraglide
 # pnpm owns this file's format. Dependabot rewrites it in pnpm's own layout,
 # so a Prettier-formatted lockfile failed `format:check` on every update.
 pnpm-lock.yaml
+/apps/api/.export-bundle

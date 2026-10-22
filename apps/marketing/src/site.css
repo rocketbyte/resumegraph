@@ -19,7 +19,7 @@
  * inside one container width (--page), and vertical rhythm is a multiple of the
  * token spacing scale.
  */
-@import '@cvgs/ui-tokens/tokens.css';
+@import '@resumegraph/ui-tokens/tokens.css';
 @import './fonts.css';
 
 :root {
@@ -3891,7 +3891,7 @@ a.proof__panel:hover {
  * --- Shared frames for the templates below. -------------------------------
  *
  * Each template names its colours as `--tp-*` on its own class, read from its
- * stylesheet in `libs/resume-templates` (not eyeballed); these rules only
+ * stylesheet in `@resumekit/react` (not eyeballed); these rules only
  * place things. A rail or sidebar on a dark ground sets its own foreground.
  */
 /* A dot on a line, the dates in the gutter to its left. */

@@ -8,10 +8,10 @@ import {
   withPresentIn,
   withTranslations,
 } from './translation.js';
-import { dateOrder } from './resume-dates.js';
+import { dateOrder } from '@resumekit/schema';
 import { asRunDocument } from './from-record.js';
 import { shownResume } from './finished-resume.js';
-import { ResumeObjectSchema } from './resume.js';
+import { ResumeObjectSchema } from '@resumekit/schema';
 import { TailoredResumeSchema } from './tailoring.js';
 
 const resume = ResumeObjectSchema.parse({

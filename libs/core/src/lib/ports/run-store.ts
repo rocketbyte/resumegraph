@@ -3,7 +3,7 @@ import type { GapReport } from '../gap.js';
 import type { TailoredResume } from '../tailoring.js';
 import type { InterviewAnswer, PersonalData } from '../pii.js';
 import type { RunSummary, RunSummaryPage } from '../runs-contract.js';
-import type { ResumePresentation } from '../template.js';
+import type { ResumePresentation } from '@resumekit/schema';
 import type { LanguageCode } from '../translation.js';
 
 export type RunStatus =
@@ -94,7 +94,7 @@ export interface RunStore {
   /**
    * Owner-scoped list of the caller's runs as summaries, newest first. Returns
    * only summary fields — never resume text or answers — so a listing cannot
-   * widen PII exposure. The projection helper is `toRunSummary` in `@cvgs/core`.
+   * widen PII exposure. The projection helper is `toRunSummary` in `@resumegraph/core`.
    */
   listByOwner(owner_id: string): Promise<RunSummary[]>;
 

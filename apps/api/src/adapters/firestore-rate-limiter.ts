@@ -1,4 +1,4 @@
-import type { RateLimitDecision, RateLimiter } from '@cvgs/core';
+import type { RateLimitDecision, RateLimiter } from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 import { deleteMatching } from './firestore-erase.js';
 import { windowOf } from '../metering/rate-limit.js';

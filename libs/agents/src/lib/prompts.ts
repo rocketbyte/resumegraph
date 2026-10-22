@@ -8,7 +8,7 @@ import {
   type JobSpec,
   type LlmMessage,
   type RoleOption,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * System prompts ported from the reference prototype

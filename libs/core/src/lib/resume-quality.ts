@@ -1,6 +1,6 @@
 import type { JobSpec } from './job.js';
-import type { ResumeObject } from './resume.js';
-import { isPresentDate } from './resume-dates.js';
+import type { ResumeObject } from '@resumekit/schema';
+import { isPresentDate } from '@resumekit/schema';
 import type { TailoredResume } from './tailoring.js';
 
 /*

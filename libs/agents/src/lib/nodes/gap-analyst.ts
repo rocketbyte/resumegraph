@@ -1,4 +1,4 @@
-import { GapReportSchema } from '@cvgs/core';
+import { GapReportSchema } from '@resumegraph/core';
 import { callWithRepair } from '../structured.js';
 import { gapAnalystMessages } from '../prompts.js';
 import { nodeSpan, usageAttributes } from '../node-span.js';

@@ -5,7 +5,11 @@ import { useRun } from '../hooks/useRun.js';
 import { IntakePanel } from '../components/IntakePanel.js';
 import { InterviewDialog } from '../features/tailor/InterviewDialog.js';
 import { ResumeView } from '../components/ResumeView.js';
-import { Alert, Button, Card, Loader, ThemeToggle } from '../ui/index.js';
+import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
+import { Spinner } from '@/components/ui/spinner';
+import { Card } from '@/components/Card';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 /**
  * Auth actions the screen needs, injectable so tests drive them without touching
@@ -46,19 +50,21 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
   useEffect(() => auth.onAuthChange(setSignedIn), [auth]);
 
   return (
-    <main className="tailor">
+    <main className="mx-auto max-w-(--container-max) p-(--space-5)">
       {!chromeless && (
-        <header className="app-header">
+        <header className="mb-(--space-5) flex items-start justify-between gap-(--space-4)">
           <div className="app-title">
-            <h1>cv-graph-stack</h1>
-            <p>
+            <h1 className="text-(length:--text-2xl) font-bold tracking-[-0.01em]">
+              cv-graph-stack
+            </h1>
+            <p className="mt-(--space-1) text-(length:--text-sm) text-(--color-text-muted)">
               Tailor your resume to a job — grounded in your real experience.
             </p>
           </div>
-          <div className="app-header__actions">
+          <div className="flex shrink-0 items-center gap-(--space-3)">
             <ThemeToggle />
             {signedIn === false && (
-              <Button variant="secondary" onClick={() => void auth.signIn()}>
+              <Button variant="outline" onClick={() => void auth.signIn()}>
                 Sign in with Google
               </Button>
             )}
@@ -71,7 +77,7 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
         </header>
       )}
 
-      <div className="layout">
+      <div className="grid grid-cols-[minmax(320px,420px)_1fr] items-start gap-(--space-5) max-[820px]:grid-cols-1">
         <Card className="left">
           <IntakePanel
             disabled={run.phase !== 'intake' && run.phase !== 'error'}
@@ -81,8 +87,8 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
 
         <Card className="right">
           {run.signedOut && (
-            <div className="stack" role="alert">
-              <Alert tone="warning">Please sign in to continue.</Alert>
+            <div className="flex flex-col gap-(--space-4)" role="alert">
+              <Alert variant="warning">Please sign in to continue.</Alert>
               <Button onClick={() => void auth.signIn()}>
                 Sign in with Google
               </Button>
@@ -90,13 +96,14 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
           )}
 
           {run.phase === 'intake' && !run.signedOut && (
-            <p className="muted">Add your resume and the job, then Continue.</p>
+            <p className="text-(--color-text-muted)">
+              Add your resume and the job, then Continue.
+            </p>
           )}
 
           {run.phase === 'analyzing' && (
-            <p className="muted">
-              <Loader variant="thinking" size="xs" /> Analyzing the posting and
-              your resume…
+            <p className="text-(--color-text-muted)">
+              <Spinner /> Analyzing the posting and your resume…
             </p>
           )}
 
@@ -107,12 +114,13 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
           />
 
           {run.phase === 'writing' && (
-            <div className="stack" aria-live="polite">
-              <p className="muted">
-                <Loader variant="writing" size="xs" /> Writing your tailored
-                resume…
+            <div className="flex flex-col gap-(--space-4)" aria-live="polite">
+              <p className="text-(--color-text-muted)">
+                <Spinner /> Writing your tailored resume…
               </p>
-              <pre className="progress">{run.progress}</pre>
+              <pre className="font-(family-name:--font-mono) text-(length:--text-sm) whitespace-pre-wrap text-(--color-text-muted)">
+                {run.progress}
+              </pre>
             </div>
           )}
 
@@ -121,7 +129,9 @@ export function App({ client, auth = realAuth, chromeless = false }: AppProps) {
           )}
 
           {run.phase === 'error' && !run.signedOut && (
-            <Alert tone="danger">Something went wrong: {run.error}</Alert>
+            <Alert variant="destructive">
+              Something went wrong: {run.error}
+            </Alert>
           )}
         </Card>
       </div>

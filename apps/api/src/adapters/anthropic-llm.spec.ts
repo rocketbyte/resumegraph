@@ -4,7 +4,7 @@ import {
   LlmIncompleteOutputError,
   ModelBusyError,
   ValidationError,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * Stub `@langchain/anthropic` so these assertions cover the adapter's own

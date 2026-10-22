@@ -308,7 +308,7 @@ hundred bytes per document to list, whatever the résumés weigh.
 
 `GET /runs?limit=1..100&cursor=` pages newest first. It uses the composite index
 `runs(owner_id asc, created_at desc, __name__ desc)` in `firestore.indexes.json`, deployed with
-`firebase deploy --only firestore:indexes`. The library screen still loads every summary,
+`firebase deploy --project prod --only firestore:indexes`. The library screen still loads every summary,
 because its search and filters run in the browser. Move it to pages only if accounts grow to
 thousands of documents.
 
@@ -327,7 +327,7 @@ thousands of documents.
 - [ ] Anthropic usage tier sized for peak (§3.1); **auto-reload on**; spend limit and alerts set.
 - [ ] `WORK_MAX_INSTANCES` set from §3; `VITE_API_WORK_URL` set after the first deploy (§4).
 - [ ] Renderer redeployed with `RENDER_MAX_INSTANCES` sized to expected first renders.
-- [ ] Composite index deployed (`firebase deploy --only firestore:indexes`).
+- [ ] Composite index deployed (`firebase deploy --project prod --only firestore:indexes`).
 - [ ] Load test run on staging at the target concurrency; results within §5's targets.
 - [ ] `tools/setup-monitoring.sh` run, with a budget; test alert received.
 - [ ] App Check through `monitor` to `enforce` (§7); verified email on.

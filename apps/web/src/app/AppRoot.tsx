@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useReducer, useRef, useState } from 'react';
 import { BrowserRouter } from 'react-router-dom';
-import { TemplateLocaleProvider } from '@cvgs/resume-templates';
+import { TemplateLocaleProvider } from '@resumekit/react';
 import { m, useLocale } from '../i18n/index.js';
 import { onAuthChange, signOut } from '../auth.js';
 import {
@@ -12,8 +12,9 @@ import {
 import { LaunchScreen } from '../guest/LaunchScreen.js';
 import { AuthPage } from '../features/auth/AuthPage.js';
 import { AppShell } from '../shell/AppShell.js';
-import { Alert, LoadingState } from '../ui/index.js';
 import type { AccountClient } from '../api.js';
+import { Alert } from '@/components/ui/alert';
+import { LoadingState } from '@/components/LoadingState';
 
 /** Auth actions the gate needs, injectable so tests avoid Firebase. */
 export interface GateAuth {
@@ -117,8 +118,8 @@ export function AppRoot({
 
   if (authError) {
     return (
-      <div className="app-loading">
-        <Alert tone="danger">
+      <div className="min-h-[100vh] flex flex-col items-center justify-center">
+        <Alert variant="destructive">
           {m.app_auth_unavailable({ detail: authError })}
         </Alert>
       </div>

@@ -4,14 +4,17 @@ import {
   orderedTerms,
   type BillingTerm,
   type PlanId,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { formatMoney } from '../../i18n/core-text.js';
 import { m } from '../../i18n/index.js';
+import { cn } from '@/lib/utils';
 
 export interface TermTabsProps {
   plan: PlanId;
   selected: BillingTerm;
   onSelect: (term: BillingTerm) => void;
+  /** The featured card's track takes the accent's tint. */
+  featured?: boolean;
 }
 
 const LABELS: Record<BillingTerm, () => string> = {
@@ -27,7 +30,12 @@ const LABELS: Record<BillingTerm, () => string> = {
  * an extra click and nothing is greyed out as the wrong answer — the nudge in
  * this design is which term is pre-selected, and that is as far as it goes.
  */
-export function TermTabs({ plan, selected, onSelect }: TermTabsProps) {
+export function TermTabs({
+  plan,
+  selected,
+  onSelect,
+  featured,
+}: TermTabsProps) {
   const terms = orderedTerms(plan);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -55,7 +63,11 @@ export function TermTabs({ plan, selected, onSelect }: TermTabsProps) {
 
   return (
     <div
-      className="plan__terms"
+      className={cn(
+        'flex gap-(--space-1) overflow-x-auto rounded-(--radius-full) border border-(--color-border) bg-(--color-surface-2) p-(--space-1)',
+        featured &&
+          'bg-[color-mix(in_srgb,var(--color-accent)_10%,transparent)]',
+      )}
       role="tablist"
       aria-label={m.plans_billing_period()}
     >
@@ -69,7 +81,11 @@ export function TermTabs({ plan, selected, onSelect }: TermTabsProps) {
           role="tab"
           aria-selected={tab.active}
           tabIndex={tab.active ? 0 : -1}
-          className={`plan__term${tab.active ? ' plan__term--on' : ''}`}
+          className={cn(
+            'flex-1 cursor-pointer rounded-(--radius-full) bg-transparent px-(--space-1) py-[0.4rem] text-center text-(length:--text-xs) whitespace-nowrap text-(--color-text-muted) transition-[background-color,color] duration-140 ease-[ease] motion-reduce:transition-none',
+            tab.active &&
+              'bg-(--color-accent) font-semibold text-(--color-on-accent)',
+          )}
           onClick={tab.pick}
           onKeyDown={(e) => onKeyDown(e, i)}
         >
@@ -97,16 +113,18 @@ export function TermPrice({ plan, term }: TermPriceProps) {
   if (!details) return null;
 
   return (
-    <div className="plan__pricing">
-      <p className="plan__price">
-        <span className="plan__amount">
+    <div className="grid gap-(--space-1)">
+      <p className="flex items-baseline gap-(--space-2)">
+        <span className="text-(length:--text-2xl) leading-(--leading-tight) font-bold tracking-[-0.03em]">
           {formatMoney(details.per_month_cents)}
         </span>
-        <span className="plan__cadence">{m.plans_per_month_short()}</span>
+        <span className="text-(length:--text-sm) text-(--color-text-muted)">
+          {m.plans_per_month_short()}
+        </span>
       </p>
 
       {/* Not a footnote. This is the number that appears on the statement. */}
-      <p className="plan__billed">
+      <p className="text-(length:--text-sm) text-(--color-text-muted)">
         {m.plans_billed_every({
           price: formatMoney(details.billed_cents),
           months: details.months,

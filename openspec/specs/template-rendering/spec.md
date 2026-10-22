@@ -80,10 +80,17 @@ because it addresses résumé fields rather than template structure.
 ### Requirement: The template catalog is framework-free data
 
 `libs/core` SHALL define the set of available resume templates as **data**: each entry carries a
-stable identifier, a display name, a one-line description, the page size it is designed for, and
-the ATS properties it guarantees. The catalog SHALL depend on nothing but `zod` — no React, no
-editor library, no rendering code — so that the same catalog is readable by the API, the web app,
-and any future render service.
+stable identifier, a display name, a one-line description, the page size it is designed for, **the
+number of columns its body is laid out in**, and the ATS properties it guarantees. The catalog SHALL
+depend on nothing but `zod` — no React, no editor library, no rendering code — so that the same
+catalog is readable by the API, the web app, and any future render service.
+
+The column count SHALL be **structured data**, not derived by reading the guarantee text. A
+guarantee is a sentence written for a candidate; a value read out of one would become wrong the
+first time it was reworded, in a claim a screening system depends on.
+
+The column count SHALL agree with what that template's renderer actually does, and with what its
+guarantees say in words.
 
 A template identifier SHALL be validated by a schema derived from the catalog, so that an
 identifier absent from the catalog cannot be stored or requested.
@@ -94,8 +101,13 @@ chosen for it.
 #### Scenario: Every catalog entry is complete
 
 - **WHEN** the catalog is read
-- **THEN** every entry has a non-empty name, a non-empty description, a page size, and at least
-  one stated ATS property
+- **THEN** every entry has a non-empty name, a non-empty description, a page size, a column count,
+  and at least one stated ATS property
+
+#### Scenario: The column count agrees with the guarantees
+
+- **WHEN** a template states two columns in its guarantees
+- **THEN** its structured column count is two, and the reverse holds for a single-column template
 
 #### Scenario: An unknown template identifier is refused
 
@@ -346,7 +358,7 @@ describes the product rather than any account.
 
 - **WHEN** the templates are requested
 - **THEN** the response carries each offered template's identifier, name, description, page size,
-  ATS guarantees, and its emphasis and badge when configured
+  column count, ATS guarantees, and its emphasis and badge when configured
 
 #### Scenario: The response is not owner-scoped
 

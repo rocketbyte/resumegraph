@@ -16,7 +16,11 @@
  *
  *   pnpm nx run api:seed-templates
  */
-import { DEFAULT_TEMPLATE_ID, TEMPLATES, type TemplateId } from '@cvgs/core';
+import {
+  DEFAULT_TEMPLATE_ID,
+  TEMPLATES,
+  type TemplateId,
+} from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 
 const COLLECTION = 'templates';

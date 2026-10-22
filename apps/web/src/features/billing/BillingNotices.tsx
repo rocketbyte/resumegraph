@@ -1,13 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { planDetails, type UsageView } from '@cvgs/core';
-import { Alert, ToastRegion, useToasts } from '../../ui/index.js';
+import { planDetails, type UsageView } from '@resumegraph/core';
 import { useBilling } from './BillingProvider.js';
 import { describeTransition, formatDay } from './transitions.js';
-import './billing.css';
 import { m, rich } from '../../i18n/index.js';
+import { Alert } from '@/components/ui/alert';
+import { toast } from 'sonner';
 
 /** Where a PayPal subscriber updates the card or balance a subscription charges. */
+const BANNER =
+  'mb-(--space-4) [&_a]:font-semibold [&_a]:text-inherit [&_a]:underline';
+
 export const PROVIDER_BILLING_URL = 'https://www.paypal.com/myaccount/autopay/';
 
 /**
@@ -20,7 +23,6 @@ export const PROVIDER_BILLING_URL = 'https://www.paypal.com/myaccount/autopay/';
 export function BillingNotices() {
   const billing = useBilling();
   const usage = billing?.usage ?? null;
-  const { toasts, push } = useToasts(6000);
   const previous = useRef<UsageView | null>(null);
 
   useEffect(() => {
@@ -29,8 +31,8 @@ export function BillingNotices() {
     previous.current = usage;
     if (!before) return;
     const message = describeTransition(before, usage);
-    if (message) push(message);
-  }, [usage, push]);
+    if (message) toast(message, { duration: 6000 });
+  }, [usage]);
 
   const subscription = usage?.subscription;
   const name = usage ? planDetails(usage.plan).name : '';
@@ -38,7 +40,7 @@ export function BillingNotices() {
   return (
     <>
       {subscription?.status === 'past_due' && (
-        <Alert tone="warning" className="billing-banner">
+        <Alert variant="warning" className={BANNER}>
           <span>
             <strong>{m.notice_past_due()}</strong>{' '}
             {formatDay(subscription.payment_retry_at)
@@ -54,7 +56,7 @@ export function BillingNotices() {
         </Alert>
       )}
       {subscription?.status === 'suspended' && (
-        <Alert tone="danger" className="billing-banner">
+        <Alert variant="destructive" className={BANNER}>
           <span>
             <strong>{m.notice_suspended()}</strong>{' '}
             {rich(m.notice_suspended_body, {
@@ -68,7 +70,6 @@ export function BillingNotices() {
           </span>
         </Alert>
       )}
-      <ToastRegion toasts={toasts} />
     </>
   );
 }

@@ -4,15 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { createCareerProfileClient, createResumeClient } from '../api.js';
 import { useExportPdf } from '../features/template/useExportPdf.js';
 import { Link, useParams } from 'react-router-dom';
-import { asResumeObject, type ResumeObject } from '@cvgs/core';
-import { DocumentAutosaveProvider } from '@cvgs/resume-templates';
+import { asResumeObject, type ResumeObject } from '@resumegraph/core';
+import { DocumentAutosaveProvider } from '@resumekit/react';
 import type {
   AccountClient,
   CareerProfileClient,
   ResumeClient,
   TemplateClient,
 } from '../api.js';
-import { Alert, Card, Icon, Loader, LoadingState } from '../ui/index.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
 import { useSidebarClaim } from '../shell/SidebarCollapse.js';
 import { DownloadMenu } from '../features/template/DownloadMenu.js';
@@ -23,8 +22,13 @@ import {
   useDesignerState,
   usePresentedResume,
 } from '../features/template/useDesignerState.js';
-import '../features/template/designer.css';
 import { m, rich } from '../i18n/index.js';
+import { IconCheck, IconDeviceFloppy, IconPencil } from '@tabler/icons-react';
+import { Alert } from '@/components/ui/alert';
+import { Spinner } from '@/components/ui/spinner';
+import { LoadingState } from '@/components/LoadingState';
+import { Card } from '@/components/Card';
+import { PAGE, PAGE_TITLE } from '@/components/page';
 
 export interface EditResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -182,15 +186,15 @@ export function EditResume({
 
   if (loadFailed) {
     return (
-      <div className="section">
-        <Alert tone="danger">{m.saved_load_failed()}</Alert>
+      <div data-slot="page" className={PAGE}>
+        <Alert variant="destructive">{m.saved_load_failed()}</Alert>
       </div>
     );
   }
 
   if (!run) {
     return (
-      <div className="section">
+      <div data-slot="page" className={PAGE}>
         <LoadingState label={m.saved_loading()} />
       </div>
     );
@@ -200,12 +204,12 @@ export function EditResume({
   // status is rather than offering an editor over nothing.
   if (!base || !presented) {
     return (
-      <div className="section">
-        <header className="section__head">
-          <h1>{m.editor_title()}</h1>
+      <div data-slot="page" className={PAGE}>
+        <header>
+          <h1 className={PAGE_TITLE}>{m.editor_title()}</h1>
         </header>
         <Card>
-          <p className="muted">
+          <p className="text-(--color-text-muted)">
             {rich(m.editor_nothing_yet, {
               status: <strong>{statusLabel(run.status)}</strong>,
             })}
@@ -228,7 +232,7 @@ export function EditResume({
       : { ...run, ...(renamed ? { name: renamed } : { name: undefined }) };
 
   return (
-    <div className="section">
+    <div data-slot="page" className={PAGE}>
       {/*
        * The way back to the PREVIEW, pinned rather than in the flow.
        *
@@ -292,12 +296,12 @@ export function EditResume({
                */}
               <button
                 type="button"
-                className="fmt__action"
+                className="inline-flex items-center justify-center gap-[3px] w-[1.875rem] h-[1.875rem] text-(--color-text-muted) bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer shadow-(--shadow-sm) [transition:background_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out)] p-0 hover:not-disabled:text-(--color-text) hover:not-disabled:bg-(--color-surface-2) hover:not-disabled:shadow-(--shadow-md) hover:not-disabled:[transform:translateY(-1px)] active:not-disabled:shadow-none active:not-disabled:[transform:translateY(0)] disabled:shadow-none disabled:text-(--color-text-subtle) disabled:cursor-default disabled:opacity-[0.55] motion-reduce:[transition:none] motion-reduce:hover:not-disabled:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] data-pending:text-(--color-on-accent) data-pending:bg-(--color-accent) data-pending:border-(--color-accent) data-[tone=error]:text-(--color-on-danger) data-[tone=error]:bg-(--color-danger-fill) data-[tone=error]:border-(--color-danger-fill)"
                 aria-label={m.editor_rename_doc()}
                 title={m.editor_rename()}
                 onClick={() => setRenaming(true)}
               >
-                <Icon name="edit" size={16} />
+                <IconPencil size={16} />
               </button>
 
               {/*
@@ -321,13 +325,13 @@ export function EditResume({
                  */
                 <button
                   type="button"
-                  className="fmt__action"
+                  className="inline-flex items-center justify-center gap-[3px] w-[1.875rem] h-[1.875rem] text-(--color-text-muted) bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer shadow-(--shadow-sm) [transition:background_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out)] p-0 hover:not-disabled:text-(--color-text) hover:not-disabled:bg-(--color-surface-2) hover:not-disabled:shadow-(--shadow-md) hover:not-disabled:[transform:translateY(-1px)] active:not-disabled:shadow-none active:not-disabled:[transform:translateY(0)] disabled:shadow-none disabled:text-(--color-text-subtle) disabled:cursor-default disabled:opacity-[0.55] motion-reduce:[transition:none] motion-reduce:hover:not-disabled:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] data-pending:text-(--color-on-accent) data-pending:bg-(--color-accent) data-pending:border-(--color-accent) data-[tone=error]:text-(--color-on-danger) data-[tone=error]:bg-(--color-danger-fill) data-[tone=error]:border-(--color-danger-fill)"
                   data-tone="error"
                   aria-label={SAVE_LABEL.error()}
                   title={SAVE_LABEL.error()}
                   onClick={() => void save()}
                 >
-                  <Icon name="save" size={16} />
+                  <IconDeviceFloppy size={16} />
                 </button>
               ) : (
                 /*
@@ -339,7 +343,7 @@ export function EditResume({
                  * noisy.
                  */
                 <span
-                  className="fmt__status"
+                  className="inline-flex items-center justify-center w-[1.875rem] h-[1.875rem] text-(--color-text-subtle) cursor-default data-[state=idle]:text-(--color-success) data-[state=idle]:opacity-[0.75] data-[state=saved]:text-(--color-success) data-[state=saved]:opacity-[0.75] data-[state=saving]:text-(--color-text-muted) data-[state=dirty]:text-(--color-text-muted)"
                   data-state={status}
                   title={SAVE_LABEL[status]()}
                   aria-hidden="true"
@@ -356,12 +360,11 @@ export function EditResume({
                    * not-yet-written is a state, and states are drawn still.
                    */}
                   {status === 'saving' ? (
-                    <Loader variant="pulse" size="xs" />
+                    <Spinner />
+                  ) : status === 'dirty' ? (
+                    <IconDeviceFloppy size={16} />
                   ) : (
-                    <Icon
-                      name={status === 'dirty' ? 'save' : 'check'}
-                      size={16}
-                    />
+                    <IconCheck size={16} />
                   )}
                 </span>
               )}

@@ -1,5 +1,5 @@
-import { Icon } from '../../ui/index.js';
 import { checkoutAssurances } from './checkoutCopy.js';
+import { IconCheck } from '@tabler/icons-react';
 
 /**
  * The two objections a reader is holding at this exact moment, as their own
@@ -15,16 +15,21 @@ import { checkoutAssurances } from './checkoutCopy.js';
  */
 export function CheckoutAssurances() {
   return (
-    <ul className="checkout-assure">
+    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-(--space-4) p-0">
       {checkoutAssurances().map(({ title, body }) => (
-        <li key={title} className="checkout-assure__item">
-          <h2 className="checkout-assure__title">
-            <span className="checkout-assure__mark">
-              <Icon name="check" size={14} />
+        <li
+          key={title}
+          className="rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface) p-(--space-4)"
+        >
+          <h2 className="flex items-center gap-(--space-2) text-(length:--text-sm) font-semibold text-(--color-text)">
+            <span className="flex size-[1.4rem] flex-none items-center justify-center rounded-(--radius-sm) bg-(--color-success-weak) text-(--color-success-ink)">
+              <IconCheck size={14} />
             </span>
             {title}
           </h2>
-          <p className="checkout-assure__body">{body}</p>
+          <p className="mt-(--space-2) text-xs/[1.55] text-pretty text-(--color-text-muted)">
+            {body}
+          </p>
         </li>
       ))}
     </ul>

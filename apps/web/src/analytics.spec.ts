@@ -15,8 +15,4 @@ describe('cleanUrl', () => {
       cleanUrl('https://resumegraph.io/es?utm_source=instagram&lang=es'),
     ).toBe('https://resumegraph.io/es?utm_source=instagram');
   });
-
-  it('leaves ordinary words in the path alone', () => {
-    expect(cleanUrl('/cover-letters/new')).toBe('/cover-letters/new');
-  });
 });

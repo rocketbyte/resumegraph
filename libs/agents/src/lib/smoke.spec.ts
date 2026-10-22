@@ -1,5 +1,9 @@
 import { createPipeline } from './graph.js';
-import { qualitySignals, unsupportedClaims, type LlmPort } from '@cvgs/core';
+import {
+  qualitySignals,
+  unsupportedClaims,
+  type LlmPort,
+} from '@resumegraph/core';
 import type { ModelRouting } from './routing.js';
 
 /**

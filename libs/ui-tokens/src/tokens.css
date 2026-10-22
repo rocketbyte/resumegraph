@@ -93,30 +93,34 @@
    * The private ramps stay for anything that has not been restyled yet.
    */
   /*
-   * A soft, faintly cool ground — not near-white. Every surface above it is a
-   * rounded card, and cards only read as cards when the ground is a step down
-   * from them: at #fdfdfd the frame between them disappeared.
+   * The ground is the product's own: a crisp, faintly blue light drawn from
+   * the accent, carrying a graph-paper dot grid and a soft accent glow
+   * (`bg-ground` in the web app's theme). Not near-white.
+   * Every surface above it is a rounded card, and cards only read as cards
+   * when the ground is a step down from them.
    */
-  --color-bg: #f8f9fb;
-  --color-surface: oklch(0.995 0.004 75);
+  --color-bg: oklch(0.982 0.003 255);
+  --color-surface: #ffffff;
   /* Layered container ramp — a panel on a panel steps up, never invents a color.
-     The canvas tints these toward the accent rather than toward grey, which is
-     most of why its chrome reads warm instead of technical. */
-  --color-surface-2: oklch(0.965 0.016 256);
-  --color-surface-3: oklch(0.945 0.02 256);
-  --color-surface-4: oklch(0.92 0.02 262);
+     One neutral grey scale: hover, muted and selected fills carry no tint. */
+  --color-surface-2: #f3f3f5;
+  --color-surface-3: #ececef;
+  --color-surface-4: #e4e4e8;
   /* `border` is decorative separation (cards, panels, dividers) and has no
      contrast minimum; `border-strong` bounds interactive controls and does. */
   /*
-   * Settled by eye across a few passes: darker than the canvas's 0.94 so the
-   * rail reads as a panel rather than an area, then walked back lighter twice.
+   * A neutral hairline: it outlines cards and fields on its own, without a
+   * resting shadow.
    *
    * Decorative only: `--color-border-strong` remains the one with a contrast
    * floor to meet, so nothing that bounds a control moves with this.
    */
-  --color-border: oklch(0.935 0.012 70);
+  --color-border: #e6e6ea;
+  /* A hovered card's outline: a step past the hairline, well short of the
+     control boundary (#138). */
+  --color-border-hover: #d4d4da;
   --color-border-strong: var(--neutral-450);
-  --color-text: oklch(0.32 0.02 256);
+  --color-text: #18181b;
   /*
    * MEASURED against every ground the token actually lands on — not only
    * `--color-surface`, which is the lightest one there is.
@@ -148,8 +152,8 @@
    * does not clear 4.5:1, and it is deliberately NOT used for body text. See
    * the note above `--color-on-accent`.
    */
-  --color-text-muted: oklch(0.49 0.02 256);
-  --color-text-subtle: oklch(0.68 0.02 256);
+  --color-text-muted: #52525b;
+  --color-text-subtle: #71717a;
   /*
    * The LINK blue — 5.09:1 on surface, so accent-as-text passes.
    *
@@ -267,15 +271,14 @@
   /* The ground a document rests ON — the content card, and the sunken stage
      inside it. Not the document's own paper, which is white in both themes
      because it is paper. */
-  --color-canvas: #fffdfd;
-  /* --color-canvas-sunken: oklch(0.988 0.01 70); */
-  --color-canvas-sunken: #f8f9fb;
+  --color-canvas: #ffffff;
+  --color-canvas-sunken: oklch(0.982 0.003 255);
 
-  /* A blue-tinted surface: the current nav row, the plan card, the identity
+  /* The selected surface: the current nav row, the plan card, the identity
      row, the score panel. `-tint` is a row INSIDE one of those, `-tile` a tile
      on one, `-line` the hairline around one. */
-  --color-accent-surface: oklch(0.968 0.014 256);
-  --color-accent-tint: oklch(0.978 0.01 256);
+  --color-accent-surface: #ececef;
+  --color-accent-tint: #f3f3f5;
   --color-accent-tile: oklch(0.995 0.004 256 / 0.8);
   --color-accent-line: oklch(0.9 0.035 256);
   --color-accent-track: oklch(0.92 0.02 256);
@@ -293,6 +296,23 @@
   /* Secondary text on one. 5.02:1 light, 6.57:1 dark — this one is used at
      11.5px, so it is the least forgiving pairing in the set. */
   --color-accent-ink-soft: oklch(0.52 0.06 256);
+  /* Selection, refined (#138): the accent mixed into the surface — the current
+     nav row, and a lighter step for hover. Both follow the theme, because they
+     mix whatever the accent and surface are. */
+  --color-selected: color-mix(
+    in oklab,
+    var(--color-accent) 9%,
+    var(--color-surface)
+  );
+  --color-hover-tint: color-mix(
+    in oklab,
+    var(--color-accent) 4%,
+    var(--color-surface)
+  );
+  /* The ground's texture: graph-paper dots and the glow from the top. */
+  --ground-dot: color-mix(in oklab, var(--color-accent-ink) 13%, transparent);
+  --ground-glow: color-mix(in oklab, var(--color-accent) 8%, transparent);
+  --ground-glow-2: color-mix(in oklab, oklch(0.62 0.16 300) 4%, transparent);
   /* The product's name, in the rail. Near-black with a blue cast rather than
      the accent: set in the accent it competed with the mark beside it, and two
      blues at different lightnesses read as a mistake rather than a pair. */
@@ -320,7 +340,7 @@
   --color-warning-ink: oklch(0.52 0.11 70);
 
   /* The scrollbar, which is chrome on every surface and therefore neither. */
-  --color-scrollbar: oklch(0.9 0.012 75);
+  --color-scrollbar: #d4d4d8;
 
   /*
    * --- Typography ---
@@ -329,17 +349,16 @@
    * retuned to the "Resume editor design refresh" canvas. Both surfaces read
    * these tokens, so the two properties cannot drift into two typefaces.
    *
-   * Plus Jakarta Sans is the softer, rounder grotesque the redesign is built
-   * on — it is what makes the chrome read as friendly rather than technical,
-   * and it is why `--font-display` and `--font-sans` are now the SAME family
-   * at different weights rather than two families.
+   * Figtree, warm but crisp (`web-clean-calm`, #138): `--font-display` and
+   * `--font-sans` are the same family at different weights. The marketing site
+   * sets its own stack in `site.css`.
    */
   --font-display:
-    'Plus Jakarta Sans', 'Hanken Grotesk', 'Inter', ui-sans-serif, system-ui,
-    -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    'Figtree', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
   --font-sans:
-    'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system,
-    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    'Figtree', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
   /*
    * For DOCUMENT typography — a résumé's name block and section headings.
    * Deliberately separate from the interface family: a document that looks
@@ -388,11 +407,11 @@
    * 14px for a row or a button. Because every surface in both apps styles
    * against these, the softening is one edit rather than a sweep.
    */
-  --radius-sm: 10px; /* small square controls */
-  --radius-md: 12px; /* tab pill */
-  --radius-lg: 14px; /* nav row, button */
-  --radius-xl: 18px; /* card inside a panel */
-  --radius-2xl: 10px; /* a whole panel */
+  --radius-sm: 6px; /* small square controls */
+  --radius-md: 8px; /* controls */
+  --radius-lg: 8px; /* nav row, button */
+  --radius-xl: 12px; /* card */
+  --radius-2xl: 12px; /* a whole panel */
   --radius-full: 99px;
 
   /*
@@ -403,9 +422,9 @@
    * hard inward, which reads as a card resting on paper rather than as a box
    * with a grey blur behind it.
    */
-  --shadow-sm: 0 1px 2px oklch(0.4 0.03 60 / 0.04);
-  --shadow-md: 0 12px 30px -18px oklch(0.4 0.03 60 / 0.18);
-  --shadow-lg: 0 22px 50px -22px oklch(0.4 0.03 60 / 0.45);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-md: 0 8px 24px -12px rgb(0 0 0 / 0.12);
+  --shadow-lg: 0 20px 40px -20px rgb(0 0 0 / 0.25);
   --shadow-accent: 0 8px 18px -10px oklch(0.56 0.195 258 / 0.9);
   /* The panel ring, drawn inside the radius — see the canvas's `inset 0 0 0 1px`. */
   --ring-inset: inset 0 0 0 1px oklch(0.95 0.008 70);
@@ -442,6 +461,7 @@
   --color-surface-3: #2a2e33;
   --color-surface-4: #33383e;
   --color-border: #2c2f36;
+  --color-border-hover: #3a3e46;
   /* Was #5a5d6b — only 2.59:1 against the dark surface, under the 3:1 needed
      to identify a control's edge. Now 3.47:1. */
   --color-border-strong: #6b7182;
@@ -534,7 +554,7 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
-  background: var(--color-bg);
+  background-color: var(--color-bg);
   color: var(--color-text);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;

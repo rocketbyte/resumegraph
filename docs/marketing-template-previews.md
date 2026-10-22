@@ -12,16 +12,16 @@ demo's last scene (Executive) and on every resume example page (`/resume-example
 **A panel is the template itself.** Since #113 the paper is the real template's read-only page,
 rendered at build time and styled by the templates' own CSS. It is not a copy.
 
-- **The renderer.** `libs/resume-templates` builds `@cvgs/resume-templates/static`
-  (`nx run resume-templates:build-static`). It is a Node module, `renderStatic(template, resume,
+- **The renderer.** `@resumekit/react` ships `@resumekit/react/static` prebuilt (resumekit's
+  `pnpm build`). It is a Node module, `renderStatic(template, resume,
 language)`, that server-renders the real components in read-only mode and returns HTML.
   - Read-only, every field is plain markup from props, so the server render equals the browser
-    render. `libs/resume-templates/src/static/parity.spec.tsx` asserts it for every template, in
+    render. resumekit's `packages/react/src/static/parity.spec.tsx` asserts it for every template, in
     both languages, over full, empty and awkward resumes.
   - The editor is different: Craft.js fills node props in an effect that a server render never
     runs, so an authoring render would be empty (`export/entry.spec.ts`). Nothing here authors.
-- **The stylesheet.** The same build writes `@cvgs/resume-templates/static.css` (the shared
-  kit, nodes and canvas) and `@cvgs/resume-templates/static/<id>.css` (one per template): every
+- **The stylesheet.** The same build writes `@resumekit/react/static.css` (the shared
+  kit, nodes and canvas) and `@resumekit/react/static/<id>.css` (one per template): every
   CSS file in the library, pruned to the rules a read-only page can match, and minified.
   - Marketing imports the shared sheet and the sheet of each template it shows through
     `src/papers.css`, linked only by the six page shapes that show a paper (the two home pages,
@@ -33,7 +33,7 @@ language)`, that server-renders the real components in read-only mode and return
     zero specificity, `kit/heading.css`), so seventeen invented `h1`s never enter the page
     outline.
   - It also omits editor attributes.
-- **The boundary.** `scope:marketing` may import `@cvgs/resume-templates/static` and nothing else
+- **The boundary.** `scope:marketing` may import `@resumekit/react/static` and nothing else
   from the library (`apps/marketing/eslint.config.mjs`). The renderer runs at build time only;
   the site ships no React and no script for it. It is loaded on first use rather than imported,
   because Nx loads the Vite config to compute the graph before anything is built.
@@ -60,7 +60,7 @@ lines disclose it is not built for screening systems is never shown under this h
      - `org` is `Company · City`;
      - `dates` is `start — end`;
      - skill `items` are `·`-separated.
-2. **Link its stylesheet**: `@import '@cvgs/resume-templates/static/<id>.css';` in
+2. **Link its stylesheet**: `@import '@resumekit/react/static/<id>.css';` in
    `src/papers.css`. `render.spec.ts` holds the imports to the records.
 3. **Build and look.** `pnpm nx run-many -t build test lint typecheck --projects=marketing`, then
    look at the rendered page.

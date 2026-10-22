@@ -2,7 +2,7 @@ import {
   GUEST_LIMITS,
   type GuestSession,
   type GuestSessionStore,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 
 const COLLECTION = 'guest_sessions';

@@ -1,5 +1,5 @@
 {
-  "name": "@cvgs/web",
+  "name": "@resumegraph/web",
   "version": "0.0.1",
   "private": true,
   "nx": {
@@ -40,7 +40,10 @@
       "lint": {
         "dependsOn": [
           "i18n-compile"
-        ]
+        ],
+        "options": {
+          "max-warnings": 0
+        }
       },
       "test": {
         "dependsOn": [
@@ -56,13 +59,28 @@
     }
   },
   "dependencies": {
-    "@cvgs/core": "workspace:*",
-    "@cvgs/resume-templates": "workspace:*",
-    "@cvgs/ui-billing": "workspace:*",
-    "@cvgs/ui-tokens": "workspace:*",
+    "@base-ui/react": "1.9.0",
+    "@dnd-kit/core": "6.3.1",
     "@paypal/react-paypal-js": "^10.6.0",
+    "@resumegraph/core": "workspace:*",
+    "@resumegraph/ui-tokens": "workspace:*",
+    "@resumekit/react": "catalog:",
     "@sentry/react": "^10.76.2",
+    "@tabler/icons-react": "3.49.0",
+    "@tailwindcss/vite": "4.3.3",
     "@tanstack/react-query": "^5.104.1",
-    "firebase": "^12.19.0"
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "firebase": "^12.19.0",
+    "motion": "13.4.6",
+    "partial-json": "0.1.7",
+    "react-dropzone": "^20.1.4",
+    "sonner": "2.0.8",
+    "tailwind-merge": "3.7.0",
+    "tailwindcss": "4.3.3",
+    "tw-animate-css": "1.4.0"
+  },
+  "devDependencies": {
+    "shadcn": "4.21.4"
   }
 }

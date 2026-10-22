@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuses a commit that would ship a `pnpm dev:link` to a local resumekit checkout.
+# Enabled by `pnpm install` (the root `prepare` script sets core.hooksPath).
+exec node tools/resumekit/link.mjs --staged

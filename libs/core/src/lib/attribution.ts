@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { normalizeEmployer, normalizeTitle } from './merge.js';
-import type { Experience, ResumeObject } from './resume.js';
+import type { Experience, ResumeObject } from '@resumekit/schema';
 
 /**
  * Where an answered experience actually happened.

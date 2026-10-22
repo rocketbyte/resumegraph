@@ -25,7 +25,7 @@ import {
   type RunSummary,
   type RunView,
   type UsageMeter,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 const routing = {
   writerModel: 'writer-x',
@@ -511,6 +511,22 @@ describe('POST /runs', () => {
       seniority: 'senior',
       keywords: ['Kubernetes', 'Terraform'],
     });
+  });
+
+  it('lists every requirement with its evidence, and no résumé proof', async () => {
+    const { app } = appWith([sampleJobSpec, sampleGapReport]);
+    const res = await app.request('/runs', {
+      method: 'POST',
+      body: JSON.stringify(createBody),
+      headers: { 'content-type': 'application/json' },
+    });
+    const body = await jsonOf<CreateRunResponse>(res);
+    expect(body.requirements?.map((r) => [r.id, r.evidence])).toEqual([
+      ['kubernetes', 'strong'],
+      ['terraform', 'none'],
+    ]);
+    // The gap report quotes the résumé as proof; that never leaves the server.
+    expect(JSON.stringify(body)).not.toContain('Ran production Kubernetes');
   });
 
   /**

@@ -1,4 +1,4 @@
-import '../../thumbnails.css';
+import { THUMB } from '../../thumbStyles.js';
 
 /**
  * Executive, at chooser scale.
@@ -10,33 +10,33 @@ import '../../thumbnails.css';
  */
 export function ExecutiveThumb() {
   return (
-    <span className="thumb" aria-hidden="true">
-      <span className="thumb__band">
-        <span className="thumb__mono" />
-        <span className="thumb__band-text">
-          <span className="thumb__name thumb__name--onband" />
-          <span className="thumb__sub thumb__sub--onband" />
+    <span className={THUMB} aria-hidden="true">
+      <span className="flex flex-none gap-[4px] items-center bg-(--t-navy) p-[6px]">
+        <span className="flex-none w-[11px] h-[11px] border-[length:1px] border-solid border-[#ffffff]" />
+        <span className="flex flex-1 flex-col gap-[3px] min-w-0">
+          <span className="w-[80%] h-[4px] rounded-[1px] bg-white" />
+          <span className="w-[80%] h-[2px] rounded-[1px] bg-[rgb(255_255_255_/_70%)]" />
         </span>
       </span>
 
-      <span className="thumb__pad">
-        <span className="thumb__head thumb__head--accent" />
+      <span className="flex flex-1 flex-col gap-[3px] items-center py-[7px] px-[6px] in-data-[slot=row-thumb]:p-[3px] in-data-[slot=row-thumb]:gap-[2px]">
+        <span className="self-start w-[34%] h-[3px] mt-[3px] rounded-[1px] bg-(--t-navy)" />
         {/* Two columns, as the document has them — visual columns over one
             list, which is the distinction its ATS notes turn on. */}
-        <span className="thumb__cols">
-          <span className="thumb__col">
-            <span className="thumb__line" />
-            <span className="thumb__line thumb__line--short" />
+        <span className="flex gap-[5px] w-full">
+          <span className="flex flex-1 flex-col gap-[3px] min-w-0">
+            <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+            <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
           </span>
-          <span className="thumb__col">
-            <span className="thumb__line" />
-            <span className="thumb__line thumb__line--short" />
+          <span className="flex flex-1 flex-col gap-[3px] min-w-0">
+            <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+            <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
           </span>
         </span>
 
-        <span className="thumb__head thumb__head--accent" />
-        <span className="thumb__line" />
-        <span className="thumb__line thumb__line--short" />
+        <span className="self-start w-[34%] h-[3px] mt-[3px] rounded-[1px] bg-(--t-navy)" />
+        <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+        <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
       </span>
     </span>
   );

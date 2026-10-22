@@ -1,7 +1,11 @@
 import { afterEach, vi } from 'vitest';
-import type { RateLimiter } from '@cvgs/core';
+import type { RateLimiter } from '@resumegraph/core';
 import { createApp } from './app.js';
-import { buildDeps, deployedMisconfiguration } from './composition.js';
+import {
+  buildDeps,
+  deployedMisconfiguration,
+  localProductionAccess,
+} from './composition.js';
 import { makeRateLimit } from './metering/rate-limit.js';
 import { createInMemoryRateLimiter } from './dev/memory.js';
 
@@ -123,6 +127,38 @@ describe('costly unmetered work is rate limited per account', () => {
     );
     await expect(limit('user-1', 'export')).resolves.toBeUndefined();
     expect(reported).toHaveLength(1);
+  });
+});
+
+describe('a local server never touches production data', () => {
+  it('refuses the production project, and an unnamed one', () => {
+    expect(
+      localProductionAccess({ GOOGLE_CLOUD_PROJECT: 'resume-graph-stack' }),
+    ).toMatch(/production project/);
+    expect(localProductionAccess({})).toMatch(/GOOGLE_CLOUD_PROJECT/);
+  });
+
+  it('allows memory, the emulators, staging and the deployed runtime', () => {
+    expect(
+      localProductionAccess({
+        GOOGLE_CLOUD_PROJECT: 'resume-graph-stack',
+        CVGS_STORE: 'memory',
+      }),
+    ).toBeNull();
+    expect(
+      localProductionAccess({ FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080' }),
+    ).toBeNull();
+    expect(
+      localProductionAccess({
+        GOOGLE_CLOUD_PROJECT: 'resume-graph-stack-staging',
+      }),
+    ).toBeNull();
+    expect(
+      localProductionAccess({
+        K_SERVICE: 'api',
+        GOOGLE_CLOUD_PROJECT: 'resume-graph-stack',
+      }),
+    ).toBeNull();
   });
 });
 

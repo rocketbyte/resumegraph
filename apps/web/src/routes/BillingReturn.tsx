@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { PaymentDeclinedError, type UsageView } from '@cvgs/core';
+import { PaymentDeclinedError, type UsageView } from '@resumegraph/core';
 import { useBilling } from '../features/billing/BillingProvider.js';
-import { Button, GlassPanel, Loader } from '../ui/index.js';
 import { m } from '../i18n/index.js';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import { GlassPanel } from '@/components/GlassPanel';
+import { PAGE } from '@/components/page';
 
 export interface BillingReturnProps {
   /**
@@ -103,11 +106,11 @@ export function BillingReturn({
   }, [state, usage, settling, termChange]);
 
   return (
-    <div className="section">
-      <GlassPanel className="account__card">
+    <div data-slot="page" className={PAGE}>
+      <GlassPanel className="flex flex-col gap-(--space-4) items-stretch">
         {state === 'confirming' && (
           <p role="status">
-            <Loader variant="pulse" size="xs" />{' '}
+            <Spinner />{' '}
             {termChange
               ? m.return_confirming_change()
               : m.return_confirming_purchase()}
@@ -116,49 +119,59 @@ export function BillingReturn({
 
         {state === 'processing' && (
           <p role="status">
-            <Loader variant="pulse" size="xs" /> {m.return_processing()}
+            <Spinner /> {m.return_processing()}
           </p>
         )}
 
         {termChange && state === 'applied' && (
           <>
             <h1>{m.return_switch_title()}</h1>
-            <p className="muted">{m.return_switch_body()}</p>
+            <p className="text-(--color-text-muted)">
+              {m.return_switch_body()}
+            </p>
           </>
         )}
 
         {termChange && state === 'nothing' && (
           <>
             <h1>{m.return_unchanged_title()}</h1>
-            <p className="muted">{m.return_unchanged_body()}</p>
+            <p className="text-(--color-text-muted)">
+              {m.return_unchanged_body()}
+            </p>
           </>
         )}
 
         {!termChange && state === 'applied' && (
           <>
             <h1>{m.return_thanks_title()}</h1>
-            <p className="muted">{m.return_thanks_body()}</p>
+            <p className="text-(--color-text-muted)">
+              {m.return_thanks_body()}
+            </p>
           </>
         )}
 
         {!termChange && state === 'nothing' && (
           <>
             <h1>{m.return_nothing_title()}</h1>
-            <p className="muted">{m.return_nothing_body()}</p>
+            <p className="text-(--color-text-muted)">
+              {m.return_nothing_body()}
+            </p>
           </>
         )}
 
         {state === 'declined' && (
           <>
             <h1>{m.return_declined_title()}</h1>
-            <p className="muted">{m.return_declined_body()}</p>
+            <p className="text-(--color-text-muted)">
+              {m.return_declined_body()}
+            </p>
           </>
         )}
 
         {state === 'error' && (
           <>
             <h1>{m.return_error_title()}</h1>
-            <p className="muted">{m.return_error_body()}</p>
+            <p className="text-(--color-text-muted)">{m.return_error_body()}</p>
           </>
         )}
 

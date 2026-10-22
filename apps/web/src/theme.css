@@ -1,0 +1,497 @@
+/*
+ * The web app's components (`web-redesign`, #123): Tailwind v4 and shadcn/ui,
+ * wearing the product's own design tokens (`@resumegraph/ui-tokens`) — its type
+ * (Figtree), the accent blue, one neutral grey scale and radii, in both themes.
+ * The shadcn variables below are aliases of those tokens: change a value in
+ * the token library, never here.
+ */
+/* Cascade order: the design tokens' own element defaults sit in `tokens`, above
+   Tailwind's reset but below its components and utilities, so any utility wins
+   over them. The resume builder's own CSS is unlayered and wins over all of it,
+   as it must. */
+@layer theme, base, tokens, components, utilities;
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+/* Dark mode follows the app's own preference controller (`lib/theme.ts`), which
+   sets `data-theme` on <html> before first paint — not shadcn's `.dark` class. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* The tokens switch with `data-theme` themselves, so one mapping serves both. */
+:root {
+  /* The floating side panel: 272px, 20px off the edge. Published so a host
+     screen can reserve the width the panel takes out of flow. */
+  --side-panel-w: 272px;
+  --side-panel-gutter: 20px;
+  --side-panel-reserve: 0px;
+  --background: var(--color-bg);
+  --foreground: var(--color-text);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-text);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-text);
+  --primary: var(--color-accent);
+  --primary-foreground: var(--color-on-accent);
+  --secondary: var(--color-surface-2);
+  --secondary-foreground: var(--color-text);
+  --muted: var(--color-surface-2);
+  --muted-foreground: var(--color-text-muted);
+  --accent: var(--color-surface-2);
+  --accent-foreground: var(--color-text);
+  --destructive: var(--color-danger);
+  --border: var(--color-border);
+  --input: var(--color-border-strong);
+  --ring: var(--color-focus-ring);
+  --chart-1: var(--color-accent);
+  --chart-2: var(--color-accent-alt);
+  --chart-3: var(--color-success);
+  --chart-4: var(--color-warning);
+  --chart-5: var(--color-danger);
+  /* Insights marks (#128): the accent, validated with the dataviz checks. */
+  --series-1: #0c6ade;
+  --series-2: #eb6834;
+  /* The controls' radius (#138); the rest of the scale is derived. */
+  --radius: 8px;
+  --sidebar: var(--color-surface);
+  --sidebar-foreground: var(--color-text);
+  --sidebar-primary: var(--color-accent);
+  --sidebar-primary-foreground: var(--color-on-accent);
+  --sidebar-accent: var(--color-surface-3);
+  --sidebar-accent-foreground: var(--color-text);
+  --sidebar-border: var(--color-border);
+  --sidebar-ring: var(--color-focus-ring);
+}
+
+@media (max-width: 60rem) {
+  :root {
+    --side-panel-w: auto;
+  }
+}
+
+[data-theme='dark'] {
+  /* Their own dark steps, validated against the dark surface. */
+  --series-1: #298aff;
+  --series-2: #d95926;
+}
+
+@theme inline {
+  /* `font-sans`, `font-serif` and `font-mono` read the tokens' own variables
+     (Figtree, loaded in index.html), which outrank Tailwind's
+     defaults by layer order; headings take the tokens' display stack. */
+  --font-heading: var(--font-display);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Keyframes utilities cannot express, as theme animations (`animate-*`). */
+@theme {
+  --animate-composer-in: composer-in 200ms var(--ease-out) both;
+  --animate-composer-back: composer-back 200ms var(--ease-out) both;
+  --animate-letter-draft: letter-draft 1.4s ease-in-out infinite;
+  --animate-auth-rise: auth-rise var(--dur-slow) var(--ease-out) both;
+  --animate-rail-panel-in-left: rail-panel-in-left var(--dur-base)
+    var(--ease-out);
+  --animate-rail-panel-in-right: rail-panel-in-right var(--dur-base)
+    var(--ease-out);
+  --animate-buddy-breathe: buddy-breathe 3.2s ease-in-out infinite;
+  --animate-buddy-blink: buddy-blink 4.5s infinite;
+  --animate-buddy-wave: buddy-wave 1.1s ease-in-out infinite;
+  --animate-buddy-sway: buddy-sway 2.2s ease-in-out infinite;
+  --animate-buddy-hello: buddy-hello 1.1s ease-in-out infinite;
+  --animate-buddy-twinkle: buddy-twinkle 1.8s ease-in-out infinite;
+  --animate-buddy-dot: buddy-dot 1.5s ease-in-out infinite;
+  --animate-buddy-tap: buddy-tap 0.5s ease-in-out infinite alternate;
+  --animate-buddy-tap-office: buddy-tap 0.4s ease-in-out infinite alternate;
+  --animate-buddy-tap-fast: buddy-tap 0.36s ease-in-out infinite alternate;
+  --animate-buddy-tap-fast-reverse: buddy-tap 0.36s ease-in-out infinite
+    alternate-reverse;
+  --animate-buddy-write: buddy-write 2.4s ease-out infinite;
+  --animate-buddy-write-fast: buddy-write 1.6s ease-out infinite;
+  --animate-buddy-scribble: buddy-scribble 0.7s ease-in-out infinite alternate;
+  --animate-buddy-lift: buddy-lift 0.9s ease-in-out infinite;
+  --animate-buddy-sweat: buddy-sweat 1.4s ease-in infinite;
+  --animate-buddy-shadow: buddy-shadow 0.9s ease-in-out infinite;
+  --animate-buddy-shadow-bounce: buddy-shadow 0.9s
+    cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+  --animate-buddy-jump: buddy-jump 0.9s cubic-bezier(0.34, 1.4, 0.64, 1)
+    infinite;
+  --animate-buddy-steam: buddy-steam 2s ease-out infinite;
+  --animate-buddy-spark: buddy-spark 0.9s ease-out infinite;
+  --animate-coach-in: coach-in 280ms var(--ease-out) both;
+  --animate-coach-back: coach-back 280ms var(--ease-out) both;
+  --animate-coach-rise: coach-rise 220ms var(--ease-out) both;
+  --animate-coach-pop: coach-pop 260ms var(--ease-out);
+  --animate-guest-fade: guest-fade 240ms var(--ease-out) both;
+  --animate-guest-in: guest-in 280ms var(--ease-out) both;
+  --animate-launch-float: launch-float 3s var(--ease-out) infinite alternate;
+  --animate-launch-write: launch-write 1.8s var(--ease-out) infinite;
+
+  @keyframes composer-in {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+  }
+  @keyframes composer-back {
+    from {
+      opacity: 0;
+      transform: translateX(-12px);
+    }
+  }
+  @keyframes auth-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes rail-panel-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes rail-panel-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes buddy-breathe {
+    50% {
+      scale: 1 1.025;
+    }
+  }
+  @keyframes buddy-blink {
+    0%,
+    92%,
+    100% {
+      scale: 1 1;
+    }
+    95% {
+      scale: 1 0.1;
+    }
+  }
+  @keyframes buddy-wave {
+    50% {
+      rotate: 18deg;
+    }
+  }
+  @keyframes buddy-sway {
+    0%,
+    100% {
+      rotate: -4deg;
+    }
+    50% {
+      rotate: 4deg;
+    }
+  }
+  @keyframes buddy-hello {
+    0%,
+    100% {
+      opacity: 0.2;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes buddy-twinkle {
+    0%,
+    100% {
+      scale: 0.6;
+      rotate: 0deg;
+      opacity: 0.5;
+    }
+    50% {
+      scale: 1.1;
+      rotate: 45deg;
+      opacity: 1;
+    }
+  }
+  @keyframes buddy-dot {
+    50% {
+      translate: 0 -3px;
+      opacity: 0.6;
+    }
+  }
+  @keyframes buddy-tap {
+    to {
+      translate: 0 -3px;
+    }
+  }
+  @keyframes buddy-write {
+    from {
+      scale: 0 1;
+    }
+    60%,
+    to {
+      scale: 1 1;
+    }
+  }
+  @keyframes buddy-scribble {
+    from {
+      translate: -5px 0;
+      rotate: -6deg;
+    }
+    to {
+      translate: 4px 1px;
+      rotate: 4deg;
+    }
+  }
+  @keyframes buddy-lift {
+    0%,
+    100% {
+      translate: 0 0;
+      scale: 1.03 0.97;
+    }
+    50% {
+      translate: 0 -6px;
+      scale: 0.99 1.02;
+    }
+  }
+  @keyframes buddy-sweat {
+    from {
+      translate: 0 -2px;
+      opacity: 0;
+    }
+    25% {
+      opacity: 1;
+    }
+    to {
+      translate: 4px 16px;
+      opacity: 0;
+    }
+  }
+  @keyframes buddy-steam {
+    from {
+      translate: 0 4px;
+      opacity: 0;
+    }
+    40% {
+      opacity: 0.9;
+    }
+    to {
+      translate: 0 -8px;
+      opacity: 0;
+    }
+  }
+  @keyframes buddy-jump {
+    0%,
+    100% {
+      translate: 0 0;
+      scale: 1.04 0.96;
+    }
+    45% {
+      translate: 0 -14px;
+      scale: 0.98 1.03;
+    }
+  }
+  @keyframes buddy-shadow {
+    45% {
+      scale: 0.7 1;
+      opacity: 0.6;
+    }
+  }
+  @keyframes buddy-spark {
+    from {
+      scale: 0.3;
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+    to {
+      scale: 1.2;
+      opacity: 0;
+    }
+  }
+
+  /* Reduced motion: the buddy holds the pose for its mood, still. */
+  /* The tailor wizard's reading band, down the candidate's résumé (#139). */
+  @keyframes wizard-scan {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(28rem);
+    }
+  }
+  @keyframes coach-in {
+    from {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+  }
+  @keyframes coach-back {
+    from {
+      opacity: 0;
+      transform: translateX(-20px);
+    }
+  }
+  @keyframes coach-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes coach-pop {
+    50% {
+      transform: scale(1.18);
+    }
+  }
+  @keyframes guest-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes guest-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes launch-float {
+    to {
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes launch-write {
+    0% {
+      transform: scaleX(0);
+      opacity: 0.4;
+    }
+    45%,
+    100% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+  }
+  @keyframes letter-draft {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+/* The product's ground (#138): graph-paper dots on the faint accent light, a
+   soft accent glow from the top right and a violet breath from the top left.
+   Painted on the element that does not scroll, so it stays put for free. */
+@utility bg-ground {
+  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(
+      60rem 28rem at 88% -8%,
+      var(--ground-glow),
+      transparent 70%
+    ),
+    radial-gradient(
+      40rem 22rem at -6% -10%,
+      var(--ground-glow-2),
+      transparent 70%
+    ),
+    radial-gradient(circle at 1px 1px, var(--ground-dot) 1px, transparent 0);
+  background-size:
+    auto,
+    auto,
+    22px 22px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-ground text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+
+  /* Scrollbars, at the canvas's values: a 10px track with a pill thumb inset by
+     a 3px transparent border — the border plus `background-clip` is what makes
+     the thumb read as floating in the track. Firefox gets the standard
+     properties; neither is a fallback for the other, so both are declared. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-scrollbar);
+    border-radius: 99px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  /* reCAPTCHA's floating corner badge (App Check), hidden. Google allows it when
+     its text notice is shown in the user flow instead — the sign-in page does. */
+  .grecaptcha-badge {
+    visibility: hidden;
+  }
+}
+
+/* The old link default (`:where(a)` in the tokens) colours every anchor
+   accent-blue, which beats the colour a component's link only inherits. A link
+   rendered by a component — every one carries `data-slot` — takes its
+   component's colour instead; an explicit text utility still wins over this.
+   A link styled as a button (`buttonVariants`, marked `group/button`) too. */
+@layer components {
+  a[data-slot],
+  a[data-slot]:hover,
+  a.group\/button,
+  a.group\/button:hover {
+    color: inherit;
+  }
+}

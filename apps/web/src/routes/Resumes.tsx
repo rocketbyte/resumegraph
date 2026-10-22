@@ -5,7 +5,7 @@ import {
   TemplateIdSchema,
   type CoverLetterSummary,
   type RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   createBlankRunClient,
   createCoverLetterClient,
@@ -29,15 +29,21 @@ import {
   LibraryViewsMenu,
   type LibraryView,
 } from '../components/LibraryViewsMenu.js';
-import {
-  Card,
-  EmptyState,
-  Icon,
-  LoadingState,
-  SegmentedControl,
-  type SegmentOption,
-} from '../ui/index.js';
 import { m, rich } from '../i18n/index.js';
+import { IconArrowRight } from '@tabler/icons-react';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { buttonVariants } from '@/components/ui/button';
+import { LoadingState } from '@/components/LoadingState';
+import { Card } from '@/components/Card';
+import { EmptyState } from '@/components/EmptyState';
+import {
+  PAGE,
+  PAGE_BACK,
+  PAGE_HEAD,
+  PAGE_LEDE,
+  PAGE_TITLE,
+  PAGE_TOOLS,
+} from '@/components/page';
 
 export interface ResumesProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -70,7 +76,7 @@ type Origin = 'all' | 'tailored' | 'scratch';
  * original means the resume the candidate UPLOADED before anything was tailored
  * — the opposite end of the product from a blank page.
  */
-const origins = (): readonly SegmentOption<Origin>[] => [
+const origins = (): readonly { value: Origin; label: string }[] => [
   { value: 'all', label: m.lib_filter_all() },
   { value: 'tailored', label: m.lib_filter_tailored() },
   { value: 'scratch', label: m.lib_filter_blank() },
@@ -304,10 +310,10 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
   }, []);
 
   return (
-    <div className="section">
-      <header className="section__head resumes-head">
+    <div data-slot="page" className={PAGE}>
+      <header className={PAGE_HEAD}>
         <div>
-          <h1>
+          <h1 className={PAGE_TITLE}>
             {view === 'archived' ? m.lib_title_archived() : m.lib_title()}
           </h1>
           {/*
@@ -316,34 +322,42 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            * page shipped — the screen was telling a candidate looking at a
            * document they wrote themselves that the product had tailored it.
            */}
-          <p className="muted">
-            {query ? (
-              m.lib_matching({ query: params.get('q') ?? '' })
-            ) : view === 'archived' ? (
-              <>
+          {query ? (
+            <p className={PAGE_LEDE}>
+              {m.lib_matching({ query: params.get('q') ?? '' })}
+            </p>
+          ) : (
+            view === 'archived' && (
+              <p className={PAGE_LEDE}>
                 {m.lib_archived_lede()}{' '}
                 <button
                   type="button"
-                  className="resumes-head__back"
+                  className={PAGE_BACK}
                   onClick={() => setView('active')}
                 >
                   {m.lib_back_to_mine()}
                 </button>
-              </>
-            ) : (
-              m.lib_lede()
-            )}
-          </p>
+              </p>
+            )
+          )}
         </div>
         {/* Tailoring is reached from the sidebar's own row, so this screen
             does not repeat it as a second control for one destination. */}
-        <div className="resumes-head__tools">
-          <SegmentedControl<Origin>
-            options={origins()}
-            value={origin}
-            onChange={setFilter}
+        <div className={PAGE_TOOLS}>
+          <ToggleGroup
+            variant="segmented"
             aria-label={m.lib_filter_label()}
-          />
+            value={[origin]}
+            onValueChange={(next) => {
+              if (next[0]) setFilter(next[0] as Origin);
+            }}
+          >
+            {origins().map((option) => (
+              <ToggleGroupItem key={option.value} value={option.value}>
+                {option.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
           <LayoutToggle layout={layout} onChange={chooseLayout} />
           <LibraryViewsMenu view={view} onView={setView} />
         </div>
@@ -351,17 +365,17 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
 
       {error ? (
         <Card>
-          <p className="muted">{m.lib_load_failed()}</p>
+          <p className="text-(--color-text-muted)">{m.lib_load_failed()}</p>
         </Card>
       ) : visible === null ? (
         <LoadingState label={m.lib_loading()} />
       ) : visible.length === 0 ? (
         view === 'archived' && !query && origin === 'all' ? (
-          <EmptyState icon="archive" title={m.lib_empty_archived_title()}>
+          <EmptyState title={m.lib_empty_archived_title()}>
             {m.lib_empty_archived()}
           </EmptyState>
         ) : runs?.length ? (
-          <EmptyState icon="search" title={m.lib_empty_match_title()}>
+          <EmptyState mood="thinking" title={m.lib_empty_match_title()}>
             {m.lib_empty_match()}
           </EmptyState>
         ) : (
@@ -372,15 +386,12 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            * studying how the pipeline works.
            */
           <EmptyState
-            icon="description"
+            mood="greeting"
             title={m.lib_empty_first_title()}
             action={
-              <Link
-                to="/resumes/new"
-                className="ui-btn ui-btn--primary ui-btn--md"
-              >
+              <Link to="/resumes/new" className={buttonVariants()}>
                 {m.lib_empty_first_cta()}
-                <Icon name="arrow_forward" size={18} />
+                <IconArrowRight size={18} />
               </Link>
             }
             footnote={

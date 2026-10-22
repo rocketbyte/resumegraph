@@ -1,5 +1,5 @@
 {
-  "name": "@cvgs/api",
+  "name": "@resumegraph/api",
   "version": "0.0.1",
   "private": true,
   "nx": {
@@ -23,7 +23,7 @@
           "assets": [
             "apps/api/src/assets",
             {
-              "input": "libs/resume-templates/dist-export",
+              "input": "apps/api/.export-bundle",
               "glob": "**/*",
               "output": "assets/export"
             }
@@ -48,12 +48,7 @@
         },
         "dependsOn": [
           "^build",
-          {
-            "projects": [
-              "resume-templates"
-            ],
-            "target": "build-export"
-          }
+          "stage-export-bundle"
         ],
         "inputs": [
           "production",
@@ -163,6 +158,16 @@
           "cwd": "{workspaceRoot}",
           "command": "firebase emulators:exec --only firestore --project demo-cvgs \"pnpm nx test api --skip-nx-cache -- firestore.spec\""
         }
+      },
+      "stage-export-bundle": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "outputs": [
+          "{projectRoot}/.export-bundle"
+        ],
+        "options": {
+          "command": "node apps/api/tools/stage-export-bundle.mjs"
+        }
       }
     },
     "tags": [
@@ -171,9 +176,8 @@
     ]
   },
   "dependencies": {
-    "@cvgs/agents": "workspace:*",
-    "@cvgs/core": "workspace:*",
-    "@google-cloud/storage": "^7.22.0",
+    "@resumegraph/agents": "workspace:*",
+    "@resumegraph/core": "workspace:*",
     "@hono/node-server": "^2.1.4",
     "@langchain/anthropic": "^1.5.12",
     "@sentry/hono": "10.76.2",
@@ -183,5 +187,8 @@
     "hono": "^4.13.13",
     "unpdf": "^1.8.1",
     "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@resumekit/react": "catalog:"
   }
 }

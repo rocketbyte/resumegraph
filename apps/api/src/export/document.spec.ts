@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXPORT_PAYLOAD_GLOBAL, type ResumeObject } from '@cvgs/core';
+import { EXPORT_PAYLOAD_GLOBAL, type ResumeObject } from '@resumegraph/core';
 import { buildExportDocument, EXPORT_READY_EXPRESSION } from './document.js';
 
 /**

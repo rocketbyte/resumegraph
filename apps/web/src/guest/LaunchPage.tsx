@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { TemplateIdSchema } from '@cvgs/core';
+import { TemplateIdSchema } from '@resumegraph/core';
 import {
   createAccountClient,
   createBlankRunClient,

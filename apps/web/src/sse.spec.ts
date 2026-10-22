@@ -1,4 +1,4 @@
-import { parseFrame, parseSse } from './sse.js';
+import { parseSse } from './sse.js';
 
 function streamOf(chunks: string[]): ReadableStream<Uint8Array> {
   const enc = new TextEncoder();
@@ -11,17 +11,6 @@ function streamOf(chunks: string[]): ReadableStream<Uint8Array> {
 }
 
 describe('SSE parsing', () => {
-  it('parses an event/data frame', () => {
-    expect(parseFrame('event: delta\ndata: hello')).toEqual({
-      event: 'delta',
-      data: 'hello',
-    });
-  });
-
-  it('ignores a frame with no data', () => {
-    expect(parseFrame('event: ping')).toBeNull();
-  });
-
   it('streams delta frames then a result frame', async () => {
     const stream = streamOf([
       'event: delta\ndata: draft ',

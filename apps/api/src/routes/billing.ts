@@ -7,7 +7,7 @@ import {
   PaymentUnavailableError,
   PlanIdSchema,
   PriceMismatchError,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 import {
   createBillingService,

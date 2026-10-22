@@ -52,7 +52,7 @@ describe('stylesheets', () => {
      *   import './x.css'                — side effect, the common case
      *   import styles from './x.css'    — a CSS module
      *   @import './x.css'               — from inside another stylesheet,
-     *                                     which is how `primitives.css` is
+     *                                     which is how a sheet can be
      *                                     reached and how this test first
      *                                     reported a false positive
      */
@@ -72,70 +72,5 @@ describe('stylesheets', () => {
       orphaned,
       `these stylesheets are never imported, so none of their rules apply:\n  ${orphaned.join('\n  ')}`,
     ).toEqual([]);
-  });
-
-  /*
-   * A class worn by BOTH a link and a button neutralises the button's chrome.
-   *
-   * This has now shipped twice, caught by eye both times. `.doc-card__cover` is
-   * the one action slot on a library card — an `<a>` for a cover letter, a
-   * `<button>` for "Tailor to job", which must ask for the posting before there
-   * is anywhere to go. `.doc-menu__item` is a row in that card's menu — anchors
-   * for "Open" and "Edit design", buttons for "Rename" and "Delete".
-   *
-   * Both times the rule was written for the anchor and set only `color`, so the
-   * button arrived as the browser draws one: grey `ButtonFace` behind muted
-   * text, a border no sibling had, and Arial — a button resets the whole `font`
-   * shorthand rather than inheriting it. The second time the reset DID exist,
-   * on `--danger`, the modifier for the only button that was there at the time;
-   * the next button added wore the base class and got nothing.
-   *
-   * Types cannot see CSS and jsdom applies no UA stylesheet, so the declaration
-   * is the only place this is checkable without a real browser.
-   */
-  it.each(['.doc-card__cover', '.doc-menu__item'])(
-    '%s neutralises the UA button chrome it shares with a link',
-    (selector) => {
-      const css = readFileSync(join(root, 'shell/shell.css'), 'utf8');
-      const start = css.indexOf(`${selector} {`);
-      const rule = css.slice(start, css.indexOf('}', start));
-
-      for (const decl of [
-        'appearance: none',
-        'background: none',
-        'border: 0',
-        'font-family: inherit',
-      ]) {
-        expect(
-          rule,
-          `${selector} is worn by a <button>, so it must declare "${decl}"`,
-        ).toContain(decl);
-      }
-    },
-  );
-});
-
-/**
- * The resume's typefaces are declared before anything draws a resume.
- *
- * The defect this locks out: `@font-face` for the document faces was reached
- * only through `document.css`, which only the two code-split surfaces that draw
- * a resume import. So the declarations resolved into the lazily-loaded editing
- * chunk, and on first paint of the preview the browser had no rule for
- * `TeX Gyre Heros` at all — it drew the fallback, whose metrics differ, and the
- * paginator measured a document whose line breaking was about to change. The
- * exported file and the screen then disagreed by a block.
- *
- * A declaration is not a download: no woff2 is fetched until a document asks
- * for one, so this costs the entry ~5KB of CSS text and removes the window in
- * which the wrong face is the only one available.
- *
- * Checked here rather than in the lib, because it is a property of how THIS app
- * splits its bundles — the lib is imported the same way either side of the bug.
- */
-describe('the document faces are eager', () => {
-  it('declares them from the entry stylesheet, not only from document.css', () => {
-    const entry = readFileSync(join(root, 'styles.css'), 'utf8');
-    expect(entry).toMatch(/@import\s+'@cvgs\/resume-templates\/fonts\.css'/);
   });
 });

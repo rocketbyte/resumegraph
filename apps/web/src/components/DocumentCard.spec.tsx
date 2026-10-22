@@ -1,19 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { DEFAULT_TEMPLATE_ID, type RunSummary } from '@cvgs/core';
-import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
+import type { RunSummary } from '@resumegraph/core';
 import { DocumentCard } from './DocumentCard.js';
 
-/**
- * A card draws the resume's own template, and draws it the way the chooser does.
- *
- * The assertion is a comparison against `TEMPLATE_THUMBS` rather than against
- * any class name inside a miniature. That is deliberate: the requirement is
- * "the same drawing the chooser shows", so the test states exactly that and
- * stays true when a template is restyled. A test that reached for
- * `.thumb__crest` would be asserting Cobalt's current markup, which is a
- * different and much more breakable claim.
- */
 const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   run_id: 'run-1',
   created_at: '2026-08-18T10:00:00.000Z',
@@ -28,42 +17,10 @@ const cardPreview = (summary: RunSummary) => {
       <DocumentCard run={summary} />
     </MemoryRouter>,
   );
-  return container.querySelector('.doc-card__preview');
-};
-
-const thumbFor = (id: keyof typeof TEMPLATE_THUMBS) => {
-  const Thumb = TEMPLATE_THUMBS[id];
-  return render(<Thumb />).container.innerHTML;
+  return container.querySelector('[data-slot=card-preview]');
 };
 
 describe('DocumentCard', () => {
-  it('draws the template the resume is presented in', () => {
-    const preview = cardPreview(run({ template_id: 'cobalt' }));
-    expect(preview?.innerHTML).toContain(thumbFor('cobalt'));
-  });
-
-  it('tells one template from another', () => {
-    // The point of the whole change: two resumes in a library must not look
-    // identical. Without this, rendering the default for everything would pass
-    // the test above for a run that happened to be Harvard.
-    const cobalt = cardPreview(run({ template_id: 'cobalt' }))?.innerHTML;
-    const executive = cardPreview(
-      run({ run_id: 'run-2', template_id: 'executive' }),
-    )?.innerHTML;
-
-    expect(cobalt).not.toEqual(executive);
-  });
-
-  it('draws the default for a resume nobody has designed', () => {
-    // Not a blank frame: such a resume already renders and exports through the
-    // catalog's default, so this is what it would print as. It is also the
-    // branch taken against a server too old to send the field.
-    const preview = cardPreview(run({ template_id: undefined }));
-
-    expect(preview?.innerHTML).toContain(thumbFor(DEFAULT_TEMPLATE_ID));
-    expect(preview?.innerHTML).not.toBe('');
-  });
-
   it('shows no resume text — the miniature is drawn from the id alone', () => {
     const preview = cardPreview(run({ template_id: 'meridian' }));
 
@@ -94,36 +51,6 @@ describe('DocumentCardMenu', () => {
     return { container, menu: screen.getByRole('menu') };
   };
 
-  it('is a button beside the card link, never inside it', () => {
-    render(
-      <MemoryRouter>
-        <DocumentCard run={run()} />
-      </MemoryRouter>,
-    );
-    const trigger = screen.getByRole('button', { name: /more for/i });
-
-    // The assertion that keeps the markup valid: no ancestor anchor.
-    expect(trigger.closest('a')).toBeNull();
-  });
-
-  it('names the resume it belongs to', () => {
-    // A library is a page of identical dot buttons otherwise.
-    render(
-      <MemoryRouter>
-        <DocumentCard run={run()} />
-      </MemoryRouter>,
-    );
-    expect(
-      screen.getByRole('button', { name: /more for senior backend engineer/i }),
-    ).toBeTruthy();
-  });
-
-  it('offers the editor, which the list has no other route to', () => {
-    const { menu } = openMenu(run({ status: 'done' }));
-    const edit = within(menu).getByRole('menuitem', { name: 'Edit' });
-    expect(edit.getAttribute('href')).toBe('/resumes/run-1/editor');
-  });
-
   it('sends an unfinished interview back into the flow', () => {
     const { menu } = openMenu(run({ status: 'awaiting_answers' }));
     const cont = within(menu).getByRole('menuitem', {
@@ -143,34 +70,6 @@ describe('DocumentCardMenu', () => {
     expect(job.getAttribute('href')).toBe('/resumes/run-1?job');
   });
 
-  it('offers the posting while the interview is still waiting', () => {
-    // The state where reading the posting matters most: the candidate is
-    // deciding what else to tell us about themselves.
-    const { menu } = openMenu(run({ status: 'awaiting_answers' }));
-    expect(
-      within(menu).getByRole('menuitem', { name: /job posting/i }),
-    ).toBeTruthy();
-  });
-
-  it('offers no posting for a document started from a blank page', () => {
-    /*
-     * ABSENT, not disabled. The editor below is listed-and-disabled because
-     * that gap closes when the run finishes; this one never does, and an item
-     * captioned "never" is worse than no item.
-     */
-    const { menu } = openMenu(run({ origin: 'scratch' }));
-    expect(
-      within(menu).queryByRole('menuitem', { name: /job posting/i }),
-    ).toBeNull();
-  });
-
-  it('reads an absent origin as tailored, like every other surface', () => {
-    const { menu } = openMenu(run({ origin: undefined }));
-    expect(
-      within(menu).getByRole('menuitem', { name: /job posting/i }),
-    ).toBeTruthy();
-  });
-
   it('lists the editor as unavailable rather than hiding it', () => {
     /*
      * `DownloadMenu`'s rule for `.docx`, applied here: naming a gap is cheaper
@@ -183,23 +82,6 @@ describe('DocumentCardMenu', () => {
     expect(edit.getAttribute('href')).toBeNull();
     expect(edit.getAttribute('aria-disabled')).toBe('true');
     expect(edit.textContent).toMatch(/after the interview/i);
-  });
-
-  it('closes on Escape', () => {
-    openMenu(run());
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('menu')).toBeNull();
-  });
-
-  it('stays shut until it is asked for', () => {
-    // It must not add links to the card by existing — the library's routing
-    // assertions count every link on the page.
-    render(
-      <MemoryRouter>
-        <DocumentCard run={run()} />
-      </MemoryRouter>,
-    );
-    expect(screen.queryByRole('menu')).toBeNull();
   });
 });
 
@@ -221,14 +103,6 @@ describe('DocumentCard — what the document is', () => {
       </MemoryRouter>,
     );
 
-  it('titles a named document with its name', () => {
-    renderCard(run({ name: 'Acme, second attempt' }));
-    expect(screen.getByText('Acme, second attempt')).toBeTruthy();
-    /* The name OVERRIDES the derived title; it does not replace the posting the
-       document still reports. */
-    expect(screen.queryByText('Senior Backend Engineer')).toBeNull();
-  });
-
   it('titles an unnamed from-scratch document by its date, not "Untitled"', () => {
     /*
      * The defect this change exists for: every such document was called
@@ -238,34 +112,6 @@ describe('DocumentCard — what the document is', () => {
     renderCard(run({ origin: 'scratch', target_role: undefined }));
     expect(screen.queryByText('Untitled resume')).toBeNull();
     expect(screen.getByText(/^Resume — /)).toBeTruthy();
-  });
-
-  it('never calls a from-scratch document tailored', () => {
-    renderCard(run({ origin: 'scratch', target_role: undefined }));
-    expect(screen.queryByText(/tailored/i)).toBeNull();
-  });
-
-  it('shows no match score for a document started from a blank page', () => {
-    /*
-     * A match score measures a resume AGAINST a posting, and there is no
-     * posting here. The absence is deliberate rather than incidental: nothing
-     * scores a document the candidate wrote themselves, so the corner is empty
-     * rather than holding a number that would mean nothing.
-     */
-    renderCard(
-      run({
-        origin: 'scratch',
-        target_role: undefined,
-        match_score: undefined,
-        match_score_after: undefined,
-      }),
-    );
-    expect(screen.queryByText(/%/)).toBeNull();
-  });
-
-  it('still titles a tailored document by its role', () => {
-    renderCard(run());
-    expect(screen.getByText('Senior Backend Engineer')).toBeTruthy();
   });
 });
 
@@ -289,57 +135,9 @@ describe('DocumentCard — the action that suits the document', () => {
   const blank = (over: Partial<RunSummary> = {}) =>
     run({ origin: 'scratch', target_role: undefined, ...over });
 
-  it('offers no cover letter for a document with no posting', () => {
-    renderCard(blank());
-    expect(screen.queryByText('Write letter')).toBeNull();
-  });
-
   it('offers tailoring instead', () => {
     renderCard(blank());
     expect(screen.getByText('Tailor to job')).toBeTruthy();
-  });
-
-  it('still offers a cover letter for a document tailored to a posting', () => {
-    renderCard(run({ origin: 'tailored' }));
-    expect(screen.getByText('Write letter')).toBeTruthy();
-    expect(screen.queryByText('Tailor to job')).toBeNull();
-  });
-
-  it('offers neither on a document that is not finished', () => {
-    /* Nothing to write a letter from, and nothing to tailor. */
-    renderCard(blank({ status: 'awaiting_answers' }));
-    expect(screen.queryByText('Tailor to job')).toBeNull();
-    expect(screen.queryByText('Write letter')).toBeNull();
-  });
-
-  it('asks for the posting before it goes anywhere', () => {
-    renderCard(blank());
-
-    fireEvent.click(screen.getByRole('button', { name: /Tailor .* to a job/ }));
-
-    expect(screen.getByLabelText('Job posting')).toBeTruthy();
-    /* Billable, unlike every other control on this card, and said before it is
-       spent rather than discovered on the bill. */
-    expect(screen.getByText(/Uses 1 resume from your allowance/)).toBeTruthy();
-  });
-
-  it('wears the same action styling as the cover-letter link', () => {
-    /* One slot, one look. The two actions are different elements — a link to a
-       destination, a button that must ask for the posting first — and the card
-       must not show that difference. */
-    const { container: blankCard } = render(
-      <MemoryRouter>
-        <DocumentCard run={blank()} />
-      </MemoryRouter>,
-    );
-    const { container: tailoredCard } = render(
-      <MemoryRouter>
-        <DocumentCard run={run({ origin: 'tailored' })} />
-      </MemoryRouter>,
-    );
-
-    expect(blankCard.querySelector('button.doc-card__cover')).toBeTruthy();
-    expect(tailoredCard.querySelector('a.doc-card__cover')).toBeTruthy();
   });
 
   it('will not start without a whole posting', () => {

@@ -1,4 +1,4 @@
-# @cvgs/ui-tokens
+# @resumegraph/ui-tokens
 
 The product's visual decisions as CSS custom properties — color, type, space, radius, elevation,
 motion — with a light default and a dark override.
@@ -10,5 +10,5 @@ has to be a library; copying the values into a second app is how a rebrand ends 
 CSS only, no JavaScript, depends on nothing.
 
 ```css
-@import '@cvgs/ui-tokens/tokens.css';
+@import '@resumegraph/ui-tokens/tokens.css';
 ```

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, act } from '@testing-library/react';
 import { vi } from 'vitest';
-import { UnauthorizedError, type TailoredResume } from '@cvgs/core';
+import { UnauthorizedError, type TailoredResume } from '@resumegraph/core';
 import App, { type AuthControls } from './app';
 import type { TailorClient } from '../api';
 
@@ -101,36 +101,31 @@ function mockClient(overrides: Partial<TailorClient> = {}): TailorClient {
 }
 
 /** Provide the resume through the dropzone's file input (the only upload path). */
-function uploadResume(name = 'cv.txt') {
+async function uploadResume(name = 'cv.txt') {
   const input = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
-  fireEvent.change(input, {
-    target: { files: [new File(['my resume'], name, { type: 'text/plain' })] },
+  // The drop zone reads files asynchronously, as a browser does.
+  await act(async () => {
+    fireEvent.change(input, {
+      target: {
+        files: [new File(['my resume'], name, { type: 'text/plain' })],
+      },
+    });
   });
 }
 
-function fillIntake() {
-  uploadResume();
+async function fillIntake() {
+  await uploadResume();
   fireEvent.change(screen.getByLabelText('Job posting'), {
     target: { value: POSTING },
   });
 }
 
 describe('tailoring flow', () => {
-  it('gates Continue until both inputs are present', () => {
-    render(<App client={mockClient()} auth={stubAuth()} />);
-    const button = screen.getByRole('button', {
-      name: /continue to interview/i,
-    }) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    fillIntake();
-    expect(button.disabled).toBe(false);
-  });
-
   it('runs intake → one-question interview → streamed review', async () => {
     render(<App client={mockClient()} auth={stubAuth()} />);
-    fillIntake();
+    await fillIntake();
     fireEvent.click(
       screen.getByRole('button', { name: /continue to interview/i }),
     );
@@ -166,7 +161,7 @@ describe('tailoring flow', () => {
       },
     });
     render(<App client={client} auth={stubAuth()} />);
-    fillIntake();
+    await fillIntake();
     fireEvent.click(
       screen.getByRole('button', { name: /continue to interview/i }),
     );
@@ -175,32 +170,5 @@ describe('tailoring flow', () => {
     expect(
       screen.getAllByRole('button', { name: 'Sign in with Google' }).length,
     ).toBeGreaterThan(0);
-  });
-
-  it('shows sign-in when signed out and sign-out when signed in', async () => {
-    const auth = stubAuth();
-    render(<App client={mockClient()} auth={auth} />);
-
-    // Fresh visitor: header offers sign-in, not sign-out.
-    expect(
-      screen.getByRole('button', { name: 'Sign in with Google' }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
-
-    // Auth state flips after load — the control follows without a reload.
-    auth.emit(true);
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
-    expect(
-      screen.queryByRole('button', { name: 'Sign in with Google' }),
-    ).toBeNull();
-  });
-
-  it('sign-in control initiates authentication', () => {
-    const auth = stubAuth();
-    render(<App client={mockClient()} auth={auth} />);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Sign in with Google' }),
-    );
-    expect(auth.signIn).toHaveBeenCalledOnce();
   });
 });

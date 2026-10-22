@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { carryFromRecord, presentationFromRecord } from './from-record.js';
 import { shownResume } from './finished-resume.js';
-import { ResumeObjectSchema } from './resume.js';
+import { ResumeObjectSchema } from '@resumekit/schema';
 import { TailoredResumeSchema } from './tailoring.js';
 
 const record = ResumeObjectSchema.parse({

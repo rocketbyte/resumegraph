@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ResumeObjectSchema } from './resume.js';
+import { ResumeObjectSchema } from '@resumekit/schema';
 import {
   ConflictResolutionSchema,
   MergeConflictSchema,

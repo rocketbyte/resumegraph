@@ -19,7 +19,7 @@ import {
   type ResumeObject,
   type TemplateId,
   withUnshownReplacements,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { useSearchParams } from 'react-router-dom';
 import {
   createCareerProfileClient,

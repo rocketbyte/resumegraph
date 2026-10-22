@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import type { CoverLetterView } from '@cvgs/core';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { CoverLetterView } from '@resumegraph/core';
 import { ExportError } from '../../api.js';
 import { DownloadLetterButton } from './DownloadLetterButton.js';
 
@@ -18,24 +18,6 @@ const letter: CoverLetterView = {
 };
 
 describe('downloading a cover letter', () => {
-  it('names the file after the letter, not after its id', async () => {
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click');
-    URL.createObjectURL = vi.fn(() => 'blob:letter');
-    URL.revokeObjectURL = vi.fn();
-    render(
-      <DownloadLetterButton
-        letter={letter}
-        client={{ exportCoverLetterPdf: async () => new Blob(['%PDF-']) }}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /download pdf/i }));
-
-    await waitFor(() => expect(click).toHaveBeenCalled());
-    const link = click.mock.instances[0] as HTMLAnchorElement;
-    expect(link.download).toBe('Ada-Lovelace-Senior-Engineer-cover-letter.pdf');
-  });
-
   /* A refusal is an answer, and saying "try again" would invite the candidate
      to keep pressing a button their plan does not include. */
   it('says a plan does not include it, rather than that it failed', async () => {

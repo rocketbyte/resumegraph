@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Alert, Button } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
+import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 
 export interface VerifyEmailBannerProps {
   email: string;
@@ -41,14 +42,14 @@ export function VerifyEmailBanner({
   }
 
   return (
-    <Alert tone="warning" className="verify-email">
+    <Alert variant="warning" className="[&_p]:mt-0 [&_p]:mb-(--space-2)">
       <p>{m.verify_email_banner({ email })}</p>
       {note && (
         <p>
           {note === 'sent' ? m.verify_email_sent() : m.verify_email_not_yet()}
         </p>
       )}
-      <div className="verify-email__actions">
+      <div className="flex flex-wrap gap-(--space-2)">
         <Button
           size="sm"
           disabled={busy}
@@ -60,7 +61,7 @@ export function VerifyEmailBanner({
         </Button>
         <Button
           size="sm"
-          variant="secondary"
+          variant="outline"
           disabled={busy}
           onClick={() =>
             void act(async () => {

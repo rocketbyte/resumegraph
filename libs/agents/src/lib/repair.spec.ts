@@ -3,7 +3,7 @@ import {
   LlmIncompleteOutputError,
   LlmValidationExhaustedError,
   type LlmPort,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createPipeline } from './graph.js';
 import { callWithRepair } from './structured.js';
 import type { ModelRouting } from './routing.js';

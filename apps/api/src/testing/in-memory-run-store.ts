@@ -3,7 +3,7 @@ import {
   type CreateRunInput,
   type RunRecord,
   type RunStore,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { byNewest, pageOf } from '../adapters/run-page.js';
 
 /** In-memory owner-scoped `RunStore` for offline tests (no Firestore/emulator). */

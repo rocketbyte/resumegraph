@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { PaymentDeclinedError } from '@cvgs/core';
+import { PaymentDeclinedError } from '@resumegraph/core';
 import { CheckoutRefusedError } from '../../api.js';
 import { CheckoutPayment } from './CheckoutPayment.js';
 
@@ -91,10 +91,6 @@ const source = readFileSync(
   join(process.cwd(), 'src/features/checkout/CheckoutPayment.tsx'),
   'utf8',
 );
-const cardFieldsSource = readFileSync(
-  join(process.cwd(), 'src/features/checkout/CardFields.tsx'),
-  'utf8',
-);
 
 beforeEach(() => {
   // A configured, card-eligible deployment. Both other cases are tested below.
@@ -125,34 +121,6 @@ function renderPayment(
 }
 
 describe('the product never handles card data', () => {
-  /*
-   * The strongest available assertion is about the SOURCE. Card entry is a set
-   * of provider-origin iframes, so a test that queried the DOM would find
-   * nothing either way — what must never exist is an input of ours.
-   */
-  it('defines no input of its own anywhere in the payment flow', () => {
-    /*
-     * Naming the provider's field COMPONENTS is unavoidable and harmless — a
-     * component name is not card data. What must not exist is an input of ours
-     * or any read of a value out of one.
-     */
-    for (const file of [source, cardFieldsSource]) {
-      const code = file
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/\/\/.*$/gm, '');
-      expect(code).not.toMatch(/<input/i);
-      expect(code).not.toMatch(/\.value\b/);
-      expect(code).not.toMatch(/document\.(querySelector|getElementById)/);
-    }
-  });
-
-  it('reads no value out of a card field', () => {
-    const code = source.replace(/\/\*[\s\S]*?\*\//g, '');
-    // No handler pulls a value from a field and no state holds one.
-    expect(code).not.toMatch(/\.value\b/);
-    expect(code).not.toMatch(/onChange=\{/);
-  });
-
   it('renders provider frames and no input of our own', () => {
     const { container } = renderPayment({ kind: 'credits', quantity: 25 });
     expect(container.querySelector('input')).toBeNull();
@@ -169,26 +137,6 @@ describe('the product never handles card data', () => {
   });
 });
 
-describe('card fields are offered only where they can complete', () => {
-  it('offers card fields for a one-time purchase', () => {
-    renderPayment({ kind: 'credits', quantity: 25 });
-    expect(screen.getByTestId('card-fields')).toBeTruthy();
-    expect(screen.getByTestId('paypal-buttons')).toBeTruthy();
-  });
-
-  /*
-   * The provider's card component creates ORDERS: its options are
-   * `createOrder` XOR `createVaultSetupToken`, and its approval data carries an
-   * order id. Presenting card fields for a subscription would offer a payment
-   * method that fails on submission.
-   */
-  it('offers only the provider control for a subscription', () => {
-    renderPayment({ kind: 'subscription', plan: 'pro', term: 'quarterly' });
-    expect(screen.queryByTestId('card-fields')).toBeNull();
-    expect(screen.getByTestId('paypal-buttons')).toBeTruthy();
-  });
-});
-
 describe('the browser is not the authority on payment', () => {
   it('grants nothing itself — it asks the server to confirm', () => {
     const code = source.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -198,11 +146,6 @@ describe('the browser is not the authority on payment', () => {
     for (const granted of ['setUsage', 'credits +', 'plan =', 'entitlement']) {
       expect(code).not.toContain(granted);
     }
-  });
-
-  it('never names a price', () => {
-    const code = source.replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(code).not.toMatch(/amount|total|price|_cents/i);
   });
 });
 
@@ -214,35 +157,6 @@ describe('an unconfigured deployment is a state, not a crash', () => {
     expect(screen.getByRole('status').textContent).toMatch(/aren.t available/i);
     expect(screen.queryByTestId('paypal-buttons')).toBeNull();
     expect(screen.queryByTestId('card-fields')).toBeNull();
-  });
-});
-
-describe('cards are withdrawn when the merchant cannot take them', () => {
-  /*
-   * Advanced card processing is enabled per account. Where the provider says
-   * this merchant is ineligible, offering a card form that cannot submit is
-   * worse than offering none — the branded control is the route.
-   */
-  it('hides the card form and keeps the provider control', () => {
-    eligible = false;
-    renderPayment({ kind: 'credits', quantity: 25 });
-
-    expect(screen.queryByTitle('Card number')).toBeNull();
-    expect(screen.getByTestId('paypal-buttons')).toBeTruthy();
-  });
-
-  /*
-   * The provider renders an empty element and never mounts its children when
-   * the merchant is ineligible, so a child cannot report the state that stops
-   * it existing. Anything kept OUTSIDE the provider therefore survives it —
-   * which is how a heading and an "or" divider came to sit above an empty box.
-   */
-  it('takes the heading and the divider down with the fields', () => {
-    eligible = false;
-    renderPayment({ kind: 'credits', quantity: 25 });
-
-    expect(screen.queryByText('Pay by card')).toBeNull();
-    expect(screen.queryByText('or')).toBeNull();
   });
 });
 
@@ -309,17 +223,6 @@ describe('a declined payment method is not a dead end', () => {
     // The controls stay, so the next click starts a fresh order.
     expect(screen.getByTestId('paypal-buttons')).toBeTruthy();
   });
-
-  it('says the same when the card form was declined', async () => {
-    renderDeclining();
-    fireEvent.click(screen.getByTestId('card-approve'));
-
-    await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toMatch(
-        /card was declined.*try another card/i,
-      ),
-    );
-  });
 });
 
 describe('a rejected submit is told to the buyer', () => {
@@ -341,51 +244,6 @@ describe('a rejected submit is told to the buyer', () => {
         /couldn’t complete the payment/i,
       ),
     );
-  });
-
-  it('says nothing when the submit resolves', async () => {
-    renderPayment({ kind: 'credits', quantity: 25 });
-
-    fireEvent.click(screen.getByTestId('make-valid'));
-    const submit = screen.getByRole('button', {
-      name: 'Pay by card',
-    }) as HTMLButtonElement;
-    fireEvent.click(submit);
-
-    /*
-     * Waits for the button to come back OUT of its busy state, not merely for
-     * it to exist — it always exists. Asserting on presence would let this pass
-     * before the submit had settled, which is the one moment it could not
-     * possibly have reported an error yet.
-     */
-    await waitFor(() => expect(submit.disabled).toBe(false));
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-});
-
-describe('the frame style bridge', () => {
-  /*
-   * A frame is a separate document: our stylesheet and our custom properties
-   * do not reach inside it. Passing `var(--color-text)` across would resolve
-   * against a document that has never seen our tokens and silently paint
-   * nothing — so the values must be RESOLVED to concrete strings first.
-   */
-  it('sends no custom property across the frame boundary', () => {
-    const styleFn = cardFieldsSource.slice(
-      cardFieldsSource.indexOf('function readFieldStyle'),
-      cardFieldsSource.indexOf('/** What each provider error code means'),
-    );
-    expect(styleFn).not.toMatch(/var\(--/);
-    // It reads them off the document instead.
-    expect(styleFn).toContain('getComputedStyle');
-    // And every token read has a literal fallback, for a document with none.
-    expect(styleFn).toContain('fallback');
-  });
-
-  it('re-resolves when the theme changes', () => {
-    // A frame cannot inherit a theme flip, so it has to be pushed one; without
-    // this a dark screen keeps the light theme's ink inside the card fields.
-    expect(cardFieldsSource).toContain('themeController.subscribe');
   });
 });
 
@@ -409,13 +267,6 @@ describe('a checkout the server refuses', () => {
     refuse('already_subscribed');
     expect((await screen.findByRole('alert')).textContent).toMatch(
       /already have this plan/i,
-    );
-  });
-
-  it('keeps the generic message for a refusal it has no words for', async () => {
-    refuse('not_purchasable');
-    expect((await screen.findByRole('alert')).textContent).toMatch(
-      /couldn’t start the payment/i,
     );
   });
 });

@@ -9,10 +9,10 @@ import {
   type PlanDetails,
   type PlanId,
   type SubscriptionView,
-} from '@cvgs/core';
-import { Button, Icon } from '../../ui/index.js';
+} from '@resumegraph/core';
 import { PlanLine } from './PlanLine.js';
 import { TermPrice, TermTabs } from './TermTabs.js';
+import { INCLUDE_ITEM, includeIcon, planCard } from './planStyles.js';
 import {
   billingTermAdverb,
   billingTermName,
@@ -21,6 +21,8 @@ import {
   planTagline,
 } from '../../i18n/core-text.js';
 import { formatDate as formatDay, m } from '../../i18n/index.js';
+import { IconCheck, IconSparkles } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 export interface PlanCardProps {
   id: PlanId;
@@ -134,7 +136,7 @@ export function PlanCard({
   }
 
   return (
-    <article className={`plan${details.featured ? ' plan--featured' : ''}`}>
+    <article className={planCard(details.featured)}>
       {/*
        * Which plan the shopper is being pointed at. Stated as our own
        * recommendation, not as a popularity claim: `featured` records an
@@ -142,12 +144,16 @@ export function PlanCard({
        * people's purchases that nothing on this page can substantiate.
        */}
       {details.featured && (
-        <span className="plan__flag">{m.plans_recommended()}</span>
+        <span className="absolute top-[calc(var(--space-3)*-1)] left-(--space-5) bg-(--color-accent) text-(--color-on-accent) tracking-(--tracking-caps) uppercase rounded-(--radius-full) px-(--space-3) py-(--space-1) text-(length:--text-xs) font-semibold whitespace-nowrap">
+          {m.plans_recommended()}
+        </span>
       )}
 
-      <header className="plan__head">
-        <div className="plan__head-row">
-          <h2 className="plan__name">{details.name}</h2>
+      <header className="grid gap-(--space-1)">
+        <div className="flex items-center justify-between gap-(--space-3)">
+          <h2 className="text-(length:--text-lg) font-bold tracking-[-0.01em]">
+            {details.name}
+          </h2>
           {/*
            * One slot, two possible occupants. A card the reader already holds
            * says so; otherwise a term that genuinely saves money says how much.
@@ -155,9 +161,11 @@ export function PlanCard({
            * selling something to somebody who has already bought it.
            */}
           {holdsSelected ? (
-            <span className="plan__current-tag">{m.plans_current_plan()}</span>
+            <span className="border border-(--color-border) bg-(--color-surface) tracking-(--tracking-caps) uppercase rounded-(--radius-full) px-(--space-3) py-(--space-1) text-(length:--text-xs) font-semibold whitespace-nowrap">
+              {m.plans_current_plan()}
+            </span>
           ) : selectedIsPending ? (
-            <span className="plan__current-tag">
+            <span className="border border-(--color-border) bg-(--color-surface) tracking-(--tracking-caps) uppercase rounded-(--radius-full) px-(--space-3) py-(--space-1) text-(length:--text-xs) font-semibold whitespace-nowrap">
               {pendingOn
                 ? m.plans_starts_on({ date: pendingOn })
                 : m.plans_starts_renewal()}
@@ -170,7 +178,7 @@ export function PlanCard({
                * the billed total below. `termSaving` returns null when a term
                * is not actually cheaper, so no zero discount can appear here.
                */
-              <span className="plan__save-tag">
+              <span className="bg-(--color-success-weak) text-(--color-success-ink) rounded-(--radius-full) px-(--space-3) py-(--space-1) text-(length:--text-xs) font-semibold whitespace-nowrap">
                 {m.plans_save({
                   amount: formatMoney(saving.saved_cents),
                   percent: saving.saved_percent.toFixed(0),
@@ -183,17 +191,24 @@ export function PlanCard({
          * Positioning sits with the name, ahead of the number: who a plan is
          * for is what tells a shopper whether its price is even relevant.
          */}
-        <p className="plan__tagline">{audience ?? planTagline(id)}</p>
+        <p className="text-xs/[1.5] text-(--color-text-muted)">
+          {audience ?? planTagline(id)}
+        </p>
       </header>
 
       {terms ? (
         <>
           <TermPrice plan={id} term={term} />
-          <TermTabs plan={id} selected={term} onSelect={onTerm} />
+          <TermTabs
+            plan={id}
+            selected={term}
+            onSelect={onTerm}
+            featured={details.featured}
+          />
         </>
       ) : (
-        <p className="plan__price">
-          <span className="plan__amount">
+        <p className="flex items-baseline gap-(--space-2)">
+          <span className="text-(length:--text-2xl) leading-(--leading-tight) font-bold tracking-[-0.03em]">
             {formatMoney(details.price_cents)}
           </span>
         </p>
@@ -205,15 +220,22 @@ export function PlanCard({
          * difference. Without it the reader is diffing two near-identical
          * columns by eye, which is work they will mostly decline to do.
          */
-        <p className="plan__inherits">
+        <p className="-mb-(--space-3) text-(length:--text-sm) font-medium text-(--color-text)">
           {m.plans_everything_in({ plan: upgrade.from.name })}
         </p>
       )}
 
-      <ul className="plan__includes">
+      <ul className="m-0 grid list-none content-start gap-(--space-2) p-0 text-[length:calc((var(--text-xs)+var(--text-sm))/2)] text-(--color-text-muted)">
         {lines.map((line) => (
-          <li key={line}>
-            <Icon name={details.featured ? 'sparkle' : 'check'} size={18} />
+          <li key={line} className={INCLUDE_ITEM}>
+            {details.featured ? (
+              <IconSparkles
+                size={18}
+                className={includeIcon(details.featured)}
+              />
+            ) : (
+              <IconCheck size={18} className={includeIcon(details.featured)} />
+            )}
             <span>
               <PlanLine text={line} />
             </span>
@@ -231,10 +253,10 @@ export function PlanCard({
        * shared height, so without this the buttons sit wherever each list
        * happens to end and the row of actions is ragged.
        */}
-      <div className="plan__spacer" />
+      <div className="min-h-(--space-3) flex-1" />
 
       {!terms ? (
-        <p className="plan__note plan__note--boxed">
+        <p className="text-center text-(--color-text-muted) rounded-lg bg-(--color-canvas-sunken) px-(--space-3) py-(--space-2) text-(length:--text-xs) font-medium">
           {isCurrent ? m.plans_note_current() : m.plans_note_fallback()}
         </p>
       ) : isCurrent && complimentary ? (
@@ -242,7 +264,7 @@ export function PlanCard({
          * Granted, not bought: no provider bills it, so there is no term to
          * switch and nothing to cancel — only how long it lasts.
          */
-        <p className="plan__note plan__note--boxed">
+        <p className="text-center text-(--color-text-muted) rounded-lg bg-(--color-canvas-sunken) px-(--space-3) py-(--space-2) text-(length:--text-xs) font-medium">
           {renewsOn
             ? m.plans_complimentary_until({
                 plan: details.name,
@@ -255,7 +277,7 @@ export function PlanCard({
          * The provider cannot revise a cancelled subscription, so no term is
          * offered — only when the plan stops, on every tab.
          */
-        <p className="plan__note plan__note--boxed">
+        <p className="text-center text-(--color-text-muted) rounded-lg bg-(--color-canvas-sunken) px-(--space-3) py-(--space-2) text-(length:--text-xs) font-medium">
           {renewsOn
             ? m.plans_cancelled_until({ plan: details.name, date: renewsOn })
             : m.plans_cancelled({ plan: details.name })}
@@ -265,9 +287,11 @@ export function PlanCard({
          * The provider will not revise a subscription it is still collecting
          * on, and the one thing worth doing here is fixing the payment.
          */
-        <p className="plan__note plan__note--boxed">{m.plans_past_due()}</p>
+        <p className="text-center text-(--color-text-muted) rounded-lg bg-(--color-canvas-sunken) px-(--space-3) py-(--space-2) text-(length:--text-xs) font-medium">
+          {m.plans_past_due()}
+        </p>
       ) : selectedIsPending ? (
-        <p className="plan__note plan__note--boxed">
+        <p className="text-center text-(--color-text-muted) rounded-lg bg-(--color-canvas-sunken) px-(--space-3) py-(--space-2) text-(length:--text-xs) font-medium">
           {pendingOn
             ? m.plans_switching_on({
                 term: billingTermName(term),
@@ -277,7 +301,7 @@ export function PlanCard({
         </p>
       ) : holdsSelected && pending && onSwitchTerm ? (
         <>
-          <p className="plan__note plan__note--boxed">
+          <p className="text-center text-(--color-text-muted) rounded-lg bg-(--color-canvas-sunken) px-(--space-3) py-(--space-2) text-(length:--text-xs) font-medium">
             {pendingOn
               ? m.plans_billed_until({
                   held: billingTermAdverb(heldTerm ?? 'monthly'),
@@ -291,8 +315,8 @@ export function PlanCard({
           </p>
           {/* Undoing is revising back onto the held term, before it bills. */}
           <Button
-            variant="secondary"
-            className="plan__cta"
+            variant="outline"
+            className="w-full"
             onClick={() => void switchTerm()}
             disabled={switching}
           >
@@ -303,14 +327,17 @@ export function PlanCard({
                 })}
           </Button>
           {switchError && (
-            <p className="plan__switch-error" role="alert">
+            <p
+              className="text-center text-(length:--text-sm) text-(--color-danger)"
+              role="alert"
+            >
               {switchError}
             </p>
           )}
         </>
       ) : holdsSelected ? (
         <>
-          <p className="plan__note plan__note--boxed">
+          <p className="text-center text-(--color-text-muted) rounded-lg bg-(--color-canvas-sunken) px-(--space-3) py-(--space-2) text-(length:--text-xs) font-medium">
             {heldTerm
               ? m.plans_current_billed({ term: billingTermAdverb(heldTerm) })
               : m.plans_note_current()}
@@ -319,14 +346,17 @@ export function PlanCard({
            * Where the subscription is managed. Cancelling lives there because it
            * states the date access ends before it acts.
            */}
-          <Link className="plan__manage" to="/preferences">
+          <Link
+            className="-mt-(--space-2) text-center text-(length:--text-sm) text-(--color-accent)"
+            to="/preferences"
+          >
             {m.plans_manage()}
           </Link>
         </>
       ) : isCurrent && onSwitchTerm ? (
         <>
           <Button
-            className="plan__cta"
+            className="w-full"
             onClick={() => void switchTerm()}
             disabled={switching}
           >
@@ -339,23 +369,28 @@ export function PlanCard({
            * effect, and that nothing moves today. Both are the provider's actual
            * behavior — it bills the new term from the next renewal, unprorated.
            */}
-          <p className="plan__cta-note">
+          <p className="-mt-(--space-2) text-center text-(length:--text-xs) text-(--color-text-subtle)">
             {renewsOn
               ? m.plans_starts_next_renewal_on({ date: renewsOn })
               : m.plans_starts_next_renewal()}
           </p>
           {switchError && (
-            <p className="plan__switch-error" role="alert">
+            <p
+              className="text-center text-(length:--text-sm) text-(--color-danger)"
+              role="alert"
+            >
               {switchError}
             </p>
           )}
         </>
       ) : isCurrent ? (
-        <p className="plan__note plan__note--boxed">{m.plans_note_current()}</p>
+        <p className="text-center text-(--color-text-muted) rounded-lg bg-(--color-canvas-sunken) px-(--space-3) py-(--space-2) text-(length:--text-xs) font-medium">
+          {m.plans_note_current()}
+        </p>
       ) : (
         <>
           <Button
-            className="plan__cta"
+            className="w-full"
             aria-label={m.plans_subscribe_label({
               plan: details.name,
               term: billingTermAdverb(term),
@@ -368,7 +403,9 @@ export function PlanCard({
            * Under the button, where the commitment is made. Enforced, not
            * merely intended: cancelling preserves the period already paid for.
            */}
-          <p className="plan__cta-note">{m.plans_cancel_anytime()}</p>
+          <p className="-mt-(--space-2) text-center text-(length:--text-xs) text-(--color-text-subtle)">
+            {m.plans_cancel_anytime()}
+          </p>
         </>
       )}
     </article>

@@ -143,7 +143,7 @@ review SHALL NOT make a model call to produce them.
 
 The SPA's API client SHALL attach the caller's identity (`Authorization: Bearer <idToken>` in
 production, the dev owner in dev-auth) to every request, and SHALL type requests/responses with
-the shared `@cvgs/core` schemas.
+the shared `@resumegraph/core` schemas.
 
 When a request is rejected for missing or invalid credentials, the app SHALL present a
 signed-out state that **offers a working sign-in action** — the signed-out state MUST NOT be a

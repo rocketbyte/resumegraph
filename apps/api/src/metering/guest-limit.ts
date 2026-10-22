@@ -5,7 +5,7 @@ import {
   GuestLimitError,
   type RateLimiter,
   type RunStore,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /** Guest work limited per network and, for tailoring, by the day's budget. */
 export type GuestWork = 'extract' | 'run';

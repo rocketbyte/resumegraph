@@ -2,7 +2,7 @@ import {
   ResumeVersionSchema,
   type ResumeVersion,
   type ResumeVersionStore,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 import { deleteMatching } from './firestore-erase.js';
 

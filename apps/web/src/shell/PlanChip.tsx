@@ -1,31 +1,55 @@
-import { useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { planDetails, planRenews, type UsageView } from '@cvgs/core';
-import { cx, useDismiss } from '../ui/index.js';
+import { planDetails, planRenews, type UsageView } from '@resumegraph/core';
+import { Button } from '@/components/ui/button';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
+import { RAIL_FADE } from './shellStyles.js';
 import { m } from '../i18n/index.js';
 
 export interface PlanChipProps {
   usage: UsageView | null;
-  /** The rail is collapsed: only the ring shows, and the details open beside it. */
   collapsed?: boolean;
 }
 
-/** A ring drawn from how much of the allowance is used. */
-function UsageRing({ pct, tone }: { pct: number; tone?: 'low' | 'out' }) {
+type Tone = 'low' | 'out' | undefined;
+
+const toneStroke: Record<NonNullable<Tone> | 'ok', string> = {
+  ok: 'stroke-primary',
+  low: 'stroke-amber-500',
+  out: 'stroke-destructive',
+};
+
+/** How much of the allowance is spent, as a ring that fits a collapsed rail. */
+function UsageRing({ pct, tone }: { pct: number; tone?: Tone }) {
   const r = 8;
   const c = 2 * Math.PI * r;
   return (
     <svg
-      className="plan-usage__ring"
-      data-tone={tone}
+      className="size-5.5 shrink-0 -rotate-90"
       width="22"
       height="22"
       viewBox="0 0 22 22"
       aria-hidden="true"
     >
-      <circle className="plan-usage__ring-track" cx="11" cy="11" r={r} />
       <circle
-        className="plan-usage__ring-fill"
+        className="fill-none stroke-sidebar-border"
+        strokeWidth="2.5"
+        cx="11"
+        cy="11"
+        r={r}
+      />
+      <circle
+        className={cn(
+          'fill-none transition-[stroke-dashoffset]',
+          toneStroke[tone ?? 'ok'],
+        )}
+        strokeWidth="2.5"
+        strokeLinecap="round"
         cx="11"
         cy="11"
         r={r}
@@ -37,26 +61,20 @@ function UsageRing({ pct, tone }: { pct: number; tone?: 'low' | 'out' }) {
 }
 
 /**
- * The plan, as one quiet line at the foot of the rail: a ring, what is left,
- * and an Upgrade that is always one click away. The line opens the whole
- * account of it — the meter, bought resumes, when the allowance comes back —
- * so the rail stays calm and nothing is hidden more than one click deep.
+ * The plan as one quiet line — what is left, and Upgrade one click away — that
+ * opens the details. Collapsed, it is the ring alone and still opens them.
  */
 export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const panelId = useId();
-  useDismiss(open, root, () => setOpen(false));
 
   if (!usage) {
     return (
-      <div className="plan-usage plan-usage--pending" aria-hidden="true">
-        <span className="plan-usage__summary">
-          <UsageRing pct={0} />
-          {!collapsed && (
-            <span className="plan-usage__label">{m.plan_label()}</span>
-          )}
-        </span>
+      <div
+        className="flex h-10 items-center gap-2 rounded-md px-2.5 text-sm text-muted-foreground"
+        aria-hidden="true"
+      >
+        <UsageRing pct={0} />
+        <span className={RAIL_FADE}>{m.plan_label()}</span>
       </div>
     );
   }
@@ -65,15 +83,15 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   const pct = usage.limit > 0 ? Math.min(100, (used / usage.limit) * 100) : 0;
   const out = usage.remaining <= 0;
   const low = usage.remaining <= 1;
-  /*
-   * Credits are spent only after the plan's allowance is gone, so somebody at
-   * zero with credits in hand is NOT blocked — and the line is all the rail
-   * shows. "0 of 3 left" and nothing else is how a paying customer comes to
-   * believe they cannot use what they bought, so the line reports the balance
-   * that is actually spendable.
-   */
+  /* A spent allowance with bought resumes behind it is not "out". */
   const spendable = out && usage.credits > 0;
-  const tone = spendable ? undefined : out ? 'out' : low ? 'low' : undefined;
+  const tone: Tone = spendable
+    ? undefined
+    : out
+      ? 'out'
+      : low
+        ? 'low'
+        : undefined;
   const summary = spendable
     ? m.plan_bought_left({ count: usage.credits })
     : m.plan_left_of({ remaining: usage.remaining, limit: usage.limit });
@@ -85,58 +103,43 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   });
 
   return (
-    <div
-      className={cx('plan-usage', collapsed && 'plan-usage--collapsed')}
-      ref={root}
-    >
-      <div className="plan-usage__row">
-        <button
-          type="button"
-          className="plan-usage__summary"
-          aria-expanded={open}
-          aria-controls={panelId}
-          aria-label={m.plan_summary_label({ plan: name, sentence })}
-          onClick={() => setOpen((o) => !o)}
+    <div className="flex items-center gap-1 rounded-(--radius-lg) bg-(--color-surface) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:bg-transparent">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <button
+              type="button"
+              aria-label={m.plan_summary_label({ plan: name, sentence })}
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+            />
+          }
         >
           <UsageRing pct={pct} tone={tone} />
-          {!collapsed && (
-            <span className="plan-usage__label">
-              <strong>{name}</strong>
-              <span
-                className="plan-usage__count"
-                data-out={(out && !spendable) || undefined}
-              >
-                {summary}
-              </span>
-            </span>
-          )}
-        </button>
-        {/* Straight to the plans, on a page of its own: always one click away. */}
-        {!collapsed && (
-          <Link
-            to="/upgrade"
-            className="plan-usage__upgrade"
-            data-urgent={(low && !spendable) || undefined}
-          >
-            {m.plan_upgrade()}
-          </Link>
-        )}
-      </div>
-
-      {open && (
-        <div
-          id={panelId}
-          className="plan-usage__panel"
-          role="dialog"
-          aria-label={m.plan_your_plan()}
-        >
-          <p className="plan-usage__panel-head">
-            <span className="plan-usage__panel-name">
-              {m.plan_name({ plan: name })}
-            </span>
+          <span className={cn('grid min-w-0 leading-tight', RAIL_FADE)}>
+            <strong className="truncate text-sm font-medium">{name}</strong>
             <span
-              className="plan-usage__panel-count"
-              data-out={out || undefined}
+              className={cn(
+                'truncate text-xs text-muted-foreground',
+                out && !spendable && 'text-destructive',
+              )}
+            >
+              {summary}
+            </span>
+          </span>
+        </PopoverTrigger>
+        <PopoverContent
+          side={collapsed ? 'right' : 'top'}
+          align="start"
+          aria-label={m.plan_your_plan()}
+          className="w-72 gap-3"
+        >
+          <p className="flex items-baseline justify-between gap-2 text-sm">
+            <span className="font-medium">{m.plan_name({ plan: name })}</span>
+            <span
+              className={cn(
+                'text-muted-foreground',
+                out && 'font-medium text-destructive',
+              )}
             >
               {m.plan_left_of({
                 remaining: usage.remaining,
@@ -145,7 +148,7 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
             </span>
           </p>
           <div
-            className="plan-usage__bar"
+            className="h-2 overflow-hidden rounded-full bg-muted"
             role="meter"
             aria-valuenow={used}
             aria-valuemin={0}
@@ -153,18 +156,21 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
             aria-label={sentence}
           >
             <span
-              className="plan-usage__bar-fill"
-              data-tone={tone}
+              className={cn(
+                'block h-full rounded-full bg-primary transition-[width]',
+                tone === 'low' && 'bg-amber-500',
+                tone === 'out' && 'bg-destructive',
+              )}
               style={{ width: `${pct}%` }}
             />
           </div>
           {credits > 0 && (
-            <p className="plan-usage__credits">
-              <strong>{credits}</strong>
+            <p className="text-sm">
+              <strong className="font-semibold">{credits}</strong>{' '}
               {m.plan_bought_ready({ count: credits })}
             </p>
           )}
-          <p className="plan-usage__note">
+          <p className="text-sm text-muted-foreground">
             {out
               ? credits > 0
                 ? m.plan_bought_used_next()
@@ -175,15 +181,24 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
                 ? m.plan_refresh_monthly()
                 : m.plan_free_keep()}
           </p>
-          <Link
-            to="/upgrade"
-            className="ui-btn ui-btn--primary ui-btn--sm plan-usage__panel-cta"
-            onClick={() => setOpen(false)}
+          <Button
+            size="sm"
+            className="w-full"
+            render={<Link to="/upgrade" onClick={() => setOpen(false)} />}
           >
             {out ? m.plan_get_more() : m.plan_see_plans()}
-          </Link>
-        </div>
-      )}
+          </Button>
+        </PopoverContent>
+      </Popover>
+      {/* Straight to the plans, on a page of its own: always one click away. */}
+      <Button
+        size="sm"
+        variant={low && !spendable ? 'default' : 'ghost'}
+        className={cn('shrink-0', RAIL_FADE)}
+        render={<Link to="/upgrade" />}
+      >
+        {m.plan_upgrade()}
+      </Button>
     </div>
   );
 }

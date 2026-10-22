@@ -5,9 +5,11 @@ import {
   letterPrintedDate,
   type CoverLetterEdit,
   type CoverLetterView,
-} from '@cvgs/core';
-import { Field, Input, Textarea } from '../../ui/index.js';
+} from '@resumegraph/core';
 import { m } from '../../i18n/index.js';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 /** A date input speaks `YYYY-MM-DD`; a stored date may be a full timestamp. */
 const asDateValue = (iso: string) => iso.slice(0, 10);
@@ -50,49 +52,43 @@ export function LetterEditor({ letter, onChange }: LetterEditorProps) {
   };
 
   return (
-    <div className="letter-edit">
-      <div className="letter-edit__row">
-        <Field label={m.letter_your_name()}>
-          {({ id }) => (
-            <Input
-              id={id}
-              value={signature}
-              onChange={(e) => {
-                setSignature(e.target.value);
-                publish({ signature: e.target.value });
-              }}
-            />
-          )}
+    <div className="grid gap-(--space-5) px-(--space-2) pt-(--space-5) pb-(--space-2) max-[40rem]:px-0 max-[40rem]:pt-(--space-4) max-[40rem]:pb-0">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-(--space-5) max-[40rem]:grid-cols-[minmax(0,1fr)] max-[40rem]:gap-(--space-4)">
+        <Field>
+          <FieldLabel>{m.letter_your_name()}</FieldLabel>
+          <Input
+            value={signature}
+            onChange={(e) => {
+              setSignature(e.target.value);
+              publish({ signature: e.target.value });
+            }}
+          />
         </Field>
-        <Field label={m.letter_date()}>
-          {({ id }) => (
-            <Input
-              id={id}
-              type="date"
-              value={date}
-              onChange={(e) => {
-                setDate(e.target.value);
-                publish({ date: e.target.value });
-              }}
-            />
-          )}
+        <Field>
+          <FieldLabel>{m.letter_date()}</FieldLabel>
+          <Input
+            type="date"
+            value={date}
+            onChange={(e) => {
+              setDate(e.target.value);
+              publish({ date: e.target.value });
+            }}
+          />
         </Field>
       </div>
 
-      <Field label={m.letter_body()} hint={m.letter_body_hint()}>
-        {({ id, describedBy }) => (
-          <Textarea
-            id={id}
-            aria-describedby={describedBy}
-            className="letter-edit__body"
-            value={body}
-            rows={18}
-            onChange={(e) => {
-              setBody(e.target.value);
-              publish({ body: e.target.value });
-            }}
-          />
-        )}
+      <Field>
+        <FieldLabel>{m.letter_body()}</FieldLabel>
+        <Textarea
+          className="resize-y font-serif"
+          value={body}
+          rows={18}
+          onChange={(e) => {
+            setBody(e.target.value);
+            publish({ body: e.target.value });
+          }}
+        />
+        <FieldDescription>{m.letter_body_hint()}</FieldDescription>
       </Field>
     </div>
   );

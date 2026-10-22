@@ -1,4 +1,4 @@
-// @cvgs/agents — the LangGraph.js tailoring pipeline (provider-agnostic).
+// @resumegraph/agents — the LangGraph.js tailoring pipeline (provider-agnostic).
 export * from './lib/graph.js';
 export * from './lib/state.js';
 export * from './lib/routing.js';

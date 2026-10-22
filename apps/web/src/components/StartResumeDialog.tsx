@@ -1,14 +1,22 @@
 import { useRef, useState } from 'react';
-import { SUPPORTED_RESUME_TYPES } from '@cvgs/core';
+import { SUPPORTED_RESUME_TYPES } from '@resumegraph/core';
 import { ImportError, type BlankRunClient } from '../api.js';
-import { Dialog, Dropzone, Icon, Loader } from '../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
 } from '../features/billing/BillingProvider.js';
 import { UsageGate } from '../features/billing/UsageGate.js';
-import './start-resume.css';
 import { m } from '../i18n/index.js';
+import { IconPlus, IconUpload } from '@tabler/icons-react';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
+import { Dropzone } from '@/components/Dropzone';
 
 export interface StartResumeDialogProps {
   open: boolean;
@@ -37,6 +45,14 @@ const FAILURE: Record<ImportError['reason'], () => string> = {
   quota_exceeded: m.import_err_quota,
   failed: m.import_err_failed,
 };
+
+/* One answer: the whole block is the target. On the import half it also
+   overrides the drop zone's own layout, tint and dashed edge. */
+const CHOICE =
+  'flex w-full cursor-pointer flex-row items-start justify-start gap-(--space-3) rounded-lg border border-solid border-(--color-border) bg-(--color-surface) p-(--space-4) text-left [font:inherit] text-(--color-text) transition-[border-color,background] duration-(--dur-fast) ease-(--ease-out) hover:not-disabled:border-(--color-accent) hover:not-disabled:bg-(--color-accent-weak) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus-ring) disabled:cursor-progress disabled:opacity-65 data-drag-over:border-(--color-accent) data-drag-over:bg-(--color-accent-weak) data-drag-over:text-(--color-text)';
+
+const MARK =
+  'inline-flex size-10 flex-none items-center justify-center rounded-[999px] border border-(--color-accent-line) bg-(--color-accent-tint) text-(--color-accent)';
 
 /**
  * The two ways to start a document, asked once.
@@ -109,70 +125,82 @@ export function StartResumeDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={m.start_title()}>
-      {templateName && (
-        <p className="start-choices__template">
-          {m.start_with_template({ template: templateName })}
-        </p>
-      )}
-      <div className="start-choices">
-        <button
-          type="button"
-          className="start-choice"
-          onClick={() => void startBlank()}
-          disabled={busy !== null}
-        >
-          <span className="start-choice__mark" aria-hidden="true">
-            {busy === 'blank' ? (
-              <Loader variant="pulse" size="sm" />
-            ) : (
-              <Icon name="add" size={22} />
-            )}
-          </span>
-          <span className="start-choice__body">
-            <span className="start-choice__label">
-              {busy === 'blank' ? m.start_creating() : m.start_blank()}
-            </span>
-            <span className="start-choice__lede">{m.start_blank_lede()}</span>
-          </span>
-        </button>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <DialogContent showCloseButton={false} closeLabel={m.common_close()}>
+        <DialogHeader>
+          <DialogTitle>{m.start_title()}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          {templateName && (
+            <p className="mb-(--space-3) text-(length:--text-sm) text-(--color-text-muted)">
+              {m.start_with_template({ template: templateName })}
+            </p>
+          )}
+          <div className="grid gap-(--space-3)">
+            <button
+              type="button"
+              className={CHOICE}
+              onClick={() => void startBlank()}
+              disabled={busy !== null}
+            >
+              <span className={MARK} aria-hidden="true">
+                {busy === 'blank' ? <Spinner /> : <IconPlus size={22} />}
+              </span>
+              <span className="flex min-w-0 flex-col gap-(--space-1)">
+                <span className="font-semibold">
+                  {busy === 'blank' ? m.start_creating() : m.start_blank()}
+                </span>
+                <span className="text-xs/[1.5] text-(--color-text-muted)">
+                  {m.start_blank_lede()}
+                </span>
+              </span>
+            </button>
 
-        {/*
-         * A DROPZONE, not a button that opens one. Choosing this option and
-         * choosing the file are the same intention, and splitting them across
-         * two presses buys nothing.
-         */}
-        <Dropzone
-          onFile={(f) => void startFromFile(f)}
-          accept={SUPPORTED_RESUME_TYPES.join(',')}
-          label={m.start_upload_label()}
-          className="start-choice start-choice--import"
-        >
-          <span className="start-choice__mark" aria-hidden="true">
-            {busy === 'import' ? (
-              <Loader variant="pulse" size="sm" />
-            ) : (
-              <Icon name="upload" size={22} />
-            )}
-          </span>
-          <span className="start-choice__body">
-            <span className="start-choice__label">
-              {busy === 'import' ? m.start_reading() : m.start_existing()}
-            </span>
-            <span className="start-choice__lede">
-              {m.start_existing_lede()}
-            </span>
-          </span>
-        </Dropzone>
-      </div>
+            {/*
+             * A DROPZONE, not a button that opens one. Choosing this option and
+             * choosing the file are the same intention, and splitting them across
+             * two presses buys nothing.
+             */}
+            <Dropzone
+              onFile={(f) => void startFromFile(f)}
+              accept={SUPPORTED_RESUME_TYPES.join(',')}
+              label={m.start_upload_label()}
+              className={CHOICE}
+            >
+              <span className={MARK} aria-hidden="true">
+                {busy === 'import' ? <Spinner /> : <IconUpload size={22} />}
+              </span>
+              <span className="flex min-w-0 flex-col gap-(--space-1)">
+                <span className="font-semibold">
+                  {busy === 'import' ? m.start_reading() : m.start_existing()}
+                </span>
+                <span className="text-xs/[1.5] text-(--color-text-muted)">
+                  {m.start_existing_lede()}
+                </span>
+              </span>
+            </Dropzone>
+          </div>
 
-      <UsageGate operation="source_addition" availability={importAvailable} />
+          <UsageGate
+            operation="source_addition"
+            availability={importAvailable}
+          />
 
-      {error && (
-        <p role="alert" className="start-choices__error">
-          {error}
-        </p>
-      )}
+          {error && (
+            <p
+              role="alert"
+              className="mt-(--space-3) text-(length:--text-xs) text-(--color-danger)"
+            >
+              {error}
+            </p>
+          )}
+        </DialogBody>
+      </DialogContent>
     </Dialog>
   );
 }

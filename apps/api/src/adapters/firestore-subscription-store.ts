@@ -1,4 +1,4 @@
-import type { Subscription, SubscriptionStore } from '@cvgs/core';
+import type { Subscription, SubscriptionStore } from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 
 const COLLECTION = 'subscriptions';

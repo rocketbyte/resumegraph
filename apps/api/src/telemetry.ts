@@ -3,7 +3,7 @@ import {
   SPAN_ATTRIBUTE_MAX_LENGTH,
   type SpanAttributes,
   type Tracer,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * Observability wiring for `apps/api`, applied at the composition root.

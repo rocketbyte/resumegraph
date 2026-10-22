@@ -15,8 +15,8 @@ import {
   type PendingMerge,
   type ProfileSource,
   type ResumeObject,
-} from '@cvgs/core';
-import { InvalidMergePlanError } from '@cvgs/agents';
+} from '@resumegraph/core';
+import { InvalidMergePlanError } from '@resumegraph/agents';
 import type { RunsDeps } from '../composition.js';
 import { modelBusyResponse } from './model-busy.js';
 

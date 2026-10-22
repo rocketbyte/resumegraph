@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ResumeObject } from './resume.js';
+import type { ResumeObject } from '@resumekit/schema';
 import {
   CareerProfileSchema,
   MANUAL_SOURCE_ID,

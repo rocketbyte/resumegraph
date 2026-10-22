@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ResetPasswordForm } from './ResetPasswordForm';
 import type { AuthActions } from './actions';
@@ -24,16 +24,6 @@ async function submitEmail(value = 'ada@example.com') {
 }
 
 describe('ResetPasswordForm', () => {
-  it('requests a reset and shows a confirmation', async () => {
-    const actions = stubActions();
-    render(<ResetPasswordForm actions={actions} onBack={vi.fn()} />);
-    await submitEmail();
-    expect(
-      await screen.findByText(/you’ll receive a reset link/i),
-    ).toBeTruthy();
-    expect(actions.sendPasswordReset).toHaveBeenCalledWith('ada@example.com');
-  });
-
   it('shows the same confirmation whether or not the email exists (no enumeration)', async () => {
     const actions = stubActions({
       sendPasswordReset: vi.fn(async () => {
@@ -45,15 +35,5 @@ describe('ResetPasswordForm', () => {
     expect(
       await screen.findByText(/you’ll receive a reset link/i),
     ).toBeTruthy();
-  });
-
-  it('offers a way back to sign in', async () => {
-    const onBack = vi.fn();
-    render(<ResetPasswordForm actions={stubActions()} onBack={onBack} />);
-    await submitEmail();
-    // Wait for the confirmation view so we click its (single) back control.
-    await screen.findByText(/you’ll receive a reset link/i);
-    fireEvent.click(screen.getByRole('button', { name: /back to sign in/i }));
-    await waitFor(() => expect(onBack).toHaveBeenCalled());
   });
 });

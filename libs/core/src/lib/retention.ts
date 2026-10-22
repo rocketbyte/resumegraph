@@ -102,6 +102,45 @@ export const DATA_INVENTORY = [
     on_account_deletion: 'erase',
   },
   {
+    store: 'applications',
+    medium: 'firestore',
+    holds:
+      'Each job application tracked: the role, company, stage and its dates, the posting as pasted, the salary posted, asked for and offered, and tags.',
+    category: 'content',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
+    store: 'application_activity',
+    medium: 'firestore',
+    holds: 'Each application’s stage changes and the notes written on it.',
+    category: 'content',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
+    store: 'interview_rounds',
+    medium: 'firestore',
+    holds:
+      'Each interview round on an application: its kind, time and time zone, format, place or meeting link, the candidate’s prep notes and reflection.',
+    category: 'content',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
+    store: 'reminders',
+    medium: 'firestore',
+    holds:
+      'Each reminder: its title, when it is due, whether it is done, and the application it is for.',
+    category: 'content',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
     store: 'career_profiles',
     medium: 'firestore',
     holds: 'The career record built from résumés and answers.',

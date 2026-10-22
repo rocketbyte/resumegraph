@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { RunView } from '@cvgs/core';
+import type { RunView } from '@resumegraph/core';
 import { ExportError, type ResumeClient } from '../../api.js';
 import { savePdfBlob } from './downloadResume.js';
 import { m } from '../../i18n/index.js';

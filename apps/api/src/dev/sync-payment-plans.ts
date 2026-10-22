@@ -20,7 +20,7 @@ import {
   TERM_MONTHS,
   type BillingTerm,
   type PlanId,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   createPayPalClient,
   readPayPalConfig,

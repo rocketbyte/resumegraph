@@ -41,6 +41,10 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # The resume builder is upgraded deliberately, in a PR of its own
+      # (docs/resumekit.md): below 1.0 a minor may change a schema that stored
+      # resumes are validated with.
+      - dependency-name: '@resumekit/*'
     commit-message:
       prefix: chore(deps)
 

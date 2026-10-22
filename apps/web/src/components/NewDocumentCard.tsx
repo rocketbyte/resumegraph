@@ -1,10 +1,27 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createBlankRunClient, type BlankRunClient } from '../api.js';
-import { Card, Icon } from '../ui/index.js';
 import { StartResumeDialog } from './StartResumeDialog.js';
 import { m } from '../i18n/index.js';
 import { editorPath } from '../routes/documentRoutes.js';
+import { IconArrowRight, IconPlus } from '@tabler/icons-react';
+import { Card } from '@/components/Card';
+import {
+  NEW_ALT,
+  NEW_BUTTON,
+  NEW_CARD,
+  NEW_LABEL,
+  NEW_LEDE,
+  NEW_MARK,
+  NEW_PAGE,
+  ROW_ALT,
+  ROW_MAIN,
+  ROW_NEW,
+  ROW_NEW_BUTTON,
+  ROW_NEW_MARK,
+  ROW_SUB,
+  ROW_TITLE,
+} from '@/features/library/libraryStyles';
 
 export interface NewDocumentCardProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -92,24 +109,24 @@ export function NewDocumentCard({
 
   if (variant === 'row') {
     return (
-      <div className="library-row library-row--new">
+      <div className={ROW_NEW}>
         <button
           type="button"
-          className="library-row__new"
+          className={ROW_NEW_BUTTON}
           onClick={() => setAsking(true)}
           aria-label={m.start_title()}
         >
-          <span className="library-row__new-mark" aria-hidden="true">
-            <Icon name="add" size={18} />
+          <span className={ROW_NEW_MARK} aria-hidden="true">
+            <IconPlus size={18} />
           </span>
-          <span className="library-row__main">
-            <span className="library-row__title">{m.new_resume()}</span>
-            <span className="library-row__sub">{m.new_resume_lede()}</span>
+          <span className={ROW_MAIN}>
+            <span className={ROW_TITLE}>{m.new_resume()}</span>
+            <span className={ROW_SUB}>{m.new_resume_lede()}</span>
           </span>
         </button>
-        <Link to="/resumes/new" className="doc-new__alt library-row__alt">
+        <Link to="/resumes/new" className={ROW_ALT}>
           {m.new_resume_or_tailor()}
-          <Icon name="arrow_forward" size={14} />
+          <IconArrowRight size={14} />
         </Link>
         {dialog}
       </div>
@@ -117,10 +134,10 @@ export function NewDocumentCard({
   }
 
   return (
-    <Card interactive className="doc-card doc-card--new">
+    <Card interactive className={NEW_CARD}>
       <button
         type="button"
-        className="doc-new"
+        className={NEW_BUTTON}
         onClick={() => setAsking(true)}
         aria-label={m.start_title()}
       >
@@ -130,13 +147,13 @@ export function NewDocumentCard({
          * it is exactly as tall as the documents beside it and the row does not
          * step.
          */}
-        <span className="doc-card__preview doc-new__page">
-          <span className="doc-new__mark" aria-hidden="true">
-            <Icon name="add" size={26} />
+        <span className={NEW_PAGE}>
+          <span className={NEW_MARK} aria-hidden="true">
+            <IconPlus size={26} />
           </span>
         </span>
-        <span className="doc-new__label">{m.new_resume()}</span>
-        <span className="doc-new__lede">{m.new_resume_lede()}</span>
+        <span className={NEW_LABEL}>{m.new_resume()}</span>
+        <span className={NEW_LEDE}>{m.new_resume_lede()}</span>
       </button>
 
       {/*
@@ -145,9 +162,9 @@ export function NewDocumentCard({
        * who already knows which job they are applying for should be able to say
        * so from the place they are standing.
        */}
-      <Link to="/resumes/new" className="doc-new__alt">
+      <Link to="/resumes/new" className={NEW_ALT}>
         {m.new_resume_or_tailor()}
-        <Icon name="arrow_forward" size={14} />
+        <IconArrowRight size={14} />
       </Link>
 
       {dialog}

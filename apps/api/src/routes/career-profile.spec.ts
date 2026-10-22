@@ -9,7 +9,7 @@ import type {
   CareerProfileStore,
   ResumeObject,
   UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * `GET`/`PUT`/`DELETE /career-profile` — the candidate's accumulated career

@@ -8,7 +8,17 @@
  * query parameter other than a campaign tag — so a PayPal return token or a
  * document id never leaves the browser. The privacy page says exactly this.
  */
-export type AnalyticsEvent = 'signed-up' | 'checkout-started' | 'purchased';
+export type AnalyticsEvent =
+  | 'signed-up'
+  | 'checkout-started'
+  | 'purchased'
+  // The tracker (#124): that it was used, never what for.
+  | 'application-added'
+  | 'application-moved'
+  // Insights (#128): the view and its period, never a figure.
+  | 'insights-30d'
+  | 'insights-90d'
+  | 'insights-all';
 
 interface Umami {
   track: (event: string) => void;

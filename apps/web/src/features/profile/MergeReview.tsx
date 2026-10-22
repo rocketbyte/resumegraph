@@ -3,9 +3,14 @@ import type {
   ConflictResolution,
   MergeConflict,
   MergeProposal,
-} from '@cvgs/core';
-import { Alert, Button, GlassPanel, Icon, Loader } from '../../ui/index.js';
+} from '@resumegraph/core';
 import { m, rich } from '../../i18n/index.js';
+import { IconBulb, IconCheck, IconFileText } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
+import { Spinner } from '@/components/ui/spinner';
+import { GlassPanel } from '@/components/GlassPanel';
+import { cn } from '@/lib/utils';
 
 const FIELD_LABEL: Record<MergeConflict['field'], () => string> = {
   company: m.merge_field_company,
@@ -51,12 +56,12 @@ export function MergeReview({
   const canApply = unresolved.length === 0 && !busy;
 
   return (
-    <GlassPanel className="merge-review">
-      <h2 className="merge-review__title">
+    <GlassPanel className="mt-(--space-5)">
+      <h2 className="mt-0 mb-(--space-2) text-(length:--text-lg) font-semibold">
         {m.merge_title({ source: proposal.source_label })}
       </h2>
 
-      <ul className="merge-review__summary">
+      <ul className="mt-0 mb-(--space-5) grid list-none gap-(--space-2) p-0 text-(--color-text-muted)">
         <li>
           {rich(
             (s) => m.merge_new_roles({ count: summary.new_entries, ...s }),
@@ -94,21 +99,26 @@ export function MergeReview({
       </ul>
 
       {conflicts.length > 0 && (
-        <section
-          className="merge-conflicts"
-          aria-label={m.merge_conflicts_label()}
-        >
-          <h3 className="merge-conflicts__title">
-            <Icon name="lightbulb" size={16} />
+        <section className="" aria-label={m.merge_conflicts_label()}>
+          <h3 className="mt-0 mb-(--space-2) flex items-center gap-(--space-2) text-(length:--text-sm)">
+            <IconBulb size={16} />
             {m.merge_conflicts_title()}
           </h3>
-          <p className="merge-conflicts__note">{m.merge_conflicts_note()}</p>
+          <p className="mt-0 mb-(--space-3) text-(length:--text-sm) text-(--color-text-muted)">
+            {m.merge_conflicts_note()}
+          </p>
 
           {conflicts.map((conflict) => {
             const id = key(conflict);
             return (
-              <fieldset key={id} className="merge-conflict" role="radiogroup">
-                <legend>{FIELD_LABEL[conflict.field]()}</legend>
+              <fieldset
+                key={id}
+                className="mt-0 mb-(--space-4) grid gap-(--space-2) rounded-(--radius-md) border border-(--color-border) p-(--space-3)"
+                role="radiogroup"
+              >
+                <legend className="px-(--space-2) text-(length:--text-xs) tracking-[0.06em] text-(--color-text-muted) uppercase">
+                  {FIELD_LABEL[conflict.field]()}
+                </legend>
                 {/*
                   No default selection. A pre-selected value is exactly the
                   heuristic this change refused, wearing a radio button.
@@ -116,30 +126,31 @@ export function MergeReview({
                 {(['existing', 'incoming'] as const).map((side) => (
                   <label
                     key={side}
-                    className={
-                      choices[id] === side
-                        ? 'merge-conflict__option merge-conflict__option--selected'
-                        : 'merge-conflict__option'
-                    }
+                    className={cn(
+                      'grid cursor-pointer grid-cols-[auto_1fr] items-start gap-(--space-2) rounded-(--radius-sm) border border-transparent px-(--space-3) py-(--space-2)',
+                      choices[id] === side &&
+                        'border-(--color-accent) bg-(--color-surface-raised)',
+                    )}
                   >
                     <input
                       type="radio"
                       name={id}
-                      className="ui-visually-hidden"
+                      className="sr-only"
                       checked={choices[id] === side}
                       onChange={() => setChoices((c) => ({ ...c, [id]: side }))}
                     />
-                    <Icon
-                      name={choices[id] === side ? 'check' : 'description'}
-                      size={16}
-                    />
-                    <span>
+                    {choices[id] === side ? (
+                      <IconCheck size={16} />
+                    ) : (
+                      <IconFileText size={16} />
+                    )}
+                    <span className="grid min-w-0">
                       <strong>
                         {side === 'existing'
                           ? conflict.existing_value
                           : conflict.incoming_value}
                       </strong>
-                      <small>
+                      <small className="text-(length:--text-xs) text-(--color-text-muted)">
                         {side === 'existing'
                           ? m.merge_side_existing()
                           : m.merge_side_incoming({
@@ -156,14 +167,14 @@ export function MergeReview({
       )}
 
       {unresolved.length > 0 && (
-        <Alert tone="warning">
+        <Alert variant="warning">
           {m.merge_unresolved({ count: unresolved.length })}
         </Alert>
       )}
 
-      <div className="merge-review__actions">
+      <div className="mt-(--space-4) flex justify-end gap-(--space-3)">
         {/* Discarding is as easy as applying. */}
-        <Button variant="secondary" onClick={onDiscard} disabled={busy}>
+        <Button variant="outline" onClick={onDiscard} disabled={busy}>
           {m.merge_discard()}
         </Button>
         <Button
@@ -178,11 +189,7 @@ export function MergeReview({
             )
           }
         >
-          {busy ? (
-            <Loader variant="pulse" size="xs" />
-          ) : (
-            <Icon name="check" size={16} />
-          )}
+          {busy ? <Spinner /> : <IconCheck size={16} />}
           {m.merge_apply()}
         </Button>
       </div>

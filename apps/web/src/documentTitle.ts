@@ -1,4 +1,4 @@
-import { postedTitle, type RunSummary, type RunView } from '@cvgs/core';
+import { postedTitle, type RunSummary, type RunView } from '@resumegraph/core';
 import { m, formatDate } from './i18n/index.js';
 
 /**

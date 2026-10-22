@@ -8,7 +8,7 @@ import {
   type LlmResult,
   type LlmUsage,
   type TailoredResume,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { z } from 'zod';
 
 export interface FakeResponse {

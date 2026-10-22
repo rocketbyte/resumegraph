@@ -1,173 +1,144 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Avatar, Icon } from '../ui/index.js';
-import { themeController, type ResolvedTheme } from '../ui/theme.js';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  IconLogout,
+  IconSelector,
+  IconSettings,
+  IconSparkles,
+} from '@tabler/icons-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { SidebarMenuButton } from '@/components/ui/sidebar';
 import { signOut as realSignOut } from '../auth.js';
+import { cn } from '@/lib/utils';
+import { RAIL_FADE } from './shellStyles.js';
 import { m } from '../i18n/index.js';
+import { initials } from '@/lib/initials';
+import { themeController, type ThemePref } from '@/lib/theme';
 
 export interface AccountMenuProps {
   name: string;
   email?: string;
   signOut?: () => Promise<void>;
-  /** Called when a destination is chosen, so a drawer can close behind it. */
   onNavigate?: () => void;
+  collapsed?: boolean;
 }
 
-/**
- * The identity row at the foot of the rail, and the menu it opens: Settings,
- * Upgrade, appearance and sign out.
- *
- * The whole row is the trigger — avatar, name, email and the gear alike — so
- * whichever part someone reaches for opens the same thing. It is a disclosure
- * of ordinary links and buttons rather than an ARIA `menu`, so Tab and Enter
- * work the way they do everywhere else on the page.
- *
- * It opens UPWARD: the row sits at the bottom of the window, and a panel hung
- * below it is drawn off-screen.
- */
+function useThemePref() {
+  const [pref, setPref] = useState<ThemePref>(() => themeController.get());
+  useEffect(
+    () => themeController.subscribe(() => setPref(themeController.get())),
+    [],
+  );
+  return pref;
+}
+
+/** Identity and the account's actions are one control: the row opens the menu. */
 export function AccountMenu({
   name,
   email,
   signOut = realSignOut,
   onNavigate,
+  collapsed,
 }: AccountMenuProps) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
-  const { pathname } = useLocation();
-
-  useEffect(() => {
-    if (!open) return;
-    function onDocClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node))
-        setOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return;
-      setOpen(false);
-      trigger.current?.focus();
-    }
-    document.addEventListener('mousedown', onDocClick);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDocClick);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  function go() {
-    setOpen(false);
-    onNavigate?.();
-  }
+  const theme = useThemePref();
+  const who = email || name;
 
   return (
-    <div className="shell__account" ref={ref}>
-      <button
-        ref={trigger}
-        type="button"
-        className="shell__profile"
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={m.account_menu()}
-        data-current={pathname.startsWith('/preferences') || undefined}
-        onClick={() => setOpen((o) => !o)}
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <SidebarMenuButton
+            size="lg"
+            aria-label={m.account_menu()}
+            className="px-[5px] data-popup-open:bg-sidebar-accent group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-[5px]! group-data-[collapsible=icon]:py-2! [&>span:last-child]:text-clip"
+          />
+        }
       >
-        <Avatar name={email || name} />
-        <span className="shell__profile-text">
-          <strong>{name}</strong>
-          <small>{email ?? m.nav_signed_in()}</small>
+        <Avatar className="size-8 rounded-lg">
+          <AvatarFallback className="rounded-lg">
+            {initials(who)}
+          </AvatarFallback>
+        </Avatar>
+        <span className={cn('grid flex-1 text-left leading-tight', RAIL_FADE)}>
+          <span className="truncate font-medium">{name}</span>
+          <span className="truncate text-xs text-muted-foreground">
+            {email ?? m.nav_signed_in()}
+          </span>
         </span>
-        <span className="shell__profile-settings" aria-hidden="true">
-          <Icon name="settings" size={16} />
-        </span>
-      </button>
-
-      {open && (
-        <div className="shell__account-menu" id={panelId}>
-          <div className="shell__account-head">
-            <Avatar name={email || name} size="2.25rem" />
-            <span className="shell__account-who">
-              <strong>{name}</strong>
-              {email && <small>{email}</small>}
+        <IconSelector className={cn('ml-auto', RAIL_FADE)} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side={collapsed ? 'right' : 'top'}
+        align="start"
+        className="min-w-60"
+      >
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex items-center gap-2 py-1.5 font-normal">
+            <Avatar className="size-8 rounded-lg">
+              <AvatarFallback className="rounded-lg">
+                {initials(who)}
+              </AvatarFallback>
+            </Avatar>
+            <span className="grid leading-tight">
+              <span className="truncate font-medium">{name}</span>
+              {email && (
+                <span className="truncate text-xs text-muted-foreground">
+                  {email}
+                </span>
+              )}
             </span>
-          </div>
-
-          <Link
-            to="/preferences"
-            className="shell__account-item"
-            aria-current={
-              pathname.startsWith('/preferences') ? 'page' : undefined
-            }
-            onClick={go}
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            render={<Link to="/preferences" onClick={onNavigate} />}
           >
-            <Icon name="settings" size={18} />
+            <IconSettings />
             {m.nav_settings()}
-          </Link>
-          <Link to="/upgrade" className="shell__account-item" onClick={go}>
-            <Icon name="sparkle" size={18} />
-            {m.plan_upgrade()}
-          </Link>
-
-          <div className="shell__account-theme">
-            <span className="shell__account-theme-label">
-              <Icon name="palette" size={18} />
-              {m.account_appearance()}
-            </span>
-            <ThemeIcons />
-          </div>
-
-          <button
-            type="button"
-            className="shell__account-item shell__account-item--signout"
-            onClick={() => void signOut()}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            render={<Link to="/upgrade" onClick={onNavigate} />}
           >
-            <Icon name="logout" size={18} />
-            {m.account_sign_out()}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * Light and dark as two icons, highlighting the theme on screen. Following the
- * system stays a choice on the Settings page; here, one press picks a look.
- */
-function ThemeIcons() {
-  const [shown, setShown] = useState<ResolvedTheme>(() =>
-    themeController.resolved(),
-  );
-  useEffect(
-    () => themeController.subscribe(() => setShown(themeController.resolved())),
-    [],
-  );
-
-  return (
-    <div
-      className="shell__theme-icons"
-      role="group"
-      aria-label={m.theme_group()}
-    >
-      {(
-        [
-          ['light', 'sun', m.theme_light()],
-          ['dark', 'moon', m.theme_dark()],
-        ] as const
-      ).map(([theme, icon, label]) => (
-        <button
-          key={theme}
-          type="button"
-          className="shell__theme-icon"
-          aria-label={label}
-          title={label}
-          aria-pressed={shown === theme}
-          onClick={() => themeController.set(theme)}
-        >
-          <Icon name={icon} size={16} />
-        </button>
-      ))}
-    </div>
+            <IconSparkles />
+            {m.plan_upgrade()}
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{m.account_appearance()}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={theme}
+            onValueChange={(value) => themeController.set(value as ThemePref)}
+          >
+            <DropdownMenuRadioItem value="light">
+              {m.theme_light()}
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="dark">
+              {m.theme_dark()}
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="system">
+              {m.theme_system()}
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => void signOut()}>
+          <IconLogout />
+          {m.account_sign_out()}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

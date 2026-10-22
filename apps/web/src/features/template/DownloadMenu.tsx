@@ -1,10 +1,16 @@
-import { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { cheapestPlanGranting } from '@cvgs/core';
-import { Icon, useDismiss } from '../../ui/index.js';
-import './controls.css';
+import { cheapestPlanGranting } from '@resumegraph/core';
 import { m } from '../../i18n/index.js';
 import { useAccountPrompt } from '../billing/accountPrompt.js';
+import { IconDownload } from '@tabler/icons-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export interface DownloadMenuProps {
   /** Whether the account's plan includes exporting a designed resume. */
@@ -92,28 +98,17 @@ export function DownloadMenu({
   label,
   triggerClassName,
 }: DownloadMenuProps) {
-  const [open, setOpen] = useState(false);
   /* Which sellable plan unlocks export — asked of the catalog, never assumed. */
   const unlock = cheapestPlanGranting('template_export');
   const requestAccount = useAccountPrompt();
-  const root = useRef<HTMLDivElement>(null);
-
-  /* Was inline here; shared with the library card's menu since #68. */
-  useDismiss(
-    open,
-    root,
-    useCallback(() => setOpen(false), []),
-  );
 
   const choose = (format: Format) => {
-    if (!format.run) return;
-    setOpen(false);
-    if (format.run === 'pdf') onExportPdf();
-    else onExportText();
+    if (format.run === 'pdf') void onExportPdf();
+    else if (format.run === 'text') onExportText();
   };
 
   return (
-    <div className="dl" ref={root}>
+    <DropdownMenu>
       {/*
        * Icon-only by default, like Save beside it: the editor's bar is a row of
        * controls, and two text buttons at the end of it wrapped onto a second
@@ -122,87 +117,89 @@ export function DownloadMenu({
        * for words passes `label`, and then the visible word IS the accessible
        * name — an `aria-label` over it would be a second, competing one.
        */}
-      <button
-        type="button"
-        className={
-          triggerClassName
-            ? `dl__trigger ${triggerClassName}`
-            : 'fmt__action dl__trigger'
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            className={
+              triggerClassName
+                ? triggerClassName
+                : 'inline-flex items-center justify-center gap-[3px] h-[1.875rem] text-(--color-text-muted) bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer shadow-(--shadow-sm) [transition:background_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out)] w-[2.375rem] p-0 hover:not-disabled:text-(--color-text) hover:not-disabled:bg-(--color-surface-2) hover:not-disabled:shadow-(--shadow-md) hover:not-disabled:[transform:translateY(-1px)] active:not-disabled:shadow-none active:not-disabled:[transform:translateY(0)] disabled:shadow-none disabled:text-(--color-text-subtle) disabled:cursor-default disabled:opacity-[0.55] motion-reduce:[transition:none] motion-reduce:hover:not-disabled:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] data-pending:text-(--color-on-accent) data-pending:bg-(--color-accent) data-pending:border-(--color-accent) data-[tone=error]:text-(--color-on-danger) data-[tone=error]:bg-(--color-danger-fill) data-[tone=error]:border-(--color-danger-fill)'
+            }
+            aria-label={label ? undefined : m.dl_download()}
+            title={label ?? m.dl_download()}
+          />
         }
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={label ? undefined : m.dl_download()}
-        title={label ?? m.dl_download()}
-        onClick={() => setOpen((o) => !o)}
       >
-        <Icon name="download" size={16} />
+        <IconDownload size={16} />
         {label}
-        <span className="dl__caret" aria-hidden="true" />
-      </button>
-
-      {open && (
-        <div className="dl__menu" role="menu" aria-label={m.dl_format()}>
-          {canExport ? (
-            FORMATS.map((format) => (
-              <button
-                key={format.id}
-                type="button"
-                role="menuitem"
-                className="dl__item"
-                disabled={!format.run || (exporting && format.id === 'pdf')}
-                onClick={() => choose(format)}
-              >
-                <span className="dl__label">{format.label()}</span>
-                <span className="dl__hint">
-                  {exporting && format.id === 'pdf'
-                    ? m.dl_building()
-                    : format.hint()}
-                </span>
-              </button>
-            ))
-          ) : (
-            <div className="dl__locked">
-              {/*
-               * The unlock is NAMED FROM THE CATALOG, never written here. This
-               * read "included from Starter" and linked to `?plan=starter` long
-               * after Starter was retired from sale — so the one moment a
-               * buyer's attention is undivided, having just made the thing they
-               * came for, pointed at a plan nobody could buy and a selection
-               * that parsed to nothing.
-               */}
-              {requestAccount ? (
-                /* Without an account, the account is what unlocks it. */
-                <>
-                  <p>{m.dl_account_required()}</p>
-                  <button
-                    type="button"
-                    className="dl__account"
-                    onClick={() => {
-                      setOpen(false);
-                      requestAccount();
-                    }}
-                  >
-                    {m.gate_create_account()}
-                  </button>
-                </>
-              ) : unlock ? (
-                <>
-                  <p>{m.dl_included_from({ plan: unlock.details.name })}</p>
-                  <Link
-                    to={`/upgrade?plan=${unlock.id}`}
-                    onClick={() => setOpen(false)}
-                  >
-                    {m.dl_see_plan({ plan: unlock.details.name })}
-                  </Link>
-                </>
-              ) : (
-                /* Nothing sellable grants it — a state, not a sale. */
-                <p>{m.dl_unavailable()}</p>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+        <span
+          className="w-0 h-0 border-t-[length:4px] border-t-[currentColor] border-r-[length:4px] border-r-[transparent] border-l-[length:4px] border-l-[transparent]"
+          data-slot="caret"
+          aria-hidden="true"
+        />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        aria-label={m.dl_format()}
+        className="w-64"
+      >
+        {canExport ? (
+          FORMATS.map((format) => (
+            <DropdownMenuItem
+              key={format.id}
+              disabled={!format.run || (exporting && format.id === 'pdf')}
+              onClick={() => choose(format)}
+              className="flex-col items-start gap-0.5"
+            >
+              <span className="font-medium">{format.label()}</span>
+              <span className="text-xs text-muted-foreground">
+                {exporting && format.id === 'pdf'
+                  ? m.dl_building()
+                  : format.hint()}
+              </span>
+            </DropdownMenuItem>
+          ))
+        ) : (
+          /*
+           * The unlock is NAMED FROM THE CATALOG, never written here. This read
+           * "included from Starter" and linked to `?plan=starter` long after
+           * Starter was retired from sale — so the one moment a buyer's
+           * attention is undivided, having just made the thing they came for,
+           * pointed at a plan nobody could buy and a selection that parsed to
+           * nothing.
+           */
+          <DropdownMenuGroup>
+            {requestAccount ? (
+              /* Without an account, the account is what unlocks it. */
+              <>
+                <DropdownMenuLabel className="font-normal whitespace-normal">
+                  {m.dl_account_required()}
+                </DropdownMenuLabel>
+                <DropdownMenuItem onClick={requestAccount}>
+                  {m.gate_create_account()}
+                </DropdownMenuItem>
+              </>
+            ) : unlock ? (
+              <>
+                <DropdownMenuLabel className="font-normal whitespace-normal">
+                  {m.dl_included_from({ plan: unlock.details.name })}
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                  render={<Link to={`/upgrade?plan=${unlock.id}`} />}
+                >
+                  {m.dl_see_plan({ plan: unlock.details.name })}
+                </DropdownMenuItem>
+              </>
+            ) : (
+              /* Nothing sellable grants it — a state, not a sale. */
+              <DropdownMenuLabel className="font-normal whitespace-normal">
+                {m.dl_unavailable()}
+              </DropdownMenuLabel>
+            )}
+          </DropdownMenuGroup>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

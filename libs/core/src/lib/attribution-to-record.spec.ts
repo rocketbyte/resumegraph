@@ -5,7 +5,7 @@ import {
   normalizeBullet,
 } from './merge.js';
 import { placementViolations } from './placement.js';
-import type { Experience, ResumeObject } from './resume.js';
+import type { Experience, ResumeObject } from '@resumekit/schema';
 import type { AnswerPlacement } from './tailoring.js';
 
 /**

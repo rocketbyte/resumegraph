@@ -1,17 +1,27 @@
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   TRANSLATION_LANGUAGES,
   type LanguageCode,
   type LanguageState,
   type ResumeLanguages,
-} from '@cvgs/core';
-import { Alert, cx, Icon, Loader, useDismiss } from '../../ui/index.js';
+} from '@resumegraph/core';
 import { m, useLocale } from '../../i18n/index.js';
 import type { TranslationFailure } from './useResumeTranslation.js';
 // The export menu's frame (`.dl`), imported here rather than assumed loaded.
-import '../template/controls.css';
-import './translate-menu.css';
 import { useAccountPrompt } from '../billing/accountPrompt.js';
+import { cn } from '@/lib/utils';
+import { IconCheck, IconLanguage } from '@tabler/icons-react';
+import { Alert } from '@/components/ui/alert';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Spinner } from '@/components/ui/spinner';
+import { buttonVariants } from '@/components/ui/button';
 
 export interface TranslateMenuProps {
   languages: ResumeLanguages | null;
@@ -35,6 +45,12 @@ const STATE_LABEL: Record<LanguageState, () => string> = {
   outdated: m.tr_state_outdated,
 };
 
+const HEAD =
+  'border-b border-(--color-border) px-(--space-3) pt-(--space-3) pb-(--space-2)';
+
+const GROUP =
+  'mx-(--space-2) mt-(--space-2) mb-(--space-1) text-[0.6875rem] font-semibold tracking-[0.04em] text-(--color-text-subtle) uppercase';
+
 /**
  * Switch the resume to another language (#100).
  *
@@ -52,19 +68,12 @@ export function TranslateMenu({
   once,
   onOpen,
   onSelect,
-  triggerClassName = 'ui-btn ui-btn--md',
+  triggerClassName = buttonVariants({ variant: 'outline' }),
   labelledBy,
 }: TranslateMenuProps) {
   const [open, setOpen] = useState(false);
   const requestAccount = useAccountPrompt();
-  const root = useRef<HTMLDivElement>(null);
-  const menuId = useId();
   const locale = useLocale();
-  useDismiss(
-    open && !switching,
-    root,
-    useCallback(() => setOpen(false), []),
-  );
 
   const displayName = useMemo(() => {
     try {
@@ -89,120 +98,135 @@ export function TranslateMenu({
     const state = states.get(language.code);
     const busy = switching === language.code;
     return (
-      <button
+      <DropdownMenuRadioItem
         key={language.code}
-        type="button"
-        role="menuitemradio"
-        aria-checked={state === 'current'}
-        className={cx('tr__item', state && `tr__item--${state}`)}
+        value={language.code}
+        closeOnClick={false}
+        className="w-full justify-between text-left hover:bg-(--color-surface-2)"
         disabled={switching !== null || state === 'current'}
-        onClick={() => onSelect(language.code)}
         lang={language.code}
       >
-        <span className="tr__names">
-          <span className="tr__native">{language.name}</span>
-          <span className="tr__local" lang={locale}>
+        <span className="grid min-w-0 gap-px">
+          <span className="text-[0.8125rem] font-medium">{language.name}</span>
+          <span
+            className="text-(length:--text-xs) text-(--color-text-subtle)"
+            lang={locale}
+          >
             {displayName(language.code)}
           </span>
         </span>
         {busy ? (
-          <Loader variant="thinking" size="xs" />
+          <Spinner />
         ) : state ? (
-          <span className={`tr__state tr__state--${state}`} lang={locale}>
-            {state === 'current' && <Icon name="check" size={14} />}
+          <span
+            className={cn(
+              'inline-flex flex-none items-center gap-1 text-[0.6875rem] font-medium text-(--color-text-muted)',
+              state === 'current' && 'text-(--color-text)',
+              state === 'outdated' && 'text-(--color-warning-ink)',
+            )}
+            lang={locale}
+          >
+            {state === 'current' && <IconCheck size={14} />}
             {STATE_LABEL[state]()}
           </span>
         ) : null}
-      </button>
+      </DropdownMenuRadioItem>
     );
   };
 
   return (
-    <div className="dl tr" ref={root}>
-      <button
-        type="button"
-        className={cx('dl__trigger', triggerClassName)}
-        aria-haspopup="menu"
-        aria-describedby={labelledBy}
-        aria-expanded={open}
-        aria-controls={menuId}
-        onClick={() => {
-          if (!open) onOpen?.();
-          setOpen((o) => !o);
-        }}
+    <DropdownMenu
+      open={open}
+      onOpenChange={(next) => {
+        /* A switch in flight keeps the menu open: its row shows the progress. */
+        if (!next && switching) return;
+        if (next) onOpen?.();
+        setOpen(next);
+      }}
+    >
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            className={cn('', triggerClassName)}
+            aria-describedby={labelledBy}
+          />
+        }
       >
-        {switching ? (
-          <Loader variant="thinking" size="xs" />
-        ) : (
-          <Icon name="translate" size={16} />
-        )}
+        {switching ? <Spinner /> : <IconLanguage size={16} />}
         {currentName ?? m.tr_translate()}
-        <span className="dl__caret" aria-hidden="true" />
-      </button>
+        <span
+          className="w-0 h-0 border-t-[length:4px] border-t-[currentColor] border-r-[length:4px] border-r-[transparent] border-l-[length:4px] border-l-[transparent]"
+          data-slot="caret"
+          aria-hidden="true"
+        />
+      </DropdownMenuTrigger>
 
-      {open && (
-        <div
-          id={menuId}
-          className="dl__menu tr__menu"
-          role="menu"
-          aria-label={m.tr_menu_label()}
-        >
-          {requestAccount ? (
-            /* Without an account, the account is what unlocks it. */
-            <div className="tr__head">
-              <p className="tr__title">{m.tr_menu_label()}</p>
-              <p className="tr__hint">{m.tr_account_required()}</p>
-              <button
-                type="button"
-                className="dl__account"
-                onClick={() => {
-                  setOpen(false);
-                  requestAccount();
-                }}
-              >
-                {m.gate_create_account()}
-              </button>
+      <DropdownMenuContent
+        align="end"
+        className="w-80"
+        aria-label={m.tr_menu_label()}
+      >
+        {requestAccount ? (
+          /* Without an account, the account is what unlocks it. */
+          <>
+            <div className={HEAD}>
+              <p className="m-0 text-[0.8125rem] font-semibold">
+                {m.tr_menu_label()}
+              </p>
+              <p className="mt-[2px] text-xs/[1.45] text-(--color-text-muted)">
+                {m.tr_account_required()}
+              </p>
             </div>
-          ) : (
-            <>
-              <div className="tr__head">
-                <p className="tr__title">{m.tr_menu_label()}</p>
-                <p className="tr__hint">
-                  {remaining === undefined
-                    ? m.tr_hint()
-                    : once
-                      ? m.tr_hint_remaining_free({ count: remaining })
-                      : m.tr_hint_remaining({ count: remaining })}
-                </p>
-              </div>
+            <DropdownMenuItem onClick={requestAccount}>
+              {m.gate_create_account()}
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <>
+            <div className={HEAD}>
+              <p className="m-0 text-[0.8125rem] font-semibold">
+                {m.tr_menu_label()}
+              </p>
+              <p className="mt-[2px] text-xs/[1.45] text-(--color-text-muted)">
+                {remaining === undefined
+                  ? m.tr_hint()
+                  : once
+                    ? m.tr_hint_remaining_free({ count: remaining })
+                    : m.tr_hint_remaining({ count: remaining })}
+              </p>
+            </div>
 
-              {failure && (
-                <Alert
-                  tone={failure === 'quota' ? 'warning' : 'danger'}
-                  className="tr__alert"
-                >
-                  {failure === 'quota'
-                    ? m.tr_err_quota()
-                    : failure === 'busy'
-                      ? m.tr_err_busy()
-                      : m.tr_err_failed()}
-                </Alert>
+            {failure && (
+              <Alert
+                variant={failure === 'quota' ? 'warning' : 'destructive'}
+                className="mx-(--space-2) mt-(--space-2)"
+              >
+                {failure === 'quota'
+                  ? m.tr_err_quota()
+                  : failure === 'busy'
+                    ? m.tr_err_busy()
+                    : m.tr_err_failed()}
+              </Alert>
+            )}
+
+            <DropdownMenuRadioGroup
+              value={current}
+              onValueChange={(code) => onSelect(code as LanguageCode)}
+              className="max-h-[min(22rem,60vh)] overflow-y-auto p-(--space-1)"
+            >
+              {onResume.length > 0 && (
+                <>
+                  <p className={GROUP}>{m.tr_group_resume()}</p>
+                  {onResume.map(item)}
+                  <p className={GROUP}>{m.tr_group_other()}</p>
+                </>
               )}
-
-              <div className="tr__list">
-                {onResume.length > 0 && (
-                  <>
-                    <p className="tr__group">{m.tr_group_resume()}</p>
-                    {onResume.map(item)}
-                    <p className="tr__group">{m.tr_group_other()}</p>
-                  </>
-                )}
-                {others.map(item)}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-    </div>
+              {others.map(item)}
+            </DropdownMenuRadioGroup>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -1,7 +1,11 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, beforeAll } from 'vitest';
-import { DEFAULT_TEMPLATE_ID, type RunStore, type UsageView } from '@cvgs/core';
+import {
+  DEFAULT_TEMPLATE_ID,
+  type RunStore,
+  type UsageView,
+} from '@resumegraph/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
@@ -43,7 +47,10 @@ import { FakeLlm, sampleTailored } from '../testing/fake-llm.js';
  *   CVGS_RENDER_IT=http://localhost:3001 nx run api:test -- --run integration
  */
 const RENDER_URL = process.env['CVGS_RENDER_IT'] ?? '';
-const BUNDLE = join(__dirname, '../../../../libs/resume-templates/dist-export');
+const BUNDLE = join(
+  __dirname,
+  '../../node_modules/@resumekit/react/dist/export-bundle',
+);
 
 /**
  * Assert we are talking to a *Gotenberg*, not merely to something that answers.

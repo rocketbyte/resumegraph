@@ -50,3 +50,20 @@ export function formatCurrency(
 ): string {
   return formatNumber(value, { style: 'currency', currency, ...options });
 }
+
+/** A span of days, "October 18 – 24, 2026", shortened the way the locale does. */
+export function formatDateRange(
+  from: Date,
+  to: Date,
+  options: Intl.DateTimeFormatOptions = {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  },
+): string {
+  return cached(
+    'date',
+    options,
+    () => new Intl.DateTimeFormat(getLocale(), options),
+  ).formatRange(from, to);
+}

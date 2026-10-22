@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { PaymentEvent, PaymentPort, Subscription } from '@cvgs/core';
+import type {
+  PaymentEvent,
+  PaymentPort,
+  Subscription,
+} from '@resumegraph/core';
 import {
   createInMemoryPaymentState,
   createInMemoryPurchaseStore,

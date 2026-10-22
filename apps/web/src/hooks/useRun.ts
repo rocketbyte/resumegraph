@@ -3,11 +3,12 @@ import {
   UnauthorizedError,
   type AnswerAttribution,
   type JobSummary,
+  type RequirementView,
   type Question,
   type ResumeIntakeRequest,
   type RunView,
   type TailoredResume,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   RunFailedError,
   ServiceBusyError,
@@ -47,6 +48,18 @@ export interface UseRun {
   answeredPairs: AnsweredPair[];
   /** The analyzed target job, when the run's response carried one. */
   job: JobSummary | null;
+  /**
+   * Every requirement of the posting with the evidence the analysis gave it
+   * (#139), when the response carried them; empty for a resumed run.
+   */
+  requirements: RequirementView[];
+  /**
+   * The résumé text the intake extracted for this run, when it was given a
+   * document — already in the browser, kept so the analysis can show it.
+   * `null` when tailoring from the career record.
+   */
+  sourceText: string | null;
+  /** The writer's output so far, as streamed: the résumé's JSON, growing. */
   progress: string;
   /** The ORIGINAL resume's match, from `gap_analyst`. */
   matchScore: number | null;
@@ -65,7 +78,11 @@ export interface UseRun {
   runId: string | null;
   error: string | null;
   signedOut: boolean;
-  start(resume: ResumeIntakeRequest | null, jobText: string): Promise<void>;
+  start(
+    resume: ResumeIntakeRequest | null,
+    jobText: string,
+    application?: { id: string; edited: boolean },
+  ): Promise<void>;
   /**
    * Pick up a run whose interview was never finished.
    *
@@ -99,6 +116,8 @@ export function useRun(client: TailorClient): UseRun {
   const [matchScore, setMatchScore] = useState<number | null>(null);
   const [matchScoreAfter, setMatchScoreAfter] = useState<number | null>(null);
   const [job, setJob] = useState<JobSummary | null>(null);
+  const [requirements, setRequirements] = useState<RequirementView[]>([]);
+  const [sourceText, setSourceText] = useState<string | null>(null);
   const [result, setResult] = useState<TailoredResume | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signedOut, setSignedOut] = useState(false);
@@ -163,7 +182,12 @@ export function useRun(client: TailorClient): UseRun {
   );
 
   const start = useCallback(
-    async (resume: ResumeIntakeRequest | null, jobText: string) => {
+    async (
+      resume: ResumeIntakeRequest | null,
+      jobText: string,
+      /** Tailoring for a tracked application (#125); `edited` when the posting was changed here. */
+      application?: { id: string; edited: boolean },
+    ) => {
       setPhase('analyzing');
       setError(null);
       setSignedOut(false);
@@ -175,10 +199,17 @@ export function useRun(client: TailorClient): UseRun {
          * buy nothing.
          */
         const intake = resume ? await client.intakeResume(resume) : null;
-        const { job_text } = await client.intakeJob({ job_text: jobText });
+        setSourceText(intake?.resume_text ?? null);
+        setRequirements([]);
+        /* The application's own posting is not sent back: the server reads it. */
+        const job_text =
+          application && !application.edited
+            ? undefined
+            : (await client.intakeJob({ job_text: jobText })).job_text;
         const run = await client.createRun({
           ...(intake ? { resume_text: intake.resume_text } : {}),
-          job_text,
+          ...(job_text !== undefined && { job_text }),
+          ...(application && { application_id: application.id }),
         });
         runId.current = run.run_id;
         setRunIdValue(run.run_id);
@@ -188,6 +219,7 @@ export function useRun(client: TailorClient): UseRun {
         // over would label this resume with another's result.
         setMatchScoreAfter(null);
         setJob(run.job ?? null);
+        setRequirements(run.requirements ?? []);
         setQuestions(run.questions);
         setCursor(0);
         if (run.questions.length === 0) {
@@ -347,6 +379,8 @@ export function useRun(client: TailorClient): UseRun {
     cursor,
     answeredPairs,
     job,
+    requirements,
+    sourceText,
     progress,
     matchScore,
     matchScoreAfter,

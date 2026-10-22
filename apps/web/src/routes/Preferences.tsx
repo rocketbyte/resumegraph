@@ -1,3 +1,4 @@
+import type { Icon as TablerIcon } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import {
   planDetails,
@@ -7,21 +8,15 @@ import {
   type UpdateProfileRequest,
   type UsageView,
   type UserProfile,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { BillingSection } from './BillingSection.js';
-import { SettingsRow, SettingsSection } from './SettingsSection.js';
 import {
-  Avatar,
-  Badge,
-  Button,
-  Field,
-  Icon,
-  Input,
-  SegmentedControl,
-  ThemeToggle,
-  type IconName,
-} from '../ui/index.js';
-import './settings.css';
+  SETTINGS_CARD,
+  SETTINGS_CARD_DANGER,
+  SETTINGS_CARD_ROWS,
+  SettingsRow,
+  SettingsSection,
+} from './SettingsSection.js';
 import { signOut as realSignOut, type SignInMethod } from '../auth.js';
 import { TooManyAttemptsError } from '../api.js';
 import { DeleteAccountDialog } from './DeleteAccountDialog.js';
@@ -36,6 +31,24 @@ import {
   useLocale,
   useUnsavedLocale,
 } from '../i18n/index.js';
+import {
+  IconCreditCard,
+  IconDownload,
+  IconLock,
+  IconLogout,
+  IconPalette,
+  IconUser,
+} from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { initials } from '@/lib/initials';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { PAGE, PAGE_TITLE } from '@/components/page';
+import { cn } from '@/lib/utils';
 
 export interface PreferencesProps {
   profile: UserProfile | null;
@@ -60,15 +73,19 @@ export interface PreferencesProps {
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
 /** The page's topics, in order — the section list and the anchors share it. */
-const TOPICS: { id: string; icon: IconName; title: () => string }[] = [
-  { id: 'settings-profile', icon: 'person', title: () => m.settings_profile() },
-  { id: 'settings-billing', icon: 'card', title: () => m.settings_billing() },
+const TOPICS: { id: string; icon: TablerIcon; title: () => string }[] = [
+  { id: 'settings-profile', icon: IconUser, title: () => m.settings_profile() },
+  {
+    id: 'settings-billing',
+    icon: IconCreditCard,
+    title: () => m.settings_billing(),
+  },
   {
     id: 'settings-preferences',
-    icon: 'palette',
+    icon: IconPalette,
     title: () => m.settings_preferences(),
   },
-  { id: 'settings-data', icon: 'lock', title: () => m.settings_data() },
+  { id: 'settings-data', icon: IconLock, title: () => m.settings_data() },
 ];
 
 function jumpTo(id: string) {
@@ -152,21 +169,22 @@ export function Preferences({
   const plan = usage ? planDetails(usage.plan) : null;
 
   return (
-    <div className="section settings">
-      <header className="section__head">
-        <h1>{m.settings_title()}</h1>
-        <p className="muted">{m.settings_lede()}</p>
+    <div data-slot="page" className={cn(PAGE, 'max-w-[68rem]')}>
+      <header>
+        <h1 className={PAGE_TITLE}>{m.settings_title()}</h1>
       </header>
 
       {/* Who this is, at a glance, with the way out beside it. */}
-      <div className="settings__hero">
-        <Avatar name={profile?.email || name} size="3.5rem" />
-        <div className="settings__hero-text">
-          <p className="settings__hero-name">
+      <div className="flex flex-wrap items-center gap-(--space-4) rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface) p-(--space-5)">
+        <Avatar className="size-14 text-xl">
+          <AvatarFallback>{initials(profile?.email || name)}</AvatarFallback>
+        </Avatar>
+        <div className="grid min-w-[12rem] flex-1 gap-(--space-1)">
+          <p className="flex flex-wrap items-center gap-(--space-2) text-(length:--text-lg) font-bold tracking-(--tracking-snug)">
             {name}
-            {plan && <Badge tone="accent">{plan.name}</Badge>}
+            {plan && <Badge>{plan.name}</Badge>}
           </p>
-          <p className="settings__hero-meta">
+          <p className="text-(length:--text-sm) wrap-anywhere text-(--color-text-muted)">
             {profile?.email ?? m.nav_signed_in()}
             {profile?.created_at && (
               <>
@@ -178,91 +196,86 @@ export function Preferences({
             )}
           </p>
         </div>
-        <Button variant="secondary" size="sm" onClick={() => void signOut()}>
-          <Icon name="logout" size={16} />
+        <Button variant="outline" size="sm" onClick={() => void signOut()}>
+          <IconLogout size={16} />
           {m.account_sign_out()}
         </Button>
       </div>
 
-      <div className="settings__layout">
-        <nav className="settings__nav" aria-label={m.settings_nav()}>
+      <div className="grid grid-cols-[13rem_minmax(0,1fr)] items-start gap-(--space-6) max-[60rem]:grid-cols-1 max-[60rem]:gap-(--space-4)">
+        <nav
+          className="sticky top-(--space-4) grid gap-[2px] max-[60rem]:static max-[60rem]:flex max-[60rem]:gap-(--space-2) max-[60rem]:overflow-x-auto max-[60rem]:[scrollbar-width:none]"
+          aria-label={m.settings_nav()}
+        >
           {TOPICS.map((topic) => (
             <button
               key={topic.id}
               type="button"
-              className="settings__nav-item"
+              className="flex cursor-pointer items-center gap-(--space-3) rounded-(--radius-md) bg-transparent px-[12px] py-[9px] text-left text-(length:--text-sm) font-medium text-(--color-text-muted) transition-[background-color,color] duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-surface) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-accent) max-[60rem]:flex-none max-[60rem]:rounded-(--radius-full) max-[60rem]:border max-[60rem]:border-(--color-border) max-[60rem]:bg-(--color-surface)"
               onClick={() => jumpTo(topic.id)}
             >
-              <Icon name={topic.icon} size={16} />
+              <topic.icon size={16} />
               {topic.title()}
             </button>
           ))}
         </nav>
 
-        <div className="settings__content">
+        <div className="grid min-w-0 gap-(--space-6)">
           <SettingsSection
             id="settings-profile"
-            icon="person"
+            icon={IconUser}
             title={m.settings_profile()}
             description={m.settings_profile_desc()}
           >
-            <div className="settings__card">
-              <div className="settings__fields">
-                <Field label={m.settings_first_name()}>
-                  {({ id }) => (
-                    <Input
-                      id={id}
-                      value={first}
-                      autoComplete="given-name"
-                      onChange={(e) => {
-                        setFirst(e.target.value);
-                        setSave('idle');
-                      }}
-                    />
-                  )}
+            <div className={SETTINGS_CARD}>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-(--space-4)">
+                <Field>
+                  <FieldLabel>{m.settings_first_name()}</FieldLabel>
+                  <Input
+                    value={first}
+                    autoComplete="given-name"
+                    onChange={(e) => {
+                      setFirst(e.target.value);
+                      setSave('idle');
+                    }}
+                  />
                 </Field>
-                <Field label={m.settings_last_name()}>
-                  {({ id }) => (
-                    <Input
-                      id={id}
-                      value={last}
-                      autoComplete="family-name"
-                      onChange={(e) => {
-                        setLast(e.target.value);
-                        setSave('idle');
-                      }}
-                    />
-                  )}
+                <Field>
+                  <FieldLabel>{m.settings_last_name()}</FieldLabel>
+                  <Input
+                    value={last}
+                    autoComplete="family-name"
+                    onChange={(e) => {
+                      setLast(e.target.value);
+                      setSave('idle');
+                    }}
+                  />
                 </Field>
                 {/* Shown, not editable: the address is the sign-in identity, and
                     changing it is an authentication operation, not a profile write. */}
-                <div className="settings__field-wide">
-                  <Field
-                    label={m.settings_email()}
-                    hint={m.settings_email_hint()}
-                  >
-                    {({ id, describedBy }) => (
-                      <Input
-                        id={id}
-                        aria-describedby={describedBy}
-                        value={profile?.email ?? ''}
-                        readOnly
-                        disabled
-                      />
-                    )}
+                <div className="col-span-full">
+                  <Field>
+                    <FieldLabel>{m.settings_email()}</FieldLabel>
+                    <Input value={profile?.email ?? ''} readOnly disabled />
+                    <FieldDescription>
+                      {m.settings_email_hint()}
+                    </FieldDescription>
                   </Field>
                 </div>
               </div>
 
-              <div className="settings__footer">
+              <div className="-mx-(--space-5) -mb-(--space-5) flex flex-wrap items-center justify-end gap-(--space-3) rounded-b-(--radius-xl) border-t border-(--color-border) bg-(--color-canvas-sunken) px-(--space-5) py-(--space-3)">
                 {save === 'saved' && (
-                  <p className="settings__note" role="status">
+                  <p
+                    className="mr-auto text-(length:--text-sm) text-(--color-text-muted)"
+                    role="status"
+                  >
                     {m.settings_profile_saved()}
                   </p>
                 )}
                 {save === 'error' && (
                   <p
-                    className="settings__note settings__note--error"
+                    className="mr-auto text-(length:--text-sm) text-(--color-danger)"
                     role="alert"
                   >
                     {m.settings_profile_error()}
@@ -283,7 +296,7 @@ export function Preferences({
 
           <SettingsSection
             id="settings-billing"
-            icon="card"
+            icon={IconCreditCard}
             title={m.settings_billing()}
             description={m.settings_billing_desc()}
           >
@@ -298,28 +311,33 @@ export function Preferences({
 
           <SettingsSection
             id="settings-preferences"
-            icon="palette"
+            icon={IconPalette}
             title={m.settings_preferences()}
             description={m.settings_preferences_desc()}
           >
-            <div className="settings__card settings__card--rows">
+            <div className={SETTINGS_CARD_ROWS}>
               <SettingsRow
                 label={m.settings_app_language()}
                 detail={m.settings_app_language_detail()}
               >
-                <SegmentedControl
+                <ToggleGroup
+                  variant="segmented"
                   aria-label={m.settings_app_language()}
-                  options={locales.map((locale) => ({
-                    value: locale,
-                    label: LOCALE_NAMES[locale],
-                  }))}
-                  value={locale}
-                  onChange={chooseLocale}
-                />
+                  value={[locale]}
+                  onValueChange={(next) => {
+                    if (next[0]) chooseLocale(next[0] as typeof locale);
+                  }}
+                >
+                  {locales.map((option) => (
+                    <ToggleGroupItem key={option} value={option}>
+                      {LOCALE_NAMES[option]}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
               </SettingsRow>
               {unsavedLocale === locale && (
                 <p
-                  className="settings__note settings__note--error"
+                  className="mr-auto text-(length:--text-sm) text-(--color-danger)"
                   role="alert"
                 >
                   {m.settings_language_unsaved()}
@@ -336,31 +354,31 @@ export function Preferences({
 
           <SettingsSection
             id="settings-data"
-            icon="lock"
+            icon={IconLock}
             title={m.settings_data()}
             description={m.settings_data_desc()}
           >
-            <div className="settings__card settings__card--rows">
+            <div className={SETTINGS_CARD_ROWS}>
               {onExportData && (
                 <SettingsRow
                   label={m.settings_export_data()}
                   detail={m.settings_export_data_detail()}
                 >
                   <Button
-                    variant="secondary"
+                    variant="outline"
                     size="sm"
                     loading={exporting === 'working'}
                     disabled={exporting === 'working'}
                     onClick={() => void exportData()}
                   >
-                    <Icon name="download" size={16} />
+                    <IconDownload size={16} />
                     {m.settings_export_download()}
                   </Button>
                 </SettingsRow>
               )}
               {exporting === 'error' && (
                 <p
-                  className="settings__note settings__note--error"
+                  className="mr-auto text-(length:--text-sm) text-(--color-danger)"
                   role="alert"
                 >
                   {m.settings_export_error()}
@@ -368,20 +386,20 @@ export function Preferences({
               )}
               {exporting === 'limited' && (
                 <p
-                  className="settings__note settings__note--error"
+                  className="mr-auto text-(length:--text-sm) text-(--color-danger)"
                   role="alert"
                 >
                   {m.settings_export_limited()}
                 </p>
               )}
             </div>
-            <div className="settings__card settings__card--danger">
+            <div className={SETTINGS_CARD_DANGER}>
               <SettingsRow
                 label={m.settings_delete_account()}
                 detail={m.settings_delete_account_detail()}
               >
                 <Button
-                  variant="danger"
+                  variant="destructive"
                   size="sm"
                   disabled={!onDeleteAccount}
                   onClick={() => setConfirmDelete(true)}

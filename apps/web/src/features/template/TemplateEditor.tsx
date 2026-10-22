@@ -12,8 +12,8 @@ import {
   DateIssuesProvider,
   FieldRegistryProvider,
   useFieldRegistry,
-} from '@cvgs/resume-templates';
-import { documentShapeKey } from '@cvgs/core';
+} from '@resumekit/react';
+import { documentShapeKey } from '@resumegraph/core';
 import type {
   DocumentStyle,
   ResumeEdits,
@@ -22,7 +22,7 @@ import type {
   ResumeSectionSpacing,
   SectionSpaceId,
   TemplateId,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   TEMPLATE_RENDERERS,
   PagedSheet,
@@ -33,8 +33,8 @@ import {
   DocumentOverlayProvider,
   preloadEditingLayer,
   type SpaceTarget,
-} from '@cvgs/resume-templates';
-import '@cvgs/resume-templates/document.css';
+} from '@resumekit/react';
+import '@resumekit/react/document.css';
 import { editsFromFields } from './serialize.js';
 import { readAppliedCollapsed } from '../../shell/sidebarState.js';
 

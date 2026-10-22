@@ -1,23 +1,50 @@
+import { useId } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import {
+  IconBriefcase,
+  IconCalendar,
+  IconChecklist,
+  IconFileText,
+  IconMail,
+  IconUser,
+  type Icon as TablerIcon,
+} from '@tabler/icons-react';
 import {
   profileDisplayName,
   type UsageView,
   type UserProfile,
-} from '@cvgs/core';
-import { Badge, cx, Icon, type IconName } from '../ui/index.js';
+} from '@resumegraph/core';
+import {
+  Sidebar as SidebarRoot,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+  SidebarSeparator,
+  useSidebar,
+} from '@/components/ui/sidebar';
 import { AccountMenu } from './AccountMenu.js';
 import { PlanChip } from './PlanChip.js';
+import { ShellToggle } from './ShellControls.js';
 import { useSidebarCollapse } from './SidebarCollapse.js';
 import { m } from '../i18n/index.js';
+import { useAttentionCount } from '../features/reminders/upNext.js';
+import { BrandMark } from '@/components/BrandMark';
+import { cn } from '@/lib/utils';
+import { RAIL_FADE } from './shellStyles.js';
 
 export interface SidebarProps {
   usage: UsageView | null;
   profile: UserProfile | null;
-  /** Drawer open state on narrow viewports. */
-  open: boolean;
-  /** Called when a nav item is chosen (closes the mobile drawer). */
+  /** Kept for callers; the drawer on narrow viewports is the sidebar's own sheet. */
+  open?: boolean;
+  /** Called when a nav item is chosen. */
   onNavigate: () => void;
-  /** Signed-in identity, for the account menu the profile row now opens. */
   email?: string;
   signOut?: () => Promise<void>;
 }
@@ -25,265 +52,251 @@ export interface SidebarProps {
 interface NavItem {
   to: string;
   label: string;
-  icon: IconName;
+  icon: TablerIcon;
   /** Announced but not built: rendered inert, with its own reason. */
   soon?: boolean;
   /**
-   * Whether this row owns the given path. Explicit rather than relying on
-   * `NavLink`'s prefix matching: `/resumes` is a prefix of `/resumes/new`, so
-   * prefix matching lit up Documents and Tailor to Job at the same time.
-   * Sections are mutually exclusive — exactly one row is ever current.
+   * Whether this row owns the path. Explicit rather than prefix matching:
+   * `/resumes` is a prefix of `/resumes/new`, which belongs to Tailor.
+   * Exactly one row is ever current.
    */
   owns: (pathname: string) => boolean;
-  /**
-   * Announced, but not yet built.
-   *
-   * The rule elsewhere in this file is that a nav entry leading nowhere is
-   * worse than an absent one, and that still holds — for entries that look
-   * live. This one does not: it is not a link, it cannot be clicked or focused,
-   * and it says "Soon" in the row. A disabled, labelled placeholder sets an
-   * expectation; a dead link breaks a promise.
-   */
+  /** Things needing attention, shown when above zero and named for readers (#127). */
+  count?: number;
 }
 
 /** Creating a new document belongs to Tailor to Job, not to the library. */
 const TAILOR_PATH = '/resumes/new';
 
-/**
- * Picking an unfinished interview back up is the same flow, not the library —
- * the candidate is tailoring, they are simply doing it on a run that already
- * exists.
- */
 const isTailoring = (p: string): boolean =>
   p === TAILOR_PATH || /^\/resumes\/[^/]+\/interview$/.test(p);
 
-/** The candidate's career record — the source every document is made from. */
 const GLOBAL_RESUME_PATH = '/global-resume';
 
-/**
- * The name to address the user by. Re-exported from `@cvgs/core` so the sidebar,
- * the account menu, and the server agree on one answer: the name the user typed
- * (#21), else a derivation from the email local-part, else a neutral label.
- */
 export const displayName = (email: string | undefined): string =>
   profileDisplayName({ email });
 
-/** Primary navigation. Collapses to a drawer on narrow viewports. */
+/*
+ * Reading down, the rail says: do the work (Tailor), for the search you are
+ * running (Job search), with these documents (Workspace), drawn from your
+ * career. Only sections that exist are rows; Assessments is announced, inert.
+ */
+function groups(
+  attention = 0,
+): { id: string; label: string; items: NavItem[] }[] {
+  return [
+    {
+      id: 'job-search',
+      label: m.nav_group_job_search(),
+      items: [
+        {
+          to: '/applications',
+          label: m.nav_applications(),
+          icon: IconBriefcase,
+          owns: (p) => p === '/applications' || p.startsWith('/applications/'),
+          count: attention,
+        },
+        {
+          to: '/calendar',
+          label: m.nav_calendar(),
+          icon: IconCalendar,
+          owns: (p) => p === '/calendar',
+        },
+      ],
+    },
+    {
+      id: 'workspace',
+      label: m.nav_group_workspace(),
+      items: [
+        {
+          to: '/resumes',
+          label: m.nav_documents(),
+          icon: IconFileText,
+          owns: (p) =>
+            p === '/resumes' || (p.startsWith('/resumes/') && !isTailoring(p)),
+        },
+        {
+          to: '/cover-letters',
+          label: m.nav_cover_letters(),
+          icon: IconMail,
+          owns: (p) => p.startsWith('/cover-letters'),
+        },
+        {
+          to: '/assessments',
+          label: m.nav_assessments(),
+          icon: IconChecklist,
+          owns: () => false,
+          soon: true,
+        },
+      ],
+    },
+    {
+      id: 'record',
+      label: m.nav_group_career(),
+      items: [
+        {
+          to: GLOBAL_RESUME_PATH,
+          label: m.nav_career_profile(),
+          icon: IconUser,
+          owns: (p) => p.startsWith(GLOBAL_RESUME_PATH),
+        },
+      ],
+    },
+  ];
+}
+
+/** Primary navigation: an icon rail when collapsed, a sheet on a phone. */
 export function Sidebar({
   usage,
   profile,
-  open,
   onNavigate,
   email,
   signOut,
 }: SidebarProps) {
   const { pathname } = useLocation();
-  /*
-   * The ONLY thing the collapsed rail needs React for. Labels are withdrawn in
-   * CSS — visually, so they stay in the accessibility tree — but the plan chip
-   * is prose rather than a destination, and the requirement is that it be
-   * ABSENT when collapsed rather than truncated or hidden. Absent is a render
-   * decision, so it is made here.
-   */
   const { collapsed } = useSidebarCollapse();
-
-  /*
-   * Only sections that exist. The reference also shows Templates and Job
-   * Tracker; neither is built (Templates is #21, Job Tracker is unplanned), and
-   * a nav entry that leads nowhere is worse than an absent one.
-   */
-  /*
-   * The single-purpose sections: each one is a thing you make for ONE job.
-   */
-  /*
-   * NOUNS only. Every row here is a thing the candidate HAS, and pressing it
-   * goes to where those things are kept.
-   *
-   * "Tailor to Job" used to sit among them, and it was the odd one out twice
-   * over: it is a verb, and it is the single most important action in the
-   * product — which made it both mis-grouped and under-weighted, styled
-   * identically to the list it was the reason for. It is now the rail's primary
-   * action, above the list (see `.shell__nav-cta`), which is where a create
-   * action is looked for.
-   *
-   * "Assessments" stays, announced and inert. It is the one row that names
-   * something unbuilt, and it earns its place by saying so on its face: a
-   * "Soon" pill in the row rather than a tooltip, no hover, no pointer, and
-   * not a link — so nothing about it invites a press it cannot answer.
-   */
-  const workspace: NavItem[] = [
-    {
-      to: '/resumes',
-      label: m.nav_documents(),
-      icon: 'description',
-      // The library and any saved document in it — but not the new-run flow.
-      owns: (p) =>
-        p === '/resumes' || (p.startsWith('/resumes/') && !isTailoring(p)),
-    },
-    {
-      to: '/cover-letters',
-      label: m.nav_cover_letters(),
-      icon: 'mail',
-      owns: (p) => p.startsWith('/cover-letters'),
-    },
-    {
-      to: '/assessments',
-      label: m.nav_assessments(),
-      icon: 'fact_check',
-      owns: () => false,
-      soon: true,
-    },
-  ];
-
-  /*
-   * Set apart, below the rule, on its own.
-   *
-   * Everything above is made for one job and discarded with it. This is the
-   * candidate's whole career, kept — a different kind of thing, not a fourth
-   * section of the same kind. Grouping it with them by position said they were
-   * peers; separating it says what it is without a line of copy, which is the
-   * only explanation a nav rail has room for.
-   */
-  const record: NavItem[] = [
-    {
-      to: GLOBAL_RESUME_PATH,
-      label: m.nav_career_profile(),
-      /*
-       * Not the wand, which means THE MODEL ACTS and belongs to the action
-       * above. Two identical glyphs in a rail whose labels disappear when it
-       * collapses is two unlabelled destinations that look like one.
-       */
-      icon: 'person',
-      owns: (p) => p.startsWith(GLOBAL_RESUME_PATH),
-    },
-  ];
-
-  function row(item: NavItem) {
-    const active = item.owns(pathname);
-    /*
-     * Rendered as text, not as a disabled link. There is nothing to navigate
-     * to, so there is no link to disable — and a focusable control that does
-     * nothing is a worse answer for a keyboard user than plain content. The
-     * "Soon" pill is visible rather than a tooltip, so the reason it is inert
-     * arrives with it instead of on hover.
-     */
-    if (item.soon) {
-      return (
-        <li key={item.to}>
-          <span
-            className="shell__nav-link shell__nav-link--soon"
-            aria-label={item.label}
-          >
-            <Icon name={item.icon} size={20} />
-            <span className="shell__nav-label">{item.label}</span>
-            <Badge tone="neutral" className="shell__nav-soon">
-              {m.nav_soon()}
-            </Badge>
-          </span>
-        </li>
-      );
-    }
-    return (
-      <li key={item.to}>
-        <Link
-          to={item.to}
-          onClick={onNavigate}
-          aria-current={active ? 'page' : undefined}
-          /*
-           * Belt and braces with the visually-hidden label beside it. The label
-           * text alone already names the row, and this survives anyone later
-           * reaching for `display: none` — which is how a rail of anonymous
-           * glyphs gets shipped by accident.
-           */
-          aria-label={item.label}
-          className={cx('shell__nav-link', active && 'shell__nav-link--active')}
-        >
-          <Icon name={item.icon} size={20} />
-          <span className="shell__nav-label">{item.label}</span>
-        </Link>
-      </li>
-    );
-  }
+  const attention = useAttentionCount();
+  const { setOpenMobile } = useSidebar();
+  const idBase = useId();
+  const navigate = () => {
+    setOpenMobile(false);
+    onNavigate();
+  };
 
   return (
-    <nav
+    // The rail as the product has always drawn it: a surface card inset from
+    // the page by the app frame, the brand at the top, the one action as a
+    // pill, the destinations in two labelled groups, the plan and the person
+    // as one card at the foot.
+    <SidebarRoot
+      variant="floating"
+      collapsible="icon"
       id="shell-sidebar"
-      className={cx('shell__sidebar', open && 'shell__sidebar--open')}
-      aria-label={m.nav_primary()}
+      className="p-(--app-frame)"
     >
-      {/*
-       * The one action the whole product exists for, given the weight of an
-       * action rather than the weight of a nav row.
-       *
-       * Above the list, not in it: this is the "compose" position — the place a
-       * primary create action is looked for in every rail-shaped app — and it
-       * keeps the list below it purely a list of things you already have.
-       *
-       * It still carries `aria-current` while you are in the flow. It looks
-       * like an action, but it IS a link to the page you are on — and that is
-       * exactly what `aria-current="page"` states. Withholding it to keep the
-       * "action" fiction would leave the rail with nothing marked current on
-       * the one route that has no nav row of its own.
-       */}
-      <Link
-        to={TAILOR_PATH}
-        onClick={onNavigate}
-        className={cx(
-          'shell__nav-cta',
-          isTailoring(pathname) && 'shell__nav-cta--active',
-        )}
-        aria-current={isTailoring(pathname) ? 'page' : undefined}
-        aria-label={m.nav_tailor_label()}
+      <nav
+        aria-label={m.nav_primary()}
+        className="flex h-full flex-col gap-1.5 overflow-hidden px-3.5 pt-[22px] pb-[18px]"
       >
-        <Icon name="auto_fix" size={20} />
-        <span className="shell__nav-label">{m.nav_tailor()}</span>
-      </Link>
+        <SidebarHeader className="gap-0 p-0 pb-5">
+          <div className="flex items-center gap-[11px] px-[3px]">
+            <span className="flex size-[38px] shrink-0 items-center justify-center">
+              <BrandMark />
+            </span>
+            <span
+              className={cn(
+                'font-heading text-[length:var(--text-lg)] leading-(--leading-snug) font-semibold tracking-[-0.015em] text-(--color-text)',
+                RAIL_FADE,
+              )}
+            >
+              Resume Graph
+            </span>
+          </div>
+        </SidebarHeader>
 
-      {/* Separates the ACTION from the destinations under it. Without it the
-          filled button and the first nav row read as one stack of controls. */}
-      <div className="shell__nav-rule" role="presentation" />
+        <SidebarContent className="gap-0">
+          {groups(attention).map((group, index) => {
+            const headingId = `${idBase}-${group.id}`;
+            return (
+              <div key={group.id}>
+                {index > 0 && (
+                  <SidebarSeparator className="mx-3 mt-5 data-horizontal:w-auto" />
+                )}
+                <SidebarGroup className="px-0 pt-4 pb-0">
+                  <SidebarGroupLabel
+                    id={headingId}
+                    className={cn(
+                      'mb-2 h-auto px-3 text-[11px] font-medium tracking-[0.06em] text-(--color-text-subtle) uppercase group-data-[collapsible=icon]:mt-0',
+                      RAIL_FADE,
+                    )}
+                  >
+                    {group.label}
+                  </SidebarGroupLabel>
+                  <SidebarMenu aria-labelledby={headingId} className="gap-0.5">
+                    {group.items.map((item) => (
+                      <SidebarMenuItem key={item.to}>
+                        {item.soon ? (
+                          /* Text, not a disabled link: nothing to navigate to,
+                             so nothing focusable that does nothing. */
+                          <span
+                            data-nav-row=""
+                            aria-label={item.label}
+                            className="flex items-center gap-3 overflow-hidden rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-subtle) [&_svg]:size-5 [&_svg]:shrink-0"
+                          >
+                            <item.icon />
+                            <span
+                              data-nav-label=""
+                              className={cn('min-w-0', RAIL_FADE)}
+                            >
+                              {item.label}
+                            </span>
+                            <span
+                              className={cn(
+                                'ml-auto text-xs text-(--color-text-subtle)',
+                                RAIL_FADE,
+                              )}
+                            >
+                              {m.nav_soon()}
+                            </span>
+                          </span>
+                        ) : (
+                          <SidebarMenuButton
+                            tooltip={item.label}
+                            isActive={item.owns(pathname)}
+                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-3! group-data-[collapsible=icon]:py-2! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25] [&>span:last-child]:text-clip"
+                            render={
+                              <Link
+                                to={item.to}
+                                onClick={navigate}
+                                aria-label={
+                                  item.count
+                                    ? m.nav_with_count({
+                                        label: item.label,
+                                        count: item.count,
+                                      })
+                                    : item.label
+                                }
+                                aria-current={
+                                  item.owns(pathname) ? 'page' : undefined
+                                }
+                              />
+                            }
+                          >
+                            <item.icon />
+                            <span data-nav-label="" className={RAIL_FADE}>
+                              {item.label}
+                            </span>
+                          </SidebarMenuButton>
+                        )}
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroup>
+              </div>
+            );
+          })}
+        </SidebarContent>
 
-      <p className="shell__nav-group" id="nav-workspace">
-        {m.nav_group_workspace()}
-      </p>
-      <ul className="shell__nav" aria-labelledby="nav-workspace">
-        {workspace.map(row)}
-      </ul>
-
-      {/*
-        A real group, not a styled gap: the rule is decoration, and a screen
-        reader needs the same distinction the sighted user is being given.
-      */}
-      <p className="shell__nav-group shell__nav-group--ruled" id="nav-record">
-        {m.nav_group_career()}
-      </p>
-      <ul className="shell__nav" aria-labelledby="nav-record">
-        {record.map(row)}
-      </ul>
-
-      {/* Pushes identity and the plan card to the foot of the rail. */}
-      <div className="shell__nav-spacer" />
-
-      {/*
-        The plan and the person are one card: usage on top, identity below.
-        The plan used to be its own tall panel between the nav and the name,
-        the loudest thing in the rail; as a line of the account it stays in
-        view, collapsed or not, without competing with the navigation.
-      */}
-      <div className="shell__account-card">
-        <PlanChip usage={usage} collapsed={collapsed} />
-
-        {/*
-        Identity and the account menu are ONE control. The whole row opens it,
-        so the gear, the name and the email all lead to Settings and sign out.
-      */}
-        <AccountMenu
-          name={profileDisplayName(profile, m.account_fallback_name())}
-          email={email ?? profile?.email}
-          signOut={signOut}
-          onNavigate={onNavigate}
-        />
-      </div>
-    </nav>
+        <SidebarFooter className="-mx-1 mt-auto gap-0.5 rounded-(--radius-xl) border bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent">
+          <PlanChip usage={usage} collapsed={collapsed} />
+          <AccountMenu
+            name={profileDisplayName(profile, m.account_fallback_name())}
+            email={email ?? profile?.email}
+            signOut={signOut}
+            onNavigate={navigate}
+            collapsed={collapsed}
+          />
+        </SidebarFooter>
+      </nav>
+      {/* The handle floats beside the rail, level with the brand. */}
+      <ShellToggle className="absolute top-8 right-[calc(var(--app-frame)-2.5rem)] z-10 hidden size-8 rounded-full border bg-card text-(--color-text-subtle) hover:border-primary hover:bg-card hover:text-primary md:inline-flex" />
+      {/* A mouse affordance on the edge; the keyboard has the toggle and ⌘B. */}
+      <SidebarRail
+        aria-hidden="true"
+        title={
+          collapsed ? m.shell_expand_sidebar() : m.shell_collapse_sidebar()
+        }
+      />
+    </SidebarRoot>
   );
 }

@@ -13,20 +13,30 @@ import {
   type JobSummary,
   type Question,
   type RoleOption,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { UseRun } from '../../hooks/useRun.js';
-import {
-  Badge,
-  Button,
-  cx,
-  Dialog,
-  Icon,
-  Loader,
-  Textarea,
-} from '../../ui/index.js';
 import { ruleStatement } from '../../i18n/core-text.js';
-import './interview.css';
 import { m, rich } from '../../i18n/index.js';
+import { Buddy } from '@/components/buddy/Buddy';
+import { cn } from '@/lib/utils';
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconBulb,
+  IconCheck,
+  IconWand,
+} from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export interface InterviewDialogProps {
   run: UseRun;
@@ -66,7 +76,7 @@ const years = (role: RoleOption) => {
   return start === end ? start : `${start} – ${end}`;
 };
 
-const questionLabel = (index: number, total: number) =>
+export const questionLabel = (index: number, total: number) =>
   m.coach_question_of({ index: index + 1, total });
 
 /**
@@ -86,45 +96,12 @@ function AutoHeight({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="coach-grow" style={{ height }}>
+    <div
+      className="transition-[height] duration-280 ease-(--ease-out) motion-reduce:transition-none"
+      style={{ height }}
+    >
       <div ref={inner}>{children}</div>
     </div>
-  );
-}
-
-const PLAN = [
-  {
-    icon: 'target' as const,
-    title: m.coach_plan_1_title,
-    body: m.coach_plan_1_body,
-  },
-  {
-    icon: 'edit' as const,
-    title: m.coach_plan_2_title,
-    body: m.coach_plan_2_body,
-  },
-  {
-    icon: 'work' as const,
-    title: m.coach_plan_3_title,
-    body: m.coach_plan_3_body,
-  },
-];
-
-/** The three things every answer needs, said once, in the briefing. */
-function CoachPlan() {
-  return (
-    <ol className="coach-plan">
-      {PLAN.map((step, i) => (
-        <li key={step.icon}>
-          <span className="coach-plan__icon" aria-hidden="true">
-            <Icon name={step.icon} size={18} />
-            <span className="coach-plan__num">{i + 1}</span>
-          </span>
-          <strong>{step.title()}</strong>
-          <p>{step.body()}</p>
-        </li>
-      ))}
-    </ol>
   );
 }
 
@@ -143,16 +120,21 @@ function Brief({
     : '';
 
   return (
-    <div className="coach-brief">
-      <span className="coach-orb" aria-hidden="true">
-        <Icon name="sparkle" size={28} />
-      </span>
-      <h3 className="coach-brief__title">
+    <div className="flex flex-col items-center gap-(--space-5) px-(--space-2) pt-(--space-2) text-center">
+      <Buddy mood="greeting" size={112} />
+      <h3 className="m-0 max-w-[30rem] text-(length:--text-xl) leading-(--leading-tight) font-bold tracking-(--tracking-snug) text-(--color-text) max-[40rem]:text-(length:--text-lg)">
         {job ? m.coach_brief_for({ title: job.title }) : m.coach_brief()}
       </h3>
-      {where && <p className="coach-brief__where">{where}</p>}
+      {where && (
+        <p className="mt-[calc(var(--space-4)*-1)] mb-0 text-(--color-text-muted)">
+          {where}
+        </p>
+      )}
+      <p className="mx-auto my-0 max-w-[34rem] text-(--color-text-muted)">
+        {m.coach_hello()}
+      </p>
 
-      <ul className="coach-facts">
+      <ul className="m-0 flex list-none justify-center rounded-(--radius-xl) bg-(--color-surface-2) px-(--space-2) py-(--space-3) [&_li]:flex [&_li]:min-w-28 [&_li]:flex-col [&_li]:items-center [&_li]:px-(--space-5) [&_li+li]:border-l [&_li+li]:border-(--color-border) [&_strong]:text-(length:--text-xl) [&_strong]:leading-[1.1] [&_strong]:font-bold [&_strong]:text-(--color-text) [&_span]:text-(length:--text-xs) [&_span]:text-(--color-text-muted) max-[40rem]:[&_li]:min-w-0 max-[40rem]:[&_li]:px-(--space-3)">
         <li>
           <strong>{questions.length}</strong>
           <span>{m.coach_fact_questions({ count: questions.length })}</span>
@@ -171,12 +153,12 @@ function Brief({
         )}
       </ul>
 
-      <CoachPlan />
-
       {job && job.keywords.length > 0 && (
-        <div className="coach-brief__skills">
-          <p className="coach-label">{m.coach_asks_for()}</p>
-          <ul className="coach-chips">
+        <div className="flex flex-col items-center gap-(--space-2)">
+          <p className="m-0 text-(length:--text-xs) font-semibold tracking-(--tracking-caps) text-(--color-text-subtle) uppercase">
+            {m.coach_asks_for()}
+          </p>
+          <ul className="m-0 flex list-none flex-wrap justify-center gap-(--space-2) p-0 [&_li]:rounded-(--radius-full) [&_li]:bg-(--color-accent-surface) [&_li]:px-(--space-3) [&_li]:py-(--space-1) [&_li]:text-(length:--text-sm) [&_li]:text-(--color-accent-ink)">
             {job.keywords.map((kw) => (
               <li key={kw}>{kw}</li>
             ))}
@@ -184,25 +166,30 @@ function Brief({
         </div>
       )}
 
-      <p className="coach-brief__note">{m.coach_brief_note()}</p>
-      <p className="coach-brief__note">{m.coach_brief_ai()}</p>
+      <p className="m-0 text-(length:--text-sm) text-(--color-text-subtle)">
+        {m.coach_brief_note()} {m.coach_brief_ai()}
+      </p>
     </div>
   );
 }
 
 /** A section's number, which becomes a tick once that part is filled in. */
-function StepMark({ n, done }: { n: number; done: boolean }) {
+export function StepMark({ n, done }: { n: number; done: boolean }) {
   return (
     <span
-      className={cx('coach-mark', done && 'coach-mark--done')}
+      className={cn(
+        'inline-flex size-[1.375rem] flex-none items-center justify-center rounded-(--radius-full) bg-(--color-accent-weak) text-(length:--text-xs) font-bold text-(--color-accent) transition-[background,color] duration-(--dur-base) ease-(--ease-out)',
+        done &&
+          'animate-coach-pop bg-(--color-success) text-(--color-on-accent) motion-reduce:animate-none',
+      )}
       aria-hidden="true"
     >
-      {done ? <Icon name="check" size={12} /> : n}
+      {done ? <IconCheck size={12} /> : n}
     </span>
   );
 }
 
-function WhereDidThisHappen({
+export function WhereDidThisHappen({
   roles,
   value,
   onChange,
@@ -223,21 +210,34 @@ function WhereDidThisHappen({
   }
 
   return (
-    <fieldset className="coach-where" aria-describedby={`${name}-hint`}>
-      <legend className="coach-part__head">
+    <fieldset
+      className="m-0 flex min-w-0 flex-col gap-(--space-2) border-0 p-0"
+      aria-describedby={`${name}-hint`}
+    >
+      <legend className="m-0 flex w-full items-center gap-(--space-2) p-0">
         <StepMark n={2} done={value !== undefined} />
-        <span className="coach-part__title">{m.coach_where_title()}</span>
+        <span className="m-0 text-[0.9375rem] font-semibold text-(--color-text)">
+          {m.coach_where_title()}
+        </span>
       </legend>
-      <p id={`${name}-hint`} className="coach-where__hint">
+      <p
+        id={`${name}-hint`}
+        className="mt-0 mr-0 mb-(--space-1) ml-[calc(1.375rem+var(--space-2))] text-[0.8125rem] text-(--color-text-muted)"
+      >
         {m.coach_where_hint()}
       </p>
-      <div className="coach-where__roles">
+      <div className="grid grid-cols-2 gap-(--space-2) max-[52rem]:grid-cols-1">
         {roles.map((role) => {
           const on = chosen.includes(role.role_key);
           return (
             <label
               key={role.role_key}
-              className={cx('coach-role', on && 'coach-role--on')}
+              data-on={on || undefined}
+              className={cn(
+                'group/role relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-(--space-3) gap-y-px rounded-lg border border-transparent bg-(--color-surface-2) px-(--space-3) py-[0.625rem] transition-[border-color,background,scale] duration-(--dur-fast) ease-(--ease-out) hover:border-(--color-border) active:scale-99 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-(--color-focus-ring) motion-reduce:transition-none [&_input]:pointer-events-none [&_input]:absolute [&_input]:opacity-0',
+                on &&
+                  'border-(--color-accent) bg-(--color-accent-surface) hover:border-(--color-accent)',
+              )}
             >
               <input
                 type="checkbox"
@@ -245,25 +245,36 @@ function WhereDidThisHappen({
                 checked={on}
                 onChange={() => toggleRole(role.role_key)}
               />
-              <span className="coach-role__check" aria-hidden="true">
-                <Icon name="check" size={12} />
+              <span
+                className="col-start-2 row-span-2 row-start-1 inline-flex size-[1.125rem] items-center justify-center rounded-(--radius-full) border-[1.5px] border-(--color-border-strong) bg-(--color-surface) text-transparent transition-all duration-(--dur-fast) ease-(--ease-out) motion-reduce:transition-none group-data-on/role:border-(--color-accent) group-data-on/role:bg-(--color-accent) group-data-on/role:text-(--color-on-accent)"
+                aria-hidden="true"
+              >
+                <IconCheck size={12} />
               </span>
-              <span className="coach-role__title">{role.title}</span>
-              <span className="coach-role__sub">
+              <span className="overflow-hidden text-(length:--text-sm) font-semibold text-ellipsis whitespace-nowrap text-(--color-text)">
+                {role.title}
+              </span>
+              <span className="overflow-hidden text-(length:--text-xs) text-ellipsis whitespace-nowrap text-(--color-text-muted)">
                 {role.company} · {years(role)}
               </span>
             </label>
           );
         })}
       </div>
-      <p className="coach-where__or">{m.coach_where_or()}</p>
-      <div className="coach-where__else">
+      <p className="mt-(--space-2) mb-0 text-[0.8125rem] text-(--color-text-subtle)">
+        {m.coach_where_or()}
+      </p>
+      <div className="flex flex-wrap gap-(--space-2)">
         {ELSEWHERE.map((option) => {
           const on = value?.kind === option.kind;
           return (
             <label
               key={option.kind}
-              className={cx('coach-pill', on && 'coach-pill--on')}
+              className={cn(
+                'relative inline-flex cursor-pointer items-center rounded-(--radius-full) border border-transparent bg-(--color-surface-2) px-(--space-3) py-[0.3125rem] text-[0.8125rem] text-(--color-text-muted) transition-[border-color,background,scale] duration-(--dur-fast) ease-(--ease-out) hover:border-(--color-border) hover:text-(--color-text) has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-(--color-focus-ring) motion-reduce:transition-none [&_input]:pointer-events-none [&_input]:absolute [&_input]:opacity-0',
+                on &&
+                  'border-(--color-accent) bg-(--color-accent-surface) text-(--color-accent-ink) hover:border-(--color-accent) hover:text-(--color-accent-ink)',
+              )}
               title={option.detail()}
             >
               <input
@@ -412,22 +423,25 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
     view === 'brief' ? (
       <Button
         size="lg"
-        className="coach-cta"
+        className="min-w-64 shadow-(--shadow-accent) max-[40rem]:w-full max-[40rem]:min-w-0"
         onClick={() => {
           setBackwards(false);
           setStarted(true);
         }}
       >
         {cursor > 0 ? m.coach_resume() : m.coach_start()}
-        <Icon name="arrow_forward" size={18} />
+        <IconArrowRight size={18} />
       </Button>
     ) : view === 'ask' ? (
       <>
         <Button variant="ghost" onClick={back}>
-          <Icon name="arrow_back" size={16} />
+          <IconArrowLeft size={16} />
           {m.common_back()}
         </Button>
-        <span className="coach-footer__status" aria-live="polite">
+        <span
+          className="inline-flex items-center gap-[3px] text-[0.8125rem] text-(--color-text-subtle) max-[40rem]:hidden [&_kbd]:rounded-(--radius-sm) [&_kbd]:border [&_kbd]:border-b-2 [&_kbd]:border-(--color-border) [&_kbd]:bg-(--color-surface) [&_kbd]:px-[0.4em] [&_kbd]:font-[inherit] [&_kbd]:text-(length:--text-xs)"
+          aria-live="polite"
+        >
           {waitingOn ??
             rich(m.coach_enter_to_continue, {
               keys: (
@@ -440,12 +454,12 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
         </span>
         <Button disabled={!ready} onClick={next}>
           {last ? m.coach_generate() : m.coach_next()}
-          <Icon name={last ? 'auto_fix' : 'arrow_forward'} size={16} />
+          {last ? <IconWand size={16} /> : <IconArrowRight size={16} />}
         </Button>
       </>
     ) : view === 'leaving' ? (
       <>
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="outline" onClick={onClose}>
           {m.coach_leave()}
         </Button>
         <Button onClick={() => setLeaving(false)}>{m.coach_keep()}</Button>
@@ -453,7 +467,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
     ) : view === 'error' ? (
       <>
         <Button
-          variant={run.canRetry ? 'secondary' : 'primary'}
+          variant={run.canRetry ? 'outline' : 'default'}
           onClick={onClose}
         >
           {m.common_close()}
@@ -466,195 +480,225 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
       </>
     ) : undefined;
 
-  const width = view === 'ask' ? 'ask' : view === 'brief' ? 'brief' : 'narrow';
-
   return (
     <Dialog
       open={open}
-      onClose={requestClose}
-      title={
-        <span className="coach-title">
-          <span className="coach-title__orb" aria-hidden="true">
-            <Icon name="sparkle" size={14} />
-          </span>
-          {m.coach_title()}
-          {run.job && view === 'ask' && (
-            <span className="coach-title__role">{run.job.title}</span>
-          )}
-        </span>
-      }
-      size="wide"
-      closable={view !== 'writing' && view !== 'loading'}
-      className={cx('coach-dialog', `coach-dialog--${width}`)}
-      footer={footer}
+      onOpenChange={(next) => {
+        if (!next) requestClose();
+      }}
     >
-      <AutoHeight>
-        <div
-          key={view === 'ask' ? `ask-${cursor}` : view}
-          className={cx('coach-stage', backwards && 'coach-stage--back')}
-        >
-          {view === 'loading' && (
-            <div className="coach-center" aria-live="polite">
-              <Loader variant="thinking" size="lg" decorative />
-              <p>{m.coach_loading()}</p>
-            </div>
-          )}
-
-          {view === 'brief' && (
-            <Brief
-              job={run.job}
-              questions={questions}
-              matchScore={run.matchScore}
-            />
-          )}
-
-          {view === 'ask' && question && (
-            <div className="coach-q">
-              <div className="coach-q__top">
-                <span className="coach-q__count">
-                  {questionLabel(cursor, total)}
-                </span>
-                <div className="coach-progress" aria-hidden="true">
-                  {questions.map((q, i) => (
-                    <span
-                      key={q.requirement_id}
-                      className={cx(
-                        'coach-progress__seg',
-                        i < cursor && 'coach-progress__seg--done',
-                        i === cursor && 'coach-progress__seg--on',
-                      )}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="coach-q__body">
-                <div className="coach-ask">
-                  <p className="coach-ask__req">
-                    <Badge
-                      tone={
-                        question.priority === 'must_have'
-                          ? 'warning'
-                          : 'neutral'
-                      }
-                    >
-                      {question.priority === 'must_have'
-                        ? m.coach_must_have()
-                        : m.coach_nice_to_have()}
-                    </Badge>
-                    <span>{question.requirement}</span>
-                  </p>
-                  <p className="coach-q__text" aria-live="polite">
-                    {question.question}
-                  </p>
-                </div>
-
-                <section className="coach-part">
-                  <div className="coach-part__head">
-                    <StepMark n={1} done={trimmed.length > 0} />
-                    <h4 className="coach-part__title">
-                      {m.coach_your_answer()}
-                    </h4>
-                    <button
-                      type="button"
-                      className="coach-tips__toggle"
-                      aria-expanded={showTips}
-                      onClick={() => setShowTips((s) => !s)}
-                    >
-                      <Icon name="lightbulb" size={14} />
-                      {m.coach_tips()}
-                    </button>
-                  </div>
-                  {showTips && (
-                    <ul className="coach-tips__list">
-                      {tips.map((tip) => (
-                        <li key={tip.id}>
-                          <Icon name="check" size={14} />
-                          <span>{ruleStatement(tip)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <Textarea
-                    ref={box}
-                    className="coach-answer__box"
-                    aria-label={m.coach_answer_label({
-                      question: questionLabel(cursor, total),
-                    })}
-                    rows={4}
-                    value={text}
-                    onChange={(e) => setText(e.target.value)}
-                    onKeyDown={onAnswerKey}
-                    placeholder={m.coach_placeholder()}
-                  />
-                  <p
-                    className={cx(
-                      'coach-answer__nudge',
-                      nudge?.good && 'coach-answer__nudge--good',
-                    )}
-                  >
-                    {nudge && (
-                      <>
-                        <Icon
-                          name={nudge.good ? 'check' : 'lightbulb'}
-                          size={14}
-                        />
-                        {nudge.text}
-                      </>
-                    )}
-                  </p>
-                </section>
-
-                {asksWhere && (
-                  <section className="coach-part">
-                    <WhereDidThisHappen
-                      roles={roles}
-                      value={where}
-                      onChange={setWhere}
-                      name={`where-${question.requirement_id}`}
-                    />
-                  </section>
+      <DialogContent
+        size="wide"
+        showCloseButton={view !== 'writing' && view !== 'loading'}
+        closeLabel={m.common_close()}
+        className="max-h-[min(92vh,60rem)] overflow-hidden transition-[max-width,padding] ease-(--ease-out) motion-reduce:transition-none"
+      >
+        <DialogHeader>
+          <DialogTitle>
+            {
+              <span className="inline-flex items-center gap-(--space-2) text-(length:--text-sm) font-semibold text-(--color-text)">
+                <Buddy mood="idle" size={30} />
+                {m.coach_title()}
+                {run.job && view === 'ask' && (
+                  <span className="border-l border-(--color-border) pl-(--space-2) font-normal text-(--color-text-muted) max-[40rem]:hidden">
+                    {run.job.title}
+                  </span>
                 )}
-              </div>
-            </div>
-          )}
-
-          {view === 'leaving' && (
-            <div className="coach-center">
-              <span className="coach-orb coach-orb--quiet" aria-hidden="true">
-                <Icon name="forum" size={24} />
               </span>
-              <h3 className="coach-brief__title">{m.coach_leave_title()}</h3>
-              <p>{m.coach_leave_text()}</p>
-            </div>
-          )}
+            }
+          </DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <AutoHeight>
+            <div
+              key={view === 'ask' ? `ask-${cursor}` : view}
+              className={cn(
+                'animate-coach-in motion-reduce:animate-none',
+                backwards && 'animate-coach-back',
+              )}
+            >
+              {view === 'loading' && (
+                <div
+                  className="flex flex-col items-center gap-(--space-3) px-(--space-2) pt-(--space-6) pb-(--space-4) text-center [&_p]:m-0 [&_p]:max-w-[28rem] [&_p]:leading-(--leading-normal) [&_p]:text-(--color-text-muted) [&_strong]:text-(--color-text)"
+                  aria-live="polite"
+                >
+                  <Buddy mood="thinking" size={104} />
+                  <p>{m.coach_loading()}</p>
+                </div>
+              )}
 
-          {view === 'writing' && (
-            <div className="coach-center" aria-live="polite">
-              <div className="coach-draft" aria-hidden="true">
-                {[34, 22, 0, 92, 100, 84, 0, 96, 88, 70].map((w, i) => (
-                  <span key={i} style={{ width: `${w}%` }} />
-                ))}
-              </div>
-              <p>
-                <strong>{m.tailor_writing()}</strong>
-              </p>
-              <p className="coach-center__sub">
-                {m.coach_writing_sub({ count: total })}
-              </p>
-            </div>
-          )}
+              {view === 'brief' && (
+                <Brief
+                  job={run.job}
+                  questions={questions}
+                  matchScore={run.matchScore}
+                />
+              )}
 
-          {view === 'error' && (
-            <div className="coach-center" role="alert">
-              <p>
-                <strong>{m.crash_title()}</strong>
-              </p>
-              <p className="coach-center__sub">{run.error}</p>
+              {view === 'ask' && question && (
+                <div className="flex flex-col gap-(--space-5)">
+                  <div className="flex items-center gap-(--space-4)">
+                    <span className="flex-none text-[0.8125rem] font-semibold text-(--color-text-muted)">
+                      {questionLabel(cursor, total)}
+                    </span>
+                    <div className="flex flex-1 gap-[4px]" aria-hidden="true">
+                      {questions.map((q, i) => (
+                        <span
+                          key={q.requirement_id}
+                          className={cn(
+                            "relative h-[4px] flex-1 overflow-hidden rounded-(--radius-full) bg-(--color-surface-3) after:absolute after:inset-0 after:w-0 after:rounded-[inherit] after:bg-(--color-accent) after:transition-[width] after:duration-420 after:ease-(--ease-out) after:content-[''] motion-reduce:after:transition-none",
+                            i < cursor && 'after:w-full',
+                            i === cursor && 'after:w-1/2 after:opacity-45',
+                          )}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-(--space-5)">
+                    {/* The buddy asks; once an answer is under way it takes notes. */}
+                    <div className="flex items-start gap-(--space-3)">
+                      <Buddy
+                        mood={trimmed.length > 0 ? 'writing' : 'idle'}
+                        size={64}
+                        className="-mt-[6px] max-[40rem]:size-[44px]"
+                      />
+                      <div className="relative flex min-w-0 flex-1 flex-col gap-(--space-2) rounded-(--radius-xl) rounded-tl-(--radius-sm) bg-(--color-accent-surface) px-(--space-5) py-(--space-4) before:absolute before:top-[14px] before:-left-[7px] before:size-[14px] before:rotate-45 before:rounded-[2px] before:bg-inherit before:content-['']">
+                        <p className="m-0 flex flex-wrap items-center gap-(--space-2) text-[0.8125rem] leading-[1.4] text-(--color-text-muted)">
+                          <Badge
+                            variant={
+                              question.priority === 'must_have'
+                                ? 'warning'
+                                : 'secondary'
+                            }
+                          >
+                            {question.priority === 'must_have'
+                              ? m.coach_must_have()
+                              : m.coach_nice_to_have()}
+                          </Badge>
+                          <span>{question.requirement}</span>
+                        </p>
+                        <p
+                          className="m-0 text-[1.1875rem] leading-[1.4] font-semibold tracking-[-0.01em] text-(--color-text)"
+                          aria-live="polite"
+                        >
+                          {question.question}
+                        </p>
+                      </div>
+                    </div>
+
+                    <section className="flex flex-col gap-(--space-2)">
+                      <div className="m-0 flex w-full items-center gap-(--space-2) p-0">
+                        <StepMark n={1} done={trimmed.length > 0} />
+                        <h4 className="m-0 text-[0.9375rem] font-semibold text-(--color-text)">
+                          {m.coach_your_answer()}
+                        </h4>
+                        <button
+                          type="button"
+                          className="ms-auto inline-flex flex-none cursor-pointer items-center gap-(--space-1) bg-transparent p-0 text-[0.8125rem] text-(--color-accent) hover:underline"
+                          aria-expanded={showTips}
+                          onClick={() => setShowTips((s) => !s)}
+                        >
+                          <IconBulb size={14} />
+                          {m.coach_tips()}
+                        </button>
+                      </div>
+                      {showTips && (
+                        <ul className="m-0 grid animate-coach-rise list-none gap-(--space-2) rounded-lg bg-(--color-accent-surface) px-(--space-4) py-(--space-3) text-[0.8125rem] leading-[1.5] text-(--color-text-muted) [&_li]:flex [&_li]:gap-(--space-2) [&_svg]:mt-[0.2em] [&_svg]:flex-none [&_svg]:text-(--color-accent)">
+                          {tips.map((tip) => (
+                            <li key={tip.id}>
+                              <IconCheck size={14} />
+                              <span>{ruleStatement(tip)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <Textarea
+                        ref={box}
+                        className="max-h-72 resize-none hover:border-(--color-border) focus:bg-(--color-surface) motion-reduce:transition-none"
+                        aria-label={m.coach_answer_label({
+                          question: questionLabel(cursor, total),
+                        })}
+                        rows={4}
+                        value={text}
+                        onChange={(e) => setText(e.target.value)}
+                        onKeyDown={onAnswerKey}
+                        placeholder={m.coach_placeholder()}
+                      />
+                      <p
+                        className={cn(
+                          'm-0 flex min-h-[1.125rem] items-center gap-(--space-1) text-[0.8125rem] text-(--color-text-subtle)',
+                          nudge?.good && 'text-(--color-success-ink)',
+                        )}
+                      >
+                        {nudge && (
+                          <>
+                            {nudge.good ? (
+                              <IconCheck size={14} />
+                            ) : (
+                              <IconBulb size={14} />
+                            )}
+                            {nudge.text}
+                          </>
+                        )}
+                      </p>
+                    </section>
+
+                    {asksWhere && (
+                      <section className="flex flex-col gap-(--space-2)">
+                        <WhereDidThisHappen
+                          roles={roles}
+                          value={where}
+                          onChange={setWhere}
+                          name={`where-${question.requirement_id}`}
+                        />
+                      </section>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {view === 'leaving' && (
+                <div className="flex flex-col items-center gap-(--space-3) px-(--space-2) pt-(--space-6) pb-(--space-4) text-center [&_p]:m-0 [&_p]:max-w-[28rem] [&_p]:leading-(--leading-normal) [&_p]:text-(--color-text-muted) [&_strong]:text-(--color-text)">
+                  <Buddy mood="wave" size={88} />
+                  <h3 className="m-0 max-w-[30rem] text-(length:--text-xl) leading-(--leading-tight) font-bold tracking-(--tracking-snug) text-(--color-text) max-[40rem]:text-(length:--text-lg)">
+                    {m.coach_leave_title()}
+                  </h3>
+                  <p>{m.coach_leave_text()}</p>
+                </div>
+              )}
+
+              {view === 'writing' && (
+                <div
+                  className="flex flex-col items-center gap-(--space-3) px-(--space-2) pt-(--space-6) pb-(--space-4) text-center [&_p]:m-0 [&_p]:max-w-[28rem] [&_p]:leading-(--leading-normal) [&_p]:text-(--color-text-muted) [&_strong]:text-(--color-text)"
+                  aria-live="polite"
+                >
+                  <Buddy mood="hustle" size={120} />
+                  <p>
+                    <strong>{m.tailor_writing()}</strong>
+                  </p>
+                  <p className="text-(length:--text-sm)">
+                    {m.coach_writing_sub({ count: total })}
+                  </p>
+                </div>
+              )}
+
+              {view === 'error' && (
+                <div
+                  className="flex flex-col items-center gap-(--space-3) px-(--space-2) pt-(--space-6) pb-(--space-4) text-center [&_p]:m-0 [&_p]:max-w-[28rem] [&_p]:leading-(--leading-normal) [&_p]:text-(--color-text-muted) [&_strong]:text-(--color-text)"
+                  role="alert"
+                >
+                  <p>
+                    <strong>{m.crash_title()}</strong>
+                  </p>
+                  <p className="text-(length:--text-sm)">{run.error}</p>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </AutoHeight>
+          </AutoHeight>
+        </DialogBody>
+        <DialogFooter>{footer}</DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

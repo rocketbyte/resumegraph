@@ -21,7 +21,7 @@ import {
   type TemplateId,
   type UsageView,
   withUnshownReplacements,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   createAccountClient,
   createResumeClient,
@@ -32,7 +32,7 @@ import {
   presentedResume,
   type AutosaveContextValue,
   type SpaceTarget,
-} from '@cvgs/resume-templates';
+} from '@resumekit/react';
 import { same, sameEdits } from './serialize.js';
 import { useLocale } from '../../i18n/index.js';
 

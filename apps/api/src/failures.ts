@@ -1,4 +1,6 @@
 import {
+  ApplicationLimitError,
+  ApplicationVersionConflictError,
   DomainError,
   FailureProcessSchema,
   PaymentDeclinedError,
@@ -15,7 +17,7 @@ import {
   type FailureLog,
   type FailureProcess,
   type RetryKind,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { Sentry } from './telemetry.js';
 
 /**
@@ -36,6 +38,9 @@ const EXPECTED_OUTCOMES = [
   // A guest asked for account-only work, or reached a guest limit (#117).
   AccountRequiredError,
   GuestLimitError,
+  // An edit against an older version, or a record cap (#122): the system working.
+  ApplicationVersionConflictError,
+  ApplicationLimitError,
 ] as const;
 
 export function isExpectedOutcome(error: unknown): boolean {

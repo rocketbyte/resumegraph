@@ -35,6 +35,6 @@ export interface ScreenActionsProps {
  */
 export function ScreenActions({ children }: ScreenActionsProps) {
   const slot = useContext(ScreenActionSlotContext);
-  if (!slot) return <>{children}</>;
+  if (!slot) return children;
   return createPortal(children, slot);
 }

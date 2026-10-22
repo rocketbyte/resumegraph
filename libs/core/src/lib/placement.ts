@@ -5,7 +5,7 @@ import {
   type AnswerAttribution,
 } from './attribution.js';
 import { normalizeEmployer } from './merge.js';
-import type { Experience, ResumeObject } from './resume.js';
+import type { Experience, ResumeObject } from '@resumekit/schema';
 import type { AnswerPlacement } from './tailoring.js';
 
 /**

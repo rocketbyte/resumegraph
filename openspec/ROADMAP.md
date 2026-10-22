@@ -1038,7 +1038,7 @@ single owning change so features never overlap:
 | `libs/resume-templates` (documents, CSS, paginator)         | `resume-pdf-export` (38)       | `apps/web` and `apps/render` render from one source; geometry defined by `editor-performance` (34)            |
 | `DocumentRenderer` → Cloud Run headless-Chromium            | `resume-pdf-export` (38)       | port in `libs/core`; called by `apps/api`; artifacts' deletion added to (28)                                  |
 | `CoverLetterStore` → Firestore adapter                      | `cover-letter-generation` (18) | port in `libs/core`; retention added to (28)                                                                  |
-| `libs/ui-billing` (priced-selection components)             | `checkout-page` (51)           | `OrderSummary` here; the plan **card** added by `billing-components-lib` (52)                                 |
+| `libs/ui-billing` (priced-selection components)             | `checkout-page` (51)           | removed by `web-dead-code-cleanup` (132): `OrderSummary` lives in `apps/web` checkout; #52 must be rescoped   |
 | `design-system` tokens (`libs/ui-tokens`) + primitives      | `web-design-system` (14)       | `web-auth-experience` (15), `web-app-shell` (16), `web-resume-workspace` (17), `cover-letter-generation` (18) |
 | `UsageMeter` → Firestore counters + credit balance          | `usage-metering-billing` (8)   | call sites in `runs-api` (6) and `cover-letter-generation` (18); credit fallback added by (25)                |
 | `PaymentPort` → PayPal adapter + plan-id mapping            | `payments-checkout` (25)       | account settings (16/21); the mapping is config, never catalog data                                           |
@@ -1052,6 +1052,15 @@ single owning change so features never overlap:
 | `DeletionLedger` → Firestore `account_deletions`            | `pii-retention-deletion` (28)  | `DELETE /me` and `accountDeletionSweep`                                                                       |
 | `FinancialRecordHold` → Firestore (legal-hold TTL)          | `pii-retention-deletion` (28)  | stamps `subscriptions`, `purchases`, `payment_events` at deletion                                             |
 | `roleKey` + answer attribution / placement check            | `answer-attribution` (42)      | captured by the interview (42), enforced on the writer (5), read by the merge path (41) and evidence (44)     |
+| `ApplicationStore` → Firestore `applications` + `activity`  | `job-applications-core` (122)  | links added by (125); cascades from (126), (127); read by (128)                                               |
+| `applyStageChange` (pure stage rule)                        | `job-applications-core` (122)  | every stage move: board (124), Mark as applied (125), close-out suggestion (127)                              |
+| `InterviewRoundStore` → Firestore `interview_rounds`        | `interview-schedule` (126)     | schedule read; suggestions (127); feed (129)                                                                  |
+| `zonedWallTimeToInstant` / `toIcs` (pure, `libs/core`)      | `interview-schedule` (126)     | reminders (127), feed (129)                                                                                   |
+| `ReminderStore` → `reminders`; `deriveSuggestions`          | `application-reminders` (127)  | Up next, sidebar count, calendar                                                                              |
+| `deriveInsights` (pure, `libs/core`)                        | `job-search-insights` (128)    | `GET /insights`                                                                                               |
+| `CalendarFeedStore` → Firestore `calendar_feeds`            | `calendar-feed` (129)          | the public feed route only                                                                                    |
+| `ApiKeyStore` → Firestore `api_keys` (HMAC + pepper)        | `developer-api-v1` (130)       | the `/v1` authenticator; key routes on the session door                                                       |
+| `IdempotencyStore` → Firestore `idempotency_keys` (TTL)     | `developer-api-v1` (130)       | every `/v1` `POST`                                                                                            |
 
 ## Phase 12 — The front page, sold
 
@@ -2013,6 +2022,143 @@ single owning change so features never overlap:
   surface (SPA, then API, then rules), verifies it, and freezes deploys until the freeze is lifted.
   SemVer for published contracts is recorded for `developer-api-v1`. Proven on
   `resume-graph-stack-staging`. **Zero LLM spend; no PII.**
+
+## Phase 63 — The builder as a public package
+
+| #   | Change                 | Capabilities                                                 | Status |
+| --- | ---------------------- | ------------------------------------------------------------ | ------ |
+| 121 | `resumekit-extraction` | `template-distribution` (new); modifies `template-rendering` | 🔨     |
+
+- `resumekit-extraction`: `libs/resume-templates` and the zod schemas it is typed against move, with
+  history, to the public `rocketbyte/resumekit` repo as `@resumekit/react` and `@resumekit/schema`
+  (MIT; ESM + types; peers for React and zod; Changesets; npm trusted publishing with provenance).
+  resumegraph pins both through a pnpm catalog, `libs/core` re-exports the schemas, and a
+  `@resumekit/source` export condition plus `pnpm dev:link` gives a no-build, no-reinstall loop
+  against a sibling checkout. Depends on #120. **Zero LLM spend; no PII.**
+
+## Phase 64 — The job search, organized
+
+The product ends at the document; the search it serves is tracked somewhere else. This phase adds
+a tracker that connects the two, so the whole application workflow lives in one place instead of a
+spreadsheet or Notion: every application with its stage, salary, posting, the generated resume and
+letter it was sent with, the interview rounds on a calendar, and the next action. **Free on every
+plan** — the reason a free account comes back between tailorings — and **zero LLM spend**. **No
+personal data about people**: no contacts, interviewers or referrers, and no free-text field that
+invites a name. The salary the candidate **asked for** is kept per application, since it differs on
+each one. Nothing is uploaded or stored as a file: the documents of an application
+are the resumes and letters the product generated, linked by id. One new sidebar group, **Job
+search** (Applications · Calendar), above Workspace.
+
+| #   | Change                            | Capabilities                                                                                                     | Status |
+| --- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------ |
+| 122 | `job-applications-core`           | `job-applications` (new)                                                                                         | 🔨     |
+| 123 | `web-redesign`                    | modifies `design-system`                                                                                         | ✅     |
+| 124 | `application-tracker`             | `application-tracker` (new); modifies `app-shell`                                                                | 🔨     |
+| 125 | `application-documents`           | modifies `job-applications`, `application-tracker`, `runs-api`, `resume-library`, `cover-letter`, `tailoring-ux` | 🔨     |
+| 126 | `interview-schedule`              | `interview-schedule` (new); modifies `application-tracker`                                                       | 🔨     |
+| 127 | `application-reminders`           | `application-reminders` (new); modifies `interview-schedule`, `application-tracker`, `app-shell`                 | 🔨     |
+| 128 | `job-search-insights`             | `job-search-insights` (new)                                                                                      | 🔨     |
+| 129 | `calendar-feed`                   | modifies `interview-schedule`                                                                                    | ✅     |
+| 130 | `developer-api-v1`                | `developer-api` (new)                                                                                            | ✅     |
+| 131 | `web-classic-look-buddy`          | modifies `design-system`                                                                                         | 🔨     |
+| 132 | `web-dead-code-cleanup`           | modifies `design-system`                                                                                         | 🔨     |
+| 133 | `web-maintainability-foundations` | modifies `monorepo-workspace`                                                                                    | 🔨     |
+| 134 | `web-one-component-library`       | modifies `design-system`                                                                                         | 🔨     |
+| 135 | `web-behaviour-tests`             | modifies `monorepo-workspace`                                                                                    | 🔨     |
+| 136 | `workspace-typescript-and-name`   | modifies `monorepo-workspace`                                                                                    | 🔨     |
+| 137 | `web-tailwind-styles`             | modifies `design-system`                                                                                         | 🔨     |
+| 138 | `web-clean-calm`                  | modifies `design-system`                                                                                         | 🔨     |
+| 139 | `tailor-wizard`                   | modifies `tailoring-ux`, `runs-api`                                                                              | ✍️     |
+
+- `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
+  landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Résumé →
+  Job → Analysis → Coaching → Building → Template → the preview. The waits show the run's own data:
+  the candidate's résumé laid out, the posting's requirements settling into met / partial / missing,
+  the tailored résumé assembling as the writer streams. `POST /runs` adds a projected `requirements`
+  list (no résumé text). Motion (lazy) + `partial-json`. **Zero added LLM spend; no new PII.**
+- `job-applications-core`: an **application** — role and company required; location, work mode,
+  employment type, an https posting link (stored, never fetched), source (a fixed set, never free
+  text), the posting as pasted,
+  deadline, interest, tags — with **compensation** in its own currency and period (posted range,
+  asked, offer) and one fixed pipeline: `saved → applied → screening → interviewing → offer →
+accepted`, closed as `rejected | withdrawn | no_response`. One pure rule in `libs/core` applies
+  every stage change; the server stamps `applied_at`, `closed_at` and a bounded `stage_history`
+  (first entry always kept), and writes the activity entry in the same transaction. Notes in a paged
+  activity log. Edits carry `version` (a stale one is a `409`); stage moves do not. `ApplicationStore`
+  → Firestore. Guests refused. **Zero LLM spend; PII: notes, salary, pasted posting — until
+  deleted, erased with the account, exported.**
+- `web-classic-look-buddy`: the web app keeps the product's classic look (Plus Jakarta Sans,
+  azure, warm neutrals — the theme stays aliased to `@resumegraph/ui-tokens`) and draws origin/main's
+  rail on the shadcn `Sidebar`. Adds **Avo**, an animated avocado buddy (inline SVG + CSS, no
+  dependency) that waves on empty states and thinks, types and works during long waits. Visual
+  only: no data, API or model change.
+- `web-one-component-library`: one component library — the legacy `src/ui` adapters and
+  hand-rolled equivalents (tabs, outside-click menus, toast queue, drop zone, icon lookup) give way
+  to shadcn/Base UI, Tabler, sonner and `react-dropzone`; product pieces (`BrandMark`,
+  `ScoreRing`, `Stepper`, `EmptyState`) move to `components/`; `src/ui` is deleted.
+- `web-maintainability-foundations`: `api.ts` split by domain into `src/api/` behind the same
+  import point, one class-name helper (`cn`), and zero lint warnings with the web lint target
+  failing on any warning. First of four phases (then one component library, oversized screens
+  split, CSS to utilities).
+- `web-dead-code-cleanup`: removes what nothing uses — legacy components and CSS now drawn by
+  shadcn, unused shadcn components and strings, `@dnd-kit/utilities` and the direct
+  `@google-cloud/storage`, and `libs/ui-billing` (its `OrderSummary` moves into checkout).
+  `billing-components-lib` (#52) must be rescoped before it is applied.
+- `web-redesign`: the web app's whole interface rebuilt on **Tailwind v4 + shadcn/ui (Base UI)** from
+  the owner's preset `b3dQRyNXeb` (Vega · Mauve · Sky · Inter/Geist · Tabler icons) — a new look,
+  not the old one preserved. Shell on shadcn `Sidebar`; menus, dialogs, sheets, forms, toasts and
+  empty states from the library; app-only shapes composed on the same theme. `src/ui`, the feature
+  CSS and `@resumegraph/ui-billing` are removed. The resume builder (`@resumekit/react`) and the marketing
+  site are out of scope; documents must render identically. Inserted before the tracker's remaining
+  work so it is built on the new components. **Zero LLM spend; no PII.**
+- `application-tracker`: the **Job search** sidebar group (above Workspace) opening with
+  **Applications**; a **board** (six stage columns + a collapsed Closed column; drag by pointer,
+  touch or keyboard with announcements, plus "Move to…") and a sortable **list**, search and an
+  Archived view, all in the address; adding asks for role and company only; an **application page**
+  with a stage stepper, "Close as…"/Reopen, and Overview · Notes · Posting tabs plus an At a glance
+  rail. Optimistic moves roll back on refusal. `@dnd-kit` added. Every plan's catalog entry lists
+  the tracker. Depends on #122. **Zero LLM spend.**
+- `application-documents`: applications **link** resumes and letters (links live on the
+  application; a link index answers the reverse). **Tailor from an application** (posting read
+  server-side; metered as any run), **Track this application** from a tailored run (idempotent;
+  copies role, company, posting server-side), a one-shot **import** of past tailored runs, letters
+  inheriting their run's links, a company-and-stage chip on library cards, and the analysed posting
+  on the Posting tab. **Mark as applied** records which resume and letter were sent (ids and a
+  date — nothing rendered or stored). No file uploads: documents are the generated ones. Deleting a
+  document unlinks it; deleting an application keeps documents.
+  Depends on #124. **No new billable path.**
+
+- `interview-schedule`: **interview rounds** (`InterviewRound` in code — never confused with the
+  tailoring interview) with kind, instant + IANA zone, duration or due time, format, link,
+  prep notes (no interviewers — rounds record the meeting, not the people), then status, reflection and thank-you; an Interviews tab; scheduling
+  suggests (never sets) Interviewing; **`/calendar`** in Month · Week · Agenda, built in-house over
+  `Intl`, with Join and **.ics / Google Calendar** export that carries no notes. Depends on #125.
+  **Zero LLM spend.**
+- `application-reminders`: **reminders** and five **rule-based suggestions** (follow up after 7
+  quiet days, thank-you after a round, apply before a deadline, record an outcome, close out after
+  30 days), dismissible per occasion; **Up next** atop Applications, Next steps per application, an
+  attention count on the sidebar, reminders on the calendar. Landing becomes Applications when the
+  account has an active application (modifies `app-shell`'s landing requirement). Depends on #126.
+  **Zero LLM spend.**
+- `job-search-insights`: an **Insights** view of Applications — funnel, response rate and median
+  days to an answer, weekly activity against a goal, response by source, tailored vs untailored (only
+  with ≥ 5 each, self-selection stated), salary per currency. Any rate under five cases is a count,
+  never a percentage. Derived on read. Depends on #127. **Zero LLM spend.**
+- `calendar-feed`: an opt-in, revocable **iCalendar subscription** — 256-bit token, hash stored,
+  shown once, rotate/turn off, **Private** detail by default ("Interview" + time only), never notes
+  or people; rate limited per token; the one route exempt from App Check. Depends on #126.
+  **Zero LLM spend.**
+
+- `developer-api-v1`: the platform API to sell — a **`/v1`** surface mounting the same handlers as
+  the web app (one implementation, two front doors), authenticated by **scoped personal API keys**
+  (256-bit, shown once, HMAC + pepper, revocable, ≤ 10 per account, managed only from a re-
+  authenticated session). Deny-by-default scopes, **OpenAPI 3.1 generated from the Zod route
+  table** with a CI breaking-change diff (the `release-versioning` D10 policy), RFC 9457 problem
+  details, cursor pagination, strict input, ETag/If-Match, `Idempotency-Key`, per-key rate limits
+  with `RateLimit` headers, request ids, no CORS — mapped control-by-control to the OWASP API Top 10.
+  No billable endpoint in v1. **Paid plans only** (`pro`, and the retired `starter`; keys kept but
+  refused while a subscription is lapsed) at **120 reads / 30 writes per minute per key**.
+  Depends on #122 (tracker routes are mounted as they ship). **Zero LLM spend.**
 
 ## Cross-cutting (woven through, not a single change)
 

@@ -1,4 +1,4 @@
-import '../../thumbnails.css';
+import { THUMB } from '../../thumbStyles.js';
 
 /**
  * Crimson, at chooser scale.
@@ -9,19 +9,19 @@ import '../../thumbnails.css';
  */
 export function CrimsonThumb() {
   return (
-    <span className="thumb" aria-hidden="true">
-      <span className="thumb__pad">
-        <span className="thumb__name" />
-        <span className="thumb__sub thumb__sub--crimson" />
-        <span className="thumb__sub thumb__sub--thin" />
+    <span className={THUMB} aria-hidden="true">
+      <span className="flex flex-1 flex-col gap-[3px] items-center py-[7px] px-[6px] in-data-[slot=row-thumb]:p-[3px] in-data-[slot=row-thumb]:gap-[2px]">
+        <span className="w-[58%] h-[4px] rounded-[1px] bg-(--t-ink)" />
+        <span className="w-[38%] h-[2px] rounded-[1px] bg-[#dc3522]" />
+        <span className="w-[52%] h-[1px] rounded-[1px] bg-(--t-grey)" />
         {[0, 1].map((i) => (
-          <span key={i} className="thumb__body">
-            <span className="thumb__ruled">
-              <span className="thumb__head thumb__head--crimson" />
-              <span className="thumb__rule" />
+          <span key={i} className="flex flex-col gap-[3px] w-full">
+            <span className="flex gap-[3px] items-center w-full">
+              <span className="self-start w-[34%] h-[3px] mt-0 rounded-[1px] [background:linear-gradient(90deg,_#dc3522_0_45%,_var(--t-ink)_45%)] flex-none" />
+              <span className="w-full h-[1px] bg-(--t-grey) flex-1" />
             </span>
-            <span className="thumb__line" />
-            <span className="thumb__line thumb__line--short" />
+            <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+            <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
           </span>
         ))}
       </span>

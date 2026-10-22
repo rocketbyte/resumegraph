@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import type { CoverLetterView } from '@cvgs/core';
+import type { CoverLetterView } from '@resumegraph/core';
 import { ExportError, type CoverLetterClient } from '../../api.js';
-import { Button, Icon } from '../../ui/index.js';
 import { m } from '../../i18n/index.js';
+import { IconDownload } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 /** A file name from the letter's own words, never from an id. */
 function fileName(letter: CoverLetterView): string {
@@ -61,21 +62,27 @@ export function DownloadLetterButton({
   return (
     <>
       {state === 'gated' && (
-        <p className="composer-error" role="alert">
+        <p
+          className="text-(length:--text-sm) text-(--color-danger)"
+          role="alert"
+        >
           {m.letter_download_gated()}
         </p>
       )}
       {state === 'failed' && (
-        <p className="composer-error" role="alert">
+        <p
+          className="text-(length:--text-sm) text-(--color-danger)"
+          role="alert"
+        >
           {m.letter_download_failed()}
         </p>
       )}
       <Button
-        variant="secondary"
+        variant="outline"
         disabled={state === 'running'}
         onClick={() => void download()}
       >
-        <Icon name="download" size={16} />
+        <IconDownload size={16} />
         {state === 'running' ? m.common_preparing() : m.letter_download_pdf()}
       </Button>
     </>

@@ -4,14 +4,13 @@ import type {
   CoverLetterSummary,
   CoverLetterView,
   RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   createCoverLetterClient,
   createResumeClient,
   type CoverLetterClient,
   type ResumeClient,
 } from '../api.js';
-import { Button, EmptyState, Icon, LoadingState } from '../ui/index.js';
 import {
   useAvailability,
   useRefreshUsage,
@@ -33,8 +32,19 @@ import {
 } from '../features/library/LayoutToggle.js';
 import { LibraryGroups } from '../features/library/LibraryGroups.js';
 import { titleOf } from '../documentTitle.js';
-import '../features/cover/cover.css';
 import { m } from '../i18n/index.js';
+import { IconArrowRight } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import { LoadingState } from '@/components/LoadingState';
+import { EmptyState } from '@/components/EmptyState';
+import {
+  PAGE,
+  PAGE_BACK,
+  PAGE_HEAD,
+  PAGE_LEDE,
+  PAGE_TITLE,
+  PAGE_TOOLS,
+} from '@/components/page';
 
 export interface CoverLettersProps {
   /** Injectable for tests; default to the real fetch-backed clients. */
@@ -162,30 +172,26 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
   });
 
   return (
-    <div className="section">
-      <header className="section__head resumes-head">
+    <div data-slot="page" className={PAGE}>
+      <header className={PAGE_HEAD}>
         <div>
-          <h1>
+          <h1 className={PAGE_TITLE}>
             {view === 'archived' ? m.covers_title_archived() : m.covers_title()}
           </h1>
-          <p className="muted">
-            {view === 'archived' ? (
-              <>
-                {m.lib_archived_lede()}{' '}
-                <button
-                  type="button"
-                  className="resumes-head__back"
-                  onClick={() => setView('active')}
-                >
-                  {m.covers_back()}
-                </button>
-              </>
-            ) : (
-              m.covers_lede()
-            )}
-          </p>
+          {view === 'archived' && (
+            <p className={PAGE_LEDE}>
+              {m.lib_archived_lede()}{' '}
+              <button
+                type="button"
+                className={PAGE_BACK}
+                onClick={() => setView('active')}
+              >
+                {m.covers_back()}
+              </button>
+            </p>
+          )}
         </div>
-        <div className="resumes-head__tools">
+        <div className={PAGE_TOOLS}>
           <LayoutToggle layout={layout} onChange={chooseLayout} />
           <LibraryViewsMenu view={view} onView={setView} />
         </div>
@@ -195,17 +201,17 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
         <LoadingState label={m.covers_loading()} />
       ) : shown.length === 0 ? (
         view === 'archived' ? (
-          <EmptyState icon="archive" title={m.lib_empty_archived_title()}>
+          <EmptyState title={m.lib_empty_archived_title()}>
             {m.covers_empty_archived()}
           </EmptyState>
         ) : (
           <EmptyState
-            icon="mail"
+            mood="writing"
             title={m.covers_empty_title()}
             action={
               <Button onClick={() => setComposing(true)}>
                 {m.covers_empty_cta()}
-                <Icon name="arrow_forward" size={18} />
+                <IconArrowRight size={18} />
               </Button>
             }
           >

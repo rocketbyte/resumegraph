@@ -1,7 +1,7 @@
 import { roleKey, type AnswerAttribution } from './attribution.js';
 import { applyEnrichment, harvestAnswerBullets } from './enrich.js';
 import type { CareerProfile, ProfileSource } from './career-profile.js';
-import type { Experience, ResumeObject } from './resume.js';
+import type { Experience, ResumeObject } from '@resumekit/schema';
 import type { AnswerPlacement } from './tailoring.js';
 
 const acme: Experience = {

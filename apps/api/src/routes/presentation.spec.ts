@@ -12,7 +12,7 @@ import {
   type RunView,
   type UsageMeter,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * `PUT /runs/:id/presentation` — how the owner chose to present a finished run

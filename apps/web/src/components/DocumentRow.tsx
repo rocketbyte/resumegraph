@@ -3,16 +3,28 @@ import {
   DEFAULT_TEMPLATE_ID,
   type CoverLetterSummary,
   type RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { documentDate, titleOf } from '../documentTitle.js';
-import { statusLabel, STATUS_TONE } from '../documentStatus.js';
+import { statusLabel, STATUS_VARIANT } from '../documentStatus.js';
 import type { ResumeClient } from '../api.js';
-import { Badge } from '../ui/index.js';
 import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
+import { ApplicationChip } from '../features/applications/documentLinks.js';
 import { DocumentQuickAction } from './DocumentQuickAction.js';
 import { m } from '../i18n/index.js';
+import { Badge } from '@/components/ui/badge';
+import {
+  ROW,
+  ROW_ACTIONS,
+  ROW_DATE,
+  ROW_MAIN,
+  ROW_OPEN,
+  ROW_SCORE,
+  ROW_STATUS,
+  ROW_SUB,
+  ROW_THUMB,
+} from '@/features/library/libraryStyles';
 
 export interface DocumentRowProps {
   run: RunSummary;
@@ -55,16 +67,17 @@ export function DocumentRow({
     run.target_role && run.target_role !== title ? run.target_role : null;
 
   return (
-    <div className="library-row">
-      <span className="library-row__thumb" aria-hidden="true">
+    <div className={ROW}>
+      <span className={ROW_THUMB} data-slot="row-thumb" aria-hidden="true">
         <Thumb />
       </span>
 
-      <div className="library-row__main">
+      <div className={ROW_MAIN}>
         <Link
           to={to}
           onClick={resumable ? interviewLink(run.run_id).onClick : undefined}
-          className="library-row__open"
+          data-slot="row-open"
+          className={ROW_OPEN}
           aria-label={
             failed
               ? m.card_retry_for({ title })
@@ -75,15 +88,16 @@ export function DocumentRow({
         >
           {title}
         </Link>
-        <span className="library-row__sub">
+        <span className={ROW_SUB}>
           {role ??
             (run.origin === 'scratch' ? m.row_blank() : m.row_tailored())}
         </span>
+        <ApplicationChip kind="resume" id={run.run_id} />
       </div>
 
-      <span className="library-row__score">
+      <span className={ROW_SCORE}>
         {score != null && (
-          <Badge tone="accent">
+          <Badge>
             {run.match_score_after != null
               ? m.score_match({ score })
               : m.score_before({ score })}
@@ -91,17 +105,17 @@ export function DocumentRow({
         )}
       </span>
 
-      <span className="library-row__status">
+      <span className={ROW_STATUS}>
         {run.status !== 'done' && (
-          <Badge tone={STATUS_TONE[run.status]}>
+          <Badge variant={STATUS_VARIANT[run.status]}>
             {statusLabel(run.status)}
           </Badge>
         )}
       </span>
 
-      <span className="library-row__date">{date}</span>
+      <span className={ROW_DATE}>{date}</span>
 
-      <div className="library-row__actions">
+      <div className={ROW_ACTIONS}>
         <DocumentQuickAction
           run={run}
           title={title}

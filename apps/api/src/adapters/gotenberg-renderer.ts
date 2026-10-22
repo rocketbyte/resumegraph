@@ -3,7 +3,7 @@ import type {
   DocumentRenderer,
   RenderDocumentRequest,
   RenderedDocument,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   buildExportDocument,
   EXPORT_READY_EXPRESSION,

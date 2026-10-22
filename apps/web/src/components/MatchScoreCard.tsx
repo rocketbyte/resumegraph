@@ -1,6 +1,6 @@
-import { GlassPanel, Icon, ScoreRing } from '../ui/index.js';
-import './match-score.css';
 import { m } from '../i18n/index.js';
+import { IconArrowRight } from '@tabler/icons-react';
+import { ScoreRing } from '@/components/ScoreRing';
 
 export interface MatchScoreCardProps {
   /** The ORIGINAL resume's match, as `gap_analyst` judged it. */
@@ -27,9 +27,8 @@ export interface MatchScoreCardProps {
  * the event. An unlabelled number is the exact failure being fixed here, so
  * neither branch ever renders one.
  *
- * Shared rather than duplicated because the review panel and the saved-resume
- * page previously held two copies of this card, and a fix to one would have
- * silently left the other showing the old number.
+ * It draws no panel of its own: it sits inside the saved resume's score panel,
+ * and a panel within that panel cost the ring and its label their room.
  */
 export function MatchScoreCard({ before, after }: MatchScoreCardProps) {
   if (after == null && before == null) return null;
@@ -41,26 +40,34 @@ export function MatchScoreCard({ before, after }: MatchScoreCardProps) {
   const delta = showMovement ? after - before : 0;
 
   return (
-    <GlassPanel className="aside-card aside-card--score">
+    <div className="flex flex-col gap-[15px]">
       {/*
        * The title above, at full width: beside the ring it had a third of the
        * card and wrapped in any language longer than English.
        */}
-      <p className="aside-card__role">{title}</p>
-      <div className="aside-card__score-row">
+      <p className="text-[13.5px] leading-[1.25] font-bold text-(--color-text)">
+        {title}
+      </p>
+      <div className="flex min-w-0 items-center gap-[15px]">
         <ScoreRing value={headline} label={title} />
         {showMovement && (
-          <div className="aside-card__score-figures">
+          <div className="flex min-w-0 flex-col gap-1">
             {/* Struck through only when there is something it changed from. */}
             {delta === 0 ? (
-              <p className="aside-card__same">{m.score_unchanged()}</p>
+              <p className="text-[12.5px] leading-[1.45] text-(--color-text-muted)">
+                {m.score_unchanged()}
+              </p>
             ) : (
-              <p className="aside-card__movement">
-                <span className="aside-card__was">{before}%</span>
-                <Icon name="arrow_forward" size={14} />
-                <strong>{after}%</strong>
+              <p className="my-(--space-1) flex flex-wrap items-baseline gap-(--space-2)">
+                <span className="text-(--color-text-subtle) line-through">
+                  {before}%
+                </span>
+                <IconArrowRight size={14} />
+                <strong className="text-(length:--text-lg) text-(--color-success-ink)">
+                  {after}%
+                </strong>
                 {delta > 0 && (
-                  <span className="aside-card__delta">
+                  <span className="text-(length:--text-xs) font-semibold text-(--color-success)">
                     {m.score_delta({ delta })}
                   </span>
                 )}
@@ -70,9 +77,9 @@ export function MatchScoreCard({ before, after }: MatchScoreCardProps) {
         )}
       </div>
 
-      <p className="aside-card__note">
+      <p className="text-xs/[1.6] text-(--color-text-muted)">
         {tailored ? m.score_note_tailored() : m.score_note_original()}
       </p>
-    </GlassPanel>
+    </div>
   );
 }

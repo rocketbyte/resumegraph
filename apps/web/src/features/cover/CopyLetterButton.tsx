@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import type { CoverLetterView } from '@cvgs/core';
-import { Button, Icon } from '../../ui/index.js';
+import type { CoverLetterView } from '@resumegraph/core';
 import { coverLetterToText } from './coverLetterText.js';
 import { m } from '../../i18n/index.js';
+import { IconCheck, IconCopy } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
 
 /** Copies the letter as plain text, and says so for a moment. */
 export function CopyLetterButton({ letter }: { letter: CoverLetterView }) {
@@ -18,8 +19,8 @@ export function CopyLetterButton({ letter }: { letter: CoverLetterView }) {
     }
   }
   return (
-    <Button variant="secondary" onClick={() => void copy()}>
-      <Icon name={copied ? 'check' : 'copy'} size={16} />
+    <Button variant="outline" onClick={() => void copy()}>
+      {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
       {copied ? m.letter_copied() : m.letter_copy_text()}
     </Button>
   );

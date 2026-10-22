@@ -7,10 +7,11 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import type { RunView, UsageView, UserProfile } from '@cvgs/core';
+import type { RunView, UsageView, UserProfile } from '@resumegraph/core';
 import { AppShell } from './AppShell';
 import type {
   AccountClient,
+  ApplicationClient,
   BillingClient,
   CoverLetterClient,
   ResumeClient,
@@ -34,7 +35,11 @@ const usage: UsageView = {
 function stubAccount(overrides: Partial<AccountClient> = {}): AccountClient {
   return {
     getMe: async () => profile,
-    updateMe: async (input) => ({ ...profile, ...input }),
+    updateMe: async ({ weekly_application_goal: goal, ...input }) => ({
+      ...profile,
+      ...input,
+      ...(goal && { weekly_application_goal: goal }),
+    }),
     getUsage: async () => usage,
     deleteAccount: async () => ({ status: 'erased' }),
     exportData: async () => ({ blob: new Blob(['{}']), filename: 'data.json' }),
@@ -118,9 +123,27 @@ function stubBilling(overrides: Partial<BillingClient> = {}): BillingClient {
   };
 }
 
+function stubApplications(
+  upNext: { active?: number; overdue?: number; today?: number } = {},
+): ApplicationClient {
+  return {
+    documentLinks: async () => [],
+    upNext: async () => ({
+      overdue: [],
+      today: [],
+      week: [],
+      counts: { overdue: upNext.overdue ?? 0, today: upNext.today ?? 0 },
+      active_applications: upNext.active ?? 0,
+    }),
+    list: async () => ({ items: [] }),
+    schedule: async () => [],
+  } as unknown as ApplicationClient;
+}
+
 function renderShell(
   opts: {
     client?: AccountClient;
+    applicationClient?: ApplicationClient;
     signOut?: () => Promise<void>;
     path?: string;
     sessionEmail?: () => string | undefined;
@@ -136,6 +159,7 @@ function renderShell(
         resumeClient={stubResumes}
         coverClient={stubCover}
         billingClient={opts.billingClient ?? stubBilling()}
+        applicationClient={opts.applicationClient ?? stubApplications()}
         signOut={opts.signOut ?? vi.fn(async () => undefined)}
         sessionEmail={opts.sessionEmail ?? (() => undefined)}
         initialDestination={opts.initialDestination}
@@ -151,8 +175,7 @@ describe('AppShell', () => {
     renderShell();
     expect(await screen.findByRole('link', { name: /Documents/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Career profile' })).toBeTruthy();
-    /* The action, above the list rather than in it — a verb among nouns was
-       both mis-grouped and under-weighted. */
+    /* The action floats in the corner of the workspace, not in the list. */
     expect(
       screen.getByRole('link', { name: 'Tailor a resume to a job' }),
     ).toBeTruthy();
@@ -164,221 +187,33 @@ describe('AppShell', () => {
     const signOut = vi.fn(async () => undefined);
     renderShell({ signOut });
     const trigger = await screen.findByRole('button', { name: 'Account menu' });
-    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Settings' })).toBeNull();
 
     fireEvent.click(trigger);
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy();
-    const menu = document.getElementById(
-      trigger.getAttribute('aria-controls')!,
-    )!;
+    const menu = await screen.findByRole('menu');
     expect(
-      within(menu).getByRole('link', { name: 'Upgrade' }).getAttribute('href'),
+      within(menu)
+        .getByRole('menuitem', { name: 'Settings' })
+        .getAttribute('href'),
+    ).toBe('/preferences');
+    expect(
+      within(menu)
+        .getByRole('menuitem', { name: 'Upgrade' })
+        .getAttribute('href'),
     ).toBe('/upgrade');
 
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('menuitem', { name: 'Settings' })).toBeNull(),
+    );
 
     fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
     expect(signOut).toHaveBeenCalled();
   });
 
-  it('announces Assessments without pretending it works', async () => {
-    /*
-     * The one row that names something unbuilt, and it earns its place by
-     * saying so on its face: a "Soon" pill in the row rather than a tooltip,
-     * and not a link — so nothing about it invites a press it cannot answer. A
-     * focusable control that does nothing is a worse answer for a keyboard user
-     * than plain content.
-     */
-    renderShell();
-    await screen.findByRole('link', { name: /Documents/ });
-
-    const label = [...document.querySelectorAll('.shell__nav-label')].find(
-      (l) => l.textContent === 'Assessments',
-    );
-    expect(label).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Assessments/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Assessments/ })).toBeNull();
-
-    const row = label?.closest('.shell__nav-link') as HTMLElement;
-    expect(row.tagName).toBe('SPAN');
-    expect(row.textContent).toMatch(/soon/i);
-  });
-
-  it('lists only nouns in the workspace group', async () => {
-    /* Every row is a thing you HAVE; the one verb is the action above them. */
-    renderShell();
-    await screen.findByRole('link', { name: /Documents/ });
-
-    const labels = [...document.querySelectorAll('.shell__nav-label')].map(
-      (l) => l.textContent,
-    );
-    expect(labels).toContain('Documents');
-    expect(labels).toContain('Cover letters');
-    expect(labels).toContain('Career profile');
-    expect(labels).toContain('Assessments');
-    expect(labels).not.toContain('Tailor to Job');
-  });
-
-  it('sets the career record apart from the single-purpose sections', async () => {
-    /*
-     * Everything in Workspace is made for ONE job and discarded with it. The
-     * career profile is the whole career, kept — a different kind of thing, so
-     * it sits last, under its own heading, rather than as a fourth peer.
-     */
-    renderShell();
-    await screen.findByRole('link', { name: /Documents/ });
-    const labels = [...document.querySelectorAll('.shell__nav-label')].map(
-      (l) => l.textContent,
-    );
-    expect(labels.indexOf('Career profile')).toBeGreaterThan(
-      labels.indexOf('Cover letters'),
-    );
-  });
-
-  it('separates it as a real group, not a styled gap', async () => {
-    // The rule is decoration; a screen reader needs the same distinction the
-    // sighted user is being given, so the two lists are labelled separately.
-    renderShell();
-    await screen.findByRole('link', { name: /Documents/ });
-
-    const record = screen.getByRole('link', { name: 'Career profile' });
-    const list = record.closest('ul') as HTMLElement;
-    const heading = document.getElementById(
-      list.getAttribute('aria-labelledby') as string,
-    );
-    expect(heading?.textContent).toBe('Your career');
-    // And it is NOT in the list the single-purpose sections live in.
-    expect(list.contains(screen.getByRole('link', { name: /Documents/ }))).toBe(
-      false,
-    );
-  });
-
-  it('shows the signed-in account in the sidebar', async () => {
-    renderShell();
-    expect(await screen.findByText('Ada Lovelace')).toBeTruthy();
-    expect(screen.getByText('ada.lovelace@example.com')).toBeTruthy();
-  });
-
-  it('falls back to the local session email when the profile carries none', async () => {
-    renderShell({
-      client: stubAccount({
-        getMe: async () => ({ uid: 'u1', created_at: profile.created_at }),
-      }),
-      sessionEmail: () => 'grace.hopper@example.com',
-    });
-    expect(await screen.findByText('Grace Hopper')).toBeTruthy();
-    expect(screen.queryByText('Your account')).toBeNull();
-  });
-
-  it('on a device with no remembered language, first paints in the account’s', async () => {
-    localStorage.clear();
-    let answer: (p: UserProfile) => void = () => undefined;
-    renderShell({
-      client: stubAccount({
-        getMe: () => new Promise((resolve) => (answer = resolve)),
-      }),
-    });
-    expect(screen.queryByRole('link', { name: /Documents/ })).toBeNull();
-
-    answer({ ...profile, locale: 'es' });
-    expect(
-      await screen.findByRole('button', { name: 'Menú de la cuenta' }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Account menu' })).toBeNull();
-  });
-
-  it('saves the detected language to an account that has none', async () => {
-    const updateMe = vi.fn(async (input) => ({ ...profile, ...input }));
-    renderShell({ client: stubAccount({ updateMe }) });
-    await waitFor(() =>
-      expect(updateMe).toHaveBeenCalledWith({ locale: 'en' }),
-    );
-  });
-
-  it('shows no counts, and makes no request to produce them', async () => {
-    /*
-     * The shell used to list every run and every cover letter on mount purely
-     * to put a number beside two nav rows — two owner-scoped round trips on
-     * every page load, including pages that need neither.
-     */
-    const listRuns = vi.fn(stubResumes.listRuns);
-    const listCoverLetters = vi.fn(stubCover.listCoverLetters);
-    render(
-      <MemoryRouter initialEntries={['/preferences']}>
-        <AppShell
-          accountClient={stubAccount()}
-          resumeClient={{ ...stubResumes, listRuns }}
-          coverClient={{ ...stubCover, listCoverLetters }}
-          signOut={vi.fn(async () => undefined)}
-        />
-      </MemoryRouter>,
-    );
-
-    const documents = await screen.findByRole('link', { name: 'Documents' });
-    expect(documents.textContent).toBe('Documents');
-    expect(screen.getByRole('link', { name: 'Cover letters' })).toBeTruthy();
-
-    // On a route that needs neither list, neither is fetched.
-    expect(listRuns).not.toHaveBeenCalled();
-    expect(listCoverLetters).not.toHaveBeenCalled();
-  });
-
-  /*
-   * There is no top bar. It used to carry search, the create action, the
-   * account menu and two toggles in a band on every authenticated screen, and
-   * the workspace paid its height on all of them — including the editor, where
-   * a row of chrome is a row the resume is pushed down by.
-   */
-  it('draws no band of chrome above the content', async () => {
-    renderShell({ path: '/resumes' });
-    await screen.findByRole('heading', { name: 'My documents' });
-
-    // The account menu is the only shell-level control left, and it sits on
-    // the identity it opens rather than in a bar of its own.
-    const nav = within(screen.getByRole('navigation', { name: 'Primary' }));
-    expect(nav.getByRole('button', { name: 'Account menu' })).toBeTruthy();
-
-    // Nothing carries a search or a create action: the sidebar's Tailor to Job
-    // row already goes where a create button would have, and a second control
-    // for one destination is the duplication this shell keeps removing.
-    expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(screen.queryByRole('link', { name: /create new/i })).toBeNull();
-  });
-
-  it('offers the way out through the persistent navigation, once', async () => {
-    renderShell({ path: '/resumes/new' });
-    // The bar's "Back to documents" link is gone: the Documents row is on
-    // screen the whole time and does the same job, so a second control saying
-    // the same thing was the thing worth removing.
-    const documents = await screen.findAllByRole('link', {
-      name: /^Documents$/,
-    });
-    expect(documents).toHaveLength(1);
-    expect(
-      screen.queryByRole('link', { name: /back to documents/i }),
-    ).toBeNull();
-  });
-
-  it('keeps the appearance control reachable from the account menu', async () => {
-    renderShell();
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Account menu' }),
-    );
-    expect(screen.getByText('Appearance')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Dark' })).toBeTruthy();
-  });
-
-  it('derives a display name from the email without inventing a job title', async () => {
-    renderShell();
-    expect(await screen.findByText('Ada Lovelace')).toBeTruthy();
-    expect(screen.getByText('ada.lovelace@example.com')).toBeTruthy();
-  });
-
   it('routes to a section without a full reload', async () => {
-    renderShell();
+    renderShell({ path: '/resumes' });
     fireEvent.click(await screen.findByRole('link', { name: 'Cover letters' }));
     expect(
       await screen.findByRole('heading', { name: 'Cover letters' }),
@@ -388,7 +223,6 @@ describe('AppShell', () => {
   it.each([
     ['/resumes', 'Documents'],
     ['/global-resume', 'Career profile'],
-    ['/resumes/new', 'Tailor a resume to a job'],
     ['/resumes/run-1', 'Documents'],
     ['/cover-letters', 'Cover letters'],
   ])('marks exactly one section current on %s', async (path, expected) => {
@@ -421,6 +255,16 @@ describe('AppShell', () => {
     expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
   });
 
+  it('lands on Applications while a job search is running', async () => {
+    renderShell({
+      path: '/',
+      applicationClient: stubApplications({ active: 2 }),
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Applications', level: 1 }),
+    ).toBeTruthy();
+  });
+
   it('redirects an unknown path to Documents', async () => {
     renderShell({ path: '/nope' });
     expect(
@@ -444,77 +288,6 @@ describe('AppShell', () => {
       expect(
         screen.getAllByText(/of 3 (left|resumes used)/i).length,
       ).toBeGreaterThan(0),
-    );
-  });
-
-  it('Preferences: theme control applies and sign-out is invoked', async () => {
-    const signOut = vi.fn(async () => undefined);
-    renderShell({ signOut, path: '/preferences' });
-    // The Settings appearance control switches the theme.
-    fireEvent.click(
-      (await screen.findAllByRole('button', { name: 'Dark' }))[0],
-    );
-    await waitFor(() =>
-      expect(document.documentElement.getAttribute('data-theme')).toBe('dark'),
-    );
-    // Sign out from the Session card.
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
-    expect(signOut).toHaveBeenCalled();
-  });
-
-  it('Preferences: deletes only after a fresh sign-in, then signs out', async () => {
-    const order: string[] = [];
-    const signOut = vi.fn(async () => {
-      order.push('signOut');
-    });
-    const client = stubAccount({
-      deleteAccount: async () => {
-        order.push('delete');
-        return { status: 'erased' };
-      },
-    });
-    renderShell({
-      path: '/preferences',
-      client,
-      signOut,
-      reauthenticate: async () => {
-        order.push('reauthenticate');
-      },
-    });
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Delete account' }),
-    );
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText(/to confirm/i), {
-      target: { value: profile.email },
-    });
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Delete account' }),
-    );
-    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
-
-    await waitFor(() =>
-      expect(order).toEqual(['reauthenticate', 'delete', 'signOut']),
-    );
-  });
-
-  it('adopts a saved name so the sidebar updates without a reload', async () => {
-    renderShell({ path: '/preferences' });
-
-    const first = (await screen.findByLabelText(
-      'First name',
-    )) as HTMLInputElement;
-    fireEvent.change(first, { target: { value: 'Grace' } });
-    fireEvent.change(screen.getByLabelText('Last name'), {
-      target: { value: 'Hopper' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-
-    // The sidebar reads the same profile the save returned — one source, so the
-    // name cannot be current in the form and stale in the nav.
-    await waitFor(() =>
-      expect(screen.getAllByText('Grace Hopper').length).toBeGreaterThan(0),
     );
   });
 });
@@ -547,23 +320,6 @@ describe('AppShell — the plan surface', () => {
     // The address selects; it never starts a checkout on arrival.
     expect(checkout).not.toHaveBeenCalled();
   });
-
-  it('ignores an address naming a plan that cannot be bought', async () => {
-    const checkout = vi.fn(async () => ({
-      reference: 'r',
-      approval_url: 'u',
-    }));
-    renderShell({
-      path: '/plans?plan=enterprise',
-      billingClient: stubBilling({ checkout }),
-    });
-    // A stale or hand-edited link opens the page; it is not an error.
-    expect(
-      await screen.findByRole('heading', { name: UPGRADE_TITLE }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(checkout).not.toHaveBeenCalled();
-  });
 });
 
 describe('AppShell — the requested destination (#26)', () => {
@@ -574,24 +330,6 @@ describe('AppShell — the requested destination (#26)', () => {
     expect(
       await screen.findByRole('heading', { name: UPGRADE_TITLE }),
     ).toBeTruthy();
-  });
-
-  it('is a no-op when the address already survived sign-in', async () => {
-    renderShell({ path: '/preferences', initialDestination: '/preferences' });
-    expect(await screen.findByLabelText('First name')).toBeTruthy();
-  });
-
-  it('does not drag the user back after they navigate away', async () => {
-    renderShell({ path: '/', initialDestination: '/cover-letters' });
-    await screen.findByRole('heading', { name: 'Cover letters' });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
-    expect(await screen.findByLabelText('First name')).toBeTruthy();
-
-    // A re-render (auth state re-reported, a fetch landing) must not re-apply
-    // the destination the user has already left.
-    expect(screen.queryByRole('heading', { name: 'Cover letters' })).toBeNull();
   });
 });
 

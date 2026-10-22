@@ -3,14 +3,23 @@ import {
   letterPrintedDate,
   type CoverLetterEdit,
   type CoverLetterView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { CoverLetterClient } from '../../api.js';
-import { Button, Dialog, Icon } from '../../ui/index.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
 import { DownloadLetterButton } from './DownloadLetterButton.js';
 import { LetterEditor } from './LetterEditor.js';
 import { LetterSheet } from './LetterSheet.js';
 import { m } from '../../i18n/index.js';
+import { IconPencil } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export interface LetterDialogProps {
   /** The letter to show, or null when closed. */
@@ -79,12 +88,15 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
   const editFooter = (
     <>
       {saveFailed && (
-        <p className="composer-error" role="alert">
+        <p
+          className="text-(length:--text-sm) text-(--color-danger)"
+          role="alert"
+        >
           {m.letter_save_failed()}
         </p>
       )}
       <Button
-        variant="secondary"
+        variant="outline"
         disabled={saving}
         onClick={() => {
           setEditing(false);
@@ -102,8 +114,8 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
 
   const readFooter = letter && (
     <>
-      <Button variant="secondary" onClick={() => setEditing(true)}>
-        <Icon name="edit" size={16} />
+      <Button variant="outline" onClick={() => setEditing(true)}>
+        <IconPencil size={16} />
         {m.common_edit()}
       </Button>
       <CopyLetterButton letter={letter} />
@@ -115,30 +127,50 @@ export function LetterDialog({ letterId, client, onClose }: LetterDialogProps) {
   return (
     <Dialog
       open={letterId !== null}
-      onClose={onClose}
-      title={letter?.target_role ?? m.letter_cover_letter()}
-      size="sheet"
-      closable
-      footer={letter ? (editing ? editFooter : readFooter) : undefined}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
     >
-      {failed ? (
-        <p className="composer-error" role="alert">
-          {m.letter_load_failed()}
-        </p>
-      ) : letter ? (
-        editing ? (
-          <LetterEditor letter={letter} onChange={setDraft} />
-        ) : (
-          <LetterSheet
-            letter={letter.letter}
-            date={letterPrintedDate(letter)}
-          />
-        )
-      ) : (
-        <p className="composer-writing__status" role="status">
-          {m.letter_opening()}
-        </p>
-      )}
+      <DialogContent
+        size="sheet"
+        showCloseButton={true}
+        closeLabel={m.common_close()}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            {letter?.target_role ?? m.letter_cover_letter()}
+          </DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          {failed ? (
+            <p
+              className="text-(length:--text-sm) text-(--color-danger)"
+              role="alert"
+            >
+              {m.letter_load_failed()}
+            </p>
+          ) : letter ? (
+            editing ? (
+              <LetterEditor letter={letter} onChange={setDraft} />
+            ) : (
+              <LetterSheet
+                letter={letter.letter}
+                date={letterPrintedDate(letter)}
+              />
+            )
+          ) : (
+            <p
+              className="text-(length:--text-sm) text-(--color-text-muted)"
+              role="status"
+            >
+              {m.letter_opening()}
+            </p>
+          )}
+        </DialogBody>
+        <DialogFooter>
+          {letter ? (editing ? editFooter : readFooter) : undefined}
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

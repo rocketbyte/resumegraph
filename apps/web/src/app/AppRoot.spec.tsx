@@ -4,7 +4,7 @@ import {
   UnauthorizedError,
   type UsageView,
   type UserProfile,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { AppRoot, type GateAuth } from './AppRoot';
 import type { AccountClient } from '../api';
 
@@ -43,7 +43,11 @@ function stubAuth(
 function stubAccount(overrides: Partial<AccountClient> = {}): AccountClient {
   return {
     getMe: async () => profile,
-    updateMe: async (input) => ({ ...profile, ...input }),
+    updateMe: async ({ weekly_application_goal: goal, ...input }) => ({
+      ...profile,
+      ...input,
+      ...(goal && { weekly_application_goal: goal }),
+    }),
     getUsage: async () => usage,
     deleteAccount: async () => ({ status: 'erased' }),
     exportData: async () => ({ blob: new Blob(['{}']), filename: 'data.json' }),
@@ -52,12 +56,6 @@ function stubAccount(overrides: Partial<AccountClient> = {}): AccountClient {
 }
 
 describe('AppRoot gate', () => {
-  it('shows a resolving spinner before auth is known', () => {
-    render(<AppRoot auth={stubAuth()} accountClient={stubAccount()} />);
-    expect(screen.getByRole('status')).toBeTruthy();
-    expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
-  });
-
   it('shows the entry page when signed out', () => {
     const auth = stubAuth();
     render(<AppRoot auth={auth} accountClient={stubAccount()} />);

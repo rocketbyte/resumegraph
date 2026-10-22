@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { letterDate, type CoverLetter } from '@cvgs/core';
-import { LetterDocument } from '@cvgs/resume-templates';
+import { letterDate, type CoverLetter } from '@resumegraph/core';
+import { LetterDocument } from '@resumekit/react';
 
 /** US Letter at 96 CSS px per inch — the page the resume templates use. */
 const PAGE_WIDTH = 8.5 * 96;
@@ -46,8 +46,14 @@ export interface LetterSheetProps {
 export function LetterSheet({ letter, date }: LetterSheetProps) {
   const [frame, scale] = useFitDown();
   return (
-    <div className="letter-sheet-frame" ref={frame}>
-      <div className="letter-sheet-page" style={{ zoom: scale }}>
+    <div
+      className="flex w-full min-w-0 justify-center rounded-(--radius-md) bg-[color-mix(in_oklab,var(--color-border)_32%,var(--color-surface))] p-(--space-6)"
+      ref={frame}
+    >
+      <div
+        className="rounded-[2px] shadow-[0_0_0_1px_rgb(0_0_0/6%),0_2px_4px_rgb(0_0_0/10%),0_16px_32px_-8px_rgb(0_0_0/22%)] dark:shadow-[0_0_0_1px_rgb(255_255_255/12%),0_18px_36px_-10px_rgb(0_0_0/70%)]"
+        style={{ zoom: scale }}
+      >
         <LetterDocument letter={letter} date={letterDate(date)} />
       </div>
     </div>

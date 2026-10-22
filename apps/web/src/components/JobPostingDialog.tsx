@@ -1,17 +1,28 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import {
   annotatePosting,
+  type MarkStatus,
   type PostingBlock,
   type RunJobView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   createResumeClient,
   NoPostingError,
   type ResumeClient,
 } from '../api.js';
-import { Alert, Button, Dialog, Loader } from '../ui/index.js';
-import './job-posting.css';
 import { m } from '../i18n/index.js';
+import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+import { Spinner } from '@/components/ui/spinner';
 
 export interface JobPostingDialogProps {
   open: boolean;
@@ -90,55 +101,84 @@ export function JobPostingDialog({
   return (
     <Dialog
       open={open}
-      onClose={onClose}
-      size="reading"
-      footer={
-        /*
-         * A visible way out.
-         *
-         * `Dialog` closes on ESC and on the scrim, and every other caller adds
-         * its own buttons — so a dialog with no footer has no control at all.
-         * That is survivable for a confirmation, which is read in one glance;
-         * it is not for a document somebody scrolls, where the scrim may be
-         * off-screen above and ESC is not a thing most people reach for.
-         */
-        <Button variant="secondary" onClick={onClose}>
-          {m.common_close()}
-        </Button>
-      }
-      title={
-        <span className="posting__title">
-          {m.posting_title()}
-          {job?.title && (
-            <span className="posting__subtitle">
-              {[job.title, job.company].filter(Boolean).join(' · ')}
-            </span>
-          )}
-        </span>
-      }
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
     >
-      {error === 'missing' ? (
-        <p className="muted">{m.posting_missing()}</p>
-      ) : error === 'failed' ? (
-        <Alert tone="danger">{m.posting_failed()}</Alert>
-      ) : !job ? (
-        <p className="posting__loading">
-          <Loader
-            variant="writing"
-            size="md"
-            label={m.posting_loading_label()}
-          />
-          {m.posting_loading()}
-        </p>
-      ) : (
-        <>
-          {marked && <PostingLegend />}
-          <article className="posting__text">{postingBody(blocks)}</article>
-        </>
-      )}
+      <DialogContent
+        size="reading"
+        showCloseButton={false}
+        closeLabel={m.common_close()}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            <span className="flex flex-col gap-(--space-1)">
+              {m.posting_title()}
+              {/* The role, in the interface family rather than the heading's. */}
+              {job?.title && (
+                <span className="font-sans text-(length:--text-sm) tracking-normal text-(--color-text-muted)">
+                  {[job.title, job.company].filter(Boolean).join(' · ')}
+                </span>
+              )}
+            </span>
+          </DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          {error === 'missing' ? (
+            <p className="text-(--color-text-muted)">{m.posting_missing()}</p>
+          ) : error === 'failed' ? (
+            <Alert variant="destructive">{m.posting_failed()}</Alert>
+          ) : !job ? (
+            <p className="flex items-center gap-(--space-2) text-(--color-text-muted)">
+              <Spinner label={m.posting_loading_label()} />
+              {m.posting_loading()}
+            </p>
+          ) : (
+            <>
+              {marked && <PostingLegend />}
+              {/* Pasted text: `wrap-anywhere` keeps one unbroken URL from
+                  widening the dialog past the phone it is read on. */}
+              <article className="max-w-[62ch] font-sans text-(length:--text-sm) leading-[1.7] wrap-anywhere text-(--color-text)">
+                {postingBody(blocks)}
+              </article>
+            </>
+          )}
+        </DialogBody>
+        <DialogFooter>
+          {
+            /*
+             * A visible way out.
+             *
+             * `Dialog` closes on ESC and on the scrim, and every other caller adds
+             * its own buttons — so a dialog with no footer has no control at all.
+             * That is survivable for a confirmation, which is read in one glance;
+             * it is not for a document somebody scrolls, where the scrim may be
+             * off-screen above and ESC is not a thing most people reach for.
+             */
+            <Button variant="outline" onClick={onClose}>
+              {m.common_close()}
+            </Button>
+          }
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }
+
+/*
+ * A keyword where the posting states it. The tint is drawn wider than the word
+ * and the negative margin gives that width back, so punctuation stays beside the
+ * word it belongs to; `box-decoration-clone` tints both halves of a wrapped mark.
+ */
+const MARK =
+  '-mx-[0.2em] rounded-(--radius-sm) bg-transparent px-[0.2em] py-[0.1em] font-medium box-decoration-clone';
+
+/* A gap is underlined as well as tinted, so the two marks never differ by
+   colour alone. */
+const MARKS: Record<MarkStatus, string> = {
+  evidenced: 'bg-(--color-success-weak) text-(--color-success-ink)',
+  gap: 'text-(--color-warning-ink) underline decoration-wavy decoration-from-font underline-offset-[0.2em]',
+};
 
 /**
  * What the two marks mean, in words.
@@ -154,13 +194,9 @@ export function JobPostingDialog({
  */
 function PostingLegend() {
   return (
-    <p className="posting__legend">
-      <mark className="posting__mark posting__mark--evidenced">
-        {m.posting_evidenced()}
-      </mark>
-      <mark className="posting__mark posting__mark--gap">
-        {m.posting_gap()}
-      </mark>
+    <p className="sticky top-0 z-1 mb-(--space-5) flex flex-wrap gap-x-(--space-4) gap-y-(--space-2) border-b border-(--color-border) bg-(--color-surface) pt-(--space-1) pb-(--space-4) text-(length:--text-xs)">
+      <mark className={cn(MARK, MARKS.evidenced)}>{m.posting_evidenced()}</mark>
+      <mark className={cn(MARK, MARKS.gap)}>{m.posting_gap()}</mark>
     </p>
   );
 }
@@ -179,9 +215,14 @@ function postingBody(blocks: PostingBlock[]): ReactElement[] {
   const flush = () => {
     if (items.length === 0) return;
     out.push(
-      <ul key={`list-${out.length}`} className="posting__list">
+      <ul
+        key={`list-${out.length}`}
+        className="mb-(--space-5) pl-(--space-5) last:mb-0"
+      >
         {items.map((item, i) => (
-          <li key={i}>{spansOf(item)}</li>
+          <li key={i} className="mb-(--space-3)">
+            {spansOf(item)}
+          </li>
         ))}
       </ul>,
     );
@@ -196,11 +237,16 @@ function postingBody(blocks: PostingBlock[]): ReactElement[] {
     flush();
     out.push(
       block.kind === 'heading' ? (
-        <h3 key={out.length} className="posting__heading">
+        <h3
+          key={out.length}
+          className="mt-(--space-6) mb-(--space-3) text-(length:--text-base) font-semibold text-(--color-text) first:mt-0 last:mb-0"
+        >
           {spansOf(block)}
         </h3>
       ) : (
-        <p key={out.length}>{spansOf(block)}</p>
+        <p key={out.length} className="mb-(--space-5) last:mb-0">
+          {spansOf(block)}
+        </p>
       ),
     );
   }
@@ -220,7 +266,8 @@ function spansOf(block: PostingBlock): ReactElement[] {
     span.mark ? (
       <mark
         key={i}
-        className={`posting__mark posting__mark--${span.mark.status}`}
+        data-status={span.mark.status}
+        className={cn(MARK, MARKS[span.mark.status])}
       >
         {span.text}
       </mark>

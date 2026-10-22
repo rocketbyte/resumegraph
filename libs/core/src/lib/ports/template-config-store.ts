@@ -1,4 +1,4 @@
-import type { TemplateConfig } from '../template.js';
+import type { TemplateConfig } from '@resumekit/schema';
 
 /**
  * Reads the operator configuration layered over the template catalog.

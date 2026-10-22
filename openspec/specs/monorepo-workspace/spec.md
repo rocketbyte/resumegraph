@@ -10,7 +10,7 @@ TBD - created by archiving change bootstrap-monorepo. Update Purpose after archi
 
 The workspace SHALL contain exactly four projects — `apps/web`, `apps/api`, `libs/core`,
 and `libs/agents` — under an Nx integrated monorepo using pnpm, and SHALL expose each to
-TypeScript via a stable path alias under the `@cvgs/*` scope.
+TypeScript via a stable path alias under the `@resumegraph/*` scope.
 
 #### Scenario: Projects are discoverable by Nx
 
@@ -19,7 +19,7 @@ TypeScript via a stable path alias under the `@cvgs/*` scope.
 
 #### Scenario: Shared types are importable across projects
 
-- **WHEN** `apps/api` imports from `@cvgs/core`
+- **WHEN** `apps/api` imports from `@resumegraph/core`
 - **THEN** the import resolves through the workspace path alias and type-checks without a
   relative path
 

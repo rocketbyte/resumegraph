@@ -18,7 +18,7 @@ import {
   TEMPLATES,
   TRANSLATION_LANGUAGES,
   TemplateIdSchema,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   faqEntries,
   HERO_DEMO_TEMPLATE,
@@ -2515,7 +2515,7 @@ describe('the template gallery', () => {
     const linked = paperSheets()
       .map((spec) => /\/static\/([a-z-]+)\.css$/.exec(spec)?.[1])
       .filter((id): id is string => id !== undefined);
-    expect(paperSheets()).toContain('@cvgs/resume-templates/static.css');
+    expect(paperSheets()).toContain('@resumekit/react/static.css');
     expect(linked.sort()).toEqual(
       Object.keys(EN.templateGallery.previews).sort(),
     );

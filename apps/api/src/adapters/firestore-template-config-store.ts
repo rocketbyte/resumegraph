@@ -2,7 +2,7 @@ import {
   TemplateConfigSchema,
   type TemplateConfig,
   type TemplateConfigStore,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 
 const COLLECTION = 'templates';

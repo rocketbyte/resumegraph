@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ResumeObject } from '@cvgs/core';
+import type { ResumeObject } from '@resumegraph/core';
 import { FakeLlm } from './testing/fake-llm.js';
 import {
   InvalidMergePlanError,

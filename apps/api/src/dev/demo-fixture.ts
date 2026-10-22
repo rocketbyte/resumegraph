@@ -12,7 +12,7 @@ import {
   type RunRecord,
   type RunStore,
   type SubscriptionStore,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /** Whoever the SPA signs in as locally — matches `VITE_DEV_OWNER`. */
 export const DEFAULT_SEED_OWNER = process.env['CVGS_SEED_OWNER'] ?? 'dev-user';

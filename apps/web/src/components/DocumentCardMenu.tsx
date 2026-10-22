@@ -1,12 +1,22 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import type { RunSummary } from '@cvgs/core';
+import type { RunSummary } from '@resumegraph/core';
 import { createResumeClient, type ResumeClient } from '../api.js';
-import { Icon } from '../ui/index.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
-import { ItemMenu } from './ItemMenu.js';
+import {
+  useLinksFor,
+  useTrackRun,
+} from '../features/applications/documentLinks.js';
+import { ItemMenu, ItemMenuItem } from './ItemMenu.js';
 import { RenameDialog } from './RenameDialog.js';
 import { m } from '../i18n/index.js';
+import {
+  IconBriefcase,
+  IconFileText,
+  IconLayoutKanban,
+  IconMessages,
+  IconPencil,
+  IconTag,
+} from '@tabler/icons-react';
 
 export interface DocumentCardMenuProps {
   run: RunSummary;
@@ -61,6 +71,8 @@ export function DocumentCardMenu({
   const [renaming, setRenaming] = useState(false);
   const resumes = client ?? createResumeClient();
   const interviewLink = useInterviewLink();
+  const [application] = useLinksFor('resume', run.run_id);
+  const trackRun = useTrackRun();
 
   const pending = run.status === 'awaiting_answers';
   /*
@@ -109,77 +121,68 @@ export function DocumentCardMenu({
           </>
         }
       >
-        {(close) => (
+        {() => (
           <>
-            <Link
+            <ItemMenuItem
+              icon={pending ? IconMessages : IconFileText}
               to={
                 pending
                   ? `/resumes/${run.run_id}/interview`
                   : `/resumes/${run.run_id}`
               }
-              role="menuitem"
-              className="doc-menu__item"
-              onClick={(e) => {
+              onSelect={(e) => {
                 if (pending) interviewLink(run.run_id).onClick(e);
-                close();
               }}
             >
-              <Icon name={pending ? 'forum' : 'description'} size={16} />
               {pending ? m.menu_continue_interview() : m.menu_open()}
-            </Link>
-
-            {/* A link to the preview with the posting open, not a second
-                dialog: the view already exists and is addressable. */}
+            </ItemMenuItem>
+            {/* The preview with the posting open: that view is addressable. */}
             {tailored && (
-              <Link
+              <ItemMenuItem
+                icon={IconBriefcase}
                 to={`/resumes/${run.run_id}?job`}
-                role="menuitem"
-                className="doc-menu__item"
-                onClick={close}
               >
-                <Icon name="work" size={16} />
                 {m.menu_job_posting()}
-              </Link>
+              </ItemMenuItem>
             )}
-
-            {editable ? (
-              <Link
-                to={`/resumes/${run.run_id}/editor`}
-                role="menuitem"
-                className="doc-menu__item"
-                onClick={close}
-              >
-                <Icon name="edit" size={16} />
-                {m.common_edit()}
-              </Link>
-            ) : (
-              <span
-                className="doc-menu__item doc-menu__item--off"
-                role="menuitem"
-                aria-disabled
-              >
-                <Icon name="edit" size={16} />
-                {m.common_edit()}
-                <em className="doc-menu__hint">
-                  {pending ? m.menu_after_interview() : m.menu_no_document()}
-                </em>
-              </span>
-            )}
-
-            {/* Offered for every document: two applications to the same role
-                need telling apart. */}
-            <button
-              type="button"
-              role="menuitem"
-              className="doc-menu__item"
-              onClick={() => {
-                close();
-                setRenaming(true);
-              }}
+            <ItemMenuItem
+              icon={IconPencil}
+              to={editable ? `/resumes/${run.run_id}/editor` : undefined}
+              disabled={!editable}
+              hint={
+                editable
+                  ? undefined
+                  : pending
+                    ? m.menu_after_interview()
+                    : m.menu_no_document()
+              }
             >
-              <Icon name="label" size={16} />
+              {m.common_edit()}
+            </ItemMenuItem>
+            {/* A finished tailored resume is a job applied to, or about to be. */}
+            {application ? (
+              <ItemMenuItem
+                icon={IconLayoutKanban}
+                to={`/applications/${encodeURIComponent(application.application_id)}`}
+              >
+                {m.track_open_application()}
+              </ItemMenuItem>
+            ) : (
+              trackRun &&
+              tailored &&
+              editable && (
+                <ItemMenuItem
+                  icon={IconLayoutKanban}
+                  onSelect={() => void trackRun(run.run_id)}
+                >
+                  {m.track_this_application()}
+                </ItemMenuItem>
+              )
+            )}
+            {/* Two applications to the same role need telling apart. */}
+            <ItemMenuItem icon={IconTag} onSelect={() => setRenaming(true)}>
               {m.menu_rename()}
-            </button>
+            </ItemMenuItem>
           </>
         )}
       </ItemMenu>

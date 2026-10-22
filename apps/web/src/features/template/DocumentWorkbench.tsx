@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { chronologyWarnings } from '@cvgs/core';
+import { chronologyWarnings } from '@resumegraph/core';
 import type {
   DocumentStyle,
   FieldFormat,
@@ -10,8 +10,8 @@ import type {
   ResumeSectionSpacing,
   SectionSpaceId,
   TemplateId,
-} from '@cvgs/core';
-import type { SpaceTarget } from '@cvgs/resume-templates';
+} from '@resumegraph/core';
+import type { SpaceTarget } from '@resumekit/react';
 import { ControlRail } from './ControlRail.js';
 import { TemplateEditor } from './TemplateEditor.js';
 import type { TemplateClient } from '../../api.js';
@@ -122,18 +122,24 @@ export function DocumentWorkbench({
   const outOfOrder = chronologyWarnings(presented);
 
   return (
-    <div className="designer">
+    <div
+      data-slot="designer"
+      className="relative h-full min-h-0 grid grid-cols-[minmax(0,_1fr)] gap-(--space-5) items-stretch max-[60rem]:grid-cols-[minmax(0,_1fr)] max-[60rem]:h-auto"
+    >
       {/*
        * The document comes first, so the controls are past the whole resume in
        * the tab order. This is the way back to them without traversing it —
        * visible on focus, and the reason the panel carries a focus target.
        */}
-      <a className="designer__skip" href="#document-controls">
+      <a
+        className="absolute left-(--space-4) top-(--space-4) z-48 rounded-(--radius-full) bg-(--color-accent) text-[var(--color-on-accent,_#fff)] text-(length:--text-sm) font-medium [transform:translateY(-200%)] py-(--space-2) px-(--space-4) focus-visible:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-accent) focus-visible:outline-offset-[2px]"
+        href="#document-controls"
+      >
         {m.workbench_skip()}
       </a>
 
-      <div className="designer__main">
-        <div className="designer__canvas">
+      <div className="flex flex-col gap-(--space-3) min-w-0 min-h-0">
+        <div className="max-[60rem]:overflow-x-auto flex-1 min-h-0 overflow-auto overscroll-contain bg-transparent border-0 p-(--space-5) print:bg-transparent print:border-0 print:p-0 in-data-guest:pt-(--space-8) in-data-guest:pb-(--space-12)">
           {/*
            * Keyed on the DOCUMENT alone — which resume this is, and nothing
            * about how it currently reads.

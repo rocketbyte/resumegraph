@@ -3,8 +3,7 @@ import {
   type BillingTerm,
   type CheckoutItem,
   type PlanId,
-} from '@cvgs/core';
-import { Button, Icon } from '../../ui/index.js';
+} from '@resumegraph/core';
 import { OnDemand } from './OnDemand.js';
 import { PlanLine } from './PlanLine.js';
 import {
@@ -14,6 +13,9 @@ import {
   planTagline,
 } from '../../i18n/core-text.js';
 import { m } from '../../i18n/index.js';
+import { IconCheck } from '@tabler/icons-react';
+import { INCLUDE_ITEM, includeIcon, planCard } from './planStyles.js';
+import { Button } from '@/components/ui/button';
 
 export interface CreditsCardProps {
   quantity: number;
@@ -52,10 +54,12 @@ export function CreditsCard({
   audience,
 }: CreditsCardProps) {
   return (
-    <article className="plan plan--oneoff">
-      <header className="plan__head">
-        <div className="plan__head-row">
-          <h2 className="plan__name">{creditsName()}</h2>
+    <article className={planCard()}>
+      <header className="grid gap-(--space-1)">
+        <div className="flex items-center justify-between gap-(--space-3)">
+          <h2 className="text-(length:--text-lg) font-bold tracking-[-0.01em]">
+            {creditsName()}
+          </h2>
           {/*
            * The one thing this card is FOR, said before the price. A shopper
            * who came here to avoid a subscription can stop reading after two
@@ -65,9 +69,13 @@ export function CreditsCard({
            * belongs to RECOMMENDED, and two banners hanging over one row of
            * cards made the page look like it was recommending both.
            */}
-          <span className="plan__oneoff-tag">{m.plans_no_subscription()}</span>
+          <span className="bg-(--color-surface-3) text-(--color-text-muted) tracking-(--tracking-caps) uppercase rounded-(--radius-full) px-(--space-3) py-(--space-1) text-(length:--text-xs) font-semibold whitespace-nowrap">
+            {m.plans_no_subscription()}
+          </span>
         </div>
-        <p className="plan__tagline">{audience ?? planTagline('credits')}</p>
+        <p className="text-xs/[1.5] text-(--color-text-muted)">
+          {audience ?? planTagline('credits')}
+        </p>
       </header>
 
       {/*
@@ -88,10 +96,10 @@ export function CreditsCard({
         term={term}
       />
 
-      <ul className="plan__includes">
+      <ul className="m-0 grid list-none content-start gap-(--space-2) p-0 text-[length:calc((var(--text-xs)+var(--text-sm))/2)] text-(--color-text-muted)">
         {planIncludes('credits').map((line) => (
-          <li key={line}>
-            <Icon name="check" size={18} />
+          <li key={line} className={INCLUDE_ITEM}>
+            <IconCheck size={18} className={includeIcon()} />
             <span>
               <PlanLine text={line} />
             </span>
@@ -99,16 +107,17 @@ export function CreditsCard({
         ))}
       </ul>
 
-      <div className="plan__spacer" />
+      <div className="min-h-(--space-3) flex-1" />
 
       <Button
-        className="plan__cta"
-        variant="secondary"
-        /* Names what it buys and for how much, not a bare verb. */
-        aria-label={m.plans_buy_credits_label({
-          count: quantity,
-          price: formatMoney(creditsAmountCents(quantity)),
-        })}
+        className="w-full"
+        variant="outline"
+        /* Names what it buys and for how much, not a bare verb. */ aria-label={m.plans_buy_credits_label(
+          {
+            count: quantity,
+            price: formatMoney(creditsAmountCents(quantity)),
+          },
+        )}
         onClick={() => onStart({ kind: 'credits', quantity })}
       >
         {m.plans_buy_resumes({ count: quantity })}

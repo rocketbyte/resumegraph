@@ -1,4 +1,4 @@
-import { DEFAULT_TEMPLATE_ID } from './template.js';
+import { DEFAULT_TEMPLATE_ID } from '@resumekit/schema';
 import type { RunRecord } from './ports/run-store.js';
 import { documentTitle, toRunSummary } from './run-summary.js';
 import { DocumentNameSchema } from './runs-contract.js';

@@ -4,8 +4,8 @@ import {
   attributedRoles,
   reconcileAttribution,
 } from './attribution.js';
-import { ResumeObjectSchema } from './resume.js';
-import { ResumeFieldPathSchema } from './template.js';
+import { ResumeObjectSchema } from '@resumekit/schema';
+import { ResumeFieldPathSchema } from '@resumekit/schema';
 
 /**
  * The **career profile**: one per account, the accumulated record of what a

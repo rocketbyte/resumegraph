@@ -1,9 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Field, Icon, Input, Tabs } from '../../ui/index.js';
 import type { AuthActions } from './actions.js';
 import { authErrorMessage, isEmailAlreadyInUse } from './authErrors.js';
 import { GoogleMark } from './GoogleMark.js';
 import { m } from '../../i18n/index.js';
+import { IconEye, IconEyeOff } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type Mode = 'signin' | 'create';
 
@@ -79,17 +84,21 @@ export function SignInForm({
   }
 
   return (
-    <div className="auth-form">
-      <header className="auth-form__head">
-        <h2>{copy.title()}</h2>
-        <p className="muted">{copy.body()}</p>
+    <div className="flex flex-col gap-(--space-4)">
+      <header className="flex flex-col gap-(--space-1)">
+        <h2 className="font-heading text-(length:--text-xl) font-bold tracking-(--tracking-snug)">
+          {copy.title()}
+        </h2>
+        <p className="text-(--color-text-muted) text-(length:--text-sm)">
+          {copy.body()}
+        </p>
       </header>
 
+      {/* Two equal halves: a two-option switch reads as one only when both
+          options are the same size. */}
       <Tabs
-        className="auth-form__tabs"
-        aria-label={m.auth_mode_tabs()}
         value={mode}
-        onChange={(id) => {
+        onValueChange={(id) => {
           setMode(id as Mode);
           setError(null);
           setSuggestSignIn(false);
@@ -97,104 +106,101 @@ export function SignInForm({
           // across a mode switch leaves a new account's password on screen.
           setRevealed(false);
         }}
-        tabs={[
-          { id: 'signin', label: m.auth_sign_in() },
-          { id: 'create', label: m.auth_create_account() },
-        ]}
-      />
+      >
+        <TabsList
+          variant="default"
+          aria-label={m.auth_mode_tabs()}
+          className="w-full"
+        >
+          <TabsTrigger value="signin">{m.auth_sign_in()}</TabsTrigger>
+          <TabsTrigger value="create">{m.auth_create_account()}</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       <Button
-        className="auth-form__provider"
-        variant="secondary"
+        className="w-full"
+        variant="outline"
         size="lg"
-        iconLeft={<GoogleMark />}
         onClick={() => void run(() => actions.signInWithGoogle())}
         disabled={busy}
       >
+        <GoogleMark />
         {m.auth_google()}
       </Button>
 
-      <p className="auth-divider">
-        <span>{m.auth_or_email()}</span>
+      <p className="flex items-center gap-(--space-3) before:h-px before:flex-1 before:bg-(--color-border) before:content-[''] after:h-px after:flex-1 after:bg-(--color-border) after:content-['']">
+        <span className="text-(length:--text-xs) font-medium tracking-(--tracking-caps) text-(--color-text-muted) uppercase">
+          {m.auth_or_email()}
+        </span>
       </p>
 
-      <form className="stack" onSubmit={onSubmit}>
-        <Field label={m.auth_email()}>
-          {({ id, describedBy }) => (
-            <Input
-              id={id}
-              aria-describedby={describedBy}
-              type="email"
-              autoComplete="email"
-              placeholder={m.auth_email_placeholder()}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          )}
+      <form className="flex flex-col gap-(--space-4)" onSubmit={onSubmit}>
+        <Field>
+          <FieldLabel>{m.auth_email()}</FieldLabel>
+          <Input
+            type="email"
+            autoComplete="email"
+            placeholder={m.auth_email_placeholder()}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
         </Field>
 
-        <Field
-          label={m.auth_password()}
-          hint={mode === 'create' ? m.auth_password_rule() : undefined}
-          labelAction={
-            mode === 'signin' ? (
+        <Field>
+          <div className="flex items-center justify-between gap-2">
+            <FieldLabel>{m.auth_password()}</FieldLabel>
+            {mode === 'signin' ? (
               <button
                 type="button"
-                className="auth-link"
+                className="cursor-pointer bg-transparent p-0 text-(length:--text-sm) font-medium text-(--color-accent) hover:text-(--color-accent-hover) hover:underline"
                 onClick={onForgotPassword}
               >
                 {m.auth_forgot()}
               </button>
-            ) : undefined
-          }
-        >
-          {({ id, describedBy }) => (
-            <span className="auth-password">
-              <Input
-                id={id}
-                aria-describedby={describedBy}
-                className="auth-password__input"
-                type={revealed ? 'text' : 'password'}
-                autoComplete={
-                  mode === 'signin' ? 'current-password' : 'new-password'
-                }
-                placeholder={
-                  mode === 'signin'
-                    ? m.auth_password_placeholder()
-                    : m.auth_password_choose()
-                }
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <button
-                type="button"
-                className="auth-password__reveal"
-                aria-label={
-                  revealed ? m.auth_password_hide() : m.auth_password_show()
-                }
-                aria-pressed={revealed}
-                onClick={() => setRevealed((v) => !v)}
-              >
-                <Icon
-                  name={revealed ? 'visibility_off' : 'visibility'}
-                  size={18}
-                />
-              </button>
-            </span>
+            ) : undefined}
+          </div>
+          <span className="relative block">
+            <Input
+              type={revealed ? 'text' : 'password'}
+              autoComplete={
+                mode === 'signin' ? 'current-password' : 'new-password'
+              }
+              placeholder={
+                mode === 'signin'
+                  ? m.auth_password_placeholder()
+                  : m.auth_password_choose()
+              }
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              className="absolute end-(--space-2) top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-(--radius-sm) bg-transparent text-(--color-text-muted) transition-[color] duration-(--dur-fast) ease-(--ease-out) hover:text-(--color-text)"
+              aria-label={
+                revealed ? m.auth_password_hide() : m.auth_password_show()
+              }
+              aria-pressed={revealed}
+              onClick={() => setRevealed((v) => !v)}
+            >
+              {revealed ? <IconEyeOff size={18} /> : <IconEye size={18} />}
+            </button>
+          </span>
+          {mode === 'create' && (
+            <FieldDescription>{m.auth_password_rule()}</FieldDescription>
           )}
         </Field>
 
         {error && (
-          <Alert tone="danger">
+          <Alert variant="destructive">
             {error}
             {suggestSignIn && (
               <>
                 {' '}
                 <button
                   type="button"
-                  className="auth-link"
+                  className="cursor-pointer bg-transparent p-0 text-(length:--text-sm) font-medium text-(--color-accent) hover:text-(--color-accent-hover) hover:underline"
                   onClick={() => {
                     setMode('signin');
                     setError(null);
@@ -208,12 +214,7 @@ export function SignInForm({
           </Alert>
         )}
 
-        <Button
-          className="auth-form__submit"
-          type="submit"
-          size="lg"
-          loading={busy}
-        >
+        <Button className="w-full" type="submit" size="lg" loading={busy}>
           {copy.submit()}
         </Button>
       </form>

@@ -1,4 +1,5 @@
 import { securityHeading, securityNote } from './checkoutCopy.js';
+import { cn } from '@/lib/utils';
 
 /**
  * The acceptance marks, centred under the payment column.
@@ -28,8 +29,11 @@ import { securityHeading, securityNote } from './checkoutCopy.js';
  */
 export function PaymentMarks() {
   return (
-    <section className="pay-marks" aria-label={securityHeading()}>
-      <p className="pay-marks__heading">
+    <section
+      className="mt-(--space-6) grid justify-items-center gap-(--space-3) border-t border-(--color-border) pt-(--space-5) text-center"
+      aria-label={securityHeading()}
+    >
+      <p className="flex items-center gap-(--space-2) text-(length:--text-xs) font-bold tracking-(--tracking-caps) uppercase text-(--color-text-subtle)">
         <LockIcon />
         {securityHeading()}
       </p>
@@ -39,7 +43,7 @@ export function PaymentMarks() {
        * Each mark carries its name as text for a screen reader, so the row is
        * not a wall of unlabelled graphics.
        */}
-      <ul className="pay-marks__row">
+      <ul className="m-0 flex list-none flex-wrap items-center justify-center gap-(--space-2) p-0">
         <Mark name="Visa">
           <VisaMark />
         </Mark>
@@ -58,7 +62,9 @@ export function PaymentMarks() {
         </Mark>
       </ul>
 
-      <p className="pay-marks__note">{securityNote()}</p>
+      <p className="max-w-[32rem] text-(length:--text-xs) text-(--color-text-muted)">
+        {securityNote()}
+      </p>
     </section>
   );
 }
@@ -75,9 +81,14 @@ function Mark({
   children: React.ReactNode;
 }) {
   return (
-    <li className={`pay-marks__mark${wide ? ' pay-marks__mark--wide' : ''}`}>
+    <li
+      className={cn(
+        'flex h-[2.4rem] w-14 items-center justify-center rounded-(--radius-md) border border-[oklch(0.88_0.01_256)] bg-white px-(--space-2)',
+        wide && 'w-20',
+      )}
+    >
       {children}
-      <span className="pay-marks__sr">{name}</span>
+      <span className="sr-only">{name}</span>
     </li>
   );
 }
@@ -91,7 +102,7 @@ function Mark({
 
 function VisaMark() {
   return (
-    <svg viewBox="0 0 48 32" className="pay-marks__svg" aria-hidden="true">
+    <svg viewBox="0 0 48 32" className="block size-full" aria-hidden="true">
       <text
         x="24"
         y="21"
@@ -116,7 +127,7 @@ function MastercardMark() {
    * both brand colours rather than only the intersection.
    */
   return (
-    <svg viewBox="0 0 48 32" className="pay-marks__svg" aria-hidden="true">
+    <svg viewBox="0 0 48 32" className="block size-full" aria-hidden="true">
       <circle cx="18" cy="16" r="9" fill="#EB001B" />
       <circle cx="30" cy="16" r="9" fill="#F79E1B" />
       {/*
@@ -137,7 +148,7 @@ function MastercardMark() {
 
 function AmexMark() {
   return (
-    <svg viewBox="0 0 48 32" className="pay-marks__svg" aria-hidden="true">
+    <svg viewBox="0 0 48 32" className="block size-full" aria-hidden="true">
       <rect x="4" y="6" width="40" height="20" rx="3" fill="#006FCF" />
       <text
         x="24"
@@ -163,7 +174,7 @@ function PayPalMark() {
    * in a way that the wordmark does not.
    */
   return (
-    <svg viewBox="0 0 48 32" className="pay-marks__svg" aria-hidden="true">
+    <svg viewBox="0 0 48 32" className="block size-full" aria-hidden="true">
       <text
         x="24"
         y="20.5"
@@ -191,7 +202,7 @@ function SecureMark() {
    * `CardFields` already handles as a rejection path.
    */
   return (
-    <svg viewBox="0 0 68 32" className="pay-marks__svg" aria-hidden="true">
+    <svg viewBox="0 0 68 32" className="block size-full" aria-hidden="true">
       <g
         fill="none"
         stroke="#1f2937"

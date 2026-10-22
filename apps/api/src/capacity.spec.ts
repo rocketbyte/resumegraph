@@ -5,7 +5,7 @@ import {
   RunSummaryPageSchema,
   type LlmPort,
   type RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { createApp } from './app.js';
 import { buildDeps, deployedMisconfiguration } from './composition.js';
 import { requiringVerifiedEmail, type CallerIdentity } from './auth.js';

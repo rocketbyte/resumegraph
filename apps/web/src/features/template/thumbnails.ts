@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { TemplateId } from '@cvgs/core';
+import type { TemplateId } from '@resumegraph/core';
 import { HarvardThumb } from './templates/harvard/HarvardThumb.js';
 import { IvyThumb } from './templates/ivy/IvyThumb.js';
 import { ClassicThumb } from './templates/classic/ClassicThumb.js';

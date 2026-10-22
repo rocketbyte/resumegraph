@@ -3,21 +3,21 @@
  * sheet, then one per template the gallery shows. A template added to the
  * gallery is added here too; `render.spec.ts` holds the two lists together.
  */
-@import '@cvgs/resume-templates/static.css';
-@import '@cvgs/resume-templates/static/harvard.css';
-@import '@cvgs/resume-templates/static/executive.css';
-@import '@cvgs/resume-templates/static/meridian.css';
-@import '@cvgs/resume-templates/static/cobalt.css';
-@import '@cvgs/resume-templates/static/ivy.css';
-@import '@cvgs/resume-templates/static/classic.css';
-@import '@cvgs/resume-templates/static/compact.css';
-@import '@cvgs/resume-templates/static/timeline.css';
-@import '@cvgs/resume-templates/static/modern.css';
-@import '@cvgs/resume-templates/static/stylish.css';
-@import '@cvgs/resume-templates/static/creative.css';
-@import '@cvgs/resume-templates/static/contemporary.css';
-@import '@cvgs/resume-templates/static/double-column.css';
-@import '@cvgs/resume-templates/static/double-column-logos.css';
-@import '@cvgs/resume-templates/static/elegant.css';
-@import '@cvgs/resume-templates/static/elegant-logos.css';
-@import '@cvgs/resume-templates/static/polished.css';
+@import '@resumekit/react/static.css';
+@import '@resumekit/react/static/harvard.css';
+@import '@resumekit/react/static/executive.css';
+@import '@resumekit/react/static/meridian.css';
+@import '@resumekit/react/static/cobalt.css';
+@import '@resumekit/react/static/ivy.css';
+@import '@resumekit/react/static/classic.css';
+@import '@resumekit/react/static/compact.css';
+@import '@resumekit/react/static/timeline.css';
+@import '@resumekit/react/static/modern.css';
+@import '@resumekit/react/static/stylish.css';
+@import '@resumekit/react/static/creative.css';
+@import '@resumekit/react/static/contemporary.css';
+@import '@resumekit/react/static/double-column.css';
+@import '@resumekit/react/static/double-column-logos.css';
+@import '@resumekit/react/static/elegant.css';
+@import '@resumekit/react/static/elegant-logos.css';
+@import '@resumekit/react/static/polished.css';

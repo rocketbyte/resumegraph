@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { JobSpecSchema } from './job.js';
 import { GapReportSchema } from './gap.js';
-import { ResumeObjectSchema } from './resume.js';
+import { ResumeObjectSchema } from '@resumekit/schema';
 import { TailoredResumeSchema } from './tailoring.js';
 import * as ports from './ports/index.js';
 

@@ -20,11 +20,13 @@ import {
   UnauthorizedError,
   type UpdateProfileRequest,
   type UserProfile,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import {
   createAccountClient,
+  createApplicationClient,
   createBillingClient,
   type AccountClient,
+  type ApplicationClient,
   type BillingClient,
   type CoverLetterClient,
   type ResumeClient,
@@ -40,15 +42,19 @@ import {
 } from '../auth.js';
 import { VerifyEmailBanner } from '../features/account/VerifyEmailBanner.js';
 import { saveFile } from '../features/account/saveFile.js';
-import { BrandMark, LoadingState, cx } from '../ui/index.js';
+import { SidebarInset } from '@/components/ui/sidebar';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { Toaster } from '@/components/ui/sonner';
 import { ScreenActionSlotProvider } from './ScreenActions.js';
 import { EditResume, SavedResume } from '../routes/documentRoutes.js';
-import { DrawerToggle, RailToggle } from './ShellControls.js';
+import { ShellToggle } from './ShellControls.js';
 import { Sidebar } from './Sidebar.js';
+import { showsTailorButton, TailorButton } from './TailorButton.js';
 import { SidebarCollapseProvider } from './SidebarCollapse.js';
 import { Resumes } from '../routes/Resumes.js';
-import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
 import { InterviewLauncherProvider } from '../features/tailor/InterviewLauncher.js';
+import { DocumentLinksProvider } from '../features/applications/documentLinks.js';
+import { UpNextProvider, useUpNext } from '../features/reminders/upNext.js';
 import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
 import { BillingReturn } from '../routes/BillingReturn.js';
@@ -60,18 +66,38 @@ import {
   useBillingState,
 } from '../features/billing/BillingProvider.js';
 import { BillingNotices } from '../features/billing/BillingNotices.js';
-import './shell.css';
 import {
   adoptAccountLocale,
   hasRememberedLocale,
   markLocaleUnsaved,
 } from '../i18n';
+import { LoadingState } from '@/components/LoadingState';
+import { SCREEN_ACTIONS, SHELL_BODY, SHELL_MAIN } from './shellStyles.js';
+import { cn } from '@/lib/utils';
 
 // Same reasoning: it mounts the same editor, so every other route would pay for
 // it too.
 const GlobalResume = lazy(() =>
   import('../routes/GlobalResume.js').then((m) => ({
     default: m.GlobalResume,
+  })),
+);
+
+// Tailoring is a full-screen wizard (#139) with its own animation library;
+// only opening it pays for that.
+const TailorWizard = lazy(
+  () => import('../features/tailor-wizard/TailorWizard.js'),
+);
+
+// The board brings its drag-and-drop library; only this section pays for it.
+const Applications = lazy(() =>
+  import('../routes/Applications.js').then((m) => ({
+    default: m.Applications,
+  })),
+);
+const Calendar = lazy(() =>
+  import('../routes/Calendar.js').then((m) => ({
+    default: m.Calendar,
   })),
 );
 
@@ -84,6 +110,8 @@ export interface AppShellProps {
   coverClient?: CoverLetterClient;
   /** Injectable for tests; checkout, confirm, cancel and purchase history (#25). */
   billingClient?: BillingClient;
+  /** Injectable for tests; the job applications and their document links (#125). */
+  applicationClient?: ApplicationClient;
   /** Called when an owner-scoped request returns 401 (session expired). */
   onUnauthorized?: () => void;
   /** Injectable sign-out for the account menu / preferences (defaults to real). */
@@ -133,6 +161,24 @@ function RedirectToUpgrade() {
   return <Navigate to={`/upgrade${search}`} replace />;
 }
 
+/**
+ * The root address: Applications while a job search is running — any open
+ * application — else Documents (#127). The loading state shows until it is
+ * known, rather than one section flashing before the other. A failed read
+ * falls back to Documents.
+ */
+function Landing() {
+  const { data, failed } = useUpNext();
+  if (failed) return <Navigate to="/resumes" replace />;
+  if (!data) return <LoadingState />;
+  return (
+    <Navigate
+      to={data.active_applications > 0 ? '/applications' : '/resumes'}
+      replace
+    />
+  );
+}
+
 /** Shown while a code-split route module loads. */
 function RouteFallback() {
   return <LoadingState />;
@@ -151,15 +197,23 @@ export function AppShell(props: AppShellProps) {
     () => props.billingClient ?? createBillingClient(),
     [props.billingClient],
   );
+  const applications = useMemo(
+    () => props.applicationClient ?? createApplicationClient(),
+    [props.applicationClient],
+  );
   return (
     <BillingProvider
       accountClient={client}
       billingClient={billing}
       onUnauthorized={props.onUnauthorized}
     >
-      <InterviewLauncherProvider>
-        <ShellLayout {...props} client={client} />
-      </InterviewLauncherProvider>
+      <DocumentLinksProvider client={applications}>
+        <UpNextProvider client={applications}>
+          <InterviewLauncherProvider>
+            <ShellLayout {...props} client={client} />
+          </InterviewLauncherProvider>
+        </UpNextProvider>
+      </DocumentLinksProvider>
     </BillingProvider>
   );
 }
@@ -201,7 +255,6 @@ function ShellLayout({
    */
   const billing = useBillingState();
   const { usage, usageError } = billing;
-  const [drawerOpen, setDrawerOpen] = useState(false);
   /*
    * The node a screen's own actions are portalled into. State rather than a
    * ref, because a portal target has to make React re-render once the node
@@ -383,141 +436,155 @@ function ShellLayout({
   }
 
   return (
-    <SidebarCollapseProvider>
-      <div className="shell">
+    <TooltipProvider>
+      <SidebarCollapseProvider>
         {/*
-        The sidebar owns the full viewport height, the brand, the primary
-        action, search, and the account menu. There is no top bar: a band of
-        chrome on every screen cost the workspace its height everywhere,
-        including the editor, and nothing it carried needed a band.
+        The sidebar owns the full height: brand, the primary action, the
+        sections, the plan and the account. There is no top bar — a band of
+        chrome on every screen cost the workspace its height everywhere.
       */}
-        <div className={cx('shell__aside', drawerOpen && 'shell__aside--open')}>
-          <div className="shell__brand">
-            <span className="shell__brand-mark">
-              <BrandMark />
-            </span>
-            <strong className="shell__brand-name">Resume Graph</strong>
-          </div>
-          <Sidebar
-            usage={usage}
-            profile={profile}
-            open={drawerOpen}
-            onNavigate={() => setDrawerOpen(false)}
-            email={profile?.email}
-            signOut={signOut}
-          />
-        </div>
-        {/* Astride the rail's trailing edge — see `.shell__rail-toggle`. */}
-        <RailToggle />
-        <ScreenActionSlotProvider value={actionSlot}>
-          <div className="shell__body" ref={bodyRef}>
-            {/* Narrow viewports only; the rail toggle covers the wide case. */}
-            <DrawerToggle
-              open={drawerOpen}
-              onToggle={() => setDrawerOpen((o) => !o)}
-            />
-            {/*
+        <Sidebar
+          usage={usage}
+          profile={profile}
+          onNavigate={() => undefined}
+          email={profile?.email}
+          signOut={signOut}
+        />
+        <SidebarInset className="h-svh min-w-0 overflow-hidden">
+          <ScreenActionSlotProvider value={actionSlot}>
+            <div className={cn(SHELL_BODY, 'h-full')} ref={bodyRef}>
+              {/* Collapses the rail on a wide screen; opens the menu on a phone. */}
+              <div className="pointer-events-none sticky top-0 z-40 h-0 md:hidden">
+                <ShellToggle className="pointer-events-auto absolute top-3 left-3" />
+              </div>
+              {/*
               A screen's own actions — save and export in the editor — float
               over the content rather than reserving a row of it. Empty on every
               screen that has none, and then it is not there at all.
             */}
-            <div className="shell__screen-actions" ref={setActionSlot} />
-            <main className="shell__main">
-              {emailVerification?.pending() && (
-                <VerifyEmailBanner
-                  email={profile?.email ?? sessionEmail() ?? ''}
-                  resend={emailVerification.resend}
-                  recheck={emailVerification.recheck}
-                />
-              )}
-              <BillingNotices />
-              <Suspense fallback={<RouteFallback />}>
-                <Routes>
-                  {/* Documents is the landing section — there is no separate
+              <div className={SCREEN_ACTIONS} ref={setActionSlot} />
+              <main
+                className={cn(
+                  SHELL_MAIN,
+                  'md:ps-[calc(var(--space-5)+1.25rem)]',
+                  /* Room under the last row for the floating action. */
+                  showsTailorButton(location.pathname) && 'pb-28',
+                )}
+              >
+                {emailVerification?.pending() && (
+                  <VerifyEmailBanner
+                    email={profile?.email ?? sessionEmail() ?? ''}
+                    resend={emailVerification.resend}
+                    recheck={emailVerification.recheck}
+                  />
+                )}
+                <BillingNotices />
+                <Suspense fallback={<RouteFallback />}>
+                  <Routes>
+                    {/* Documents is the landing section — there is no separate
                   dashboard, and /resumes stays the canonical path for it. */}
-                  <Route
-                    path="/"
-                    element={<Navigate to="/resumes" replace />}
-                  />
-                  <Route
-                    path="/resumes"
-                    element={<Resumes client={resumeClient} />}
-                  />
-                  {/* The career record — the source every document is made from
+                    <Route path="/" element={<Landing />} />
+                    <Route
+                      path="/resumes"
+                      element={<Resumes client={resumeClient} />}
+                    />
+                    {/* The career record — the source every document is made from
                   (#40). Its own address, above Documents in the nav. */}
-                  <Route path="/global-resume" element={<GlobalResume />} />
-                  <Route path="/resumes/new" element={<TailorWorkspace />} />
-                  {/*
+                    <Route path="/global-resume" element={<GlobalResume />} />
+                    <Route path="/resumes/new" element={<TailorWizard />} />
+                    {/*
                 An interview that was never finished, picked up again. Its own
                 path rather than a query flag, so it is linkable and so the
                 saved-resume page keeps meaning "a finished document".
               */}
-                  <Route
-                    path="/resumes/:id/interview"
-                    element={<TailorWorkspace />}
-                  />
-                  <Route path="/resumes/:id" element={<SavedResume />} />
-                  {/* The editor has its own address so a chosen template can be
+                    <Route
+                      path="/resumes/:id/interview"
+                      element={<TailorWizard />}
+                    />
+                    <Route path="/resumes/:id" element={<SavedResume />} />
+                    {/* The editor has its own address so a chosen template can be
                   linked and survives a reload (#29). */}
-                  <Route
-                    path="/resumes/:id/editor"
-                    element={<EditResume client={resumeClient} />}
-                  />
-                  {/* The address this screen occupied until #31, kept working:
+                    <Route
+                      path="/resumes/:id/editor"
+                      element={<EditResume client={resumeClient} />}
+                    />
+                    {/* The address this screen occupied until #31, kept working:
                   it was called "design" and somebody may have bookmarked it. */}
-                  <Route
-                    path="/resumes/:id/design"
-                    element={<RedirectToEditor />}
-                  />
-                  <Route
-                    path="/cover-letters"
-                    element={
-                      <CoverLetters
-                        coverClient={coverClient}
-                        resumeClient={resumeClient}
-                      />
-                    }
-                  />
-                  <Route
-                    path="/preferences"
-                    element={
-                      <Preferences
-                        profile={profile}
-                        onSaveProfile={saveProfile}
-                        usage={usage}
-                        usageError={usageError}
-                        onRetryUsage={() => void billing.refresh()}
-                        purchases={billing.purchases}
-                        onCancelSubscription={billing.cancel}
-                        signOut={signOut}
-                        onExportData={exportData}
-                        onDeleteAccount={deleteAccount}
-                        signInMethod={signInMethod() ?? 'password'}
-                      />
-                    }
-                  />
-                  <Route
-                    path="/billing/return"
-                    element={
-                      <BillingReturn
-                        onConfirm={billing.confirm}
-                        onDone={() => navigate('/preferences')}
-                      />
-                    }
-                  />
-                  {/* `/checkout` is NOT here — it renders outside the shell,
+                    <Route
+                      path="/resumes/:id/design"
+                      element={<RedirectToEditor />}
+                    />
+                    {/* The job search (#123). `/new` opens the add dialog over
+                  the board, so it can be linked and Back closes it. */}
+                    <Route path="/applications" element={<Applications />} />
+                    <Route path="/calendar" element={<Calendar />} />
+                    <Route
+                      path="/applications/new"
+                      element={<Applications />}
+                    />
+                    <Route
+                      path="/applications/:id"
+                      element={<Applications />}
+                    />
+                    <Route
+                      path="/cover-letters"
+                      element={
+                        <CoverLetters
+                          coverClient={coverClient}
+                          resumeClient={resumeClient}
+                        />
+                      }
+                    />
+                    <Route
+                      path="/preferences"
+                      element={
+                        <Preferences
+                          profile={profile}
+                          onSaveProfile={saveProfile}
+                          usage={usage}
+                          usageError={usageError}
+                          onRetryUsage={() => void billing.refresh()}
+                          purchases={billing.purchases}
+                          onCancelSubscription={billing.cancel}
+                          signOut={signOut}
+                          onExportData={exportData}
+                          onDeleteAccount={deleteAccount}
+                          signInMethod={signInMethod() ?? 'password'}
+                        />
+                      }
+                    />
+                    <Route
+                      path="/billing/return"
+                      element={
+                        <BillingReturn
+                          onConfirm={billing.confirm}
+                          onDone={() => navigate('/preferences')}
+                        />
+                      }
+                    />
+                    {/* `/checkout` is NOT here — it renders outside the shell,
                       above, alongside `/upgrade`. */}
-                  <Route path="/plans" element={<RedirectToUpgrade />} />
-                  <Route
-                    path="*"
-                    element={<Navigate to="/resumes" replace />}
-                  />
-                </Routes>
-              </Suspense>
-            </main>
-          </div>
-        </ScreenActionSlotProvider>
-      </div>
-    </SidebarCollapseProvider>
+                    <Route path="/plans" element={<RedirectToUpgrade />} />
+                    <Route
+                      path="*"
+                      element={<Navigate to="/resumes" replace />}
+                    />
+                  </Routes>
+                </Suspense>
+              </main>
+            </div>
+          </ScreenActionSlotProvider>
+        </SidebarInset>
+        {showsTailorButton(location.pathname) && <TailorButton />}
+        {/* Toasts rise above the floating action rather than over it. */}
+        <Toaster
+          position="bottom-right"
+          {...(showsTailorButton(location.pathname) && {
+            offset: { bottom: '5.5rem' },
+            mobileOffset: { bottom: '5.5rem' },
+          })}
+        />
+      </SidebarCollapseProvider>
+    </TooltipProvider>
   );
 }

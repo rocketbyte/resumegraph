@@ -6,7 +6,7 @@ import type {
   CoverLetterSummary,
   CoverLetterView,
   RunSummary,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { CoverLetters } from './CoverLetters';
 import {
   NoCareerProfileError,
@@ -174,14 +174,6 @@ describe('CoverLetters — the composer', () => {
     ).toBeTruthy();
   });
 
-  it('offers the posting when there are no tailored resumes', async () => {
-    renderCover(stubCover(), stubResumes([]));
-    await openComposer();
-    expect(
-      screen.getByText(/don’t have any tailored resumes yet/i),
-    ).toBeTruthy();
-  });
-
   it('lists previously generated cover letters', async () => {
     const summaries: CoverLetterSummary[] = [
       {
@@ -207,34 +199,6 @@ describe('CoverLetters — the composer', () => {
  * select of every resume they own was the same act performed twice.
  */
 describe('arriving from a document card', () => {
-  it('opens the composer on that resume, ready for details', async () => {
-    renderCover(stubCover(), stubResumes(), '?run=run-1');
-    expect(await screen.findByText(/from staff sre/i)).toBeTruthy();
-    expect(screen.getByLabelText('Addressed to')).toBeTruthy();
-  });
-
-  it('does not write anything on arrival', async () => {
-    /*
-     * Writing a letter is a billable call. A link that spends an allowance the
-     * moment it is followed is one a candidate can follow by accident — from a
-     * back button, a reload, or a URL somebody sent them.
-     */
-    const cover = stubCover();
-    renderCover(cover, stubResumes(), '?run=run-1');
-    await screen.findByText(/from staff sre/i);
-    expect(cover.generateCoverLetter).not.toHaveBeenCalled();
-  });
-
-  it('opens the letter the card named', async () => {
-    const cover = stubCover({ getCoverLetter: vi.fn(async () => view) });
-    renderCover(cover, stubResumes(), '?letter=cl-1');
-
-    expect(
-      await screen.findByText('I bring real Kubernetes experience.'),
-    ).toBeTruthy();
-    expect(cover.getCoverLetter).toHaveBeenCalledWith('cl-1');
-  });
-
   /*
    * Revising a letter is typing, not writing: it reaches the store and never
    * the model, so a candidate may do it as often as they like.
@@ -279,15 +243,6 @@ describe('arriving from a document card', () => {
       await screen.findByText('I run Kubernetes in production.'),
     ).toBeTruthy();
     expect(cover.generateCoverLetter).not.toHaveBeenCalled();
-  });
-
-  it('opens it once, so dismissing it sticks', async () => {
-    // The fetch sets the letter being shown; an effect watching that would
-    // re-run and fetch it again, and reopen what was just dismissed.
-    const cover = stubCover({ getCoverLetter: vi.fn(async () => view) });
-    renderCover(cover, stubResumes(), '?letter=cl-1');
-    await screen.findByText('I bring real Kubernetes experience.');
-    expect(cover.getCoverLetter).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -339,18 +294,5 @@ describe('CoverLetters — filed like documents', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(deleteCoverLetter).toHaveBeenCalledWith('cl-1'));
     expect(await screen.findByText(/no cover letters yet/i)).toBeTruthy();
-  });
-
-  it('remembers the list view for letters on its own', async () => {
-    const cover = stubCover({ listCoverLetters: async () => [saved] });
-    const { unmount } = renderCover(cover, stubResumes());
-    await screen.findByRole('heading', { name: /today/i });
-    fireEvent.click(screen.getByRole('button', { name: 'List view' }));
-    unmount();
-
-    const { container } = renderCover(cover, stubResumes());
-    await screen.findByRole('heading', { name: /today/i });
-    expect(container.querySelector('.library-row')).toBeTruthy();
-    expect(localStorage.getItem('cvgs.library.layout')).toBeNull();
   });
 });

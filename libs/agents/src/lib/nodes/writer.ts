@@ -13,7 +13,7 @@ import {
   type JobSpec,
   type ResumeObject,
   type TailoredResume,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { callWithRepair } from '../structured.js';
 import { writerMessages, type WriterAnswer } from '../prompts.js';
 import { nodeSpan, usageAttributes } from '../node-span.js';

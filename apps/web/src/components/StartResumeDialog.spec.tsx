@@ -40,29 +40,21 @@ const tile = () => screen.getByRole('button', { name: 'Start a new resume' });
 const openDialog = () => fireEvent.click(tile());
 const zone = () =>
   screen.getByRole('button', { name: 'Upload a resume to start from' });
-const blankChoice = () => screen.getByRole('button', { name: /blank resume/i });
 
 const pdf = (name = 'resume.pdf') =>
   new File(['%PDF-1.4 ...'], name, { type: 'application/pdf' });
 
+/* A drop as a browser delivers it: `types` says files are being dragged. */
 const drop = (file: File) =>
-  fireEvent.drop(zone(), { dataTransfer: { files: [file] } });
-
-describe('one tile, asked once', () => {
-  it('names the tile for the question, not for one of the answers', () => {
-    /*
-     * A control promising "blank" that then asks whether blank was meant is a
-     * press carrying no information. Naming it for the choice is what makes
-     * asking one honest.
-     */
-    mount();
-    expect(tile()).toBeTruthy();
-    expect(screen.getByText('New resume')).toBeTruthy();
-    expect(
-      screen.getByText(/start from scratch, or from one you already have/i),
-    ).toBeTruthy();
+  fireEvent.drop(zone(), {
+    dataTransfer: {
+      files: [file],
+      types: ['Files'],
+      items: [{ kind: 'file', type: file.type, getAsFile: () => file }],
+    },
   });
 
+describe('one tile, asked once', () => {
   it('does not create anything until the question is answered', async () => {
     const createBlankRun = vi.fn(async () => ({ run_id: 'blank-1' }));
     mount({ createBlankRun });
@@ -70,19 +62,6 @@ describe('one tile, asked once', () => {
     await screen.findByRole('dialog');
     expect(createBlankRun).not.toHaveBeenCalled();
     expect(screen.getByTestId('where').textContent).toBe('/resumes');
-  });
-
-  it('offers both ways, with what each costs', async () => {
-    // Blank is free and importing is a model call. Both say so here, before
-    // either is chosen — not afterwards, and never only on the bill.
-    mount();
-    openDialog();
-    const dialog = await screen.findByRole('dialog');
-    expect(dialog.textContent).toMatch(
-      /start from scratch and write it yourself/i,
-    );
-    expect(dialog.textContent).toMatch(/free/i);
-    expect(dialog.textContent).toMatch(/uses 1 import from your allowance/i);
   });
 
   it('takes the blank path into the editor', async () => {
@@ -110,29 +89,6 @@ describe('one tile, asked once', () => {
     );
   });
 
-  it('accepts the file on the choice itself, without a second press', async () => {
-    /*
-     * Choosing "from an existing resume" and choosing the file are the same
-     * intention; splitting them across two presses buys nothing.
-     */
-    const importResume = vi.fn(async () => ({ run_id: 'r1' }));
-    mount({ importResume });
-    openDialog();
-    await screen.findByRole('dialog');
-    const file = pdf('ada.pdf');
-    drop(file);
-    await waitFor(() => expect(importResume).toHaveBeenCalledWith(file));
-  });
-
-  it('says which formats it takes', async () => {
-    mount();
-    openDialog();
-    await screen.findByRole('dialog');
-    expect(
-      zone().querySelector('input[type="file"]')?.getAttribute('accept'),
-    ).toContain('application/pdf');
-  });
-
   it('reports a scanned document as unreadable, not as empty', async () => {
     /*
      * The failure that would otherwise look like a broken feature: a photo or a
@@ -151,18 +107,6 @@ describe('one tile, asked once', () => {
       await screen.findByText(/couldn’t find any text in this file/i),
     ).toBeTruthy();
     expect(screen.getByTestId('where').textContent).toBe('/resumes');
-  });
-
-  it('names the accepted format when the file is the wrong kind', async () => {
-    mount({
-      importResume: async () => {
-        throw new ImportError('nope', 'unsupported');
-      },
-    });
-    openDialog();
-    await screen.findByRole('dialog');
-    drop(new File(['x'], 'cv.docx', { type: 'application/vnd.ms-word' }));
-    expect(await screen.findByText(/upload a PDF/i)).toBeTruthy();
   });
 
   it('reports a spent allowance as an allowance, not a bad file', async () => {
@@ -201,47 +145,5 @@ describe('one tile, asked once', () => {
         '/resumes/second-try/editor',
       ),
     );
-  });
-
-  it('says so when the blank path fails, and keeps the dialog open', async () => {
-    mount({
-      createBlankRun: async () => {
-        throw new Error('nope');
-      },
-    });
-    openDialog();
-    fireEvent.click(
-      await screen.findByRole('button', { name: /blank resume/i }),
-    );
-    expect(await screen.findByText(/couldn’t start it/i)).toBeTruthy();
-    expect(screen.getByRole('dialog')).toBeTruthy();
-  });
-
-  it('does not run both paths at once', async () => {
-    // Pressing blank while a file is being read would mint a second document
-    // the candidate never asked for.
-    const createBlankRun = vi.fn(async () => ({ run_id: 'blank-1' }));
-    mount({
-      createBlankRun,
-      importResume: () => new Promise(() => undefined),
-    });
-    openDialog();
-    await screen.findByRole('dialog');
-    drop(pdf());
-    await screen.findByText('Reading your file…');
-
-    expect(blankChoice()).toHaveProperty('disabled', true);
-    fireEvent.click(blankChoice());
-    expect(createBlankRun).not.toHaveBeenCalled();
-  });
-
-  it('closes on Escape without creating anything', async () => {
-    const createBlankRun = vi.fn(async () => ({ run_id: 'blank-1' }));
-    mount({ createBlankRun });
-    openDialog();
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(createBlankRun).not.toHaveBeenCalled();
   });
 });

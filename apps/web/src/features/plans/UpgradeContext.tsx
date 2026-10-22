@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { planDetails, planRenews, type UsageView } from '@cvgs/core';
+import { planDetails, planRenews, type UsageView } from '@resumegraph/core';
 import { m, rich } from '../../i18n/index.js';
+import { cn } from '@/lib/utils';
 
 export interface UpgradeContextProps {
   usage: UsageView | null;
@@ -101,8 +102,19 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
  */
 function Pill({ tone, children }: { tone: string; children: ReactNode }) {
   return (
-    <p className={`upgrade__context upgrade__context--${tone}`} role="status">
-      <span className="upgrade__context-dot" aria-hidden="true" />
+    <p
+      className="flex items-center gap-(--space-2) rounded-(--radius-full) border border-(--color-border) bg-(--color-surface) px-(--space-4) py-(--space-2) text-(length:--text-sm) leading-[1.4] text-(--color-text-muted) [&_strong]:font-semibold [&_strong]:text-(--color-text)"
+      role="status"
+    >
+      {/* Only the dot changes with the state; the words say everything. */}
+      <span
+        className={cn(
+          'size-[0.45rem] flex-none rounded-(--radius-full) bg-(--color-text-subtle)',
+          (tone === 'out' || tone === 'low') && 'bg-(--color-warning)',
+          tone === 'ok' && 'bg-(--color-success-ink)',
+        )}
+        aria-hidden="true"
+      />
       <span>{children}</span>
     </p>
   );

@@ -1,4 +1,4 @@
-import { currentPeriod, rollUsage, type Usage } from '@cvgs/core';
+import { currentPeriod, rollUsage, type Usage } from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 
 /**

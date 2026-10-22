@@ -1,4 +1,4 @@
-import { roleKey, type ResumeObject } from '@cvgs/core';
+import { roleKey, type ResumeObject } from '@resumegraph/core';
 import { describe, expect, it } from 'vitest';
 import { makeWriter } from './nodes/writer.js';
 import {

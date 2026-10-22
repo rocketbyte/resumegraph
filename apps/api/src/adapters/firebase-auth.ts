@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import { UnauthorizedError } from '@cvgs/core';
+import { UnauthorizedError } from '@resumegraph/core';
 import { getAuthAdmin } from '../firebase.js';
 import type {
   CallerIdentity,

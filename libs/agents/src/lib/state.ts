@@ -1,5 +1,5 @@
 import { Annotation } from '@langchain/langgraph';
-import type { GapReport, JobSpec, LlmPort, Tracer } from '@cvgs/core';
+import type { GapReport, JobSpec, LlmPort, Tracer } from '@resumegraph/core';
 import type { ModelRouting } from './routing.js';
 
 /** Token usage reported per node, for per-run cost attribution. */

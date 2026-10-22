@@ -4,7 +4,7 @@ import {
   JobIntakeRequestSchema,
   ResumeIntakeRequestSchema,
   UnsupportedMediaTypeError,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 import { callerIsGuest } from '../auth.js';
 

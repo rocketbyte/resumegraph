@@ -17,7 +17,7 @@ import {
   type SubscriptionStatus,
   type TermChange,
   type TermChangeRequest,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { PayPalError, type PayPalClient } from './client.js';
 
 export const PAYPAL = 'paypal';

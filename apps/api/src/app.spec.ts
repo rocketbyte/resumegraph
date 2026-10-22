@@ -38,6 +38,25 @@ const originFor = async (caller: string): Promise<string | null> => {
 };
 
 describe('CORS origin policy', () => {
+  it('lets the browser send the version an edit was made against', async () => {
+    // Edits carry `If-Match`, which is not CORS-safelisted: without it in the
+    // allowed headers the preflight fails and no application, round or
+    // reminder can be saved from the app.
+    const res = await createApp(deps).request('/applications/a1', {
+      method: 'OPTIONS',
+      headers: {
+        origin: 'http://localhost:4200',
+        'access-control-request-method': 'PATCH',
+        'access-control-request-headers': 'authorization,content-type,if-match',
+      },
+    });
+    const allowed = (res.headers.get('access-control-allow-headers') ?? '')
+      .toLowerCase()
+      .split(',')
+      .map((h) => h.trim());
+    expect(allowed).toContain('if-match');
+  });
+
   it('serves a wildcard in dev', async () => {
     await withEnv(
       {

@@ -2,7 +2,7 @@ import {
   PendingMergeSchema,
   type PendingMerge,
   type PendingMergeStore,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { getDb } from '../firebase.js';
 import { deleteMatching } from './firestore-erase.js';
 

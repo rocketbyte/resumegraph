@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CANDIDATE_ONLY_FIELDS, ResumeObjectSchema } from './resume.js';
+import { CANDIDATE_ONLY_FIELDS, ResumeObjectSchema } from '@resumekit/schema';
 
 /**
  * Which answers the writer drew on for one experience entry.

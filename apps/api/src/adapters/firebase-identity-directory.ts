@@ -1,4 +1,4 @@
-import type { IdentityDirectory } from '@cvgs/core';
+import type { IdentityDirectory } from '@resumegraph/core';
 import { getAuthAdmin } from '../firebase.js';
 
 /** A retried deletion finds the identity already gone; that is success. */

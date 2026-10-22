@@ -1,10 +1,20 @@
 import { useState } from 'react';
-import type { AccountDeletionResponse } from '@cvgs/core';
-import { Button, Dialog, Field, Icon, Input } from '../ui/index.js';
-import './delete-account.css';
+import type { AccountDeletionResponse } from '@resumegraph/core';
 import { m } from '../i18n/index.js';
 import { ReauthenticationFailedError, type SignInMethod } from '../auth.js';
 import { ReauthenticationRequiredError } from '../api.js';
+import { IconDownload } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export interface DeleteAccountDialogProps {
   open: boolean;
@@ -66,18 +76,27 @@ export function DeleteAccountDialog({
     return (
       <Dialog
         open={open}
-        closable={false}
-        onClose={onFinished}
-        title={m.delete_done_title()}
-        footer={
-          <div className="dialog-actions">
-            <Button onClick={onFinished}>{m.delete_finish()}</Button>
-          </div>
-        }
+        onOpenChange={(next) => {
+          if (!next) onFinished();
+        }}
       >
-        <p role="status">
-          {phase.status === 'erased' ? m.delete_done() : m.delete_scheduled()}
-        </p>
+        <DialogContent showCloseButton={false} closeLabel={m.common_close()}>
+          <DialogHeader>
+            <DialogTitle>{m.delete_done_title()}</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <p role="status">
+              {phase.status === 'erased'
+                ? m.delete_done()
+                : m.delete_scheduled()}
+            </p>
+          </DialogBody>
+          <DialogFooter>
+            <div className="mt-(--space-4) flex justify-end gap-(--space-2)">
+              <Button onClick={onFinished}>{m.delete_finish()}</Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
     );
   }
@@ -86,103 +105,116 @@ export function DeleteAccountDialog({
   return (
     <Dialog
       open={open}
-      onClose={deleting ? () => undefined : onClose}
-      closable={!deleting}
-      size="reading"
-      className="delete-account-dialog"
-      title={m.delete_title()}
-      footer={
-        <div className="dialog-actions">
-          <Button variant="secondary" disabled={deleting} onClick={onClose}>
-            {m.delete_keep()}
-          </Button>
-          <Button
-            variant="danger"
-            disabled={!ready || deleting}
-            loading={deleting}
-            onClick={() => void submit()}
-          >
-            {deleting ? m.delete_deleting() : m.delete_submit()}
-          </Button>
-        </div>
-      }
+      onOpenChange={(next) => {
+        if (!next && !deleting) onClose();
+      }}
     >
-      <div className="delete-account">
-        <p className="delete-account__lede">{m.delete_lede()}</p>
+      <DialogContent
+        size="reading"
+        showCloseButton={!deleting}
+        closeLabel={m.common_close()}
+      >
+        <DialogHeader>
+          <DialogTitle>{m.delete_title()}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <div className="grid gap-(--space-5) pt-(--space-1)">
+            <p className="leading-[1.55] text-(--color-text-muted)">
+              {m.delete_lede()}
+            </p>
 
-        <dl className="delete-account__summary">
-          <div className="delete-account__row">
-            <dt>{m.delete_erased_label()}</dt>
-            <dd>{m.delete_erased()}</dd>
-          </div>
-          <div className="delete-account__row">
-            <dt>{m.delete_kept_label()}</dt>
-            <dd>{m.delete_kept()}</dd>
-          </div>
-          <div className="delete-account__row">
-            <dt>{m.delete_forfeit_label()}</dt>
-            <dd>{m.delete_forfeit()}</dd>
-          </div>
-        </dl>
+            {/* The facts: one panel, one row each, hairlines between. */}
+            <dl className="rounded-(--radius-xl) border border-(--color-border)">
+              {[
+                [m.delete_erased_label(), m.delete_erased()],
+                [m.delete_kept_label(), m.delete_kept()],
+                [m.delete_forfeit_label(), m.delete_forfeit()],
+              ].map(([label, text]) => (
+                <div
+                  key={label}
+                  className="grid gap-(--space-1) px-(--space-4) py-(--space-3) not-first:border-t not-first:border-(--color-border)"
+                >
+                  <dt className="text-(length:--text-sm) font-semibold text-(--color-text)">
+                    {label}
+                  </dt>
+                  <dd className="text-(length:--text-sm) leading-[1.55] text-(--color-text-muted)">
+                    {text}
+                  </dd>
+                </div>
+              ))}
+            </dl>
 
-        {onExport && (
-          <div className="delete-account__export">
-            <div className="delete-account__export-text">
-              <strong>{m.delete_export_first()}</strong>
-              <span>{m.delete_export_detail()}</span>
+            {onExport && (
+              <div className="flex flex-wrap items-center justify-between gap-x-(--space-4) gap-y-(--space-3)">
+                <div className="grid flex-[1_1_16rem] gap-[2px] text-(length:--text-sm)">
+                  <strong className="font-semibold text-(--color-text)">
+                    {m.delete_export_first()}
+                  </strong>
+                  <span className="text-(--color-text-muted)">
+                    {m.delete_export_detail()}
+                  </span>
+                </div>
+                <Button variant="outline" size="sm" onClick={onExport}>
+                  <IconDownload size={16} />
+                  {m.settings_export_data()}
+                </Button>
+              </div>
+            )}
+
+            <div className="grid gap-(--space-4) border-t border-(--color-border) pt-(--space-5)">
+              <Field>
+                <FieldLabel>{m.delete_confirm_label()}</FieldLabel>
+                <Input
+                  value={typed}
+                  placeholder={email}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(e) => setTyped(e.target.value)}
+                />
+                {signInMethod === 'google' && (
+                  <FieldDescription>{m.delete_google_hint()}</FieldDescription>
+                )}
+              </Field>
+              {signInMethod === 'password' && (
+                <Field>
+                  <FieldLabel>{m.delete_password_label()}</FieldLabel>
+                  <Input
+                    type="password"
+                    value={password}
+                    autoComplete="current-password"
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </Field>
+              )}
+              {phase.kind === 'confirm' && phase.error && (
+                <p
+                  className="text-(length:--text-sm) text-(--color-danger-ink)"
+                  role="alert"
+                >
+                  {phase.error === 'reauth'
+                    ? m.delete_reauth_failed()
+                    : m.delete_failed()}
+                </p>
+              )}
             </div>
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <div className="mt-(--space-5) flex flex-wrap justify-end gap-(--space-2) max-[30rem]:*:flex-[1_0_100%]">
+            <Button variant="outline" disabled={deleting} onClick={onClose}>
+              {m.delete_keep()}
+            </Button>
             <Button
-              variant="secondary"
-              size="sm"
-              iconLeft={<Icon name="download" size={16} />}
-              onClick={onExport}
+              variant="destructive"
+              disabled={!ready || deleting}
+              loading={deleting}
+              onClick={() => void submit()}
             >
-              {m.settings_export_data()}
+              {deleting ? m.delete_deleting() : m.delete_submit()}
             </Button>
           </div>
-        )}
-
-        <div className="delete-account__confirm">
-          <Field
-            label={m.delete_confirm_label()}
-            hint={
-              signInMethod === 'google' ? m.delete_google_hint() : undefined
-            }
-          >
-            {({ id, describedBy }) => (
-              <Input
-                id={id}
-                aria-describedby={describedBy}
-                value={typed}
-                placeholder={email}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(e) => setTyped(e.target.value)}
-              />
-            )}
-          </Field>
-          {signInMethod === 'password' && (
-            <Field label={m.delete_password_label()}>
-              {({ id }) => (
-                <Input
-                  id={id}
-                  type="password"
-                  value={password}
-                  autoComplete="current-password"
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              )}
-            </Field>
-          )}
-          {phase.kind === 'confirm' && phase.error && (
-            <p className="delete-account__error" role="alert">
-              {phase.error === 'reauth'
-                ? m.delete_reauth_failed()
-                : m.delete_failed()}
-            </p>
-          )}
-        </div>
-      </div>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

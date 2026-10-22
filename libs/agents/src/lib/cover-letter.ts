@@ -8,7 +8,7 @@ import {
   type JobSpec,
   type LetterNotes,
   type LlmMessage,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import { callWithRepair } from './structured.js';
 import { nodeSpan, usageAttributes } from './node-span.js';
 import { renderAttribution, type WriterAnswer } from './prompts.js';

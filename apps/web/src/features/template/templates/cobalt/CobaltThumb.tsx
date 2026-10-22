@@ -1,4 +1,4 @@
-import '../../thumbnails.css';
+import { THUMB } from '../../thumbStyles.js';
 
 /**
  * Cobalt, at chooser scale.
@@ -17,38 +17,38 @@ import '../../thumbnails.css';
  */
 export function CobaltThumb() {
   return (
-    <span className="thumb" aria-hidden="true">
-      <span className="thumb__crown-row">
-        <span className="thumb__crest" />
-        <span className="thumb__crown-name">
-          <span className="thumb__name thumb__name--cobalt" />
-          <span className="thumb__name thumb__name--cobalt thumb__name--half" />
+    <span className={THUMB} aria-hidden="true">
+      <span className="flex flex-none gap-[4px] items-center pt-[7px] px-[6px] pb-[5px]">
+        <span className="flex-none w-[13px] h-[11px] bg-(--t-cobalt) [clip-path:polygon(25%_0,_75%_0,_100%_50%,_75%_100%,_25%_100%,_0_50%)]" />
+        <span className="flex flex-1 flex-col gap-[2px] min-w-0">
+          <span className="w-[70%] h-[4px] rounded-[1px] bg-(--t-cobalt)" />
+          <span className="w-[45%] h-[4px] rounded-[1px] bg-(--t-cobalt)" />
         </span>
       </span>
-      <span className="thumb__hair" />
+      <span className="flex-none h-[1px] bg-(--t-faint) my-0 mx-[6px]" />
 
       {/* Rail first, exactly as the document writes it. */}
-      <span className="thumb__split thumb__split--railfirst">
-        <span className="thumb__rail-left">
-          <span className="thumb__head thumb__head--cobalt" />
-          <span className="thumb__rule thumb__rule--faint" />
-          <span className="thumb__line" />
-          <span className="thumb__line thumb__line--short" />
-          <span className="thumb__head thumb__head--cobalt" />
-          <span className="thumb__rule thumb__rule--faint" />
-          <span className="thumb__line" />
-          <span className="thumb__line thumb__line--short" />
+      <span className="flex flex-1 gap-[5px] pt-[5px] px-[6px] pb-[6px]">
+        <span className="flex flex-[160] flex-col gap-[3px] min-w-0">
+          <span className="self-start w-[34%] h-[3px] mt-[3px] rounded-[1px] bg-(--t-cobalt)" />
+          <span className="w-full h-[1px] bg-(--t-faint)" />
+          <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+          <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
+          <span className="self-start w-[34%] h-[3px] mt-[3px] rounded-[1px] bg-(--t-cobalt)" />
+          <span className="w-full h-[1px] bg-(--t-faint)" />
+          <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+          <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
         </span>
-        <span className="thumb__main-right">
-          <span className="thumb__head thumb__head--cobalt" />
-          <span className="thumb__rule thumb__rule--faint" />
-          <span className="thumb__line" />
-          <span className="thumb__line" />
-          <span className="thumb__line thumb__line--short" />
-          <span className="thumb__head thumb__head--cobalt" />
-          <span className="thumb__rule thumb__rule--faint" />
-          <span className="thumb__line" />
-          <span className="thumb__line thumb__line--short" />
+        <span className="flex flex-[312] flex-col gap-[3px] min-w-0">
+          <span className="self-start w-[34%] h-[3px] mt-[3px] rounded-[1px] bg-(--t-cobalt)" />
+          <span className="w-full h-[1px] bg-(--t-faint)" />
+          <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+          <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+          <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
+          <span className="self-start w-[34%] h-[3px] mt-[3px] rounded-[1px] bg-(--t-cobalt)" />
+          <span className="w-full h-[1px] bg-(--t-faint)" />
+          <span className="w-full h-[2px] rounded-[1px] bg-(--t-faint)" />
+          <span className="w-[72%] h-[2px] rounded-[1px] bg-(--t-faint) self-start" />
         </span>
       </span>
     </span>

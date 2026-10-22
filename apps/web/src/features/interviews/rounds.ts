@@ -1,0 +1,210 @@
+import {
+  roundEndsAt,
+  type InterviewRoundPatch,
+  type NewInterviewRound,
+  zonedDateTime,
+  type InterviewFormat,
+  type InterviewKind,
+  type InterviewRoundView,
+} from '@resumegraph/core';
+import { formatDate, m } from '../../i18n/index.js';
+import { getLocale } from '../../paraglide/runtime.js';
+
+export const kindLabel = (kind: InterviewKind): string =>
+  ({
+    recruiter_call: m.round_kind_recruiter_call,
+    phone_screen: m.round_kind_phone_screen,
+    technical: m.round_kind_technical,
+    behavioral: m.round_kind_behavioral,
+    case_study: m.round_kind_case_study,
+    take_home: m.round_kind_take_home,
+    panel: m.round_kind_panel,
+    onsite: m.round_kind_onsite,
+    final: m.round_kind_final,
+    other: m.round_kind_other,
+  })[kind]();
+
+export const formatLabel = (format: InterviewFormat): string =>
+  ({
+    video: m.round_format_video,
+    phone: m.round_format_phone,
+    in_person: m.round_format_in_person,
+  })[format]();
+
+/** The zone this browser is in. */
+export function viewerZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
+/** Every IANA zone the platform knows, for the zone field. */
+export function knownZones(): string[] {
+  /*
+   * The platform's list names canonical zones only: "UTC" — what a browser set
+   * to UTC reports as its own zone — is not in it. Without it, the reader's
+   * own default zone would fail the form's check and nothing could be
+   * scheduled. The server accepts any zone the platform can format.
+   */
+  const own = [viewerZone(), 'UTC'];
+  try {
+    const listed = Intl.supportedValuesOf('timeZone');
+    return [...new Set([...listed, ...own])];
+  } catch {
+    return [...new Set(own)];
+  }
+}
+
+/** A zone's city, as people say it: "America/Chicago" → "Chicago". */
+export const zoneCity = (zone: string) =>
+  (zone.split('/').at(-1) ?? zone).replace(/_/g, ' ');
+
+export const timeOf = (iso: string, timeZone?: string) =>
+  formatDate(iso, {
+    hour: 'numeric',
+    minute: '2-digit',
+    ...(timeZone && { timeZone }),
+  });
+
+/**
+ * "Tue 21 Oct, 17:00" in the viewer's zone and, when the round was arranged in
+ * another, "10:00 Chicago time" beside it.
+ */
+export function roundWhen(
+  round: Pick<InterviewRoundView, 'starts_at' | 'time_zone'>,
+  zone = viewerZone(),
+): { local: string; own?: string } {
+  const local = formatDate(round.starts_at, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: zone,
+  });
+  const differs =
+    round.time_zone !== zone &&
+    zonedDateTime(new Date(round.starts_at), round.time_zone).time !==
+      zonedDateTime(new Date(round.starts_at), zone).time;
+  return differs
+    ? {
+        local,
+        own: m.round_own_time({
+          time: timeOf(round.starts_at, round.time_zone),
+          city: zoneCity(round.time_zone),
+        }),
+      }
+    : { local };
+}
+
+const googleStamp = (iso: string) =>
+  iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+
+/** A prefilled Google Calendar event: no account is connected, nothing is sent. */
+export function googleCalendarUrl(
+  round: InterviewRoundView,
+  app: { title: string; company: string },
+  appUrl: string,
+): string {
+  const ends = roundEndsAt(round) ?? round.starts_at;
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `${round.title ?? kindLabel(round.kind)} — ${app.company}`,
+    dates: `${googleStamp(round.starts_at)}/${googleStamp(ends)}`,
+    details: `${app.title} — ${app.company}\n${appUrl}`,
+    ...((round.location ?? round.meeting_url) && {
+      location: round.location ?? round.meeting_url,
+    }),
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+/** An edit from the full form: every optional field left empty is cleared. */
+export function patchFrom(round: NewInterviewRound): InterviewRoundPatch {
+  return {
+    kind: round.kind,
+    starts_at: round.starts_at,
+    time_zone: round.time_zone,
+    title: round.title ?? null,
+    duration_minutes: round.duration_minutes ?? null,
+    format: round.format ?? null,
+    location: round.location ?? null,
+    meeting_url: round.meeting_url ?? null,
+    prep_notes: round.prep_notes ?? null,
+  };
+}
+
+/** Save a blob under a name, through a temporary link. */
+export function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/* ---- Days ------------------------------------------------------------------ */
+
+/** `YYYY-MM-DD` of a local date. */
+export function dayKey(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function parseDay(key: string): Date {
+  const [y, mo, d] = key.split('-').map(Number) as [number, number, number];
+  return new Date(y, mo - 1, d);
+}
+
+export function addDays(date: Date, n: number): Date {
+  const next = new Date(date);
+  next.setDate(next.getDate() + n);
+  return next;
+}
+
+/** Every local day in `[from, to]`. */
+export function days(from: Date, to: Date): Date[] {
+  const out: Date[] = [];
+  for (let d = new Date(from); d <= to; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
+/** 0 = Sunday … 6 = Saturday: the locale's first day of the week, Monday when unknown. */
+export function weekStart(locale = getLocale()): number {
+  try {
+    const info = new Intl.Locale(locale) as Intl.Locale & {
+      getWeekInfo?: () => { firstDay: number };
+      weekInfo?: { firstDay: number };
+    };
+    const first = (info.getWeekInfo?.() ?? info.weekInfo)?.firstDay;
+    if (first) return first % 7;
+  } catch {
+    /* Unknown locale data: Monday. */
+  }
+  return 1;
+}
+
+export function startOfWeek(date: Date, first = weekStart()): Date {
+  const offset = (date.getDay() - first + 7) % 7;
+  return addDays(
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()),
+    -offset,
+  );
+}
+
+/** The month's grid: whole weeks from the one holding the 1st to the one holding the last day. */
+export function monthGrid(month: Date, first = weekStart()): Date[] {
+  const start = startOfWeek(
+    new Date(month.getFullYear(), month.getMonth(), 1),
+    first,
+  );
+  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+  const end = addDays(startOfWeek(last, first), 6);
+  return days(start, end);
+}

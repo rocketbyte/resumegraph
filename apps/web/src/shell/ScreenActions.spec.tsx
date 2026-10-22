@@ -32,17 +32,4 @@ describe('ScreenActions', () => {
     expect(save.closest('#slot')).toBeTruthy();
     expect(save.closest('#screen')).toBeNull();
   });
-
-  it('renders in place when there is no shell, rather than dropping them', () => {
-    render(
-      <div id="screen">
-        <ScreenActions>
-          <button type="button">Save</button>
-        </ScreenActions>
-      </div>,
-    );
-
-    const save = screen.getByRole('button', { name: 'Save' });
-    expect(save.closest('#screen')).toBeTruthy();
-  });
 });

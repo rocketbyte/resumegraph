@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { AddSourceRequest, RunSummary } from '@cvgs/core';
+import type { AddSourceRequest, RunSummary } from '@resumegraph/core';
 import { createResumeClient, type ResumeClient } from '../../api.js';
-import { Button, Dropzone, GlassPanel, Icon, Loader } from '../../ui/index.js';
 import { formatDate, m } from '../../i18n/index.js';
+import { IconFileText, IconUpload } from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import { Dropzone } from '@/components/Dropzone';
+import { GlassPanel } from '@/components/GlassPanel';
 
 async function fileToBase64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -68,24 +72,32 @@ export function AddSourcePanel({
   }, [resumeClient]);
 
   return (
-    <GlassPanel className="add-source">
-      <h2 className="add-source__title">{heading}</h2>
-      {note && <p className="add-source__note">{note}</p>}
+    <GlassPanel className="mt-(--space-5)">
+      <h2 className="mt-0 mb-(--space-2) text-(length:--text-lg) font-semibold">
+        {heading}
+      </h2>
+      {note && (
+        <p className="mt-0 mb-(--space-3) text-(length:--text-sm) text-(--color-text-muted)">
+          {note}
+        </p>
+      )}
 
       {runs.length > 0 && (
-        <section className="add-source__section">
+        <section className="mb-(--space-5) [&_h3]:mt-0 [&_h3]:mb-(--space-2) [&_h3]:text-(length:--text-sm)">
           <h3>{m.source_made_here()}</h3>
-          <p className="add-source__note">{m.source_made_here_note()}</p>
-          <ul className="add-source__runs">
+          <p className="mt-0 mb-(--space-3) text-(length:--text-sm) text-(--color-text-muted)">
+            {m.source_made_here_note()}
+          </p>
+          <ul className="m-0 grid list-none gap-(--space-2) p-0">
             {runs.map((run) => (
               <li key={run.run_id}>
                 <button
                   type="button"
-                  className="add-source__run"
+                  className="flex w-full cursor-pointer items-center gap-(--space-2) rounded-(--radius-md) border border-(--color-border) bg-transparent p-(--space-3) text-left text-inherit hover:not-disabled:border-(--color-accent) disabled:cursor-default disabled:opacity-60"
                   disabled={busy}
                   onClick={() => onAdd({ run_id: run.run_id })}
                 >
-                  <Icon name="description" size={16} />
+                  <IconFileText size={16} />
                   <span>{label(run)}</span>
                 </button>
               </li>
@@ -94,7 +106,7 @@ export function AddSourcePanel({
         </section>
       )}
 
-      <section className="add-source__section">
+      <section className="mb-(--space-5) [&_h3]:mt-0 [&_h3]:mb-(--space-2) [&_h3]:text-(length:--text-sm)">
         <h3>{m.source_elsewhere()}</h3>
         <Dropzone
           label={m.source_upload_label()}
@@ -112,17 +124,25 @@ export function AddSourcePanel({
               }))();
           }}
         >
-          <span className="intake__drop-icon" aria-hidden="true">
-            <Icon name="upload" size={26} />
+          <span
+            className="mb-(--space-1) inline-flex size-12 items-center justify-center rounded-(--radius-full) bg-(--color-accent-weak) text-(--color-accent)"
+            aria-hidden="true"
+          >
+            <IconUpload size={26} />
           </span>
           <strong>{m.source_upload()}</strong>
-          <span className="intake__hint">{m.source_upload_hint()}</span>
+          <span className="text-(length:--text-sm) text-(--color-text-muted)">
+            {m.source_upload_hint()}
+          </span>
         </Dropzone>
       </section>
 
       {busy && (
-        <p className="add-source__working" aria-live="polite">
-          <Loader variant="thinking" size="xs" /> {m.source_working()}
+        <p
+          className="flex items-center gap-(--space-2) text-(length:--text-sm) text-(--color-text-muted)"
+          aria-live="polite"
+        >
+          <Spinner /> {m.source_working()}
         </p>
       )}
 

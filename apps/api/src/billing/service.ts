@@ -13,7 +13,7 @@ import {
   type Subscription,
   type SubscriptionStore,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 import type { ApplyPaymentEvent } from '../payments/apply.js';
 
 /**

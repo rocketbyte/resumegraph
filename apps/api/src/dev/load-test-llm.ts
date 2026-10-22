@@ -1,4 +1,4 @@
-import type { LlmPort } from '@cvgs/core';
+import type { LlmPort } from '@resumegraph/core';
 import {
   sampleCoverLetter,
   sampleGapReport,

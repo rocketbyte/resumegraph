@@ -10,7 +10,7 @@
 #
 # The Firestore TTL policies are NOT applied here: they are the `ttl` field
 # overrides in `firestore.indexes.json`, deployed with
-#   firebase deploy --only firestore:indexes
+#   firebase deploy --project prod --only firestore:indexes
 #
 # Idempotent — safe to re-run.
 #

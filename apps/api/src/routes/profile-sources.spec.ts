@@ -15,7 +15,7 @@ import {
   type ResumeObject,
   type RunStore,
   type UsageView,
-} from '@cvgs/core';
+} from '@resumegraph/core';
 
 /**
  * `POST /career-profile/sources` and the merge routes (`profile-ingestion`, #41).
