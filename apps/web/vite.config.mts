@@ -87,24 +87,32 @@ const PRODUCTION_PROJECTS = ['resume-graph-stack'];
  * The dev server never signs anyone into production: a local app pointed at
  * the real project would read and write real accounts. Production builds are
  * unaffected — only `vite` serving on a developer's machine is refused.
+ *
+ * Checked when a dev server actually starts (`configureServer`), not when the
+ * config is read: tools read this config in "serve" mode without serving —
+ * Nx builds its project graph that way — and a CI build configured for
+ * production must not be refused by it.
  */
-function refuseProductionInDev(command: string, mode: string) {
-  if (command !== 'serve' || process.env['VITEST']) return;
-  const project = loadEnv(mode, `${import.meta.dirname}/../..`, 'VITE_')[
-    'VITE_FIREBASE_PROJECT_ID'
-  ];
-  if (project && PRODUCTION_PROJECTS.includes(project)) {
-    throw new Error(
-      `The dev server must not use the production Firebase project (${project}). ` +
-        'Use the emulator project (demo-cvgs) or staging; see .env.example.',
-    );
-  }
+function refuseProductionInDev(mode: string): Plugin {
+  return {
+    name: 'refuse-production-in-dev',
+    apply: 'serve',
+    configureServer() {
+      if (process.env['VITEST']) return;
+      const project = loadEnv(mode, `${import.meta.dirname}/../..`, 'VITE_')[
+        'VITE_FIREBASE_PROJECT_ID'
+      ];
+      if (project && PRODUCTION_PROJECTS.includes(project)) {
+        throw new Error(
+          `The dev server must not use the production Firebase project (${project}). ` +
+            'Use the emulator project (demo-cvgs) or staging; see .env.example.',
+        );
+      }
+    },
+  };
 }
 
-export default defineConfig(({ command, mode }) => {
-  refuseProductionInDev(command, mode);
-  return config(mode);
-});
+export default defineConfig(({ mode }) => config(mode));
 
 const config = (mode: string): UserConfig => ({
   root: import.meta.dirname,
@@ -126,6 +134,7 @@ const config = (mode: string): UserConfig => ({
     host: 'localhost',
   },
   plugins: [
+    refuseProductionInDev(mode),
     /*
      * Compiles messages/{en,es}.json into one typed, tree-shakable function per
      * message (`src/paraglide`, generated and git-ignored). The locale is the
