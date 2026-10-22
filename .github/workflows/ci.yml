@@ -428,6 +428,12 @@ jobs:
             echo "CVGS_SENTRY_TRACES_SAMPLE_RATE=${CVGS_SENTRY_TRACES_SAMPLE_RATE}"
             echo "CVGS_RELEASE=${COMMIT}"
             echo "CVGS_VERSION=${RELEASE}"
+            # Unique per run and attempt. firebase skips a function whose
+            # source+config hash matches what it last deployed — and it records
+            # that hash even when the new revision then fails its health check.
+            # Without this, re-running a deploy that failed half-way skipped
+            # every function ("No changes detected") and left the old API live.
+            echo "CVGS_DEPLOY_ATTEMPT=${{ github.run_id }}.${{ github.run_attempt }}"
             echo "PAYPAL_ENV=${PAYPAL_ENV}"
             echo "PAYPAL_PLAN_ID_STARTER=${PAYPAL_PLAN_ID_STARTER}"
             echo "PAYPAL_PLAN_ID_PRO_MONTHLY=${PAYPAL_PLAN_ID_PRO_MONTHLY}"
