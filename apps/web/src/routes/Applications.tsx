@@ -480,7 +480,7 @@ export function Applications({
           {m.track_empty()}
         </EmptyState>
       );
-  } else if (shown.length === 0) {
+  } else if (shown.length === 0 && view !== 'list') {
     body = (
       <EmptyState
         mood="thinking"
@@ -554,15 +554,53 @@ export function Applications({
             </Button>
           ))}
         </div>
-        <ApplicationList
-          items={shown}
-          sort={sort}
-          dir={dir}
-          onSort={(nextSort, nextDir) =>
-            setParam({ sort: nextSort, dir: nextDir })
-          }
-          onOpen={openDetail}
-        />
+        {/* The filters stay above an empty result, so another stage is
+            one click away. */}
+        {shown.length === 0 ? (
+          query.trim() ? (
+            <EmptyState
+              mood="thinking"
+              title={m.track_no_results({ query })}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => setParam({ q: null, stage: null })}
+                >
+                  {m.track_clear_search()}
+                </Button>
+              }
+            >
+              {m.track_no_results_hint()}
+            </EmptyState>
+          ) : (
+            <EmptyState
+              mood="thinking"
+              title={m.track_no_stage({
+                stage: stageFilter ? stageLabel(stageFilter) : '',
+              })}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => setParam({ stage: null })}
+                >
+                  {m.track_all_stages()}
+                </Button>
+              }
+            >
+              {m.track_no_stage_hint()}
+            </EmptyState>
+          )
+        ) : (
+          <ApplicationList
+            items={shown}
+            sort={sort}
+            dir={dir}
+            onSort={(nextSort, nextDir) =>
+              setParam({ sort: nextSort, dir: nextDir })
+            }
+            onOpen={openDetail}
+          />
+        )}
       </div>
     );
   } else {

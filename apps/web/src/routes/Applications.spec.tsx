@@ -188,6 +188,18 @@ describe('the applications board', () => {
     expect(screen.queryByText('Someday Role')).toBeNull();
   });
 
+  it('keeps the stage filters when a stage has no applications', async () => {
+    renderPage(
+      stubClient([summary({ id: 'a1', title: 'Data Analyst' })]),
+      '/applications?view=list&stage=screening',
+    );
+    expect(
+      await screen.findByText(/no applications in screening/i),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Applied' }));
+    expect(await screen.findByText('Data Analyst')).toBeTruthy();
+  });
+
   it('moves a card from its menu', async () => {
     const client = stubClient([summary()]);
     renderPage(client);

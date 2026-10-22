@@ -1427,6 +1427,8 @@
     }
   ],
   "track_no_results_hint": "Try another word, or clear the search to see every application.",
+  "track_no_stage": "No applications in {stage} yet.",
+  "track_no_stage_hint": "Pick another stage above, or show every stage.",
   "track_days_today": "New today",
   "track_days_today_long": "Moved to this stage today",
   "track_detail_loading": "Loading the application…",
