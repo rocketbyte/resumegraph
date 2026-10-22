@@ -1333,6 +1333,26 @@
       }
     }
   ],
+  "lib_lede_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} documento",
+        "countPlural=other": "{count} documentos"
+      }
+    }
+  ],
+  "covers_lede_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} carta de presentación",
+        "countPlural=other": "{count} cartas de presentación"
+      }
+    }
+  ],
   "track_lede_rounds": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1427,6 +1447,10 @@
     }
   ],
   "track_no_results_hint": "Prueba con otra palabra o borra la búsqueda para ver todas las postulaciones.",
+  "track_no_stage": "Aún no hay postulaciones en {stage}.",
+  "track_no_stage_hint": "Elige otra etapa arriba o muestra todas las etapas.",
+  "track_export": "Exportar",
+  "track_export_title": "Descarga estas postulaciones como hoja de cálculo (CSV)",
   "track_days_today": "Nueva hoy",
   "track_days_today_long": "Llegó a esta etapa hoy",
   "track_detail_loading": "Cargando la postulación…",

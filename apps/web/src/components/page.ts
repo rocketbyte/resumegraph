@@ -23,7 +23,8 @@ export const PAGE_HEAD =
 export const PAGE_TITLE =
   'text-[1.5rem] leading-[1.2] font-semibold tracking-[-0.015em]';
 
-export const PAGE_LEDE = 'mt-(--space-2) text-(--color-text-muted)';
+/* One line under the title, the same on every screen: its count, or what it shows. */
+export const PAGE_LEDE = 'mt-1 text-sm text-(--color-text-muted)';
 
 export const PAGE_TOOLS = 'flex flex-wrap items-center gap-(--space-3)';
 

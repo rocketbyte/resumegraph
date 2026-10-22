@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
+  IconArchive,
   IconChartBar,
+  IconDownload,
   IconFileImport,
   IconLayoutKanban,
   IconList,
@@ -36,10 +38,9 @@ import {
   createResumeClient,
   type ApplicationClient,
 } from '../api.js';
-import {
-  LibraryViewsMenu,
-  type LibraryView,
-} from '../components/LibraryViewsMenu.js';
+import type { LibraryView } from '../components/LibraryViewsMenu.js';
+import { applicationsCsv } from '../features/applications/exportCsv.js';
+import { saveBlob } from '../features/interviews/rounds.js';
 import { ApplicationBoard } from '../features/applications/ApplicationBoard.js';
 import { ApplicationCard } from '../features/applications/ApplicationCard.js';
 import {
@@ -84,6 +85,7 @@ import {
   PAGE_TITLE,
   PAGE_TOOLS,
 } from '@/components/page';
+import { useSettled } from '../hooks/useSettled.js';
 
 export interface ApplicationsProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -225,6 +227,7 @@ export function Applications({
 
   const { state, reload, moveStage, create, update, archive, remove, upsert } =
     useApplications(client, archivedView === 'archived');
+  const settled = useSettled(state.status !== 'loading');
   const [editing, setEditing] = useState<ApplicationSummary | null>(null);
   const [detailKey, setDetailKey] = useState(0);
   const [bannerHidden, setBannerHidden] = useState(bannerDismissed);
@@ -351,7 +354,7 @@ export function Applications({
             : m.track_title()}
         </h1>
         {archivedView === 'active' && state.status === 'ready' && (
-          <p className={cn(PAGE_LEDE, 'mt-1 text-sm')}>
+          <p className={PAGE_LEDE}>
             {m.track_lede_active({ count: active })}
             {nextRounds.thisWeek > 0 &&
               ` · ${m.track_lede_rounds({ count: nextRounds.thisWeek })}`}
@@ -398,10 +401,28 @@ export function Applications({
             onChanged={() => void reload()}
           />
         )}
-        <LibraryViewsMenu
-          view={archivedView}
-          onView={(v) => setParam({ archived: v === 'archived' ? '1' : null })}
-        />
+        {/* What a tracker is most often asked for beyond itself: the list,
+            in a spreadsheet. Exactly what is shown — filters and search
+            apply — built in the browser, so nothing is sent anywhere. */}
+        {archivedView === 'active' && (
+          <Button
+            variant="outline"
+            size="lg"
+            disabled={shown.length === 0}
+            title={m.track_export_title()}
+            onClick={() =>
+              saveBlob(
+                new Blob([applicationsCsv(shown)], {
+                  type: 'text/csv;charset=utf-8',
+                }),
+                `applications-${new Date().toISOString().slice(0, 10)}.csv`,
+              )
+            }
+          >
+            <IconDownload />
+            <span className="max-sm:sr-only">{m.track_export()}</span>
+          </Button>
+        )}
         {archivedView === 'active' && (
           <Button size="lg" onClick={() => go('/applications/new')}>
             <IconPlus />
@@ -480,7 +501,7 @@ export function Applications({
           {m.track_empty()}
         </EmptyState>
       );
-  } else if (shown.length === 0) {
+  } else if (shown.length === 0 && view !== 'list') {
     body = (
       <EmptyState
         mood="thinking"
@@ -553,16 +574,64 @@ export function Applications({
               {stageLabel(stage)}
             </Button>
           ))}
+          {/* Archived applications, out of the way at the row's end. */}
+          <Button
+            size="sm"
+            variant="ghost"
+            className="ms-auto text-(--color-text-muted)"
+            onClick={() => setParam({ archived: '1', stage: null })}
+          >
+            <IconArchive />
+            {m.views_archived()}
+          </Button>
         </div>
-        <ApplicationList
-          items={shown}
-          sort={sort}
-          dir={dir}
-          onSort={(nextSort, nextDir) =>
-            setParam({ sort: nextSort, dir: nextDir })
-          }
-          onOpen={openDetail}
-        />
+        {/* The filters stay above an empty result, so another stage is
+            one click away. */}
+        {shown.length === 0 ? (
+          query.trim() ? (
+            <EmptyState
+              mood="thinking"
+              title={m.track_no_results({ query })}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => setParam({ q: null, stage: null })}
+                >
+                  {m.track_clear_search()}
+                </Button>
+              }
+            >
+              {m.track_no_results_hint()}
+            </EmptyState>
+          ) : (
+            <EmptyState
+              mood="thinking"
+              title={m.track_no_stage({
+                stage: stageFilter ? stageLabel(stageFilter) : '',
+              })}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => setParam({ stage: null })}
+                >
+                  {m.track_all_stages()}
+                </Button>
+              }
+            >
+              {m.track_no_stage_hint()}
+            </EmptyState>
+          )
+        ) : (
+          <ApplicationList
+            items={shown}
+            sort={sort}
+            dir={dir}
+            onSort={(nextSort, nextDir) =>
+              setParam({ sort: nextSort, dir: nextDir })
+            }
+            onOpen={openDetail}
+          />
+        )}
       </div>
     );
   } else {
@@ -604,6 +673,8 @@ export function Applications({
         </Button>
       </div>
     );
+
+  if (!settled) return <LoadingState label={m.track_loading()} />;
 
   return (
     <NextRoundsProvider value={nextRounds.next}>
