@@ -8,6 +8,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { RAIL_FADE } from './shellStyles.js';
 import { m } from '../i18n/index.js';
 
 export interface PlanChipProps {
@@ -69,11 +70,11 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   if (!usage) {
     return (
       <div
-        className="flex h-10 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground"
+        className="flex h-10 items-center gap-2 rounded-md px-2.5 text-sm text-muted-foreground"
         aria-hidden="true"
       >
         <UsageRing pct={0} />
-        {!collapsed && <span>{m.plan_label()}</span>}
+        <span className={RAIL_FADE}>{m.plan_label()}</span>
       </div>
     );
   }
@@ -102,39 +103,29 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   });
 
   return (
-    <div
-      className={cn(
-        'flex items-center gap-1 rounded-(--radius-lg) bg-(--color-surface) p-1',
-        collapsed && 'justify-center border-0 bg-transparent p-0',
-      )}
-    >
+    <div className="flex items-center gap-1 rounded-(--radius-lg) bg-(--color-surface) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:bg-transparent">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
             <button
               type="button"
               aria-label={m.plan_summary_label({ plan: name, sentence })}
-              className={cn(
-                'flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-                collapsed && 'flex-none justify-center p-1.5',
-              )}
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
             />
           }
         >
           <UsageRing pct={pct} tone={tone} />
-          {!collapsed && (
-            <span className="grid min-w-0 leading-tight">
-              <strong className="truncate text-sm font-medium">{name}</strong>
-              <span
-                className={cn(
-                  'truncate text-xs text-muted-foreground',
-                  out && !spendable && 'text-destructive',
-                )}
-              >
-                {summary}
-              </span>
+          <span className={cn('grid min-w-0 leading-tight', RAIL_FADE)}>
+            <strong className="truncate text-sm font-medium">{name}</strong>
+            <span
+              className={cn(
+                'truncate text-xs text-muted-foreground',
+                out && !spendable && 'text-destructive',
+              )}
+            >
+              {summary}
             </span>
-          )}
+          </span>
         </PopoverTrigger>
         <PopoverContent
           side={collapsed ? 'right' : 'top'}
@@ -200,16 +191,14 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
         </PopoverContent>
       </Popover>
       {/* Straight to the plans, on a page of its own: always one click away. */}
-      {!collapsed && (
-        <Button
-          size="sm"
-          variant={low && !spendable ? 'default' : 'ghost'}
-          className="shrink-0"
-          render={<Link to="/upgrade" />}
-        >
-          {m.plan_upgrade()}
-        </Button>
-      )}
+      <Button
+        size="sm"
+        variant={low && !spendable ? 'default' : 'ghost'}
+        className={cn('shrink-0', RAIL_FADE)}
+        render={<Link to="/upgrade" />}
+      >
+        {m.plan_upgrade()}
+      </Button>
     </div>
   );
 }

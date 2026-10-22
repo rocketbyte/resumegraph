@@ -20,7 +20,9 @@ import {
 /** The rail's width from the token library (`--sidebar-w`), plus the frame it is inset by. */
 const RAIL_SIZE = {
   '--sidebar-width': 'calc(var(--sidebar-w) + 2 * var(--app-frame))',
-  '--sidebar-width-icon': '4rem',
+  /* Wide enough that each icon, left where it sits in the open rail, lands
+     on the narrow rail's centre: nothing moves as it collapses. */
+  '--sidebar-width-icon': '4.25rem',
 } as CSSProperties;
 
 export interface SidebarCollapseValue {

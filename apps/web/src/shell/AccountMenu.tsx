@@ -20,6 +20,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import { signOut as realSignOut } from '../auth.js';
+import { cn } from '@/lib/utils';
+import { RAIL_FADE } from './shellStyles.js';
 import { m } from '../i18n/index.js';
 import { initials } from '@/lib/initials';
 import { themeController, type ThemePref } from '@/lib/theme';
@@ -59,7 +61,7 @@ export function AccountMenu({
           <SidebarMenuButton
             size="lg"
             aria-label={m.account_menu()}
-            className="data-popup-open:bg-sidebar-accent group-data-[collapsible=icon]:mx-auto"
+            className="px-[5px] data-popup-open:bg-sidebar-accent group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-[5px]! group-data-[collapsible=icon]:py-2! [&>span:last-child]:text-clip"
           />
         }
       >
@@ -68,13 +70,13 @@ export function AccountMenu({
             {initials(who)}
           </AvatarFallback>
         </Avatar>
-        <span className="grid flex-1 text-left leading-tight">
+        <span className={cn('grid flex-1 text-left leading-tight', RAIL_FADE)}>
           <span className="truncate font-medium">{name}</span>
           <span className="truncate text-xs text-muted-foreground">
             {email ?? m.nav_signed_in()}
           </span>
         </span>
-        <IconSelector className="ml-auto" />
+        <IconSelector className={cn('ml-auto', RAIL_FADE)} />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side={collapsed ? 'right' : 'top'}

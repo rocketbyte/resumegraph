@@ -35,6 +35,8 @@ import { useSidebarCollapse } from './SidebarCollapse.js';
 import { m } from '../i18n/index.js';
 import { useAttentionCount } from '../features/reminders/upNext.js';
 import { BrandMark } from '@/components/BrandMark';
+import { cn } from '@/lib/utils';
+import { RAIL_FADE } from './shellStyles.js';
 
 export interface SidebarProps {
   usage: UsageView | null;
@@ -174,14 +176,19 @@ export function Sidebar({
     >
       <nav
         aria-label={m.nav_primary()}
-        className="flex h-full flex-col gap-1.5 px-[18px] pt-[22px] pb-[18px] group-data-[collapsible=icon]:px-2"
+        className="flex h-full flex-col gap-1.5 overflow-hidden px-3.5 pt-[22px] pb-[18px]"
       >
-        <SidebarHeader className="gap-0 p-0">
-          <div className="flex items-center gap-[11px] px-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+        <SidebarHeader className="gap-0 p-0 pb-5">
+          <div className="flex items-center gap-[11px] px-[3px]">
             <span className="flex size-[38px] shrink-0 items-center justify-center">
               <BrandMark />
             </span>
-            <span className="font-heading text-[length:var(--text-lg)] leading-(--leading-snug) font-semibold tracking-[-0.015em] whitespace-nowrap text-(--color-text) group-data-[collapsible=icon]:hidden">
+            <span
+              className={cn(
+                'font-heading text-[length:var(--text-lg)] leading-(--leading-snug) font-semibold tracking-[-0.015em] text-(--color-text)',
+                RAIL_FADE,
+              )}
+            >
               Resume Graph
             </span>
           </div>
@@ -198,7 +205,10 @@ export function Sidebar({
                 <SidebarGroup className="px-0 pt-4 pb-0">
                   <SidebarGroupLabel
                     id={headingId}
-                    className="mb-2 h-auto px-3 text-[11px] font-medium tracking-[0.06em] text-(--color-text-subtle) uppercase"
+                    className={cn(
+                      'mb-2 h-auto px-3 text-[11px] font-medium tracking-[0.06em] text-(--color-text-subtle) uppercase group-data-[collapsible=icon]:mt-0',
+                      RAIL_FADE,
+                    )}
                   >
                     {group.label}
                   </SidebarGroupLabel>
@@ -211,16 +221,21 @@ export function Sidebar({
                           <span
                             data-nav-row=""
                             aria-label={item.label}
-                            className="flex items-center gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 [&_svg]:size-5 [&_svg]:shrink-0"
+                            className="flex items-center gap-3 overflow-hidden rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-subtle) [&_svg]:size-5 [&_svg]:shrink-0"
                           >
                             <item.icon />
                             <span
                               data-nav-label=""
-                              className="truncate group-data-[collapsible=icon]:hidden"
+                              className={cn('min-w-0', RAIL_FADE)}
                             >
                               {item.label}
                             </span>
-                            <span className="ml-auto text-xs text-(--color-text-subtle) group-data-[collapsible=icon]:hidden">
+                            <span
+                              className={cn(
+                                'ml-auto text-xs text-(--color-text-subtle)',
+                                RAIL_FADE,
+                              )}
+                            >
                               {m.nav_soon()}
                             </span>
                           </span>
@@ -228,7 +243,7 @@ export function Sidebar({
                           <SidebarMenuButton
                             tooltip={item.label}
                             isActive={item.owns(pathname)}
-                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25]"
+                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-3! group-data-[collapsible=icon]:py-2! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25] [&>span:last-child]:text-clip"
                             render={
                               <Link
                                 to={item.to}
@@ -248,10 +263,7 @@ export function Sidebar({
                             }
                           >
                             <item.icon />
-                            <span
-                              data-nav-label=""
-                              className="group-data-[collapsible=icon]:hidden"
-                            >
+                            <span data-nav-label="" className={RAIL_FADE}>
                               {item.label}
                             </span>
                           </SidebarMenuButton>
@@ -265,7 +277,7 @@ export function Sidebar({
           })}
         </SidebarContent>
 
-        <SidebarFooter className="mt-auto gap-0.5 rounded-(--radius-xl) border bg-(--color-surface-2) p-1.5 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
+        <SidebarFooter className="-mx-1 mt-auto gap-0.5 rounded-(--radius-xl) border bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent">
           <PlanChip usage={usage} collapsed={collapsed} />
           <AccountMenu
             name={profileDisplayName(profile, m.account_fallback_name())}

@@ -26,3 +26,13 @@ export const SHELL_MAIN = [
   // The editor: sized by the window, its contents scroll.
   'has-[[data-slot=designer]]:pt-(--space-3) min-[60.0625rem]:has-[[data-slot=designer]]:min-h-0 min-[60.0625rem]:has-[[data-slot=designer]]:flex-[1_1_0] min-[60.0625rem]:has-[[data-slot=designer]]:overflow-hidden min-[60.0625rem]:has-[[data-slot=designer]]:[&>[data-slot=page]]:min-h-0 min-[60.0625rem]:has-[[data-slot=designer]]:[&>[data-slot=page]]:flex-1',
 ].join(' ');
+
+/*
+ * What the rail hides when it collapses — labels, headings, the brand's name,
+ * the plan's line — fades rather than vanishing, and nothing beside it moves:
+ * the rail keeps one layout and only its width changes. Out first and quickly
+ * as the rail narrows; back in a beat after it opens, once there is room.
+ * `invisible` follows the fade so hidden text takes no focus.
+ */
+export const RAIL_FADE =
+  'whitespace-nowrap transition-[opacity,visibility] delay-100 duration-150 ease-out group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75';
