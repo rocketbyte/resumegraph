@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { normalizeEmployer, normalizeTitle } from './merge.js';
-import type { Experience, ResumeObject } from '@resumekit/schema';
+import {
+  ResumeObjectSchema,
+  type Experience,
+  type ResumeObject,
+} from '@resumekit/schema';
 
 /**
  * Where an answered experience actually happened.
@@ -127,6 +131,28 @@ export function roleOptions(resume: ResumeObject): RoleOption[] {
     });
   }
   return options;
+}
+
+/**
+ * A résumé holding only the roles an uploaded document names — the grounding a
+ * run has when there is no career record (#140).
+ *
+ * Enough for everything grounding is used for before and after the writer:
+ * the roles to offer, the keys an attribution resolves against, the employer a
+ * placement is checked against. It carries no bullets and no name, because
+ * nothing that reads a grounding needs them and the source text has them all.
+ */
+export function rolesAsGrounding(
+  roles: readonly Pick<Experience, 'company' | 'title' | 'start' | 'end'>[],
+): ResumeObject {
+  const resume = ResumeObjectSchema.parse({
+    /* The schema wants a name; nothing that reads a grounding does. */
+    name: '-',
+    contact: {},
+    summary: '',
+    experience: roles.map((role) => ({ ...role, bullets: [] })),
+  });
+  return { ...resume, name: '' };
 }
 
 /* ------------------------------------------------------------------ *

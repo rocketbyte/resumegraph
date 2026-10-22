@@ -27,6 +27,19 @@ import {
   type UsageMeter,
 } from '@resumegraph/core';
 
+/** A writer output that grounded terraform: off the missing list, and on the page. */
+const groundedTailored = {
+  ...sampleTailored,
+  resume_object: {
+    ...sampleTailored.resume_object,
+    experience: sampleTailored.resume_object.experience.map((role) => ({
+      ...role,
+      bullets: [...role.bullets, 'Provisioned the estate with Terraform'],
+    })),
+  },
+  still_missing: [],
+};
+
 const routing = {
   writerModel: 'writer-x',
   analystModel: 'analyst-x',
@@ -739,8 +752,26 @@ describe('answer attribution', () => {
     ]);
   });
 
-  it('offers no roles to a candidate with no record', async () => {
+  it('offers the uploaded résumé’s roles to a candidate with no record', async () => {
+    /* A first tailoring, or a guest's: the roles the analyst read are the
+       places an answer can have happened (#140). */
     const { app } = appWith([sampleJobSpec, sampleGapReport]);
+
+    const created = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    expect(
+      created.questions[0].role_options.map((r) => [r.company, r.title]),
+    ).toEqual([['Acme', 'SRE']]);
+  });
+
+  it('offers no roles when neither a record nor the résumé names one', async () => {
+    const { app } = appWith([sampleJobSpec, { ...sampleGapReport, roles: [] }]);
 
     const created = await jsonOf<CreateRunResponse>(
       await app.request('/runs', {
@@ -920,14 +951,27 @@ describe('a finished run enriches the record', () => {
     return store;
   }
 
+  /* The analyst names the role the uploaded résumé holds — the same one. */
+  const gapReport = {
+    ...sampleGapReport,
+    roles: [
+      {
+        company: 'Acme Corp',
+        title: 'Senior Engineer',
+        start: '2021-03',
+        end: 'Present',
+      },
+    ],
+  };
+
   async function runInterview(
     careerProfileStore: CareerProfileStore,
     attribution: unknown = { kind: 'roles', role_keys: [roleKey(acme)] },
+    written: unknown = writerOutput,
   ) {
-    const { app, llm } = appWith(
-      [sampleJobSpec, sampleGapReport, writerOutput],
-      { careerProfileStore },
-    );
+    const { app, llm } = appWith([sampleJobSpec, gapReport, written], {
+      careerProfileStore,
+    });
     const created = await jsonOf<CreateRunResponse>(
       await app.request('/runs', {
         method: 'POST',
@@ -986,10 +1030,12 @@ describe('a finished run enriches the record', () => {
     // The record is seeded from the document, not from the attribution, so an
     // unplaced answer does not stop it existing.
     const store = createInMemoryCareerProfileStore();
-    await runInterview(store, { kind: 'outside_work' });
+    /* Unplaced, so the writer files it under no employer. */
+    const unplaced = { ...writerOutput, answer_placements: [] };
+    await runInterview(store, { kind: 'outside_work' }, unplaced);
 
     expect((await store.get('user-1'))?.resume).toEqual(
-      asResumeObject(writerOutput.resume_object),
+      asResumeObject(unplaced.resume_object),
     );
   });
 
@@ -1183,7 +1229,7 @@ describe('POST /runs/:id/answers', () => {
      * Here the writer grounds terraform, so the score has to move.
      */
     const store = createInMemoryRunStore();
-    const grounded = { ...sampleTailored, still_missing: [] };
+    const grounded = groundedTailored;
     const { app, llm } = appWith([sampleJobSpec, sampleGapReport, grounded], {
       runStore: store,
     });
@@ -1315,7 +1361,7 @@ describe('GET /runs/:id — the tailored resume’s score (#27)', () => {
           answer: 'Three years of it.',
         },
       ],
-      result: { ...sampleTailored, still_missing: [] },
+      result: groundedTailored,
       status: 'done',
     });
 
@@ -1348,7 +1394,7 @@ describe('GET /runs/:id — the tailored resume’s score (#27)', () => {
           answer: 'Three years of it.',
         },
       ],
-      result: { ...sampleTailored, still_missing: [] },
+      result: groundedTailored,
       status: 'done',
     });
 
@@ -1489,7 +1535,7 @@ describe('GET /runs', () => {
 describe('GET /runs/:id — what a saved résumé is', () => {
   const finish = async () => {
     const store = createInMemoryRunStore();
-    const grounded = { ...sampleTailored, still_missing: [] };
+    const grounded = groundedTailored;
     const { app } = appWith([sampleJobSpec, sampleGapReport, grounded], {
       runStore: store,
     });
@@ -1737,7 +1783,7 @@ describe('GET /runs/:id/job — the posting a résumé was tailored against', ()
   /** A finished run, tailored against `JOB_TEXT`. */
   async function finished(opts: { owner?: string } = {}) {
     const store = createInMemoryRunStore();
-    const grounded = { ...sampleTailored, still_missing: [] };
+    const grounded = groundedTailored;
     const { app } = appWith([sampleJobSpec, sampleGapReport, grounded], {
       runStore: store,
       ...opts,
@@ -1864,7 +1910,7 @@ describe('GET /runs/:id/job — the posting a résumé was tailored against', ()
      */
     const store = createInMemoryRunStore();
     const metering = createTestMetering();
-    const grounded = { ...sampleTailored, still_missing: [] };
+    const grounded = groundedTailored;
     const { app, llm } = appWith([sampleJobSpec, sampleGapReport, grounded], {
       runStore: store,
       meter: metering.meter,

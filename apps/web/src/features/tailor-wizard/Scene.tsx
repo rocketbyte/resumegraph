@@ -32,7 +32,7 @@ export function Scene({
     <div
       className={cn(
         'mx-auto flex w-full flex-col gap-6',
-        wide ? 'max-w-6xl' : 'max-w-2xl',
+        wide ? 'max-w-7xl' : 'max-w-2xl',
         className,
       )}
     >

@@ -18,45 +18,94 @@ function weightOf(requirement: Requirement | undefined): number {
     : NICE_TO_HAVE_WEIGHT;
 }
 
+/** A whole-term pattern for each needle: never a match inside another word. */
+function termsOf(needles: readonly (string | undefined)[]): RegExp[] {
+  return needles
+    .filter((v): v is string => Boolean(v && v.trim()))
+    .map(
+      (needle) =>
+        new RegExp(
+          `(?<![a-z0-9])${needle
+            .trim()
+            .toLowerCase()
+            .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`,
+        ),
+    );
+}
+
 /**
  * Whether the writer reported this requirement as one it could not ground.
  *
  * `still_missing` is free text: the writer is told to put ungrounded
- * requirements there, not to emit ids. Matching on the id OR the requirement
- * text is therefore deliberately loose, and the alternative — changing the
- * writer's output schema so it emits ids — is a prompt change, a model-output
- * change, and a re-tuning risk on the most expensive call in the run, for a
- * display number.
+ * requirements there, not to emit ids, and it names them in its own words —
+ * "Terraform (answer not tied to a role)" for the requirement "Use Terraform
+ * for infrastructure as code". So an entry counts when it carries the id, the
+ * requirement's text, or ANY of its keywords — the exact strings an ATS greps
+ * for, which are also the words the writer reaches for.
  *
- * The failure mode is one-directional and bounded: a missed match counts a
- * flagged requirement as closed, so the score is slightly generous. It can never
- * go the other way, because this test cannot invent a `still_missing` entry.
+ * Matching on the id and the text alone missed nearly every entry the writer
+ * actually wrote, so every answered requirement counted as closed and a
+ * tailored résumé scored 100% whatever the writer had flagged. The keywords
+ * err the other way: an entry that mentions a keyword two requirements share
+ * keeps both open, which understates the score rather than overstating it —
+ * the direction a number a candidate trusts must err in.
  */
 function reportedMissing(
   requirementId: string,
   requirement: Requirement | undefined,
   stillMissing: readonly string[],
 ): boolean {
-  const needles = [requirementId, requirement?.text]
-    .filter((v): v is string => Boolean(v && v.trim()))
-    .map((v) => v.trim().toLowerCase());
-
   /*
    * As a whole term, never inside another word. A plain substring test read
    * the requirement `go` as reported missing whenever any entry mentioned
    * "Google" or "good", so an answered gap never counted as closed and the
    * tailored score came out equal to the original.
    */
-  const terms = needles.map(
-    (needle) =>
-      new RegExp(
-        `(?<![a-z0-9])${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`,
-      ),
-  );
+  const terms = termsOf([
+    requirementId,
+    requirement?.text,
+    ...(requirement?.keywords ?? []),
+  ]);
   return stillMissing.some((entry) => {
     const haystack = entry.toLowerCase();
     return terms.some((term) => term.test(haystack));
   });
+}
+
+/**
+ * Whether the tailored résumé says what this requirement screens for: one of
+ * its keywords, as a whole term, somewhere in the written text.
+ *
+ * The writer is told to use the posting's keywords wherever an answer grounds
+ * them, so an answer that was worked in leaves one behind. One that left none
+ * was not worked in — whatever the writer did or did not report — and the
+ * score does not credit it. A requirement the spec does not carry has no
+ * keywords to look for and is judged by the writer's report alone.
+ */
+function evidencedIn(
+  text: string,
+  requirement: Requirement | undefined,
+): boolean {
+  if (!requirement) return true;
+  const haystack = text.toLowerCase();
+  return termsOf(requirement.keywords).some((term) => term.test(haystack));
+}
+
+/**
+ * The single rule for a weak requirement the interview may have closed:
+ * answered (non-empty), not reported missing, and — when the tailored text is
+ * at hand — actually present in it.
+ */
+function closedByInterview(
+  requirementId: string,
+  requirement: Requirement | undefined,
+  answered: ReadonlySet<string>,
+  stillMissing: readonly string[],
+  tailoredText: string | undefined,
+): boolean {
+  if (!answered.has(requirementId)) return false;
+  if (reportedMissing(requirementId, requirement, stillMissing)) return false;
+  return tailoredText === undefined || evidencedIn(tailoredText, requirement);
 }
 
 /**
@@ -137,6 +186,7 @@ export function requirementOutcomes({
   gapReport,
   answers,
   stillMissing,
+  tailoredText,
   tailored = true,
 }: RequirementOutcomeInput): RequirementOutcome[] {
   const requirementById = new Map(
@@ -158,11 +208,15 @@ export function requirementOutcomes({
       ...(requirement ? { requirement } : {}),
     };
     if (base.covered || !tailored) return base;
-    if (!answered.has(match.requirement_id)) return base;
-    if (reportedMissing(match.requirement_id, requirement, stillMissing)) {
-      return base;
-    }
-    return { ...base, covered: true };
+    return closedByInterview(
+      match.requirement_id,
+      requirement,
+      answered,
+      stillMissing,
+      tailoredText,
+    )
+      ? { ...base, covered: true }
+      : base;
   });
 }
 
@@ -268,6 +322,12 @@ export interface ScoreAfterTailoringInput {
   answers: readonly { requirement_id: string; answer: string }[];
   /** The writer's `still_missing` list. */
   stillMissing: readonly string[];
+  /**
+   * The tailored résumé as plain text, when there is one. Read only for the
+   * requirements' own keywords — whether the posting's words made it onto the
+   * page — never for what the candidate said about themselves.
+   */
+  tailoredText?: string;
 }
 
 /**
@@ -282,7 +342,8 @@ export interface ScoreAfterTailoringInput {
  *     after = before + (100 - before) x (closed weight / weak weight)
  *
  * A requirement is CLOSED when it was weak (`partial`/`none`), the candidate
- * answered it, and the writer did not report it still missing.
+ * answered it, the writer did not report it still missing, and the tailored
+ * résumé carries one of its keywords.
  *
  * Four properties, each deliberate:
  *
@@ -301,7 +362,8 @@ export interface ScoreAfterTailoringInput {
  *   answer content.
  *
  * What it does NOT claim: this is not a re-audit of what was actually written.
- * It infers that an answered requirement the writer did not flag was worked in.
+ * It checks that an answered requirement the writer did not flag left the
+ * posting's own words on the page — a keyword test, not a judgement of proof.
  * Verifying that would mean a second `gap_analyst` pass over the tailored resume
  * — a fourth LLM call on every completed run, forever, for a display number. See
  * the change's `design.md`, decision 1.
@@ -311,6 +373,7 @@ export function scoreAfterTailoring({
   gapReport,
   answers,
   stillMissing,
+  tailoredText,
 }: ScoreAfterTailoringInput): number {
   const before = gapReport.match_score;
 
@@ -334,11 +397,17 @@ export function scoreAfterTailoring({
     const weight = weightOf(requirement);
     weakWeight += weight;
 
-    if (!answered.has(match.requirement_id)) continue;
-    if (reportedMissing(match.requirement_id, requirement, stillMissing)) {
-      continue;
+    if (
+      closedByInterview(
+        match.requirement_id,
+        requirement,
+        answered,
+        stillMissing,
+        tailoredText,
+      )
+    ) {
+      closedWeight += weight;
     }
-    closedWeight += weight;
   }
 
   // Nothing was weak: the original already matched everything the audit found,

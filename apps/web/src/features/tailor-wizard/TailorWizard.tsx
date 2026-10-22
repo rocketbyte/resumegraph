@@ -329,7 +329,7 @@ export default function TailorWizard({
               exit={{ x: '100%' }}
               transition={FRAME}
             >
-              <header className="flex shrink-0 items-center gap-4 border-b bg-[color-mix(in_oklab,var(--color-bg)_80%,transparent)] px-[max(1rem,env(safe-area-inset-left))] py-3 backdrop-blur-md sm:px-6">
+              <header className="relative z-10 flex shrink-0 items-center gap-4 border-b bg-[color-mix(in_oklab,var(--color-bg)_72%,transparent)] px-[max(1rem,env(safe-area-inset-left))] py-3 backdrop-blur-md sm:px-6">
                 <span className="flex min-w-0 items-center gap-2.5 max-sm:hidden">
                   <span className="size-8 shrink-0">
                     <BrandMark />
@@ -349,6 +349,15 @@ export default function TailorWizard({
                 >
                   <IconX />
                 </Button>
+                {/* How far along, as one line of colour pouring along the
+                    header's edge. */}
+                <motion.span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 -bottom-px h-0.5 origin-left bg-[linear-gradient(90deg,#3d6ef0,#7c5cf5,#22b8e0)]"
+                  initial={false}
+                  animate={{ scaleX: (index + 1) / STEPS.length }}
+                  transition={{ type: 'spring', stiffness: 90, damping: 20 }}
+                />
               </header>
 
               <p className="sr-only" aria-live="polite">
@@ -359,7 +368,7 @@ export default function TailorWizard({
                 })}
               </p>
 
-              <main className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[max(1rem,env(safe-area-inset-left))] py-8 sm:px-6 sm:py-12">
+              <main className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[max(1rem,env(safe-area-inset-left))] py-8 sm:px-6 sm:py-10">
                 <AnimatePresence
                   mode="popLayout"
                   custom={direction}
@@ -421,6 +430,8 @@ export default function TailorWizard({
                         <BuildingStep
                           progress={run.progress}
                           result={run.result ?? undefined}
+                          keywords={run.job?.keywords}
+                          jobTitle={run.job?.title}
                           onAssembled={() => setAssembled(true)}
                         />
                       ) : run.result && run.runId ? (
@@ -430,6 +441,7 @@ export default function TailorWizard({
                           initialTemplate={DEFAULT_TEMPLATE_ID}
                           matchScore={run.matchScore}
                           matchScoreAfter={run.matchScoreAfter}
+                          jobTitle={run.job?.title}
                           guest={guest}
                           resumes={resumeClient}
                           onFinish={() => setClosing(true)}
@@ -498,7 +510,14 @@ function Progress({ index }: { index: number }) {
               transition={{ type: 'spring', stiffness: 400, damping: 34 }}
             >
               {done ? (
-                <IconCheck size={14} aria-hidden="true" />
+                <motion.span
+                  initial={{ scale: 0, rotate: -30 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 18 }}
+                  className="grid"
+                >
+                  <IconCheck size={14} aria-hidden="true" />
+                </motion.span>
               ) : (
                 <span aria-hidden="true" className="tabular-nums">
                   {i + 1}

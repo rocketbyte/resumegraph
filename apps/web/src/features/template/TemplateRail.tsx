@@ -62,6 +62,38 @@ function renderable(templates: OfferedTemplate[]): OfferedTemplate[] {
 }
 
 /**
+ * The templates offered, as this client can draw them: the code catalog at
+ * once, then the served list when it answers. A failed request keeps the
+ * catalog — a chooser has to open either way.
+ */
+export function useOfferedTemplates(
+  client?: TemplateClient,
+): OfferedTemplate[] {
+  const [offered, setOffered] = useState<OfferedTemplate[]>(() =>
+    resolveTemplates(),
+  );
+
+  useEffect(() => {
+    const api = client ?? createTemplateClient();
+    let alive = true;
+    api
+      .listTemplates()
+      .then((templates) => {
+        // An empty response would mean an empty chooser; the catalog is a
+        // better answer than nothing at all.
+        const drawable = renderable(templates);
+        if (alive && drawable.length > 0) setOffered(drawable);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [client]);
+
+  return offered;
+}
+
+/**
  * The guarantees, reached from the badge.
  *
  * They used to be a `<details>` panel under the description — the rail's longest
@@ -143,27 +175,7 @@ export function TemplateRail({
   onSelect,
   client,
 }: TemplateRailProps) {
-  const [offered, setOffered] = useState<OfferedTemplate[]>(() =>
-    resolveTemplates(),
-  );
-
-  useEffect(() => {
-    const api = client ?? createTemplateClient();
-    let alive = true;
-    api
-      .listTemplates()
-      .then((templates) => {
-        // An empty response would mean an empty chooser; the catalog is a
-        // better answer than nothing at all.
-        const drawable = renderable(templates);
-        if (alive && drawable.length > 0) setOffered(drawable);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [client]);
-
+  const offered = useOfferedTemplates(client);
   const current = offered.find((t) => t.id === selected) ?? offered[0];
 
   return (

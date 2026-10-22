@@ -2069,6 +2069,7 @@ search** (Applications · Calendar), above Workspace.
 | 137 | `web-tailwind-styles`             | modifies `design-system`                                                                                         | 🔨     |
 | 138 | `web-clean-calm`                  | modifies `design-system`                                                                                         | 🔨     |
 | 139 | `tailor-wizard`                   | modifies `tailoring-ux`, `runs-api`                                                                              | ✍️     |
+| 140 | `tailor-wizard-polish`            | modifies `tailoring-ux`, `domain-model`, `answer-attribution`                                                    | ✍️     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Résumé →
@@ -2076,6 +2077,12 @@ search** (Applications · Calendar), above Workspace.
   the candidate's résumé laid out, the posting's requirements settling into met / partial / missing,
   the tailored résumé assembling as the writer streams. `POST /runs` adds a projected `requirements`
   list (no résumé text). Motion (lazy) + `partial-json`. **Zero added LLM spend; no new PII.**
+- `tailor-wizard-polish`: an **honest tailored score** (a requirement the writer names by a keyword
+  stays open; an answer counts only once its keyword is on the page — runs no longer all score
+  100%), **roles for an uploaded résumé** (the gap analyst lists them, so a first tailoring or a
+  guest can say where an answer happened), and the wizard finished: a scanned résumé page, a
+  drafting page on a liquid halo, the improvement leading the Template step, fixed-size inputs.
+  Paper shaders + `canvas-confetti` (lazy). **No added model call; roles stored with the run.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,

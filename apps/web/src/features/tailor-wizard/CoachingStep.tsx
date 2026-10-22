@@ -22,7 +22,7 @@ import {
 } from '../tailor/InterviewDialog.js';
 import { Leaving } from './Leaving.js';
 import { Scene } from './Scene.js';
-import { SETTLE, STEP, stepVariants } from './motion.js';
+import { STEP, stepVariants } from './motion.js';
 
 /**
  * The run's questions, one at a time (#139): the same questions, the same
@@ -89,41 +89,27 @@ export function CoachingStep({ run }: { run: UseRun }) {
         </>
       }
     >
-      <div className="flex gap-1" aria-hidden="true">
+      {/* Where the candidate is: each answered question pours its segment
+          full. Nothing else accumulates above the question — the answer box
+          stays where it is however many have been answered. */}
+      <div className="flex gap-1.5" aria-hidden="true">
         {questions.map((q, i) => (
-          <motion.span
+          <span
             key={q.requirement_id}
-            className="h-1 flex-1 origin-left rounded-full bg-(--color-surface-3)"
-            animate={{
-              backgroundColor:
-                i < cursor
-                  ? 'var(--color-accent)'
-                  : i === cursor
-                    ? 'var(--color-accent-line)'
-                    : 'var(--color-surface-3)',
-            }}
-            transition={SETTLE}
-          />
+            className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-(--color-surface-3)"
+          >
+            <motion.span
+              className="absolute inset-0 origin-left rounded-full bg-[linear-gradient(90deg,#3d6ef0,#7c5cf5,#22b8e0)]"
+              initial={false}
+              animate={{
+                scaleX: i < cursor ? 1 : i === cursor ? 0.18 : 0,
+                opacity: i <= cursor ? 1 : 0,
+              }}
+              transition={{ type: 'spring', stiffness: 160, damping: 24 }}
+            />
+          </span>
         ))}
       </div>
-
-      {run.answeredPairs.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label={m.coach_title()}>
-          {run.answeredPairs.map((pair) => (
-            <motion.li
-              key={pair.question.requirement_id}
-              layout
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={SETTLE}
-              className="flex max-w-full items-center gap-1 rounded-full bg-(--color-success-weak) px-2.5 py-1 text-xs font-medium text-(--color-success-ink)"
-            >
-              <IconCheck size={12} aria-hidden="true" />
-              <span className="truncate">{pair.question.requirement}</span>
-            </motion.li>
-          ))}
-        </ul>
-      )}
 
       <AnimatePresence mode="popLayout" custom={direction} initial={false}>
         <motion.div
@@ -143,7 +129,7 @@ export function CoachingStep({ run }: { run: UseRun }) {
                   size={56}
                   className="-mt-1 shrink-0 max-sm:hidden"
                 />
-                <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-xl rounded-tl-sm bg-(--color-accent-surface) px-5 py-4">
+                <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-2xl rounded-tl-sm bg-(--color-accent-surface) px-5 py-4 shadow-[0_12px_30px_-24px_rgb(61_110_240/0.6)]">
                   <p className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-(--color-text-muted)">
                     <Badge
                       variant={
@@ -176,7 +162,7 @@ export function CoachingStep({ run }: { run: UseRun }) {
                 </div>
                 <Textarea
                   ref={box}
-                  className="min-h-28 resize-none bg-card"
+                  className="h-36 resize-none overflow-y-auto bg-card text-[0.9375rem] leading-relaxed field-sizing-fixed"
                   aria-label={m.coach_answer_label({
                     question: questionLabel(cursor, total),
                   })}
