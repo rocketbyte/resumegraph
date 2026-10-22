@@ -189,6 +189,6 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@resumekit/export": "catalog:"
+    "@resumekit/react": "catalog:"
   }
 }

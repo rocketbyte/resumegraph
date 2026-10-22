@@ -1,6 +1,4 @@
 import { configure } from '@testing-library/react';
-// Every template ready up front, so a document renders in the same tick.
-import '@resumekit/react/all-templates';
 import { beforeEach } from 'vitest';
 import { setLocale } from './paraglide/runtime.js';
 import { markLocaleUnsaved } from './i18n/index.js';

@@ -3,21 +3,21 @@
  * sheet, then one per template the gallery shows. A template added to the
  * gallery is added here too; `render.spec.ts` holds the two lists together.
  */
-@import '@resumekit/static/templates.css';
-@import '@resumekit/static/templates/harvard.css';
-@import '@resumekit/static/templates/executive.css';
-@import '@resumekit/static/templates/meridian.css';
-@import '@resumekit/static/templates/cobalt.css';
-@import '@resumekit/static/templates/ivy.css';
-@import '@resumekit/static/templates/classic.css';
-@import '@resumekit/static/templates/compact.css';
-@import '@resumekit/static/templates/timeline.css';
-@import '@resumekit/static/templates/modern.css';
-@import '@resumekit/static/templates/stylish.css';
-@import '@resumekit/static/templates/creative.css';
-@import '@resumekit/static/templates/contemporary.css';
-@import '@resumekit/static/templates/double-column.css';
-@import '@resumekit/static/templates/double-column-logos.css';
-@import '@resumekit/static/templates/elegant.css';
-@import '@resumekit/static/templates/elegant-logos.css';
-@import '@resumekit/static/templates/polished.css';
+@import '@resumekit/react/static.css';
+@import '@resumekit/react/static/harvard.css';
+@import '@resumekit/react/static/executive.css';
+@import '@resumekit/react/static/meridian.css';
+@import '@resumekit/react/static/cobalt.css';
+@import '@resumekit/react/static/ivy.css';
+@import '@resumekit/react/static/classic.css';
+@import '@resumekit/react/static/compact.css';
+@import '@resumekit/react/static/timeline.css';
+@import '@resumekit/react/static/modern.css';
+@import '@resumekit/react/static/stylish.css';
+@import '@resumekit/react/static/creative.css';
+@import '@resumekit/react/static/contemporary.css';
+@import '@resumekit/react/static/double-column.css';
+@import '@resumekit/react/static/double-column-logos.css';
+@import '@resumekit/react/static/elegant.css';
+@import '@resumekit/react/static/elegant-logos.css';
+@import '@resumekit/react/static/polished.css';

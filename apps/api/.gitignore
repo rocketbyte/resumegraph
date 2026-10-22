@@ -1,4 +1,4 @@
-# The PDF document bundle, staged from @resumekit/export at build time
+# The PDF document bundle, staged from @resumekit/react at build time
 # (tools/stage-export-bundle.mjs). Ignored here rather than in the root
 # .gitignore, which the build's asset copy honours.
 .export-bundle/
