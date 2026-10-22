@@ -175,8 +175,7 @@ describe('AppShell', () => {
     renderShell();
     expect(await screen.findByRole('link', { name: /Documents/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Career profile' })).toBeTruthy();
-    /* The action, above the list rather than in it — a verb among nouns was
-       both mis-grouped and under-weighted. */
+    /* The action floats in the corner of the workspace, not in the list. */
     expect(
       screen.getByRole('link', { name: 'Tailor a resume to a job' }),
     ).toBeTruthy();
@@ -224,7 +223,6 @@ describe('AppShell', () => {
   it.each([
     ['/resumes', 'Documents'],
     ['/global-resume', 'Career profile'],
-    ['/resumes/new', 'Tailor a resume to a job'],
     ['/resumes/run-1', 'Documents'],
     ['/cover-letters', 'Cover letters'],
   ])('marks exactly one section current on %s', async (path, expected) => {

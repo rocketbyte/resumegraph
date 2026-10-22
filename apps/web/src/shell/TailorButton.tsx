@@ -1,0 +1,37 @@
+import { Link } from 'react-router-dom';
+import { IconWand } from '@tabler/icons-react';
+import { cn } from '@/lib/utils';
+import { m } from '../i18n/index.js';
+
+const TAILOR_PATH = '/resumes/new';
+
+/**
+ * Where the button floats: the workspaces. Not on the landing page, and not
+ * anywhere under a résumé — the tailoring flow is where it leads, and the
+ * editor and saved résumé keep their own save bar and side panel there.
+ */
+export const showsTailorButton = (pathname: string): boolean =>
+  pathname !== '/' && !/^\/resumes\/.+/.test(pathname);
+
+/**
+ * The one action the product exists for, floating in the corner of every
+ * workspace (#138) rather than heading the rail: always in reach, never a row
+ * of navigation. A pill with its label on a wide screen, the icon alone on a
+ * phone, where the label would cover the content.
+ */
+export function TailorButton({ className }: { className?: string }) {
+  return (
+    <Link
+      to={TAILOR_PATH}
+      aria-label={m.nav_tailor_label()}
+      title={m.nav_tailor_label()}
+      className={cn(
+        'fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex size-14 items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground no-underline shadow-[0_2px_0_0_var(--color-accent-hover),0_12px_28px_-10px_oklch(0.45_0.15_258/0.55)] transition-[background,transform] duration-(--dur-fast) ease-(--ease-out) hover:-translate-y-0.5 hover:bg-(--color-accent-hover) hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus-ring) motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:right-6 sm:bottom-6 sm:h-12 sm:w-auto sm:px-5 print:hidden [&_svg]:size-5',
+        className,
+      )}
+    >
+      <IconWand aria-hidden="true" />
+      <span className="max-sm:sr-only">{m.nav_tailor()}</span>
+    </Link>
+  );
+}

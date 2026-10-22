@@ -7,7 +7,6 @@ import {
   IconFileText,
   IconMail,
   IconUser,
-  IconWand,
   type Icon as TablerIcon,
 } from '@tabler/icons-react';
 import {
@@ -161,7 +160,6 @@ export function Sidebar({
     setOpenMobile(false);
     onNavigate();
   };
-  const tailoring = isTailoring(pathname);
 
   return (
     // The rail as the product has always drawn it: a surface card inset from
@@ -187,34 +185,6 @@ export function Sidebar({
               Resume Graph
             </span>
           </div>
-          {/* The one action the product exists for, weighted as an action. */}
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                size="lg"
-                tooltip={m.nav_tailor()}
-                isActive={tailoring}
-                className="mt-5 mb-2 h-9 w-full justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground ring-(--color-focus-ring) ring-offset-2 transition-colors hover:bg-(--color-accent-hover) hover:text-primary-foreground data-active:bg-(--color-accent-hover) data-active:text-primary-foreground group-data-[collapsible=icon]:mt-5 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5"
-                render={
-                  <Link
-                    to={TAILOR_PATH}
-                    onClick={navigate}
-                    aria-label={m.nav_tailor_label()}
-                    aria-current={tailoring ? 'page' : undefined}
-                  />
-                }
-              >
-                <IconWand />
-                <span
-                  data-nav-label=""
-                  className="group-data-[collapsible=icon]:hidden"
-                >
-                  {m.nav_tailor()}
-                </span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-          <SidebarSeparator className="mx-3 mt-2 data-horizontal:w-auto" />
         </SidebarHeader>
 
         <SidebarContent className="gap-0">

@@ -49,6 +49,7 @@ import { ScreenActionSlotProvider } from './ScreenActions.js';
 import { EditResume, SavedResume } from '../routes/documentRoutes.js';
 import { ShellToggle } from './ShellControls.js';
 import { Sidebar } from './Sidebar.js';
+import { showsTailorButton, TailorButton } from './TailorButton.js';
 import { SidebarCollapseProvider } from './SidebarCollapse.js';
 import { Resumes } from '../routes/Resumes.js';
 import { TailorWorkspace } from '../features/tailor/TailorWorkspace.js';
@@ -461,6 +462,8 @@ function ShellLayout({
                 className={cn(
                   SHELL_MAIN,
                   'md:ps-[calc(var(--space-5)+1.25rem)]',
+                  /* Room under the last row for the floating action. */
+                  showsTailorButton(location.pathname) && 'pb-28',
                 )}
               >
                 {emailVerification?.pending() && (
@@ -567,7 +570,15 @@ function ShellLayout({
             </div>
           </ScreenActionSlotProvider>
         </SidebarInset>
-        <Toaster position="bottom-right" />
+        {showsTailorButton(location.pathname) && <TailorButton />}
+        {/* Toasts rise above the floating action rather than over it. */}
+        <Toaster
+          position="bottom-right"
+          {...(showsTailorButton(location.pathname) && {
+            offset: { bottom: '5.5rem' },
+            mobileOffset: { bottom: '5.5rem' },
+          })}
+        />
       </SidebarCollapseProvider>
     </TooltipProvider>
   );
