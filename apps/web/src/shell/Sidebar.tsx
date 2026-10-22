@@ -194,7 +194,7 @@ export function Sidebar({
                 size="lg"
                 tooltip={m.nav_tailor()}
                 isActive={tailoring}
-                className="mt-5 mb-2 h-9 w-full justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground ring-(--color-focus-ring) ring-offset-2 transition-colors hover:bg-(--color-accent-hover) hover:text-primary-foreground data-active:bg-(--color-accent-hover) data-active:text-primary-foreground group-data-[collapsible=icon]:mt-5 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5"
+                className="mt-5 mb-2 h-9 w-full justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground ring-(--color-focus-ring) ring-offset-2 transition-colors hover:bg-(--color-accent-hover) hover:text-primary-foreground data-active:bg-(--color-accent-hover) data-active:text-primary-foreground group-data-[collapsible=icon]:mt-5 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5"
                 render={
                   <Link
                     to={TAILOR_PATH}
@@ -214,7 +214,7 @@ export function Sidebar({
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
-          <SidebarSeparator className="mx-3 mt-2 w-auto" />
+          <SidebarSeparator className="mx-3 mt-2 data-horizontal:w-auto" />
         </SidebarHeader>
 
         <SidebarContent className="gap-0">
@@ -222,7 +222,9 @@ export function Sidebar({
             const headingId = `${idBase}-${group.id}`;
             return (
               <div key={group.id}>
-                {index > 0 && <SidebarSeparator className="mx-3 mt-5 w-auto" />}
+                {index > 0 && (
+                  <SidebarSeparator className="mx-3 mt-5 data-horizontal:w-auto" />
+                )}
                 <SidebarGroup className="px-0 pt-4 pb-0">
                   <SidebarGroupLabel
                     id={headingId}
@@ -239,7 +241,7 @@ export function Sidebar({
                           <span
                             data-nav-row=""
                             aria-label={item.label}
-                            className="flex items-center gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 [&_svg]:size-5 [&_svg]:shrink-0"
+                            className="flex items-center gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 [&_svg]:size-5 [&_svg]:shrink-0"
                           >
                             <item.icon />
                             <span
@@ -256,7 +258,7 @@ export function Sidebar({
                           <SidebarMenuButton
                             tooltip={item.label}
                             isActive={item.owns(pathname)}
-                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25]"
+                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25]"
                             render={
                               <Link
                                 to={item.to}

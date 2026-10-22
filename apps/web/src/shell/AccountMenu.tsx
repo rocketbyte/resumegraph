@@ -59,7 +59,7 @@ export function AccountMenu({
           <SidebarMenuButton
             size="lg"
             aria-label={m.account_menu()}
-            className="data-popup-open:bg-sidebar-accent"
+            className="data-popup-open:bg-sidebar-accent group-data-[collapsible=icon]:mx-auto"
           />
         }
       >
