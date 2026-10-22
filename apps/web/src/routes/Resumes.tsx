@@ -331,6 +331,12 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
             <p className={PAGE_LEDE}>
               {m.lib_matching({ query: params.get('q') ?? '' })}
             </p>
+          ) : view === 'active' ? (
+            visible && (
+              <p className={PAGE_LEDE}>
+                {m.lib_lede_count({ count: visible.length })}
+              </p>
+            )
           ) : (
             view === 'archived' && (
               <p className={PAGE_LEDE}>

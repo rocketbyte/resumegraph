@@ -354,7 +354,7 @@ export function Applications({
             : m.track_title()}
         </h1>
         {archivedView === 'active' && state.status === 'ready' && (
-          <p className={cn(PAGE_LEDE, 'mt-1 text-sm')}>
+          <p className={PAGE_LEDE}>
             {m.track_lede_active({ count: active })}
             {nextRounds.thisWeek > 0 &&
               ` · ${m.track_lede_rounds({ count: nextRounds.thisWeek })}`}

@@ -1333,6 +1333,26 @@
       }
     }
   ],
+  "lib_lede_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} document",
+        "countPlural=other": "{count} documents"
+      }
+    }
+  ],
+  "covers_lede_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} cover letter",
+        "countPlural=other": "{count} cover letters"
+      }
+    }
+  ],
   "track_lede_rounds": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

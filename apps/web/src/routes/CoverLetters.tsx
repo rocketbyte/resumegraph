@@ -183,6 +183,11 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
           <h1 className={PAGE_TITLE}>
             {view === 'archived' ? m.covers_title_archived() : m.covers_title()}
           </h1>
+          {view === 'active' && shown && (
+            <p className={PAGE_LEDE}>
+              {m.covers_lede_count({ count: shown.length })}
+            </p>
+          )}
           {view === 'archived' && (
             <p className={PAGE_LEDE}>
               {m.lib_archived_lede()}{' '}

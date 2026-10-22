@@ -356,7 +356,7 @@ export function Calendar({ client: injected }: CalendarProps) {
       <header className={PAGE_HEAD}>
         <div>
           <h1 className={PAGE_TITLE}>{m.nav_calendar()}</h1>
-          <p className={cn(PAGE_LEDE, 'mt-1 text-sm')}>
+          <p className={PAGE_LEDE}>
             {thisWeek > 0
               ? m.cal_lede_rounds({ count: thisWeek })
               : m.cal_lede_none()}
