@@ -43,14 +43,38 @@ token for); `pnpm dev:guest` runs that offline, with the emulator.
 
 ## Release
 
-1. **One-time, infrastructure:** custom tokens are signed by the API's runtime service account,
-   which needs `roles/iam.serviceAccountTokenCreator` **on itself**. Without it the connect page
-   shows an error and the failure is reported to Sentry.
-2. Build with production values (`VITE_API_BASE_URL`, `VITE_EXTENSION_APP_URL=https://app.resumegraph.io`,
-   the production `VITE_FIREBASE_*`), bump `version` in `package.json`, and zip the contents of
-   `dist/`.
-3. Upload to the Chrome Web Store. The store assigns the extension id: set the repository variable
-   `VITE_EXTENSION_IDS` to it (CI writes it into the web app's build) and redeploy the web app.
+**Package** (locally, from the root `.env.production`, or `--env-file <path>`):
+
+```sh
+pnpm nx run extension:package   # → apps/extension/release/resume-graph-extension-<version>.zip
+```
+
+It builds from that one file only — inherited `VITE_*` values (Nx loads the root `.env`, with the
+demo project and the Auth emulator) are dropped — and refuses a package whose manifest points at a
+local address or whose bundle still targets the emulator or the demo project.
+
+**From CI:** Actions → **Browser extension release** builds the same package from the repository
+variables and keeps it as the run's artifact. With **publish** ticked it uploads it to the Chrome
+Web Store and submits it for review (Chrome Web Store API V2, as a service account).
+
+**First time only** — the store API cannot create an item:
+
+1. Create the developer account (Chrome Web Store Developer Dashboard: one-time $5, 2-step
+   verification).
+2. **New item** → upload the zip (from the workflow's artifact, or `extension:package`). Fill in the
+   listing from `store/LISTING.md` and the graphics in `store/`.
+3. Copy the item id and the publisher id from the dashboard into the repository variables
+   `CWS_ITEM_ID` and `CWS_PUBLISHER_ID`, and add the service account from
+   `secrets.FIREBASE_SERVICE_ACCOUNT` under the dashboard's **Account → Service accounts**.
+4. Set `VITE_EXTENSION_IDS` to the item id and redeploy the web app. Never add an unpacked
+   development id there: it is derived from a folder path, so anyone could reproduce it.
+5. Submit for review.
+
+**Every release after:** bump `version` in `package.json`, merge, and run the workflow with
+**publish**.
+
+**Infrastructure (done):** the API's runtime service account holds Service Account Token Creator
+on itself, which signing custom tokens needs.
 
 ### Permission justifications (for the store listing)
 

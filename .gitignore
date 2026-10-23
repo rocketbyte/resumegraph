@@ -84,3 +84,4 @@ tools/load-test/.users.json
 
 # Local marketing drafts (posts, ads, videos), not part of the product
 marketing-content/
+apps/extension/release/
