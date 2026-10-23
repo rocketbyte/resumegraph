@@ -1,0 +1,215 @@
+@import '@resumegraph/ui-tokens/tokens.css';
+
+/*
+ * The popup, in the app's own tokens: the same type, colours and radii, and
+ * the same soft motion — controls ease, nothing jumps — held still for a
+ * reader who asked for less motion.
+ */
+:root {
+  color-scheme: light;
+}
+body {
+  margin: 0;
+  width: 360px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: 400 14px/1.45 var(--font-sans, system-ui, sans-serif);
+}
+.popup {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  animation: popup-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.popup__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.popup__brand {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+  font-size: 11px;
+  font-weight: 700;
+}
+.popup__name {
+  font-weight: 600;
+}
+.popup h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.popup__panel,
+.popup__form {
+  display: grid;
+  gap: 10px;
+}
+.popup__muted {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.popup__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-subtle);
+}
+.popup__error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: color-mix(
+    in oklab,
+    var(--color-danger, #c0392b) 10%,
+    transparent
+  );
+  color: var(--color-danger, #c0392b);
+  font-size: 13px;
+}
+.popup label,
+.popup fieldset {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.popup label > span,
+.popup legend {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+.popup input:not([type='radio']),
+.popup select {
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+.popup input:not([type='radio']):hover,
+.popup select:hover {
+  border-color: var(--color-border-hover);
+}
+.popup input:focus-visible,
+.popup select:focus-visible,
+.popup button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--color-accent) 35%, transparent);
+}
+.popup__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.popup__segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+.popup__segmented label {
+  display: block;
+  padding: 6px 8px;
+  border-radius: calc(var(--radius-md) - 2px);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 200ms ease;
+}
+.popup__segmented label[data-on] {
+  background: var(--color-surface);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.12);
+}
+.popup__segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.btn {
+  height: 38px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 200ms ease,
+    translate 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 150ms ease;
+}
+.btn--primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+}
+.btn--primary:hover {
+  translate: 0 -1px;
+}
+.btn:active {
+  scale: 0.97;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.popup__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+  font-size: 12px;
+  color: var(--color-text-subtle);
+}
+.popup__foot span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popup__link {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .popup {
+    animation: none;
+  }
+  .btn,
+  .popup input,
+  .popup select {
+    transition: none;
+  }
+  .btn--primary:hover {
+    translate: none;
+  }
+}

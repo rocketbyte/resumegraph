@@ -333,6 +333,8 @@ jobs:
           VITE_REQUIRE_VERIFIED_EMAIL: ${{ vars.VITE_REQUIRE_VERIFIED_EMAIL }}
           # Guests may start without an account (#117). Off until the rollout.
           VITE_GUEST_MODE: ${{ vars.VITE_GUEST_MODE }}
+          # The browser extension ids the connect page hands a sign-in token to (#141).
+          VITE_EXTENSION_IDS: ${{ vars.VITE_EXTENSION_IDS }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
@@ -351,6 +353,7 @@ jobs:
             echo "VITE_APP_CHECK_SITE_KEY=${VITE_APP_CHECK_SITE_KEY}"
             echo "VITE_REQUIRE_VERIFIED_EMAIL=${VITE_REQUIRE_VERIFIED_EMAIL}"
             echo "VITE_GUEST_MODE=${VITE_GUEST_MODE}"
+            echo "VITE_EXTENSION_IDS=${VITE_EXTENSION_IDS}"
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
             echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"

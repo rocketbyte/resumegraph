@@ -3,6 +3,7 @@ import { UnauthorizedError } from '@resumegraph/core';
 import { getAuthAdmin } from '../firebase.js';
 import type {
   CallerIdentity,
+  CustomTokenMinter,
   IdentityResolver,
   OwnerResolver,
 } from '../auth.js';
@@ -51,6 +52,15 @@ function isTokenRejection(error: unknown): boolean {
 }
 
 /** The same verification, for routes that only need the owner id. */
+/**
+ * Custom tokens, signed by the runtime's own service account. Signing needs
+ * `iam.serviceAccounts.signBlob` — the account must hold Service Account Token
+ * Creator on itself — and a refusal is thrown as-is, so it is reported.
+ */
+export function createFirebaseCustomTokenMinter(): CustomTokenMinter {
+  return (uid) => getAuthAdmin().createCustomToken(uid);
+}
+
 export function createFirebaseOwnerResolver(): OwnerResolver {
   const identity = createFirebaseIdentityResolver();
   return async (c: Context): Promise<string> => (await identity(c)).uid;

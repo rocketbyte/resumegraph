@@ -1,0 +1,114 @@
+{
+  "extName": {
+    "message": "Resume Graph: seguimiento de postulaciones"
+  },
+  "extDescription": {
+    "message": "Guarda cualquier oferta en tu seguimiento de Resume Graph con un clic, con el puesto, la empresa y la descripción ya completados."
+  },
+  "actionTitle": {
+    "message": "Guardar esta oferta en Resume Graph"
+  },
+  "connectTitle": {
+    "message": "Guarda esta oferta con un clic"
+  },
+  "connectText": {
+    "message": "Conecta tu cuenta de Resume Graph una vez y guarda desde aquí cualquier oferta en tu seguimiento."
+  },
+  "connectButton": {
+    "message": "Conectar mi cuenta"
+  },
+  "connectHint": {
+    "message": "Abre Resume Graph en una pestaña nueva. Gratis en todos los planes."
+  },
+  "reading": {
+    "message": "Leyendo esta página…"
+  },
+  "unreadable": {
+    "message": "No podemos leer esta página. Abre una oferta de empleo e inténtalo de nuevo."
+  },
+  "formTitle": {
+    "message": "Guardar esta oferta"
+  },
+  "fieldRole": {
+    "message": "Puesto"
+  },
+  "fieldCompany": {
+    "message": "Empresa"
+  },
+  "fieldLocation": {
+    "message": "Ubicación"
+  },
+  "fieldWorkMode": {
+    "message": "Modalidad"
+  },
+  "workModeAny": {
+    "message": "Sin especificar"
+  },
+  "workModeRemote": {
+    "message": "Remoto"
+  },
+  "workModeHybrid": {
+    "message": "Híbrido"
+  },
+  "workModeOnsite": {
+    "message": "Presencial"
+  },
+  "fieldStage": {
+    "message": "¿En qué punto estás?"
+  },
+  "stageApplied": {
+    "message": "Ya postulé"
+  },
+  "stageSaved": {
+    "message": "Aún no postulé"
+  },
+  "fieldPosting": {
+    "message": "Descripción del puesto"
+  },
+  "postingFound": {
+    "message": "Se guarda con la postulación, para adaptar tu currículum más tarde."
+  },
+  "postingMissing": {
+    "message": "No encontramos la descripción en esta página. Puedes pegarla más tarde."
+  },
+  "save": {
+    "message": "Guardar en mi seguimiento"
+  },
+  "saving": {
+    "message": "Guardando…"
+  },
+  "saved": {
+    "message": "Guardada en tu seguimiento"
+  },
+  "openApplication": {
+    "message": "Abrir en Resume Graph"
+  },
+  "alreadyTracked": {
+    "message": "Ya sigues esta oferta"
+  },
+  "invalidField": {
+    "message": "Revisa el campo $FIELD$.",
+    "placeholders": {
+      "field": {
+        "content": "$1"
+      }
+    }
+  },
+  "failed": {
+    "message": "No pudimos guardarla. Inténtalo de nuevo en un momento."
+  },
+  "signedOut": {
+    "message": "Tu sesión terminó. Vuelve a conectar tu cuenta."
+  },
+  "signedInAs": {
+    "message": "Conectado como $EMAIL$",
+    "placeholders": {
+      "email": {
+        "content": "$1"
+      }
+    }
+  },
+  "signOut": {
+    "message": "Cerrar sesión"
+  }
+}

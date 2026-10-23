@@ -55,6 +55,7 @@ import {
 import { loadExportAssets } from './export/assets.js';
 import { createResumeExtractor } from './adapters/resume-extractor.js';
 import {
+  createFirebaseCustomTokenMinter,
   createFirebaseIdentityResolver,
   createFirebaseTokenVerifier,
 } from './adapters/firebase-auth.js';
@@ -80,6 +81,7 @@ import {
   devIdentityResolver,
   requiringVerifiedEmail,
   guestGate,
+  type CustomTokenMinter,
   type IdentityResolver,
   type OwnerResolver,
 } from './auth.js';
@@ -218,6 +220,8 @@ export interface RunsDeps {
   resolveFailure: ResolveFailure;
   /** Owner id plus the token's email — used only by `/me`. */
   identity: IdentityResolver;
+  /** Signs the browser extension in as the verified caller (#141). */
+  mintCustomToken: CustomTokenMinter;
   /**
    * Producing the resume as a PDF, or absent when the renderer is not
    * configured. Absent is a supported state: the export route reports itself
@@ -265,6 +269,7 @@ export interface DepOverrides {
   payments?: PaymentStack;
   owner?: OwnerResolver;
   identity?: IdentityResolver;
+  mintCustomToken?: CustomTokenMinter;
   rateLimiter?: RateLimiter;
   failureLog?: FailureLog;
   routing?: ModelRouting;
@@ -851,6 +856,16 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     reportFailure,
     resolveFailure: makeResolveFailure(failureLog, reportFailure),
     identity,
+    mintCustomToken:
+      overrides.mintCustomToken ??
+      (process.env['CVGS_AUTH'] === 'dev'
+        ? /* Dev auth has no Firebase account to sign in as. */
+          async () => {
+            throw new MisconfiguredError(
+              'the browser extension needs CVGS_AUTH=firebase',
+            );
+          }
+        : createFirebaseCustomTokenMinter()),
     documentRenderer: overrides.documentRenderer ?? rendering?.renderer,
     rendererVersion: overrides.rendererVersion ?? rendering?.version,
     accountDeletion,

@@ -57,6 +57,16 @@ export default [
                 'scope:design',
               ],
             },
+            // apps/extension -> libs/core (the application schema) + tokens. It
+            // runs in the candidate's browser: no agents, no templates, no API code.
+            {
+              sourceTag: 'scope:extension',
+              onlyDependOnLibsWithTags: [
+                'scope:extension',
+                'scope:core',
+                'scope:design',
+              ],
+            },
             // libs/ui-tokens -> nothing. CSS custom properties depend on no code.
             {
               sourceTag: 'scope:design',

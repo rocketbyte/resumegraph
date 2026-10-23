@@ -44,6 +44,7 @@ import { intakeRoutes } from './routes/intake.js';
 import { billingRoutes } from './routes/billing.js';
 import { paymentsWebhookRoutes } from './routes/payments-webhook.js';
 import { guestRoutes } from './routes/guest.js';
+import { extensionRoutes } from './routes/extension.js';
 import { applicationRoutes } from './routes/applications.js';
 import { interviewRoutes } from './routes/interviews.js';
 import { reminderRoutes } from './routes/reminders.js';
@@ -301,6 +302,7 @@ export function createApp(deps: RunsDeps): Hono {
   app.route('/', insightsRoutes(deps));
   app.route('/', billingRoutes(deps));
   app.route('/', guestRoutes(deps));
+  app.route('/', extensionRoutes(deps));
 
   /*
    * Every thrown error gets a deliberate status, in one place. Expected

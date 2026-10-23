@@ -1886,5 +1886,11 @@
   "track_form_applied_hint": "You've sent your application",
   "track_form_further": "Further along?",
   "track_form_not_yet": "Not yet",
-  "track_next_tailor": "Tailor a resume"
+  "track_next_tailor": "Tailor a resume",
+  "ext_title": "Connect the Resume Graph extension",
+  "ext_connecting": "Connecting your account…",
+  "ext_connected_title": "The extension is connected",
+  "ext_connected_text": "You can close this tab. Open the extension on any job posting to save it to your tracker.",
+  "ext_unknown": "This extension isn’t one we recognize, so we didn’t connect it. Install the Resume Graph extension from the Chrome Web Store and try again.",
+  "ext_failed": "We couldn’t connect the extension. Make sure it’s installed and enabled, then try again."
 }

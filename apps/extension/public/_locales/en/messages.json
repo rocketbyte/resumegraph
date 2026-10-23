@@ -1,0 +1,114 @@
+{
+  "extName": {
+    "message": "Resume Graph: Job Application Tracker"
+  },
+  "extDescription": {
+    "message": "Save any job posting to your Resume Graph tracker in one click, with the role, company and job description filled in for you."
+  },
+  "actionTitle": {
+    "message": "Save this job to Resume Graph"
+  },
+  "connectTitle": {
+    "message": "Track this job in one click"
+  },
+  "connectText": {
+    "message": "Connect your Resume Graph account once, then save any job posting to your tracker from here."
+  },
+  "connectButton": {
+    "message": "Connect my account"
+  },
+  "connectHint": {
+    "message": "Opens Resume Graph in a new tab. Free on every plan."
+  },
+  "reading": {
+    "message": "Reading this page…"
+  },
+  "unreadable": {
+    "message": "This page can’t be read. Open a job posting and try again."
+  },
+  "formTitle": {
+    "message": "Save this job"
+  },
+  "fieldRole": {
+    "message": "Role"
+  },
+  "fieldCompany": {
+    "message": "Company"
+  },
+  "fieldLocation": {
+    "message": "Location"
+  },
+  "fieldWorkMode": {
+    "message": "Work mode"
+  },
+  "workModeAny": {
+    "message": "Not specified"
+  },
+  "workModeRemote": {
+    "message": "Remote"
+  },
+  "workModeHybrid": {
+    "message": "Hybrid"
+  },
+  "workModeOnsite": {
+    "message": "On-site"
+  },
+  "fieldStage": {
+    "message": "Where are you with it?"
+  },
+  "stageApplied": {
+    "message": "Applied"
+  },
+  "stageSaved": {
+    "message": "Not applied yet"
+  },
+  "fieldPosting": {
+    "message": "Job description"
+  },
+  "postingFound": {
+    "message": "Saved with the application, so you can tailor a resume to it later."
+  },
+  "postingMissing": {
+    "message": "No job description found on this page. You can paste it in later."
+  },
+  "save": {
+    "message": "Save to my tracker"
+  },
+  "saving": {
+    "message": "Saving…"
+  },
+  "saved": {
+    "message": "Saved to your tracker"
+  },
+  "openApplication": {
+    "message": "Open in Resume Graph"
+  },
+  "alreadyTracked": {
+    "message": "You already track this job"
+  },
+  "invalidField": {
+    "message": "Check the $FIELD$ field.",
+    "placeholders": {
+      "field": {
+        "content": "$1"
+      }
+    }
+  },
+  "failed": {
+    "message": "We couldn’t save it. Try again in a moment."
+  },
+  "signedOut": {
+    "message": "Your session ended. Connect your account again."
+  },
+  "signedInAs": {
+    "message": "Signed in as $EMAIL$",
+    "placeholders": {
+      "email": {
+        "content": "$1"
+      }
+    }
+  },
+  "signOut": {
+    "message": "Sign out"
+  }
+}

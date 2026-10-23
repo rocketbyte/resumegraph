@@ -42,6 +42,13 @@ export type IdentityResolver = (
   c: Context,
 ) => Promise<CallerIdentity> | CallerIdentity;
 
+/**
+ * Mints a Firebase custom token for a uid — what the browser extension signs
+ * in with (#141). A capability, not a lookup: whoever holds the token is that
+ * account, so only the extension-token route calls it, for the verified caller.
+ */
+export type CustomTokenMinter = (uid: string) => Promise<string>;
+
 /** Dev identity: the dev owner id, with an optional `x-owner-email`. Not for production. */
 export const devIdentityResolver: IdentityResolver = (c) => ({
   uid: devOwnerResolver(c) as string,

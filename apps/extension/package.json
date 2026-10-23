@@ -1,0 +1,33 @@
+{
+  "name": "@resumegraph/extension",
+  "version": "0.1.0",
+  "private": true,
+  "nx": {
+    "name": "extension",
+    "tags": [
+      "scope:extension",
+      "type:app"
+    ],
+    "targets": {
+      "build": {
+        "dependsOn": [
+          "^build"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "^build"
+        ]
+      }
+    }
+  },
+  "dependencies": {
+    "@resumegraph/core": "workspace:*",
+    "@resumegraph/ui-tokens": "workspace:*",
+    "firebase": "^12.19.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.4"
+  }
+}
