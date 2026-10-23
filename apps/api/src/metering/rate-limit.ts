@@ -19,7 +19,12 @@ export function windowOf(
  * allowance spent once, at analysis.
  */
 export type RateLimitedWork =
-  'extract' | 'source_add' | 'export' | 'rewrite' | 'data_export';
+  | 'extract'
+  | 'source_add'
+  | 'export'
+  | 'rewrite'
+  | 'data_export'
+  | 'extension_token';
 
 const HOUR = 3600;
 
@@ -34,6 +39,8 @@ const DEFAULT_LIMITS: Record<RateLimitedWork, number> = {
   rewrite: 20,
   // Reads every document the account has; a person needs one, not dozens.
   data_export: 5,
+  // Connecting the browser extension: a handful a day is normal use.
+  extension_token: 20,
 };
 
 const ENV: Record<RateLimitedWork, string> = {
@@ -42,6 +49,7 @@ const ENV: Record<RateLimitedWork, string> = {
   export: 'CVGS_LIMIT_EXPORT_PER_HOUR',
   rewrite: 'CVGS_LIMIT_REWRITE_PER_HOUR',
   data_export: 'CVGS_LIMIT_DATA_EXPORT_PER_HOUR',
+  extension_token: 'CVGS_LIMIT_EXTENSION_TOKEN_PER_HOUR',
 };
 
 function limitFor(work: RateLimitedWork): number {

@@ -2070,6 +2070,7 @@ search** (Applications · Calendar), above Workspace.
 | 138 | `web-clean-calm`                  | modifies `design-system`                                                                                         | 🔨     |
 | 139 | `tailor-wizard`                   | modifies `tailoring-ux`, `runs-api`                                                                              | ✍️     |
 | 140 | `tailor-wizard-polish`            | modifies `tailoring-ux`, `domain-model`, `answer-attribution`                                                    | ✍️     |
+| 141 | `browser-extension`               | `browser-extension` (new), modifies `authentication`                                                             | ✍️     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
@@ -2083,6 +2084,11 @@ search** (Applications · Calendar), above Workspace.
   guest can say where an answer happened), and the wizard finished: a scanned resume page, a
   drafting page on a liquid halo, the improvement leading the Template step, fixed-size inputs.
   Paper shaders + `canvas-confetti` (lazy). **No added model call; roles stored with the run.**
+- `browser-extension`: a **Chrome extension** (MV3) that saves the job posting in the current tab to
+  the tracker in one click — read on click only (`activeTab`), from the page's `JobPosting`
+  structured data, validated by `NewApplicationSchema`, duplicates recognised by link. Signs in once
+  through the app's connect page (`POST /auth/extension-token`, a Firebase custom token, allowlisted
+  extension ids). **No model call; sends nothing until Save.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,

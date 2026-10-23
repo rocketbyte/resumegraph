@@ -1886,5 +1886,11 @@
   "track_form_applied_hint": "Ya enviaste tu candidatura",
   "track_form_further": "¿Más avanzada?",
   "track_form_not_yet": "Aún no",
-  "track_next_tailor": "Adaptar un CV"
+  "track_next_tailor": "Adaptar un CV",
+  "ext_title": "Conecta la extensión de Resume Graph",
+  "ext_connecting": "Conectando tu cuenta…",
+  "ext_connected_title": "La extensión está conectada",
+  "ext_connected_text": "Ya puedes cerrar esta pestaña. Abre la extensión en cualquier oferta para guardarla en tu seguimiento.",
+  "ext_unknown": "No reconocemos esta extensión, así que no la conectamos. Instala la extensión de Resume Graph desde Chrome Web Store e inténtalo de nuevo.",
+  "ext_failed": "No pudimos conectar la extensión. Comprueba que esté instalada y activada, e inténtalo de nuevo."
 }

@@ -53,6 +53,7 @@ export * from './lib/merge.js';
 
 // Where an answered experience happened — the role the candidate named.
 export * from './lib/attribution.js';
+export * from './lib/extension.js';
 
 // Checking the writer put answered experience under the role that was named.
 export * from './lib/placement.js';

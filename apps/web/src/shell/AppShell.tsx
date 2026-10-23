@@ -88,6 +88,11 @@ const GlobalResume = lazy(() =>
   })),
 );
 
+// The browser extension's sign-in (#141): one small page, loaded only there.
+const ExtensionConnect = lazy(
+  () => import('../features/extension/ExtensionConnect.js'),
+);
+
 // Tailoring is a full-screen wizard (#139) with its own animation library;
 // only opening it pays for that.
 const TailorWizard = lazy(
@@ -540,6 +545,10 @@ function ShellLayout({
                           resumeClient={resumeClient}
                         />
                       }
+                    />
+                    <Route
+                      path="/extension/connect"
+                      element={<ExtensionConnect />}
                     />
                     <Route
                       path="/preferences"

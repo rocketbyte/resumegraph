@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "out-tsc/extension",
+    "tsBuildInfoFile": "out-tsc/extension/tsconfig.app.tsbuildinfo",
+    "lib": ["dom", "dom.iterable", "es2023"],
+    "types": ["chrome", "vite/client"],
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "rootDir": "src",
+    "module": "esnext",
+    "moduleResolution": "bundler"
+  },
+  "exclude": ["out-tsc", "dist", "src/**/*.spec.ts", "src/**/*.spec.tsx"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.json"],
+  "references": [{ "path": "../../libs/core/tsconfig.lib.json" }]
+}
