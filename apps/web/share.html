@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Resume Graph</title>
+    <!--
+      A shared resume (#142) is found only by the people its owner sent the
+      link to. Hosting sends the same as a header; this covers a proxy that
+      drops it. No analytics script: nothing is learned about who reads it.
+    -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <base href="/" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--
+      The logo, as the tab icon — the same `favicon.svg` the marketing site
+      serves, so the app's tab and the landing page's tab are one brand.
+      The ONLY icon, which is the point: a `.ico` fallback was listed here
+      beside it and won, because a browser takes the LAST `rel="icon"` it
+      supports rather than the first. The tab kept showing the mark this
+      change exists to replace. The marketing site ships the SVG alone and
+      that is now the whole of the rule — a fallback that can only ever be
+      the wrong brand is worse than no fallback.
+    -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- The home-screen icon: a different rel, so it cannot outrank the tab icon. -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Pre-paint theme boot: set data-theme before first paint to avoid FOUC.
+         Kept in sync with THEME_BOOT_SNIPPET in src/lib/theme.ts. -->
+    <script>
+      (function () {
+        try {
+          var p = localStorage.getItem('cvgs.theme');
+          var d =
+            p === 'dark' ||
+            ((p === null || p === 'system') &&
+              matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.setAttribute(
+            'data-theme',
+            d ? 'dark' : 'light',
+          );
+        } catch (e) {}
+      })();
+    </script>
+    <!--
+      One sans for the interface, one serif for documents — see `--font-sans`
+      and `--font-serif` in the token library, which both apps read so the two
+      properties cannot drift into different typefaces.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/share/main.tsx"></script>
+  </body>
+</html>

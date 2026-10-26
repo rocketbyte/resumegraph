@@ -10,6 +10,7 @@ import {
   UsageSchema,
 } from './plans.js';
 import { PurchaseViewSchema } from './purchase.js';
+import { SharedResumeSchema } from './sharing.js';
 import { UserProfileSchema } from './user.js';
 import { ResumeObjectSchema } from '@resumekit/schema';
 
@@ -113,6 +114,10 @@ export const PersonalDataExportSchema = z.object({
         updated_at: z.string(),
       }),
     )
+    .default([]),
+  /** Every resume shared as a link, as published, with its count (#142). */
+  shared_resumes: z
+    .array(SharedResumeSchema.omit({ owner_id: true }))
     .default([]),
   usage: UsageSchema,
   subscription: ExportedSubscriptionSchema.nullable(),

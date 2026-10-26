@@ -1889,5 +1889,47 @@
   "ext_connected_title": "The extension is connected",
   "ext_connected_text": "You can close this tab. Open the extension on any job posting to save it to your tracker.",
   "ext_unknown": "This extension isn’t one we recognize, so we didn’t connect it. Install the Resume Graph extension from the Chrome Web Store and try again.",
-  "ext_failed": "We couldn’t connect the extension. Make sure it’s installed and enabled, then try again."
+  "ext_failed": "We couldn’t connect the extension. Make sure it’s installed and enabled, then try again.",
+  "share_action": "Share",
+  "share_title": "Share this resume",
+  "share_explain": "Anyone with the link can see this resume. Search engines can’t find it, and you can stop sharing at any time. Someone who already saved a copy keeps it.",
+  "share_toggle": "Share link",
+  "share_link_label": "Link to your resume",
+  "share_copy": "Copy link",
+  "share_copied": "Link copied",
+  "share_open": "Open",
+  "share_show_contact": "Show contact details",
+  "share_show_contact_hint": "Your email, phone and location. Off, they are left out of the page.",
+  "share_views": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} view",
+        "countPlural=other": "{count} views"
+      }
+    }
+  ],
+  "share_last_viewed": "Last viewed {when}",
+  "share_never_viewed": "Not viewed yet",
+  "share_outdated": "You changed this resume after sharing it. The link still shows the earlier version.",
+  "share_update": "Update link",
+  "share_updated": "Link updated",
+  "share_failed": "We couldn’t update the link. Try again.",
+  "share_load_failed": "We couldn’t load this resume’s link. Try again.",
+  "share_card_chip": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Shared · {count} view",
+        "countPlural=other": "Shared · {count} views"
+      }
+    }
+  ],
+  "share_page_unavailable_title": "This link is no longer available",
+  "share_page_unavailable_text": "Its owner stopped sharing this resume, or the link is wrong.",
+  "share_page_failed": "We couldn’t load this resume.",
+  "share_page_retry": "Try again",
+  "share_page_made_with": "Made with Resume Graph"
 }

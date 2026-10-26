@@ -25,10 +25,12 @@ import {
   createAccountClient,
   createApplicationClient,
   createBillingClient,
+  createShareClient,
   type AccountClient,
   type ApplicationClient,
   type BillingClient,
   type CoverLetterClient,
+  type ShareClient,
   type ResumeClient,
 } from '../api.js';
 import {
@@ -54,6 +56,7 @@ import { SidebarCollapseProvider } from './SidebarCollapse.js';
 import { Resumes } from '../routes/Resumes.js';
 import { InterviewLauncherProvider } from '../features/tailor/InterviewLauncher.js';
 import { DocumentLinksProvider } from '../features/applications/documentLinks.js';
+import { SharesProvider } from '../features/sharing/sharing.js';
 import { UpNextProvider, useUpNext } from '../features/reminders/upNext.js';
 import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
@@ -122,6 +125,8 @@ export interface AppShellProps {
   billingClient?: BillingClient;
   /** Injectable for tests; the job applications and their document links (#125). */
   applicationClient?: ApplicationClient;
+  /** Injectable for tests; resumes shared as links and their counts (#142). */
+  shareClient?: ShareClient;
   /** Called when an owner-scoped request returns 401 (session expired). */
   onUnauthorized?: () => void;
   /** Injectable sign-out for the account menu / preferences (defaults to real). */
@@ -211,6 +216,10 @@ export function AppShell(props: AppShellProps) {
     () => props.applicationClient ?? createApplicationClient(),
     [props.applicationClient],
   );
+  const shares = useMemo(
+    () => props.shareClient ?? createShareClient(),
+    [props.shareClient],
+  );
   return (
     <BillingProvider
       accountClient={client}
@@ -218,11 +227,13 @@ export function AppShell(props: AppShellProps) {
       onUnauthorized={props.onUnauthorized}
     >
       <DocumentLinksProvider client={applications}>
-        <UpNextProvider client={applications}>
-          <InterviewLauncherProvider>
-            <ShellLayout {...props} client={client} />
-          </InterviewLauncherProvider>
-        </UpNextProvider>
+        <SharesProvider client={shares}>
+          <UpNextProvider client={applications}>
+            <InterviewLauncherProvider>
+              <ShellLayout {...props} client={client} />
+            </InterviewLauncherProvider>
+          </UpNextProvider>
+        </SharesProvider>
       </DocumentLinksProvider>
     </BillingProvider>
   );

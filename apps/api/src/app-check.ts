@@ -34,6 +34,9 @@ export function readAppCheckMode(
  */
 const EXEMPT = new Set(['/health', '/payments/webhook', '/templates']);
 
+/* A shared link is opened by a recruiter's browser, which has no attestation (#142). */
+const EXEMPT_PREFIX = '/public/';
+
 export const APP_CHECK_HEADER = 'x-firebase-appcheck';
 
 /**
@@ -48,7 +51,8 @@ export function appCheck(config?: AppCheckConfig): MiddlewareHandler {
       !config ||
       config.mode === 'off' ||
       c.req.method === 'OPTIONS' ||
-      EXEMPT.has(c.req.path)
+      EXEMPT.has(c.req.path) ||
+      c.req.path.startsWith(EXEMPT_PREFIX)
     ) {
       return next();
     }

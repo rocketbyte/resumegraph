@@ -35,6 +35,7 @@ import { JobPostingDialog } from '../components/JobPostingDialog.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { AddToProfileAction } from '../features/profile/AddToProfileAction.js';
 import { ApplicationAction } from '../features/applications/ApplicationAction.js';
+import { ShareAction } from '../features/sharing/sharing.js';
 import { relativeTime } from '../relativeTime.js';
 import { statusLabel } from '../documentStatus.js';
 import { useHeaderLead } from './headerLead.js';
@@ -686,6 +687,7 @@ function PreviewHeader({
               {!scratch && id && run.status === 'done' && (
                 <ApplicationAction runId={id} />
               )}
+              {id && <ShareAction runId={id} />}
               <DownloadMenu
                 canExport={canExport}
                 exporting={exportStatus.state === 'running'}

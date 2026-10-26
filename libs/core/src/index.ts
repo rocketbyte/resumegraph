@@ -121,3 +121,6 @@ export * from './lib/from-record.js';
 
 // Translating a resume, and keeping every language as a version (#100).
 export * from './lib/translation.js';
+
+// Sharing a resume as a link (#142).
+export * from './lib/sharing.js';

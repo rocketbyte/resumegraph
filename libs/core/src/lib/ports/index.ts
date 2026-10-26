@@ -23,3 +23,4 @@ export * from './guest-session-store.js';
 export * from './application-store.js';
 export * from './interview-round-store.js';
 export * from './reminder-store.js';
+export * from './shared-resume-store.js';

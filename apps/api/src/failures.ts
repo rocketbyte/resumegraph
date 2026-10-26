@@ -62,6 +62,8 @@ export type Operation =
   | 'billing.price'
   | 'rate_limit'
   | 'guest_limit'
+  | 'public_limit'
+  | 'share.view'
   | 'failure_log';
 
 export interface FailureContext {

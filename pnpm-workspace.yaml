@@ -23,3 +23,4 @@ overrides:
   '@fastify/busboy@<3.2.2': ^3.2.2
   'qs@<6.16.0': ^6.16.0
   'proxy-addr@<2.0.8': ^2.0.8
+  'body-parser@>=2.0.0 <2.4.0': ^2.4.0

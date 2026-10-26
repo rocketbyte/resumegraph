@@ -160,6 +160,16 @@ export const DATA_INVENTORY = [
     on_account_deletion: 'erase',
   },
   {
+    store: 'shared_resumes',
+    medium: 'firestore',
+    holds:
+      'Each resume the owner shared as a link (#142): the copy they published, contact details only when shown, and how many times it was viewed. Nothing about who viewed it.',
+    category: 'content',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
     store: 'pending_merges',
     medium: 'firestore',
     holds: 'A proposed change to the career record, holding two resumes.',

@@ -5,6 +5,10 @@
       "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
       "rewrites": [
         {
+          "source": "/r/**",
+          "destination": "/share.html"
+        },
+        {
           "source": "**",
           "destination": "/index.html"
         }
