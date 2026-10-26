@@ -553,6 +553,14 @@ function PreviewHeader({
     else next.delete('job');
     setParams(next);
   };
+  /* The share card, addressable the same way: the library's Share opens it. */
+  const shareOpen = params.has('share');
+  const setShareOpen = (open: boolean) => {
+    const next = new URLSearchParams(params);
+    if (open) next.set('share', '');
+    else next.delete('share');
+    setParams(next, { replace: true });
+  };
   /*
    * Role, company, and when it last moved — each dropped rather than padded
    * when the run does not carry it, so the line never ends on a dangling
@@ -687,7 +695,13 @@ function PreviewHeader({
               {!scratch && id && run.status === 'done' && (
                 <ApplicationAction runId={id} />
               )}
-              {id && <ShareAction runId={id} />}
+              {id && (
+                <ShareAction
+                  runId={id}
+                  open={shareOpen}
+                  onOpenChange={setShareOpen}
+                />
+              )}
               <DownloadMenu
                 canExport={canExport}
                 exporting={exportStatus.state === 'running'}

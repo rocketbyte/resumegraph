@@ -6,6 +6,7 @@ import {
   useLinksFor,
   useTrackRun,
 } from '../features/applications/documentLinks.js';
+import { useCanShare } from '../features/sharing/sharing.js';
 import { ItemMenu, ItemMenuItem } from './ItemMenu.js';
 import { RenameDialog } from './RenameDialog.js';
 import { m } from '../i18n/index.js';
@@ -15,6 +16,7 @@ import {
   IconLayoutKanban,
   IconMessages,
   IconPencil,
+  IconShare,
   IconTag,
 } from '@tabler/icons-react';
 
@@ -73,6 +75,7 @@ export function DocumentCardMenu({
   const interviewLink = useInterviewLink();
   const [application] = useLinksFor('resume', run.run_id);
   const trackRun = useTrackRun();
+  const canShare = useCanShare();
 
   const pending = run.status === 'awaiting_answers';
   /*
@@ -159,6 +162,15 @@ export function DocumentCardMenu({
             >
               {m.common_edit()}
             </ItemMenuItem>
+            {/* The preview with the share card open, like `?job` above. */}
+            {canShare && editable && (
+              <ItemMenuItem
+                icon={IconShare}
+                to={`/resumes/${run.run_id}?share`}
+              >
+                {m.menu_share()}
+              </ItemMenuItem>
+            )}
             {/* A finished tailored resume is a job applied to, or about to be. */}
             {application ? (
               <ItemMenuItem

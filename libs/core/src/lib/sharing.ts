@@ -5,6 +5,8 @@ import {
   type ResumeObject,
   type ResumePresentation,
 } from '@resumekit/schema';
+import { shownResume } from './finished-resume.js';
+import type { TailoredResume } from './tailoring.js';
 
 /**
  * Sharing a resume as a link (`public-resume-link`, #142).
@@ -14,36 +16,57 @@ import {
  * to publish. The public page reads the copy and nothing else.
  */
 
-/** The contact fields a shared copy leaves out unless the owner shows them. */
-export const PRIVATE_CONTACT_FIELDS = ['email', 'phone', 'location'] as const;
+/**
+ * What the viewer of a link may see beyond the resume itself. Each is the
+ * owner's choice; the defaults are the recommended ones: no way to reach the
+ * owner that they did not choose to publish, and the links a recruiter came
+ * for.
+ */
+export const ShareVisibilitySchema = z.object({
+  email: z.boolean(),
+  phone: z.boolean(),
+  location: z.boolean(),
+  links: z.boolean(),
+});
+export type ShareVisibility = z.infer<typeof ShareVisibilitySchema>;
 
-const PRIVATE_PATHS = new Set<string>(
-  PRIVATE_CONTACT_FIELDS.map((field) => `contact.${field}`),
-);
+export const DEFAULT_SHARE_VISIBILITY: ShareVisibility = {
+  email: false,
+  phone: false,
+  location: false,
+  links: true,
+};
 
 /**
- * The copy without the private contact details, when they are not shown.
+ * The copy a link publishes: the resume exactly as its owner sees it, minus
+ * what the owner chose not to show.
  *
- * From BOTH places they can be: the written resume, and a `set` edit the owner
- * made in the editor — a phone number retyped there lives in the edits, not in
- * the resume object. Applied before the copy is stored, so a hidden detail is
- * never in the public store at all. Links stay: they are why a page is shared
- * instead of a PDF.
+ * The FINISHED resume, not the writer's draft plus the owner's edits. A draft
+ * with edits beside it would hand anyone reading the response what the owner
+ * removed: a hidden role, a deleted entry, the original wording of every
+ * bullet they rewrote. So the edits are applied here (`shownResume`) and the
+ * copy carries none; only the design travels with it. Applied before the copy
+ * is stored, so nothing withheld is ever in the public store.
+ *
+ * @throws when the owner's edits do not produce a resume.
  */
-export function redactContact(
-  resume: ResumeObject,
+export function publicCopy(
+  result: TailoredResume,
   presentation: ResumePresentation | undefined,
-  show: boolean,
+  visibility: ShareVisibility,
 ): { resume: ResumeObject; presentation: ResumePresentation | undefined } {
-  if (show) return { resume, presentation };
+  const shown = shownResume(result, presentation);
+  const contact = { ...shown.contact };
+  if (!visibility.email) delete contact.email;
+  if (!visibility.phone) delete contact.phone;
+  if (!visibility.location) delete contact.location;
   return {
-    resume: { ...resume, contact: {} },
-    presentation: presentation && {
-      ...presentation,
-      edits: presentation.edits.filter(
-        (edit) => !(edit.kind === 'set' && PRIVATE_PATHS.has(edit.path)),
-      ),
+    resume: {
+      ...shown,
+      contact,
+      ...(visibility.links ? {} : { links: [] }),
     },
+    presentation: presentation && { ...presentation, edits: [] },
   };
 }
 
@@ -53,8 +76,8 @@ export const LinkIdSchema = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
 /**
  * The stored copy (`shared_resumes/{link_id}`).
  *
- * @pii `resume` and `presentation.edits` are the resume the owner published,
- * contact details only when `show_contact`.
+ * @pii `resume` is the resume the owner published, with the contact details
+ * and links `visibility` allows.
  */
 export const SharedResumeSchema = z.object({
   link_id: LinkIdSchema,
@@ -62,7 +85,7 @@ export const SharedResumeSchema = z.object({
   run_id: z.string().min(1),
   resume: ResumeObjectSchema,
   presentation: ResumePresentationSchema.optional(),
-  show_contact: z.boolean(),
+  visibility: ShareVisibilitySchema,
   created_at: z.string().min(1),
   updated_at: z.string().min(1),
   /** The run's `updated_at` when the copy was taken: newer means outdated. */
@@ -80,13 +103,15 @@ export const PublicResumeViewSchema = z.object({
 export type PublicResumeView = z.infer<typeof PublicResumeViewSchema>;
 
 /** `PUT /runs/:id/share`. */
-export const ShareRequestSchema = z.object({ show_contact: z.boolean() });
+export const ShareRequestSchema = z.object({
+  visibility: ShareVisibilitySchema,
+});
 export type ShareRequest = z.infer<typeof ShareRequestSchema>;
 
 /** What the owner sees of a share: the link and its count. */
 export const ShareStatusSchema = z.object({
   link_id: LinkIdSchema,
-  show_contact: z.boolean(),
+  visibility: ShareVisibilitySchema,
   view_count: z.number().int().nonnegative(),
   last_viewed_at: z.string().optional(),
   /** The resume changed after the copy was taken. */
@@ -109,7 +134,7 @@ export function toShareStatus(
 ): ShareStatus {
   return {
     link_id: share.link_id,
-    show_contact: share.show_contact,
+    visibility: share.visibility,
     view_count: share.view_count,
     ...(share.last_viewed_at && { last_viewed_at: share.last_viewed_at }),
     outdated:

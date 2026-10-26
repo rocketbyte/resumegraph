@@ -1,53 +1,79 @@
 import { describe, expect, it } from 'vitest';
-import type { ResumeObject, ResumePresentation } from '@resumekit/schema';
-import { redactContact } from './sharing.js';
+import type { ResumePresentation } from '@resumekit/schema';
+import { DEFAULT_SHARE_VISIBILITY, publicCopy } from './sharing.js';
+import { TailoredResumeSchema } from './tailoring.js';
 
-const resume = {
-  name: 'Ada Lovelace',
-  contact: {
-    email: 'ada@example.com',
-    phone: '+44 20 7946 0000',
-    location: 'London',
+const written = TailoredResumeSchema.parse({
+  resume_object: {
+    name: 'Ada Lovelace',
+    contact: {
+      email: 'ada@example.com',
+      phone: '+44 20 7946 0000',
+      location: 'London',
+    },
+    links: [{ label: 'GitHub', url: 'https://github.com/ada' }],
+    summary: 'The original summary.',
+    experience: [
+      {
+        company: 'Acme',
+        title: 'SRE',
+        start: '2020-01',
+        end: 'Present',
+        bullets: ['Cut p99 latency 40%'],
+      },
+      {
+        company: 'Hidden Corp',
+        title: 'Intern',
+        start: '2018-01',
+        end: '2019-12',
+        bullets: ['Made coffee'],
+      },
+    ],
   },
-  links: [{ label: 'GitHub', url: 'https://github.com/ada' }],
-  summary: 'Keeps systems up.',
-  skills: [],
-  experience: [],
-  education: [],
-} as unknown as ResumeObject;
+});
 
-const presentation: ResumePresentation = {
+const presentation = {
   template_id: 'harvard',
   edits: [
+    { kind: 'set', path: 'summary', value: 'The rewritten summary.' },
     { kind: 'set', path: 'contact.phone', value: '+44 7700 900000' },
-    { kind: 'set', path: 'summary', value: 'Runs reliable systems.' },
+    { kind: 'hide', section: 'experience', base: 1 },
   ],
   updated_at: '2026-10-26T00:00:00Z',
 } as ResumePresentation;
 
 const text = (value: unknown) => JSON.stringify(value);
 
-describe('redactContact', () => {
-  it('leaves out email, phone and location, from the resume and from the edits', () => {
-    const shared = redactContact(resume, presentation, false);
-    const all = text(shared);
-    expect(all).not.toContain('ada@example.com');
-    expect(all).not.toContain('7946');
-    expect(all).not.toContain('900000');
-    expect(all).not.toContain('London');
+describe('publicCopy', () => {
+  it('publishes the resume as the owner sees it, and nothing they removed', () => {
+    const copy = text(
+      publicCopy(written, presentation, DEFAULT_SHARE_VISIBILITY),
+    );
+    expect(copy).toContain('The rewritten summary.');
+    expect(copy).not.toContain('The original summary.');
+    expect(copy).not.toContain('Hidden Corp');
   });
 
-  it('keeps the links and every other edit', () => {
-    const shared = redactContact(resume, presentation, false);
-    expect(shared.resume.links).toEqual(resume.links);
-    expect(shared.presentation?.edits).toEqual([
-      { kind: 'set', path: 'summary', value: 'Runs reliable systems.' },
-    ]);
+  it('leaves out email, phone and location by default, and keeps the links', () => {
+    const copy = publicCopy(written, presentation, DEFAULT_SHARE_VISIBILITY);
+    const all = text(copy);
+    for (const withheld of ['ada@example.com', '7946', '900000', 'London']) {
+      expect(all).not.toContain(withheld);
+    }
+    expect(copy.resume.links).toEqual(written.resume_object.links);
   });
 
-  it('publishes the contact details as designed when the owner shows them', () => {
-    const shared = redactContact(resume, presentation, true);
-    expect(shared.resume.contact).toEqual(resume.contact);
-    expect(shared.presentation).toEqual(presentation);
+  it('shows exactly the details the owner chose', () => {
+    const copy = publicCopy(written, presentation, {
+      email: true,
+      phone: true,
+      location: false,
+      links: false,
+    });
+    expect(copy.resume.contact).toEqual({
+      email: 'ada@example.com',
+      phone: '+44 7700 900000',
+    });
+    expect(copy.resume.links).toEqual([]);
   });
 });

@@ -1,10 +1,8 @@
 import { Hono } from 'hono';
 import { randomBytes } from 'node:crypto';
 import {
-  applyPresentation,
-  asResumeObject,
   LinkIdSchema,
-  redactContact,
+  publicCopy,
   ShareRequestSchema,
   toShareStatus,
   toShareSummary,
@@ -62,18 +60,15 @@ export function sharingRoutes(deps: RunsDeps): Hono {
       );
     }
 
-    const { resume, presentation } = redactContact(
-      asResumeObject(run.result.resume_object),
-      run.presentation,
-      parsed.data.show_contact,
-    );
-    // What the page will draw must be a resume; refuse rather than publish one
-    // that a reader could not render.
+    // The finished resume, minus what the owner withheld; a draft whose edits
+    // no longer produce a resume is refused rather than published.
+    let copy: ReturnType<typeof publicCopy>;
     try {
-      applyPresentation(resume, presentation?.edits ?? []);
+      copy = publicCopy(run.result, run.presentation, parsed.data.visibility);
     } catch {
       return c.json({ error: 'invalid_presentation' }, 409);
     }
+    const { resume, presentation } = copy;
 
     const now = new Date().toISOString();
     const existing = await shares.getByRun(owner, run.run_id);
@@ -83,7 +78,7 @@ export function sharingRoutes(deps: RunsDeps): Hono {
       run_id: run.run_id,
       resume,
       ...(presentation && { presentation }),
-      show_contact: parsed.data.show_contact,
+      visibility: parsed.data.visibility,
       created_at: existing?.created_at ?? now,
       updated_at: now,
       source_updated_at: run.updated_at ?? now,
@@ -117,6 +112,12 @@ export function sharingRoutes(deps: RunsDeps): Hono {
 export function publicRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
   const shares = deps.sharedResumeStore;
+
+  /* A response a crawler reached by some other route is not indexed either. */
+  r.use('/public/*', async (c, next) => {
+    await next();
+    c.header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  });
 
   /* An id that cannot be a link is answered like a revoked one, unread. */
   const linkOf = (raw: string) => LinkIdSchema.safeParse(raw).data;

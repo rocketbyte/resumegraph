@@ -2,6 +2,7 @@ import {
   UnauthorizedError,
   type ShareStatus,
   type ShareSummary,
+  type ShareVisibility,
 } from '@resumegraph/core';
 import { BASE, authHeaders, getJson, putJson } from './http.js';
 
@@ -13,7 +14,7 @@ export interface ShareClient {
   /** The run's link, or null when it is not shared. */
   getShare(runId: string): Promise<ShareStatus | null>;
   /** Create the link, or replace its copy with the resume as it is now. */
-  share(runId: string, showContact: boolean): Promise<ShareStatus>;
+  share(runId: string, visibility: ShareVisibility): Promise<ShareStatus>;
   stopSharing(runId: string): Promise<void>;
   /** Every shared run with its count, for the document cards. */
   listShares(): Promise<ShareSummary[]>;
@@ -30,10 +31,8 @@ export function createShareClient(): ShareClient {
       if (!res.ok) throw new Error(`request failed: ${res.status}`);
       return (await res.json()) as ShareStatus;
     },
-    share: (runId, showContact) =>
-      putJson<ShareStatus>(`/runs/${runId}/share`, {
-        show_contact: showContact,
-      }),
+    share: (runId, visibility) =>
+      putJson<ShareStatus>(`/runs/${runId}/share`, { visibility }),
     stopSharing: async (runId) => {
       const res = await fetch(`${BASE}/runs/${runId}/share`, {
         method: 'DELETE',
