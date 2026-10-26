@@ -243,7 +243,7 @@ export function Sidebar({
                           <SidebarMenuButton
                             tooltip={item.label}
                             isActive={item.owns(pathname)}
-                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-3! group-data-[collapsible=icon]:py-2! [&_svg]:size-5 [&_svg]:transition-transform [&_svg]:duration-300 [&_svg]:ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-safe:hover:[&_svg]:scale-110 motion-safe:hover:[&_svg]:-rotate-6 motion-safe:data-active:[&_svg]:animate-nav-pop data-active:[&_svg]:stroke-[2.25] [&>span:last-child]:text-clip"
+                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-3! group-data-[collapsible=icon]:py-2! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25] [&>span:last-child]:text-clip"
                             render={
                               <Link
                                 to={item.to}
