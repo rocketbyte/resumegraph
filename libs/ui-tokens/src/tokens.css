@@ -448,7 +448,7 @@
    * — so three cards on one row started on three different lines.
    */
   --app-frame: 7px;
-  --sidebar-w: 268px; /* the canvas's rail width */
+  --sidebar-w: 240px; /* the rail width: a compact rail, in line with Linear and Notion */
   --topbar-h: 64px;
 
   color-scheme: light dark;

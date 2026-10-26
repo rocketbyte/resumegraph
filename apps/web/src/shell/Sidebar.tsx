@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   IconBriefcase,
   IconCalendar,
-  IconChecklist,
   IconFileText,
   IconMail,
   IconUser,
@@ -24,7 +23,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
   SidebarSeparator,
   useSidebar,
 } from '@/components/ui/sidebar';
@@ -53,8 +51,6 @@ interface NavItem {
   to: string;
   label: string;
   icon: TablerIcon;
-  /** Announced but not built: rendered inert, with its own reason. */
-  soon?: boolean;
   /**
    * Whether this row owns the path. Explicit rather than prefix matching:
    * `/resumes` is a prefix of `/resumes/new`, which belongs to Tailor.
@@ -77,9 +73,11 @@ export const displayName = (email: string | undefined): string =>
   profileDisplayName({ email });
 
 /*
- * Reading down, the rail says: do the work (Tailor), for the search you are
- * running (Job search), with these documents (Workspace), drawn from your
- * career. Only sections that exist are rows; Assessments is announced, inert.
+ * Two groups, each earning its heading: the search you are running (Job
+ * search), and what you send out for it (Workspace) — the documents first,
+ * since they are where you land, and the career profile they are drawn from
+ * last, visited to keep it current rather than daily. A section is a row only
+ * once it is built; an announcement is not a destination.
  */
 function groups(
   attention = 0,
@@ -121,19 +119,6 @@ function groups(
           icon: IconMail,
           owns: (p) => p.startsWith('/cover-letters'),
         },
-        {
-          to: '/assessments',
-          label: m.nav_assessments(),
-          icon: IconChecklist,
-          owns: () => false,
-          soon: true,
-        },
-      ],
-    },
-    {
-      id: 'record',
-      label: m.nav_group_career(),
-      items: [
         {
           to: GLOBAL_RESUME_PATH,
           label: m.nav_career_profile(),
@@ -178,8 +163,10 @@ export function Sidebar({
         aria-label={m.nav_primary()}
         className="flex h-full flex-col gap-1.5 overflow-hidden px-3.5 pt-[22px] pb-[18px]"
       >
-        <SidebarHeader className="gap-0 p-0 pb-5">
-          <div className="flex items-center gap-[11px] px-[3px]">
+        {/* The toggle sits with the brand, as the header's trailing control;
+            collapsed, it stacks under the mark so the icon rail keeps it. */}
+        <SidebarHeader className="flex-row items-center gap-1 p-0 pb-5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:items-start group-data-[collapsible=icon]:gap-3">
+          <div className="flex min-w-0 items-center gap-[11px] px-[3px]">
             <span className="flex size-[38px] shrink-0 items-center justify-center">
               <BrandMark />
             </span>
@@ -192,6 +179,7 @@ export function Sidebar({
               Resume Graph
             </span>
           </div>
+          <ShellToggle className="ml-auto hidden text-(--color-text-subtle) hover:text-(--color-text) md:inline-flex group-data-[collapsible=icon]:ml-[6px]" />
         </SidebarHeader>
 
         <SidebarContent className="gap-0">
@@ -215,59 +203,33 @@ export function Sidebar({
                   <SidebarMenu aria-labelledby={headingId} className="gap-0.5">
                     {group.items.map((item) => (
                       <SidebarMenuItem key={item.to}>
-                        {item.soon ? (
-                          /* Text, not a disabled link: nothing to navigate to,
-                             so nothing focusable that does nothing. */
-                          <span
-                            data-nav-row=""
-                            aria-label={item.label}
-                            className="flex items-center gap-3 overflow-hidden rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-subtle) [&_svg]:size-5 [&_svg]:shrink-0"
-                          >
-                            <item.icon />
-                            <span
-                              data-nav-label=""
-                              className={cn('min-w-0', RAIL_FADE)}
-                            >
-                              {item.label}
-                            </span>
-                            <span
-                              className={cn(
-                                'ml-auto text-xs text-(--color-text-subtle)',
-                                RAIL_FADE,
-                              )}
-                            >
-                              {m.nav_soon()}
-                            </span>
+                        <SidebarMenuButton
+                          tooltip={item.label}
+                          isActive={item.owns(pathname)}
+                          className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-3! group-data-[collapsible=icon]:py-2! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25] [&>span:last-child]:text-clip"
+                          render={
+                            <Link
+                              to={item.to}
+                              onClick={navigate}
+                              aria-label={
+                                item.count
+                                  ? m.nav_with_count({
+                                      label: item.label,
+                                      count: item.count,
+                                    })
+                                  : item.label
+                              }
+                              aria-current={
+                                item.owns(pathname) ? 'page' : undefined
+                              }
+                            />
+                          }
+                        >
+                          <item.icon />
+                          <span data-nav-label="" className={RAIL_FADE}>
+                            {item.label}
                           </span>
-                        ) : (
-                          <SidebarMenuButton
-                            tooltip={item.label}
-                            isActive={item.owns(pathname)}
-                            className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-3! group-data-[collapsible=icon]:py-2! [&_svg]:size-5 [&_svg]:transition-transform [&_svg]:duration-300 [&_svg]:ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-safe:hover:[&_svg]:scale-110 motion-safe:hover:[&_svg]:-rotate-6 motion-safe:data-active:[&_svg]:animate-nav-pop data-active:[&_svg]:stroke-[2.25] [&>span:last-child]:text-clip"
-                            render={
-                              <Link
-                                to={item.to}
-                                onClick={navigate}
-                                aria-label={
-                                  item.count
-                                    ? m.nav_with_count({
-                                        label: item.label,
-                                        count: item.count,
-                                      })
-                                    : item.label
-                                }
-                                aria-current={
-                                  item.owns(pathname) ? 'page' : undefined
-                                }
-                              />
-                            }
-                          >
-                            <item.icon />
-                            <span data-nav-label="" className={RAIL_FADE}>
-                              {item.label}
-                            </span>
-                          </SidebarMenuButton>
-                        )}
+                        </SidebarMenuButton>
                       </SidebarMenuItem>
                     ))}
                   </SidebarMenu>
@@ -288,15 +250,6 @@ export function Sidebar({
           />
         </SidebarFooter>
       </nav>
-      {/* The handle floats beside the rail, level with the brand. */}
-      <ShellToggle className="absolute top-8 right-[calc(var(--app-frame)-2.5rem)] z-10 hidden size-8 rounded-full border bg-card text-(--color-text-subtle) hover:border-primary hover:bg-card hover:text-primary md:inline-flex" />
-      {/* A mouse affordance on the edge; the keyboard has the toggle and ⌘B. */}
-      <SidebarRail
-        aria-hidden="true"
-        title={
-          collapsed ? m.shell_expand_sidebar() : m.shell_collapse_sidebar()
-        }
-      />
     </SidebarRoot>
   );
 }

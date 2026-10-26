@@ -8,19 +8,19 @@ The web application's navigation rail SHALL be drawn with the shared component l
 but look as the product's classic rail: a surface card inset from the page by the app frame and
 `--sidebar-w` wide, the brand mark beside the product name at the display size, the primary action
 as an accent pill above two labelled groups separated by a rule, the current destination on the
-accent surface, the plan and the account as one card at the foot, and the collapse handle docked on
-the rail's edge. Every value SHALL come from the token library.
+accent surface, the plan and the account as one card at the foot, and the collapse toggle in the
+rail's header beside the brand. Every value SHALL come from the token library.
 
 #### Scenario: The rail on a wide screen
 
 - **WHEN** a signed-in candidate opens any screen on a wide viewport
-- **THEN** the rail shows the brand and product name, the "Tailor to a job" pill, the Workspace and
-  Your career groups, and the plan-and-account card, drawn from tokens
+- **THEN** the rail shows the brand and product name, the "Tailor to a job" pill, the Job search and
+  Workspace groups, and the plan-and-account card, drawn from tokens
 
-#### Scenario: The rail collapses from its edge
+#### Scenario: The rail collapses from its header
 
-- **WHEN** the candidate activates the handle on the rail's edge
-- **THEN** the rail collapses to icons and the handle stays docked on its edge
+- **WHEN** the candidate activates the toggle in the rail's header
+- **THEN** the rail collapses to icons and the toggle stays in its header, under the brand mark
 
 ### Requirement: A buddy shows what the app is doing
 
