@@ -61,7 +61,7 @@
   "dependencies": {
     "@base-ui/react": "1.9.0",
     "@dnd-kit/core": "6.3.1",
-    "@paper-design/shaders-react": "0.0.81",
+    "@paper-design/shaders-react": "0.0.82",
     "@paypal/react-paypal-js": "^10.6.0",
     "@resumegraph/core": "workspace:*",
     "@resumegraph/ui-tokens": "workspace:*",
@@ -69,12 +69,12 @@
     "@sentry/react": "^10.76.2",
     "@tabler/icons-react": "3.49.0",
     "@tailwindcss/vite": "4.3.3",
-    "@tanstack/react-query": "^5.104.1",
+    "@tanstack/react-query": "^5.104.5",
     "canvas-confetti": "1.9.4",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "firebase": "^12.19.0",
-    "motion": "13.4.6",
+    "motion": "13.5.1",
     "partial-json": "0.1.7",
     "react-dropzone": "^20.1.4",
     "sonner": "2.0.8",
@@ -84,6 +84,6 @@
   },
   "devDependencies": {
     "@types/canvas-confetti": "1.9.0",
-    "shadcn": "4.21.4"
+    "shadcn": "4.22.1"
   }
 }
