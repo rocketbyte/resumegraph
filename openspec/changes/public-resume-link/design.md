@@ -31,8 +31,7 @@ fails closed when the key is unset.
 
 ### 1. A frozen copy in its own collection, not a flag on the run
 
-`shared_resumes/{link_id}` holds `{ link_id, owner_id, run_id, resume_object, presentation,
-language?, show_contact, created_at, updated_at, source_updated_at, view_count, last_viewed_at? }`.
+`shared_resumes/{link_id}` holds `{ link_id, owner_id, run_id, resume, presentation?, show_contact, created_at, updated_at, source_updated_at, view_count, last_viewed_at? }`.
 
 - **Why not a `shared: true` flag on the run read live:** a live read publishes every half-finished
   edit, and the public route would have to load the run's full record (resume text, answers) to
@@ -66,7 +65,7 @@ It is unit tested because it is the privacy rule.
 
 `publicRoutes(deps)` mounts:
 
-- `GET /public/resumes/:link_id` → `{ resume_object, presentation, language? }`. No owner id, run
+- `GET /public/resumes/:link_id` → `{ resume, presentation? }`. No owner id, run
   id, name, timestamps or count in the response. Unknown or revoked → `404 { error: "not_found" }`.
 - `POST /public/resumes/:link_id/views` → `204`. Increments `view_count` with
   `FieldValue.increment(1)` and sets `last_viewed_at`; unknown link → `404`.

@@ -100,6 +100,17 @@ limits. A rewrite is limited here because the allowance is drawn once, at analys
 is the most expensive model call. The limiter **fails open**: if Firestore cannot be reached the
 request is served and the outage is reported — a counter must not become an outage.
 
+**Shared links** (`public-resume-link`, #142) are read by strangers, so they are limited per network
+address instead, keyed by an HMAC of the address with `CVGS_GUEST_ADDRESS_KEY` (never stored raw):
+
+| Public work, per address per hour                     | Default | Override                                 |
+| ----------------------------------------------------- | ------: | ---------------------------------------- |
+| Reading a shared resume (`GET /public/resumes/:link`) |     120 | `CVGS_LIMIT_PUBLIC_READ_PER_IP_PER_HOUR` |
+| Counting a view (`POST /public/resumes/:link/views`)  |      30 | `CVGS_LIMIT_PUBLIC_VIEW_PER_IP_PER_HOUR` |
+
+This limiter **fails closed**, like the guest limit: with no address key, or with Firestore
+unreachable, a shared link answers `429` rather than serving strangers without a bound.
+
 ## Errors and Sentry
 
 Every failure reaches Sentry, including the ones a route handles itself (`error-reporting`, #95).

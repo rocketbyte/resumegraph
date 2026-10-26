@@ -1,0 +1,156 @@
+import { Hono } from 'hono';
+import { randomBytes } from 'node:crypto';
+import {
+  applyPresentation,
+  asResumeObject,
+  LinkIdSchema,
+  redactContact,
+  ShareRequestSchema,
+  toShareStatus,
+  toShareSummary,
+  type PublicResumeView,
+  type SharedResume,
+} from '@resumegraph/core';
+import type { RunsDeps } from '../composition.js';
+
+/** 128 random bits as 22 base64url characters: a URL space no one can walk. */
+const newLinkId = (): string => randomBytes(16).toString('base64url');
+
+/**
+ * The owner's side of a share link (`public-resume-link`, #142): take, re-take
+ * and drop the frozen copy of one run, and read its count.
+ *
+ * No model call and no allowance: copying a document is a single write.
+ */
+export function sharingRoutes(deps: RunsDeps): Hono {
+  const r = new Hono();
+  const shares = deps.sharedResumeStore;
+
+  r.get('/shares', async (c) => {
+    const owner = await deps.owner(c);
+    const all = await shares.listByOwner(owner);
+    return c.json({ shares: all.map(toShareSummary) });
+  });
+
+  r.get('/runs/:id/share', async (c) => {
+    const owner = await deps.owner(c);
+    const run = await deps.runStore.get(c.req.param('id'), owner);
+    if (!run) return c.json({ error: 'not_found' }, 404);
+    const share = await shares.getByRun(owner, run.run_id);
+    if (!share) return c.json({ error: 'not_shared' }, 404);
+    return c.json(toShareStatus(share, run.updated_at));
+  });
+
+  /*
+   * Creates the link, or replaces its copy with the resume as it is now. The
+   * link id, the count and the creation time survive a replacement: updating a
+   * link must not break the URL the candidate already sent.
+   */
+  r.put('/runs/:id/share', async (c) => {
+    const owner = await deps.owner(c);
+    const run = await deps.runStore.get(c.req.param('id'), owner);
+    if (!run) return c.json({ error: 'not_found' }, 404);
+    if (!run.result) return c.json({ error: 'not_finished' }, 409);
+
+    const parsed = ShareRequestSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return c.json(
+        { error: 'invalid_request', issues: parsed.error.issues },
+        400,
+      );
+    }
+
+    const { resume, presentation } = redactContact(
+      asResumeObject(run.result.resume_object),
+      run.presentation,
+      parsed.data.show_contact,
+    );
+    // What the page will draw must be a resume; refuse rather than publish one
+    // that a reader could not render.
+    try {
+      applyPresentation(resume, presentation?.edits ?? []);
+    } catch {
+      return c.json({ error: 'invalid_presentation' }, 409);
+    }
+
+    const now = new Date().toISOString();
+    const existing = await shares.getByRun(owner, run.run_id);
+    const share: SharedResume = {
+      link_id: existing?.link_id ?? newLinkId(),
+      owner_id: owner,
+      run_id: run.run_id,
+      resume,
+      ...(presentation && { presentation }),
+      show_contact: parsed.data.show_contact,
+      created_at: existing?.created_at ?? now,
+      updated_at: now,
+      source_updated_at: run.updated_at ?? now,
+      view_count: existing?.view_count ?? 0,
+      ...(existing?.last_viewed_at && {
+        last_viewed_at: existing.last_viewed_at,
+      }),
+    };
+    await shares.put(share);
+    return c.json(toShareStatus(share, run.updated_at));
+  });
+
+  /* Revocation is the delete: nothing is left for the link to serve. */
+  r.delete('/runs/:id/share', async (c) => {
+    const owner = await deps.owner(c);
+    await shares.removeByRun(owner, c.req.param('id'));
+    return c.body(null, 204);
+  });
+
+  return r;
+}
+
+/**
+ * What a stranger with the link may read: the copy's resume and design, and
+ * nothing that names the owner's account, the run, or the count.
+ *
+ * Mounted beside the owner-scoped routes but never resolving an owner. App
+ * Check exempts `/public/` (a recruiter's browser has no attestation); the
+ * per-address limit is what bounds it.
+ */
+export function publicRoutes(deps: RunsDeps): Hono {
+  const r = new Hono();
+  const shares = deps.sharedResumeStore;
+
+  /* An id that cannot be a link is answered like a revoked one, unread. */
+  const linkOf = (raw: string) => LinkIdSchema.safeParse(raw).data;
+
+  r.get('/public/resumes/:link', async (c) => {
+    await deps.publicLimit(c, 'public_read');
+    const link = linkOf(c.req.param('link'));
+    let share: SharedResume | null = null;
+    try {
+      share = link ? await shares.getByLink(link) : null;
+    } catch (error) {
+      // A copy a later schema no longer reads: reported, and the owner re-shares.
+      await deps.reportFailure(error, {
+        process: 'store.read',
+        step: 'shared_resume',
+        subjectId: link,
+      });
+    }
+    if (!share) return c.json({ error: 'not_found' }, 404);
+    const view: PublicResumeView = {
+      resume: share.resume,
+      ...(share.presentation && { presentation: share.presentation }),
+    };
+    return c.json(view);
+  });
+
+  r.post('/public/resumes/:link/views', async (c) => {
+    await deps.publicLimit(c, 'public_view');
+    const link = linkOf(c.req.param('link'));
+    const counted = link
+      ? await shares.countView(link, new Date().toISOString())
+      : false;
+    return counted ? c.body(null, 204) : c.json({ error: 'not_found' }, 404);
+  });
+
+  return r;
+}

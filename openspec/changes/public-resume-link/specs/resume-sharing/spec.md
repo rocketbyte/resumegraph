@@ -3,8 +3,8 @@
 ### Requirement: An owner shares a frozen copy of a resume as a link
 
 The system SHALL let the owner of a run with a finished resume share it as a link, on every plan.
-Sharing SHALL store a copy of the resume as currently designed (the written resume, its
-presentation and its language) under a random link id of at least 128 bits, and SHALL NOT expose
+Sharing SHALL store a copy of the resume as currently designed (the written resume and its
+presentation) under a random link id of at least 128 bits, and SHALL NOT expose
 the run id, the owner id, the document's name, the resume text, the job posting or the interview
 answers through the link. A run SHALL have at most one link. Later edits to the run SHALL NOT change
 the copy until the owner updates the link, which SHALL replace the copy while keeping the same link

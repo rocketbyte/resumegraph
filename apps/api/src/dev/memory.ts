@@ -19,6 +19,8 @@ import {
   GUEST_LIMITS,
   type ResumeVersion,
   type ResumeVersionStore,
+  type SharedResume,
+  type SharedResumeStore,
   type PendingMerge,
   type PendingMergeStore,
   type CoverLetterStore,
@@ -672,6 +674,55 @@ export function createInMemoryResumeVersionStore(): ResumeVersionStore & {
     },
     async removeAllForOwner(ownerId) {
       return removeWhere(store, (v) => v.owner_id === ownerId);
+    },
+    all: () => [...store.values()],
+  };
+}
+
+export function createInMemorySharedResumeStore(): SharedResumeStore & {
+  all(): SharedResume[];
+} {
+  const store = new Map<string, SharedResume>();
+  const ofRun = (ownerId: string, runId: string) =>
+    [...store.values()].find(
+      (s) => s.owner_id === ownerId && s.run_id === runId,
+    );
+  return {
+    async getByLink(linkId) {
+      const found = store.get(linkId);
+      return found ? structuredClone(found) : null;
+    },
+    async getByRun(ownerId, runId) {
+      const found = ofRun(ownerId, runId);
+      return found ? structuredClone(found) : null;
+    },
+    async put(share) {
+      assertFirestoreStorable(share);
+      store.set(share.link_id, structuredClone(share));
+    },
+    async listByOwner(ownerId) {
+      return [...store.values()]
+        .filter((s) => s.owner_id === ownerId)
+        .map((s) => structuredClone(s));
+    },
+    async countView(linkId, at) {
+      const found = store.get(linkId);
+      if (!found) return false;
+      store.set(linkId, {
+        ...found,
+        view_count: found.view_count + 1,
+        last_viewed_at: at,
+      });
+      return true;
+    },
+    async removeByRun(ownerId, runId) {
+      return removeWhere(
+        store,
+        (s) => s.owner_id === ownerId && s.run_id === runId,
+      );
+    },
+    async removeAllForOwner(ownerId) {
+      return removeWhere(store, (s) => s.owner_id === ownerId);
     },
     all: () => [...store.values()],
   };

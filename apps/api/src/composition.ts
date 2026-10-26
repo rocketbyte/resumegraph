@@ -19,6 +19,7 @@ import type {
   ApplicationStore,
   InterviewRoundStore,
   ReminderStore,
+  SharedResumeStore,
   CoverLetterStore,
   DocumentRenderer,
   PendingMergeStore,
@@ -106,6 +107,7 @@ import {
   createInMemoryIdentityDirectory,
   createInMemoryGuestSessionStore,
   createInMemoryResumeVersionStore,
+  createInMemorySharedResumeStore,
 } from './dev/memory.js';
 import { createFirestoreRateLimiter } from './adapters/firestore-rate-limiter.js';
 import { createFirebaseIdentityDirectory } from './adapters/firebase-identity-directory.js';
@@ -119,6 +121,13 @@ import {
 import { createFirestoreDeletionLedger } from './adapters/firestore-deletion-ledger.js';
 import { createFirestoreFinancialHold } from './adapters/firestore-financial-hold.js';
 import { createFirestoreResumeVersionStore } from './adapters/firestore-resume-version-store.js';
+import { createFirestoreSharedResumeStore } from './adapters/firestore-shared-resume-store.js';
+import {
+  makePublicLimit,
+  readPublicLimitConfig,
+  type PublicLimit,
+  type PublicLimitConfig,
+} from './metering/public-limit.js';
 import {
   makeAccountDeletion,
   type AccountDeletion,
@@ -204,6 +213,8 @@ export interface RunsDeps {
   rateLimit: RateLimit;
   /** Guest limits: per network, and the day's guest import budget (#117). */
   guestLimit: GuestLimit;
+  /** Limits on the public share endpoints, per network (#142). */
+  publicLimit: PublicLimit;
   /** When each guest started; read by the guest expiry sweep (#117). */
   guestSessions: GuestSessionStore;
   /** The sign-in identities — whether one is still a guest (#117). */
@@ -245,6 +256,8 @@ export interface RunsDeps {
   appCheck: AppCheckConfig;
   /** Every language each resume has been in (#100). */
   resumeVersionStore: ResumeVersionStore;
+  /** Resumes shared as links, and their counts (#142). */
+  sharedResumeStore: SharedResumeStore;
   /** Translates a batch of resume strings. Costs a model call. */
   translator: ReturnType<typeof makeResumeTranslator>;
 }
@@ -280,8 +293,10 @@ export interface DepOverrides {
   financialHold?: FinancialRecordHold;
   appCheck?: AppCheckConfig;
   resumeVersionStore?: ResumeVersionStore;
+  sharedResumeStore?: SharedResumeStore;
   guestSessionStore?: GuestSessionStore;
   guestLimitConfig?: GuestLimitConfig;
+  publicLimitConfig?: PublicLimitConfig;
   verifyGuestToken?: TokenVerifier;
 }
 
@@ -628,6 +643,13 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
         ? createInMemoryResumeVersionStore()
         : createFirestoreResumeVersionStore()),
   );
+  const sharedResumeStore = traceStore(
+    'shared_resumes',
+    overrides.sharedResumeStore ??
+      (memory
+        ? createInMemorySharedResumeStore()
+        : createFirestoreSharedResumeStore()),
+  );
   const rateLimiter = traceStore(
     'rate_limits',
     overrides.rateLimiter ??
@@ -668,6 +690,7 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     },
     pending_merges: (uid) => pendingMergeStore.removeAllForOwner(uid),
     resume_versions: (uid) => resumeVersionStore.removeAllForOwner(uid),
+    shared_resumes: (uid) => sharedResumeStore.removeAllForOwner(uid),
     'storage:exports/': (uid) => fileStore.deletePrefix(`exports/${uid}/`),
     'storage:resumes/': (uid) => fileStore.deletePrefix(`resumes/${uid}/`),
     process_failures: (uid) => failureLog.removeAllForOwner(uid),
@@ -786,6 +809,7 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     profileMerger: makeProfileMerger(profileDeps),
     translator: makeResumeTranslator(profileDeps),
     resumeVersionStore,
+    sharedResumeStore,
     /*
      * Product configuration, not user data. In memory it is simply empty, which
      * is the same thing an unseeded collection means: no overrides, catalog
@@ -838,6 +862,11 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
       overrides.guestLimitConfig ?? readGuestLimitConfig(),
       (error) => void reportFailure(error, { process: 'guest_limit' }),
     ),
+    publicLimit: makePublicLimit(
+      rateLimiter,
+      overrides.publicLimitConfig ?? readPublicLimitConfig(),
+      (error) => void reportFailure(error, { process: 'public_limit' }),
+    ),
     guestSessions,
     identityDirectory,
     verifyGuestToken:
@@ -883,6 +912,7 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
           subscriptionStore,
           purchaseStore,
           resumeVersionStore,
+          sharedResumeStore,
           readUsage: (owner) => counters.read(owner),
         },
         uid,

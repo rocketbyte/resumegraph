@@ -27,6 +27,7 @@ type ExportDeps = Pick<
   | 'subscriptionStore'
   | 'purchaseStore'
   | 'resumeVersionStore'
+  | 'sharedResumeStore'
 > & { readUsage: (uid: string) => Promise<PersonalDataExport['usage']> };
 
 function kept(store: DataStore): string {
@@ -110,17 +111,19 @@ export async function buildPersonalDataExport(
       deps.subscriptionStore.get(uid),
       deps.purchaseStore.listByOwner(uid),
     ]);
-  const [runs, letters, versions, applications, reminders] = await Promise.all([
-    Promise.all(summaries.map((s) => deps.runStore.get(s.run_id, uid))),
-    Promise.all(
-      letterSummaries.map((s) => deps.coverLetterStore.getById(uid, s.id)),
-    ),
-    Promise.all(
-      summaries.map((s) => deps.resumeVersionStore.listFull(s.run_id, uid)),
-    ),
-    exportApplications(deps.applicationStore, deps.interviewRoundStore, uid),
-    deps.reminderStore.listAllForOwner(uid),
-  ]);
+  const [runs, letters, versions, applications, reminders, shares] =
+    await Promise.all([
+      Promise.all(summaries.map((s) => deps.runStore.get(s.run_id, uid))),
+      Promise.all(
+        letterSummaries.map((s) => deps.coverLetterStore.getById(uid, s.id)),
+      ),
+      Promise.all(
+        summaries.map((s) => deps.resumeVersionStore.listFull(s.run_id, uid)),
+      ),
+      exportApplications(deps.applicationStore, deps.interviewRoundStore, uid),
+      deps.reminderStore.listAllForOwner(uid),
+      deps.sharedResumeStore.listByOwner(uid),
+    ]);
 
   return {
     format: PERSONAL_DATA_EXPORT_FORMAT,
@@ -139,6 +142,7 @@ export async function buildPersonalDataExport(
       resume: v.resume,
       updated_at: v.updated_at,
     })),
+    shared_resumes: shares.map(({ owner_id: _owner, ...share }) => share),
     usage: await deps.readUsage(uid),
     subscription: subscription && {
       plan: subscription.plan,
