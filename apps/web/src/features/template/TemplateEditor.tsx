@@ -43,7 +43,7 @@ import { readAppliedCollapsed } from '../../shell/sidebarState.js';
  *
  * The pause is not for the measurement — it is for the EYE. This screen claims
  * the sidebar's width as it opens, so the shell spends the first moments
- * retracting a 268px column to a rail. Fitting into that measures a column
+ * retracting a 240px column to a rail. Fitting into that measures a column
  * still changing size, and lands the page at its new scale in the same breath
  * as everything else moving, which makes the one deliberate movement on the
  * screen invisible among the rest.

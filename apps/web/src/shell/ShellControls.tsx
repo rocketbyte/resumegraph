@@ -1,4 +1,8 @@
-import { IconLayoutSidebar, IconMenu2 } from '@tabler/icons-react';
+import {
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
+  IconMenu2,
+} from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { useSidebar } from '@/components/ui/sidebar';
 import { useSidebarCollapse } from './SidebarCollapse.js';
@@ -7,7 +11,7 @@ import { m } from '../i18n/index.js';
 /**
  * One control for the rail: on a wide screen it collapses and expands it
  * (⌘/Ctrl+B does the same), on a phone it opens the navigation sheet. The
- * label says which, because the glyph is the same both ways.
+ * glyph points the way the rail will move, and the label says it in words.
  */
 export function ShellToggle({ className }: { className?: string }) {
   const { collapsed, toggle } = useSidebarCollapse();
@@ -45,7 +49,11 @@ export function ShellToggle({ className }: { className?: string }) {
       aria-controls="shell-sidebar"
       onClick={toggle}
     >
-      <IconLayoutSidebar />
+      {collapsed ? (
+        <IconLayoutSidebarLeftExpand />
+      ) : (
+        <IconLayoutSidebarLeftCollapse />
+      )}
     </Button>
   );
 }
