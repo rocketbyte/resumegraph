@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ShareStatus } from '@resumegraph/core';
+import { DEFAULT_SHARE_VISIBILITY, type ShareStatus } from '@resumegraph/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemorySharedResumeStore } from '../dev/memory.js';
@@ -38,11 +38,11 @@ async function setup(
     result: sampleTailored,
   });
   const json = { 'content-type': 'application/json' };
-  const share = async (show_contact = false) => {
+  const share = async (visibility = DEFAULT_SHARE_VISIBILITY) => {
     const res = await app.request(`/runs/${run.run_id}/share`, {
       method: 'PUT',
       headers: json,
-      body: JSON.stringify({ show_contact }),
+      body: JSON.stringify({ visibility }),
     });
     return { res, status: (await res.json()) as ShareStatus };
   };
@@ -68,14 +68,25 @@ async function setup(
 describe('sharing a resume as a link', () => {
   it('publishes the resume without contact details unless the owner shows them', async () => {
     const t = await setup();
+    // An edit the owner made: the public copy must not carry what it replaced.
+    await t.runStore.update(t.runId, OWNER, {
+      presentation: {
+        template_id: 'harvard',
+        edits: [{ kind: 'set', path: 'summary', value: 'Rewritten summary' }],
+        updated_at: '2026-10-26T00:00:00.000Z',
+      },
+    });
     const { res, status } = await t.share();
     expect(res.status).toBe(200);
 
     const page = await t.open(status.link_id);
     expect(page.status).toBe(200);
     expect(page.headers.get('cache-control')).toBe('no-store');
+    expect(page.headers.get('x-robots-tag')).toContain('noindex');
     const body = await page.text();
     expect(body).toContain('Ada Lovelace');
+    expect(body).toContain('Rewritten summary');
+    expect(body).not.toContain('Site Reliability Engineer');
     expect(body).not.toContain('ada@example.com');
     expect(JSON.stringify(t.sharedResumeStore.all())).not.toContain(
       'ada@example.com',
@@ -84,7 +95,7 @@ describe('sharing a resume as a link', () => {
     expect(body).not.toContain(OWNER);
     expect(body).not.toContain(t.runId);
 
-    await t.share(true);
+    await t.share({ ...DEFAULT_SHARE_VISIBILITY, email: true });
     expect(await (await t.open(status.link_id)).text()).toContain(
       'ada@example.com',
     );
@@ -130,7 +141,7 @@ describe('sharing a resume as a link', () => {
     const res = await t.app.request(`/runs/${draft.run_id}/share`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ show_contact: false }),
+      body: JSON.stringify({ visibility: DEFAULT_SHARE_VISIBILITY }),
     });
     expect(res.status).toBe(409);
     expect(t.sharedResumeStore.all()).toEqual([]);

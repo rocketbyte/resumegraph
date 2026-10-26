@@ -246,6 +246,19 @@ const config = (mode: string, command: 'build' | 'serve'): UserConfig => ({
         main: `${import.meta.dirname}/index.html`,
         share: `${import.meta.dirname}/share.html`,
       },
+      output: {
+        /*
+         * Vite's own runtime (the import helper, the preload polyfill) in a
+         * chunk of its own. Shared by both entries, it otherwise lands beside
+         * the app's stylesheet, and the share entry, which must start the
+         * resume's request before anything else, would wait for that
+         * stylesheet first.
+         */
+        manualChunks: (id) =>
+          /vite\/(preload-helper|modulepreload-polyfill)/.test(id)
+            ? 'vite-runtime'
+            : undefined,
+      },
     },
     commonjsOptions: {
       transformMixedEsModules: true,

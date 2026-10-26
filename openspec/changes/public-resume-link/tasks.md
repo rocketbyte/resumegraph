@@ -1,7 +1,7 @@
 ## 1. Domain (libs/core)
 
-- [x] 1.1 `libs/core`: `SharedResumeSchema` (stored copy) and `PublicResumeViewSchema` (public response: resume object, presentation, language only), `ShareStatusSchema` (owner view) and `ShareRequestSchema` (`{ show_contact }`)
-- [x] 1.2 `libs/core`: `redactContact(resume, presentation, show)`, pure: removes email, phone and location from the resume and drops `set` edits on those paths; unit tests for both sources and for links being kept
+- [x] 1.1 `libs/core`: `SharedResumeSchema` (stored copy) and `PublicResumeViewSchema` (public response: resume and presentation only), `ShareStatusSchema` (owner view) and `ShareRequestSchema` (`{ visibility }`), `ShareVisibilitySchema` and `DEFAULT_SHARE_VISIBILITY`
+- [x] 1.2 `libs/core`: `publicCopy(result, presentation, visibility)`, pure: the finished resume (`shownResume`), withheld fields removed, no edits carried; unit tests that hidden, removed and rewritten content and unticked fields are absent
 - [x] 1.3 `libs/core`: `SharedResumeStore` port (`getByLink`, `getByRun`, `put`, `remove`, `removeByRun`, `listByOwner`, `countView`, `removeAllForOwner`); the link id (128 bits, base64url) is generated in the owner route from `node:crypto`
 - [x] 1.4 `libs/core`: `DATA_INVENTORY` entry `shared_resumes` (`content`, `contract`, `until_deleted`, `erase`)
 
@@ -13,9 +13,9 @@
 
 ## 3. Owner routes (apps/api)
 
-- [x] 3.1 `apps/api`: `GET/PUT/DELETE /runs/:id/share` (create or re-take the copy with redaction, `409` without a finished resume, `outdated` from `source_updated_at`), `GET /shares`
+- [x] 3.1 `apps/api`: `GET/PUT/DELETE /runs/:id/share` (create or re-take the copy with `publicCopy`, `409` without a finished resume, `outdated` from `source_updated_at`), `GET /shares`
 - [x] 3.2 `apps/api`: `DELETE /runs/:id` removes the run's copy; failures reported through `deps.reportFailure`
-- [x] 3.3 `apps/api`: route tests: share → public read has no contact by default; update keeps link id and count; stop sharing → `404`; deleting the run → `404`
+- [x] 3.3 `apps/api`: route tests: share → public read has no contact and no replaced text by default; update keeps link id and count; stop sharing → `404`; deleting the run → `404`
 
 ## 4. Public routes (apps/api)
 
@@ -32,15 +32,15 @@
 - [x] 5.4 `firebase.json`: `/r/**` → `/share.html` before the catch-all
 - [x] 5.5 `apps/web`: page test: renders a shared resume; shows the unavailable state on `404`; counts once and not for the owner
 
-## 6. Share panel (apps/web)
+## 6. Share card (apps/web)
 
 - [x] 6.1 `apps/web`: share client (`getShare`, `share`, `stopSharing`, `listShares`)
-- [x] 6.2 `apps/web`: Share dialog on the saved resume: sharing switch with the consent sentence, URL with Copy and Open (marks the owner's browser), Show contact details, views and last viewed, outdated notice with Update link, Stop sharing
+- [x] 6.2 `apps/web`: Share popover card on the saved resume: visibility checkboxes with the recommended defaults and Share; then the link with copy, View public page (marks the owner's browser), views and last viewed, Publish changes only when outdated or settings changed, Stop sharing; open state in `?share`; a Share item in the document card menu linking to it
 - [x] 6.3 `apps/web`: "Shared · N views" on document cards from `GET /shares`
 - [x] 6.4 `apps/web`: messages in `en.json` and `es.json`
-- [x] 6.5 `apps/web`: screen test: share, then stop sharing, sends the right requests and shows the link and count
+- [x] 6.5 `apps/web`: screen test: share with the defaults and one change, get the link and View public page, stop sharing; Publish changes when outdated
 
 ## 7. Verify
 
 - [x] 7.1 `pnpm nx run-many -t test,typecheck,lint -p core agents api web`, `pnpm exec tsc -b apps/web/tsconfig.spec.json`, `pnpm nx format:check`
-- [ ] 7.2 Manual check in the emulator: share, open in a private window, count, update, stop sharing; confirm the public entry's network panel loads no Firebase script
+- [ ] 7.2 Manual check in the emulator: share from the preview and from the card menu, open in a private window, count, edit and publish changes, stop sharing; confirm the public entry's network panel loads no Firebase script

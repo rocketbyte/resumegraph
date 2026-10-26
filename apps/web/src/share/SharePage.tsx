@@ -1,36 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { IconArrowRight } from '@tabler/icons-react';
 import { TemplateDocument, TemplateLocaleProvider } from '@resumekit/react';
 import type { PublicResumeView } from '@resumegraph/core';
 import { m, useLocale } from '../i18n/index.js';
 import { landingUrl } from '../features/auth/landingUrl.js';
+import { BrandMark } from '@/components/BrandMark';
+import { fetchPublicResume, type PublicResumeSource } from './load';
+
+export type { PublicResumeSource } from './load';
+
+/** Where a reader reports a page that abuses sharing: the terms' contact. */
+const REPORT_ADDRESS = 'legal@resumegraph.io';
 
 /**
- * How the share page reaches the API. Injected so a test fakes the boundary;
- * the real one is a plain `fetch`, with no sign-in and no SDK (#142).
+ * The resume's own links are text its owner typed, on our domain: they open
+ * apart from this page and vouch for nothing (`ugc nofollow`), and the site
+ * they lead to learns nothing about where the reader came from.
  */
-export interface PublicResumeSource {
-  /** The shared resume, or null when the link is revoked or unknown. */
-  get(linkId: string): Promise<PublicResumeView | null>;
-  countView(linkId: string): Promise<void>;
+function markUserLinks(root: HTMLElement | null): void {
+  root?.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => {
+    a.target = '_blank';
+    a.rel = 'ugc nofollow noopener noreferrer';
+  });
 }
-
-const API = import.meta.env.VITE_API_BASE_URL ?? '';
-
-export const fetchPublicResume: PublicResumeSource = {
-  async get(linkId) {
-    const res = await fetch(
-      `${API}/public/resumes/${encodeURIComponent(linkId)}`,
-    );
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`request failed: ${res.status}`);
-    return (await res.json()) as PublicResumeView;
-  },
-  async countView(linkId) {
-    await fetch(`${API}/public/resumes/${encodeURIComponent(linkId)}/views`, {
-      method: 'POST',
-    });
-  },
-};
 
 /**
  * Whether this browser should count a view of the link now: not the owner's
@@ -61,18 +53,27 @@ type State =
 export function SharePage({
   linkId,
   source = fetchPublicResume,
+  initial,
 }: {
   linkId: string;
   source?: PublicResumeSource;
+  /** The first read, already in flight when the page code arrived. */
+  initial?: Promise<PublicResumeView | null>;
 }) {
   const locale = useLocale();
   const [state, setState] = useState<State>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const paper = useRef<HTMLDivElement>(null);
+  const landing = `${landingUrl(locale)}?ref=share`;
+
+  useEffect(() => {
+    if (state.state === 'ready') markUserLinks(paper.current);
+  }, [state]);
 
   useEffect(() => {
     let alive = true;
-    source
-      .get(linkId)
+    // The entry's request for the first load; a retry asks again.
+    (attempt === 0 && initial ? initial : source.get(linkId))
       .then((view) => {
         if (!alive) return;
         setState(view ? { state: 'ready', view } : { state: 'gone' });
@@ -88,14 +89,46 @@ export function SharePage({
     return () => {
       alive = false;
     };
-  }, [linkId, source, attempt]);
+  }, [linkId, source, attempt, initial]);
 
   return (
     <TemplateLocaleProvider locale={locale}>
-      <div className="flex min-h-svh flex-col items-center gap-(--space-6) bg-(--color-canvas-sunken) px-(--space-4) py-(--space-8) print:bg-transparent print:p-0">
-        <main className="flex w-full max-w-[860px] flex-1 flex-col items-center">
+      {/* The product's own ground (`bg-ground` on body), under a bar that
+          says where the page came from and how to make one. */}
+      <div className="flex min-h-svh flex-col">
+        <header className="sticky top-0 z-10 border-b border-(--color-border) bg-(--color-surface)/80 backdrop-blur-md print:hidden">
+          <div className="mx-auto flex w-[min(100%-2rem,8.5in)] items-center justify-between gap-(--space-3) py-(--space-3)">
+            <a
+              href={landing}
+              className="flex min-w-0 items-center gap-2 text-(--color-text) no-underline"
+            >
+              <span className="text-xs text-(--color-text-muted) max-[30rem]:hidden">
+                {m.share_page_made_with()}
+              </span>
+              <span className="size-7 shrink-0">
+                <BrandMark />
+              </span>
+              <span className="truncate font-heading text-[15px] font-semibold tracking-[-0.01em]">
+                Resume Graph
+              </span>
+            </a>
+            <a
+              href={landing}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground no-underline shadow-[0_6px_16px_-8px_var(--color-accent)] hover:bg-primary/90"
+            >
+              {m.share_page_cta()}
+              <IconArrowRight size={16} aria-hidden="true" />
+            </a>
+          </div>
+        </header>
+
+        <main className="flex flex-1 flex-col items-center px-(--space-4) py-(--space-8) max-[40rem]:px-(--space-2) max-[40rem]:py-(--space-4) print:p-0">
           {state.state === 'ready' && (
-            <div className="w-full rounded-(--radius-xl) bg-white shadow-[0_2px_4px_oklch(0.4_0.03_60/0.05),0_26px_60px_-30px_oklch(0.4_0.03_60/0.35)] print:shadow-none">
+            /* Paper: white in both themes, sized like the preview's page. */
+            <div
+              ref={paper}
+              className="w-[min(100%,8.5in)] overflow-hidden rounded-(--radius-xl) bg-white shadow-[0_2px_4px_oklch(0.4_0.03_60/0.05),0_26px_60px_-30px_oklch(0.4_0.03_60/0.35)] print:rounded-none print:shadow-none"
+            >
               <TemplateDocument
                 resume={state.view.resume}
                 presentation={state.view.presentation}
@@ -103,8 +136,14 @@ export function SharePage({
               />
             </div>
           )}
+          {state.state === 'loading' && (
+            <div
+              className="aspect-[8.5/11] w-[min(100%,8.5in)] animate-pulse rounded-(--radius-xl) bg-(--color-surface)"
+              aria-hidden="true"
+            />
+          )}
           {state.state === 'gone' && (
-            <div className="m-auto flex max-w-md flex-col gap-(--space-2) text-center">
+            <div className="m-auto flex max-w-md flex-col items-center gap-(--space-2) rounded-(--radius-2xl) border border-(--color-border) bg-(--color-surface) p-(--space-8) text-center">
               <h1 className="m-0 text-xl font-semibold">
                 {m.share_page_unavailable_title()}
               </h1>
@@ -115,13 +154,13 @@ export function SharePage({
           )}
           {state.state === 'failed' && (
             <div
-              className="m-auto flex flex-col items-center gap-(--space-3)"
+              className="m-auto flex flex-col items-center gap-(--space-3) rounded-(--radius-2xl) border border-(--color-border) bg-(--color-surface) p-(--space-8)"
               role="alert"
             >
               <p className="m-0">{m.share_page_failed()}</p>
               <button
                 type="button"
-                className="cursor-pointer rounded-(--radius-lg) border bg-(--color-surface) px-(--space-4) py-(--space-2) font-medium"
+                className="cursor-pointer rounded-full border border-(--color-border-strong) bg-(--color-surface) px-(--space-4) py-(--space-2) font-medium"
                 onClick={() => {
                   setState({ state: 'loading' });
                   setAttempt((a) => a + 1);
@@ -132,12 +171,17 @@ export function SharePage({
             </div>
           )}
         </main>
-        <footer className="print:hidden">
+
+        <footer className="flex flex-wrap items-center justify-center gap-x-(--space-3) gap-y-1 px-(--space-4) pb-(--space-6) text-xs text-(--color-text-muted) print:hidden">
+          <span>{m.share_page_note()}</span>
+          <span aria-hidden="true">·</span>
           <a
-            href={`${landingUrl(locale)}?ref=share`}
-            className="text-sm text-(--color-text-muted) no-underline hover:text-(--color-accent)"
+            href={`mailto:${REPORT_ADDRESS}?subject=${encodeURIComponent(
+              `${m.share_page_report_subject()} (${linkId})`,
+            )}`}
+            className="text-inherit underline underline-offset-2 hover:text-(--color-text)"
           >
-            {m.share_page_made_with()}
+            {m.share_page_report()}
           </a>
         </footer>
       </div>

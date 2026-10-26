@@ -24,9 +24,9 @@ id and view count. The owner SHALL be told when the copy is older than the resum
 #### Scenario: Edits do not reach the link until it is updated
 
 - **WHEN** the owner edits a shared resume
-- **THEN** the link still shows the version that was shared, and the share panel says the resume
-  changed since it was shared
-- **WHEN** the owner then updates the link
+- **THEN** the link still shows the version that was shared, and the share card says the resume
+  changed since it was shared and offers to publish again
+- **WHEN** the owner then publishes the changes
 - **THEN** the link shows the edited version at the same URL with the same view count
 
 #### Scenario: Sharing on the free plan
@@ -34,28 +34,31 @@ id and view count. The owner SHALL be told when the copy is older than the resum
 - **WHEN** an account on the free plan shares a resume
 - **THEN** the link is created, and the page carries a "Made with Resume Graph" link
 
-### Requirement: Contact details are left out of the copy unless the owner shows them
+### Requirement: The copy holds only what the owner sees and chose to show
 
-The copy SHALL NOT contain the resume's email, phone or location unless the owner turned on
-**Show contact details**, which SHALL be off by default. The fields SHALL be removed before the copy
-is stored, from both the written resume and any presentation edit that sets them. Links SHALL be
-kept. Changing the setting SHALL re-take the copy.
+The copy SHALL be the finished resume as the owner sees it, with every edit already applied, and
+SHALL carry no edits: no hidden or removed entry, and no text an edit replaced, SHALL be in the copy
+or in the public response. The owner SHALL choose, per field, whether the viewer sees the email,
+the phone, the location and the links. The recommended defaults SHALL be preselected: email, phone
+and location off, links on. Withheld fields SHALL be removed before the copy is stored. Changing a
+setting SHALL take effect on the link only when the owner publishes again.
 
 #### Scenario: Contact details hidden by default
 
-- **WHEN** the owner shares a resume whose contact holds an email, a phone and a location
-- **THEN** the stored copy and the public page contain none of the three
+- **WHEN** the owner shares a resume whose contact holds an email, a phone and a location, keeping
+  the defaults
+- **THEN** the stored copy and the public page contain none of the three, and keep the links
 
-#### Scenario: A contact detail edited in the editor is hidden too
+#### Scenario: What the owner removed is not published
 
-- **WHEN** the owner changed their phone number in the editor and shares the resume without contact
-  details
-- **THEN** neither the original nor the edited phone number is in the stored copy
+- **WHEN** the owner hid a role, and rewrote the summary in the editor, and then shares the resume
+- **THEN** neither the hidden role nor the original summary is in the stored copy or the public
+  response
 
-#### Scenario: Showing contact details
+#### Scenario: Showing a chosen detail
 
-- **WHEN** the owner turns on Show contact details
-- **THEN** the link shows the email, phone and location as designed
+- **WHEN** the owner ticks Email and publishes
+- **THEN** the link shows the email and still leaves out the phone and the location
 
 ### Requirement: The public page is never indexed
 
@@ -92,7 +95,7 @@ The system SHALL keep, per link, a view count and the time of the last counted v
 store nothing else about viewers: no address, cookie, fingerprint, referrer or identifier. A view
 SHALL be counted at most once per link per browser per day, SHALL NOT be counted when the browser is
 the owner's own, and SHALL be counted only by the page after it rendered. The owner SHALL see the
-count and the last viewed time on the share panel and, as "Shared · N views", on the document card.
+count and the last viewed time on the share card and, as "Shared · N views", on the document card.
 
 #### Scenario: A recruiter opens the link twice in a day
 
@@ -101,7 +104,7 @@ count and the last viewed time on the share panel and, as "Shared · N views", o
 
 #### Scenario: The owner opens their own link
 
-- **WHEN** the owner opens their link from the share panel
+- **WHEN** the owner opens their link from the share card
 - **THEN** the count does not change
 
 #### Scenario: The count holds no viewer data
@@ -137,3 +140,28 @@ in.
 
 - **WHEN** someone without an account opens a shared link
 - **THEN** the resume renders without a sign-in prompt and without loading the authentication SDK
+
+### Requirement: Sharing starts from a card on the resume
+
+The resume preview SHALL offer **Share**, which opens a card anchored to it, and the document card's
+menu SHALL offer **Share**, which opens the preview with that card open. Before a link exists the
+card SHALL show the visibility checkboxes with the recommended defaults and a **Share** button that
+creates the link. Once it exists the card SHALL show the link with a copy control, a **View public
+page** button that opens it in a new tab, the view count, and **Stop sharing**; it SHALL offer
+**Publish changes** only when the resume changed since it was shared or the settings differ from
+the published ones.
+
+#### Scenario: Sharing from the preview
+
+- **WHEN** the owner opens Share on a finished resume, keeps the defaults and presses Share
+- **THEN** the card shows the link and a View public page button, and no Publish changes button
+
+#### Scenario: Sharing from the library
+
+- **WHEN** the owner chooses Share in a document card's menu
+- **THEN** the resume preview opens with the share card open
+
+#### Scenario: Publishing again
+
+- **WHEN** the owner edits a shared resume, or changes a checkbox on the card
+- **THEN** the card offers Publish changes, which updates the copy at the same link
