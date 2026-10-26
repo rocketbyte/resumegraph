@@ -2071,6 +2071,7 @@ search** (Applications · Calendar), above Workspace.
 | 139 | `tailor-wizard`                   | modifies `tailoring-ux`, `runs-api`                                                                              | ✍️     |
 | 140 | `tailor-wizard-polish`            | modifies `tailoring-ux`, `domain-model`, `answer-attribution`                                                    | ✍️     |
 | 141 | `browser-extension`               | `browser-extension` (new), modifies `authentication`                                                             | ✍️     |
+| 142 | `public-resume-link`              | `resume-sharing` (new), modifies `data-retention`                                                                | ✍️     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
@@ -2089,6 +2090,12 @@ search** (Applications · Calendar), above Workspace.
   structured data, validated by `NewApplicationSchema`, duplicates recognised by link. Signs in once
   through the app's connect page (`POST /auth/extension-token`, a Firebase custom token, allowlisted
   extension ids). **No model call; sends nothing until Save.**
+- `public-resume-link`: an owner **shares a frozen copy** of a resume at an unguessable link
+  (`/r/{link_id}`), on every plan, with a small "Made with Resume Graph" link. **Contact details
+  are removed before the copy is stored** unless the owner shows them; never indexed; stopping
+  sharing, deleting the resume or the account erases the copy. A **view count** deduplicated by the
+  viewer's browser, storing nothing about viewers; public endpoints limited per address (keyed
+  hash), failing closed. A lean second web entry (`share.html`). **No model call.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,
