@@ -12,8 +12,8 @@ the model does. Hover and selection in controls SHALL use neutral fills; the cur
 row SHALL be marked by the accent mixed lightly into the surface, with accent-ink text. The
 interface face SHALL be Nunito, a soft rounded sans; controls SHALL share one soft radius scale (6px, 8px, 10px, 14px,
 16px), cards SHALL be outlined by a light hairline without a resting shadow, and motion SHALL
-settle on one gentle curve. A page's content SHALL be centred at a reading width, except on
-screens that work across the full width (the editor, the applications board).
+settle on one gentle curve. Every page's content SHALL be centred in one shared column, so titles, tools
+and content start on the same lines on every page.
 
 #### Scenario: Choosing a view
 
@@ -34,8 +34,8 @@ screens that work across the full width (the editor, the applications board).
 
 #### Scenario: A wide window
 
-- **WHEN** the owner opens Documents on a window wider than the page's reading width
-- **THEN** the page's content sits centred with equal margins on both sides
+- **WHEN** the owner moves from Applications to Documents on a wide window
+- **THEN** the title, the tools and the content keep the same left and right edges
 
 #### Scenario: Moving between pages
 

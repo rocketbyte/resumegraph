@@ -2100,8 +2100,8 @@ search** (Applications · Calendar), above Workspace.
   viewer's browser, storing nothing about viewers; public endpoints limited per address (keyed
   hash), failing closed. A lean second web entry (`share.html`). **No model call.**
 - `web-soft-look`: the app stops reading as boring **without leaving soft grey**. Lighter
-  hairlines and rounder corners (10 / 14 / 16px), a gentler motion curve, pages centred at a
-  reading width (the editor and the board stay wide), and **Nunito**, a soft, rounded face.
+  hairlines and rounder corners (10 / 14 / 16px), a gentler motion curve, every page in
+  Applications' centred column, and **Nunito**, a soft, rounded face.
   Colour carries a role: a violet **spark** hue and a blue-to-violet gradient mark AI work (the
   Tailor action, the avatar), plan ticks are green, Upgrade is accent-tinted. Appearance is one
   row of icons in the account menu. **Tokens plus a few shell components; no data or model

@@ -16,7 +16,7 @@ product's own design tokens from `libs/ui-tokens`. The look is **clean, calm and
 | Radius  | 6px small, 8px controls, 10px rows and buttons (`--radius: 10px`), 14px cards, 16px panels            |
 | Depth   | light hairline borders; no resting shadow on cards                                                    |
 | Motion  | one gentle curve (`--ease-out`), 160 / 240 / 360ms                                                    |
-| Layout  | pages centred at `--container-max` (`PAGE`); the editor and the board use `PAGE_WIDE`                 |
+| Layout  | every page centred at `--container-wide` (`PAGE`), Applications' width                                |
 | Icons   | Tabler (`@tabler/icons-react`)                                                                        |
 
 The page ground is `bg-ground`: a faint accent light with a graph-paper dot grid and a soft accent

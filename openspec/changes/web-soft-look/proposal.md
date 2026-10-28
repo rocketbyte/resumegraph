@@ -22,8 +22,9 @@ resume without stress or effort, and the interface should feel that way.
   a control, does not move.
 - **Soft motion.** A gentler settling curve and a beat more time (160 / 240 / 360ms), and pages
   arrive on the same curve.
-- **Centred content.** A page sits in a centred column of `--container-max` (1200px). The
-  editor and the applications board, which work across the width, keep `--container-wide`.
+- **Centred content.** Every page sits in the same centred column, `--container-wide`
+  (1400px), which is the width Applications uses. A narrower column was tried first, but it put
+  other pages' titles and tools on different lines from Applications'.
 - **Every page opens the same way**, as Applications does: `PAGE_HEAD` with the title and a
   one-line lede on the left and the screen's tools on the right, in the same centred column.
   Settings drops its narrower width so its left edge matches the others. Settings, Career

@@ -85,7 +85,6 @@ import {
   PAGE_LEDE,
   PAGE_TITLE,
   PAGE_TOOLS,
-  PAGE_WIDE,
 } from '@/components/page';
 import { useSettled } from '../hooks/useSettled.js';
 
@@ -680,7 +679,7 @@ export function Applications({
 
   return (
     <NextRoundsProvider value={nextRounds.next}>
-      <div data-slot="page" className={cn(PAGE, PAGE_WIDE)}>
+      <div data-slot="page" className={PAGE}>
         {header}
         {viewTabs}
         {banner}

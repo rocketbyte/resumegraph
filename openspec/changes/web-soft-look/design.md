@@ -30,8 +30,9 @@ a fade.
 
 ### Centred column
 
-`PAGE` caps at `--container-max` and centres itself. A screen whose work spans the width opts out
-with `PAGE_WIDE` rather than every screen choosing its own width.
+`PAGE` caps at `--container-wide` and centres itself, so every screen shares Applications'
+edges. A 1200px column for "reading" pages was tried and rejected: moving between pages, the
+title and the tools jumped sideways. No screen chooses its own width.
 
 ### Nunito
 

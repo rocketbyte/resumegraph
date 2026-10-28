@@ -54,7 +54,7 @@ import { Alert } from '@/components/ui/alert';
 import { LoadingState } from '@/components/LoadingState';
 import { Card } from '@/components/Card';
 import { SidePanelCard, SidePanelColumn } from '@/components/SidePanel';
-import { PAGE, PAGE_WIDE } from '@/components/page';
+import { PAGE } from '@/components/page';
 
 export interface SavedResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -265,7 +265,6 @@ export function SavedResume({
       data-slot="page"
       className={cn(
         PAGE,
-        PAGE_WIDE,
         /* Reserves the pinned column's width; a document with no column
            reserves nothing. */
         !scratch &&
