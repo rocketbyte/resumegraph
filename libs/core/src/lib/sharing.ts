@@ -5,6 +5,7 @@ import {
   type ResumeObject,
   type ResumePresentation,
 } from '@resumekit/schema';
+import { PublishedScoreSchema } from './assessment.js';
 import { shownResume } from './finished-resume.js';
 import type { TailoredResume } from './tailoring.js';
 
@@ -99,6 +100,12 @@ export type SharedResume = z.infer<typeof SharedResumeSchema>;
 export const PublicResumeViewSchema = z.object({
   resume: ResumeObjectSchema,
   presentation: ResumePresentationSchema.optional(),
+  /**
+   * The owner's published assessment scores (#146), read when the link is
+   * opened rather than frozen with the copy: withdrawing one takes it off
+   * every link at once.
+   */
+  assessments: z.array(PublishedScoreSchema).default([]),
 });
 export type PublicResumeView = z.infer<typeof PublicResumeViewSchema>;
 

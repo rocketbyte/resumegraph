@@ -100,6 +100,9 @@ export * from './lib/suggestions.js';
 export * from './lib/insights.js';
 
 // Ports (interfaces implemented by adapters).
+// Skills assessments: topics from the career profile, scores, never answers (#146).
+export * from './lib/assessment.js';
+
 export * from './lib/ports/index.js';
 
 // The subscription lifecycle and the one availability rule (meter + UI).

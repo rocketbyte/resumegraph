@@ -28,6 +28,7 @@ type ExportDeps = Pick<
   | 'purchaseStore'
   | 'resumeVersionStore'
   | 'sharedResumeStore'
+  | 'assessmentResultStore'
 > & { readUsage: (uid: string) => Promise<PersonalDataExport['usage']> };
 
 function kept(store: DataStore): string {
@@ -111,7 +112,7 @@ export async function buildPersonalDataExport(
       deps.subscriptionStore.get(uid),
       deps.purchaseStore.listByOwner(uid),
     ]);
-  const [runs, letters, versions, applications, reminders, shares] =
+  const [runs, letters, versions, applications, reminders, shares, scores] =
     await Promise.all([
       Promise.all(summaries.map((s) => deps.runStore.get(s.run_id, uid))),
       Promise.all(
@@ -123,6 +124,7 @@ export async function buildPersonalDataExport(
       exportApplications(deps.applicationStore, deps.interviewRoundStore, uid),
       deps.reminderStore.listAllForOwner(uid),
       deps.sharedResumeStore.listByOwner(uid),
+      deps.assessmentResultStore.listByOwner(uid),
     ]);
 
   return {
@@ -143,6 +145,7 @@ export async function buildPersonalDataExport(
       updated_at: v.updated_at,
     })),
     shared_resumes: shares.map(({ owner_id: _owner, ...share }) => share),
+    assessment_results: scores.map(({ owner_id: _owner, ...score }) => score),
     usage: await deps.readUsage(uid),
     subscription: subscription && {
       plan: subscription.plan,

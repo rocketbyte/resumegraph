@@ -46,6 +46,8 @@ const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
 const PAYPAL_CLIENT_ID = defineSecret('PAYPAL_CLIENT_ID');
 const PAYPAL_CLIENT_SECRET = defineSecret('PAYPAL_CLIENT_SECRET');
 const PAYPAL_WEBHOOK_ID = defineSecret('PAYPAL_WEBHOOK_ID');
+/** The assessment service's key (#146); its URL is plain config (`SYNAPSET_URL`). */
+const SYNAPSET_API_KEY = defineSecret('SYNAPSET_API_KEY');
 
 /*
  * Capacity, tuned per environment in `.env.deploy` rather than in code
@@ -90,6 +92,7 @@ const SECRETS = [
   PAYPAL_CLIENT_ID,
   PAYPAL_CLIENT_SECRET,
   PAYPAL_WEBHOOK_ID,
+  SYNAPSET_API_KEY,
 ];
 
 /**

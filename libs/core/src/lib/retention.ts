@@ -170,6 +170,16 @@ export const DATA_INVENTORY = [
     on_account_deletion: 'erase',
   },
   {
+    store: 'assessment_results',
+    medium: 'firestore',
+    holds:
+      'For each skill the owner was assessed on (#146): the number of attempts, the best and latest score with their dates and time taken, and whether the owner published it. Never the questions or the answers.',
+    category: 'content',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
     store: 'pending_merges',
     medium: 'firestore',
     holds: 'A proposed change to the career record, holding two resumes.',
@@ -357,6 +367,15 @@ export const PROCESSORS = [
     location: 'United States. Standard Contractual Clauses.',
     retention:
       'Not used for training. Deleted within 30 days, or not retained under zero-data-retention.',
+  },
+  {
+    name: 'Synapset (Rocketbyte)',
+    purpose: 'Writes skills assessment questions and grades the answers.',
+    receives:
+      'The name of the skill being assessed and, when grading, the chosen answers. No resume text, no account id and nothing else about the candidate.',
+    location: 'United States (us-central1).',
+    retention:
+      'Questions are cached per skill for 30 days and shared by every account. Answers are not kept.',
   },
   {
     name: 'Sentry',
