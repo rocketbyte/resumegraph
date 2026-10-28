@@ -12,6 +12,7 @@
 - [x] 2.2 Plan card's Upgrade as an accent-tinted button; plan ticks green
 - [x] 2.3 `PAGE` centred at `--container-max`; `PAGE_WIDE` for the editor and the board
 - [x] 2.4 Account menu: Appearance as one segmented row of icons, named for readers
+- [x] 2.5 Every rail page opens with `PAGE_HEAD` (title, lede, tools) in the shared column
 
 ## 3. Checks
 

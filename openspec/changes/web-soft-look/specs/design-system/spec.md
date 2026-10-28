@@ -37,6 +37,11 @@ screens that work across the full width (the editor, the applications board).
 - **WHEN** the owner opens Documents on a window wider than the page's reading width
 - **THEN** the page's content sits centred with equal margins on both sides
 
+#### Scenario: Moving between pages
+
+- **WHEN** the owner goes from Applications to Settings, Career profile or Assessments
+- **THEN** the title, the line under it and the first content start at the same place on each
+
 #### Scenario: Choosing the appearance
 
 - **WHEN** the owner opens the account menu

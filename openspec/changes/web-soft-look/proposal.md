@@ -24,6 +24,12 @@ resume without stress or effort, and the interface should feel that way.
   arrive on the same curve.
 - **Centred content.** A page sits in a centred column of `--container-max` (1200px). The
   editor and the applications board, which work across the width, keep `--container-wide`.
+- **Every page opens the same way**, as Applications does: `PAGE_HEAD` with the title and a
+  one-line lede on the left and the screen's tools on the right, in the same centred column.
+  Settings drops its narrower width so its left edge matches the others. Settings, Career
+  profile, Assessments and the editor's empty state take the shared header, and the first three
+  gain a lede (`settings_lede`, `career_lede`, `assess_lede`). Upgrade and Checkout are
+  full-screen purchase flows without the rail and keep their own centred layout.
 - **A soft, friendly face.** Nunito, with rounded stroke ends, replaces Figtree in the app and on
   the public resume page. (Inter was tried first; the owner found it "robotic".)
 - **Appearance in one line.** In the account menu, Light, Dark and System are one segmented row
@@ -46,6 +52,8 @@ None.
 - `libs/ui-tokens/src/tokens.css` (spark tokens, border, radius, motion, font, light and dark),
   `apps/web/src/theme.css`, `apps/web/index.html`, `apps/web/src/share/main.tsx` (font),
   `apps/web/src/components/page.ts` and the editor and board pages (width),
+  `routes/{Preferences,GlobalResume,Assessments,EditResume}.tsx` and `messages/{en,es}.json`
+  (shared header and ledes),
   `apps/web/src/shell/{PlanChip,AccountMenu,TailorButton}.tsx`, `features/plans/planStyles.ts`.
 - `apps/marketing` keeps its own fonts and palette; it shares `--ease-out` and `--dur-fast`, so
   its hovers move on the gentler curve too.
