@@ -342,9 +342,6 @@ jobs:
           VITE_PAYPAL_CLIENT_ID: ${{ vars.VITE_PAYPAL_CLIENT_ID }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           VITE_SENTRY_TRACES_SAMPLE_RATE: ${{ vars.VITE_SENTRY_TRACES_SAMPLE_RATE }}
-          # Skills assessments (#146). The key is the SYNAPSET_API_KEY secret in
-          # Secret Manager, bound in main.ts; only the service's address is here.
-          SYNAPSET_URL: ${{ vars.SYNAPSET_URL || 'https://synapset-dev-api-cwsrlaqchq-uc.a.run.app' }}
           RELEASE: ${{ needs.changes.outputs.release }}
         run: |
           # The commit checked out — not GITHUB_SHA, which is main's tip when a
@@ -422,6 +419,9 @@ jobs:
           CVGS_GUEST_ADDRESS_KEY: ${{ secrets.CVGS_GUEST_ADDRESS_KEY }}
           CVGS_GUEST_RUNS_PER_DAY: ${{ vars.CVGS_GUEST_RUNS_PER_DAY || '100' }}
           CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR: ${{ vars.CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR || '10' }}
+          # Skills assessments (#146). The key is the SYNAPSET_API_KEY secret in
+          # Secret Manager, bound in main.ts; only the service's address is here.
+          SYNAPSET_URL: ${{ vars.SYNAPSET_URL || 'https://synapset-dev-api-cwsrlaqchq-uc.a.run.app' }}
           RELEASE: ${{ needs.changes.outputs.release }}
         run: |
           set -euo pipefail
