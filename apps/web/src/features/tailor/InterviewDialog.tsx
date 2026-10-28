@@ -18,6 +18,7 @@ import type { UseRun } from '../../hooks/useRun.js';
 import { ruleStatement } from '../../i18n/core-text.js';
 import { m, rich } from '../../i18n/index.js';
 import { Buddy } from '@/components/buddy/Buddy';
+import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import {
   IconArrowLeft,
@@ -497,7 +498,6 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
           <DialogTitle>
             {
               <span className="inline-flex items-center gap-(--space-2) text-(length:--text-sm) font-semibold text-(--color-text)">
-                <Buddy mood="idle" size={30} />
                 {m.coach_title()}
                 {run.job && view === 'ask' && (
                   <span className="border-l border-(--color-border) pl-(--space-2) font-normal text-(--color-text-muted) max-[40rem]:hidden">
@@ -522,7 +522,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                   className="flex flex-col items-center gap-(--space-3) px-(--space-2) pt-(--space-6) pb-(--space-4) text-center [&_p]:m-0 [&_p]:max-w-[28rem] [&_p]:leading-(--leading-normal) [&_p]:text-(--color-text-muted) [&_strong]:text-(--color-text)"
                   aria-live="polite"
                 >
-                  <Buddy mood="thinking" size={104} />
+                  <Spinner className="size-6 text-(--color-text-subtle)" />
                   <p>{m.coach_loading()}</p>
                 </div>
               )}
@@ -660,7 +660,6 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
 
               {view === 'leaving' && (
                 <div className="flex flex-col items-center gap-(--space-3) px-(--space-2) pt-(--space-6) pb-(--space-4) text-center [&_p]:m-0 [&_p]:max-w-[28rem] [&_p]:leading-(--leading-normal) [&_p]:text-(--color-text-muted) [&_strong]:text-(--color-text)">
-                  <Buddy mood="wave" size={88} />
                   <h3 className="m-0 max-w-[30rem] text-(length:--text-xl) leading-(--leading-tight) font-bold tracking-(--tracking-snug) text-(--color-text) max-[40rem]:text-(length:--text-lg)">
                     {m.coach_leave_title()}
                   </h3>

@@ -14,6 +14,7 @@ import {
   IconArrowRight,
   IconDeviceFloppy,
   IconUpload,
+  IconUser,
 } from '@tabler/icons-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
@@ -107,7 +108,7 @@ export function GlobalResume({
         </header>
         <EmptyState
           as="h2"
-          mood="working"
+          icon={IconUser}
           title={m.career_empty_title()}
           action={
             <Link to="/resumes/new" className={buttonVariants()}>

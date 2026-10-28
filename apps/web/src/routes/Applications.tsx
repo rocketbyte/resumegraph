@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   IconArchive,
+  IconBriefcase,
   IconChartBar,
   IconDownload,
   IconFileImport,
@@ -84,6 +85,7 @@ import {
   PAGE_LEDE,
   PAGE_TITLE,
   PAGE_TOOLS,
+  PAGE_WIDE,
 } from '@/components/page';
 import { useSettled } from '../hooks/useSettled.js';
 
@@ -476,12 +478,12 @@ export function Applications({
   } else if (state.items.length === 0) {
     body =
       archivedView === 'archived' ? (
-        <EmptyState title={m.lib_empty_archived_title()}>
+        <EmptyState icon={IconArchive} title={m.lib_empty_archived_title()}>
           {m.track_empty_archived()}
         </EmptyState>
       ) : (
         <EmptyState
-          mood="office"
+          icon={IconBriefcase}
           title={m.track_empty_title()}
           action={
             <div className="flex flex-wrap justify-center gap-2">
@@ -504,7 +506,7 @@ export function Applications({
   } else if (shown.length === 0 && view !== 'list') {
     body = (
       <EmptyState
-        mood="thinking"
+        icon={IconSearch}
         title={m.track_no_results({ query })}
         action={
           <Button
@@ -590,7 +592,7 @@ export function Applications({
         {shown.length === 0 ? (
           query.trim() ? (
             <EmptyState
-              mood="thinking"
+              icon={IconSearch}
               title={m.track_no_results({ query })}
               action={
                 <Button
@@ -605,7 +607,7 @@ export function Applications({
             </EmptyState>
           ) : (
             <EmptyState
-              mood="thinking"
+              icon={IconSearch}
               title={m.track_no_stage({
                 stage: stageFilter ? stageLabel(stageFilter) : '',
               })}
@@ -678,7 +680,7 @@ export function Applications({
 
   return (
     <NextRoundsProvider value={nextRounds.next}>
-      <div data-slot="page" className={PAGE}>
+      <div data-slot="page" className={cn(PAGE, PAGE_WIDE)}>
         {header}
         {viewTabs}
         {banner}

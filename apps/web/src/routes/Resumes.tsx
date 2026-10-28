@@ -30,7 +30,12 @@ import {
   type LibraryView,
 } from '../components/LibraryViewsMenu.js';
 import { m, rich } from '../i18n/index.js';
-import { IconArrowRight } from '@tabler/icons-react';
+import {
+  IconArchive,
+  IconArrowRight,
+  IconFileText,
+  IconSearch,
+} from '@tabler/icons-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { buttonVariants } from '@/components/ui/button';
 import { LoadingState } from '@/components/LoadingState';
@@ -382,11 +387,11 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
         <LoadingState label={m.lib_loading()} />
       ) : visible.length === 0 ? (
         view === 'archived' && !query && origin === 'all' ? (
-          <EmptyState title={m.lib_empty_archived_title()}>
+          <EmptyState icon={IconArchive} title={m.lib_empty_archived_title()}>
             {m.lib_empty_archived()}
           </EmptyState>
         ) : runs?.length ? (
-          <EmptyState mood="thinking" title={m.lib_empty_match_title()}>
+          <EmptyState icon={IconSearch} title={m.lib_empty_match_title()}>
             {m.lib_empty_match()}
           </EmptyState>
         ) : (
@@ -397,7 +402,7 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            * studying how the pipeline works.
            */
           <EmptyState
-            mood="greeting"
+            icon={IconFileText}
             title={m.lib_empty_first_title()}
             action={
               <Link to="/resumes/new" className={buttonVariants()}>

@@ -85,6 +85,8 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   const low = usage.remaining <= 1;
   /* A spent allowance with bought resumes behind it is not "out". */
   const spendable = out && usage.credits > 0;
+  /* Upgrade is the filled primary only when it is the way forward; otherwise an accent tint. */
+  const urgent = low && !spendable;
   const tone: Tone = spendable
     ? undefined
     : out
@@ -193,8 +195,13 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
       {/* Straight to the plans, on a page of its own: always one click away. */}
       <Button
         size="sm"
-        variant={low && !spendable ? 'default' : 'ghost'}
-        className={cn('shrink-0', RAIL_FADE)}
+        variant={urgent ? 'default' : 'ghost'}
+        className={cn(
+          'shrink-0',
+          !urgent &&
+            'bg-(--color-accent-weak) text-(--color-accent-ink) hover:bg-(--color-accent-fixed) hover:text-(--color-accent-ink)',
+          RAIL_FADE,
+        )}
         render={<Link to="/upgrade" />}
       >
         {m.plan_upgrade()}

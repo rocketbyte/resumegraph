@@ -1,12 +1,16 @@
 /*
  * A screen's page: a column of its parts, as tall as the screen so an empty
- * state centres in what is left. An `h2` directly in it takes the
- * page's heading size unless it says otherwise (`:where()` keeps that weaker
- * than any utility on the heading itself). `data-slot="page"` is what the
- * shell reads to recognise a page.
+ * state centres in what is left, and centred in the shell at a reading width
+ * (#143) so a wide window grows margins rather than stretching rows. An `h2`
+ * directly in it takes the page's heading size unless it says otherwise
+ * (`:where()` keeps that weaker than any utility on the heading itself).
+ * `data-slot="page"` is what the shell reads to recognise a page.
  */
 export const PAGE =
-  'flex flex-1 flex-col gap-(--space-5) [:where(&)_h2]:mb-(--space-2) [:where(&)_h2]:text-(length:--text-lg) [:where(&)_h2]:font-semibold';
+  'mx-auto flex w-full max-w-(--container-max) flex-1 flex-col gap-(--space-5) [:where(&)_h2]:mb-(--space-2) [:where(&)_h2]:text-(length:--text-lg) [:where(&)_h2]:font-semibold';
+
+/* For a screen that works across the width — the editor, the board. */
+export const PAGE_WIDE = 'max-w-(--container-wide)';
 
 /*
  * The page header every top-level screen opens with: the title, a lede, and

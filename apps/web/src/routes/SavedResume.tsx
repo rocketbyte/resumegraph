@@ -40,7 +40,7 @@ import { relativeTime } from '../relativeTime.js';
 import { statusLabel } from '../documentStatus.js';
 import { useHeaderLead } from './headerLead.js';
 import { m, rich } from '../i18n/index.js';
-import { Buddy } from '@/components/buddy/Buddy';
+import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import {
   IconCheck,
@@ -54,7 +54,7 @@ import { Alert } from '@/components/ui/alert';
 import { LoadingState } from '@/components/LoadingState';
 import { Card } from '@/components/Card';
 import { SidePanelCard, SidePanelColumn } from '@/components/SidePanel';
-import { PAGE } from '@/components/page';
+import { PAGE, PAGE_WIDE } from '@/components/page';
 
 export interface SavedResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -265,6 +265,7 @@ export function SavedResume({
       data-slot="page"
       className={cn(
         PAGE,
+        PAGE_WIDE,
         /* Reserves the pinned column's width; a document with no column
            reserves nothing. */
         !scratch &&
@@ -323,7 +324,7 @@ export function SavedResume({
                 className="absolute inset-0 grid place-content-center justify-items-center gap-(--space-2) text-(length:--text-sm) font-medium text-(--color-text)"
                 role="status"
               >
-                <Buddy mood="working" size={64} />
+                <Spinner className="size-5" />
                 {m.tr_translating({
                   language: languageName(translation.switching),
                 })}

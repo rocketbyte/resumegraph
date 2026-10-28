@@ -10,6 +10,8 @@
   "app_auth_unavailable": "El inicio de sesión no está disponible por un problema de configuración. ({detail})",
   "app_auth_unavailable_short": "El inicio de sesión no está disponible.",
   "app_name": "Resume Graph",
+  "assess_soon": "Muchas empresas envían una prueba de aptitud, técnica o de personalidad antes de la entrevista. Pronto podrás practicarlas aquí y saber cómo vas antes de la real.",
+  "assess_soon_title": "Las pruebas de habilidades llegan pronto",
   "atp_confirm": "Agregar al perfil profesional",
   "atp_created_text": "Este currículum ahora es tu perfil profesional. Su resumen se escribió para este empleo, así que quizá quieras editarlo para que te describa de forma más general.",
   "atp_created_title": "Tu perfil profesional está listo",
@@ -549,6 +551,7 @@
       }
     }
   ],
+  "nav_assessments": "Evaluaciones",
   "nav_career_profile": "Perfil profesional",
   "nav_cover_letters": "Cartas de presentación",
   "nav_documents": "Documentos",
@@ -556,6 +559,7 @@
   "nav_primary": "Principal",
   "nav_settings": "Configuración",
   "nav_signed_in": "Sesión iniciada",
+  "nav_soon": "Pronto",
   "nav_tailor": "Adaptar a una oferta",
   "nav_tailor_label": "Adaptar un currículum a una oferta",
   "new_resume": "Nuevo currículum",

@@ -60,6 +60,7 @@ import { SharesProvider } from '../features/sharing/sharing.js';
 import { UpNextProvider, useUpNext } from '../features/reminders/upNext.js';
 import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
+import { Assessments } from '../routes/Assessments.js';
 import { BillingReturn } from '../routes/BillingReturn.js';
 import { Checkout } from '../routes/Checkout.js';
 import { Upgrade } from '../routes/Upgrade.js';
@@ -513,6 +514,7 @@ function ShellLayout({
                     {/* The career record — the source every document is made from
                   (#40). Its own address, above Documents in the nav. */}
                     <Route path="/global-resume" element={<GlobalResume />} />
+                    <Route path="/assessments" element={<Assessments />} />
                     <Route path="/resumes/new" element={<TailorWizard />} />
                     {/*
                 An interview that was never finished, picked up again. Its own

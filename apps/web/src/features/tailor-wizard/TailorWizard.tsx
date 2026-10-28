@@ -21,7 +21,6 @@ import {
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { BrandMark } from '@/components/BrandMark';
-import { Buddy } from '@/components/buddy/Buddy';
 import {
   Dialog,
   DialogContent,
@@ -571,7 +570,6 @@ function Failure({
 }) {
   return (
     <div className="mx-auto flex max-w-lg flex-col items-center gap-5 text-center">
-      <Buddy mood="thinking" size={112} />
       <h1 className="font-heading text-2xl font-semibold">{m.crash_title()}</h1>
       {message && (
         <Alert variant="destructive" role="alert" className="text-left">

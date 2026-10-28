@@ -1,7 +1,7 @@
 /*
  * The web app's components (`web-redesign`, #123): Tailwind v4 and shadcn/ui,
  * wearing the product's own design tokens (`@resumegraph/ui-tokens`) — its type
- * (Figtree), the accent blue, one neutral grey scale and radii, in both themes.
+ * (Nunito), the accent blue, one neutral grey scale and radii, in both themes.
  * The shadcn variables below are aliases of those tokens: change a value in
  * the token library, never here.
  */
@@ -52,7 +52,7 @@
   --series-1: #0c6ade;
   --series-2: #eb6834;
   /* The controls' radius (#138); the rest of the scale is derived. */
-  --radius: 8px;
+  --radius: 10px;
   --sidebar: var(--color-surface);
   --sidebar-foreground: var(--color-text);
   --sidebar-primary: var(--color-accent);
@@ -77,7 +77,7 @@
 
 @theme inline {
   /* `font-sans`, `font-serif` and `font-mono` read the tokens' own variables
-     (Figtree, loaded in index.html), which outrank Tailwind's
+     (Nunito, loaded in index.html), which outrank Tailwind's
      defaults by layer order; headings take the tokens' display stack. */
   --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -170,7 +170,7 @@
    */
   /* A checkbox's tick, set down with a small spring. */
   --animate-check-pop: check-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  --animate-page-in: page-in 240ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  --animate-page-in: page-in var(--dur-slow) var(--ease-out) backwards;
   /* The same arrival for a reader who asked for less motion: a fade only. */
   --animate-page-fade: guest-fade 160ms var(--ease-out) backwards;
   /*

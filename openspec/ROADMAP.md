@@ -2072,6 +2072,9 @@ search** (Applications · Calendar), above Workspace.
 | 140 | `tailor-wizard-polish`            | modifies `tailoring-ux`, `domain-model`, `answer-attribution`                                                    | ✍️     |
 | 141 | `browser-extension`               | `browser-extension` (new), modifies `authentication`                                                             | ✍️     |
 | 142 | `public-resume-link`              | `resume-sharing` (new), modifies `data-retention`                                                                | ✍️     |
+| 143 | `web-soft-look`                   | modifies `design-system`                                                                                         | ✍️     |
+| 144 | `web-coach-buddy`                 | modifies `design-system`                                                                                         | ✍️     |
+| 145 | `skills-assessments-soon`         | `skills-assessments` (new)                                                                                       | ✍️     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
@@ -2096,6 +2099,21 @@ search** (Applications · Calendar), above Workspace.
   sharing, deleting the resume or the account erases the copy. A **view count** deduplicated by the
   viewer's browser, storing nothing about viewers; public endpoints limited per address (keyed
   hash), failing closed. A lean second web entry (`share.html`). **No model call.**
+- `web-soft-look`: the app stops reading as boring **without leaving soft grey**. Lighter
+  hairlines and rounder corners (10 / 14 / 16px), a gentler motion curve, pages centred at a
+  reading width (the editor and the board stay wide), and **Nunito**, a soft, rounded face.
+  Colour carries a role: a violet **spark** hue and a blue-to-violet gradient mark AI work (the
+  Tailor action, the avatar), plan ticks are green, Upgrade is accent-tinted. Appearance is one
+  row of icons in the account menu. **Tokens plus a few shell components; no data or model
+  change.**
+- `web-coach-buddy`: the buddy is **Avo, the avocado**, as the design-system spec names it (the
+  mole had replaced it without a spec change), and it is shown **only where it coaches**: the
+  tailoring wizard and the interview coach. Empty states show their section's icon instead, and
+  the buddy leaves errors, the editor and the dialog title. **Ari**, a career coach drawn as a
+  person, joins the mole as an alternate. **Inline SVG, no dependency.**
+- `skills-assessments-soon`: **Assessments** returns to the sidebar as the last Workspace row,
+  marked Soon, and opens a page announcing skills tests (aptitude, technical, personality) so
+  candidates can practice before the real one. **Collects nothing; no API or model change.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,
