@@ -16,6 +16,7 @@ import {
 } from '@tabler/icons-react';
 import type { JobSummary, Question, RequirementView } from '@resumegraph/core';
 import { Buddy } from '@/components/buddy/Buddy';
+import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { m } from '../../i18n/index.js';
@@ -382,7 +383,7 @@ function ResumeSheet({
   if (lines.length === 0) {
     return (
       <div className="flex min-h-80 items-center justify-center rounded-2xl border bg-card p-6">
-        <Buddy mood={reading ? 'working' : 'idle'} size={128} />
+        {reading && <Spinner className="size-6 text-(--color-text-subtle)" />}
       </div>
     );
   }

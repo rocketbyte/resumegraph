@@ -115,10 +115,11 @@
    * Decorative only: `--color-border-strong` remains the one with a contrast
    * floor to meet, so nothing that bounds a control moves with this.
    */
-  --color-border: #e6e6ea;
+  /* Softer than #138's #e6e6ea (#143): a line you notice only at an edge. */
+  --color-border: #ebebee;
   /* A hovered card's outline: a step past the hairline, well short of the
      control boundary (#138). */
-  --color-border-hover: #d4d4da;
+  --color-border-hover: #dcdce1;
   --color-border-strong: var(--neutral-450);
   --color-text: #18181b;
   /*
@@ -250,7 +251,20 @@
     oklch(0.66 0.17 258),
     oklch(0.56 0.195 258)
   );
-  --gradient-ai: var(--gradient-accent);
+  /*
+   * What the model does (#143): the accent running into the violet `spark`.
+   * Blue is "act", violet is "the model is doing this" — the floating Tailor
+   * action, AI badges, the avatar. White on the lighter stop is 4.99:1, on the
+   * darker 5.30:1, so a label on it clears AA end to end.
+   */
+  --color-spark: oklch(0.55 0.2 292);
+  --color-spark-weak: oklch(0.955 0.03 292);
+  --color-spark-ink: oklch(0.47 0.18 292);
+  --gradient-ai: linear-gradient(
+    135deg,
+    oklch(0.55 0.2 258),
+    oklch(0.55 0.2 292)
+  );
 
   /*
    * --- Themed surfaces the reskin introduced ---
@@ -349,16 +363,17 @@
    * retuned to the "Resume editor design refresh" canvas. Both surfaces read
    * these tokens, so the two properties cannot drift into two typefaces.
    *
-   * Figtree, warm but crisp (`web-clean-calm`, #138): `--font-display` and
-   * `--font-sans` are the same family at different weights. The marketing site
-   * sets its own stack in `site.css`.
+   * Nunito, soft and warm (#143): rounded stroke ends make the interface feel
+   * unhurried, which suits a product whose job is to take the stress out of
+   * writing a resume. `--font-display` and `--font-sans` are the same family at
+   * different weights. The marketing site sets its own stack in `site.css`.
    */
   --font-display:
-    'Figtree', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-    Roboto, Helvetica, Arial, sans-serif;
+    'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
   --font-sans:
-    'Figtree', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-    Roboto, Helvetica, Arial, sans-serif;
+    'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
   /*
    * For DOCUMENT typography — a resume's name block and section headings.
    * Deliberately separate from the interface family: a document that looks
@@ -402,16 +417,15 @@
   /*
    * --- Radius ---
    *
-   * Retuned upward to the redesign, where every surface is a rounded card
-   * resting on the page: 26px for a full panel, 18px for a card inside one,
-   * 14px for a row or a button. Because every surface in both apps styles
-   * against these, the softening is one edit rather than a sweep.
+   * Soft but not bubbly (#143): 10px for a row or a button, 14px for a card,
+   * 16px for a whole panel. Because every surface styles against these, the
+   * softening is one edit rather than a sweep.
    */
   --radius-sm: 6px; /* small square controls */
   --radius-md: 8px; /* controls */
-  --radius-lg: 8px; /* nav row, button */
-  --radius-xl: 12px; /* card */
-  --radius-2xl: 12px; /* a whole panel */
+  --radius-lg: 10px; /* nav row, button */
+  --radius-xl: 14px; /* card */
+  --radius-2xl: 16px; /* a whole panel */
   --radius-full: 99px;
 
   /*
@@ -429,11 +443,14 @@
   /* The panel ring, drawn inside the radius — see the canvas's `inset 0 0 0 1px`. */
   --ring-inset: inset 0 0 0 1px oklch(0.95 0.008 70);
 
-  /* --- Motion --- */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-fast: 120ms;
-  --dur-base: 200ms;
-  --dur-slow: 320ms;
+  /* --- Motion ---
+     Soft (#143): a long, gentle settle rather than a snap, a beat slower than
+     #138's 120/200/320ms. Still well under half a second for anything a click
+     waits on. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 360ms;
 
   /* --- Layout --- */
   --container-max: 1200px;
@@ -460,8 +477,8 @@
   --color-surface-2: #23262a;
   --color-surface-3: #2a2e33;
   --color-surface-4: #33383e;
-  --color-border: #2c2f36;
-  --color-border-hover: #3a3e46;
+  --color-border: #2a2d33;
+  --color-border-hover: #373b42;
   /* Was #5a5d6b — only 2.59:1 against the dark surface, under the 3:1 needed
      to identify a control's edge. Now 3.47:1. */
   --color-border-strong: #6b7182;
@@ -521,6 +538,11 @@
   --color-accent-ink: oklch(0.86 0.08 256);
   --color-accent-ink-soft: oklch(0.75 0.04 256);
   --color-brand-ink: oklch(0.9 0.05 256);
+
+  /* Lifted for a dark ground: 7:1+ on `--color-surface`. */
+  --color-spark: oklch(0.75 0.14 292);
+  --color-spark-weak: oklch(0.28 0.06 292);
+  --color-spark-ink: oklch(0.85 0.09 292);
 
   --color-success-weak: oklch(0.3 0.06 155);
   --color-success-ink: oklch(0.82 0.14 155);

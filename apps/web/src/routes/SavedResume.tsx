@@ -40,7 +40,7 @@ import { relativeTime } from '../relativeTime.js';
 import { statusLabel } from '../documentStatus.js';
 import { useHeaderLead } from './headerLead.js';
 import { m, rich } from '../i18n/index.js';
-import { Buddy } from '@/components/buddy/Buddy';
+import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import {
   IconCheck,
@@ -323,7 +323,7 @@ export function SavedResume({
                 className="absolute inset-0 grid place-content-center justify-items-center gap-(--space-2) text-(length:--text-sm) font-medium text-(--color-text)"
                 role="status"
               >
-                <Buddy mood="working" size={64} />
+                <Spinner className="size-5" />
                 {m.tr_translating({
                   language: languageName(translation.switching),
                 })}

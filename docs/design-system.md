@@ -6,16 +6,18 @@ primitives (`web-redesign`, #123). The marketing site still uses `libs/ui-tokens
 ## The look is the product's tokens
 
 The components are shadcn/ui's (preset `b3dQRyNXeb`: style Vega, Tabler icons), wearing the
-product's own design tokens from `libs/ui-tokens`. The look is **clean and calm**
-(`web-clean-calm`, #138):
+product's own design tokens from `libs/ui-tokens`. The look is **clean, calm and soft**
+(`web-clean-calm`, #138; `web-soft-look`, #143):
 
-| Setting | Value                                                                             |
-| ------- | --------------------------------------------------------------------------------- |
-| Fonts   | Figtree (interface), Source Serif 4 (documents)                                   |
-| Colours | one neutral grey scale; the accent blue only for primary actions, links and focus |
-| Radius  | 6px small, 8px controls (`--radius: 8px`), 12px cards and panels                  |
-| Depth   | hairline borders; no resting shadow on cards                                      |
-| Icons   | Tabler (`@tabler/icons-react`)                                                    |
+| Setting | Value                                                                                                 |
+| ------- | ----------------------------------------------------------------------------------------------------- |
+| Fonts   | Nunito (interface), Source Serif 4 (documents)                                                        |
+| Colours | one soft neutral grey scale; the accent blue for actions, links and focus; violet `spark` for AI work |
+| Radius  | 6px small, 8px controls, 10px rows and buttons (`--radius: 10px`), 14px cards, 16px panels            |
+| Depth   | light hairline borders; no resting shadow on cards                                                    |
+| Motion  | one gentle curve (`--ease-out`), 160 / 240 / 360ms                                                    |
+| Layout  | every page centred at `--container-wide` (`PAGE`), Applications' width                                |
+| Icons   | Tabler (`@tabler/icons-react`)                                                                        |
 
 The page ground is `bg-ground`: a faint accent light with a graph-paper dot grid and a soft accent
 glow, the product's own rather than a borrowed neutral. Paint a full-page screen with `bg-ground`,
@@ -66,27 +68,29 @@ collapse handle docked on the rail's edge. Style it with token utilities in `she
 
 ## The buddy
 
-`components/buddy/Buddy.tsx` is an animated character that shows what the app is doing. Two are
-drawn with the same moods: `Avo.tsx`, an avocado, and `Mole.tsx`, a mole dressed like a person
-(round glasses always; headphones, a bow tie, a necktie, a miner's hard hat or a party hat by mood).
-`Buddy` renders the one in use — currently the mole. The laptop, desk, notepad and the other props
-are shared (`props.tsx`), drawn on the same 140×140 canvas so either body lines up with them. Pick
-the mood for the moment:
+`components/buddy/Buddy.tsx` is an animated character that shows what the app is doing. Three are
+drawn with the same moods: `Avo.tsx`, an avocado; `Ari.tsx`, a career coach drawn as a man (azure
+blazer, violet tie, round glasses); and `Mole.tsx`, a mole dressed like a person. `Buddy` renders
+the one in use — Avo (`web-coach-buddy`, #144). The laptop, desk, notepad and the other props are
+shared (`props.tsx`), drawn on the same 140×140 canvas so every body lines up with them.
 
-| Mood        | Scene                                        | Where it is used                               |
-| ----------- | -------------------------------------------- | ---------------------------------------------- |
-| `wave`      | waves hello                                  | empty states by default, leaving the coach     |
-| `greeting`  | sways, smiling eyes, waves with a twinkle    | first documents screen, the coach's welcome    |
-| `thinking`  | thought bubble                               | analysing a posting, coach loading, no results |
-| `typing`    | at a laptop                                  | writing a resume (tailoring)                   |
-| `writing`   | pencil on a notepad, tongue out              | answering the coach, empty cover letters       |
-| `working`   | filling in a page beside it                  | translating a resume, empty career profile     |
-| `hustle`    | headband or hard hat, lifting a document box | the coach writing your resume                  |
-| `office`    | at a desk with monitor and coffee            | empty job tracker                              |
-| `celebrate` | jumps with sparks                            | something the candidate waited for is done     |
-| `idle`      | breathes and blinks                          | the coach's avatar, a quiet presence           |
+**The buddy only coaches.** It is on screen in the tailoring wizard and the interview coach, where
+it does the work with the candidate, and nowhere else: not on empty states, errors, money (plans,
+checkout), the resume editor, or anything small. One per screen. Pick the mood for the moment:
 
-`EmptyState` takes a `mood` (default `wave`) so each screen can give the buddy its own scene.
+| Mood        | Scene                                     | Where it is used                              |
+| ----------- | ----------------------------------------- | --------------------------------------------- |
+| `greeting`  | sways, smiling eyes, waves with a twinkle | the coach's welcome                           |
+| `thinking`  | thought bubble                            | the wizard analysing a posting                |
+| `idle`      | breathes and blinks                       | beside the coach's question, before an answer |
+| `writing`   | pencil on a notepad, tongue out           | while the candidate answers the coach         |
+| `hustle`    | headband, lifting a document box          | the coach and the wizard writing the resume   |
+| `celebrate` | jumps with sparks                         | the wizard's resume is ready                  |
+
+`wave`, `typing`, `working` and `office` are drawn and unused.
+
+`EmptyState` takes an `icon` (the section's Tabler icon, as in its sidebar row) rather than the
+buddy: the words say what to do, and the icon says where you are.
 
 The buddy is also the **interview coach** (`InterviewDialog`): it greets the candidate on the brief, asks
 each question from a speech bubble, takes notes (`working`) once an answer is under way, and types

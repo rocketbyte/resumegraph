@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Icon as TablerIcon } from '@tabler/icons-react';
 import {
   Empty,
   EmptyContent,
@@ -6,11 +7,13 @@ import {
   EmptyHeader,
   EmptyMedia,
 } from '@/components/ui/empty';
-import { Buddy, type BuddyMood } from '@/components/buddy/Buddy';
 
 export interface EmptyStateProps {
-  /** The buddy's scene for this screen; it waves unless the screen has its own. */
-  mood?: BuddyMood;
+  /**
+   * The section's own icon, quiet above the title. The buddy is not drawn
+   * here: it belongs to the coach and the waits, not to every empty list (#144).
+   */
+  icon?: TablerIcon;
   title: string;
   /** What the empty space is for, in a sentence. */
   children: ReactNode;
@@ -24,7 +27,7 @@ export interface EmptyStateProps {
 
 /** Nothing here yet: what goes here, and how to start — drawn by shadcn/ui. */
 export function EmptyState({
-  mood = 'wave',
+  icon: Icon,
   title,
   children,
   action,
@@ -35,9 +38,11 @@ export function EmptyState({
   return (
     <Empty className={className}>
       <EmptyHeader>
-        <EmptyMedia>
-          <Buddy mood={mood} size={104} />
-        </EmptyMedia>
+        {Icon && (
+          <EmptyMedia variant="icon">
+            <Icon aria-hidden stroke={1.75} />
+          </EmptyMedia>
+        )}
         <Title className="font-heading text-lg font-medium tracking-tight">
           {title}
         </Title>

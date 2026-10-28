@@ -14,6 +14,7 @@ import {
   IconArrowRight,
   IconDeviceFloppy,
   IconUpload,
+  IconUser,
 } from '@tabler/icons-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
@@ -28,7 +29,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { LoadingState } from '@/components/LoadingState';
 import { EmptyState } from '@/components/EmptyState';
-import { PAGE, PAGE_TITLE } from '@/components/page';
+import { PAGE, PAGE_HEAD, PAGE_LEDE, PAGE_TITLE } from '@/components/page';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -102,12 +103,15 @@ export function GlobalResume({
   if (p.load === 'absent' || !p.profile || !p.presented) {
     return (
       <div data-slot="page" className={PAGE}>
-        <header>
-          <h1 className={PAGE_TITLE}>{m.nav_career_profile()}</h1>
+        <header className={PAGE_HEAD}>
+          <div>
+            <h1 className={PAGE_TITLE}>{m.nav_career_profile()}</h1>
+            <p className={PAGE_LEDE}>{m.career_lede()}</p>
+          </div>
         </header>
         <EmptyState
           as="h2"
-          mood="working"
+          icon={IconUser}
           title={m.career_empty_title()}
           action={
             <Link to="/resumes/new" className={buttonVariants()}>

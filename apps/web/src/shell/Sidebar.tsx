@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   IconBriefcase,
   IconCalendar,
+  IconChecklist,
   IconFileText,
   IconMail,
   IconUser,
@@ -34,6 +35,7 @@ import { m } from '../i18n/index.js';
 import { useAttentionCount } from '../features/reminders/upNext.js';
 import { BrandMark } from '@/components/BrandMark';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { RAIL_FADE } from './shellStyles.js';
 
 export interface SidebarProps {
@@ -59,6 +61,8 @@ interface NavItem {
   owns: (pathname: string) => boolean;
   /** Things needing attention, shown when above zero and named for readers (#127). */
   count?: number;
+  /** Announced, not built: the row opens a page that says what is coming (#145). */
+  soon?: boolean;
 }
 
 /** Creating a new document belongs to Tailor to Job, not to the library. */
@@ -76,8 +80,8 @@ export const displayName = (email: string | undefined): string =>
  * Two groups, each earning its heading: the search you are running (Job
  * search), and what you send out for it (Workspace) — the documents first,
  * since they are where you land, and the career profile they are drawn from
- * last, visited to keep it current rather than daily. A section is a row only
- * once it is built; an announcement is not a destination.
+ * last, visited to keep it current rather than daily. Assessments closes
+ * Workspace, marked Soon: its page says what is coming (#145).
  */
 function groups(
   attention = 0,
@@ -124,6 +128,13 @@ function groups(
           label: m.nav_career_profile(),
           icon: IconUser,
           owns: (p) => p.startsWith(GLOBAL_RESUME_PATH),
+        },
+        {
+          to: '/assessments',
+          label: m.nav_assessments(),
+          icon: IconChecklist,
+          owns: (p) => p.startsWith('/assessments'),
+          soon: true,
         },
       ],
     },
@@ -206,7 +217,7 @@ export function Sidebar({
                         <SidebarMenuButton
                           tooltip={item.label}
                           isActive={item.owns(pathname)}
-                          className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-3! group-data-[collapsible=icon]:py-2! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25] [&>span:last-child]:text-clip"
+                          className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-3! group-data-[collapsible=icon]:py-2! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25] [&>[data-nav-label]]:text-clip"
                           render={
                             <Link
                               to={item.to}
@@ -217,7 +228,9 @@ export function Sidebar({
                                       label: item.label,
                                       count: item.count,
                                     })
-                                  : item.label
+                                  : item.soon
+                                    ? `${item.label}, ${m.nav_soon()}`
+                                    : item.label
                               }
                               aria-current={
                                 item.owns(pathname) ? 'page' : undefined
@@ -229,6 +242,14 @@ export function Sidebar({
                           <span data-nav-label="" className={RAIL_FADE}>
                             {item.label}
                           </span>
+                          {item.soon && (
+                            <Badge
+                              variant="secondary"
+                              className={cn('ml-auto', RAIL_FADE)}
+                            >
+                              {m.nav_soon()}
+                            </Badge>
+                          )}
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     ))}

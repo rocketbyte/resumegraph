@@ -1,9 +1,9 @@
-import { Mole } from './Mole';
+import { Avo } from './Avo';
 
 /**
- * The product's buddy: a character that shows what the app is doing. Two are
- * drawn — `Avo` the avocado and `Mole` — with the same moods and props; this is
- * the one the app shows.
+ * The product's buddy: a character that shows what the app is doing. Three are
+ * drawn with the same moods and props — `Avo` the avocado, `Ari` the career
+ * coach and `Mole`; the app shows Avo (#144).
  *
  * - `idle`: breathes and blinks.
  * - `wave`: waves hello on an empty screen.
@@ -42,5 +42,5 @@ export interface BuddyProps {
 }
 
 export function Buddy(props: BuddyProps) {
-  return <Mole {...props} />;
+  return <Avo {...props} />;
 }

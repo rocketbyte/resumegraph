@@ -26,7 +26,7 @@ export function TailorButton({ className }: { className?: string }) {
       aria-label={m.nav_tailor_label()}
       title={m.nav_tailor_label()}
       className={cn(
-        'fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex size-14 items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground no-underline shadow-[0_2px_0_0_var(--color-accent-hover),0_12px_28px_-10px_oklch(0.45_0.15_258/0.55)] transition-[background,transform] duration-(--dur-fast) ease-(--ease-out) hover:-translate-y-0.5 hover:bg-(--color-accent-hover) hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus-ring) motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:right-6 sm:bottom-6 sm:h-12 sm:w-auto sm:px-5 print:hidden [&_svg]:size-5',
+        'fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex size-14 items-center justify-center gap-2 rounded-full bg-(image:--gradient-ai) text-sm font-semibold text-white no-underline shadow-[0_12px_28px_-10px_oklch(0.45_0.18_275/0.6)] transition-[filter,transform] duration-(--dur-fast) ease-(--ease-out) hover:-translate-y-0.5 hover:text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus-ring) motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:right-6 sm:bottom-6 sm:h-12 sm:w-auto sm:px-5 print:hidden [&_svg]:size-5',
         className,
       )}
     >
