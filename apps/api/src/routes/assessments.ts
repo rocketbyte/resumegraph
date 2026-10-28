@@ -102,6 +102,7 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
         process: 'assessment.prepare',
         subjectId: topicHash(topic.key),
         ownerId: owner,
+        retry: 'resend',
       });
       return c.json(
         {

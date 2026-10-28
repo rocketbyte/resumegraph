@@ -61,6 +61,11 @@ import { UpNextProvider, useUpNext } from '../features/reminders/upNext.js';
 import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
 import { Assessments } from '../routes/Assessments.js';
+import { AssessmentFlow } from '../features/assessments/AssessmentFlow.js';
+import {
+  createAssessmentsClient,
+  type AssessmentsClient,
+} from '../api/assessments.js';
 import { BillingReturn } from '../routes/BillingReturn.js';
 import { Checkout } from '../routes/Checkout.js';
 import { Upgrade } from '../routes/Upgrade.js';
@@ -128,6 +133,8 @@ export interface AppShellProps {
   applicationClient?: ApplicationClient;
   /** Injectable for tests; resumes shared as links and their counts (#142). */
   shareClient?: ShareClient;
+  /** Injectable for tests; skills assessments and their scores (#146). */
+  assessmentsClient?: AssessmentsClient;
   /** Called when an owner-scoped request returns 401 (session expired). */
   onUnauthorized?: () => void;
   /** Injectable sign-out for the account menu / preferences (defaults to real). */
@@ -244,6 +251,7 @@ function ShellLayout({
   client,
   resumeClient,
   coverClient,
+  assessmentsClient,
   onUnauthorized,
   signOut,
   reauthenticate = realReauthenticate,
@@ -277,6 +285,10 @@ function ShellLayout({
    */
   const billing = useBillingState();
   const { usage, usageError } = billing;
+  const assessments = useMemo(
+    () => assessmentsClient ?? createAssessmentsClient(),
+    [assessmentsClient],
+  );
   /*
    * The node a screen's own actions are portalled into. State rather than a
    * ref, because a portal target has to make React re-render once the node
@@ -439,6 +451,26 @@ function ShellLayout({
     );
   }
 
+  /*
+   * A topic's assessment stands alone the same way (#146): a test wants the
+   * whole screen, and its own Back and Leave are the ways out. Keyed by topic
+   * so moving between topics starts each one fresh.
+   */
+  const assessment = /^\/assessments\/([^/]+?)(\/take)?\/?$/.exec(
+    location.pathname,
+  );
+  if (assessment) {
+    const slug = decodeURIComponent(assessment[1]);
+    return (
+      <AssessmentFlow
+        key={slug}
+        client={assessments}
+        slug={slug}
+        taking={Boolean(assessment[2])}
+      />
+    );
+  }
+
   if (location.pathname === '/checkout') {
     return (
       <Checkout
@@ -514,7 +546,10 @@ function ShellLayout({
                     {/* The career record — the source every document is made from
                   (#40). Its own address, above Documents in the nav. */}
                     <Route path="/global-resume" element={<GlobalResume />} />
-                    <Route path="/assessments" element={<Assessments />} />
+                    <Route
+                      path="/assessments"
+                      element={<Assessments client={assessments} />}
+                    />
                     <Route path="/resumes/new" element={<TailorWizard />} />
                     {/*
                 An interview that was never finished, picked up again. Its own

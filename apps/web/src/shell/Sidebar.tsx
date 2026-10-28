@@ -35,7 +35,6 @@ import { m } from '../i18n/index.js';
 import { useAttentionCount } from '../features/reminders/upNext.js';
 import { BrandMark } from '@/components/BrandMark';
 import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
 import { RAIL_FADE } from './shellStyles.js';
 
 export interface SidebarProps {
@@ -61,8 +60,6 @@ interface NavItem {
   owns: (pathname: string) => boolean;
   /** Things needing attention, shown when above zero and named for readers (#127). */
   count?: number;
-  /** Announced, not built: the row opens a page that says what is coming (#145). */
-  soon?: boolean;
 }
 
 /** Creating a new document belongs to Tailor to Job, not to the library. */
@@ -81,7 +78,7 @@ export const displayName = (email: string | undefined): string =>
  * search), and what you send out for it (Workspace) — the documents first,
  * since they are where you land, and the career profile they are drawn from
  * last, visited to keep it current rather than daily. Assessments closes
- * Workspace, marked Soon: its page says what is coming (#145).
+ * Workspace: the skills on that profile, tested (#146).
  */
 function groups(
   attention = 0,
@@ -134,7 +131,6 @@ function groups(
           label: m.nav_assessments(),
           icon: IconChecklist,
           owns: (p) => p.startsWith('/assessments'),
-          soon: true,
         },
       ],
     },
@@ -228,9 +224,7 @@ export function Sidebar({
                                       label: item.label,
                                       count: item.count,
                                     })
-                                  : item.soon
-                                    ? `${item.label}, ${m.nav_soon()}`
-                                    : item.label
+                                  : item.label
                               }
                               aria-current={
                                 item.owns(pathname) ? 'page' : undefined
@@ -242,14 +236,6 @@ export function Sidebar({
                           <span data-nav-label="" className={RAIL_FADE}>
                             {item.label}
                           </span>
-                          {item.soon && (
-                            <Badge
-                              variant="secondary"
-                              className={cn('ml-auto', RAIL_FADE)}
-                            >
-                              {m.nav_soon()}
-                            </Badge>
-                          )}
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     ))}

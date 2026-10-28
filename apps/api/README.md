@@ -87,13 +87,15 @@ What stands between the internet and a bill (`api-protection`, #94):
 
 Default limits, per account per hour, each overridable per environment:
 
-| Work                                                                    | Default | Variable                          |
-| ----------------------------------------------------------------------- | ------: | --------------------------------- |
-| Upload and text extraction                                              |      30 | `CVGS_LIMIT_EXTRACT_PER_HOUR`     |
-| Career profile source addition                                          |      20 | `CVGS_LIMIT_SOURCE_ADD_PER_HOUR`  |
-| PDF export                                                              |     120 | `CVGS_LIMIT_EXPORT_PER_HOUR`      |
-| Rewrite (`POST /runs/:id/answers`, `POST /runs/:id/retry` of a rewrite) |      20 | `CVGS_LIMIT_REWRITE_PER_HOUR`     |
-| Personal data export (`GET /me/export`)                                 |       5 | `CVGS_LIMIT_DATA_EXPORT_PER_HOUR` |
+| Work                                                                    | Default | Variable                                 |
+| ----------------------------------------------------------------------- | ------: | ---------------------------------------- |
+| Upload and text extraction                                              |      30 | `CVGS_LIMIT_EXTRACT_PER_HOUR`            |
+| Career profile source addition                                          |      20 | `CVGS_LIMIT_SOURCE_ADD_PER_HOUR`         |
+| PDF export                                                              |     120 | `CVGS_LIMIT_EXPORT_PER_HOUR`             |
+| Rewrite (`POST /runs/:id/answers`, `POST /runs/:id/retry` of a rewrite) |      20 | `CVGS_LIMIT_REWRITE_PER_HOUR`            |
+| Personal data export (`GET /me/export`)                                 |       5 | `CVGS_LIMIT_DATA_EXPORT_PER_HOUR`        |
+| Assessment questions (`POST /assessments/prepare`, every poll included) |      60 | `CVGS_LIMIT_ASSESSMENT_PREPARE_PER_HOUR` |
+| Assessment grading (`POST /assessments/grade`)                          |      30 | `CVGS_LIMIT_ASSESSMENT_GRADE_PER_HOUR`   |
 
 LLM work that starts a run is gated by the **allowance** (`usage-metering-billing`), not by these
 limits. A rewrite is limited here because the allowance is drawn once, at analysis, and the rewrite
@@ -152,6 +154,8 @@ cannot be reported without being audited, or the reverse.
 | `run.translate`         | run id                    | `resend` — the app offers the language again |
 | `guest.claim`           | — (owner is the account)  | `resend` — the app holds the guest token     |
 | `guest.expire`          | guest uid                 | `server` — `guestExpirySweep`, hourly        |
+| `assessment.prepare`    | topic hash                | `resend` — the page offers Try again         |
+| `assessment.grade`      | topic hash                | `resend` — the take keeps its answers        |
 
 A record holds the account uid, process, step, subject, error class and code, attempt number,
 Sentry event id, and timestamps. **Never the error message** (third-party messages can quote a
@@ -174,6 +178,19 @@ screens) goes through `useRun.resume`, which retries instead of refusing.
 
 To investigate a failure: find the run's records in `process_failures`, then open the Sentry event
 named by `sentry_event_id` for the stack.
+
+## Skills assessments
+
+Questions and grading come from **Synapset** (`adapters/synapset-assessments.ts`, #146), server
+to server: `SYNAPSET_URL` (plain config, `.env.deploy`) and `SYNAPSET_API_KEY` (Secret Manager,
+bound in `main.ts`). The browser never sees the key. Synapset receives the topic name, the
+question style, the locale and the count; when grading, the chosen option numbers. It never
+receives a resume, a name or an account id.
+
+A topic Synapset has not written yet answers `202` with a job; the page polls `prepare` with that
+`job_id` (6–30 s apart, at most 3 minutes). Unset config answers `503 assessments_unavailable` on
+`/assessments` only. Results (`assessment_results`) hold scores, never answers, and are erased
+with the account.
 
 ## Translation
 
@@ -278,6 +295,7 @@ Measured with `count_tokens`, the shared system + schema head is most of each re
 tools/apply-data-retention.sh <project-id> <bucket>   # bucket lifecycle + Firestore PITR (#28)
 firebase functions:secrets:set ANTHROPIC_API_KEY
 firebase functions:secrets:set STRIPE_SECRET_KEY        # only if billing is enabled
+firebase functions:secrets:set SYNAPSET_API_KEY         # skills assessments (#146)
 cp apps/api/.env.deploy.example apps/api/.env.deploy    # then set CVGS_CORS_ORIGIN
 ```
 

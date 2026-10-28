@@ -63,4 +63,19 @@ describe('the shared resume page (#142)', () => {
     ).toBeTruthy();
     expect(s.countView).not.toHaveBeenCalled();
   });
+
+  it('shows the scores its owner published (#146)', async () => {
+    const s = source({
+      ...view,
+      assessments: [
+        { topic: 'Kubernetes', percent: 92, taken_at: '2026-10-01T10:00:00Z' },
+      ],
+    });
+    render(<SharePage linkId="link-1" source={s} />);
+    const panel = await screen.findByRole('region', {
+      name: 'Verified skills',
+    });
+    expect(panel.textContent).toContain('Kubernetes');
+    expect(screen.getByRole('img', { name: 'Kubernetes: 92%' })).toBeTruthy();
+  });
 });
