@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import {
   LinkIdSchema,
   publicCopy,
+  toPublishedScores,
   ShareRequestSchema,
   toShareStatus,
   toShareSummary,
@@ -119,6 +120,26 @@ export function publicRoutes(deps: RunsDeps): Hono {
     c.header('X-Robots-Tag', 'noindex, nofollow, noarchive');
   });
 
+  /*
+   * The owner's published scores (#146), read now rather than frozen with the
+   * copy: withdrawing one takes it off every link at once. A read that fails
+   * shows the resume without them rather than no resume.
+   */
+  async function publishedScores(owner: string, link: string) {
+    try {
+      return toPublishedScores(
+        await deps.assessmentResultStore.listPublic(owner),
+      );
+    } catch (error) {
+      await deps.reportFailure(error, {
+        process: 'store.read',
+        step: 'assessment_results',
+        subjectId: link,
+      });
+      return [];
+    }
+  }
+
   /* An id that cannot be a link is answered like a revoked one, unread. */
   const linkOf = (raw: string) => LinkIdSchema.safeParse(raw).data;
 
@@ -140,6 +161,7 @@ export function publicRoutes(deps: RunsDeps): Hono {
     const view: PublicResumeView = {
       resume: share.resume,
       ...(share.presentation && { presentation: share.presentation }),
+      assessments: await publishedScores(share.owner_id, share.link_id),
     };
     return c.json(view);
   });

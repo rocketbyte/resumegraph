@@ -7,6 +7,10 @@ import { HTTPException } from 'hono/http-exception';
 import {
   ApplicationLimitError,
   ApplicationVersionConflictError,
+  AssessmentExpiredError,
+  AssessmentServiceError,
+  AssessmentsNotConfiguredError,
+  AssessmentTopicRejectedError,
   applicationEtag,
   LlmIncompleteOutputError,
   LlmValidationExhaustedError,
@@ -45,6 +49,7 @@ import { billingRoutes } from './routes/billing.js';
 import { paymentsWebhookRoutes } from './routes/payments-webhook.js';
 import { guestRoutes } from './routes/guest.js';
 import { publicRoutes, sharingRoutes } from './routes/sharing.js';
+import { assessmentRoutes } from './routes/assessments.js';
 import { extensionRoutes } from './routes/extension.js';
 import { applicationRoutes } from './routes/applications.js';
 import { interviewRoutes } from './routes/interviews.js';
@@ -305,6 +310,7 @@ export function createApp(deps: RunsDeps): Hono {
   app.route('/', guestRoutes(deps));
   app.route('/', extensionRoutes(deps));
   app.route('/', sharingRoutes(deps));
+  app.route('/', assessmentRoutes(deps));
   app.route('/', publicRoutes(deps));
 
   /*
@@ -367,6 +373,17 @@ export function createApp(deps: RunsDeps): Hono {
     if (err instanceof ApplicationLimitError) {
       return c.json({ error: 'limit_reached', limit: err.limit }, 409);
     }
+    if (err instanceof AssessmentsNotConfiguredError) {
+      // A deployment without the assessment service: the section says so (#146).
+      return c.json({ error: 'assessments_unavailable' }, 503);
+    }
+    if (err instanceof AssessmentTopicRejectedError) {
+      return c.json({ error: 'topic_rejected' }, 422);
+    }
+    if (err instanceof AssessmentExpiredError) {
+      // The paper expired during the take; the app offers a fresh start.
+      return c.json({ error: 'assessment_expired' }, 410);
+    }
     const reference = await deps.reportFailure(err, {
       process: 'request',
       step: `${c.req.method} ${c.req.routePath}`,
@@ -378,6 +395,10 @@ export function createApp(deps: RunsDeps): Hono {
       return c.json({ error: 'model_busy', ...refer }, 503);
     }
 
+    if (err instanceof AssessmentServiceError) {
+      c.header('Retry-After', String(err.retryAfterSeconds));
+      return c.json({ error: 'assessment_service_error', ...refer }, 503);
+    }
     if (err instanceof MisconfiguredError) {
       // The caller learns only that the service is not serving, never which
       // setting is wrong.

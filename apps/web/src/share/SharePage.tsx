@@ -5,6 +5,7 @@ import type { PublicResumeView } from '@resumegraph/core';
 import { m, useLocale } from '../i18n/index.js';
 import { landingUrl } from '../features/auth/landingUrl.js';
 import { BrandMark } from '@/components/BrandMark';
+import { VerifiedSkills } from './VerifiedSkills';
 import { fetchPublicResume, type PublicResumeSource } from './load';
 
 export type { PublicResumeSource } from './load';
@@ -123,6 +124,12 @@ export function SharePage({
         </header>
 
         <main className="flex flex-1 flex-col items-center px-(--space-4) py-(--space-8) max-[40rem]:px-(--space-2) max-[40rem]:py-(--space-4) print:p-0">
+          {state.state === 'ready' && (
+            <VerifiedSkills
+              scores={state.view.assessments ?? []}
+              locale={locale}
+            />
+          )}
           {state.state === 'ready' && (
             /* Paper: white in both themes, sized like the preview's page. */
             <div

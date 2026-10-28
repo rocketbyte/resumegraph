@@ -20,6 +20,8 @@ import type {
   InterviewRoundStore,
   ReminderStore,
   SharedResumeStore,
+  AssessmentProvider,
+  AssessmentResultStore,
   CoverLetterStore,
   DocumentRenderer,
   PendingMergeStore,
@@ -108,6 +110,7 @@ import {
   createInMemoryGuestSessionStore,
   createInMemoryResumeVersionStore,
   createInMemorySharedResumeStore,
+  createInMemoryAssessmentResultStore,
 } from './dev/memory.js';
 import { createFirestoreRateLimiter } from './adapters/firestore-rate-limiter.js';
 import { createFirebaseIdentityDirectory } from './adapters/firebase-identity-directory.js';
@@ -122,6 +125,11 @@ import { createFirestoreDeletionLedger } from './adapters/firestore-deletion-led
 import { createFirestoreFinancialHold } from './adapters/firestore-financial-hold.js';
 import { createFirestoreResumeVersionStore } from './adapters/firestore-resume-version-store.js';
 import { createFirestoreSharedResumeStore } from './adapters/firestore-shared-resume-store.js';
+import { createFirestoreAssessmentResultStore } from './adapters/firestore-assessment-result-store.js';
+import {
+  createSynapsetAssessmentProvider,
+  unavailableAssessmentProvider,
+} from './adapters/synapset-assessments.js';
 import {
   makePublicLimit,
   readPublicLimitConfig,
@@ -258,6 +266,10 @@ export interface RunsDeps {
   resumeVersionStore: ResumeVersionStore;
   /** Resumes shared as links, and their counts (#142). */
   sharedResumeStore: SharedResumeStore;
+  /** Assessment questions and grading (#146); unavailable when not configured. */
+  assessmentProvider: AssessmentProvider;
+  /** Each account's assessment scores, one per topic (#146). */
+  assessmentResultStore: AssessmentResultStore;
   /** Translates a batch of resume strings. Costs a model call. */
   translator: ReturnType<typeof makeResumeTranslator>;
 }
@@ -294,6 +306,8 @@ export interface DepOverrides {
   appCheck?: AppCheckConfig;
   resumeVersionStore?: ResumeVersionStore;
   sharedResumeStore?: SharedResumeStore;
+  assessmentProvider?: AssessmentProvider;
+  assessmentResultStore?: AssessmentResultStore;
   guestSessionStore?: GuestSessionStore;
   guestLimitConfig?: GuestLimitConfig;
   publicLimitConfig?: PublicLimitConfig;
@@ -650,6 +664,28 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
         ? createInMemorySharedResumeStore()
         : createFirestoreSharedResumeStore()),
   );
+  const assessmentResultStore = traceStore(
+    'assessment_results',
+    overrides.assessmentResultStore ??
+      (memory
+        ? createInMemoryAssessmentResultStore()
+        : createFirestoreAssessmentResultStore()),
+  );
+  /*
+   * Synapset, when both its URL and key are set; otherwise the section says it
+   * is unavailable and nothing else changes (#146). The key is a runtime secret
+   * (Secret Manager in a deployment), the URL plain config.
+   */
+  const synapsetUrl = process.env['SYNAPSET_URL']?.trim();
+  const synapsetKey = process.env['SYNAPSET_API_KEY']?.trim();
+  const assessmentProvider =
+    overrides.assessmentProvider ??
+    (synapsetUrl && synapsetKey
+      ? createSynapsetAssessmentProvider({
+          url: synapsetUrl,
+          apiKey: synapsetKey,
+        })
+      : unavailableAssessmentProvider);
   const rateLimiter = traceStore(
     'rate_limits',
     overrides.rateLimiter ??
@@ -691,6 +727,7 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     pending_merges: (uid) => pendingMergeStore.removeAllForOwner(uid),
     resume_versions: (uid) => resumeVersionStore.removeAllForOwner(uid),
     shared_resumes: (uid) => sharedResumeStore.removeAllForOwner(uid),
+    assessment_results: (uid) => assessmentResultStore.removeAllForOwner(uid),
     'storage:exports/': (uid) => fileStore.deletePrefix(`exports/${uid}/`),
     'storage:resumes/': (uid) => fileStore.deletePrefix(`resumes/${uid}/`),
     process_failures: (uid) => failureLog.removeAllForOwner(uid),
@@ -810,6 +847,8 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     translator: makeResumeTranslator(profileDeps),
     resumeVersionStore,
     sharedResumeStore,
+    assessmentProvider,
+    assessmentResultStore,
     /*
      * Product configuration, not user data. In memory it is simply empty, which
      * is the same thing an unseeded collection means: no overrides, catalog
@@ -913,6 +952,7 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
           purchaseStore,
           resumeVersionStore,
           sharedResumeStore,
+          assessmentResultStore,
           readUsage: (owner) => counters.read(owner),
         },
         uid,

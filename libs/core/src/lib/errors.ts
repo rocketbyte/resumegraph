@@ -235,3 +235,44 @@ export function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   if (!result.ok) throw result.error;
   return result.value;
 }
+
+/**
+ * No assessment provider is configured, so the section cannot run. The rest of
+ * the app is unaffected (#146). A deployment choice, not a failure.
+ */
+export class AssessmentsNotConfiguredError extends DomainError {
+  constructor() {
+    super(
+      'the assessment service is not configured',
+      'assessments_unavailable',
+    );
+  }
+}
+
+/** The assessment service is down, at capacity, or refused our key (#146). */
+export class AssessmentServiceError extends DomainError {
+  constructor(
+    message: string,
+    readonly retryAfterSeconds = 30,
+    readonly providerStatus?: number,
+  ) {
+    super(message, 'assessment_service_error');
+  }
+}
+
+/** The assessment service will not write questions on this topic (#146). */
+export class AssessmentTopicRejectedError extends DomainError {
+  constructor() {
+    super('the assessment service rejected the topic', 'topic_rejected');
+  }
+}
+
+/**
+ * The paper being graded no longer exists at the provider: it expired during
+ * the take (#146).
+ */
+export class AssessmentExpiredError extends DomainError {
+  constructor() {
+    super('the assessment expired', 'assessment_expired');
+  }
+}

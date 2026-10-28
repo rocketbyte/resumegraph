@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
+  type AssessmentResult,
+  type AssessmentResultStore,
   type ActivityRecord,
   type ApplicationRecord,
   type ApplicationStore,
@@ -1007,6 +1009,48 @@ export function createInMemoryReminderStore(): ReminderStore {
     },
     async removeAllForOwner(owner_id) {
       return dropWhere((r) => r.owner_id === owner_id);
+    },
+  };
+}
+
+export function createInMemoryAssessmentResultStore(): AssessmentResultStore {
+  const store = new Map<string, AssessmentResult>();
+  const id = (ownerId: string, topicKey: string) =>
+    `${ownerId}\u0000${topicKey}`;
+  const owned = (ownerId: string) =>
+    [...store.values()]
+      .filter((r) => r.owner_id === ownerId)
+      .map((r) => structuredClone(r));
+  return {
+    async get(ownerId, topicKey) {
+      const found = store.get(id(ownerId, topicKey));
+      return found ? structuredClone(found) : null;
+    },
+    async listByOwner(ownerId) {
+      return owned(ownerId);
+    },
+    async listPublic(ownerId) {
+      return owned(ownerId).filter((r) => r.public);
+    },
+    async update(ownerId, topicKey, next) {
+      const current = store.get(id(ownerId, topicKey)) ?? null;
+      const updated = next(current ? structuredClone(current) : null);
+      assertFirestoreStorable(updated);
+      store.set(id(ownerId, topicKey), structuredClone(updated));
+      return structuredClone(updated);
+    },
+    async setPublic(ownerId, topicKey, isPublic) {
+      const found = store.get(id(ownerId, topicKey));
+      if (!found) return null;
+      const updated = { ...found, public: isPublic };
+      store.set(id(ownerId, topicKey), updated);
+      return structuredClone(updated);
+    },
+    async remove(ownerId, topicKey) {
+      return store.delete(id(ownerId, topicKey));
+    },
+    async removeAllForOwner(ownerId) {
+      return removeWhere(store, (r) => r.owner_id === ownerId);
     },
   };
 }

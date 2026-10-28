@@ -342,6 +342,9 @@ jobs:
           VITE_PAYPAL_CLIENT_ID: ${{ vars.VITE_PAYPAL_CLIENT_ID }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           VITE_SENTRY_TRACES_SAMPLE_RATE: ${{ vars.VITE_SENTRY_TRACES_SAMPLE_RATE }}
+          # Skills assessments (#146). The key is the SYNAPSET_API_KEY secret in
+          # Secret Manager, bound in main.ts; only the service's address is here.
+          SYNAPSET_URL: ${{ vars.SYNAPSET_URL || 'https://synapset-dev-api-cwsrlaqchq-uc.a.run.app' }}
           RELEASE: ${{ needs.changes.outputs.release }}
         run: |
           # The commit checked out — not GITHUB_SHA, which is main's tip when a
@@ -453,6 +456,7 @@ jobs:
             echo "CVGS_GUEST_ADDRESS_KEY=${CVGS_GUEST_ADDRESS_KEY}"
             echo "CVGS_GUEST_RUNS_PER_DAY=${CVGS_GUEST_RUNS_PER_DAY}"
             echo "CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR=${CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR}"
+            echo "SYNAPSET_URL=${SYNAPSET_URL}"
           } > apps/api/.env.deploy
           for key in CVGS_CORS_ORIGIN CVGS_RESUME_BUCKET; do
             if ! grep -q "^${key}=." apps/api/.env.deploy; then
