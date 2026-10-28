@@ -2075,6 +2075,7 @@ search** (Applications · Calendar), above Workspace.
 | 143 | `web-soft-look`                   | modifies `design-system`                                                                                         | ✍️     |
 | 144 | `web-coach-buddy`                 | modifies `design-system`                                                                                         | ✍️     |
 | 145 | `skills-assessments-soon`         | `skills-assessments` (new)                                                                                       | ✍️     |
+| 146 | `skills-assessments-core`         | modifies `skills-assessments`, `resume-sharing`                                                                  | ✍️     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
@@ -2114,6 +2115,14 @@ search** (Applications · Calendar), above Workspace.
 - `skills-assessments-soon`: **Assessments** returns to the sidebar as the last Workspace row,
   marked Soon, and opens a page announcing skills tests (aptitude, technical, personality) so
   candidates can practice before the real one. **Collects nothing; no API or model change.**
+- `skills-assessments-core`: Assessments works. Topics are the **career profile's skills** (no
+  model call). A full-screen topic page and a **take wizard** (progress, a timer counting up,
+  Back/Next, radio and checkbox answers from a registry) grade on the server and show a results
+  screen (score ring, per-level scores, review), with Retake. A score is published to every
+  public link **only when the owner opts in per topic** ("Verified skills"). Questions come from
+  **Synapset** (owner of the `AssessmentProvider` adapter) over a server-only key; it receives
+  topic names and answers, never resume text or account ids. One record per account and topic,
+  **no answers stored**. **Free, rate limited; no resumegraph model call.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,
