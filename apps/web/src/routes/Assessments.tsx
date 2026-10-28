@@ -6,8 +6,8 @@ import {
   IconUser,
   IconWorld,
 } from '@tabler/icons-react';
-import type { AssessmentList } from '@resumegraph/core';
-import { m } from '../i18n/index.js';
+import type { AssessmentList, AssessmentTopicView } from '@resumegraph/core';
+import { m, useLocale } from '../i18n/index.js';
 import type { AssessmentsClient } from '../api/assessments.js';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { ScoreRing } from '@/components/ScoreRing';
 import { PAGE, PAGE_HEAD, PAGE_LEDE, PAGE_TITLE } from '@/components/page';
+import { cn } from '@/lib/utils';
 
 type State =
   | { status: 'loading' }
@@ -92,64 +93,127 @@ function Topics({ list }: { list: AssessmentList }) {
       </EmptyState>
     );
   }
+  return <TopicList topics={list.topics} />;
+}
+
+function TopicList({ topics }: { topics: AssessmentTopicView[] }) {
+  const locale = useLocale();
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+  const taken = topics.filter((t) => t.result);
+  const average = taken.length
+    ? Math.round(
+        taken.reduce((sum, t) => sum + (t.result?.best.percent ?? 0), 0) /
+          taken.length,
+      )
+    : null;
+  const published = taken.filter((t) => t.result?.public).length;
+
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-(--space-4)">
-      {list.topics.map((t) => {
-        const result = t.result;
-        return (
-          <li key={t.slug}>
-            <Link
-              to={`/assessments/${t.slug}`}
-              className="group flex h-full flex-col gap-(--space-4) rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface) p-(--space-5) text-(--color-text) no-underline transition-[border-color,box-shadow,transform] duration-(--dur-base) ease-(--ease-out) hover:-translate-y-0.5 hover:border-(--color-border-hover) hover:shadow-(--shadow-md) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus-ring) motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+    <div className="mx-auto flex w-full max-w-[52rem] flex-col gap-(--space-5)">
+      <dl className="m-0 grid grid-cols-3 gap-(--space-3) max-[560px]:grid-cols-1">
+        <Stat label={m.asm_stat_tested()}>
+          {m.asm_stat_tested_value({
+            tested: taken.length,
+            total: topics.length,
+          })}
+        </Stat>
+        <Stat label={m.asm_stat_average()}>
+          {average === null ? '—' : `${average}%`}
+        </Stat>
+        <Stat label={m.asm_stat_public()}>{published}</Stat>
+      </dl>
+
+      <ul className="m-0 flex list-none flex-col overflow-hidden rounded-(--radius-2xl) border border-(--color-border) bg-(--color-surface) p-0 shadow-(--shadow-sm)">
+        {topics.map((t) => {
+          const result = t.result;
+          return (
+            <li
+              key={t.slug}
+              className="border-b border-(--color-border) last:border-b-0"
             >
-              <div className="flex items-start justify-between gap-(--space-3)">
-                <div className="min-w-0">
-                  <h2 className="m-0 truncate text-(length:--text-base) font-semibold">
-                    {t.topic}
-                  </h2>
-                  <p className="m-0 mt-1 text-(length:--text-sm) text-(--color-text-muted)">
-                    {result
-                      ? `${m.asm_best({ percent: result.best.percent })} · ${m.asm_attempts({ count: result.attempts })}`
-                      : m.asm_not_taken()}
-                  </p>
-                </div>
+              <Link
+                to={`/assessments/${t.slug}`}
+                className="group flex items-center gap-(--space-4) px-(--space-5) py-(--space-4) text-(--color-text) no-underline transition-colors duration-(--dur-base) ease-(--ease-out) hover:bg-(--color-surface-2) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--color-focus-ring) motion-reduce:transition-none max-[560px]:px-(--space-4)"
+              >
                 {result ? (
                   <ScoreRing
                     value={result.best.percent}
-                    size={52}
+                    size={48}
                     toned
                     label={t.topic}
                   />
                 ) : (
                   <span
                     aria-hidden
-                    className="grid size-[52px] shrink-0 place-items-center rounded-full bg-(--color-surface-2) text-(--color-text-subtle)"
+                    className="grid size-12 shrink-0 place-items-center rounded-full border border-dashed border-(--color-border-hover) bg-(--color-surface-2) text-(--color-text-subtle) transition-colors duration-(--dur-base) group-hover:border-(--color-accent) group-hover:text-(--color-accent)"
                   >
-                    <IconChecklist className="size-6" stroke={1.75} />
+                    <IconChecklist className="size-5" stroke={1.75} />
                   </span>
                 )}
-              </div>
-              {(result?.public || !t.in_profile) && (
-                <div className="flex flex-wrap gap-(--space-2)">
-                  {result?.public && (
-                    <Badge variant="secondary" className="gap-1">
-                      <IconWorld className="size-3.5" />
-                      {m.asm_public_badge()}
-                    </Badge>
-                  )}
-                  {!t.in_profile && (
-                    <Badge variant="outline">{m.asm_removed_skill()}</Badge>
-                  )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-(--space-2) gap-y-1">
+                    <h2 className="m-0 truncate text-(length:--text-base) font-semibold">
+                      {t.topic}
+                    </h2>
+                    {result?.public && (
+                      <Badge variant="secondary" className="gap-1">
+                        <IconWorld className="size-3.5" />
+                        {m.asm_public_badge()}
+                      </Badge>
+                    )}
+                    {!t.in_profile && (
+                      <Badge variant="outline">{m.asm_removed_skill()}</Badge>
+                    )}
+                  </div>
+                  <p className="m-0 mt-0.5 truncate text-(length:--text-sm) text-(--color-text-muted)">
+                    {result
+                      ? [
+                          m.asm_best({ percent: result.best.percent }),
+                          m.asm_attempts({ count: result.attempts }),
+                          m.asm_taken_on({
+                            date: date.format(new Date(result.latest.taken_at)),
+                          }),
+                        ].join(' · ')
+                      : m.asm_not_taken()}
+                  </p>
                 </div>
-              )}
-              <span className="mt-auto inline-flex items-center gap-1 text-(length:--text-sm) font-semibold text-(--color-accent)">
-                {result ? m.asm_retake() : m.asm_take()}
-                <IconArrowRight className="size-4 transition-transform duration-(--dur-base) group-hover:translate-x-0.5 motion-reduce:transition-none" />
-              </span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+                <span
+                  className={cn(
+                    'inline-flex shrink-0 items-center gap-1 rounded-full px-(--space-3) py-1.5 text-(length:--text-sm) font-semibold transition-colors duration-(--dur-base)',
+                    result
+                      ? 'text-(--color-text-muted) group-hover:bg-(--color-surface-3) group-hover:text-(--color-text)'
+                      : 'bg-(--color-accent-weak) text-(--color-accent) group-hover:bg-(--color-accent) group-hover:text-white',
+                  )}
+                >
+                  <span className="max-[480px]:sr-only">
+                    {result ? m.asm_retake() : m.asm_take()}
+                  </span>
+                  <IconArrowRight className="size-4 transition-transform duration-(--dur-base) group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function Stat({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1 rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface) px-(--space-5) py-(--space-4)">
+      <dt className="text-(length:--text-xs) font-semibold tracking-[0.06em] text-(--color-text-muted) uppercase">
+        {label}
+      </dt>
+      <dd className="m-0 font-heading text-(length:--text-2xl) font-bold tabular-nums">
+        {children}
+      </dd>
+    </div>
   );
 }
