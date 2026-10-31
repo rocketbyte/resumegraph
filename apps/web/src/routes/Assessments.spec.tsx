@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { AssessmentList, AssessmentResultView } from '@resumegraph/core';
@@ -57,6 +57,62 @@ describe('the assessments list (#146)', () => {
     expect(taken.textContent).toContain('On your public resume');
     const fresh = screen.getByRole('link', { name: /Go/ });
     expect(fresh.textContent).toContain('Not taken yet');
+  });
+
+  it('separates the tests still to take from the completed ones', async () => {
+    const result = {
+      attempts: 1,
+      best,
+      latest: { ...best, attempt_id: 'a' },
+      public: false,
+    } as AssessmentResultView;
+    render(
+      <MemoryRouter>
+        <Assessments
+          client={client({
+            has_profile: true,
+            topics: [
+              { topic: 'Rust', slug: 'rust', in_profile: true, result },
+              { topic: 'Go', slug: 'go', in_profile: true, result: null },
+            ],
+          })}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('tab', { name: /To take/ }));
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByRole('link', { name: /Go/ })).toBeTruthy();
+    expect(within(panel).queryByRole('link', { name: /Rust/ })).toBeNull();
+  });
+
+  it('counts the tests left to the next milestone', async () => {
+    const result = {
+      attempts: 1,
+      best,
+      latest: { ...best, attempt_id: 'a' },
+      public: false,
+    } as AssessmentResultView;
+    const names = ['Go', 'Rust', 'Java', 'Ruby', 'Lua', 'Dart', 'Perl'];
+    render(
+      <MemoryRouter>
+        <Assessments
+          client={client({
+            has_profile: true,
+            topics: names.map((topic, i) => ({
+              topic,
+              slug: topic.toLowerCase(),
+              in_profile: true,
+              result: i < 2 ? result : null,
+            })),
+          })}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('3 more to reach On a roll')).toBeTruthy();
+    const start = screen.getByRole('link', { name: /Start this test/ });
+    expect(start.getAttribute('href')).toBe('/assessments/java');
   });
 
   it('sends someone with no career profile to tailor their first resume', async () => {

@@ -35,6 +35,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { HEADING, TRACK } from './stage.js';
 
 const LEVEL_NAME = [m.asm_level_1, m.asm_level_2, m.asm_level_3] as const;
 
@@ -188,13 +189,16 @@ export function TakeScreen({
                   {m.asm_question_of({ n: state.index + 1, total })}
                 </span>
                 <span aria-hidden>·</span>
-                <span className="rounded-full bg-(--color-surface-2) px-(--space-2) py-0.5 text-(length:--text-xs) font-semibold">
+                <span className="rounded-full bg-(--color-accent-weak) px-(--space-2) py-0.5 text-(length:--text-xs) font-bold text-(--color-accent-ink)">
                   {LEVEL_NAME[question.level - 1]()}
                 </span>
               </div>
               <h1
                 id={promptId}
-                className="m-0 mt-(--space-3) mb-(--space-6) text-[length:clamp(var(--text-lg),1rem_+_0.9vw,var(--text-2xl))] leading-snug font-semibold tracking-(--tracking-tight) text-pretty whitespace-pre-line"
+                className={cn(
+                  HEADING,
+                  'm-0 mt-(--space-3) mb-(--space-6) text-[length:clamp(var(--text-lg),1rem_+_0.9vw,var(--text-2xl))] leading-snug text-pretty whitespace-pre-line',
+                )}
               >
                 {question.prompt}
               </h1>
@@ -314,9 +318,9 @@ function Timer({
     <span
       role="timer"
       aria-label={m.asm_elapsed()}
-      className="inline-flex items-center gap-1.5 justify-self-end rounded-full bg-(--color-surface-2) px-(--space-3) py-1 text-(length:--text-sm) font-semibold tabular-nums"
+      className="inline-flex items-center gap-1.5 justify-self-end rounded-full bg-(--color-accent-weak) px-(--space-3) py-1 text-(length:--text-sm) font-bold text-(--color-accent-ink) tabular-nums"
     >
-      <IconClock aria-hidden className="size-4 text-(--color-text-muted)" />
+      <IconClock aria-hidden className="size-4 text-(--color-accent)" />
       {formatElapsed((now - startedAt) / 1000)}
     </span>
   );
@@ -350,7 +354,8 @@ function Progress({
             >
               <span
                 className={cn(
-                  'h-1.5 w-full rounded-full bg-(--color-surface-4) transition-[background-color,height] duration-(--dur-base) ease-(--ease-out) group-enabled/seg:group-hover/seg:h-2',
+                  TRACK,
+                  'h-1.5 w-full transition-[background-color,height] duration-(--dur-base) ease-(--ease-out) group-enabled/seg:group-hover/seg:h-2',
                   isAnswered(answer) && 'bg-(--color-accent)',
                   current &&
                     'h-2 bg-(--color-accent) shadow-[0_0_0_3px_var(--color-accent-weak)]',

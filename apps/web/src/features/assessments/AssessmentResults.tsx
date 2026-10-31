@@ -18,7 +18,7 @@ import {
 import { m } from '../../i18n/index.js';
 import type { AssessmentsClient } from '../../api/assessments.js';
 import { formatElapsed } from './take.js';
-import { STAGE } from './stage.js';
+import { EYEBROW, HEADING, STAGE, TILE, TRACK } from './stage.js';
 import { Buddy } from '@/components/buddy/Buddy';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -73,9 +73,10 @@ export function AssessmentResults({
           aria-labelledby="asm-verdict"
           className="relative overflow-hidden rounded-(--radius-2xl) border border-(--color-border) bg-(--color-surface) px-(--space-8) pt-(--space-8) pb-(--space-6) text-center shadow-(--shadow-sm) max-[700px]:px-(--space-5)"
         >
-          <p className="m-0 text-(length:--text-xs) font-semibold tracking-[0.08em] text-(--color-accent) uppercase">
-            {topic}
-          </p>
+          {(graded.band === 'excellent' || graded.band === 'strong') && (
+            <Confetti />
+          )}
+          <p className={EYEBROW}>{topic}</p>
           <div className="relative mx-auto mt-(--space-5) w-fit">
             <ScoreRing
               value={graded.percent}
@@ -95,7 +96,10 @@ export function AssessmentResults({
           </div>
           <h1
             id="asm-verdict"
-            className="m-0 mt-(--space-5) text-(length:--text-2xl) font-bold tracking-(--tracking-tight)"
+            className={cn(
+              HEADING,
+              'm-0 mt-(--space-5) text-(length:--text-2xl)',
+            )}
           >
             {band.title()}
           </h1>
@@ -112,7 +116,12 @@ export function AssessmentResults({
             </Stat>
           </ul>
 
-          <h2 className="m-0 mt-(--space-6) text-left text-(length:--text-sm) font-semibold">
+          <h2
+            className={cn(
+              HEADING,
+              'm-0 mt-(--space-6) text-left text-(length:--text-base)',
+            )}
+          >
             {m.asm_by_level()}
           </h2>
           <ul className="m-0 mt-(--space-3) grid list-none gap-(--space-3) p-0">
@@ -130,7 +139,7 @@ export function AssessmentResults({
                   </span>
                   <span
                     aria-hidden
-                    className="h-2 overflow-hidden rounded-full bg-(--color-surface-4)"
+                    className={cn(TRACK, 'h-2 overflow-hidden')}
                   >
                     <span
                       className="block h-full origin-left rounded-full bg-(--color-accent)"
@@ -152,7 +161,7 @@ export function AssessmentResults({
             onPublished={onPublished}
           />
 
-          <div className="mt-(--space-6) flex flex-wrap items-center justify-center gap-(--space-3)">
+          <div className="mt-(--space-6) flex flex-wrap items-center justify-center gap-(--space-3) max-[520px]:grid max-[520px]:grid-cols-2">
             <Button
               variant="outline"
               size="lg"
@@ -186,6 +195,30 @@ export function AssessmentResults({
   );
 }
 
+const CONFETTI = ['--tile-1-ink', '--color-accent', '--tile-3-ink', '--tile-2'];
+
+/** A short burst over a strong score. Gone under reduced motion. */
+function Confetti() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 top-0 h-72 overflow-hidden motion-reduce:hidden"
+    >
+      {Array.from({ length: 20 }, (_, i) => (
+        <span
+          key={i}
+          className="absolute -top-2 size-2 animate-confetti rounded-[2px]"
+          style={{
+            left: `${4 + i * 4.8}%`,
+            background: `var(${CONFETTI[i % CONFETTI.length]})`,
+            animationDelay: `${(i * 7) % 40}0ms`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 function Stat({
   icon: Icon,
   children,
@@ -194,7 +227,12 @@ function Stat({
   children: React.ReactNode;
 }) {
   return (
-    <li className="flex items-center justify-center gap-(--space-2) rounded-(--radius-lg) bg-(--color-surface-2) px-(--space-3) py-(--space-3) text-(length:--text-sm) font-semibold">
+    <li
+      className={cn(
+        TILE,
+        'flex items-center justify-center gap-(--space-2) px-(--space-3) py-(--space-3) text-(length:--text-sm) font-semibold',
+      )}
+    >
       <Icon aria-hidden className="size-4.5 text-(--color-accent)" />
       {children}
     </li>
@@ -285,7 +323,7 @@ function Review({
           aria-expanded={open}
           aria-controls={panel}
           onClick={() => setOpen((o) => !o)}
-          className="flex w-full cursor-pointer items-center justify-between gap-(--space-3) rounded-(--radius-2xl) px-(--space-6) py-(--space-4) text-left text-(length:--text-base) font-semibold focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) max-[700px]:px-(--space-5)"
+          className="flex w-full cursor-pointer items-center justify-between gap-(--space-3) rounded-(--radius-2xl) px-(--space-6) py-(--space-4) text-left font-heading text-(length:--text-base) font-extrabold tracking-(--tracking-snug) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) max-[700px]:px-(--space-5)"
         >
           {m.asm_review_title()}
           <IconChevronDown
@@ -366,7 +404,12 @@ function Review({
                   </div>
                 </dl>
                 {item.explanation && (
-                  <p className="m-0 ml-9 rounded-(--radius-md) bg-(--color-surface-2) px-(--space-3) py-(--space-2) text-(length:--text-sm) text-pretty text-(--color-text-muted)">
+                  <p
+                    className={cn(
+                      TILE,
+                      'm-0 ml-9 px-(--space-3) py-(--space-2) text-(length:--text-sm) text-pretty',
+                    )}
+                  >
                     {item.explanation}
                   </p>
                 )}

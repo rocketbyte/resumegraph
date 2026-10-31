@@ -1,0 +1,123 @@
+/*
+ * The app's warm look (web-warm-look, #147), loaded after `tokens.css` by the
+ * web app and the extension. It restates only what changes, so the marketing
+ * site, which imports `tokens.css` alone, keeps its type. The accent stays the shared blue.
+ *
+ * Measured in oklch on these surfaces; re-measure before moving a value:
+ *
+ *                               light   dark
+ *   label on --color-accent      5.09   5.43
+ *   accent as text on surface    5.02   4.98
+ *   accent as text on surface-2  4.64   4.58
+ *   accent as text on -weak      4.61   4.91
+ *   muted on surface             7.06   9.05
+ *   subtle on surface            5.22   5.65
+ *   a tile's ink on its tile     6.77+  8.23+
+ */
+:root {
+  --color-bg: oklch(0.978 0.01 78);
+  --color-surface: oklch(0.995 0.004 80);
+  --color-surface-2: oklch(0.968 0.01 75);
+  --color-surface-3: oklch(0.956 0.012 72);
+  --color-surface-4: oklch(0.925 0.014 70);
+  --color-border: oklch(0.935 0.012 72);
+  --color-border-hover: oklch(0.885 0.016 68);
+  --color-border-strong: oklch(0.62 0.02 60);
+  --color-text: oklch(0.25 0.015 50);
+  --color-text-muted: oklch(0.46 0.018 55);
+  --color-text-subtle: oklch(0.53 0.015 60);
+
+  /* Green and amber at the palette's own depth, not their neon defaults. */
+  --color-success: oklch(0.62 0.13 165);
+  --color-success-weak: oklch(0.95 0.035 160);
+  --color-success-ink: oklch(0.43 0.08 170);
+
+  --color-scrollbar: oklch(0.86 0.014 68);
+  --color-scrim: rgb(40 28 22 / 0.45);
+
+  --panel-glass-bg: oklch(0.995 0.006 75 / 0.92);
+  --panel-glass-border: oklch(0.94 0.012 70);
+
+  --color-canvas: oklch(0.995 0.004 80);
+  --color-canvas-sunken: oklch(0.978 0.01 78);
+  --color-accent-surface: oklch(0.956 0.012 72);
+  --color-accent-tint: oklch(0.968 0.01 75);
+
+  --ground-dot: color-mix(in oklab, var(--color-accent-ink) 9%, transparent);
+
+  /* A skill's tile: five pastels, each with its own ink. */
+  --tile-1: oklch(0.94 0.04 50);
+  --tile-1-ink: oklch(0.42 0.1 50);
+  --tile-2: oklch(0.94 0.05 90);
+  --tile-2-ink: oklch(0.42 0.1 90);
+  --tile-3: oklch(0.94 0.035 150);
+  --tile-3-ink: oklch(0.42 0.1 150);
+  --tile-4: oklch(0.94 0.03 225);
+  --tile-4-ink: oklch(0.42 0.1 225);
+  --tile-5: oklch(0.94 0.03 320);
+  --tile-5-ink: oklch(0.42 0.1 320);
+
+  --text-sm: 0.8125rem; /* 13 */
+  --text-base: 0.9375rem; /* 15 */
+  --text-lg: 1.0625rem; /* 17 */
+  --text-xl: 1.375rem; /* 22 */
+  --text-2xl: 1.75rem; /* 28 */
+  --text-3xl: 2.25rem; /* 36 */
+  --text-4xl: 2.75rem; /* 44 */
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+
+  --shadow-sm: 0 1px 2px rgb(70 40 20 / 0.05);
+  --shadow-md: 0 10px 24px -14px rgb(70 40 20 / 0.2);
+  --shadow-lg: 0 22px 40px -22px rgb(70 40 20 / 0.3);
+  --ring-inset: inset 0 0 0 1px oklch(0.94 0.012 70);
+
+  /* A small overshoot and settle: what makes a press feel alive. */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='dark'] {
+  --color-bg: oklch(0.185 0.01 55);
+  --color-surface: oklch(0.23 0.012 55);
+  --color-surface-2: oklch(0.26 0.014 55);
+  --color-surface-3: oklch(0.295 0.014 55);
+  --color-surface-4: oklch(0.335 0.014 55);
+  --color-border: oklch(0.29 0.012 55);
+  --color-border-hover: oklch(0.35 0.014 55);
+  --color-border-strong: oklch(0.58 0.015 60);
+  --color-text: oklch(0.94 0.008 75);
+  --color-text-muted: oklch(0.8 0.012 70);
+  --color-text-subtle: oklch(0.67 0.012 70);
+
+  --color-success: oklch(0.72 0.13 165);
+  --color-success-weak: oklch(0.3 0.05 165);
+  --color-success-ink: oklch(0.84 0.1 165);
+
+  --color-scrollbar: oklch(0.4 0.012 55);
+  --color-scrim: rgb(0 0 0 / 0.6);
+
+  --panel-glass-bg: oklch(0.27 0.014 55 / 0.7);
+  --panel-glass-border: oklch(0.33 0.014 55 / 0.7);
+
+  --color-canvas: oklch(0.225 0.012 55);
+  --color-canvas-sunken: oklch(0.195 0.01 55);
+  --color-accent-surface: oklch(0.295 0.014 55);
+  --color-accent-tint: oklch(0.26 0.014 55);
+
+  --tile-1: oklch(0.32 0.05 50);
+  --tile-1-ink: oklch(0.86 0.08 50);
+  --tile-2: oklch(0.32 0.05 90);
+  --tile-2-ink: oklch(0.86 0.08 90);
+  --tile-3: oklch(0.32 0.04 150);
+  --tile-3-ink: oklch(0.86 0.08 150);
+  --tile-4: oklch(0.32 0.04 225);
+  --tile-4-ink: oklch(0.86 0.08 225);
+  --tile-5: oklch(0.32 0.05 320);
+  --tile-5-ink: oklch(0.86 0.08 320);
+
+  --ring-inset: inset 0 0 0 1px oklch(0.33 0.012 55);
+}

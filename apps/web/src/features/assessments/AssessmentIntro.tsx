@@ -27,7 +27,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { ScoreRing } from '@/components/ScoreRing';
-import { STAGE } from './stage.js';
+import { cn } from '@/lib/utils';
+import { EYEBROW, HEADING, STAGE, TILE } from './stage.js';
 
 const FAILURE_COPY: Record<AssessmentFailure, () => string> = {
   unavailable: m.asm_unavailable,
@@ -93,17 +94,20 @@ export function AssessmentIntro({
 
         {topic && (
           <article className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 rounded-(--radius-2xl) border border-(--color-border) bg-(--color-surface) p-(--space-8) shadow-(--shadow-sm) max-[700px]:p-(--space-5)">
-            <p className="m-0 text-(length:--text-xs) font-semibold tracking-[0.08em] text-(--color-accent) uppercase">
-              {m.asm_eyebrow()}
-            </p>
-            <h1 className="m-0 mt-(--space-2) text-[length:clamp(var(--text-2xl),1.2rem_+_1.6vw,var(--text-3xl))] leading-(--leading-tight) font-bold tracking-(--tracking-tight) text-balance">
+            <p className={EYEBROW}>{m.asm_eyebrow()}</p>
+            <h1
+              className={cn(
+                HEADING,
+                'm-0 mt-(--space-2) text-[length:clamp(var(--text-2xl),1.2rem_+_1.6vw,var(--text-3xl))] leading-(--leading-tight) text-balance',
+              )}
+            >
               {topic}
             </h1>
             <p className="m-0 mt-(--space-3) text-(length:--text-base) text-pretty text-(--color-text-muted)">
               {m.asm_intro_lede({ topic })}
             </p>
 
-            <ul className="m-0 mt-(--space-6) grid list-none grid-cols-2 gap-(--space-3) p-0 max-[520px]:grid-cols-1">
+            <ul className="m-0 mt-(--space-6) grid list-none grid-cols-2 gap-(--space-3) p-0 max-[340px]:grid-cols-1">
               <Fact icon={IconListCheck}>
                 {m.asm_fact_questions({ count })}
               </Fact>
@@ -114,7 +118,12 @@ export function AssessmentIntro({
               <Fact icon={IconPointer}>{m.asm_fact_answers()}</Fact>
             </ul>
 
-            <h2 className="m-0 mt-(--space-6) text-(length:--text-sm) font-semibold">
+            <h2
+              className={cn(
+                HEADING,
+                'm-0 mt-(--space-6) text-(length:--text-base)',
+              )}
+            >
               {m.asm_evaluates_title()}
             </h2>
             <ul className="m-0 mt-(--space-3) grid list-none gap-(--space-2) p-0">
@@ -129,7 +138,7 @@ export function AssessmentIntro({
                 >
                   <IconCircleCheck
                     aria-hidden
-                    className="mt-px size-4.5 shrink-0 text-(--color-success-ink)"
+                    className="mt-px size-4.5 shrink-0 text-(--color-accent)"
                   />
                   {line}
                 </li>
@@ -161,7 +170,7 @@ export function AssessmentIntro({
                 <>
                   <Button
                     size="lg"
-                    className="h-12 min-w-[14rem] rounded-(--radius-xl) px-(--space-6) text-(length:--text-base)"
+                    className="h-12 min-w-[14rem] rounded-(--radius-xl) px-(--space-6) text-(length:--text-base) max-[520px]:w-full"
                     disabled={prep.status !== 'ready'}
                     loading={prep.status !== 'ready'}
                     onClick={onStart}
@@ -199,7 +208,12 @@ function Fact({
   children: React.ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-(--space-3) rounded-(--radius-lg) bg-(--color-surface-2) px-(--space-4) py-(--space-3) text-(length:--text-sm) font-medium">
+    <li
+      className={cn(
+        TILE,
+        'flex items-center gap-(--space-3) px-(--space-4) py-(--space-3) text-(length:--text-sm) font-semibold max-[520px]:gap-(--space-2) max-[520px]:px-(--space-3)',
+      )}
+    >
       <Icon aria-hidden className="size-5 shrink-0 text-(--color-accent)" />
       {children}
     </li>
@@ -246,7 +260,7 @@ function LastResult({
     >
       <ScoreRing value={best} size={56} toned label={topic} />
       <div className="min-w-0 flex-1">
-        <p className="m-0 text-(length:--text-sm) font-semibold">
+        <p className={cn(HEADING, 'm-0 text-(length:--text-sm)')}>
           {m.asm_your_score()}
         </p>
         <p className="m-0 text-(length:--text-sm) text-(--color-text-muted)">
