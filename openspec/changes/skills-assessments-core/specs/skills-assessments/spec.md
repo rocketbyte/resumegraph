@@ -154,16 +154,16 @@ to a browser.
 - **THEN** the request body holds the topic, the style constant, the question count and the
   locale, and nothing else
 
-### Requirement: Assessments are free and rate limited
+### Requirement: Assessments are rate limited
 
-Preparing and grading SHALL draw no allowance on any plan. Each SHALL be limited per account per
+What an assessment draws is set by `assessment-plan-allowance` (#149). Preparing and grading SHALL each be limited per account per
 hour (`assessment_prepare` 60, `assessment_grade` 30, configurable), answering `429` with
 `Retry-After` when exceeded.
 
 #### Scenario: Too many grades
 
 - **WHEN** an account sends a 31st grade within an hour
-- **THEN** it is refused with `429` and `Retry-After`, and no allowance is drawn by any of them
+- **THEN** it is refused with `429` and `Retry-After`
 
 ### Requirement: The owner chooses which scores are public
 

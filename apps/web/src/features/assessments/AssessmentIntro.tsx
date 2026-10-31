@@ -14,6 +14,8 @@ import {
   type AssessmentLanguage,
   type SkillKind,
 } from '@resumegraph/core';
+import { useBilling, useAvailability } from '../billing/BillingProvider.js';
+import { UsageGate } from '../billing/UsageGate.js';
 import { m } from '../../i18n/index.js';
 import type {
   AssessmentFailure,
@@ -47,6 +49,7 @@ const FAILURE_COPY: Record<AssessmentFailure, () => string> = {
   service: m.asm_service,
   rejected: m.asm_rejected,
   rate_limited: m.asm_rate_limited,
+  quota: m.gate_grant_spent_assessment,
   expired: m.asm_expired,
   not_found: m.asm_load_failed,
   unknown: m.asm_load_failed,
@@ -78,6 +81,9 @@ export function AssessmentIntro({
   onRemoved: () => void;
   onBack: () => void;
 }) {
+  const availability = useAvailability('assessment');
+  /* Free's grant, worth saying while it lasts; an unlimited plan has no figure. */
+  const left = useBilling()?.usage?.assessments_remaining;
   const info = 'info' in prep ? prep.info : undefined;
   const topic = info?.topic ?? null;
   const result = info?.result ?? null;
@@ -103,7 +109,7 @@ export function AssessmentIntro({
         {prep.status === 'failed' && (
           <Alert variant="destructive" className="flex items-center gap-3">
             <span className="flex-1">{FAILURE_COPY[prep.failure]()}</span>
-            {prep.failure !== 'rejected' && prep.failure !== 'not_found' && (
+            {!['rejected', 'not_found', 'quota'].includes(prep.failure) && (
               <Button size="sm" variant="outline" onClick={onStart}>
                 {m.asm_try_again()}
               </Button>
@@ -198,10 +204,19 @@ export function AssessmentIntro({
                       </SelectContent>
                     </Select>
                   </div>
+                  <UsageGate
+                    operation="assessment"
+                    availability={availability}
+                  />
+                  {left !== undefined && left > 0 && (
+                    <p className="m-0 text-center text-(length:--text-sm) text-(--color-text-muted)">
+                      {m.asm_free_left({ count: left })}
+                    </p>
+                  )}
                   <Button
                     size="lg"
                     className="h-12 min-w-[14rem] rounded-(--radius-xl) px-(--space-6) text-(length:--text-base) max-[520px]:w-full"
-                    disabled={building}
+                    disabled={building || availability?.allowed === false}
                     loading={building}
                     onClick={onStart}
                   >

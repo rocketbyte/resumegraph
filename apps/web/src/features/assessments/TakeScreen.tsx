@@ -13,7 +13,8 @@ import {
   IconClock,
   IconX,
 } from '@tabler/icons-react';
-import { m } from '../../i18n/index.js';
+import { Link } from 'react-router-dom';
+import { m, rich } from '../../i18n/index.js';
 import { ANSWER_COMPONENTS } from './answers.js';
 import {
   currentQuestion,
@@ -39,7 +40,8 @@ import { HEADING, TRACK } from './stage.js';
 
 const LEVEL_NAME = [m.asm_level_1, m.asm_level_2, m.asm_level_3] as const;
 
-export type TakePhase = 'taking' | 'grading' | 'grade_failed' | 'expired';
+export type TakePhase =
+  'taking' | 'grading' | 'grade_failed' | 'quota' | 'expired';
 
 /**
  * The take (#146): one question at a time between a fixed top bar (the way
@@ -225,6 +227,13 @@ export function TakeScreen({
           {phase === 'grade_failed' && (
             <Alert variant="destructive" className="mt-(--space-6)">
               {m.asm_grade_failed()}
+            </Alert>
+          )}
+          {phase === 'quota' && (
+            <Alert className="mt-(--space-6)">
+              {rich(m.asm_quota_take, {
+                plans: <Link to="/upgrade">{m.plan_see_plans()}</Link>,
+              })}
             </Alert>
           )}
           {phase === 'expired' && (

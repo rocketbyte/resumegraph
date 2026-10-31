@@ -8,6 +8,7 @@ import {
   applyAttempt,
   assessmentRevisit,
   assessmentTopics,
+  availability,
   listAssessmentTopics,
   percentOf,
   scoreByLevel,
@@ -19,6 +20,7 @@ import {
   type AssessmentTopic,
   type GradeAssessmentResponse,
   type PrepareAssessmentResponse,
+  type Reservation,
 } from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 
@@ -26,10 +28,14 @@ import type { RunsDeps } from '../composition.js';
  * Skills assessments (`skills-assessments-core`, #146): the owner's topics,
  * preparing a topic's questions, grading an attempt, and publishing a score.
  *
- * No model call and no allowance: questions and grading come from the
- * assessment service, which keeps a pool of questions per topic for every
- * account; each account's place in it is stored with its result, so a retake
- * brings new questions. Preparing and grading are rate limited per account.
+ * No model call: questions and grading come from the assessment service, which
+ * keeps a pool of questions per topic for every account; each account's place
+ * in it is stored with its result, so a retake brings new questions. Preparing
+ * and grading are rate limited per account.
+ *
+ * A take is what is metered, and it counts once it has a score (#149): reading
+ * the allowance at prepare spares a candidate a paper they could not finish,
+ * and the unit is drawn at grading, so an abandoned paper costs nothing.
  */
 export function assessmentRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
@@ -98,6 +104,10 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
     const found = await resolveTopic(owner, parsed.data.slug);
     if (!found) return c.json({ error: 'not_found' }, 404);
     const { topic, result } = found;
+    const usage = await deps.usageView(owner);
+    if (!availability(usage, 'assessment').allowed) {
+      return c.json({ error: 'quota_exceeded' }, 402);
+    }
     const view = result ? toAssessmentResultView(result) : null;
 
     let prepared: Awaited<ReturnType<typeof provider.prepare>>;
@@ -159,7 +169,7 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
 
     const found = await resolveTopic(owner, request.slug);
     if (!found) return c.json({ error: 'not_found' }, 404);
-    const { topic } = found;
+    const { topic, result: stored } = found;
     const subjectId = topicHash(topic.key);
 
     // The provider grades one option per question; several are not gradable yet.
@@ -168,11 +178,29 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
     }
     const answers = request.answers as (number | null)[];
 
+    /* The app resends an attempt after a failure, which is not a second take. */
+    const repeat = stored?.latest.attempt_id === request.attempt_id;
+    let reservation: Reservation | null = null;
+    const refund = async () => {
+      if (!reservation) return;
+      await deps.meter.release(reservation).catch(
+        (error: unknown) =>
+          void deps.reportFailure(error, {
+            process: 'meter.release',
+            ownerId: owner,
+          }),
+      );
+    };
+
     let response: GradeAssessmentResponse;
     try {
       const paper = await provider.paper(request.assessment_id);
       if (answers.length !== paper.questions.length) {
         return c.json({ error: 'answer_count_mismatch' }, 400);
+      }
+      if (!repeat) {
+        reservation = await deps.meter.reserve(owner, 'assessment');
+        if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
       }
       const graded = await provider.grade(request.assessment_id, answers);
 
@@ -219,6 +247,7 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
         result: toAssessmentResultView(record),
       };
     } catch (err) {
+      await refund();
       if (!(err instanceof AssessmentServiceError)) throw err;
       // The app still holds the answers and resends the same attempt.
       const reference = await deps.reportFailure(err, {
