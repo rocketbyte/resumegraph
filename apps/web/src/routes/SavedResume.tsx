@@ -569,16 +569,13 @@ function PreviewHeader({
   /* Absent reads as `tailored`: every document was, before the blank page. */
   const scratch = run.origin === 'scratch';
 
-  const provenance = [
-    run.job?.title,
-    run.job?.company,
-    // Relative, because the question is "is this the current one?" and a date
-    // makes the reader do the subtraction.
+  const job = [run.job?.title, run.job?.company].filter(Boolean).join(' · ');
+  // Relative, because the question is "is this the current one?" and a date
+  // makes the reader do the subtraction.
+  const updated =
     run.updated_at &&
-      m.saved_updated({ when: relativeTime(run.updated_at) ?? '' }),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+    m.saved_updated({ when: relativeTime(run.updated_at) ?? '' });
+  const provenance = [job, updated].filter(Boolean).join(' · ');
 
   return (
     <header
@@ -590,7 +587,7 @@ function PreviewHeader({
       )}
     >
       {lead}
-      <div className="flex min-w-0 flex-col gap-[3px] in-data-guest:absolute in-data-guest:size-px in-data-guest:overflow-hidden in-data-guest:whitespace-nowrap in-data-guest:[clip:rect(0_0_0_0)]">
+      <div className="flex min-w-[min(18rem,100%)] flex-1 basis-0 flex-col gap-[3px] in-data-guest:absolute in-data-guest:min-w-0 in-data-guest:size-px in-data-guest:overflow-hidden in-data-guest:whitespace-nowrap in-data-guest:[clip:rect(0_0_0_0)]">
         <div className="flex flex-wrap items-center gap-[10px]">
           {/*
            * What this document IS, which is not the same for both kinds.
@@ -632,8 +629,15 @@ function PreviewHeader({
           )}
         </div>
         {(provenance || !scratch) && (
-          <p className="m-0 text-[12.5px] text-(--color-text-muted) in-data-guest:text-[color-mix(in_oklab,var(--guest-head-ink)_78%,transparent)]">
-            {provenance}
+          <p className="m-0 flex min-w-0 text-[12.5px] whitespace-pre text-(--color-text-muted) in-data-guest:text-[color-mix(in_oklab,var(--guest-head-ink)_78%,transparent)]">
+            {/* A long job title gives way, so the actions keep their row. */}
+            {job && (
+              <span className="min-w-0 truncate" title={job}>
+                {job}
+              </span>
+            )}
+            {job && updated && <span aria-hidden="true"> · </span>}
+            {updated && <span className="shrink-0">{updated}</span>}
             {/*
              * The posting is REFERENCE, not an action: it says which job this
              * resume is for, so it sits in the sentence that names that job
@@ -644,7 +648,7 @@ function PreviewHeader({
                 {provenance && <span aria-hidden="true"> · </span>}
                 <button
                   type="button"
-                  className="cursor-pointer p-0 [font:inherit] text-(--color-accent) underline decoration-1 underline-offset-2 hover:decoration-2 in-data-guest:text-[color-mix(in_oklab,var(--guest-head-ink)_78%,transparent)]"
+                  className="shrink-0 cursor-pointer p-0 [font:inherit] text-(--color-accent) underline decoration-1 underline-offset-2 hover:decoration-2 in-data-guest:text-[color-mix(in_oklab,var(--guest-head-ink)_78%,transparent)]"
                   onClick={() => setJobOpen(true)}
                 >
                   {m.saved_view_posting()}
