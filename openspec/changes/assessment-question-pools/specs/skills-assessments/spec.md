@@ -32,9 +32,9 @@ Reloading an unfinished take SHALL serve the same paper.
 
 ### Requirement: Questions are built when the candidate starts
 
-Opening a topic's page SHALL ask nothing of the assessment service. The page SHALL list the question
-types, audience and tone, and offer a choice of language, defaulting to the app's language when it
-is one of them. Start and Retake SHALL ask for the next questions, showing that they are being
+Opening a topic's page SHALL ask nothing of the assessment service. The page SHALL say in one line
+what kind of test it is, list the rules of taking it, and offer a choice of language, defaulting to
+the app's language when it is one of them. Start and Retake SHALL ask for the next questions, showing that they are being
 built until they arrive. Each language SHALL have its own questions and its own place in them.
 
 #### Scenario: Viewing a topic

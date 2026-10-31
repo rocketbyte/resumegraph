@@ -90,6 +90,11 @@ function Topics({ list }: { list: AssessmentList }) {
       <EmptyState
         icon={IconChecklist}
         title={m.asm_no_profile_title()}
+        steps={[
+          m.asm_no_profile_step_1(),
+          m.asm_no_profile_step_2(),
+          m.asm_no_profile_step_3(),
+        ]}
         action={
           <Link to="/resumes/new" className={buttonVariants()}>
             {m.asm_no_profile_cta()}

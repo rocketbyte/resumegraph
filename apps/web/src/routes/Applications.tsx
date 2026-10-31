@@ -484,6 +484,7 @@ export function Applications({
         <EmptyState
           icon={IconBriefcase}
           title={m.track_empty_title()}
+          steps={[m.track_empty_step_1(), m.track_empty_step_2()]}
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button onClick={() => go('/applications/new')}>

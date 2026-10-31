@@ -10,7 +10,7 @@ non-goal is withdrawn. The primary stays the product's blue.
 
 ## What Changes
 
-- **Warm neutrals for the app.** Cream grounds, surfaces and hairlines in light and dark, under the
+- **Shared neutrals for the app.** The owner tried warm neutrals and dropped them for the grey scale in `tokens.css`, in light and dark, under the
   existing blue accent, every pairing re-measured. A terracotta primary was tried first; the owner
   chose to keep the blue.
 - **A smaller type scale.** 13px small text, 15px body, 22px page titles. Text fields stay 16px on
@@ -31,13 +31,13 @@ None.
 
 ### Modified Capabilities
 
-- `design-system`: warm neutrals, type scale, radii, button motion.
+- `design-system`: neutrals, type scale, radii, button motion.
 - `app-shell`: three sidebar groups.
 - `skills-assessments`: Next up, milestones.
 
 ## Impact
 
-- New `libs/ui-tokens/src/warm.css`, loaded after `tokens.css` by `apps/web` and `apps/extension`.
+- New `libs/ui-tokens/src/app.css`, loaded after `tokens.css` by `apps/web` and `apps/extension`.
   `tokens.css` is unchanged, so `apps/marketing` keeps its surfaces and type.
 - `apps/web`: `styles.css`, `theme.css`, `components/ui/{button,input,textarea}.tsx`,
   `components/page.ts`, `components/ScoreRing.tsx`, `shell/Sidebar.tsx`, `routes/Assessments.tsx`,

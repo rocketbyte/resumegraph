@@ -404,6 +404,11 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
           <EmptyState
             icon={IconFileText}
             title={m.lib_empty_first_title()}
+            steps={[
+              m.lib_empty_first_step_1(),
+              m.lib_empty_first_step_2(),
+              m.lib_empty_first_step_3(),
+            ]}
             action={
               <Link to="/resumes/new" className={buttonVariants()}>
                 {m.lib_empty_first_cta()}

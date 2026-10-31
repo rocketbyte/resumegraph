@@ -202,7 +202,6 @@ describe('taking an assessment (#146)', () => {
     expect(
       await screen.findByRole('heading', { name: 'Kubernetes' }),
     ).toBeTruthy();
-    expect(screen.getByText('Troubleshooting')).toBeTruthy();
     expect(prepare).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: /Start assessment/ }));

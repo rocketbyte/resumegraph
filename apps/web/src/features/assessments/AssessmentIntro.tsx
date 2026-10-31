@@ -3,18 +3,16 @@ import {
   IconArrowLeft,
   IconArrowRight,
   IconChartBar,
-  IconCircleCheck,
   IconClock,
   IconListCheck,
   IconPointer,
 } from '@tabler/icons-react';
 import {
-  ASSESSMENT_BRIEFS,
   ASSESSMENT_LANGUAGES,
   ASSESSMENT_LANGUAGE_NAMES,
   ASSESSMENT_QUESTIONS_PER_LEVEL,
-  type AssessmentBrief,
   type AssessmentLanguage,
+  type SkillKind,
 } from '@resumegraph/core';
 import { m } from '../../i18n/index.js';
 import type {
@@ -31,7 +29,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -55,14 +52,10 @@ const FAILURE_COPY: Record<AssessmentFailure, () => string> = {
   unknown: m.asm_load_failed,
 };
 
-const TYPE_COPY: Record<
-  AssessmentBrief['question_types'][number],
-  () => string
-> = {
-  conceptual: m.asm_type_conceptual,
-  scenario: m.asm_type_scenario,
-  applied: m.asm_type_applied,
-  troubleshooting: m.asm_type_troubleshooting,
+const LEDE_COPY: Record<SkillKind, (inputs: { topic: string }) => string> = {
+  technical: m.asm_intro_lede_technical,
+  interpersonal: m.asm_intro_lede_interpersonal,
+  general: m.asm_intro_lede_general,
 };
 
 /** A topic's page: what the test covers, how long it is, and the way in. */
@@ -130,7 +123,7 @@ export function AssessmentIntro({
               {topic}
             </h1>
             <p className="m-0 mt-(--space-3) text-(length:--text-base) text-pretty text-(--color-text-muted)">
-              {m.asm_intro_lede({ topic })}
+              {LEDE_COPY[info.kind]({ topic })}
             </p>
 
             <ul className="m-0 mt-(--space-6) grid list-none grid-cols-2 gap-(--space-3) p-0 max-[340px]:grid-cols-1">
@@ -147,90 +140,17 @@ export function AssessmentIntro({
             <h2
               className={cn(
                 HEADING,
-                'm-0 mt-(--space-6) text-(length:--text-base)',
+                'm-0 mt-(--space-6) text-(length:--text-sm)',
               )}
             >
-              {m.asm_evaluates_title()}
+              {m.asm_rules_title()}
             </h2>
-            <ul className="m-0 mt-(--space-3) grid list-none gap-(--space-2) p-0">
-              {[
-                m.asm_evaluates_1(),
-                m.asm_evaluates_2({ topic }),
-                m.asm_evaluates_3(),
-              ].map((line) => (
-                <li
-                  key={line}
-                  className="flex items-start gap-(--space-2) text-(length:--text-sm)"
-                >
-                  <IconCircleCheck
-                    aria-hidden
-                    className="mt-px size-4.5 shrink-0 text-(--color-accent)"
-                  />
-                  {line}
-                </li>
-              ))}
+            <ul className="m-0 mt-(--space-2) grid list-disc gap-(--space-1) pl-(--space-4) text-(length:--text-sm) text-(--color-text-muted) marker:text-(--color-text-subtle)">
+              <li>{m.asm_rule_timer()}</li>
+              <li>{m.asm_rule_final()}</li>
+              <li>{m.asm_rule_private()}</li>
+              <li>{m.asm_rule_retake()}</li>
             </ul>
-
-            <h2
-              className={cn(
-                HEADING,
-                'm-0 mt-(--space-6) text-(length:--text-base)',
-              )}
-            >
-              {m.asm_details_title()}
-            </h2>
-            <dl className="m-0 mt-(--space-3) grid grid-cols-[auto_1fr] items-center gap-x-(--space-4) gap-y-(--space-3) text-(length:--text-sm) max-[420px]:grid-cols-1 max-[420px]:gap-y-(--space-1)">
-              <dt className="text-(--color-text-muted)">
-                {m.asm_detail_types()}
-              </dt>
-              <dd className="m-0 flex flex-wrap gap-(--space-2) max-[420px]:mb-(--space-2)">
-                {ASSESSMENT_BRIEFS[info.kind].question_types.map((type) => (
-                  <Badge key={type} variant="secondary">
-                    {TYPE_COPY[type]()}
-                  </Badge>
-                ))}
-              </dd>
-              <dt className="text-(--color-text-muted)">
-                {m.asm_detail_audience()}
-              </dt>
-              <dd className="m-0 max-[420px]:mb-(--space-2)">
-                {m.asm_audience_adults()}
-              </dd>
-              <dt className="text-(--color-text-muted)">
-                {m.asm_detail_tone()}
-              </dt>
-              <dd className="m-0 max-[420px]:mb-(--space-2)">
-                {m.asm_tone_professional()}
-              </dd>
-              <dt id="asm-language" className="text-(--color-text-muted)">
-                {m.asm_detail_language()}
-              </dt>
-              <dd className="m-0">
-                <Select
-                  value={language}
-                  disabled={building}
-                  onValueChange={(value) =>
-                    onLanguage(value as AssessmentLanguage)
-                  }
-                >
-                  <SelectTrigger
-                    aria-labelledby="asm-language"
-                    className="w-full max-w-[14rem]"
-                  >
-                    <SelectValue>
-                      {ASSESSMENT_LANGUAGE_NAMES[language]}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ASSESSMENT_LANGUAGES.map((code) => (
-                      <SelectItem key={code} value={code} lang={code}>
-                        {ASSESSMENT_LANGUAGE_NAMES[code]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </dd>
-            </dl>
 
             {result && (
               <LastResult
@@ -255,6 +175,29 @@ export function AssessmentIntro({
                 </>
               ) : (
                 <>
+                  <div className="flex items-center gap-(--space-2) text-(length:--text-sm) text-(--color-text-muted)">
+                    <span id="asm-language">{m.asm_detail_language()}</span>
+                    <Select
+                      value={language}
+                      disabled={building}
+                      onValueChange={(value) =>
+                        onLanguage(value as AssessmentLanguage)
+                      }
+                    >
+                      <SelectTrigger size="sm" aria-labelledby="asm-language">
+                        <SelectValue>
+                          {ASSESSMENT_LANGUAGE_NAMES[language]}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ASSESSMENT_LANGUAGES.map((code) => (
+                          <SelectItem key={code} value={code} lang={code}>
+                            {ASSESSMENT_LANGUAGE_NAMES[code]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <Button
                     size="lg"
                     className="h-12 min-w-[14rem] rounded-(--radius-xl) px-(--space-6) text-(length:--text-base) max-[520px]:w-full"
