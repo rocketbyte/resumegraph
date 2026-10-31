@@ -19,9 +19,17 @@ export const SCREEN_ACTIONS =
  * the main column, so one rule here covers every screen — and only screens:
  * a banner above them or a wait in their place is left to its own timing. A
  * reader who asked for less motion gets a fade only.
+ *
+ * A page with a docked panel only ever fades. A transform on an ancestor makes
+ * it the containing block of everything `fixed` inside, so for the length of
+ * the rise the panel is placed against the page rather than the window — over
+ * the document — and snaps to its edge when the animation ends.
  */
-export const PAGE_ARRIVAL =
-  'motion-safe:[&>:not([data-slot=loading-state],[data-slot=alert])]:animate-page-in motion-reduce:[&>:not([data-slot=loading-state],[data-slot=alert])]:animate-page-fade';
+export const PAGE_ARRIVAL = [
+  'motion-safe:[&>:not([data-slot=loading-state],[data-slot=alert],:has([data-slot=side-panel],[data-slot=side-column]))]:animate-page-in',
+  'motion-reduce:[&>:not([data-slot=loading-state],[data-slot=alert])]:animate-page-fade',
+  '[&>:has([data-slot=side-panel],[data-slot=side-column])]:animate-page-fade',
+].join(' ');
 
 export const SHELL_MAIN = [
   'relative mx-auto flex w-full max-w-(--container-wide) flex-[1_0_auto] flex-col px-(--space-5) py-(--space-6)',
