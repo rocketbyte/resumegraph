@@ -113,6 +113,7 @@ export function GlobalResume({
           as="h2"
           icon={IconUser}
           title={m.career_empty_title()}
+          tailors
           action={
             <Link to="/resumes/new" className={buttonVariants()}>
               {m.career_empty_cta()}
