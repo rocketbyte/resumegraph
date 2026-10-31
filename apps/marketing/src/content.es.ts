@@ -102,6 +102,9 @@ const PLAN_LINES_ES: Record<string, string> = {
   'Every resume template, with unlimited edits':
     'Todas las plantillas de currículum, con ediciones ilimitadas',
   '{n} resume translations each month': '{n} traducciones de currículum al mes',
+  '{n} skills assessments, yours to use any time':
+    '{n} evaluaciones de habilidades, para usar cuando quieras',
+  'Unlimited skills assessments': 'Evaluaciones de habilidades ilimitadas',
   '{n} resume translations, yours to use any time':
     '{n} traducciones de currículum, para usar cuando quieras',
   'Export your designed resume and cover letters, ready to print':

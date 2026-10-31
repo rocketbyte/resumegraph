@@ -20,6 +20,8 @@ export type AssessmentFailure =
   /** The questions expired during the take. */
   | 'expired'
   | 'rate_limited'
+  /** The plan's assessments are spent (`402`). */
+  | 'quota'
   | 'not_found'
   | 'unknown';
 
@@ -64,11 +66,13 @@ async function failureOf(res: Response): Promise<AssessmentRequestError> {
           ? 'rejected'
           : body.error === 'assessment_expired'
             ? 'expired'
-            : res.status === 429
-              ? 'rate_limited'
-              : res.status === 404
-                ? 'not_found'
-                : 'unknown';
+            : res.status === 402
+              ? 'quota'
+              : res.status === 429
+                ? 'rate_limited'
+                : res.status === 404
+                  ? 'not_found'
+                  : 'unknown';
   return new AssessmentRequestError(failure, retry, body.reference);
 }
 

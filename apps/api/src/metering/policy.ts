@@ -4,6 +4,7 @@ import {
   decideReservation,
   entitledPlan,
   MANUAL_PROVIDER,
+  planAssessments,
   planLimit,
   planSourceAdditions,
   planTranslations,
@@ -106,6 +107,7 @@ function usedFor(
   operation: MeteredOperation,
 ): number {
   if (operation === 'run') return used.count;
+  if (operation === 'assessment') return used.assessments;
   return operation === 'translation'
     ? used.translations
     : used.source_additions;
@@ -119,11 +121,13 @@ const FIELD: Record<
     run: 'count',
     source_addition: 'source_additions',
     translation: 'translations',
+    assessment: 'assessments',
   },
   grant: {
     run: 'grant_count',
     source_addition: 'grant_source_additions',
     translation: 'grant_translations',
+    assessment: 'grant_assessments',
   },
 };
 
@@ -201,6 +205,8 @@ export function makeUsageView(
     const sourcesUsed = counted.source_additions;
     const translationLimit = planTranslations(plan);
     const translationsUsed = counted.translations;
+    const assessmentLimit = planAssessments(plan);
+    const assessmentsUsed = counted.assessments;
     return {
       plan,
       limit,
@@ -212,6 +218,11 @@ export function makeUsageView(
       translations_limit: translationLimit,
       translations_used: translationsUsed,
       translations_remaining: Math.max(0, translationLimit - translationsUsed),
+      assessments_limit: assessmentLimit,
+      assessments_used: assessmentsUsed,
+      ...(assessmentLimit !== null && {
+        assessments_remaining: Math.max(0, assessmentLimit - assessmentsUsed),
+      }),
       period: usage.period,
       credits: usage.credit_balance,
       subscription: toView(subscription),

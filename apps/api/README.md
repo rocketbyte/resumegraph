@@ -196,6 +196,11 @@ language lives on its result, and only grading moves it, so a reload keeps the s
 in. A spent pool is drawn at random. How long questions live and the ceiling are Synapset's
 configuration, not ours.
 
+A take is metered as `assessment` (#149): Free holds a one-time grant of three, Pro and the retired
+Starter are unlimited, and purchased credits never pay for one. The unit is drawn when grading
+starts and released if grading fails, and an attempt already scored draws nothing when resent, so
+an abandoned paper costs nothing. `prepare` answers `402 quota_exceeded` once the grant is spent.
+
 Questions Synapset has not written yet answer `202` with a job; the page polls `prepare` with that
 `job_id` (6–30 s apart, at most 3 minutes). Unset config answers `503 assessments_unavailable` on
 `/assessments` only. Results (`assessment_results`) hold scores and the cursors, never answers, and are erased

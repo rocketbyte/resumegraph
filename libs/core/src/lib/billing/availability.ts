@@ -25,7 +25,8 @@ export function decideReservation(
   usage: Pick<
     Usage,
     'count' | 'source_additions' | 'translations' | 'credit_balance'
-  >,
+  > &
+    Partial<Pick<Usage, 'assessments'>>,
   operation: MeteredOperation,
 ): { source: ReservationSource } | null {
   const used =
@@ -33,7 +34,9 @@ export function decideReservation(
       ? usage.count
       : operation === 'translation'
         ? (usage.translations ?? 0)
-        : (usage.source_additions ?? 0);
+        : operation === 'assessment'
+          ? (usage.assessments ?? 0)
+          : (usage.source_additions ?? 0);
   if (used < planAllowance(plan, operation))
     return { source: planRenews(plan) ? 'allowance' : 'grant' };
   if (operation === 'run' && usage.credit_balance > 0) {
@@ -82,6 +85,7 @@ export function availability(
       count: view.used,
       source_additions: view.source_additions_used ?? 0,
       translations: view.translations_used ?? 0,
+      assessments: view.assessments_used ?? 0,
       credit_balance: view.credits,
     },
     operation,

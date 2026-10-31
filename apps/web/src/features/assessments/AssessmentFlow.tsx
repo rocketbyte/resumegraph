@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useRefreshUsage } from '../billing/BillingProvider.js';
 import {
   ASSESSMENT_LANGUAGES,
   type AssessmentLanguage,
@@ -46,7 +47,7 @@ export type Prep =
 
 type Take =
   | {
-      phase: 'taking' | 'grading' | 'grade_failed' | 'expired';
+      phase: 'taking' | 'grading' | 'grade_failed' | 'quota' | 'expired';
       state: TakeState;
     }
   | { phase: 'results'; state: TakeState; graded: GradeAssessmentResponse };
@@ -81,6 +82,7 @@ export function AssessmentFlow({
   taking: boolean;
 }) {
   const navigate = useNavigate();
+  const refreshUsage = useRefreshUsage();
   const [prep, setPrep] = useState<Prep>({ status: 'loading' });
   const [language, setLanguage] = useState(appLanguage);
   const [take, setTake] = useState<Take | null>(() => {
@@ -196,12 +198,17 @@ export function AssessmentFlow({
         duration_s: Math.round((Date.now() - state.started_at) / 1000),
       });
       clearTake(slug);
+      refreshUsage();
       setResult(graded.result);
       setTake({ phase: 'results', state, graded });
     } catch (error) {
       /* The answers stay on screen and in storage; the same attempt id retries. */
+      const failure = failureOf(error);
       setTake({
-        phase: failureOf(error) === 'expired' ? 'expired' : 'grade_failed',
+        phase:
+          failure === 'expired' || failure === 'quota'
+            ? failure
+            : 'grade_failed',
         state,
       });
     }

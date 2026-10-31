@@ -2078,6 +2078,8 @@ search** (Applications · Calendar), above Workspace.
 | 146 | `skills-assessments-core`         | modifies `skills-assessments`, `resume-sharing`                                                                  | ✍️     |
 | 147 | `web-warm-look`                   | modifies `design-system`, `app-shell`, `skills-assessments`                                                      | ✍️     |
 | 148 | `assessment-question-pools`       | modifies `skills-assessments`                                                                                    | ✍️     |
+| 149 | `assessment-plan-allowance`       | modifies `usage-metering`, `skills-assessments`, `billing-plans`                                                 | ✍️     |
+| 150 | `marketing-site-refresh`          | modifies `marketing-site`, `design-system`                                                                       | ✍️     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →

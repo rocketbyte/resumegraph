@@ -140,7 +140,7 @@ async function setup(
     });
     return { res, body: (await res.json()) as GradeAssessmentResponse };
   };
-  return { app, runStore, post, grade };
+  return { app, runStore, post, grade, metering };
 }
 
 const A1 = '00000000-0000-4000-8000-000000000001';
@@ -284,6 +284,43 @@ describe('grading an attempt', () => {
     const { res } = await t.grade([0, 0, 0], A2);
     expect(res.status).toBe(429);
     expect(res.headers.get('retry-after')).toBeTruthy();
+  });
+});
+
+describe('the free allowance', () => {
+  const A3 = '00000000-0000-4000-8000-000000000003';
+  const A4 = '00000000-0000-4000-8000-000000000004';
+  const left = async (t: Awaited<ReturnType<typeof setup>>) =>
+    (await t.metering.usageView(OWNER)).assessments_remaining;
+
+  it('scores three takes, then refuses a fourth at grading and at prepare', async () => {
+    const t = await setup({ skills: ['Kubernetes'] });
+    for (const attempt of [A1, A2, A3]) {
+      expect((await t.grade([0, 0, 0], attempt)).res.status).toBe(200);
+    }
+    expect(await left(t)).toBe(0);
+    expect((await t.grade([0, 0, 0], A4)).res.status).toBe(402);
+    const prepared = await t.post('/assessments/prepare', {
+      slug: 'kubernetes',
+      language: 'en',
+    });
+    expect(prepared.status).toBe(402);
+  });
+
+  it('draws once for an attempt resent after it was scored', async () => {
+    const t = await setup({ skills: ['Kubernetes'] });
+    await t.grade([0, 0, 0], A1);
+    await t.grade([0, 0, 0], A1);
+    expect(await left(t)).toBe(2);
+  });
+
+  it('gives a take back when grading fails', async () => {
+    const t = await setup({
+      skills: ['Kubernetes'],
+      provider: fakeProvider({ failGrade: true }),
+    });
+    expect((await t.grade([0, 0, 0], A1)).res.status).toBe(503);
+    expect(await left(t)).toBe(3);
   });
 });
 
