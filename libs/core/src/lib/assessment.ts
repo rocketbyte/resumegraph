@@ -19,13 +19,95 @@ export const ASSESSMENT_MAX_TOPICS = 40;
 export const ASSESSMENT_QUESTIONS_PER_LEVEL = 4;
 /** The most scores a public link shows. */
 export const PUBLISHED_SCORES_MAX = 12;
+/** The most questions behind a topic. The provider's own caps can only lower it. */
+export const ASSESSMENT_POOL_SIZE = 100;
+/** Who the questions are written for, and how. Fixed: part of what identifies a pool. */
+export const ASSESSMENT_AUDIENCE = 'adults';
+export const ASSESSMENT_TONE = 'professional';
+
+/** Languages a test can be taken in. Each has its own pool and its own place in it. */
+export const ASSESSMENT_LANGUAGES = [
+  'en',
+  'es',
+  'zh',
+  'hi',
+  'pt',
+  'fr',
+  'de',
+  'ja',
+] as const;
+export const AssessmentLanguageSchema = z.enum(ASSESSMENT_LANGUAGES);
+export type AssessmentLanguage = z.infer<typeof AssessmentLanguageSchema>;
+
+/** Each language in its own words: whoever needs one can read its name. */
+export const ASSESSMENT_LANGUAGE_NAMES: Record<AssessmentLanguage, string> = {
+  en: 'English',
+  es: 'Español',
+  zh: '中文',
+  hi: 'हिन्दी',
+  pt: 'Português',
+  fr: 'Français',
+  de: 'Deutsch',
+  ja: '日本語',
+};
+
 /**
- * How the questions are written. Fixed and byte-stable: it is part of the
- * provider's cache key, so every account shares one cached assessment per
- * topic. Nothing about the candidate ever goes here.
+ * What kind of skill a topic is, from the name of the profile group it sits in.
+ * Only ever one of these fixed values leaves the app, never the group's name.
  */
-export const ASSESSMENT_STYLE =
-  "Practical, scenario-based questions for professionals preparing for a job's technical screening";
+export const SKILL_KINDS = ['technical', 'interpersonal', 'general'] as const;
+export const SkillKindSchema = z.enum(SKILL_KINDS);
+export type SkillKind = z.infer<typeof SkillKindSchema>;
+
+const INTERPERSONAL_GROUP =
+  /soft|interpersonal|people|leader|communicat|management|collaborat|competenc/i;
+const TECHNICAL_GROUP =
+  /tech|program|language|framework|librar|tool|software|cloud|devops|data|platform|stack|infra|engineer|develop|web|mobile|backend|frontend|security/i;
+
+export function skillKind(group: string | undefined): SkillKind {
+  if (!group) return 'general';
+  if (INTERPERSONAL_GROUP.test(group)) return 'interpersonal';
+  return TECHNICAL_GROUP.test(group) ? 'technical' : 'general';
+}
+
+export interface AssessmentBrief {
+  context: string;
+  question_types: readonly (
+    'conceptual' | 'scenario' | 'applied' | 'troubleshooting'
+  )[];
+}
+
+/**
+ * How a kind of skill is tested. Fixed and byte-stable: it is part of what
+ * identifies the provider's pool, so every account shares one pool per topic
+ * and kind. Nothing about the candidate ever goes here.
+ */
+export const ASSESSMENT_BRIEFS: Record<SkillKind, AssessmentBrief> = {
+  technical: {
+    context:
+      'A technology skill, as used day to day by a professional. Test working knowledge a technical screening would look for, not trivia.',
+    question_types: ['conceptual', 'scenario', 'applied', 'troubleshooting'],
+  },
+  interpersonal: {
+    context:
+      'A workplace skill, as practised with colleagues, clients and teams. Test judgement in realistic situations, not definitions.',
+    question_types: ['scenario', 'conceptual'],
+  },
+  general: {
+    context:
+      'A professional skill or body of knowledge, as used at work. Test what a job interview would look for.',
+    question_types: ['conceptual', 'scenario', 'applied'],
+  },
+};
+
+/**
+ * Earlier questions mixed into a retake: two to four, so a new paper looks
+ * natural. Worked out from the topic and attempt, never drawn at request time,
+ * so a page reloaded mid-take gets the same paper.
+ */
+export function assessmentRevisit(key: string, attempt: number): number {
+  return 2 + (parseInt(topicHash(`${key}:${attempt}`), 16) % 3);
+}
 
 /**
  * The key a topic is known by: case, accents and spacing folded, so
@@ -76,6 +158,7 @@ export interface AssessmentTopic {
   topic: string;
   key: string;
   slug: string;
+  kind: SkillKind;
 }
 
 /**
@@ -98,7 +181,7 @@ export function assessmentTopics(
       if (keys.has(key) || slugs.has(slug)) continue;
       keys.add(key);
       slugs.add(slug);
-      topics.push({ topic, key, slug });
+      topics.push({ topic, key, slug, kind: skillKind(group.category) });
       if (topics.length === ASSESSMENT_MAX_TOPICS) return topics;
     }
   }
@@ -140,6 +223,10 @@ export const AssessmentPaperSchema = z.object({
   id: z.string().min(1),
   topic: z.string().min(1),
   questions: z.array(AssessmentQuestionSchema).min(1),
+  /** The language it is written in, when the provider says. */
+  language: AssessmentLanguageSchema.optional(),
+  /** Where the next paper on this topic starts, once this one is finished. */
+  next_cursor: z.string().min(1).optional(),
 });
 export type AssessmentPaper = z.infer<typeof AssessmentPaperSchema>;
 
@@ -234,7 +321,9 @@ export type Score = z.infer<typeof ScoreSchema>;
 
 /**
  * One account's record of one topic: scores, never answers, questions or the
- * assessment they came from.
+ * assessment they came from. `cursors` is how far through the topic's questions
+ * the account has come, per language: positions only, and what a retake starts
+ * from.
  *
  * @pii a score is personal data about performance. Kept until the owner
  * deletes the topic's result or the account; public only when `public`.
@@ -248,6 +337,7 @@ export const AssessmentResultSchema = z.object({
   latest: ScoreSchema.extend({ attempt_id: z.string().min(1) }),
   public: z.boolean(),
   updated_at: z.string().min(1),
+  cursors: z.record(z.string(), z.string().min(1)).optional(),
 });
 export type AssessmentResult = z.infer<typeof AssessmentResultSchema>;
 
@@ -263,10 +353,16 @@ export function applyAttempt(
     topic: string;
     attempt_id: string;
     score: Score;
+    /** Where the paper left the account, in the paper's language. */
+    position?: { language: AssessmentLanguage; cursor: string } | undefined;
   },
 ): AssessmentResult {
   if (current?.latest.attempt_id === attempt.attempt_id) return current;
   const { score } = attempt;
+  const { position } = attempt;
+  const cursors = position
+    ? { ...current?.cursors, [position.language]: position.cursor }
+    : current?.cursors;
   const best =
     current && current.best.percent >= score.percent ? current.best : score;
   return {
@@ -278,6 +374,7 @@ export function applyAttempt(
     latest: { ...score, attempt_id: attempt.attempt_id },
     public: current?.public ?? false,
     updated_at: score.taken_at,
+    ...(cursors && { cursors }),
   };
 }
 
@@ -287,6 +384,7 @@ export function applyAttempt(
 export const AssessmentResultViewSchema = AssessmentResultSchema.omit({
   owner_id: true,
   topic_key: true,
+  cursors: true,
 });
 export type AssessmentResultView = z.infer<typeof AssessmentResultViewSchema>;
 
@@ -306,6 +404,7 @@ export function toAssessmentResultView(
 export const AssessmentTopicViewSchema = z.object({
   topic: z.string(),
   slug: z.string(),
+  kind: SkillKindSchema,
   /** False for a topic with a result whose skill left the profile. */
   in_profile: z.boolean(),
   result: AssessmentResultViewSchema.nullable(),
@@ -333,6 +432,7 @@ export function listAssessmentTopics(
     return {
       topic: t.topic,
       slug: t.slug,
+      kind: t.kind,
       in_profile: true,
       result: result ? toAssessmentResultView(result) : null,
     };
@@ -345,6 +445,7 @@ export function listAssessmentTopics(
     listed.push({
       topic: r.topic,
       slug,
+      kind: 'general',
       in_profile: false,
       result: toAssessmentResultView(r),
     });
@@ -354,6 +455,7 @@ export function listAssessmentTopics(
 
 export const PrepareAssessmentRequestSchema = z.object({
   slug: z.string().min(1).max(200),
+  language: AssessmentLanguageSchema.default('en'),
   /** The job a previous `pending` answer named. */
   job_id: z.string().min(1).max(200).optional(),
 });

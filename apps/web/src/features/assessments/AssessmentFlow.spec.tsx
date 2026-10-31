@@ -84,7 +84,18 @@ function graded(request: GradeAssessmentRequest): GradeAssessmentResponse {
 
 function fakeClient(overrides: Partial<AssessmentsClient> = {}) {
   return {
-    list: vi.fn(),
+    list: vi.fn(async () => ({
+      has_profile: true,
+      topics: [
+        {
+          topic: 'Kubernetes',
+          slug: 'kubernetes',
+          kind: 'technical' as const,
+          in_profile: true,
+          result: null,
+        },
+      ],
+    })),
     prepare: vi.fn(async () => ({
       status: 'ready' as const,
       topic: 'Kubernetes',
@@ -130,18 +141,20 @@ function open(client: AssessmentsClient, path = '/assessments/kubernetes') {
   );
 }
 
+async function begin(client: AssessmentsClient) {
+  const view = open(client);
+  fireEvent.click(
+    await screen.findByRole('button', { name: /Start assessment/ }),
+  );
+  return view;
+}
+
 afterEach(() => sessionStorage.clear());
 
 describe('taking an assessment (#146)', () => {
   it('runs from the topic page through every question to a score', async () => {
     const client = fakeClient();
-    open(client);
-
-    expect(
-      await screen.findByRole('heading', { name: 'Kubernetes' }),
-    ).toBeTruthy();
-    expect(screen.getByText('2 questions')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Start assessment/ }));
+    await begin(client);
 
     expect(await screen.findByText('Question 1 of 2')).toBeTruthy();
     expect(screen.getByRole('timer')).toBeTruthy();
@@ -175,12 +188,49 @@ describe('taking an assessment (#146)', () => {
     expect(screen.getByRole('button', { name: /Retake/ })).toBeTruthy();
   });
 
+  it('asks for questions only on Start, and shows them being built', async () => {
+    const prepare = vi.fn<AssessmentsClient['prepare']>().mockResolvedValue({
+      status: 'pending',
+      topic: 'Kubernetes',
+      job_id: 'job-1',
+      retry_after_s: 6,
+      result: null,
+    });
+    const client = fakeClient({ prepare });
+    open(client);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Kubernetes' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Troubleshooting')).toBeTruthy();
+    expect(prepare).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Start assessment/ }));
+    expect(await screen.findByText('Building your questions…')).toBeTruthy();
+    expect(prepare).toHaveBeenCalledWith('kubernetes', 'en', undefined);
+  });
+
+  it('asks for the next questions on a retake', async () => {
+    const client = fakeClient();
+    await begin(client);
+    fireEvent.click(
+      await screen.findByRole('radio', { name: /kube-scheduler/ }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+    fireEvent.click(await screen.findByRole('radio', { name: /ReplicaSet/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Finish/ }));
+
+    fireEvent.click(await screen.findByRole('button', { name: /Retake/ }));
+    expect(await screen.findByText('Question 1 of 2')).toBeTruthy();
+    expect(client.prepare).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the answers when scoring fails, and retries the same attempt', async () => {
     const grade = vi
       .fn<AssessmentsClient['grade']>()
       .mockRejectedValueOnce(new AssessmentRequestError('service', 30))
       .mockImplementation(async (request) => graded(request));
-    open(fakeClient({ grade }), '/assessments/kubernetes/take');
+    await begin(fakeClient({ grade }));
 
     fireEvent.click(
       await screen.findByRole('radio', { name: /kube-scheduler/ }),
@@ -206,7 +256,7 @@ describe('taking an assessment (#146)', () => {
 
   it('resumes an attempt after a reload', async () => {
     const client = fakeClient();
-    const first = open(client, '/assessments/kubernetes/take');
+    const first = await begin(client);
     fireEvent.click(
       await screen.findByRole('radio', { name: /kube-scheduler/ }),
     );
@@ -216,6 +266,7 @@ describe('taking an assessment (#146)', () => {
 
     open(client, '/assessments/kubernetes/take');
     expect(await screen.findByText('Question 2 of 2')).toBeTruthy();
+    expect(client.prepare).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     await screen.findByText('Question 1 of 2');
     const chosen = await screen.findByRole('radio', { name: /kube-scheduler/ });
@@ -224,7 +275,7 @@ describe('taking an assessment (#146)', () => {
 
   it('publishes a score to the public resume only when switched on', async () => {
     const client = fakeClient();
-    open(client, '/assessments/kubernetes/take');
+    await begin(client);
     fireEvent.click(
       await screen.findByRole('radio', { name: /kube-scheduler/ }),
     );

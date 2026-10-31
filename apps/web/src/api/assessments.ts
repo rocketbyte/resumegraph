@@ -1,5 +1,6 @@
 import {
   UnauthorizedError,
+  type AssessmentLanguage,
   type AssessmentList,
   type AssessmentResultView,
   type GradeAssessmentRequest,
@@ -35,8 +36,12 @@ export class AssessmentRequestError extends Error {
 /** Skills assessments (#146). Its own client: only the assessment screens use it. */
 export interface AssessmentsClient {
   list(): Promise<AssessmentList>;
-  /** The topic's questions, or how long to wait while they are written. */
-  prepare(slug: string, jobId?: string): Promise<PrepareAssessmentResponse>;
+  /** The next questions on the topic, or how long to wait while they are written. */
+  prepare(
+    slug: string,
+    language: AssessmentLanguage,
+    jobId?: string,
+  ): Promise<PrepareAssessmentResponse>;
   grade(request: GradeAssessmentRequest): Promise<GradeAssessmentResponse>;
   setPublic(slug: string, isPublic: boolean): Promise<AssessmentResultView>;
   remove(slug: string): Promise<void>;
@@ -82,9 +87,10 @@ export function createAssessmentsClient(): AssessmentsClient {
   const path = (slug: string) => `/assessments/${encodeURIComponent(slug)}`;
   return {
     list: () => getJson<AssessmentList>('/assessments'),
-    prepare: (slug, jobId) =>
+    prepare: (slug, language, jobId) =>
       post<PrepareAssessmentResponse>('/assessments/prepare', {
         slug,
+        language,
         ...(jobId && { job_id: jobId }),
       }),
     grade: (request) =>

@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type {
-  AssessmentPaper,
-  AssessmentResultView,
-  GradeAssessmentResponse,
+import {
+  ASSESSMENT_LANGUAGES,
+  type AssessmentLanguage,
+  type AssessmentResultView,
+  type GradeAssessmentResponse,
+  type SkillKind,
 } from '@resumegraph/core';
 import {
   AssessmentRequestError,
   type AssessmentFailure,
   type AssessmentsClient,
 } from '../../api/assessments.js';
+import { getLocale } from '../../paraglide/runtime.js';
 import { AssessmentIntro } from './AssessmentIntro.js';
 import { AssessmentResults } from './AssessmentResults.js';
 import { TakeScreen } from './TakeScreen.js';
@@ -21,23 +24,25 @@ import {
   type TakeState,
 } from './take.js';
 
-/** How long a topic's first generation is waited for before the page says so. */
+/** How long new questions are waited for before the page says so. */
 const PREPARE_PATIENCE_MS = 3 * 60_000;
 /** Bounds on the service's Retry-After: it keeps polls cheap and the limit unspent. */
 const POLL_MIN_S = 6;
 const POLL_MAX_S = 30;
 
+export interface TopicInfo {
+  topic: string;
+  kind: SkillKind;
+  result: AssessmentResultView | null;
+}
+
 export type Prep =
   | { status: 'loading' }
-  | { status: 'pending'; topic: string; result: AssessmentResultView | null }
-  | {
-      status: 'ready';
-      topic: string;
-      paper: AssessmentPaper;
-      result: AssessmentResultView | null;
-    }
-  | { status: 'timeout'; topic: string; result: AssessmentResultView | null }
-  | { status: 'failed'; failure: AssessmentFailure };
+  /** The topic's page, with nothing asked of the assessment service. */
+  | { status: 'idle'; info: TopicInfo }
+  | { status: 'building'; info: TopicInfo }
+  | { status: 'timeout'; info: TopicInfo }
+  | { status: 'failed'; failure: AssessmentFailure; info?: TopicInfo };
 
 type Take =
   | {
@@ -51,13 +56,20 @@ const failureOf = (error: unknown): AssessmentFailure =>
 
 const newAttemptId = () => crypto.randomUUID();
 
+const appLanguage = (): AssessmentLanguage => {
+  const locale = getLocale();
+  return (ASSESSMENT_LANGUAGES as readonly string[]).includes(locale)
+    ? (locale as AssessmentLanguage)
+    : 'en';
+};
+
 /**
  * One topic's assessment (#146), outside the app's chrome like `/upgrade`:
  * its intro at `/assessments/:slug`, the take and its result at `…/take`.
  *
- * The questions are fetched once, when the topic opens, so Start is instant
- * and a first-time topic is generated while its intro is being read. The take
- * lives in session storage: a reload resumes it, timer and all.
+ * Opening a topic asks nothing of the assessment service. Start does (#148):
+ * it shows the questions being built, then opens the take. The take lives in
+ * session storage: a reload resumes it, timer and all, without asking again.
  */
 export function AssessmentFlow({
   client,
@@ -70,39 +82,79 @@ export function AssessmentFlow({
 }) {
   const navigate = useNavigate();
   const [prep, setPrep] = useState<Prep>({ status: 'loading' });
-  const [take, setTake] = useState<Take | null>(null);
-  const attempt = useRef(0);
+  const [language, setLanguage] = useState(appLanguage);
+  const [take, setTake] = useState<Take | null>(() => {
+    const state = taking ? loadTake(slug) : null;
+    return state && { phase: 'taking', state };
+  });
+  const run = useRef(0);
   const poll = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const prepare = useCallback(() => {
-    clearTimeout(poll.current);
-    const run = ++attempt.current;
-    const since = Date.now();
+  const load = useCallback(() => {
+    const current = ++run.current;
     setPrep({ status: 'loading' });
+    client
+      .list()
+      .then((list) => {
+        if (current !== run.current) return;
+        const found = list.topics.find((t) => t.slug === slug);
+        setPrep(
+          found
+            ? {
+                status: 'idle',
+                info: {
+                  topic: found.topic,
+                  kind: found.kind,
+                  result: found.result,
+                },
+              }
+            : { status: 'failed', failure: 'not_found' },
+        );
+      })
+      .catch((error: unknown) => {
+        if (current !== run.current) return;
+        setPrep({ status: 'failed', failure: failureOf(error) });
+      });
+  }, [client, slug]);
+
+  useEffect(() => {
+    load();
+    return () => {
+      run.current += 1;
+      clearTimeout(poll.current);
+    };
+  }, [load]);
+
+  /** Start: the questions are asked for here and nowhere else. */
+  const start = (info: TopicInfo) => {
+    clearTimeout(poll.current);
+    const current = ++run.current;
+    const since = Date.now();
+    setPrep({ status: 'building', info });
 
     const ask = (jobId?: string) => {
       client
-        .prepare(slug, jobId)
+        .prepare(slug, language, jobId)
         .then((res) => {
-          if (run !== attempt.current) return;
+          if (current !== run.current) return;
+          const latest = { ...info, topic: res.topic, result: res.result };
           if (res.status === 'ready') {
-            setPrep({
-              status: 'ready',
-              topic: res.topic,
-              paper: res.paper,
-              result: res.result,
-            });
+            const saved = loadTake(slug);
+            const state =
+              saved?.paper.id === res.paper.id
+                ? saved
+                : startTake(res.paper, newAttemptId(), Date.now());
+            saveTake(slug, state);
+            setPrep({ status: 'idle', info: latest });
+            setTake({ phase: 'taking', state });
+            navigate(`/assessments/${slug}/take`);
             return;
           }
           if (Date.now() - since > PREPARE_PATIENCE_MS) {
-            setPrep({
-              status: 'timeout',
-              topic: res.topic,
-              result: res.result,
-            });
+            setPrep({ status: 'timeout', info: latest });
             return;
           }
-          setPrep({ status: 'pending', topic: res.topic, result: res.result });
+          setPrep({ status: 'building', info: latest });
           const wait = Math.min(
             POLL_MAX_S,
             Math.max(POLL_MIN_S, res.retry_after_s),
@@ -110,30 +162,19 @@ export function AssessmentFlow({
           poll.current = setTimeout(() => ask(res.job_id), wait * 1000);
         })
         .catch((error: unknown) => {
-          if (run !== attempt.current) return;
-          setPrep({ status: 'failed', failure: failureOf(error) });
+          if (current !== run.current) return;
+          setPrep({ status: 'failed', failure: failureOf(error), info });
         });
     };
     ask();
-    return () => {
-      attempt.current += 1;
-      clearTimeout(poll.current);
-    };
-  }, [client, slug]);
-  useEffect(prepare, [prepare]);
+  };
 
-  /* On `/take` with questions in hand: resume this paper's attempt, or begin one. */
-  const paper = prep.status === 'ready' ? prep.paper : null;
+  /* `/take` with no attempt in this tab: there is nothing to resume. */
   useEffect(() => {
-    if (!taking || !paper) return;
-    setTake((current) => {
-      if (current && current.state.paper.id === paper.id) return current;
-      const state =
-        loadTake(slug, paper.id) ??
-        startTake(paper, newAttemptId(), Date.now());
-      return { phase: 'taking', state };
-    });
-  }, [taking, paper, slug]);
+    if (taking && !take) {
+      navigate(`/assessments/${slug}`, { replace: true });
+    }
+  }, [taking, take, slug, navigate]);
 
   useEffect(() => {
     if (take?.phase === 'taking') saveTake(slug, take.state);
@@ -141,9 +182,7 @@ export function AssessmentFlow({
 
   const setResult = (result: AssessmentResultView | null) =>
     setPrep((p) =>
-      p.status === 'ready' || p.status === 'pending' || p.status === 'timeout'
-        ? { ...p, result }
-        : p,
+      'info' in p && p.info ? { ...p, info: { ...p.info, result } } : p,
     );
 
   const grade = async (state: TakeState) => {
@@ -170,12 +209,19 @@ export function AssessmentFlow({
 
   const toIntro = () => navigate(`/assessments/${slug}`);
 
-  /* An expired paper is gone at the service: the intro fetches a fresh set. */
+  const info = 'info' in prep ? prep.info : undefined;
+
+  const begin = () => {
+    if (info) start(info);
+    else load();
+  };
+
+  /* From a finished or expired take: back to the page, building the next set. */
   const startAgain = () => {
     clearTake(slug);
     setTake(null);
-    prepare();
     toIntro();
+    begin();
   };
 
   if (taking && take) {
@@ -187,14 +233,7 @@ export function AssessmentFlow({
           paper={take.state.paper}
           graded={take.graded}
           onPublished={setResult}
-          onRetake={() => {
-            const state = startTake(
-              take.state.paper,
-              newAttemptId(),
-              Date.now(),
-            );
-            setTake({ phase: 'taking', state });
-          }}
+          onRetake={startAgain}
           onBackToTopic={() => {
             setTake(null);
             toIntro();
@@ -219,17 +258,17 @@ export function AssessmentFlow({
     );
   }
 
-  /* The attempt is being set up on this render's effect. */
-  if (taking && paper) return null;
+  /* Sent back to the topic's page by the effect above. */
+  if (taking) return null;
 
   return (
     <AssessmentIntro
       client={client}
       slug={slug}
       prep={prep}
-      /* Opening `/take` with no questions yet lands here until they arrive. */
-      onStart={() => navigate(`/assessments/${slug}/take`)}
-      onRetry={prepare}
+      language={language}
+      onLanguage={setLanguage}
+      onStart={begin}
       onRemoved={() => setResult(null)}
       onBack={() => navigate('/assessments')}
     />

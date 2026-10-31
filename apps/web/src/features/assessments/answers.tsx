@@ -24,10 +24,10 @@ export interface AnswerProps {
 const LETTERS = 'ABCDEFGHIJ';
 
 const ROW =
-  'group/option relative flex w-full cursor-pointer items-center gap-(--space-4) rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface) px-(--space-4) py-(--space-4) text-left text-(length:--text-base) leading-snug transition-[border-color,background-color,box-shadow,transform] duration-(--dur-base) ease-(--ease-out) hover:border-(--color-border-hover) hover:bg-(--color-surface-2) has-checked:border-(--color-accent) has-checked:bg-(--color-accent-weak) has-checked:shadow-[0_0_0_1px_var(--color-accent)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-focus-ring) active:scale-[0.995] motion-reduce:transition-none motion-reduce:active:scale-100';
+  'group/option relative flex w-full cursor-pointer items-center gap-(--space-4) rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface) px-(--space-4) py-(--space-4) text-left text-(length:--text-base) leading-snug transition-[border-color,background-color,box-shadow,transform] duration-(--dur-base) ease-(--ease-out) hover:border-(--color-accent-line) has-checked:border-(--color-accent) has-checked:bg-(--color-accent-weak) has-checked:shadow-[0_0_0_1px_var(--color-accent)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-focus-ring) active:scale-[0.995] motion-reduce:transition-none motion-reduce:active:scale-100';
 
 const MARK =
-  'grid size-8 shrink-0 place-items-center rounded-(--radius-md) border border-(--color-border) bg-(--color-surface-2) text-(length:--text-sm) font-semibold text-(--color-text-muted) transition-colors duration-(--dur-base) group-has-checked/option:border-(--color-accent) group-has-checked/option:bg-(--color-accent) group-has-checked/option:text-white';
+  'grid size-8 shrink-0 place-items-center rounded-(--radius-md) border border-transparent bg-(--color-accent-weak) text-(length:--text-sm) font-bold text-(--color-accent-ink) transition-colors duration-(--dur-base) group-has-checked/option:border-(--color-accent) group-has-checked/option:bg-(--color-accent) group-has-checked/option:text-white';
 
 export function RadioAnswer({
   question,

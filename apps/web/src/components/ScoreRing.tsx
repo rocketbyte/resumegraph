@@ -11,7 +11,7 @@ export interface ScoreRingProps {
   className?: string;
   /** Count up from zero once (#146); holds still under reduced motion. */
   animate?: boolean;
-  /** Colour by band — green from 85, accent from 50, amber below — rather than the accent alone. */
+  /** Colour by band — green from 85, accent from 50, amber below — softened toward their inks, on a tinted track. */
   toned?: boolean;
 }
 
@@ -42,7 +42,11 @@ export function ScoreRing({
     >
       <svg width={size} height={size} aria-hidden="true">
         <circle
-          className="stroke-(--color-surface-4)"
+          className={
+            toned
+              ? 'stroke-(--color-accent-track)'
+              : 'stroke-(--color-surface-4)'
+          }
           cx={size / 2}
           cy={size / 2}
           r={r}
@@ -52,8 +56,12 @@ export function ScoreRing({
         <circle
           className={cn(
             'stroke-(--color-accent) transition-[stroke-dashoffset] duration-(--dur-slow) ease-(--ease-out)',
-            toned && pct >= 85 && 'stroke-(--color-success)',
-            toned && pct < 50 && 'stroke-(--color-warning)',
+            toned &&
+              pct >= 85 &&
+              'stroke-[color-mix(in_oklab,var(--color-success)_60%,var(--color-success-ink))]',
+            toned &&
+              pct < 50 &&
+              'stroke-[color-mix(in_oklab,var(--color-warning)_70%,var(--color-warning-ink))]',
             animate && 'transition-none',
           )}
           cx={size / 2}
@@ -68,7 +76,7 @@ export function ScoreRing({
         />
       </svg>
       <span
-        className="absolute font-heading text-(length:--text-lg) font-bold tabular-nums"
+        className="absolute font-heading text-(length:--text-lg) font-extrabold tabular-nums"
         style={size < 72 ? { fontSize: Math.max(11, size * 0.26) } : undefined}
         aria-hidden="true"
       >

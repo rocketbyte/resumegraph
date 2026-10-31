@@ -74,11 +74,9 @@ export const displayName = (email: string | undefined): string =>
   profileDisplayName({ email });
 
 /*
- * Two groups, each earning its heading: the search you are running (Job
- * search), and what you send out for it (Workspace) — the documents first,
- * since they are where you land, and the career profile they are drawn from
- * last, visited to keep it current rather than daily. Assessments closes
- * Workspace: the skills on that profile, tested (#146).
+ * Three groups, one scheme: by what you are doing (#147). The search you are
+ * running (Job search), what you send out for it (Workspace), and what all of
+ * that is drawn from (Your career): the profile, and the tests of its skills.
  */
 function groups(
   attention = 0,
@@ -120,6 +118,12 @@ function groups(
           icon: IconMail,
           owns: (p) => p.startsWith('/cover-letters'),
         },
+      ],
+    },
+    {
+      id: 'career',
+      label: m.nav_group_career(),
+      items: [
         {
           to: GLOBAL_RESUME_PATH,
           label: m.nav_career_profile(),
@@ -158,7 +162,7 @@ export function Sidebar({
   return (
     // The rail as the product has always drawn it: a surface card inset from
     // the page by the app frame, the brand at the top, the one action as a
-    // pill, the destinations in two labelled groups, the plan and the person
+    // pill, the destinations in three labelled groups, the plan and the person
     // as one card at the foot.
     <SidebarRoot
       variant="floating"
@@ -213,7 +217,7 @@ export function Sidebar({
                         <SidebarMenuButton
                           tooltip={item.label}
                           isActive={item.owns(pathname)}
-                          className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-3! group-data-[collapsible=icon]:py-2! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25] [&>[data-nav-label]]:text-clip"
+                          className="h-auto gap-3 rounded-(--radius-lg) px-3 py-2 text-sm font-medium text-(--color-text-muted) ring-(--color-border-strong) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-3! group-data-[collapsible=icon]:py-2! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25] [&_svg]:transition-transform [&_svg]:duration-(--dur-base) [&_svg]:ease-(--ease-spring) motion-safe:hover:[&_svg]:-translate-y-px motion-safe:hover:[&_svg]:-rotate-6 [&>[data-nav-label]]:text-clip"
                           render={
                             <Link
                               to={item.to}

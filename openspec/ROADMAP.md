@@ -2076,6 +2076,8 @@ search** (Applications · Calendar), above Workspace.
 | 144 | `web-coach-buddy`                 | modifies `design-system`                                                                                         | ✍️     |
 | 145 | `skills-assessments-soon`         | `skills-assessments` (new)                                                                                       | ✍️     |
 | 146 | `skills-assessments-core`         | modifies `skills-assessments`, `resume-sharing`                                                                  | ✍️     |
+| 147 | `web-warm-look`                   | modifies `design-system`, `app-shell`, `skills-assessments`                                                      | ✍️     |
+| 148 | `assessment-question-pools`       | modifies `skills-assessments`                                                                                    | ✍️     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
@@ -2123,6 +2125,17 @@ search** (Applications · Calendar), above Workspace.
   **Synapset** (owner of the `AssessmentProvider` adapter) over a server-only key; it receives
   topic names and answers, never resume text or account ids. One record per account and topic,
   **no answers stored**. **Free, rate limited; no resumegraph model call.**
+- `web-warm-look`: the app turns **warm**: cream neutrals under the existing **blue accent**, in
+  `warm.css` over the tokens so marketing's surfaces do not move. A smaller type
+  scale, plain buttons with a springy press, and three sidebar groups: Job search, Workspace and
+  **Your career** (Career profile, Assessments). Assessments gains a Next up card with Avo, a tile
+  per skill and **milestones derived from the list, never stored**. **No data, API or model change.**
+- `assessment-question-pools`: a **retake brings new questions**. Each topic draws on a pool of up
+  to 100 on Synapset, shared by every account and asked for by a fixed brief per kind of skill.
+  **Nothing is built until Start**, and pools grow in small chunks. The candidate picks one of eight
+  languages, each with its own pool. A **cursor per language** lives with the result, and grading
+  moves it; two to four earlier questions mix in, and a spent pool is drawn at random. Lifetime and
+  caps are Synapset's. **Positions only; nothing about the candidate leaves the app.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,
