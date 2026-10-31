@@ -2,7 +2,7 @@
 
 ## 1. Tokens
 
-- [x] 1.1 Add `libs/ui-tokens/src/warm.css` and load it after `tokens.css` in web and the extension
+- [x] 1.1 Add `libs/ui-tokens/src/app.css` and load it after `tokens.css` in web and the extension
 - [x] 1.2 Keep text fields 16px on phones; align `PAGE_TITLE` and the radius base
 
 ## 2. Controls and navigation

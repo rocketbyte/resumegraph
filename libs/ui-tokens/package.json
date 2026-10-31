@@ -6,7 +6,7 @@
   "exports": {
     "./package.json": "./package.json",
     "./tokens.css": "./src/tokens.css",
-    "./warm.css": "./src/warm.css"
+    "./app.css": "./src/app.css"
   },
   "nx": {
     "name": "ui-tokens",

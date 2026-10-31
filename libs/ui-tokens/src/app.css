@@ -1,0 +1,62 @@
+/*
+ * What the app adds to `tokens.css` (web-warm-look, #147), loaded after it by the
+ * web app and the extension: the skill tiles, the compact type and the radii.
+ * The neutrals, the accent and the shadows are the shared ones, and the
+ * marketing site, which imports `tokens.css` alone, keeps its type.
+ */
+:root {
+  --panel-glass-bg: rgb(255 255 255 / 0.92);
+  --panel-glass-border: var(--color-border);
+  --ring-inset: inset 0 0 0 1px var(--color-border);
+
+  /* The app's ground is plain light grey: no dots, no glow. */
+  --ground-dot: transparent;
+  --ground-glow: transparent;
+  --ground-glow-2: transparent;
+
+  /* A skill's tile: five pastels, each with its own ink. */
+  --tile-1: oklch(0.94 0.04 50);
+  --tile-1-ink: oklch(0.42 0.1 50);
+  --tile-2: oklch(0.94 0.05 90);
+  --tile-2-ink: oklch(0.42 0.1 90);
+  --tile-3: oklch(0.94 0.035 150);
+  --tile-3-ink: oklch(0.42 0.1 150);
+  --tile-4: oklch(0.94 0.03 225);
+  --tile-4-ink: oklch(0.42 0.1 225);
+  --tile-5: oklch(0.94 0.03 320);
+  --tile-5-ink: oklch(0.42 0.1 320);
+
+  --text-sm: 0.8125rem; /* 13 */
+  --text-base: 0.9375rem; /* 15 */
+  --text-lg: 1.0625rem; /* 17 */
+  --text-xl: 1.375rem; /* 22 */
+  --text-2xl: 1.75rem; /* 28 */
+  --text-3xl: 2.25rem; /* 36 */
+  --text-4xl: 2.75rem; /* 44 */
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+
+  /* A small overshoot and settle: what makes a press feel alive. */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='dark'] {
+  --ground-dot: transparent;
+  --ground-glow: transparent;
+  --ground-glow-2: transparent;
+
+  --tile-1: oklch(0.32 0.05 50);
+  --tile-1-ink: oklch(0.86 0.08 50);
+  --tile-2: oklch(0.32 0.05 90);
+  --tile-2-ink: oklch(0.86 0.08 90);
+  --tile-3: oklch(0.32 0.04 150);
+  --tile-3-ink: oklch(0.86 0.08 150);
+  --tile-4: oklch(0.32 0.04 225);
+  --tile-4-ink: oklch(0.86 0.08 225);
+  --tile-5: oklch(0.32 0.05 320);
+  --tile-5-ink: oklch(0.86 0.08 320);
+}
