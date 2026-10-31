@@ -16,7 +16,7 @@
 
 - [x] 3.1 The wait message fits a retake, in both languages
 - [x] 3.2 Only Start and Retake ask for questions; a reload resumes from storage
-- [x] 3.3 Question types, audience, tone and a language picker on the topic page
+- [x] 3.3 What kind of test it is, its rules and a language picker on the topic page
 
 ## 4. Rollout
 

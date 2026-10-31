@@ -30,7 +30,8 @@ import {
  * resent by the app with the same attempt.
  */
 
-const TIMEOUT_MS = 10_000;
+/** Synapset scales to zero: a cold start alone takes about 13 s. */
+const TIMEOUT_MS = 25_000;
 /** Synapset asks for 3 s; a few more spares its quota while a topic is written. */
 const MIN_RETRY_AFTER_S = 5;
 
@@ -161,8 +162,6 @@ export function createSynapsetAssessmentProvider(
     return parsed.data;
   }
 
-  const perLevel = `questionsPerLevel=${ASSESSMENT_QUESTIONS_PER_LEVEL}`;
-
   return {
     async prepare({
       topic,
@@ -236,9 +235,10 @@ export function createSynapsetAssessmentProvider(
     },
 
     async paper(assessmentId) {
+      // No count: a paper keeps the size it was served at, whatever the size is today.
       const res = await call(
         'GET',
-        `/v1/assessments/${encodeURIComponent(assessmentId)}?${perLevel}`,
+        `/v1/assessments/${encodeURIComponent(assessmentId)}`,
       );
       if (res.status === 404) throw new AssessmentExpiredError();
       if (!res.ok) {
@@ -255,7 +255,7 @@ export function createSynapsetAssessmentProvider(
       const res = await call(
         'POST',
         `/v1/assessments/${encodeURIComponent(assessmentId)}/grade`,
-        { questionsPerLevel: ASSESSMENT_QUESTIONS_PER_LEVEL, answers },
+        { answers },
       );
       if (res.status === 404) throw new AssessmentExpiredError();
       if (!res.ok) {

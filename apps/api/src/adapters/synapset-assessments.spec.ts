@@ -93,7 +93,7 @@ describe('the Synapset adapter', () => {
         audience: 'adults',
         tone: 'professional',
         questionTypes: ASSESSMENT_BRIEFS.technical.question_types,
-        questionsPerLevel: 4,
+        questionsPerLevel: 7,
         poolSize: 100,
         revisit: 2,
         seed: 'attempt-1',
@@ -133,6 +133,20 @@ describe('the Synapset adapter', () => {
       job_id: 'j1',
       retry_after_s: 5,
     });
+  });
+
+  it('leaves a paper at the size it was served, so one begun before a resize still grades', async () => {
+    const { provider, calls } = synapset({
+      'GET /v1/assessments/a1': () => [200, assessment],
+      'POST /v1/assessments/a1/grade': () => [
+        200,
+        { score: 1, total: 1, results: [] },
+      ],
+    });
+    await provider.paper('a1');
+    await provider.grade('a1', [0]);
+    expect(calls[0]?.url).toBe('/v1/assessments/a1');
+    expect(calls[1]?.body).toEqual({ answers: [0] });
   });
 
   it('maps an expired paper and a service at capacity', async () => {

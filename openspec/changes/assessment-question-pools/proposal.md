@@ -9,7 +9,7 @@ the consumer holds, so questions are written once and shared rather than paid fo
 
 ## What Changes
 
-- **Papers come from a pool.** The adapter asks `POST /v1/pools/next` for twelve questions from a
+- **Papers come from a pool.** The adapter asks `POST /v1/pools/next` for 21 questions from a
   pool of up to 100, instead of one fixed assessment per topic.
 - **A cursor per account, topic and language.** It is stored on the result, moved only by grading and read
   from the provider's stored paper, so a client cannot choose its place and a reload keeps the same
@@ -19,7 +19,7 @@ the consumer holds, so questions are written once and shared rather than paid fo
 - **Nothing is built until Start.** Opening a topic reads our own list and asks the service nothing.
   Start shows the questions being built, then opens the take. Synapset writes a small chunk only
   when a cursor reaches the end of what exists, never the whole pool up front.
-- **The page says what the test is.** Question types, audience, tone and language are listed on it.
+- **The page says what the test is.** One line on what kind of test it is, its rules, and a language choice.
 - **The candidate picks the language.** Eight are offered, starting from the app's language. Each
   has its own pool and its own cursor, so a language shares no cap with another.
 - **A brief per kind of skill.** A skill's profile group decides technical, interpersonal or
@@ -57,7 +57,6 @@ None.
 
 ## Non-goals
 
-- More questions per take. A take stays twelve questions and twelve minutes.
 - Arabic. Synapset supports it, but the take screens do not yet lay out right to left.
 - A score per language. A topic keeps one record, whichever language it was taken in.
 - Setting how long questions live, or the pool's real ceiling. Those are Synapset's configuration.

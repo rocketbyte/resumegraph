@@ -15,8 +15,8 @@ import type { ResumeObject } from '@resumekit/schema';
 export const ASSESSMENT_TOPIC_MAX_LENGTH = 60;
 /** The most topics one profile yields. */
 export const ASSESSMENT_MAX_TOPICS = 40;
-/** Four per level: 12 questions, about 12 minutes. */
-export const ASSESSMENT_QUESTIONS_PER_LEVEL = 4;
+/** Seven per level: 21 questions, about 21 minutes. */
+export const ASSESSMENT_QUESTIONS_PER_LEVEL = 7;
 /** The most scores a public link shows. */
 export const PUBLISHED_SCORES_MAX = 12;
 /** The most questions behind a topic. The provider's own caps can only lower it. */
