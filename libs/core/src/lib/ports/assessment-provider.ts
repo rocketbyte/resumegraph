@@ -1,4 +1,8 @@
-import type { AssessmentGrading, AssessmentPaper } from '../assessment.js';
+import type {
+  AssessmentGrading,
+  AssessmentPaper,
+  SkillKind,
+} from '../assessment.js';
 
 /** A topic the provider is still writing: wait, then ask again with the job. */
 export interface PendingAssessment {
@@ -8,12 +12,27 @@ export interface PendingAssessment {
   retry_after_s: number;
 }
 
+/** Which paper to serve. Nothing here identifies the candidate. */
+export interface AssessmentRequest {
+  topic: string;
+  /** Picks the fixed brief the topic is tested with. */
+  kind: SkillKind;
+  /** Where the previous paper ended; absent for a first take. */
+  cursor?: string | undefined;
+  /** Earlier attempts on the topic: varies a retake, and keeps a reload on the same paper. */
+  attempt: number;
+  /** Earlier questions to mix in. */
+  revisit: number;
+  /** The job a previous `pending` named. */
+  job_id?: string | undefined;
+}
+
 /**
  * Where assessment questions come from and where answers are graded
  * (`skills-assessments-core`, #146). One adapter: Synapset.
  *
- * The port receives a topic name and answers, and nothing else: no resume
- * text, no account id. Questions arrive without their answers; the answers
+ * The port receives a topic name, a position in its questions and answers,
+ * and nothing else: no resume text, no account id. Questions arrive without their answers; the answers
  * and explanations exist only in a grading.
  *
  * Every method may throw `AssessmentsNotConfiguredError` (no provider is
@@ -22,13 +41,12 @@ export interface PendingAssessment {
  */
 export interface AssessmentProvider {
   /**
-   * The topic's paper when it is ready, or the job to wait on while the
+   * The next paper on the topic when it is ready, or the job to wait on while the
    * provider writes it. Pass the job back to learn how it ended.
    * @throws AssessmentTopicRejectedError when the provider refuses the topic.
    */
   prepare(
-    topic: string,
-    job_id?: string,
+    request: AssessmentRequest,
   ): Promise<{ status: 'ready'; paper: AssessmentPaper } | PendingAssessment>;
   /**
    * A paper by id, as `prepare` served it.

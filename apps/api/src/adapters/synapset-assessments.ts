@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import {
+  ASSESSMENT_BRIEFS,
+  ASSESSMENT_POOL_SIZE,
   ASSESSMENT_QUESTIONS_PER_LEVEL,
-  ASSESSMENT_STYLE,
   AssessmentExpiredError,
   AssessmentPaperSchema,
   AssessmentServiceError,
@@ -16,9 +17,11 @@ import {
  * The one `AssessmentProvider` adapter (`skills-assessments-core`, #146):
  * Synapset, our assessment service, over its server-to-server API.
  *
- * What it sends is the whole privacy story: the topic, a fixed style, the
- * question count and the locale; answers when grading. Nothing about the
- * candidate. Synapset's wire names (`q`, `o`, `d`, `a`, `e`) stop here.
+ * What it sends is the whole privacy story: the topic, a fixed brief, counts,
+ * a position in the topic's questions and the attempt number; answers when
+ * grading. Nothing about the candidate, so every account shares one pool per
+ * topic. Lifetime and the pool's real ceiling are Synapset's, not ours to set.
+ * Synapset's wire names (`q`, `o`, `d`, `a`, `e`) stop here.
  *
  * No retries of its own: the app's wait loop is the retry, and a grade is
  * resent by the app with the same attempt.
@@ -28,6 +31,8 @@ const TIMEOUT_MS = 10_000;
 /** Synapset asks for 3 s; a few more spares its quota while a topic is written. */
 const MIN_RETRY_AFTER_S = 5;
 const LOCALE = 'en';
+const AUDIENCE = 'adults';
+const TONE = 'professional';
 
 const QuestionWire = z.object({
   i: z.number().int(),
@@ -39,6 +44,7 @@ const AssessmentWire = z.object({
   id: z.string(),
   topic: z.string(),
   questions: z.array(QuestionWire),
+  slice: z.object({ nextCursor: z.string() }).optional(),
 });
 const ReadyWire = z.object({
   status: z.literal('ready'),
@@ -72,6 +78,7 @@ function toPaper(wire: z.infer<typeof AssessmentWire>): AssessmentPaper {
   return AssessmentPaperSchema.parse({
     id: wire.id,
     topic: wire.topic,
+    ...(wire.slice && { next_cursor: wire.slice.nextCursor }),
     questions: wire.questions.map((q) => ({
       i: q.i,
       prompt: q.q,
@@ -155,7 +162,7 @@ export function createSynapsetAssessmentProvider(
   const perLevel = `questionsPerLevel=${ASSESSMENT_QUESTIONS_PER_LEVEL}`;
 
   return {
-    async prepare(topic, jobId) {
+    async prepare({ topic, kind, cursor, attempt, revisit, job_id: jobId }) {
       // A job that failed is re-run by a repeated request, at the quota's
       // expense: look at how it ended before asking again.
       if (jobId) {
@@ -181,11 +188,19 @@ export function createSynapsetAssessmentProvider(
         }
       }
 
-      const res = await call('POST', '/v1/assessments', {
+      const { context, question_types } = ASSESSMENT_BRIEFS[kind];
+      const res = await call('POST', '/v1/pools/next', {
         topic,
-        style: ASSESSMENT_STYLE,
+        context,
         locale: LOCALE,
+        audience: AUDIENCE,
+        tone: TONE,
+        questionTypes: question_types,
         questionsPerLevel: ASSESSMENT_QUESTIONS_PER_LEVEL,
+        poolSize: ASSESSMENT_POOL_SIZE,
+        revisit,
+        seed: `attempt-${attempt}`,
+        ...(cursor && { cursor }),
       });
       if (res.status === 200) {
         return {

@@ -57,7 +57,7 @@
   "asm_last_result": "Mejor {best}% · Última {latest}%",
   "asm_start": "Comenzar evaluación",
   "asm_preparing": "Preparando tus preguntas…",
-  "asm_preparing_hint": "Este tema es nuevo, así que sus preguntas se están escribiendo y revisando. Suele tardar menos de un minuto.",
+  "asm_preparing_hint": "Se están escribiendo y revisando preguntas nuevas para este tema. Suele tardar menos de un minuto.",
   "asm_prepare_timeout": "Está tardando más de lo habitual.",
   "asm_try_again": "Intentar de nuevo",
   "asm_unavailable": "Las evaluaciones no están disponibles ahora. Inténtalo más tarde.",

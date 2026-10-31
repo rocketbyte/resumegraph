@@ -2077,6 +2077,7 @@ search** (Applications · Calendar), above Workspace.
 | 145 | `skills-assessments-soon`         | `skills-assessments` (new)                                                                                       | ✍️     |
 | 146 | `skills-assessments-core`         | modifies `skills-assessments`, `resume-sharing`                                                                  | ✍️     |
 | 147 | `web-warm-look`                   | modifies `design-system`, `app-shell`, `skills-assessments`                                                      | ✍️     |
+| 148 | `assessment-question-pools`       | modifies `skills-assessments`                                                                                    | ✍️     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
@@ -2129,6 +2130,11 @@ search** (Applications · Calendar), above Workspace.
   scale, plain buttons with a springy press, and three sidebar groups: Job search, Workspace and
   **Your career** (Career profile, Assessments). Assessments gains a Next up card with Avo, a tile
   per skill and **milestones derived from the list, never stored**. **No data, API or model change.**
+- `assessment-question-pools`: a **retake brings new questions**. Each topic draws on a pool of up
+  to 100 on Synapset, shared by every account and asked for by a fixed brief per kind of skill. The
+  account's **cursor** lives with its result, and grading moves it; two to four earlier questions
+  mix in, and a spent pool is drawn at random. Lifetime and caps are Synapset's. **Positions only;
+  nothing about the candidate leaves the app.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,

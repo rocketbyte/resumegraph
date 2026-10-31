@@ -6,6 +6,7 @@ import {
   GradeAssessmentRequestSchema,
   PrepareAssessmentRequestSchema,
   applyAttempt,
+  assessmentRevisit,
   assessmentTopics,
   listAssessmentTopics,
   percentOf,
@@ -26,8 +27,9 @@ import type { RunsDeps } from '../composition.js';
  * preparing a topic's questions, grading an attempt, and publishing a score.
  *
  * No model call and no allowance: questions and grading come from the
- * assessment service, which caches each topic for every account. Preparing and
- * grading are rate limited per account instead.
+ * assessment service, which keeps a pool of questions per topic for every
+ * account; each account's place in it is stored with its result, so a retake
+ * brings new questions. Preparing and grading are rate limited per account.
  */
 export function assessmentRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
@@ -60,7 +62,12 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
     if (fromProfile) return { topic: fromProfile, result: stored ?? null };
     if (!stored) return null;
     return {
-      topic: { topic: stored.topic, key: stored.topic_key, slug },
+      topic: {
+        topic: stored.topic,
+        key: stored.topic_key,
+        slug,
+        kind: 'general',
+      },
       result: stored,
     };
   }
@@ -95,7 +102,15 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
 
     let prepared: Awaited<ReturnType<typeof provider.prepare>>;
     try {
-      prepared = await provider.prepare(topic.topic, parsed.data.job_id);
+      const attempt = result?.attempts ?? 0;
+      prepared = await provider.prepare({
+        topic: topic.topic,
+        kind: topic.kind,
+        cursor: result?.cursor,
+        attempt,
+        revisit: assessmentRevisit(topic.key, attempt),
+        job_id: parsed.data.job_id,
+      });
     } catch (err) {
       if (!(err instanceof AssessmentServiceError)) throw err;
       const reference = await deps.reportFailure(err, {
@@ -171,6 +186,9 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
           topic_key: topic.key,
           topic: topic.topic,
           attempt_id: request.attempt_id,
+          // From the provider's stored paper, not the request: a client cannot
+          // move its own place in the questions.
+          cursor: paper.next_cursor,
           score: {
             score: graded.score,
             total: graded.total,

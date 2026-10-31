@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ASSESSMENT_STYLE,
+  ASSESSMENT_BRIEFS,
   AssessmentExpiredError,
   AssessmentServiceError,
   AssessmentTopicRejectedError,
@@ -42,22 +42,32 @@ const assessment = {
   id: 'a1',
   topic: 'Kubernetes',
   questions: [{ i: 0, q: 'What is a pod?', o: ['a', 'b', 'c', 'd'], d: 1 }],
+  slice: { nextCursor: '4.4.4' },
 };
+
+const first = (topic: string) => ({
+  topic,
+  kind: 'technical' as const,
+  attempt: 0,
+  revisit: 2,
+});
 
 describe('the Synapset adapter', () => {
   it('sends the topic and fixed wording, nothing about the candidate', async () => {
     const { provider, calls } = synapset({
-      'POST /v1/assessments': () => [
-        200,
-        { status: 'ready', match: 'exact', assessment },
-      ],
+      'POST /v1/pools/next': () => [200, { status: 'ready', assessment }],
     });
-    const prepared = await provider.prepare('Kubernetes');
+    const prepared = await provider.prepare({
+      ...first('Kubernetes'),
+      cursor: '4.4.4',
+      attempt: 1,
+    });
     expect(prepared).toEqual({
       status: 'ready',
       paper: {
         id: 'a1',
         topic: 'Kubernetes',
+        next_cursor: '4.4.4',
         questions: [
           {
             i: 0,
@@ -70,14 +80,21 @@ describe('the Synapset adapter', () => {
       },
     });
     expect(calls[0]).toEqual({
-      url: '/v1/assessments',
+      url: '/v1/pools/next',
       method: 'POST',
       auth: 'Bearer synapset_sk_test',
       body: {
         topic: 'Kubernetes',
-        style: ASSESSMENT_STYLE,
+        context: ASSESSMENT_BRIEFS.technical.context,
         locale: 'en',
+        audience: 'adults',
+        tone: 'professional',
+        questionTypes: ASSESSMENT_BRIEFS.technical.question_types,
         questionsPerLevel: 4,
+        poolSize: 100,
+        revisit: 2,
+        seed: 'attempt-1',
+        cursor: '4.4.4',
       },
     });
   });
@@ -94,21 +111,21 @@ describe('the Synapset adapter', () => {
         },
       ],
     });
-    await expect(provider.prepare('Nonsense', 'j1')).rejects.toBeInstanceOf(
-      AssessmentTopicRejectedError,
-    );
+    await expect(
+      provider.prepare({ ...first('Nonsense'), job_id: 'j1' }),
+    ).rejects.toBeInstanceOf(AssessmentTopicRejectedError);
     expect(calls.map((c) => c.method)).toEqual(['GET']);
   });
 
   it('waits on a job that is still running', async () => {
     const { provider } = synapset({
-      'POST /v1/assessments': () => [
+      'POST /v1/pools/next': () => [
         202,
         { jobId: 'j1', status: 'pending', assessmentId: null, error: null },
         { 'retry-after': '3' },
       ],
     });
-    expect(await provider.prepare('Rust')).toEqual({
+    expect(await provider.prepare(first('Rust'))).toEqual({
       status: 'pending',
       job_id: 'j1',
       retry_after_s: 5,
@@ -118,7 +135,7 @@ describe('the Synapset adapter', () => {
   it('maps an expired paper and a service at capacity', async () => {
     const { provider } = synapset({
       'POST /v1/assessments/a1/grade': () => [404, { code: 'not_found' }],
-      'POST /v1/assessments': () => [
+      'POST /v1/pools/next': () => [
         503,
         { code: 'generation_capacity_exhausted' },
         { 'retry-after': '120' },
@@ -127,7 +144,7 @@ describe('the Synapset adapter', () => {
     await expect(provider.grade('a1', [0])).rejects.toBeInstanceOf(
       AssessmentExpiredError,
     );
-    await expect(provider.prepare('Go')).rejects.toMatchObject({
+    await expect(provider.prepare(first('Go'))).rejects.toMatchObject({
       constructor: AssessmentServiceError,
       retryAfterSeconds: 120,
     });
