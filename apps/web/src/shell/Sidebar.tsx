@@ -221,7 +221,14 @@ export function Sidebar({
                           render={
                             <Link
                               to={item.to}
-                              onClick={navigate}
+                              onClick={(event) => {
+                                // A mouse click (`detail` above zero) leaves no
+                                // focus ring on the row it just selected.
+                                if (event.detail > 0) {
+                                  event.currentTarget.blur();
+                                }
+                                navigate();
+                              }}
                               aria-label={
                                 item.count
                                   ? m.nav_with_count({

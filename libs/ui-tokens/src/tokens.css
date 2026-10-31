@@ -323,10 +323,6 @@
     var(--color-accent) 4%,
     var(--color-surface)
   );
-  /* The ground's texture: graph-paper dots and the glow from the top. */
-  --ground-dot: color-mix(in oklab, var(--color-accent-ink) 13%, transparent);
-  --ground-glow: color-mix(in oklab, var(--color-accent) 8%, transparent);
-  --ground-glow-2: color-mix(in oklab, oklch(0.62 0.16 300) 4%, transparent);
   /* The product's name, in the rail. Near-black with a blue cast rather than
      the accent: set in the accent it competed with the mark beside it, and two
      blues at different lightnesses read as a mistake rather than a pair. */

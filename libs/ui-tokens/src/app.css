@@ -9,11 +9,6 @@
   --panel-glass-border: var(--color-border);
   --ring-inset: inset 0 0 0 1px var(--color-border);
 
-  /* The app's ground is plain light grey: no dots, no glow. */
-  --ground-dot: transparent;
-  --ground-glow: transparent;
-  --ground-glow-2: transparent;
-
   /* A skill's tile: five pastels, each with its own ink. */
   --tile-1: oklch(0.94 0.04 50);
   --tile-1-ink: oklch(0.42 0.1 50);
@@ -45,10 +40,6 @@
 }
 
 [data-theme='dark'] {
-  --ground-dot: transparent;
-  --ground-glow: transparent;
-  --ground-glow-2: transparent;
-
   --tile-1: oklch(0.32 0.05 50);
   --tile-1-ink: oklch(0.86 0.08 50);
   --tile-2: oklch(0.32 0.05 90);

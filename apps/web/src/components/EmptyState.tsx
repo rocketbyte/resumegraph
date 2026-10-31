@@ -7,6 +7,7 @@ import {
   EmptyHeader,
   EmptyMedia,
 } from '@/components/ui/empty';
+import { cn } from '@/lib/utils';
 
 export interface EmptyStateProps {
   /**
@@ -22,6 +23,8 @@ export interface EmptyStateProps {
   /** The way out of it. */
   action?: ReactNode;
   footnote?: ReactNode;
+  /** Its action is tailoring, so the floating button stands down. */
+  tailors?: boolean;
   /** `h1` when the empty state is the whole screen. */
   as?: 'h1' | 'h2';
   className?: string;
@@ -35,11 +38,16 @@ export function EmptyState({
   steps,
   action,
   footnote,
+  tailors,
   as: Title = 'h2',
   className,
 }: EmptyStateProps) {
   return (
-    <Empty className={className}>
+    <Empty
+      // Half the shell's extra start padding, so it centres on the page.
+      className={cn('md:-translate-x-2.5', className)}
+      {...(tailors && { 'data-tailors': '' })}
+    >
       <EmptyHeader>
         {Icon && (
           <EmptyMedia
@@ -55,7 +63,7 @@ export function EmptyState({
         <EmptyDescription>{children}</EmptyDescription>
       </EmptyHeader>
       {steps && (
-        <ol className="m-0 grid w-full max-w-sm list-none gap-2 p-0 text-left text-sm text-(--color-text-muted)">
+        <ol className="m-0 grid w-fit max-w-lg list-none gap-2 p-0 text-left text-sm text-(--color-text-muted)">
           {steps.map((step, index) => (
             <li key={step} className="flex items-start gap-2.5">
               <span
