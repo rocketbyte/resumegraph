@@ -19,6 +19,17 @@ A paper that is opened and abandoned costs no questions, and a reload gets the s
 the cursor and the attempt number have not changed. The seed is the attempt number: identical for
 every account at that attempt, which also lets them share a stored slice.
 
+### Start asks, the page does not
+
+The intro reads `GET /assessments`, which touches only our own stores. `prepare` runs on Start and
+Retake alone. The take is saved to session storage when the paper arrives, so a reload resumes from
+there without asking the service again, and `/take` with no saved attempt returns to the intro.
+
+### One cursor per language
+
+A language is a separate pool, so a position in one means nothing in another. The cursor is stored
+per language, keyed by the language the provider's paper reports, not by the request.
+
 ### Revisit count is computed, not drawn
 
 Two to four, from a hash of the topic and attempt. A random draw per request would change the paper

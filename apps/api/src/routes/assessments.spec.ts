@@ -56,7 +56,11 @@ function fakeProvider(
       return { status: 'ready', paper: paper(topic) };
     },
     async paper(id) {
-      return { ...paper(id.replace('paper-', '')), next_cursor: '1.1.1' };
+      return {
+        ...paper(id.replace('paper-', '')),
+        language: 'es' as const,
+        next_cursor: '1.1.1',
+      };
     },
     async grade(_id, answers) {
       if (opts.failGrade) throw new AssessmentServiceError('down');
@@ -207,16 +211,20 @@ describe('preparing a topic', () => {
 });
 
 describe('grading an attempt', () => {
-  it('starts a retake where the last take ended, whatever the client sends', async () => {
+  it('continues a retake in its own language, whatever the client sends', async () => {
     const provider = fakeProvider();
     const t = await setup({ provider, skills: ['Kubernetes'] });
-    await t.post('/assessments/prepare', { slug: 'kubernetes' });
     await t.grade([0, 0, 0], A1);
     await t.post('/assessments/prepare', {
       slug: 'kubernetes',
+      language: 'es',
       cursor: '99.99.99',
     });
-    expect(provider.cursors).toEqual([undefined, '1.1.1']);
+    await t.post('/assessments/prepare', {
+      slug: 'kubernetes',
+      language: 'fr',
+    });
+    expect(provider.cursors).toEqual(['1.1.1', undefined]);
   });
 
   it('scores, reviews, and keeps the best score across attempts', async () => {

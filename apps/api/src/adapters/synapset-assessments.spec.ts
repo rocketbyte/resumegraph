@@ -41,6 +41,7 @@ function synapset(
 const assessment = {
   id: 'a1',
   topic: 'Kubernetes',
+  locale: 'es',
   questions: [{ i: 0, q: 'What is a pod?', o: ['a', 'b', 'c', 'd'], d: 1 }],
   slice: { nextCursor: '4.4.4' },
 };
@@ -48,6 +49,7 @@ const assessment = {
 const first = (topic: string) => ({
   topic,
   kind: 'technical' as const,
+  language: 'es' as const,
   attempt: 0,
   revisit: 2,
 });
@@ -67,6 +69,7 @@ describe('the Synapset adapter', () => {
       paper: {
         id: 'a1',
         topic: 'Kubernetes',
+        language: 'es',
         next_cursor: '4.4.4',
         questions: [
           {
@@ -86,7 +89,7 @@ describe('the Synapset adapter', () => {
       body: {
         topic: 'Kubernetes',
         context: ASSESSMENT_BRIEFS.technical.context,
-        locale: 'en',
+        locale: 'es',
         audience: 'adults',
         tone: 'professional',
         questionTypes: ASSESSMENT_BRIEFS.technical.question_types,

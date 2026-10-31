@@ -106,7 +106,8 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
       prepared = await provider.prepare({
         topic: topic.topic,
         kind: topic.kind,
-        cursor: result?.cursor,
+        language: parsed.data.language,
+        cursor: result?.cursors?.[parsed.data.language],
         attempt,
         revisit: assessmentRevisit(topic.key, attempt),
         job_id: parsed.data.job_id,
@@ -188,7 +189,10 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
           attempt_id: request.attempt_id,
           // From the provider's stored paper, not the request: a client cannot
           // move its own place in the questions.
-          cursor: paper.next_cursor,
+          position:
+            paper.language && paper.next_cursor
+              ? { language: paper.language, cursor: paper.next_cursor }
+              : undefined,
           score: {
             score: graded.score,
             total: graded.total,

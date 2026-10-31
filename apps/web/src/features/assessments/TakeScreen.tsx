@@ -166,7 +166,10 @@ export function TakeScreen({
           />
         </header>
 
-        <main className="mx-auto flex w-full max-w-[44rem] flex-1 flex-col px-(--space-5) pt-(--space-8) pb-(--space-10) max-[700px]:px-(--space-4) max-[700px]:pt-(--space-6)">
+        <main
+          lang={state.paper.language}
+          className="mx-auto flex w-full max-w-[44rem] flex-1 flex-col px-(--space-5) pt-(--space-8) pb-(--space-10) max-[700px]:px-(--space-4) max-[700px]:pt-(--space-6)"
+        >
           <AnimatePresence mode="wait" initial={false} custom={direction}>
             <motion.section
               key={state.index}

@@ -173,7 +173,7 @@ export const DATA_INVENTORY = [
     store: 'assessment_results',
     medium: 'firestore',
     holds:
-      'For each skill the owner was assessed on (#146): the number of attempts, the best and latest score with their dates and time taken, how far through the questions they have come, and whether the owner published it. Never the questions or the answers.',
+      'For each skill the owner was assessed on (#146): the number of attempts, the best and latest score with their dates and time taken, how far through the questions they have come in each language, and whether the owner published it. Never the questions or the answers.',
     category: 'content',
     basis: 'contract',
     retention: { kind: 'until_deleted' },

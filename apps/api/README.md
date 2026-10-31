@@ -184,19 +184,21 @@ named by `sentry_event_id` for the stack.
 Questions and grading come from **Synapset** (`adapters/synapset-assessments.ts`, #146), server
 to server: `SYNAPSET_URL` (plain config, `.env.deploy`) and `SYNAPSET_API_KEY` (Secret Manager,
 bound in `main.ts`). The browser never sees the key. Synapset receives the topic name, a fixed
-brief per kind of skill (`ASSESSMENT_BRIEFS`), the locale, counts, the cursor and the attempt
+brief per kind of skill (`ASSESSMENT_BRIEFS`), the language chosen, counts, the cursor and the attempt
 number; when grading, the chosen option numbers. It never receives a resume, a name or an
 account id.
 
 Each topic has a pool of up to 100 questions on Synapset (#148), shared by every account. Twelve
-are served per take. The account's cursor lives on its result, and only grading moves it, so a
-reload keeps the same paper and a retake gets new questions with two to four earlier ones mixed
+are served per take, and nothing is asked of Synapset until the candidate presses Start, so opening
+a topic costs nothing. Synapset writes a small chunk only when a cursor reaches the end of what
+exists. The candidate picks the language, and each language has its own pool. The account's cursor per
+language lives on its result, and only grading moves it, so a reload keeps the same paper and a retake gets new questions with two to four earlier ones mixed
 in. A spent pool is drawn at random. How long questions live and the ceiling are Synapset's
 configuration, not ours.
 
 Questions Synapset has not written yet answer `202` with a job; the page polls `prepare` with that
 `job_id` (6–30 s apart, at most 3 minutes). Unset config answers `503 assessments_unavailable` on
-`/assessments` only. Results (`assessment_results`) hold scores and the cursor, never answers, and are erased
+`/assessments` only. Results (`assessment_results`) hold scores and the cursors, never answers, and are erased
 with the account.
 
 ## Translation

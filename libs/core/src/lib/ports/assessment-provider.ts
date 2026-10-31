@@ -1,5 +1,6 @@
 import type {
   AssessmentGrading,
+  AssessmentLanguage,
   AssessmentPaper,
   SkillKind,
 } from '../assessment.js';
@@ -17,7 +18,8 @@ export interface AssessmentRequest {
   topic: string;
   /** Picks the fixed brief the topic is tested with. */
   kind: SkillKind;
-  /** Where the previous paper ended; absent for a first take. */
+  language: AssessmentLanguage;
+  /** Where the previous paper in this language ended; absent for a first take. */
   cursor?: string | undefined;
   /** Earlier attempts on the topic: varies a retake, and keeps a reload on the same paper. */
   attempt: number;

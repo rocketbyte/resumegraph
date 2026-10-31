@@ -9,12 +9,14 @@
 ## 2. API
 
 - [x] 2.1 Adapter calls `POST /v1/pools/next`
-- [x] 2.2 Prepare sends the stored cursor; grading stores the paper's
+- [x] 2.2 Prepare sends the language's stored cursor; grading stores the paper's
 - [x] 2.3 README updated
 
 ## 3. Web
 
 - [x] 3.1 The wait message fits a retake, in both languages
+- [x] 3.2 Only Start and Retake ask for questions; a reload resumes from storage
+- [x] 3.3 Question types, audience, tone and a language picker on the topic page
 
 ## 4. Rollout
 

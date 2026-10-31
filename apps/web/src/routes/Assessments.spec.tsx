@@ -34,6 +34,7 @@ describe('the assessments list (#146)', () => {
               {
                 topic: 'Kubernetes',
                 slug: 'kubernetes',
+                kind: 'general',
                 in_profile: true,
                 result: {
                   topic: 'Kubernetes',
@@ -44,7 +45,13 @@ describe('the assessments list (#146)', () => {
                   updated_at: best.taken_at,
                 } as AssessmentResultView,
               },
-              { topic: 'Go', slug: 'go', in_profile: true, result: null },
+              {
+                topic: 'Go',
+                slug: 'go',
+                kind: 'general',
+                in_profile: true,
+                result: null,
+              },
             ],
           })}
         />
@@ -72,8 +79,20 @@ describe('the assessments list (#146)', () => {
           client={client({
             has_profile: true,
             topics: [
-              { topic: 'Rust', slug: 'rust', in_profile: true, result },
-              { topic: 'Go', slug: 'go', in_profile: true, result: null },
+              {
+                topic: 'Rust',
+                slug: 'rust',
+                kind: 'general',
+                in_profile: true,
+                result,
+              },
+              {
+                topic: 'Go',
+                slug: 'go',
+                kind: 'general',
+                in_profile: true,
+                result: null,
+              },
             ],
           })}
         />
@@ -102,6 +121,7 @@ describe('the assessments list (#146)', () => {
             topics: names.map((topic, i) => ({
               topic,
               slug: topic.toLowerCase(),
+              kind: 'general',
               in_profile: true,
               result: i < 2 ? result : null,
             })),

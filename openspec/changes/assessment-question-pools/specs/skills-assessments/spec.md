@@ -30,6 +30,28 @@ Reloading an unfinished take SHALL serve the same paper.
 - **WHEN** the owner has seen every question on a topic
 - **THEN** each retake is drawn at random from the pool
 
+### Requirement: Questions are built when the candidate starts
+
+Opening a topic's page SHALL ask nothing of the assessment service. The page SHALL list the question
+types, audience and tone, and offer a choice of language, defaulting to the app's language when it
+is one of them. Start and Retake SHALL ask for the next questions, showing that they are being
+built until they arrive. Each language SHALL have its own questions and its own place in them.
+
+#### Scenario: Viewing a topic
+
+- **WHEN** the owner opens Kubernetes and leaves without pressing Start
+- **THEN** no request reaches the assessment service
+
+#### Scenario: Starting
+
+- **WHEN** the owner presses Start and new questions are needed
+- **THEN** the page says the questions are being built, and the take opens when they are ready
+
+#### Scenario: Changing language
+
+- **WHEN** the owner has taken Kubernetes in English and starts it in French
+- **THEN** the French questions start from the beginning, and the English place is kept
+
 ## MODIFIED Requirements
 
 ### Requirement: A result records scores, never answers
@@ -54,7 +76,7 @@ SHALL list the store.
 ### Requirement: The assessment service learns nothing about the candidate
 
 Requests to the assessment service SHALL carry only the topic name, fixed wording chosen by kind of
-skill, counts, a position in the topic's questions and the attempt number, plus the answers when
+skill, the language chosen, counts, a position in the topic's questions and the attempt number, plus the answers when
 grading. They SHALL carry no resume text, no account identifier, no profile group name and no other
 personal data. The service key SHALL be a runtime secret used only by the API, never sent to a
 browser.
@@ -62,5 +84,5 @@ browser.
 #### Scenario: Preparing a topic
 
 - **WHEN** the API asks the service for a topic
-- **THEN** the request body holds the topic, the fixed brief, the counts, the locale, the audience
+- **THEN** the request body holds the topic, the fixed brief, the counts, the language chosen, the audience
   and tone constants, the position and the attempt number, and nothing else

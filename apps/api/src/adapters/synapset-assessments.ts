@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import {
+  ASSESSMENT_AUDIENCE,
   ASSESSMENT_BRIEFS,
   ASSESSMENT_POOL_SIZE,
   ASSESSMENT_QUESTIONS_PER_LEVEL,
+  ASSESSMENT_TONE,
   AssessmentExpiredError,
+  AssessmentLanguageSchema,
   AssessmentPaperSchema,
   AssessmentServiceError,
   AssessmentsNotConfiguredError,
@@ -17,8 +20,8 @@ import {
  * The one `AssessmentProvider` adapter (`skills-assessments-core`, #146):
  * Synapset, our assessment service, over its server-to-server API.
  *
- * What it sends is the whole privacy story: the topic, a fixed brief, counts,
- * a position in the topic's questions and the attempt number; answers when
+ * What it sends is the whole privacy story: the topic, a fixed brief, the
+ * language chosen, counts, a position in the topic's questions and the attempt number; answers when
  * grading. Nothing about the candidate, so every account shares one pool per
  * topic. Lifetime and the pool's real ceiling are Synapset's, not ours to set.
  * Synapset's wire names (`q`, `o`, `d`, `a`, `e`) stop here.
@@ -30,9 +33,6 @@ import {
 const TIMEOUT_MS = 10_000;
 /** Synapset asks for 3 s; a few more spares its quota while a topic is written. */
 const MIN_RETRY_AFTER_S = 5;
-const LOCALE = 'en';
-const AUDIENCE = 'adults';
-const TONE = 'professional';
 
 const QuestionWire = z.object({
   i: z.number().int(),
@@ -43,6 +43,7 @@ const QuestionWire = z.object({
 const AssessmentWire = z.object({
   id: z.string(),
   topic: z.string(),
+  locale: AssessmentLanguageSchema.optional(),
   questions: z.array(QuestionWire),
   slice: z.object({ nextCursor: z.string() }).optional(),
 });
@@ -78,6 +79,7 @@ function toPaper(wire: z.infer<typeof AssessmentWire>): AssessmentPaper {
   return AssessmentPaperSchema.parse({
     id: wire.id,
     topic: wire.topic,
+    ...(wire.locale && { language: wire.locale }),
     ...(wire.slice && { next_cursor: wire.slice.nextCursor }),
     questions: wire.questions.map((q) => ({
       i: q.i,
@@ -162,7 +164,15 @@ export function createSynapsetAssessmentProvider(
   const perLevel = `questionsPerLevel=${ASSESSMENT_QUESTIONS_PER_LEVEL}`;
 
   return {
-    async prepare({ topic, kind, cursor, attempt, revisit, job_id: jobId }) {
+    async prepare({
+      topic,
+      kind,
+      language,
+      cursor,
+      attempt,
+      revisit,
+      job_id: jobId,
+    }) {
       // A job that failed is re-run by a repeated request, at the quota's
       // expense: look at how it ended before asking again.
       if (jobId) {
@@ -192,9 +202,9 @@ export function createSynapsetAssessmentProvider(
       const res = await call('POST', '/v1/pools/next', {
         topic,
         context,
-        locale: LOCALE,
-        audience: AUDIENCE,
-        tone: TONE,
+        locale: language,
+        audience: ASSESSMENT_AUDIENCE,
+        tone: ASSESSMENT_TONE,
         questionTypes: question_types,
         questionsPerLevel: ASSESSMENT_QUESTIONS_PER_LEVEL,
         poolSize: ASSESSMENT_POOL_SIZE,

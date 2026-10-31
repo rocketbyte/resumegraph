@@ -76,19 +76,15 @@ export const currentQuestion = (state: TakeState): AssessmentQuestion =>
 
 const storageKey = (slug: string) => `rg.assessment.${slug}`;
 
-/** The attempt in progress for a topic, when it is for this paper. */
-export function loadTake(slug: string, paperId: string): TakeState | null {
+/** The attempt in progress for a topic, if this tab holds one. */
+export function loadTake(slug: string): TakeState | null {
   try {
     const raw = sessionStorage.getItem(storageKey(slug));
     if (!raw) return null;
     const saved = JSON.parse(raw) as TakeState;
-    if (
-      saved.paper?.id !== paperId ||
-      saved.answers?.length !== saved.paper.questions.length
-    ) {
-      return null;
-    }
-    return saved;
+    return saved.answers?.length === saved.paper?.questions.length
+      ? saved
+      : null;
   } catch {
     return null;
   }
