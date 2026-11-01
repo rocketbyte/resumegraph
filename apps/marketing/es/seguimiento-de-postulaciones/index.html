@@ -299,7 +299,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Plus Jakarta Sans is served from this origin — see `src/fonts.css`. Only its
+      Nunito is served from this origin — see `src/fonts.css`. Only its
       latin file is preloaded: one variable file carries every weight above the fold.
       Preloading latin-ext as well would put the Spanish accents on the critical path to compete
       with the text nobody has scrolled to yet.
@@ -308,7 +308,7 @@
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/plus-jakarta-sans-latin.woff2"
+      href="/fonts/nunito-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
@@ -384,16 +384,9 @@
           </span>
           <span class="brand__name">Resume Graph</span>
         </a>
-        <nav class="masthead__nav" aria-label="Principal">
-          <a href="/es#problema">Por qué adaptar</a>
-          <a href="/es#como">Cómo funciona</a>
-          <a href="/es#seguimiento">Seguimiento</a>
-          <a href="/es#precios">Precios</a>
-          <a href="/es/blog">Blog</a>
-          <a href="/es/afiliados">Afiliados</a>
-        </nav>
+        <!--NAV-->
         <!--LANG_TOGGLE-->
-        <a class="btn btn--primary btn--sm" href="%APP_URL%?from=nav"
+        <a class="btn btn--primary btn--sm" href="%APP_URL%/try?from=nav"
           >Empezar gratis</a
         >
       </div>
@@ -421,6 +414,19 @@
             ><a href="#exportar">Exportar</a>
           </nav>
         </header>
+
+        <figure class="clg-shot">
+          <div class="window">
+            <img
+              src="/media/shot-board-es.webp"
+              width="1600"
+              height="1000"
+              alt="Un tablero de postulaciones de una contadora, con tarjetas en cada etapa y una en Aceptada"
+              fetchpriority="high"
+            />
+          </div>
+          <figcaption class="window__note">Datos de ejemplo</figcaption>
+        </figure>
 
         <section class="clg-section tracker-page__lead" id="tablero">
           <h2>Sabes en qué va cada postulación</h2>

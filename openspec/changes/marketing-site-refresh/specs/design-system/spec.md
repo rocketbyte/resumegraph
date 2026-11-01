@@ -2,12 +2,11 @@
 
 ## ADDED Requirements
 
-### Requirement: The buddy may greet on the marketing site
+### Requirement: The marketing site shows no buddy
 
-The buddy SHALL appear at most once in a screen's view on the marketing site, beside the hero and the
-closing call, and SHALL NOT appear beside pricing or payment.
+The buddy SHALL NOT appear on the marketing site, in its pages or in its product screenshots.
 
-#### Scenario: Pricing
+#### Scenario: A product screen that holds the buddy
 
-- **WHEN** the pricing section renders
-- **THEN** no buddy is drawn in it
+- **WHEN** a screenshot is captured from a screen that draws the buddy
+- **THEN** the buddy is hidden in the capture

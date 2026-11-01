@@ -16,7 +16,7 @@ find a page for each thing people search for.
 - **One sample candidate.** Every screen shows one invented accountant, including one application in
   Accepted, marked as sample data. The screenshots are captured from the running app.
 - **The new look.** Nunito, the soft tokens and the calm ground, replacing Plus Jakarta Sans.
-- **The buddy, twice.** Beside the hero and at the closing call. Never near money.
+- **No buddy.** It stays in the app, off the site and out of its screenshots.
 - **The plans, from the catalog.** Applications, calendar and reminders are free. Free holds 2
   matched resumes or cover letters and 3 assessments; Pro has unlimited assessments.
 - **Search.** New titles, descriptions and headings on every page, new assessment and calendar
@@ -33,7 +33,7 @@ None.
 ### Modified Capabilities
 
 - `marketing-site`: the page's structure, images, scroll story and search coverage.
-- `design-system`: where the buddy may appear.
+- `design-system`: the buddy stays off the marketing site.
 
 ## Impact
 
@@ -44,8 +44,7 @@ None.
 - `tools/`: a seed and capture script for the screenshots. It runs the local stack with the canned
   model and spends nothing.
 - `docs/design-system.md`, `.claude/skills/landing-cro/SKILL.md`: the buddy and image rules.
-- **Boundaries hold.** Marketing imports no app code. The buddy reaches the site as static SVG
-  exported from the drawing, and CSS keeps its motion.
+- **Boundaries hold.** Marketing imports no app code.
 - **Personal data.** None. The sample candidate and every company are invented, and the seed account
   is a local emulator account that is never deployed.
 - **Core Web Vitals.** The hero image is the LCP element, so it is preloaded and sized. Every other

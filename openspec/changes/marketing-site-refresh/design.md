@@ -4,14 +4,14 @@
 
 | #   | Band                                 | Job                                         | CTA                  |
 | --- | ------------------------------------ | ------------------------------------------- | -------------------- |
-| 1   | Hero, buddy, screenshot              | Say what it is and start without an account | `/try/tailor`        |
+| 1   | Hero, screenshot                     | Say what it is and start without an account | `/try/tailor`        |
 | 2   | Pain                                 | One line of recognition                     | none                 |
 | 3   | Scroll story, six chapters           | Show the whole product                      | one, after chapter 6 |
 | 4   | Templates gallery                    | Kept                                        | none                 |
 | 5   | Proof: the rulebook, never inventing | Trust                                       | none                 |
 | 6   | Pricing                              | From the catalog                            | per plan             |
 | 7   | FAQ                                  | Objections                                  | none                 |
-| 8   | Closing, buddy                       | One action                                  | `/try/tailor`        |
+| 8   | Closing                              | One action                                  | `/try/tailor`        |
 
 Removed as separate bands, because the story now carries them: the three-step process, career
 changers, career profile, the comparison and the tracker band. The comparison moves to
@@ -59,11 +59,11 @@ Offer, and one in Accepted: Senior Accountant at Harbor & Pine CPAs. Each story 
 ### 1. Real screenshots, captured by a script
 
 A hand-drawn mock drifts from the product. A script seeds the local stack, captures at 2x in both
-languages and writes AVIF with a WebP fallback, so re-shooting after a redesign is one command.
+languages and writes WebP, so re-shooting after a redesign is one command.
 
 ### 2. CSS scroll-driven animation, behind `@supports`
 
-`animation-timeline: view()` with `position: sticky` needs no script, so the one-script rule and the
+Each chapter is a `position: sticky` card the next one covers, and a chapter's screen rises in with `animation-timeline: view()` where supported. This needs no script, so the one-script rule and the
 CSP hold, and scrolling stays native. Without support, or under reduced motion, the chapters are an
 ordinary stacked page with every word and image visible. No scroll hijacking. Browser coverage is
 checked by looking in Chrome, Safari and Firefox before release.
@@ -96,3 +96,11 @@ Reviews describe Teal and Huntr as builder plus tracker with a free tier, Rezi a
 Jobscan as a scanner. These are third-party sources and approximate. The gap to sell is the whole
 search in one place, started without an account, with nothing invented. Prices are not compared on
 the page.
+
+## Decisions made while building
+
+- The comparison stays in the proof band, and the hero has a tab card that switches the product screen on a strong panel, as CSS radios with no script. It replaces the row of links and the full-window growth of the hero screen.
+- The recorded walkthrough is hidden, at the owner's request. `SHOW_WALKTHROUGH` in `render.ts` brings back click-to-play under the story and its `VideoObject` together.
+- Reference: tealhq.com. Its page would not load for review, so the layout here is not derived from it; the pairing of a wide headline with one product screen comes from its search results and pages. Its "6x" claim is not used.
+- The site moves from soft tints to strong colour bands, at the owner's request, following the example Teal screenshot the owner shared.
+- The masthead holds Product and Resources menus, plus Pricing. They are native popovers: full-width sheets over a dimmed page, with no script. One `renderNav` serves every page, and below 62rem one button opens everything. Browsers without popover keep Pricing and the footer's links.
