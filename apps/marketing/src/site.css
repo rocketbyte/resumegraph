@@ -4834,8 +4834,8 @@ a.proof__panel:hover {
   --m-forest: #12564a;
   --m-violet: #5a3fd6;
   --m-coral: #b8402a;
-  --m-amber: #f5b83d;
-  --m-gold: #a9792a;
+  --m-periwinkle: #b9c4ff;
+  --m-teal: #0e7490;
   --m-sky: #5b7cf0;
   --m-on-bold-muted: rgb(255 255 255 / 0.84);
 }
@@ -4939,7 +4939,7 @@ a.proof__panel:hover {
   color: var(--m-sky);
 }
 .tabs__tab--reminders svg {
-  color: var(--m-gold);
+  color: var(--m-teal);
 }
 .tabs__tab--letter svg {
   color: var(--m-coral);
@@ -5003,7 +5003,7 @@ a.proof__panel:hover {
   width: 7rem;
   height: 7rem;
   border-radius: 50%;
-  background: var(--m-amber);
+  background: var(--m-periwinkle);
 }
 .hero-panel::after {
   content: '';
@@ -5117,9 +5117,7 @@ a.proof__panel:hover {
   --card: var(--m-forest);
 }
 .story__card--3 {
-  --card: var(--m-amber);
-  --m-ink: #231a05;
-  --m-muted: #4a3a12;
+  --card: var(--m-teal);
 }
 .story__card--4 {
   --card: var(--m-brand);
@@ -5156,7 +5154,7 @@ a.proof__panel:hover {
   border-top-color: var(--m-forest);
 }
 .beat:nth-child(3) {
-  border-top-color: var(--m-amber);
+  border-top-color: var(--m-violet);
 }
 .beat h3 {
   font-weight: 800;
@@ -5177,7 +5175,7 @@ a.proof__panel:hover {
 .section--bold > .section__head {
   --m-ink: #fff;
   --m-muted: var(--m-on-bold-muted);
-  --m-brand: var(--m-amber);
+  --m-brand: var(--m-periwinkle);
 }
 .section--bold > .section__head h2 {
   color: #fff;
@@ -5238,7 +5236,7 @@ a.proof__panel:hover {
   width: 5rem;
   height: 5rem;
   border-radius: 50%;
-  background: var(--m-amber);
+  background: var(--m-periwinkle);
 }
 .closing h2 {
   color: #fff;
@@ -5264,8 +5262,8 @@ a.proof__panel:hover {
   padding-block: clamp(3rem, 7vw, 5rem);
   --m-ink: #fff;
   --m-muted: var(--m-on-bold-muted);
-  --m-brand: var(--m-amber);
-  --m-brand-ink: var(--m-amber);
+  --m-brand: var(--m-periwinkle);
+  --m-brand-ink: var(--m-periwinkle);
   color: var(--m-ink);
 }
 .clg-hero > * {
@@ -5400,7 +5398,7 @@ a.proof__panel:hover {
 }
 .menu__icon--reminders,
 .menu__icon--blog {
-  color: var(--m-gold);
+  color: var(--m-teal);
 }
 .menu__icon--letter,
 .menu__icon--affiliates {
@@ -5473,5 +5471,35 @@ a.proof__panel:hover {
   .menu__toggle,
   .menu__panel--all {
     display: none;
+  }
+}
+
+/* The name is the brand: heavier and larger, with its second word in colour. */
+.brand__mark {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.brand__name {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--m-ink);
+}
+.brand__name em {
+  color: var(--m-indigo);
+  font-style: normal;
+}
+.site-foot .brand__name em {
+  color: var(--m-periwinkle);
+}
+.menu__toggle {
+  flex: none;
+}
+@media (max-width: 30rem) {
+  .brand__mark {
+    width: 2rem;
+    height: 2rem;
+  }
+  .brand__name {
+    font-size: 1.1rem;
   }
 }

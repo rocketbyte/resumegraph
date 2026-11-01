@@ -66,6 +66,8 @@ brand mark and "Resume Graph" at `--text-xl`, "Tailor to a job" as an accent pil
 with a rule, the current row on `--color-accent-surface`, the plan and account as one card, and the
 collapse handle docked on the rail's edge. Style it with token utilities in `shell/Sidebar.tsx`.
 
+**The marketing site is bolder than the app.** It adds strong colour bands on top of the brand blue: indigo, forest, teal, violet and coral, defined as `--m-*` values at the end of `site.css`. A band sets its own `--m-*` values, and white cards sit on it.
+
 ## The buddy
 
 `components/buddy/Buddy.tsx` is an animated character that shows what the app is doing. Three are
@@ -74,9 +76,7 @@ blazer, violet tie, round glasses); and `Mole.tsx`, a mole dressed like a person
 the one in use — Avo (`web-coach-buddy`, #144). The laptop, desk, notepad and the other props are
 shared (`props.tsx`), drawn on the same 140×140 canvas so every body lines up with them.
 
-**The buddy only coaches**, and only in the app: the marketing site doesn't show it.
-
-**The marketing site is bolder than the app.** It adds strong colour bands on top of the brand blue: indigo, forest, amber, violet and coral, defined as `--m-*` values at the end of `site.css`. A band sets its own `--m-*` values, and white cards sit on it. It is on screen in the tailoring wizard and the interview coach, where
+**The buddy only coaches**, and only in the app: the marketing site doesn't show it. It is on screen in the tailoring wizard and the interview coach, where
 it does the work with the candidate, and nowhere else: not on empty states, errors, money (plans,
 checkout), the resume editor, or anything small. One per screen. Pick the mood for the moment:
 
