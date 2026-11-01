@@ -1,6 +1,14 @@
 import { SITE_URL } from './content.js';
 import { PAGE_PATHS, type PageKey } from './locale.js';
 
+/** The product screens each page shows, so image search can find them. */
+const PAGE_SHOTS: Partial<Record<PageKey, readonly string[]>> = {
+  home: ['board', 'reminders', 'calendar', 'resume', 'letter', 'assessments'],
+  jobTracker: ['board'],
+  jobCalendar: ['calendar'],
+  skillsAssessments: ['assessments'],
+};
+
 /**
  * The sitemap, from the route table.
  *
@@ -18,16 +26,22 @@ export function renderSitemap(): string {
       `<xhtml:link rel="alternate" hreflang="es" href="${abs(es)}" />`,
       `<xhtml:link rel="alternate" hreflang="x-default" href="${abs(en)}" />`,
     ].join('\n    ');
-    return [en, es].map(
-      (path) => `  <url>
-    <loc>${abs(path)}</loc>
-    ${alternates}
-  </url>`,
-    );
+    const shots = PAGE_SHOTS[key] ?? [];
+    return (['en', 'es'] as const).map((lang) => {
+      const images = shots.map(
+        (name) => `
+    <image:image><image:loc>${abs(`/media/shot-${name}-${lang}.webp`)}</image:loc></image:image>`,
+      );
+      return `  <url>
+    <loc>${abs(PAGE_PATHS[key][lang])}</loc>
+    ${alternates}${images.join('')}
+  </url>`;
+    });
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${urls.join('\n')}
 </urlset>
 `;
@@ -62,6 +76,8 @@ export function renderLlmsTxt(catalog: SummaryCatalog): string {
 - Reports what changed and what is still worth strengthening.
 - Keeps a career profile: the first matched resume starts it, and the candidate chooses which later answers and older resumes to add. Adding a resume merges it without inventing anything.
 - Writes a cover letter from the matched resume and the same answers.
+- Tracks every application on a free board, with interview rounds, a calendar, reminders and CSV export.
+- Offers skills assessments on the skills in the candidate's profile; a score stays private unless the candidate shares it.
 - Translates a finished resume into ${languages} languages.
 - Offers ${templates} resume templates, each declaring the format guarantees that make it readable by applicant tracking systems.
 
@@ -76,6 +92,8 @@ export function renderLlmsTxt(catalog: SummaryCatalog): string {
 - [Resume examples](${abs(PAGE_PATHS.examples.en)}): one invented example per template, by job
 - [Blog](${abs(PAGE_PATHS.blog.en)}): the rules it writes to, with sources
 - [Job application tracker](${abs(PAGE_PATHS.jobTracker.en)}): a free board for every application, interview rounds with meeting links, reminders, insights and CSV export
+- [Job search calendar](${abs(PAGE_PATHS.jobCalendar.en)}): every interview round, deadline and reminder on one free calendar, across time zones
+- [Skills assessments](${abs(PAGE_PATHS.skillsAssessments.en)}): practice tests on the skills in a candidate's profile, with scores that stay private unless shared
 - [Cover letter guide](${abs(PAGE_PATHS.coverLetterGuide.en)}): how to write one, three shapes, openings by career and full examples
 - [Back to Work Program](${abs(PAGE_PATHS.backToWork.en)}): free access for people out of work and in a difficult situation
 - [Pricing](${abs('/#pricing')}): plans and credits; the free plan needs no card

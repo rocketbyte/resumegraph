@@ -293,7 +293,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Plus Jakarta Sans is served from this origin — see `src/fonts.css`. Only its
+      Nunito is served from this origin — see `src/fonts.css`. Only its
       latin file is preloaded: one variable file carries every weight above the fold.
       Preloading latin-ext as well would put the Spanish accents on the critical path to compete
       with the text nobody has scrolled to yet.
@@ -302,7 +302,7 @@
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/plus-jakarta-sans-latin.woff2"
+      href="/fonts/nunito-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
@@ -376,18 +376,11 @@
               />
             </svg>
           </span>
-          <span class="brand__name">Resume Graph</span>
+          <span class="brand__name">Resume <em>Graph</em></span>
         </a>
-        <nav class="masthead__nav" aria-label="Principal">
-          <a href="/es#problema">Por qué adaptar</a>
-          <a href="/es#como">Cómo funciona</a>
-          <a href="/es#seguimiento">Seguimiento</a>
-          <a href="/es#precios">Precios</a>
-          <a href="/es/blog">Blog</a>
-          <a href="/es/afiliados">Afiliados</a>
-        </nav>
+        <!--NAV-->
         <!--LANG_TOGGLE-->
-        <a class="btn btn--primary btn--sm" href="%APP_URL%?from=nav"
+        <a class="btn btn--primary btn--sm" href="%APP_URL%/try?from=nav"
           >Empezar gratis</a
         >
       </div>
@@ -757,7 +750,7 @@
                 />
               </svg>
             </span>
-            <span class="brand__name">Resume Graph</span>
+            <span class="brand__name">Resume <em>Graph</em></span>
           </a>
           <p>Currículums adaptados para cada solicitud que envíes.</p>
           <!--SOCIAL-->

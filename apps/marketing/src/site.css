@@ -29,13 +29,13 @@
   color-scheme: light;
 
   /*
-   * Plus Jakarta Sans at every size, as in the app: one family, set a little
+   * Nunito at every size, as in the app: one family, set a little
    * tight for headings and open for reading. Its rounder, wider letters need
    * less negative tracking than Inter did.
    */
   --font-sans:
-    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-    Roboto, Helvetica, Arial, sans-serif;
+    'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
   --font-display: var(--font-sans);
 
   /* --- Local tokens (marketing only) --- */
@@ -302,23 +302,32 @@ svg:not(:where(.tp *)) {
   display: none;
   gap: var(--space-1);
   font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   color: var(--m-ink);
 }
-.masthead__nav a {
-  padding: 0.375rem 0.75rem;
+.masthead__nav a,
+.menu__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.8rem;
+  border: 0;
   border-radius: var(--radius-full);
+  background: none;
+  color: inherit;
+  font: inherit;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
   transition: background var(--dur-fast) var(--ease-out);
 }
-.masthead__nav a:hover {
+.masthead__nav a:hover,
+.menu__button:hover {
   background: var(--m-brand-tint);
   color: var(--m-brand-ink);
 }
-/* From where six links fit on one line beside the brand and the actions — in
-   Spanish too. Narrower, they wrapped to two lines and crowded the brand. */
-@media (min-width: 70rem) {
+/* From where the row fits beside the brand and the actions, in Spanish too. */
+@media (min-width: 62rem) {
   .masthead__nav {
     display: flex;
     /* Centred between the brand and the action, not merely floated left. */
@@ -508,15 +517,6 @@ svg:not(:where(.tp *)) {
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
     gap: clamp(2.5rem, 4.5vw, 4rem);
   }
-  /* A video carries more than the markup demo at a glance, so it takes the
-     wider column and reaches into the gutter. */
-  .hero:has(.hero-video) {
-    width: min(86rem, 100%);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  }
-  .hero .hero-video {
-    margin-right: calc(-1 * clamp(0rem, 3vw, 3rem));
-  }
 }
 .hero__copy {
   display: grid;
@@ -635,9 +635,6 @@ svg:not(:where(.tp *)) {
 }
 /* `isolation` makes the figure a stacking context, which would trap the docked
    video's z-index inside it: later sections would paint over the player. */
-.hero__figure:has(.hero-video.is-docked) {
-  z-index: 60;
-}
 .hero__figure::before {
   content: '';
   position: absolute;
@@ -748,102 +745,6 @@ svg:not(:where(.tp *)) {
  * back. With the animations removed (reduced motion) a scene is complete, not
  * blank.
  */
-/*
- * The recorded walkthrough. The frame holds the 16:9 space in the hero; when
- * the page script adds `is-docked`, the video leaves it for the bottom-right
- * corner and the frame stays, so nothing below moves.
- */
-.hero-video {
-  --dock-w: min(30rem, 58vw);
-  /* `--dock-lift` is how far the footer has risen into view, set by the page
-     script, so the docked player rides up with it instead of covering it. */
-  --dock-bottom: calc(
-    max(var(--space-4), env(safe-area-inset-bottom)) + var(--dock-lift, 0px)
-  );
-  margin: 0;
-}
-.hero-video__frame {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  background: var(--m-page);
-  border: 1px solid var(--m-line);
-  border-radius: var(--m-r-card);
-  box-shadow:
-    0 1px 3px rgba(16, 20, 24, 0.05),
-    0 30px 70px -30px rgba(16, 40, 80, 0.3);
-}
-/* On a phone the corner player keeps to a corner: under half the width. */
-@media (max-width: 40rem) {
-  .hero-video {
-    --dock-w: 46vw;
-  }
-}
-.hero-video__media {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  background: var(--m-page);
-}
-.hero-video__close {
-  display: none;
-}
-.hero-video.is-docked .hero-video__frame {
-  overflow: visible;
-}
-.hero-video.is-docked .hero-video__media {
-  position: fixed;
-  z-index: 60;
-  right: max(var(--space-4), env(safe-area-inset-right));
-  bottom: var(--dock-bottom);
-  width: var(--dock-w);
-  height: auto;
-  aspect-ratio: 16 / 9;
-  border: 1px solid var(--m-line);
-  border-radius: var(--m-r-mock);
-  box-shadow:
-    0 2px 6px rgba(16, 20, 24, 0.08),
-    0 24px 50px -20px rgba(16, 40, 80, 0.35);
-  animation: hero-video-dock 240ms ease-out;
-}
-.hero-video.is-docked .hero-video__close {
-  position: fixed;
-  z-index: 61;
-  right: calc(max(var(--space-4), env(safe-area-inset-right)) - 0.6rem);
-  bottom: calc(var(--dock-bottom) + var(--dock-w) * 9 / 16 - 0.6rem);
-  display: grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0;
-  color: var(--m-ink);
-  background: var(--m-page);
-  border: 1px solid var(--m-line);
-  border-radius: var(--radius-full);
-  box-shadow: 0 2px 8px rgba(16, 20, 24, 0.15);
-  cursor: pointer;
-}
-.hero-video__close svg {
-  width: 0.85rem;
-  height: 0.85rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-@keyframes hero-video-dock {
-  from {
-    opacity: 0;
-    transform: translateY(0.75rem);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-video.is-docked .hero-video__media {
-    animation: none;
-  }
-}
-
 .demo {
   --loop: 30s;
   --shift: 0s;
@@ -4750,4 +4651,855 @@ a.proof__panel:hover {
 }
 .clg-cta .clg-cta__meta {
   font-size: var(--text-sm);
+}
+
+/* ------------------------------------------------------- the refresh ------
+ * `marketing-site-refresh` (#150): the product first. The hero stacks its
+ * promise over a real screen that grows to fill the window as the visitor
+ * scrolls, and each chapter is a sticky card the next one rises over. Sticky
+ * works everywhere and needs no script; the growth is an enhancement where
+ * scroll-driven animation exists. Without it the screen simply starts full size.
+ */
+.window {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: 1rem;
+  background: var(--m-page);
+  box-shadow: 0 24px 60px -32px rgb(33 85 150 / 0.35);
+}
+.window img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.window__note {
+  margin-top: var(--space-2);
+  color: var(--m-muted);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+.story {
+  padding-block: var(--section-y) 0;
+}
+.story__head {
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 5vw, 2rem);
+  text-align: center;
+}
+.section__head.story__head h2 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.story__stack {
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.story__card {
+  display: grid;
+  gap: var(--space-6);
+  padding: clamp(2rem, 6vw, 3rem) clamp(1.25rem, 5vw, 2rem);
+  background: var(--m-panel);
+  scroll-margin-top: 4.5rem;
+}
+.story__copy .section__eyebrow {
+  margin-bottom: var(--space-2);
+}
+.story__copy h3 {
+  margin: 0 0 var(--space-3);
+  font-size: clamp(1.75rem, 2.6vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.story__copy > p:not(.section__eyebrow) {
+  margin: 0;
+  color: var(--m-muted);
+  font-size: 1.15rem;
+  line-height: 1.6;
+}
+.story__points {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: var(--weight-semibold);
+}
+.story__points li::before {
+  content: '✓';
+  margin-inline-end: var(--space-2);
+  color: var(--m-brand);
+}
+.story__shot {
+  margin: 0;
+}
+/*
+ * A phone can't read a whole desktop screen, so it gets the part that tells
+ * the story, at a readable size: the window crops, and each chapter says where.
+ */
+@media (max-width: 61.99rem) {
+  .window {
+    aspect-ratio: 1 / 1;
+  }
+  .window img {
+    width: 220%;
+    max-width: none;
+    margin-inline-start: var(--crop);
+  }
+  .window--board {
+    --crop: -86%;
+  }
+  .window--reminders {
+    --crop: -112%;
+  }
+  .window--resume,
+  .window--letter {
+    --crop: -26%;
+  }
+  .window--calendar,
+  .window--assessments {
+    --crop: -13%;
+  }
+}
+@media (min-width: 62rem) {
+  .story__card {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(2rem, 4vw, 3.5rem);
+    min-height: calc(100svh - 4.5rem);
+    padding-inline: max(2rem, calc((100vw - 90rem) / 2));
+    border-top-left-radius: 1.5rem;
+    border-top-right-radius: 1.5rem;
+    box-shadow: 0 -18px 40px -32px rgb(33 85 150 / 0.4);
+  }
+}
+/* A screen too short to hold a card would cut it off while it sticks. */
+@media (min-width: 62rem) and (min-height: 42rem) {
+  .story__card {
+    position: sticky;
+    top: 4.5rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    @media (min-width: 62rem) {
+      .story__shot {
+        animation: shot-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 10% entry 80%;
+      }
+    }
+  }
+}
+@keyframes shot-rise {
+  from {
+    opacity: 0.4;
+    transform: translateY(2rem) scale(0.96);
+  }
+}
+.clg-shot {
+  margin: var(--space-6) 0;
+}
+.clg-shot .window {
+  --crop: -13%;
+}
+.walkthrough {
+  width: min(62rem, 100%);
+  margin-inline: auto;
+  padding: var(--section-y) clamp(1.25rem, 5vw, 2rem) 0;
+  text-align: center;
+}
+.walkthrough h3 {
+  margin: 0 0 var(--space-5);
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 800;
+}
+.walkthrough video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1rem;
+  box-shadow: 0 24px 60px -32px rgb(33 85 150 / 0.35);
+}
+
+/* ------------------------------------------------------- strong colour -----
+ * Bold panels of colour carry the page; white cards sit on them. A band sets
+ * its own `--m-*` values, so everything inside it follows without a second rule.
+ */
+:root {
+  --m-indigo: #2a2fa3;
+  --m-indigo-deep: #1a1d6e;
+  --m-forest: #12564a;
+  --m-violet: #5a3fd6;
+  --m-coral: #b8402a;
+  --m-periwinkle: #b9c4ff;
+  --m-teal: #0e7490;
+  --m-sky: #5b7cf0;
+  --m-on-bold-muted: rgb(255 255 255 / 0.84);
+}
+.hero-band:has(.hero--product) {
+  align-items: stretch;
+}
+.hero--product {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: stretch;
+  width: 100%;
+  padding: var(--space-5) 0 0;
+}
+.hero--product .hero__copy {
+  padding-inline: clamp(1.25rem, 5vw, 2rem);
+  justify-items: start;
+  gap: var(--space-4);
+}
+.hero--product h1 {
+  font-size: clamp(2.5rem, 4.6vw, 4rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+.hero--product h1 em {
+  color: var(--m-indigo);
+}
+.hero--product .hero__eyebrow {
+  background: var(--m-indigo);
+  color: var(--m-on-brand);
+}
+.hero--product .actions {
+  margin-top: 0;
+}
+.hero--product .hero__facts {
+  margin-top: 0;
+  padding-top: var(--space-2);
+  border-top: 0;
+}
+.tabs__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+  order: 1;
+  margin-inline: clamp(1.25rem, 5vw, 2rem);
+  padding: 0.35rem;
+  border: 1px solid var(--m-line);
+  border-radius: 1.1rem;
+  background: var(--m-page);
+  box-shadow: 0 16px 32px -20px rgb(26 29 110 / 0.5);
+}
+.tabs__tab {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.2rem 0.5rem;
+  border-radius: 0.8rem;
+  color: var(--m-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+.tabs__tab:hover {
+  background: #eef0fb;
+}
+.tabs__tab svg {
+  flex: none;
+  box-sizing: content-box;
+  width: 1.2rem;
+  height: 1.2rem;
+  padding: 0.4rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentcolor 13%, white);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tabs__tab--resume svg {
+  color: var(--m-indigo);
+}
+.tabs__tab--board svg {
+  color: var(--m-forest);
+}
+.tabs__tab--calendar svg {
+  color: var(--m-sky);
+}
+.tabs__tab--reminders svg {
+  color: var(--m-teal);
+}
+.tabs__tab--letter svg {
+  color: var(--m-coral);
+}
+.tabs__tab--assessments svg {
+  color: var(--m-violet);
+}
+#hero-tab-resume:checked ~ .tabs .tabs__tab--resume,
+#hero-tab-board:checked ~ .tabs .tabs__tab--board,
+#hero-tab-calendar:checked ~ .tabs .tabs__tab--calendar,
+#hero-tab-reminders:checked ~ .tabs .tabs__tab--reminders,
+#hero-tab-letter:checked ~ .tabs .tabs__tab--letter,
+#hero-tab-assessments:checked ~ .tabs .tabs__tab--assessments {
+  background: var(--m-indigo);
+  box-shadow: 0 10px 18px -10px rgb(26 29 110 / 0.8);
+  color: var(--m-on-brand);
+}
+#hero-tab-resume:checked ~ .tabs .tabs__tab--resume svg,
+#hero-tab-board:checked ~ .tabs .tabs__tab--board svg,
+#hero-tab-calendar:checked ~ .tabs .tabs__tab--calendar svg,
+#hero-tab-reminders:checked ~ .tabs .tabs__tab--reminders svg,
+#hero-tab-letter:checked ~ .tabs .tabs__tab--letter svg,
+#hero-tab-assessments:checked ~ .tabs .tabs__tab--assessments svg {
+  background: rgb(255 255 255 / 0.18);
+  color: var(--m-on-brand);
+}
+#hero-tab-resume:focus-visible ~ .tabs .tabs__tab--resume,
+#hero-tab-board:focus-visible ~ .tabs .tabs__tab--board,
+#hero-tab-calendar:focus-visible ~ .tabs .tabs__tab--calendar,
+#hero-tab-reminders:focus-visible ~ .tabs .tabs__tab--reminders,
+#hero-tab-letter:focus-visible ~ .tabs .tabs__tab--letter,
+#hero-tab-assessments:focus-visible ~ .tabs .tabs__tab--assessments {
+  outline: 2px solid var(--m-indigo);
+  outline-offset: 2px;
+}
+.hero-panel {
+  position: relative;
+  order: 2;
+  overflow: hidden;
+  padding: 3.5rem 1.25rem 1.75rem;
+  border-top-left-radius: 5rem;
+  background:
+    radial-gradient(
+      circle at 100% 100%,
+      var(--m-indigo-deep) 0 16rem,
+      transparent 16.1rem
+    ),
+    radial-gradient(rgb(255 255 255 / 0.18) 1.5px, transparent 2px) 100% 0 /
+      1.25rem 1.25rem no-repeat,
+    var(--m-indigo);
+  background-size:
+    auto,
+    15rem 10rem,
+    auto;
+}
+.hero-panel::before {
+  content: '';
+  position: absolute;
+  top: -3.5rem;
+  left: 38%;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  background: var(--m-periwinkle);
+}
+.hero-panel::after {
+  content: '';
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  width: 11rem;
+  height: 6.5rem;
+  background: radial-gradient(rgb(255 255 255 / 0.32) 1.6px, transparent 2px) 0
+    0 / 1.1rem 1.1rem;
+}
+.hero-panel__slide {
+  position: relative;
+  z-index: 1;
+  display: none;
+  margin: 0;
+}
+#hero-tab-resume:checked ~ .hero-panel .hero-panel__slide--resume,
+#hero-tab-board:checked ~ .hero-panel .hero-panel__slide--board,
+#hero-tab-calendar:checked ~ .hero-panel .hero-panel__slide--calendar,
+#hero-tab-reminders:checked ~ .hero-panel .hero-panel__slide--reminders,
+#hero-tab-letter:checked ~ .hero-panel .hero-panel__slide--letter,
+#hero-tab-assessments:checked ~ .hero-panel .hero-panel__slide--assessments {
+  display: block;
+}
+.hero-panel figcaption {
+  margin-bottom: var(--space-4);
+  color: var(--m-on-brand);
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.hero-panel .window {
+  border: 0;
+  box-shadow: 0 34px 70px -28px rgb(8 10 50 / 0.85);
+}
+.hero-panel__chip {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 2.1rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.75rem;
+  background: var(--m-page);
+  box-shadow: 0 14px 28px -12px rgb(8 10 50 / 0.6);
+  color: var(--m-ink);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+.hero-panel__chip::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: #17a673;
+}
+.hero-panel .window__note {
+  margin: var(--space-2) 0 0;
+  color: var(--m-on-bold-muted);
+}
+@media (min-width: 62rem) {
+  .hero--product {
+    grid-template-columns: minmax(0, min(42rem, 50%)) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(2rem, 4vw, 4rem);
+    padding: 1.5rem 0 0 max(2rem, calc((100vw - 84rem) / 2));
+  }
+  .hero--product .tabs {
+    order: 0;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-self: start;
+    margin-inline: 0;
+  }
+  .hero--product .hero__copy {
+    align-self: start;
+    padding: var(--space-5) 0 var(--space-6);
+  }
+  .hero-panel {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: grid;
+    align-content: center;
+    min-height: min(calc(100svh - 6rem), 46rem);
+    padding: 4rem 2.5rem 2.5rem 3.5rem;
+    border-top-left-radius: 11rem;
+  }
+  .hero-panel__chip {
+    right: -1rem;
+    bottom: 3.5rem;
+  }
+}
+
+/* The chapters: every card its own colour, and the next one covers it. */
+.story__card {
+  --card: var(--m-indigo);
+  --m-ink: #fff;
+  --m-muted: var(--m-on-bold-muted);
+  background:
+    radial-gradient(
+      circle at 100% 0,
+      rgb(255 255 255 / 0.09) 0 20rem,
+      transparent 20.1rem
+    ),
+    var(--card);
+  color: var(--m-ink);
+}
+.story__card--2 {
+  --card: var(--m-forest);
+}
+.story__card--3 {
+  --card: var(--m-teal);
+}
+.story__card--4 {
+  --card: var(--m-brand);
+}
+.story__card--5 {
+  --card: var(--m-violet);
+}
+.story__card--6 {
+  --card: var(--m-coral);
+}
+.story__card .section__eyebrow {
+  color: var(--m-ink);
+}
+.story__points li::before {
+  color: var(--m-ink);
+}
+.story__card .window {
+  border: 0;
+  box-shadow: 0 34px 70px -28px rgb(8 10 50 / 0.7);
+}
+.story__card .window__note {
+  color: var(--m-muted);
+}
+
+/* Heavier headings, and a colour bar on each card. */
+.section h2:not(:where(.tp *)),
+.closing h2 {
+  font-weight: 800;
+}
+.beat {
+  border-top: 5px solid var(--m-indigo);
+}
+.beat:nth-child(2) {
+  border-top-color: var(--m-forest);
+}
+.beat:nth-child(3) {
+  border-top-color: var(--m-violet);
+}
+.beat h3 {
+  font-weight: 800;
+}
+
+/* A band that runs the width of the window, from inside the page's column. */
+.section--bold,
+.section--wash,
+.clg-hero,
+.clg-cta {
+  box-shadow: 0 0 0 100vmax var(--band);
+  clip-path: inset(0 -100vmax);
+  background: var(--band);
+}
+.section--bold {
+  --band: var(--m-indigo-deep);
+}
+.section--bold > .section__head {
+  --m-ink: #fff;
+  --m-muted: var(--m-on-bold-muted);
+  --m-brand: var(--m-periwinkle);
+}
+.section--bold > .section__head h2 {
+  color: #fff;
+}
+/* The comparison keeps its dark-on-light table, as a card on the band. */
+.section--bold .cmp {
+  border-radius: 1.25rem;
+  background: var(--m-page);
+  box-shadow: 0 0 0 1rem var(--m-page);
+}
+.section--bold .cmp caption {
+  padding-bottom: 2rem;
+  color: #fff;
+  font-weight: 800;
+}
+.section--wash {
+  --band: #eceeff;
+}
+
+/* The plan to choose stands out in full colour. */
+.plan--featured {
+  --m-ink: #fff;
+  --m-muted: var(--m-on-bold-muted);
+  --m-brand: #fff;
+  --m-brand-hover: #e6e8ff;
+  --m-on-brand: var(--m-indigo);
+  --m-match: #a6f0c6;
+  --m-panel: rgb(255 255 255 / 0.14);
+  --m-line: rgb(255 255 255 / 0.25);
+  border-color: var(--m-indigo);
+  background: var(--m-indigo);
+  color: var(--m-ink);
+}
+
+.closing,
+.site-foot {
+  --m-muted: var(--m-on-bold-muted);
+  --m-line: rgb(255 255 255 / 0.2);
+  --m-ink: #fff;
+}
+.closing {
+  --m-brand: #fff;
+  --m-brand-hover: #e6e8ff;
+  --m-on-brand: var(--m-indigo);
+  position: relative;
+  border-image: linear-gradient(
+      100deg,
+      var(--m-indigo) calc(50% - 50vw),
+      var(--m-violet) calc(50% + 50vw)
+    )
+    fill 0 / 0 / 0 100vmax;
+}
+.closing::before {
+  content: '';
+  position: absolute;
+  top: 3rem;
+  right: 2rem;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  background: var(--m-periwinkle);
+}
+.closing h2 {
+  color: #fff;
+}
+.site-foot {
+  margin-top: 0;
+  background: var(--m-indigo-deep);
+  color: var(--m-muted);
+}
+.site-foot .social {
+  --m-ink: var(--m-indigo-deep);
+  --m-muted: var(--m-indigo-deep);
+}
+
+/* The product pages open in the same colour. */
+.clg {
+  padding-top: 0;
+}
+.clg-hero {
+  --band: var(--m-indigo);
+  width: 100%;
+  max-width: none;
+  padding-block: clamp(3rem, 7vw, 5rem);
+  --m-ink: #fff;
+  --m-muted: var(--m-on-bold-muted);
+  --m-brand: var(--m-periwinkle);
+  --m-brand-ink: var(--m-periwinkle);
+  color: var(--m-ink);
+}
+.clg-hero > * {
+  max-width: 46rem;
+}
+.clg-hero h1 {
+  color: #fff;
+  font-weight: 800;
+}
+.clg-hero .clg-hero__lede {
+  color: var(--m-muted);
+}
+.clg-hero .clg-toc a {
+  background: var(--m-page);
+  color: var(--m-indigo);
+}
+.clg-cta {
+  --band: var(--m-indigo-deep);
+  border-radius: 0;
+  --m-ink: #fff;
+  --m-muted: var(--m-on-bold-muted);
+  --m-brand: #fff;
+  --m-brand-hover: #e6e8ff;
+  --m-on-brand: var(--m-indigo);
+  color: var(--m-ink);
+}
+
+/* The menus: a full-width sheet under the masthead, over a dimmed page. */
+.menu__chevron {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms ease;
+}
+.masthead:has(#menu-product:popover-open)
+  .menu__button[popovertarget='menu-product'],
+.masthead:has(#menu-resources:popover-open)
+  .menu__button[popovertarget='menu-resources'] {
+  background: var(--m-brand-tint);
+  color: var(--m-indigo);
+}
+.masthead:has(#menu-product:popover-open)
+  .menu__button[popovertarget='menu-product']
+  .menu__chevron,
+.masthead:has(#menu-resources:popover-open)
+  .menu__button[popovertarget='menu-resources']
+  .menu__chevron {
+  transform: rotate(180deg);
+}
+.menu__panel {
+  position: fixed;
+  inset: 4.5rem 0 auto;
+  width: 100%;
+  max-height: calc(100dvh - 4.5rem);
+  margin: 0;
+  overflow-y: auto;
+  padding: var(--space-6) max(1.25rem, calc((100vw - var(--page)) / 2 + 2rem))
+    var(--space-7, 2.5rem);
+  border: 0;
+  border-top: 1px solid var(--m-line);
+  background: var(--m-page);
+  box-shadow: 0 30px 50px -24px rgb(16 20 60 / 0.4);
+  color: var(--m-ink);
+}
+.menu__panel::backdrop {
+  inset: 4.5rem 0 0;
+  background: rgb(16 18 60 / 0.42);
+}
+/* An older browser has no popover: the footer holds every link, so stay out. */
+@supports not selector(:popover-open) {
+  .menu__panel,
+  .menu__button,
+  .menu__toggle {
+    display: none;
+  }
+}
+.menu__grid {
+  display: grid;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 62rem) {
+  .menu__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.menu__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-3);
+  border-radius: 1rem;
+  color: var(--m-ink);
+  text-decoration: none;
+  transition: background 160ms ease;
+}
+.menu__item:hover {
+  background: var(--m-panel);
+}
+.menu__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: #eef0f6;
+  color: var(--m-indigo);
+}
+.menu__icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.menu__icon--board,
+.menu__icon--work {
+  color: var(--m-forest);
+}
+.menu__icon--calendar,
+.menu__icon--guide {
+  color: #3f5fd8;
+}
+.menu__icon--reminders,
+.menu__icon--blog {
+  color: var(--m-teal);
+}
+.menu__icon--letter,
+.menu__icon--affiliates {
+  color: var(--m-coral);
+}
+.menu__icon--assessments,
+.menu__icon--ats {
+  color: var(--m-violet);
+}
+.menu__text {
+  display: grid;
+  gap: 0.2rem;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.menu__text strong {
+  font-size: var(--text-base);
+  font-weight: 800;
+}
+.menu__text span {
+  color: var(--m-muted);
+}
+.menu__toggle,
+.menu__close {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--m-brand-tint);
+  color: var(--m-indigo);
+  cursor: pointer;
+}
+.menu__toggle svg,
+.menu__close svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.menu__close {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
+}
+.menu__heading {
+  margin: var(--space-4) 0 var(--space-1);
+  color: var(--m-indigo);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.menu__pricing {
+  display: block;
+  margin-top: var(--space-4);
+  padding: 0.85rem;
+  border-radius: 0.85rem;
+  background: var(--m-indigo);
+  color: var(--m-on-brand);
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+}
+@media (min-width: 62rem) {
+  .menu__toggle,
+  .menu__panel--all {
+    display: none;
+  }
+}
+
+/* The name is the brand: heavier and larger, with its second word in colour. */
+.brand__mark {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.brand__name {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--m-ink);
+}
+.brand__name em {
+  color: var(--m-indigo);
+  font-style: normal;
+}
+.site-foot .brand__name em {
+  color: var(--m-periwinkle);
+}
+.menu__toggle {
+  flex: none;
+}
+@media (max-width: 30rem) {
+  .brand__mark {
+    width: 2rem;
+    height: 2rem;
+  }
+  .brand__name {
+    font-size: 1.1rem;
+  }
 }

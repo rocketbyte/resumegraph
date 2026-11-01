@@ -265,10 +265,10 @@
       data-do-not-track="true"
     ></script>
 
-    <title>Tailor your resume to every job description — Resume Graph</title>
+    <title>AI Resume Creator and Free Job Tracker — Resume Graph</title>
     <meta
       name="description"
-      content="Tailor your resume to any job description. It reads the posting like a hiring team, asks a few quick questions, then writes a matched resume. Free to try."
+      content="AI resume creator: tailor your resume to any job, then track every application, interview and reminder in one place. Start free, no account needed."
     />
     <!--HREFLANG-->
     <meta name="theme-color" content="#0c6ade" />
@@ -278,25 +278,25 @@
     <meta property="og:site_name" content="Resume Graph" />
     <meta
       property="og:title"
-      content="A resume matched to every job, written to win the interview."
+      content="AI Resume Creator and Free Job Tracker — Resume Graph"
     />
     <meta
       property="og:description"
-      content="It reads the posting, asks you a few quick questions about your work, and writes a resume matched to the role. ATS-ready in about ten minutes."
+      content="AI resume creator: tailor your resume to any job, then track every application, interview and reminder in one place. Start free, no account needed."
     />
     <meta
       name="twitter:title"
-      content="A resume matched to every job, written to win the interview."
+      content="AI Resume Creator and Free Job Tracker — Resume Graph"
     />
     <meta
       name="twitter:description"
-      content="It reads the posting, asks you a few quick questions about your work, then writes a resume matched to it. ATS-ready in about ten minutes."
+      content="AI resume creator: tailor your resume to any job, then track every application, interview and reminder in one place. Start free, no account needed."
     />
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Plus Jakarta Sans is served from this origin — see `src/fonts.css`. Only its
+      Nunito is served from this origin — see `src/fonts.css`. Only its
       latin file is preloaded: one variable file carries every weight above the fold.
       Preloading latin-ext as well would put the Spanish accents on the critical path to compete
       with the text nobody has scrolled to yet.
@@ -305,7 +305,7 @@
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/plus-jakarta-sans-latin.woff2"
+      href="/fonts/nunito-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
@@ -380,18 +380,11 @@
               />
             </svg>
           </span>
-          <span class="brand__name">Resume Graph</span>
+          <span class="brand__name">Resume <em>Graph</em></span>
         </a>
-        <nav class="masthead__nav" aria-label="Primary">
-          <a href="/#problem">Why match</a>
-          <a href="/#how">How it works</a>
-          <a href="/#tracker">Job tracker</a>
-          <a href="/#pricing">Pricing</a>
-          <a href="/blog">Blog</a>
-          <a href="/affiliates">Affiliates</a>
-        </nav>
+        <!--NAV-->
         <!--LANG_TOGGLE-->
-        <a class="btn btn--primary btn--sm" href="%APP_URL%?from=nav"
+        <a class="btn btn--primary btn--sm" href="%APP_URL%/try?from=nav"
           >Start free</a
         >
       </div>
@@ -404,37 +397,36 @@
            already decided — so the figure is a looping demo of one
            application, not a still of its result. -->
       <section class="hero-band">
-        <div class="hero">
+        <div class="hero hero--product">
+          <!--AREAS-->
           <div class="hero__copy">
             <p class="hero__eyebrow">
-              Stop sending the same resume to every job
+              AI resume creator. Free to start, no account needed.
             </p>
             <h1>
-              A resume matched to every job.
-              <em>Written to win the interview.</em>
+              Build your resume.
+              <em>Get hired quickly.</em>
             </h1>
-            <span class="hero__rule" aria-hidden="true"></span>
             <p class="lede">
-              Paste the job post and answer a few quick questions about your
-              work. You get a resume that shows recruiters exactly what they’re
-              looking for, in your own words.
+              Paste a job post and get a resume made for it, written only from
+              your real experience. Then keep every application, interview and
+              reminder in one place.
             </p>
             <div class="actions">
               <a
                 class="btn btn--primary btn--lg"
                 href="%APP_URL%/try/tailor?from=hero"
-                >Match my resume for free</a
+                >Build a resume with AI</a
               >
               <a class="hero__more" href="%APP_URL%/try?from=hero-create"
-                >Create my resume <span aria-hidden="true">→</span></a
+                >Or start from a blank page <span aria-hidden="true">→</span></a
               >
             </div>
             <ul class="hero__facts">
               <!--HERO_TRUST-->
             </ul>
           </div>
-
-          <div class="hero__figure"><!--HERO_DEMO--></div>
+          <!--HERO_SHOT-->
         </div>
       </section>
 
@@ -461,102 +453,10 @@
           <div class="beats">
             <!--PROBLEM-->
           </div>
-          <figure class="formula">
-            <figcaption>Save this formula for every bullet</figcaption>
-            <p class="formula__line formula__line--weak">
-              <span>Weak</span> Responsible for managing customer inquiries.
-            </p>
-            <p class="formula__line formula__line--strong">
-              <span>Strong</span> Resolved 40+ customer inquiries a day and kept
-              satisfaction at 95%.
-            </p>
-            <p class="formula__rule">Action + task + number + result</p>
-            <p class="formula__note">
-              Use your real numbers: Resume Graph asks you for them and never
-              invents one.
-              <a href="/blog/quantified-resume-bullets"
-                >Read the full guide →</a
-              >
-            </p>
-          </figure>
-          <p class="bridge">
-            Tailoring by hand takes time, for every job.
-            <a href="/#how">Here’s how to do it in about ten minutes →</a>
-          </p>
         </section>
 
-        <!-- ================================================== how ==========
-           The spine. Three steps, each one shown rather than described — this
-           band replaced a capability grid, a steps rail and a features section
-           that between them said the same thing three times. -->
-        <section
-          class="section section--panel section--tint section--center"
-          id="how"
-        >
-          <header class="section__head">
-            <p class="section__eyebrow">How it works</p>
-            <h2>From job post to tailored resume in about ten minutes.</h2>
-          </header>
-          <div class="shows">
-            <!--SHOWCASE-->
-          </div>
-        </section>
-
-        <!-- ================================================== fit ==========
-             Who it helps, and how much: the further the resume is from the
-             posting, the more it changes. A mechanism, not an outcome — no
-             figure is quoted; see FIT in content.ts. -->
-        <section
-          class="section section--panel section--mist section--center"
-          id="fit"
-        >
-          <header class="section__head">
-            <p class="section__eyebrow">Where you start</p>
-            <h2>Changing roles or industries? That’s where it helps most.</h2>
-          </header>
-          <!--FIT-->
-        </section>
-
-        <!-- ================================================== proof ==========
-           The honesty band. It answers "will it make things up about me?" at
-           the point the reader has just understood that an AI does the writing
-           — which is above the price, where the FAQ answer sits. -->
-        <section class="section section--center" id="proof">
-          <header class="section__head">
-            <p class="section__eyebrow">No surprises</p>
-            <h2>Your experience, finally told the way it deserves.</h2>
-            <p class="lede">
-              Every line is written from your resume and your answers. When the
-              job asks for something you haven’t shown, it tells you, so you can
-              send it knowing every line is true.
-            </p>
-          </header>
-          <div class="beats">
-            <!--PROOF-->
-          </div>
-          <!--COMPARISON-->
-        </section>
-
-        <!-- ============================================== profile ==========
-             Why the second application is faster than the first: the career
-             profile. After the proof, because it is the same honesty applied
-             across every application, and before the templates. -->
-        <section
-          class="section section--panel section--peri section--feature"
-          id="profile"
-        >
-          <header class="section__head">
-            <p class="section__eyebrow">Your career profile</p>
-            <h2>Tell your story once. Use it for every job.</h2>
-            <p class="lede">
-              Each resume you make adds to your career profile. Your next
-              application starts from everything you’ve already done, not from a
-              blank page.
-            </p>
-          </header>
-          <div class="profile">
-            <!--CAREER_PROFILE-->
-          </div>
+        <section class="story" id="how" aria-labelledby="story-title">
+          <!--STORY-->
         </section>
 
         <!-- ============================================= templates ==========
@@ -572,62 +472,32 @@
           <!--TEMPLATE_GALLERY-->
         </section>
 
-        <!-- ============================================= included ==========
-             What comes after the match, for a reader who has bought the main
-             idea. Kept out of the hero on purpose: it sells one thing. -->
-        <section
-          class="section section--panel section--sea section--aside"
-          id="included"
-        >
+        <!-- ================================================== proof ==========
+           The honesty band. It answers "will it make things up about me?" at
+           the point the reader has just understood that an AI does the writing
+           — which is above the price, where the FAQ answer sits. -->
+        <section class="section section--center section--bold" id="proof">
           <header class="section__head">
-            <p class="section__eyebrow">Also included</p>
-            <h2>
-              Cover letter, translation and PDF, one click from your resume.
-            </h2>
+            <p class="section__eyebrow">No surprises</p>
+            <h2>Your experience, finally told the way it deserves.</h2>
             <p class="lede">
-              Once your resume is ready, the rest of your application takes just
-              a few clicks.
+              Every line is written from your resume and your answers. When the
+              job asks for something you haven’t shown, it tells you, so you can
+              send it knowing every line is true.
             </p>
           </header>
-          <ul class="inc-list">
-            <!--INCLUDED-->
-          </ul>
-        </section>
-
-        <!-- ============================================== tracker ==========
-             After the application goes out: where it stands, when the next
-             interview is, what to follow up. The tracker is on every plan and
-             never metered, so the band says "free" without a number. -->
-        <section
-          class="section section--panel section--tint section--feature"
-          id="tracker"
-        >
-          <header class="section__head">
-            <p class="section__eyebrow">Job application tracker</p>
-            <h2>Track every job application in one place. Free.</h2>
-            <p class="lede">
-              Every application you send, every interview round and every
-              follow-up, on one board. The resume and cover letter you sent stay
-              linked to each one.
-            </p>
-          </header>
-          <div class="profile tracker">
-            <!--TRACKER-->
+          <div class="beats">
+            <!--PROOF-->
           </div>
-          <p class="bridge">
-            <a href="/job-tracker">See everything the job tracker does →</a>
-          </p>
+          <!--COMPARISON-->
         </section>
 
         <!-- ============================================== pricing ========== -->
-        <section class="section section--center" id="pricing">
+        <section class="section section--center section--wash" id="pricing">
           <header class="section__head">
             <p class="section__eyebrow">Pricing</p>
             <h2>Start free. Upgrade when your search picks up.</h2>
-            <p class="lede">
-              Every template, unlimited editing and your career profile are
-              included on every plan, including the free one.
-            </p>
+            <p class="lede"><!--PRICING_LEDE--></p>
           </header>
           <!--PRICING-->
           <p class="fineprint">Prices in USD.</p>
@@ -656,17 +526,18 @@
         <!-- ================================================== cta ========== -->
         <section class="closing">
           <div class="closing__inner">
-            <h2>Stop sending the same resume to every job.</h2>
+            <h2>Your next application starts here.</h2>
             <p class="lede">
-              Your next application deserves a resume written for it.
+              Make a resume for the job you want today, and keep your whole
+              search in one calm place.
             </p>
             <a
               class="btn btn--primary btn--lg"
               href="%APP_URL%/try/tailor?from=closing"
-              >Match my resume for free</a
+              >Build a resume with AI</a
             >
             <p class="closing__meta">
-              Free plan · no credit card · nothing to cancel
+              No account · no card · nothing to cancel
             </p>
           </div>
         </section>
@@ -739,7 +610,7 @@
                 />
               </svg>
             </span>
-            <span class="brand__name">Resume Graph</span>
+            <span class="brand__name">Resume <em>Graph</em></span>
           </a>
           <p>A resume matched to every job you apply for.</p>
           <!--SOCIAL-->

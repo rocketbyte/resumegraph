@@ -11,7 +11,11 @@ import {
   renderFooterColumns,
   renderPayMarks,
   renderSocialLinks,
-  renderHeroFigure,
+  renderAreas,
+  renderHeroShot,
+  renderNav,
+  renderPricingLede,
+  renderStory,
   renderIncluded,
   renderCareerProfile,
   renderTracker,
@@ -130,6 +134,26 @@ const ROUTES: Record<string, Route> = {
     page: 'jobTracker',
     locale: 'es',
     crumb: 'Seguimiento de postulaciones',
+  },
+  'job-search-calendar/index.html': {
+    page: 'jobCalendar',
+    locale: 'en',
+    crumb: 'Job Search Calendar',
+  },
+  'es/calendario-de-busqueda-de-empleo/index.html': {
+    page: 'jobCalendar',
+    locale: 'es',
+    crumb: 'Calendario de búsqueda de empleo',
+  },
+  'skills-assessments/index.html': {
+    page: 'skillsAssessments',
+    locale: 'en',
+    crumb: 'Skills Assessments',
+  },
+  'es/evaluaciones-de-habilidades/index.html': {
+    page: 'skillsAssessments',
+    locale: 'es',
+    crumb: 'Evaluaciones de habilidades',
   },
   'cover-letter-guide/index.html': {
     page: 'coverLetterGuide',
@@ -532,7 +556,12 @@ async function renderPage(html: string, path: string): Promise<string> {
       '<!--INCLUDED-->',
       renderIncluded(catalog as unknown as LanguageCatalog, copy),
     )
-    .replace('<!--HERO_DEMO-->', renderHeroFigure(copy))
+    .replace('<!--NAV-->', renderNav(copy))
+    .replace('<!--HERO_SHOT-->', renderHeroShot(copy))
+    .replace('<!--AREAS-->', renderAreas(copy))
+    .replace('<!--STORY-->', renderStory(copy))
+    .replace('<!--PRICING_LEDE-->', renderPricingLede(catalog, copy))
+    .replace('<!--FREE_ASSESSMENTS-->', String(catalog.PLANS.free.assessments))
     .replace(
       '<!--TEMPLATE_GALLERY-->',
       renderTemplateGallery(
@@ -608,6 +637,22 @@ const REST = {
         esSeguimiento: resolve(
           import.meta.dirname,
           'es/seguimiento-de-postulaciones/index.html',
+        ),
+        jobCalendar: resolve(
+          import.meta.dirname,
+          'job-search-calendar/index.html',
+        ),
+        esCalendario: resolve(
+          import.meta.dirname,
+          'es/calendario-de-busqueda-de-empleo/index.html',
+        ),
+        skillsAssessments: resolve(
+          import.meta.dirname,
+          'skills-assessments/index.html',
+        ),
+        esEvaluaciones: resolve(
+          import.meta.dirname,
+          'es/evaluaciones-de-habilidades/index.html',
         ),
         coverLetterGuide: resolve(
           import.meta.dirname,

@@ -6,9 +6,11 @@ import {
   faqEntries,
   FOOTER_COLUMNS,
   CAREER_PROFILE,
+  STORY,
   TRACKER,
   COMPARISON,
   HERO_DEMO,
+  MENU,
   HERO_VIDEO,
   FIT,
   INCLUDED,
@@ -63,6 +65,8 @@ export type PageKey =
   | 'backToWork'
   | 'coverLetterGuide'
   | 'jobTracker'
+  | 'jobCalendar'
+  | 'skillsAssessments'
   | 'blog'
   | 'examples'
   | ArticleKey
@@ -85,6 +89,14 @@ export const PAGE_PATHS: Record<PageKey, Record<Locale, string>> = {
   affiliates: { en: '/affiliates', es: '/es/afiliados' },
   backToWork: { en: '/back-to-work', es: '/es/de-vuelta-al-trabajo' },
   jobTracker: { en: '/job-tracker', es: '/es/seguimiento-de-postulaciones' },
+  jobCalendar: {
+    en: '/job-search-calendar',
+    es: '/es/calendario-de-busqueda-de-empleo',
+  },
+  skillsAssessments: {
+    en: '/skills-assessments',
+    es: '/es/evaluaciones-de-habilidades',
+  },
   coverLetterGuide: {
     en: '/cover-letter-guide',
     es: '/es/guia-carta-de-presentacion',
@@ -173,6 +185,46 @@ export interface SiteCopy {
       next: string;
       start: string;
     };
+  };
+  /* The home page's product story: the same six chapters in both languages. */
+  menu: {
+    label: string;
+    open: string;
+    close: string;
+    pricing: { text: string; href: string };
+    groups: readonly {
+      id: string;
+      title: string;
+      items: readonly {
+        icon: string;
+        text: string;
+        body: string;
+        href: string;
+      }[];
+    }[];
+  };
+  story: {
+    /** Over the recorded walkthrough, under the chapters. */
+    watch: string;
+    eyebrow: string;
+    title: string;
+    lede: string;
+    sample: string;
+    /** Names the hero's row of tabs for a screen reader. */
+    tabs: string;
+    freeLine: (resumes: number, assessments: number) => string;
+    chapters: readonly {
+      id: string;
+      shot: string;
+      /** The hero tab, and the one fact floated over its screen. */
+      tab: string;
+      chip: string;
+      area: string;
+      title: string;
+      body: string;
+      alt: string;
+      points: readonly string[];
+    }[];
   };
   /* The job application tracker band: its points, and the decorative board. */
   tracker: {
@@ -462,6 +514,8 @@ const EN_COPY: SiteCopy = {
   problemFix: 'In the demo',
   comparison: COMPARISON,
   careerProfile: CAREER_PROFILE,
+  menu: MENU,
+  story: STORY,
   tracker: TRACKER,
   coverageLabel: COVERAGE_LABEL,
   requirementMock: { ...REQUIREMENT_MOCK, meta: '4 requirements' },

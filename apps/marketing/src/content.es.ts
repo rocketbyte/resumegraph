@@ -95,8 +95,8 @@ const PLAN_LINES_ES: Record<string, string> = {
     'Un coach en cada currículum, para ayudarte a mostrar la experiencia que pide la oferta',
   'A match report: what the job asks for, and what your resume already shows':
     'Un informe de coincidencia: lo que pide la oferta y lo que tu currículum ya muestra',
-  'Track every application on a board, free':
-    'Organiza todas tus postulaciones en un tablero, gratis',
+  'Track every application, interview and reminder, free':
+    'Organiza postulaciones, entrevistas y recordatorios, gratis',
   'Your career profile, with your whole work history in one place':
     'Tu perfil profesional, con toda tu trayectoria en un solo lugar',
   'Every resume template, with unlimited edits':
@@ -239,6 +239,201 @@ export const ES: SiteCopy = {
       next: 'Siguiente postulación',
       start: 'Empieza desde tu perfil profesional',
     },
+  },
+  menu: {
+    label: 'Principal',
+    open: 'Abrir menú',
+    close: 'Cerrar menú',
+    pricing: { text: 'Precios', href: '/es?from=menu#precios' },
+    groups: [
+      {
+        id: 'product',
+        title: 'Producto',
+        items: [
+          {
+            icon: 'resume',
+            text: 'Creador de currículum',
+            body: 'Pega una oferta y recibe un currículum hecho para ella, escrito solo con tu experiencia real.',
+            href: '%APP_URL%/try/tailor?from=menu',
+          },
+          {
+            icon: 'board',
+            text: 'Seguimiento de postulaciones',
+            body: 'Ten cada postulación en un tablero gratis, desde el primer envío hasta la oferta aceptada.',
+            href: '/es/seguimiento-de-postulaciones',
+          },
+          {
+            icon: 'calendar',
+            text: 'Calendario de búsqueda',
+            body: 'Mira cada entrevista, fecha límite y seguimiento en un solo lugar, en tu zona horaria.',
+            href: '/es/calendario-de-busqueda-de-empleo',
+          },
+          {
+            icon: 'reminders',
+            text: 'Recordatorios',
+            body: 'Ten lo de hoy y lo de la próxima semana en una lista, y entra a tus llamadas desde ahí.',
+            href: '/es?from=menu#recordatorios',
+          },
+          {
+            icon: 'letter',
+            text: 'Cartas de presentación',
+            body: 'Convierte tu currículum adaptado en una carta para la misma oferta, con tus propias respuestas.',
+            href: '/es?from=menu#cartas',
+          },
+          {
+            icon: 'assessments',
+            text: 'Evaluaciones de habilidades',
+            body: 'Practica las habilidades de tu perfil, revisa cada respuesta y comparte tu puntaje si quieres.',
+            href: '/es/evaluaciones-de-habilidades',
+          },
+        ],
+      },
+      {
+        id: 'resources',
+        title: 'Recursos',
+        items: [
+          {
+            icon: 'examples',
+            text: 'Ejemplos de currículum',
+            body: 'Mira un currículum terminado para cada plantilla, escrito para un tipo de trabajo real.',
+            href: '/es/ejemplos-de-curriculum',
+          },
+          {
+            icon: 'guide',
+            text: 'Guía de carta de presentación',
+            body: 'Aprende a escribirla, con aperturas por profesión y ejemplos completos.',
+            href: '/es/guia-carta-de-presentacion',
+          },
+          {
+            icon: 'blog',
+            text: 'Blog',
+            body: 'Lee guías breves y con fuentes sobre logros, palabras clave, extensión y formato.',
+            href: '/es/blog',
+          },
+          {
+            icon: 'ats',
+            text: 'Formato de currículum para ATS',
+            body: 'Descubre qué diseños lee bien el software de selección y cuáles puede desordenar.',
+            href: '/es/blog/formato-de-curriculum-para-ats',
+          },
+          {
+            icon: 'work',
+            text: 'De Vuelta al Trabajo',
+            body: 'Acceso gratis para personas sin empleo y en una situación difícil.',
+            href: '/es/de-vuelta-al-trabajo',
+          },
+          {
+            icon: 'affiliates',
+            text: 'Afiliados',
+            body: 'Recomienda Resume Graph y gana una comisión por las compras pagadas.',
+            href: '/es/afiliados',
+          },
+        ],
+      },
+    ],
+  },
+  story: {
+    eyebrow: 'Todo en un solo lugar',
+    title:
+      'Toda tu búsqueda, desde la primera postulación hasta la oferta aceptada.',
+    watch: 'Mira cómo se adapta un currículum, de principio a fin',
+    lede: 'Sigue la búsqueda de una contadora sénior, pantalla por pantalla.',
+    sample: 'Datos de ejemplo',
+    tabs: 'Explora el producto',
+    freeLine: (resumes: number, assessments: number) =>
+      `Las postulaciones, el calendario y los recordatorios son gratis en todos los planes, sin límite. El plan gratis también incluye ${resumes} currículums adaptados o cartas de presentación y ${assessments} evaluaciones de habilidades.`,
+    chapters: [
+      {
+        id: 'seguimiento',
+        tab: 'Postulaciones',
+        chip: 'Oferta aceptada en Harbor & Pine',
+        shot: 'board',
+        area: 'Postulaciones',
+        title: 'Cada postulación, de un vistazo',
+        body: 'Mueve cada tarjeta de Enviada a Aceptada y sabe siempre dónde estás. Gratis y sin límite.',
+        alt: 'Un tablero de postulaciones de contabilidad, con una tarjeta en Aceptada',
+        points: [
+          'Cada puesto, por etapa',
+          'El currículum enviado, en su tarjeta',
+          'Expórtalo todo en CSV',
+        ],
+      },
+      {
+        id: 'recordatorios',
+        tab: 'Recordatorios',
+        chip: '1 seguimiento para hoy',
+        shot: 'reminders',
+        area: 'Recordatorios',
+        title: 'Nunca olvides un seguimiento',
+        body: 'Pon un recordatorio en cualquier postulación y ve qué toca hoy, qué sigue esta semana y a qué entrevista entrar.',
+        alt: 'El panel de lo que sigue, con seguimientos y entrevistas de hoy y de esta semana',
+        points: [
+          'Hoy y esta semana, en una lista',
+          'Márcalo como hecho en un clic',
+          'Entra a la llamada desde la lista',
+        ],
+      },
+      {
+        id: 'calendario',
+        tab: 'Calendario',
+        chip: 'Próxima ronda: lunes, 1:00 PM',
+        shot: 'calendar',
+        area: 'Calendario',
+        title: 'Mira lo que viene',
+        body: 'Cada entrevista, fecha límite y recordatorio en un calendario, con su zona horaria y enlace.',
+        alt: 'Una semana de entrevistas programadas, con la lista de lo que sigue al lado',
+        points: [
+          'Mes, semana, día o agenda',
+          'Zonas horarias resueltas',
+          'Tu próxima ronda siempre arriba',
+        ],
+      },
+      {
+        id: 'adaptar',
+        tab: 'Currículums IA',
+        chip: 'Coincidencia: de 58% a 92%',
+        shot: 'resume',
+        area: 'Currículums adaptados',
+        title: 'Un currículum hecho para esta oferta',
+        body: 'Ve lo que pide la oferta y lo que tu currículum ya muestra. Responde unas preguntas y se escribe solo con lo que es cierto.',
+        alt: 'Un currículum de contabilidad adaptado, junto a su coincidencia y sus mejoras',
+        points: [
+          'Un informe por cada oferta',
+          'Nunca inventa nada',
+          'Plantillas legibles por ATS',
+        ],
+      },
+      {
+        id: 'cartas',
+        tab: 'Cartas',
+        chip: 'Escrita con tus propias respuestas',
+        shot: 'letter',
+        area: 'Cartas',
+        title: 'La carta, sin la página en blanco',
+        body: 'Escrita con el mismo currículum y tus respuestas, para que siempre coincidan. Edita cada palabra antes de enviarla.',
+        alt: 'Una carta de presentación para un puesto de Contadora Sénior',
+        points: [
+          'Basada en tu trabajo real',
+          'Edítala como quieras',
+          'Lista para enviar',
+        ],
+      },
+      {
+        id: 'evaluaciones',
+        tab: 'Evaluaciones',
+        chip: '95% en conciliación de cuentas',
+        shot: 'assessments',
+        area: 'Evaluaciones',
+        title: 'Demuestra lo que sabes',
+        body: 'Haz una prueba de las habilidades de tu perfil, mira tu resultado y muéstralo en tu currículum público si quieres.',
+        alt: 'Evaluaciones de habilidades de una contadora, con resultados en US GAAP y conciliación de cuentas',
+        points: [
+          '21 preguntas por prueba',
+          'Privado salvo que lo compartas',
+          'Cada repetición trae preguntas nuevas',
+        ],
+      },
+    ],
   },
   tracker: {
     points: [
@@ -657,10 +852,18 @@ export const ES: SiteCopy = {
       title: 'Empezar',
       links: [
         { text: 'Abrir la app', href: '%APP_URL%?from=footer' },
-        { text: 'Adaptar un currículum gratis', href: '%APP_URL%?from=footer' },
+        { text: 'Creador de currículum', href: '%APP_URL%?from=footer' },
         {
           text: 'Seguimiento de postulaciones',
           href: '/es/seguimiento-de-postulaciones',
+        },
+        {
+          text: 'Calendario de búsqueda de empleo',
+          href: '/es/calendario-de-busqueda-de-empleo',
+        },
+        {
+          text: 'Evaluaciones de habilidades',
+          href: '/es/evaluaciones-de-habilidades',
         },
         { text: 'Afiliados', href: '/es/afiliados' },
         { text: 'De Vuelta al Trabajo', href: '/es/de-vuelta-al-trabajo' },
