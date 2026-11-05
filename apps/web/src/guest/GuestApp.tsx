@@ -2,6 +2,7 @@ import { lazy, Suspense, useLayoutEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { EditResume, SavedResume } from '../routes/documentRoutes.js';
 import { LaunchPage } from './LaunchPage.js';
+import { StartPage } from './StartPage.js';
 import { GuestLayout } from './GuestLayout.js';
 import { themeController } from '@/lib/theme';
 
@@ -21,8 +22,9 @@ const wizard = (
  *
  * Every screen is the app's own, at the app's own address — tailoring (upload
  * only), the preview and the editor — so their links to one another work unchanged and
- * signing up keeps the visitor exactly where they are. `/try` and
- * `/try/tailor` are the entries from the landing page; any other address
+ * signing up keeps the visitor exactly where they are. `/try/start` (the
+ * choice between the two), `/try` and `/try/tailor` are the entries from the
+ * landing page; any other address
  * reopens the visitor's newest resume.
  */
 export default function GuestApp() {
@@ -30,6 +32,8 @@ export default function GuestApp() {
   useLayoutEffect(() => themeController.pin('light'), []);
   return (
     <Routes>
+      {/* "Build a resume with AI": choose tailored or blank, then go on. */}
+      <Route path="/try/start" element={<StartPage />} />
       <Route path="/try" element={<LaunchPage intent="new" />} />
       <Route path="/try/tailor" element={<LaunchPage intent="tailor" />} />
       {/* Full screen, outside the guest layout: the wizard is the whole page. */}
