@@ -149,7 +149,7 @@ export function AnalysisStep({
         <>
           <Button
             size="lg"
-            className="h-13 w-full text-base"
+            className="h-11 w-full text-sm"
             onClick={asks ? onContinue : onWriteNow}
           >
             {asks ? m.wiz_start_questions() : m.wiz_write_resume()}

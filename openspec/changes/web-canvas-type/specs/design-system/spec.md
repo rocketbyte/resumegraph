@@ -10,7 +10,7 @@ scale, and SHALL use the saturated accent for primary actions, links, focus and 
 beyond the accent SHALL carry a stated role: the violet `spark` hue and the AI gradient mark work
 the model does. Hover and selection in controls SHALL use neutral fills; the current navigation
 row SHALL be marked by the accent mixed lightly into the surface, with accent-ink text. The
-interface face SHALL be Plus Jakarta Sans, a crisp geometric sans, with slate text and a deep, calm accent blue; controls SHALL share one soft radius scale (6px, 8px, 10px, 14px,
+interface face SHALL be Figtree, a soft, open sans, with slate text and a deep, calm accent blue; controls SHALL share one soft radius scale (6px, 8px, 10px, 14px,
 16px), cards SHALL be outlined by a light hairline without a resting shadow, and motion SHALL
 settle on one gentle curve. Every page's content SHALL be centred in one shared column, so titles, tools
 and content start on the same lines on every page.
@@ -18,7 +18,7 @@ and content start on the same lines on every page.
 #### Scenario: The interface face
 
 - **WHEN** any screen of the app renders
-- **THEN** its text is set in Plus Jakarta Sans and documents keep their serif
+- **THEN** its text is set in Figtree and documents keep their serif
 
 #### Scenario: Choosing a view
 

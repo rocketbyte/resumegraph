@@ -77,7 +77,7 @@ export function ResumeStep({
       actions={
         <Button
           size="lg"
-          className="h-13 w-full text-base"
+          className="h-11 w-full text-sm"
           disabled={!sourceReady(source, hasRecord)}
           onClick={onNext}
         >

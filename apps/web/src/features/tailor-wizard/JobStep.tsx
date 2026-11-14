@@ -38,7 +38,7 @@ export function JobStep({
         <>
           <Button
             size="lg"
-            className="h-13 w-full text-base"
+            className="h-11 w-full text-sm"
             disabled={length < MIN_POSTING_CHARS || blocked}
             onClick={onStart}
           >

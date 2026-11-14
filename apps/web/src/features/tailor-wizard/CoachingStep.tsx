@@ -75,14 +75,14 @@ export function CoachingStep({ run }: { run: UseRun }) {
             <Button
               variant="outline"
               size="lg"
-              className="h-13 bg-card text-base"
+              className="h-11 bg-card text-sm"
               onClick={run.skip}
             >
               {m.wiz_no_experience()}
             </Button>
             <Button
               size="lg"
-              className="h-13 text-base"
+              className="h-11 text-sm"
               disabled={!ready}
               onClick={next}
             >
@@ -117,14 +117,14 @@ export function CoachingStep({ run }: { run: UseRun }) {
         <div className="flex flex-col gap-2">
           <label
             htmlFor={`answer-${question.requirement_id}`}
-            className="text-[0.9375rem] font-semibold"
+            className="text-sm font-semibold"
           >
             {m.coach_your_answer()}
           </label>
           <Textarea
             ref={box}
             id={`answer-${question.requirement_id}`}
-            className="h-24 resize-none overflow-y-auto rounded-lg text-[0.9375rem] leading-relaxed field-sizing-fixed"
+            className="h-24 resize-none overflow-y-auto rounded-lg text-sm leading-relaxed field-sizing-fixed"
             aria-label={m.coach_answer_label({
               question: questionLabel(cursor, total),
             })}
@@ -202,7 +202,7 @@ function Where({
 
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0">
-      <legend className="mb-2 p-0 text-[0.9375rem] font-semibold">
+      <legend className="mb-2 p-0 text-sm font-semibold">
         {m.coach_where_title()}
       </legend>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -238,7 +238,7 @@ function Where({
                 key={option.kind}
                 title={option.detail()}
                 className={cn(
-                  'relative inline-flex cursor-pointer items-center rounded-full border bg-card px-3.5 py-1.5 text-sm text-(--color-text-muted) transition-colors hover:border-(--color-border-hover) hover:text-(--color-text) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-focus-ring)',
+                  'relative inline-flex cursor-pointer items-center rounded-full border bg-card px-3 py-1 text-[0.8125rem] text-(--color-text-muted) transition-colors hover:border-(--color-border-hover) hover:text-(--color-text) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-focus-ring)',
                   on &&
                     'border-(--color-accent) bg-(--color-accent-surface) text-(--color-accent-ink) hover:border-(--color-accent) hover:text-(--color-accent-ink)',
                 )}
@@ -279,7 +279,7 @@ function Tile({
   return (
     <label
       className={cn(
-        'flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-2.5 transition-colors duration-(--dur-fast) hover:border-(--color-border-hover) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-focus-ring)',
+        'flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-2 transition-colors duration-(--dur-fast) hover:border-(--color-border-hover) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--color-focus-ring)',
         on &&
           'border-(--color-accent) bg-(--color-accent-surface) hover:border-(--color-accent)',
       )}
@@ -292,8 +292,8 @@ function Tile({
         onChange={onToggle}
       />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[0.9375rem] font-semibold">{title}</span>
-        <span className="truncate text-[0.8125rem] text-(--color-text-muted)">
+        <span className="truncate text-sm font-medium">{title}</span>
+        <span className="truncate text-xs text-(--color-text-muted)">
           {detail}
         </span>
       </span>
