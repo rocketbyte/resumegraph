@@ -2124,7 +2124,7 @@ export function renderLangToggle(page: PageKey, locale: Locale): string {
           hreflang="${other}"
           lang="${other}"
           aria-label="${esc(LANG_NAME[other])}"
-          >${esc(LANG_LABEL[other])}</a
+          ><svg class="lang__globe" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" /><path d="M2.75 10h14.5M10 2.75c2 2 3 4.5 3 7.25s-1 5.25-3 7.25c-2-2-3-4.5-3-7.25s1-5.25 3-7.25z" /></svg>${esc(LANG_LABEL[other])}</a
         >`;
 }
 

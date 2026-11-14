@@ -366,26 +366,36 @@ svg:not(:where(.tp *)) {
  * filled pill next to "Start free" would split the attention the band exists to
  * concentrate.
  */
+/* A quiet control in the bar: shaped like the nav links, a globe and the code. */
 .lang {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.75rem;
-  padding: 0.4rem 0.7rem;
-  border: 1px solid var(--m-line);
-  border-radius: var(--radius-full);
-  font-size: var(--text-xs);
+  gap: 0.35rem;
+  height: 2.25rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 0.65rem;
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.04em;
-  color: var(--m-muted);
+  letter-spacing: 0.02em;
+  color: var(--m-ink);
   text-decoration: none;
   transition:
-    border-color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
 }
 .lang:hover {
-  border-color: var(--m-brand);
-  color: var(--m-brand);
+  background: var(--m-brand-tint);
+  color: var(--m-brand-ink);
+}
+.lang__globe {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  opacity: 0.75;
 }
 .lang:focus-visible {
   outline: 2px solid var(--m-brand);
@@ -6036,11 +6046,11 @@ a.proof__panel:hover {
 
 /* The name is the brand: heavier and larger, with its second word in colour. */
 .brand__mark {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.2rem;
+  height: 2.2rem;
 }
 .brand__name {
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 800;
   color: var(--m-ink);
 }
@@ -6056,10 +6066,10 @@ a.proof__panel:hover {
 }
 @media (max-width: 30rem) {
   .brand__mark {
-    width: 2rem;
-    height: 2rem;
+    width: 1.85rem;
+    height: 1.85rem;
   }
   .brand__name {
-    font-size: 1.1rem;
+    font-size: 1rem;
   }
 }

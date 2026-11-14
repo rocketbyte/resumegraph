@@ -6,7 +6,7 @@
 
 ## 2. Hero
 
-- [x] 2.1 Label, gradient payoff, shorter lede, three steps and an arrow on the main action, in both locales
+- [x] 2.1 Gradient payoff, shorter lede, three steps and an arrow on the main action, in both locales
 - [x] 2.2 First tab: the Contemporary template with the invented product manager sample, the posting, the match and what changed
 - [x] 2.3 Compact, coloured tabs; panel wash on the brand blue
 

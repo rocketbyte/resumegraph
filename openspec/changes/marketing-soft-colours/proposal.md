@@ -18,7 +18,7 @@ for softer, more professional ones.
 - In the app's tailor wizard, each resume source has a tile from one cool family (blue, teal,
   indigo): a soft tint at rest, filled with its hue when chosen.
 - The home hero, reworked for a visitor who should understand it in a second:
-  - Left: a short label over the headline, the payoff in a blue-to-violet gradient, a shorter lede,
+  - Left: the payoff in a blue-to-violet gradient, a shorter lede,
     the three steps ("Paste a job post · Answer a few questions · Download your resume") and an
     arrow on the main action.
   - Right: the first tab is no longer a screenshot. It is a tailored resume drawn by the
@@ -28,7 +28,8 @@ for softer, more professional ones.
   - The tabs are a compact strip; each area has its own hue, a soft tile at rest that fills when
     chosen.
 - The masthead is a floating glass bar inset from the screen edges, and the home hero runs up behind
-  it, so no white strip cuts a coloured band or sits above the hero.
+  it, so no white strip cuts a coloured band or sits above the hero. The wordmark and mark are a
+  little smaller, and the language switch is a quiet globe-and-code control like the nav links.
 
 ## Capabilities
 
