@@ -10,6 +10,7 @@ import {
   TRACKER,
   COMPARISON,
   HERO_DEMO,
+  HERO_RESUME,
   MENU,
   HERO_VIDEO,
   FIT,
@@ -279,6 +280,19 @@ export interface SiteCopy {
     poster: string;
     sources: readonly { src: string; media?: string }[];
   };
+  /*
+   * The hero's first screen (#155): a tailored resume in a real template,
+   * rendered as markup, with the match it reached and what changed beside it.
+   */
+  heroResume: {
+    label: string;
+    job: { label: string; title: string; org: string };
+    template: string;
+    score: { label: string; from: string };
+    met: { label: string; value: string };
+    changes: { title: string; items: readonly string[] };
+    resume: TemplatePreview;
+  };
   heroDemo: {
     label: string;
     window: string;
@@ -521,6 +535,7 @@ const EN_COPY: SiteCopy = {
   requirementMock: { ...REQUIREMENT_MOCK, meta: '4 requirements' },
   interviewMock: { ...INTERVIEW_MOCK, title: 'Quick questions' },
   auditMock: AUDIT_MOCK,
+  heroResume: HERO_RESUME,
   heroDemo: HERO_DEMO,
   heroVideo: HERO_VIDEO,
   subscribe: {

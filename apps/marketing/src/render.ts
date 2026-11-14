@@ -23,6 +23,7 @@ import { renderTemplatePaper } from './gallery/papers.js';
 export { renderTemplatePaper };
 import {
   HERO_DEMO_SCORE,
+  HERO_RESUME_SCORE,
   HERO_DEMO_TEMPLATE,
   PRODUCT_NAME,
   SITE_URL,
@@ -621,12 +622,12 @@ export function renderAreas(copy: SiteCopy = EN): string {
 /** One screen per tab, on the strong panel beside the promise. */
 export function renderHeroShot(copy: SiteCopy = EN): string {
   const slides = heroTabs(copy)
-    .map(({ name, chapter }, i) => {
-      const load = i === 0 ? 'fetchpriority="high"' : 'loading="lazy"';
+    .map(({ name, chapter }) => {
+      if (name === 'resume') return heroResumeSlide(copy, chapter.title);
       return `<figure class="hero-panel__slide hero-panel__slide--${name}">
       <figcaption>${esc(chapter.title)}</figcaption>
       <div class="window window--${name}">
-        <img src="/media/shot-${name}-${copy.lang}.webp" width="1600" height="1000" alt="${esc(chapter.alt)}" ${load} />
+        <img src="/media/shot-${name}-${copy.lang}.webp" width="1600" height="1000" alt="${esc(chapter.alt)}" loading="lazy" />
       </div>
       <p class="hero-panel__chip">${esc(chapter.chip)}</p>
       <p class="window__note">${esc(copy.story.sample)}</p>
@@ -634,6 +635,61 @@ export function renderHeroShot(copy: SiteCopy = EN): string {
     })
     .join('');
   return `<div class="hero-panel">${slides}</div>`;
+}
+
+/*
+ * The first screen is the product's result rather than a photo of it: a
+ * tailored resume in the Contemporary template, drawn by the template itself
+ * (`renderTemplatePaper`), with the posting it was made for, the match it
+ * reached and what changed floating round it. Markup, so it is sharp at any
+ * size and costs no image request on the page's first paint.
+ */
+function heroResumeSlide(copy: SiteCopy, title: string): string {
+  const r = copy.heroResume;
+  const { after } = HERO_RESUME_SCORE;
+  /* The ring's arc: a circle of radius 15.9 has a circumference of ~100. */
+  const ring = `<svg class="hero-cv__ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="hero-cv__ring-track" cx="18" cy="18" r="15.9" />
+            <circle class="hero-cv__ring-fill" cx="18" cy="18" r="15.9" pathLength="100" stroke-dasharray="${after} 100" />
+          </svg>`;
+  const changes = r.changes.items
+    .map((item) => `<li>${CHECK} ${esc(item)}</li>`)
+    .join('');
+  return `<figure class="hero-panel__slide hero-panel__slide--resume">
+      <figcaption>${esc(title)}</figcaption>
+      <div class="hero-cv" role="img" aria-label="${esc(r.label)}">
+        <div class="hero-cv__sheet">
+          <p class="hero-cv__template">${esc(r.template)}</p>
+          <div class="tp tp--contemporary">
+${renderTemplatePaper('contemporary', r.resume, copy.lang)}
+          </div>
+        </div>
+        <div class="hero-cv__card hero-cv__card--job">
+          <span class="hero-cv__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18" /></svg></span>
+          <span class="hero-cv__job">
+            <span class="hero-cv__eyebrow">${esc(r.job.label)}</span>
+            <strong>${esc(r.job.title)}</strong>
+            <span class="hero-cv__meta">${esc(r.job.org)}</span>
+          </span>
+        </div>
+        <div class="hero-cv__card hero-cv__card--score">
+          <div class="hero-cv__dial">
+            ${ring}
+            <strong>${after}%</strong>
+          </div>
+          <p class="hero-cv__score">
+            <span class="hero-cv__eyebrow">${esc(r.score.label)}</span>
+            <span class="hero-cv__up">${esc(r.score.from)}</span>
+          </p>
+          <p class="hero-cv__met"><span>${esc(r.met.label)}</span><strong>${esc(r.met.value)}</strong></p>
+        </div>
+        <div class="hero-cv__card hero-cv__card--changes">
+          <p class="hero-cv__eyebrow">${esc(r.changes.title)}</p>
+          <ul>${changes}</ul>
+        </div>
+      </div>
+      <p class="window__note">${esc(copy.story.sample)}</p>
+    </figure>`;
 }
 
 /**
