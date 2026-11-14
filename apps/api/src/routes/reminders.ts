@@ -8,7 +8,6 @@ import {
   REMINDER_LIMITS,
   ReminderPatchSchema,
   SnoozeRequestSchema,
-  applicationEtag,
   applyReminderPatch,
   applyStageChange,
   bucketUpNext,
@@ -21,7 +20,6 @@ import {
   toApplicationView,
   toInterviewRoundView,
   toReminderView,
-  versionFromIfMatch,
   zonedDateTime,
   type ActivityRecord,
   type Reminder,
@@ -29,9 +27,15 @@ import {
   type UpNext,
   type UpNextItem,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { allApplications } from './application-links.js';
-import { invalidRequest, readBody } from './http.js';
+import {
+  invalidRequest,
+  readBody,
+  notFound,
+  taggedJson,
+  ifMatchVersion,
+} from './http.js';
 
 const DAY = 86_400_000;
 
@@ -55,19 +59,12 @@ const DEFAULT_TITLES: Record<string, (s: Suggestion) => string> = {
  * Free on every plan, like the tracker; suggestions come from fixed rules, never
  * a model, and are not stored.
  */
-export function reminderRoutes(deps: RunsDeps): Hono {
+export function reminderRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
   const reminders = deps.reminderStore;
 
-  const notFound = (c: Context) => c.json({ error: 'not_found' }, 404);
-  const withEtag = (
-    c: Context,
-    reminder: Reminder,
-    status: 200 | 201 = 200,
-  ) => {
-    c.header('ETag', applicationEtag(reminder.version));
-    return c.json(toReminderView(reminder), status);
-  };
+  const withEtag = (c: Context, reminder: Reminder, status: 200 | 201 = 200) =>
+    taggedJson(c, reminder.version, toReminderView(reminder), status);
   const zoneOf = (value: string | undefined) =>
     value && isValidTimeZone(value) ? value : 'UTC';
   const ownsApplication = async (owner: string, id: string | undefined) =>
@@ -124,9 +121,8 @@ export function reminderRoutes(deps: RunsDeps): Hono {
 
   r.patch('/reminders/:id', async (c) => {
     const owner = await deps.owner(c);
-    const ifMatch = c.req.header('If-Match');
-    if (!ifMatch) return c.json({ error: 'precondition_required' }, 428);
-    const expected = versionFromIfMatch(ifMatch);
+    const expected = ifMatchVersion(c);
+    if (expected instanceof Response) return expected;
     const parsed = await readBody(c, ReminderPatchSchema, {});
     if (!parsed.success) return invalidRequest(c, parsed.error);
     if (

@@ -12,8 +12,9 @@ import {
   type RunJobView,
   type RunView,
 } from '@resumegraph/core';
+import { notFound } from '../http.js';
 import { deriveQuestions } from '@resumegraph/agents';
-import type { RunsDeps } from '../../composition.js';
+import type { ApiDeps } from '../../composition.js';
 import type { RunContext } from './context.js';
 
 /**
@@ -61,7 +62,7 @@ async function questionsStillOpen(
 /** Reading runs: the owner's list, one run's state, and the posting it was tailored against. */
 export function registerReadRoutes(
   r: Hono,
-  deps: RunsDeps,
+  deps: ApiDeps,
   ctx: RunContext,
 ): void {
   const { runGrounding, failureOf } = ctx;
@@ -93,7 +94,7 @@ export function registerReadRoutes(
   r.get('/runs/:id', async (c) => {
     const owner = await deps.owner(c);
     const run = await deps.runStore.get(c.req.param('id'), owner);
-    if (!run) return c.json({ error: 'not_found' }, 404);
+    if (!run) return notFound(c);
     const coverage = deriveRequirementCoverage(run);
     /*
      * Computed here rather than inside the literal below, because narrowing
@@ -206,7 +207,7 @@ export function registerReadRoutes(
   r.get('/runs/:id/job', async (c) => {
     const owner = await deps.owner(c);
     const run = await deps.runStore.get(c.req.param('id'), owner);
-    if (!run) return c.json({ error: 'not_found' }, 404);
+    if (!run) return notFound(c);
     /*
      * `job_text` is what makes a run tailored — `origin` is derived from its
      * absence — so a run without one has no posting to show. 404 rather than an

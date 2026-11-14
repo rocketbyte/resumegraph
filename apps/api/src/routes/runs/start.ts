@@ -6,7 +6,7 @@ import {
   importedTailoredResume,
   blankTailoredResume,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../../composition.js';
+import type { ApiDeps } from '../../composition.js';
 import { callerIsGuest } from '../../auth.js';
 import { guestMayStartBlank } from '../../metering/guest-limit.js';
 import { modelBusyResponse } from '../model-busy.js';
@@ -17,7 +17,7 @@ import type { RunContext } from './context.js';
 /** Documents not tailored to a posting: started blank, or imported from a resume the candidate has. */
 export function registerStartRoutes(
   r: Hono,
-  deps: RunsDeps,
+  deps: ApiDeps,
   ctx: RunContext,
 ): void {
   const { degraded, grounding } = ctx;

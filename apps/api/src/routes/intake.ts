@@ -5,7 +5,7 @@ import {
   ResumeIntakeRequestSchema,
   UnsupportedMediaTypeError,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { callerIsGuest } from '../auth.js';
 import { invalidRequest, readBody } from './http.js';
 import { decodeUpload } from '../uploads.js';
@@ -15,7 +15,7 @@ import { decodeUpload } from '../uploads.js';
  * nothing reads an original back, so keeping one would be holding a resume for
  * no purpose (`data-retention`, #28).
  */
-export function intakeRoutes(deps: RunsDeps): Hono {
+export function intakeRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   r.post('/intake/resume', async (c) => {

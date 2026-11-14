@@ -4,7 +4,7 @@ import {
   type ExtensionTokenResponse,
 } from '@resumegraph/core';
 import { callerIsGuest } from '../auth.js';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 
 /**
  * `POST /auth/extension-token` — a Firebase custom token for the verified
@@ -17,7 +17,7 @@ import type { RunsDeps } from '../composition.js';
  * failure to mint — typically the runtime lacking Token Creator — is thrown, so
  * `onError` reports it and answers 5xx.
  */
-export function extensionRoutes(deps: RunsDeps): Hono {
+export function extensionRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   r.post('/auth/extension-token', async (c) => {

@@ -3,13 +3,13 @@ import {
   RECENT_SIGN_IN_SECONDS,
   ReauthenticationRequiredError,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 
 /**
  * The owner's rights over their own data (`account-deletion`,
  * `personal-data-export`, #28): a copy of everything, and deleting everything.
  */
-export function accountRoutes(deps: RunsDeps): Hono {
+export function accountRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   /*

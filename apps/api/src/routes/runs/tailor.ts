@@ -9,10 +9,10 @@ import {
   type RunRecord,
 } from '@resumegraph/core';
 import { deriveQuestions } from '@resumegraph/agents';
-import type { RunsDeps } from '../../composition.js';
+import type { ApiDeps } from '../../composition.js';
 import { linkDocumentTo } from '../application-links.js';
 import { modelBusyResponse } from '../model-busy.js';
-import { invalidRequest, readBody } from '../http.js';
+import { invalidRequest, readBody, notFound } from '../http.js';
 import { releaseReservation } from '../../metering/release.js';
 import { logUsage } from '../../usage-log.js';
 import { devDetail } from '../../runtime.js';
@@ -26,7 +26,7 @@ import { runWriter } from './write.js';
  */
 export function registerTailorRoutes(
   r: Hono,
-  deps: RunsDeps,
+  deps: ApiDeps,
   ctx: RunContext,
 ): void {
   const { reserveRun, markFailed, grounding, runGrounding } = ctx;
@@ -127,7 +127,7 @@ export function registerTailorRoutes(
       ? await deps.applicationStore.get(owner, applicationId)
       : null;
     if (applicationId && !application) {
-      return c.json({ error: 'not_found' }, 404);
+      return notFound(c);
     }
     const jobText = parsed.data.job_text ?? application?.posting_text;
     if (!jobText?.trim()) return c.json({ error: 'no_posting' }, 400);
@@ -188,7 +188,7 @@ export function registerTailorRoutes(
   r.post('/runs/:id/retry', async (c) => {
     const owner = await deps.owner(c);
     const run = await deps.runStore.get(c.req.param('id'), owner);
-    if (!run) return c.json({ error: 'not_found' }, 404);
+    if (!run) return notFound(c);
     if (run.status !== 'failed' || run.job_text === undefined) {
       return c.json({ error: 'not_failed' }, 409);
     }
@@ -210,7 +210,7 @@ export function registerTailorRoutes(
     await deps.rateLimit(owner, 'rewrite');
     const run = await deps.runStore.get(c.req.param('id'), owner);
     if (!run || !run.job_spec || !run.gap_report) {
-      return c.json({ error: 'not_found' }, 404);
+      return notFound(c);
     }
 
     const parsed = await readBody(c, SubmitAnswersRequestSchema);

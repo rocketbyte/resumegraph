@@ -13,10 +13,10 @@ import {
   type PersonalDataExport,
   type RunRecord,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 
 type ExportDeps = Pick<
-  RunsDeps,
+  ApiDeps,
   | 'profileStore'
   | 'runStore'
   | 'coverLetterStore'

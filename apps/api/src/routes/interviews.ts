@@ -7,20 +7,24 @@ import {
   InterviewRoundPatchSchema,
   NewInterviewRoundSchema,
   ScheduleQuerySchema,
-  applicationEtag,
   applyRoundPatch,
   newInterviewRound,
   scheduleItemOf,
   toIcs,
   toInterviewRoundView,
-  versionFromIfMatch,
   type ActivityRecord,
   type InterviewRound,
   type ScheduleItem,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { allApplications } from './application-links.js';
-import { invalidRequest, readBody } from './http.js';
+import {
+  invalidRequest,
+  readBody,
+  notFound,
+  taggedJson,
+  ifMatchVersion,
+} from './http.js';
 
 type RoundEvent =
   | 'interview_scheduled'
@@ -33,21 +37,17 @@ type RoundEvent =
  * (`interview-schedule`, #126). Free on every plan, like the tracker: no
  * allowance, no model call.
  */
-export function interviewRoutes(deps: RunsDeps): Hono {
+export function interviewRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
   const rounds = deps.interviewRoundStore;
   const applications = deps.applicationStore;
   const appUrl = (process.env['CVGS_APP_URL'] ?? '').replace(/\/$/, '');
 
-  const notFound = (c: Context) => c.json({ error: 'not_found' }, 404);
   const withEtag = (
     c: Context,
     round: InterviewRound,
     status: 200 | 201 = 200,
-  ) => {
-    c.header('ETag', applicationEtag(round.version));
-    return c.json(toInterviewRoundView(round), status);
-  };
+  ) => taggedJson(c, round.version, toInterviewRoundView(round), status);
 
   /** One entry on the application's log; the application's version is untouched. */
   const logEvent = (owner: string, round: InterviewRound, kind: RoundEvent) =>
@@ -106,9 +106,8 @@ export function interviewRoutes(deps: RunsDeps): Hono {
 
   r.patch('/interviews/:id', async (c) => {
     const owner = await deps.owner(c);
-    const ifMatch = c.req.header('If-Match');
-    if (!ifMatch) return c.json({ error: 'precondition_required' }, 428);
-    const expected = versionFromIfMatch(ifMatch);
+    const expected = ifMatchVersion(c);
+    if (expected instanceof Response) return expected;
     const parsed = await readBody(c, InterviewRoundPatchSchema, {});
     if (!parsed.success) return invalidRequest(c, parsed.error);
 

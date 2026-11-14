@@ -23,10 +23,10 @@ import {
   type ResumeVersion,
   type RunRecord,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { stableJson } from '../export/cache.js';
 import { modelBusyResponse } from './model-busy.js';
-import { invalidRequest, readBody } from './http.js';
+import { invalidRequest, readBody, notFound } from './http.js';
 import { releaseReservation } from '../metering/release.js';
 import { logUsage } from '../usage-log.js';
 
@@ -50,7 +50,7 @@ function mainOf(run: RunRecord & { result: NonNullable<RunRecord['result']> }) {
  * resume; switching back to one that still translates the current content
  * costs no model call and no allowance.
  */
-export function translationRoutes(deps: RunsDeps): Hono {
+export function translationRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
   const versions = deps.resumeVersionStore;
 
@@ -77,7 +77,7 @@ export function translationRoutes(deps: RunsDeps): Hono {
   r.get('/runs/:id/languages', async (c) => {
     const owner = await deps.owner(c);
     const run = await deps.runStore.get(c.req.param('id'), owner);
-    if (!run?.result) return c.json({ error: 'not_found' }, 404);
+    if (!run?.result) return notFound(c);
     return c.json(await statesFor({ ...run, result: run.result }, owner));
   });
 
@@ -93,7 +93,7 @@ export function translationRoutes(deps: RunsDeps): Hono {
     const parsed = await readBody(c, SwitchLanguageRequestSchema);
     if (!parsed.success) return invalidRequest(c, parsed.error);
     const stored = await deps.runStore.get(c.req.param('id'), owner);
-    if (!stored?.result) return c.json({ error: 'not_found' }, 404);
+    if (!stored?.result) return notFound(c);
     const run = { ...stored, result: stored.result };
     const target = parsed.data.language;
     const current = run.content_language;

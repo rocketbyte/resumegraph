@@ -1,5 +1,5 @@
 import { createApp } from './app.js';
-import type { RunsDeps } from './composition.js';
+import type { ApiDeps } from './composition.js';
 import {
   scrubEvent,
   SENTRY_INTEGRATIONS,
@@ -16,7 +16,7 @@ describe('trace-context CORS headers', () => {
    * missing trace — it is that the app stops working entirely.
    */
   it('allows the browser to send sentry-trace and baggage', async () => {
-    const res = await createApp({} as RunsDeps).request('/runs', {
+    const res = await createApp({} as ApiDeps).request('/runs', {
       method: 'OPTIONS',
       headers: {
         origin: 'http://localhost:4200',

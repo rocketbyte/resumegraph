@@ -14,14 +14,14 @@ import {
   ModelBusyError,
 } from '@resumegraph/core';
 import type { CoverLetterInput, WriterAnswer } from '@resumegraph/agents';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import {
   applicationsHolding,
   linkDocumentTo,
   unlinkDocumentEverywhere,
 } from './application-links.js';
 import { exportSubjectPrefix } from '../export/cache.js';
-import { invalidRequest, readBody } from './http.js';
+import { invalidRequest, readBody, notFound } from './http.js';
 import { releaseReservation } from '../metering/release.js';
 import { logUsage } from '../usage-log.js';
 import { devDetail } from '../runtime.js';
@@ -33,7 +33,7 @@ import { devDetail } from '../runtime.js';
  * source run's resume + confirmed answers, or — for a letter from a posting —
  * in the career profile; the writer never invents.
  */
-export function coverLetterRoutes(deps: RunsDeps): Hono {
+export function coverLetterRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   async function linkLetterWithItsRun(
@@ -139,7 +139,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
     const run = await deps.runStore.get(c.req.param('id'), owner);
     // Grounds in a completed interview: need the job spec and confirmed answers.
     if (!run || !run.job_spec || !run.answers) {
-      return c.json({ error: 'not_found' }, 404);
+      return notFound(c);
     }
     const parsed = await readBody(c, GenerateLetterRequestSchema, {});
     if (!parsed.success) return invalidRequest(c, parsed.error);
@@ -220,7 +220,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
       owner,
       c.req.param('id'),
     );
-    if (!view) return c.json({ error: 'not_found' }, 404);
+    if (!view) return notFound(c);
     return c.json(view);
   });
 
@@ -240,7 +240,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
       parsed.data,
     );
     /* Same answer for missing and foreign, so nothing is disclosed. */
-    if (!view) return c.json({ error: 'not_found' }, 404);
+    if (!view) return notFound(c);
     return c.json(view);
   });
 
@@ -256,7 +256,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
       new Date().toISOString(),
     );
     /* Same answer for missing and foreign, so nothing is disclosed. */
-    if (!summary) return c.json({ error: 'not_found' }, 404);
+    if (!summary) return notFound(c);
     return c.json({ archived_at: summary.archived_at ?? null });
   });
 
@@ -265,7 +265,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
     const owner = await deps.owner(c);
     const id = c.req.param('id');
     const removed = await deps.coverLetterStore.remove(owner, id);
-    if (!removed) return c.json({ error: 'not_found' }, 404);
+    if (!removed) return notFound(c);
     await deps.fileStore.deletePrefix(exportSubjectPrefix(owner, id));
     await unlinkDocumentEverywhere(deps, owner, 'cover_letter', id).catch(
       (error: unknown) =>

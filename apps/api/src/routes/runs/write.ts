@@ -26,7 +26,7 @@ import {
   presentationFromRecord,
 } from '@resumegraph/core';
 import { deriveQuestions, type WriterAnswer } from '@resumegraph/agents';
-import type { RunsDeps } from '../../composition.js';
+import type { ApiDeps } from '../../composition.js';
 import { logUsage } from '../../usage-log.js';
 import { devDetail } from '../../runtime.js';
 import type { RunContext } from './context.js';
@@ -35,7 +35,7 @@ import type { RunContext } from './context.js';
  * The writer: the tailored resume streamed over SSE from an analyzed run, and
  * what the interview learned folded into the career record afterwards.
  */
-export function runWriter(deps: RunsDeps, ctx: RunContext) {
+export function runWriter(deps: ApiDeps, ctx: RunContext) {
   const { markFailed, runGrounding } = ctx;
   /**
    * Fold what the interview learned into the career record.

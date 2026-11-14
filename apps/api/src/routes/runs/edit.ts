@@ -7,16 +7,16 @@ import {
   RenameRunRequestSchema,
   type ResumePresentation,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../../composition.js';
+import type { ApiDeps } from '../../composition.js';
 import { unlinkDocumentEverywhere } from '../application-links.js';
 import { exportSubjectPrefix } from '../../export/cache.js';
-import { invalidRequest, readBody } from '../http.js';
+import { invalidRequest, readBody, notFound } from '../http.js';
 import type { RunContext } from './context.js';
 
 /** The owner's changes to a document: delete it, present it, name it, archive it. None calls a model. */
 export function registerEditRoutes(
   r: Hono,
-  deps: RunsDeps,
+  deps: ApiDeps,
   _ctx: RunContext,
 ): void {
   /*
@@ -99,7 +99,7 @@ export function registerEditRoutes(
     // A run with no tailored resume has nothing to present. Same response for a
     // missing run, another owner's run, and an unfinished one — the endpoint
     // discloses nothing about which it was.
-    if (!run?.result) return c.json({ error: 'not_found' }, 404);
+    if (!run?.result) return notFound(c);
 
     const parsed = await readBody(c, PutPresentationRequestSchema);
     if (!parsed.success) return invalidRequest(c, parsed.error);
@@ -154,7 +154,7 @@ export function registerEditRoutes(
     const run = await deps.runStore.get(c.req.param('id'), owner);
     /* Same answer for a run that is missing and a run that is somebody else's,
        so the endpoint discloses nothing about which it was. */
-    if (!run) return c.json({ error: 'not_found' }, 404);
+    if (!run) return notFound(c);
 
     const parsed = await readBody(c, RenameRunRequestSchema);
     /*
@@ -189,7 +189,7 @@ export function registerEditRoutes(
   r.put('/runs/:id/archive', async (c) => {
     const owner = await deps.owner(c);
     const run = await deps.runStore.get(c.req.param('id'), owner);
-    if (!run) return c.json({ error: 'not_found' }, 404);
+    if (!run) return notFound(c);
 
     const parsed = await readBody(c, ArchiveRequestSchema);
     if (!parsed.success) return invalidRequest(c, parsed.error);

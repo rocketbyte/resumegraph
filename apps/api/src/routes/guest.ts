@@ -4,7 +4,7 @@ import {
   GUEST_SIGN_IN_PROVIDER,
   GuestClaimRequestSchema,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { invalidRequest, readBody } from './http.js';
 
 /** What a verified guest token says about itself. */
@@ -37,7 +37,7 @@ export type TokenVerifier = (token: string) => Promise<VerifiedToken>;
  * deleted its token is revoked, so a replay is refused before it moves
  * anything, and the guest's documents are already gone or moved.
  */
-export function guestRoutes(deps: RunsDeps): Hono {
+export function guestRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   r.post('/guest/claim', async (c) => {

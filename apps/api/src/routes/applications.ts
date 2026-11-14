@@ -23,20 +23,24 @@ import {
   NoteRequestSchema,
   PageQuerySchema,
   StageChangeRequestSchema,
-  applicationEtag,
   applyApplicationPatch,
   applyStageChange,
   newApplicationRecord,
   toActivityEntry,
   toApplicationSummary,
   toApplicationView,
-  versionFromIfMatch,
   type ActivityEntry,
   type ActivityRecord,
   type ApplicationRecord,
   type StageChangeRefusal,
 } from '@resumegraph/core';
-import { invalidRequest, readBody } from './http.js';
+import {
+  invalidRequest,
+  readBody,
+  notFound,
+  taggedJson,
+  ifMatchVersion,
+} from './http.js';
 
 /** An activity entry's own fields, before it is placed in a log. */
 type NewActivity = ActivityEntry extends infer E
@@ -44,7 +48,7 @@ type NewActivity = ActivityEntry extends infer E
     ? Omit<E, 'id' | 'application_id' | 'at'>
     : never
   : never;
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import {
   allApplications,
   applicationsHolding,
@@ -61,21 +65,16 @@ import {
  * `If-Match` concurrency, cursor pages, stable error codes — because the same
  * module is mounted under `/v1` by `developer-api-v1` (#129).
  */
-export function applicationRoutes(deps: RunsDeps): Hono {
+export function applicationRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
   const store = deps.applicationStore;
-
-  const notFound = (c: Context) => c.json({ error: 'not_found' }, 404);
 
   /** One application, with its version as a strong entity tag. */
   const withEtag = (
     c: Context,
     record: ApplicationRecord,
     status: 200 | 201 = 200,
-  ) => {
-    c.header('ETag', applicationEtag(record.version));
-    return c.json(toApplicationView(record), status);
-  };
+  ) => taggedJson(c, record.version, toApplicationView(record), status);
 
   const activityRecord = (
     owner_id: string,
@@ -240,9 +239,8 @@ export function applicationRoutes(deps: RunsDeps): Hono {
 
   r.patch('/applications/:id', async (c) => {
     const owner = await deps.owner(c);
-    const ifMatch = c.req.header('If-Match');
-    if (!ifMatch) return c.json({ error: 'precondition_required' }, 428);
-    const expected = versionFromIfMatch(ifMatch);
+    const expected = ifMatchVersion(c);
+    if (expected instanceof Response) return expected;
     const parsed = await readBody(c, ApplicationPatchSchema, {});
     if (!parsed.success) return invalidRequest(c, parsed.error);
 
@@ -331,8 +329,7 @@ export function applicationRoutes(deps: RunsDeps): Hono {
       };
     });
     if (!updated) return notFound(c);
-    c.header('ETag', applicationEtag(updated.version));
-    return c.json(toApplicationSummary(updated));
+    return taggedJson(c, updated.version, toApplicationSummary(updated));
   });
 
   /** The document exists and is the owner's — a foreign id is as missing. */

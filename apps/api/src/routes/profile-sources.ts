@@ -17,9 +17,9 @@ import {
   type ResumeObject,
 } from '@resumegraph/core';
 import { InvalidMergePlanError } from '@resumegraph/agents';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { modelBusyResponse } from './model-busy.js';
-import { invalidRequest, readBody } from './http.js';
+import { invalidRequest, readBody, notFound } from './http.js';
 import { decodeUpload } from '../uploads.js';
 import { releaseReservation } from '../metering/release.js';
 import { logUsage } from '../usage-log.js';
@@ -54,7 +54,7 @@ function toProposal(merge: PendingMerge): MergeProposal {
  * the tailoring one, because a plan that advertises a number of tailored resumes
  * has to deliver that number regardless of what was folded in.
  */
-export function profileSourceRoutes(deps: RunsDeps): Hono {
+export function profileSourceRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   r.post('/career-profile/sources', async (c) => {
@@ -88,7 +88,7 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
     if ('run_id' in parsed.data) {
       const run = await deps.runStore.get(parsed.data.run_id, owner);
       // Same response for a missing run, another owner's, and an unfinished one.
-      if (!run?.result) return c.json({ error: 'not_found' }, 404);
+      if (!run?.result) return notFound(c);
       /*
        * The resume as its owner SEES it — every edit applied, unfinished
        * entries left out — not the writer's draft underneath. An email typed
@@ -245,14 +245,14 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
   r.get('/career-profile/merges/:id', async (c) => {
     const owner = await deps.owner(c);
     const merge = await deps.pendingMergeStore.get(c.req.param('id'), owner);
-    if (!merge) return c.json({ error: 'not_found' }, 404);
+    if (!merge) return notFound(c);
     return c.json(toProposal(merge));
   });
 
   r.post('/career-profile/merges/:id/apply', async (c) => {
     const owner = await deps.owner(c);
     const merge = await deps.pendingMergeStore.get(c.req.param('id'), owner);
-    if (!merge) return c.json({ error: 'not_found' }, 404);
+    if (!merge) return notFound(c);
 
     const parsed = await readBody(c, ApplyMergeRequestSchema, {
       resolutions: [],
@@ -260,7 +260,7 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
     if (!parsed.success) return invalidRequest(c, parsed.error);
 
     const profile = await deps.careerProfileStore.get(owner);
-    if (!profile) return c.json({ error: 'not_found' }, 404);
+    if (!profile) return notFound(c);
 
     /*
      * Refused when the record moved since the proposal was worked out.

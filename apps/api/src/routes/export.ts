@@ -10,7 +10,8 @@ import {
   type RenderDocumentRequest,
   type ResumeObject,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import { notFound } from './http.js';
+import type { ApiDeps } from '../composition.js';
 import {
   EXPORT_TTL_SECONDS,
   exportCacheKey,
@@ -36,7 +37,7 @@ import {
  *  4. **Unmetered.** No model call happens, so no allowance is consumed. The
  *     entitlement already decided who may export.
  */
-export function exportRoutes(deps: RunsDeps): Hono {
+export function exportRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   r.post('/runs/:id/export', async (c) => {
@@ -52,7 +53,7 @@ export function exportRoutes(deps: RunsDeps): Hono {
     await deps.rateLimit(owner, 'export');
     const run = await deps.runStore.get(c.req.param('id'), owner);
     // Missing, another owner's, and unfinished are one response on purpose.
-    if (!run?.result) return c.json({ error: 'not_found' }, 404);
+    if (!run?.result) return notFound(c);
 
     const refused = await refuseUnentitled(c, deps, owner);
     if (refused) return refused;
@@ -85,7 +86,7 @@ export function exportRoutes(deps: RunsDeps): Hono {
 
     await deps.rateLimit(owner, 'export');
     const view = await deps.coverLetterStore.getById(owner, c.req.param('id'));
-    if (!view) return c.json({ error: 'not_found' }, 404);
+    if (!view) return notFound(c);
 
     const refused = await refuseUnentitled(c, deps, owner);
     if (refused) return refused;
@@ -117,7 +118,7 @@ export function exportRoutes(deps: RunsDeps): Hono {
  * entitlement is derived from the catalog, so a pricing change moves this
  * without an edit.
  */
-async function refuseUnentitled(c: Context, deps: RunsDeps, owner: string) {
+async function refuseUnentitled(c: Context, deps: ApiDeps, owner: string) {
   const usage = await deps.usageView(owner);
   if (planHasGrant(usage.plan, 'template_export')) return null;
   return c.json(
@@ -133,7 +134,7 @@ async function refuseUnentitled(c: Context, deps: RunsDeps, owner: string) {
 /** The cached file, or a fresh render stored for next time. */
 async function deliver(
   c: Context,
-  deps: RunsDeps,
+  deps: ApiDeps,
   renderer: DocumentRenderer,
   owner: string,
   job: {

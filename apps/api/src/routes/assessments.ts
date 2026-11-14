@@ -22,8 +22,8 @@ import {
   type PrepareAssessmentResponse,
   type Reservation,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
-import { invalidRequest, readBody } from './http.js';
+import type { ApiDeps } from '../composition.js';
+import { invalidRequest, readBody, notFound } from './http.js';
 import { releaseReservation } from '../metering/release.js';
 
 /**
@@ -39,7 +39,7 @@ import { releaseReservation } from '../metering/release.js';
  * the allowance at prepare spares a candidate a paper they could not finish,
  * and the unit is drawn at grading, so an abandoned paper costs nothing.
  */
-export function assessmentRoutes(deps: RunsDeps): Hono {
+export function assessmentRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
   const provider = deps.assessmentProvider;
   const results = deps.assessmentResultStore;
@@ -99,7 +99,7 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
     if (!parsed.success) return invalidRequest(c, parsed.error);
 
     const found = await resolveTopic(owner, parsed.data.slug);
-    if (!found) return c.json({ error: 'not_found' }, 404);
+    if (!found) return notFound(c);
     const { topic, result } = found;
     const usage = await deps.usageView(owner);
     if (!availability(usage, 'assessment').allowed) {
@@ -163,7 +163,7 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
     const request = parsed.data;
 
     const found = await resolveTopic(owner, request.slug);
-    if (!found) return c.json({ error: 'not_found' }, 404);
+    if (!found) return notFound(c);
     const { topic, result: stored } = found;
     const subjectId = topicHash(topic.key);
 
@@ -263,13 +263,13 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
     const parsed = await readBody(c, AssessmentVisibilityRequestSchema);
     if (!parsed.success) return invalidRequest(c, parsed.error);
     const found = await resolveTopic(owner, c.req.param('slug'));
-    if (!found?.result) return c.json({ error: 'not_found' }, 404);
+    if (!found?.result) return notFound(c);
     const updated = await results.setPublic(
       owner,
       found.topic.key,
       parsed.data.public,
     );
-    if (!updated) return c.json({ error: 'not_found' }, 404);
+    if (!updated) return notFound(c);
     return c.json(toAssessmentResultView(updated));
   });
 

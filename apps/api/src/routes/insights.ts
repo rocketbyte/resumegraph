@@ -5,7 +5,7 @@ import {
   deriveInsights,
   isValidTimeZone,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { allApplications } from './application-links.js';
 import { invalidRequest } from './http.js';
 
@@ -19,7 +19,7 @@ const QuerySchema = z.object({
  * `GET /insights` (#128): the job search's measures, derived on request from the
  * owner's applications — archived ones included — and never stored.
  */
-export function insightsRoutes(deps: RunsDeps): Hono {
+export function insightsRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   r.get('/insights', async (c) => {

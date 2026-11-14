@@ -8,7 +8,7 @@ import {
   type RunFailure,
   type RunRecord,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../../composition.js';
+import type { ApiDeps } from '../../composition.js';
 import { callerIsGuest } from '../../auth.js';
 
 /**
@@ -16,7 +16,7 @@ import { callerIsGuest } from '../../auth.js';
  * run is marked, how a read the route can do without degrades, the record an
  * interview attributes answers to, and where a failed run stopped.
  */
-export function runContext(deps: RunsDeps) {
+export function runContext(deps: ApiDeps) {
   /*
    * A tailoring run's allowance. A guest (#117) is first held to their
    * network's hourly limit and the day's guest budget, then to one tailored

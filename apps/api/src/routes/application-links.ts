@@ -8,9 +8,9 @@ import {
   type DocumentKind,
   type DocumentLinkIndexEntry,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 
-type Deps = Pick<RunsDeps, 'applicationStore'>;
+type Deps = Pick<ApiDeps, 'applicationStore'>;
 
 /**
  * Every application the owner has, archived ones included. At the account cap

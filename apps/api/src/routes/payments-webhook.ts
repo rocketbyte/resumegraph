@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { WebhookVerificationError } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 
 /**
  * The provider's callback — the API's **one unauthenticated route**.
@@ -19,7 +19,7 @@ import type { RunsDeps } from '../composition.js';
  * exclusion list, so "which routes skip auth" is answered by looking at where
  * they are mounted rather than by reading a matcher a later refactor can widen.
  */
-export function paymentsWebhookRoutes(deps: RunsDeps): Hono {
+export function paymentsWebhookRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   r.post('/payments/webhook', async (c) => {

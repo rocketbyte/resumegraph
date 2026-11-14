@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { runContext } from './runs/context.js';
 import { registerStartRoutes } from './runs/start.js';
 import { registerTailorRoutes } from './runs/tailor.js';
@@ -14,7 +14,7 @@ import { registerEditRoutes } from './runs/edit.js';
  * parameter are the same shape to the router and the first registered wins.
  * Each module owns one concern (#156); `runs/context.ts` holds what they share.
  */
-export function runsRoutes(deps: RunsDeps): Hono {
+export function runsRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
   const ctx = runContext(deps);
   registerStartRoutes(r, deps, ctx);

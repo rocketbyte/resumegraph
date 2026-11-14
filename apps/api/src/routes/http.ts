@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import { applicationEtag, versionFromIfMatch } from '@resumegraph/core';
 import type { z } from 'zod';
 
 /**
@@ -33,4 +34,34 @@ export async function readBody<S extends z.ZodType>(
   fallback: unknown = null,
 ): Promise<z.ZodSafeParseResult<z.infer<S>>> {
   return schema.safeParse(await c.req.json().catch(() => fallback));
+}
+
+/** The one 404 every owner-scoped route answers: missing and not-yours alike. */
+export function notFound(c: Context): Response {
+  return c.json({ error: 'not_found' }, 404);
+}
+
+/**
+ * A versioned record's view, with its version as a strong entity tag, so the
+ * next edit can send it back in `If-Match` (#122).
+ */
+export function taggedJson(
+  c: Context,
+  version: number,
+  view: unknown,
+  status: 200 | 201 = 200,
+): Response {
+  c.header('ETag', applicationEtag(version));
+  return c.json(view, status);
+}
+
+/**
+ * The version an edit was made against, from `If-Match`, or the `428` to
+ * return when the header is missing: an edit that names no version could
+ * overwrite one it never saw.
+ */
+export function ifMatchVersion(c: Context): number | undefined | Response {
+  const ifMatch = c.req.header('If-Match');
+  if (!ifMatch) return c.json({ error: 'precondition_required' }, 428);
+  return versionFromIfMatch(ifMatch);
 }

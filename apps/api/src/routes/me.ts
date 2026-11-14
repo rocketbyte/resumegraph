@@ -3,11 +3,11 @@ import {
   UpdateProfileRequestSchema,
   type UserProfile,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { invalidRequest, readBody } from './http.js';
 
 /** `GET`/`PATCH /me` — the caller's profile, created on first access (owner-scoped). */
-export function meRoutes(deps: RunsDeps): Hono {
+export function meRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   r.get('/me', async (c) => {
