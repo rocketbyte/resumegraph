@@ -206,14 +206,17 @@ describe('Account settings — purchase history', () => {
         },
       ],
     });
-    const history = screen
-      .getByRole('heading', { name: 'Purchase history' })
-      .closest('div');
-    expect(history).toBeTruthy();
-    const list = within(history as HTMLElement);
-    /* The row says what was received, and the amount is the catalog's. */
-    expect(list.getByText('10 resume credits')).toBeTruthy();
-    expect(list.getByText(formatPrice(creditsAmountCents(10)))).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: 'Purchase history' }),
+    ).toBeTruthy();
+    /* One row says what was received, and the amount is the catalog's. */
+    const row = screen
+      .getAllByRole('listitem')
+      .find((li) => within(li).queryByText('10 resume credits'));
+    expect(row).toBeTruthy();
+    expect(
+      within(row as HTMLElement).getByText(formatPrice(creditsAmountCents(10))),
+    ).toBeTruthy();
   });
 });
 
