@@ -12,15 +12,9 @@ import {
   domMax,
   m as motion,
 } from 'motion/react';
-import { IconCheck, IconX } from '@tabler/icons-react';
-import {
-  DEFAULT_TEMPLATE_ID,
-  resumeObjectToText,
-  type CareerProfile,
-} from '@resumegraph/core';
+import { DEFAULT_TEMPLATE_ID, type CareerProfile } from '@resumegraph/core';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { BrandMark } from '@/components/BrandMark';
 import {
   Dialog,
   DialogContent,
@@ -29,7 +23,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
 import {
   createCareerProfileClient,
   createTailorClient,
@@ -47,7 +40,7 @@ import {
   useRefreshUsage,
 } from '../billing/BillingProvider.js';
 import { presentedResumeText } from '../tailor/resumeText.js';
-import { AnalysisStep, resumeLines } from './AnalysisStep.js';
+import { AnalysisStep } from './AnalysisStep.js';
 import { BuildingStep } from './BuildingStep.js';
 import { CoachingStep } from './CoachingStep.js';
 import { JobStep } from './JobStep.js';
@@ -60,7 +53,17 @@ import { NO_SOURCE, intakeOf, type Source } from './source.js';
 export type WizardStep =
   'resume' | 'job' | 'analysis' | 'coaching' | 'building' | 'template';
 
-const STEPS: readonly WizardStep[] = [
+/** The four steps the candidate sees (#152); the internal ones map onto them. */
+const SHOWN: Record<WizardStep, { n: number; name: () => string }> = {
+  resume: { n: 1, name: m.wiz_step_resume },
+  job: { n: 2, name: m.wiz_step_job },
+  analysis: { n: 3, name: m.wiz_step_questions },
+  coaching: { n: 3, name: m.wiz_step_questions },
+  building: { n: 4, name: m.wiz_step_writing },
+  template: { n: 4, name: m.wiz_step_ready },
+};
+const TOTAL = 4;
+const ORDER: readonly WizardStep[] = [
   'resume',
   'job',
   'analysis',
@@ -68,15 +71,6 @@ const STEPS: readonly WizardStep[] = [
   'building',
   'template',
 ];
-
-const STEP_NAMES: Record<WizardStep, () => string> = {
-  resume: m.wiz_step_resume,
-  job: m.wiz_step_job,
-  analysis: m.wiz_step_analysis,
-  coaching: m.wiz_step_coaching,
-  building: m.wiz_step_building,
-  template: m.wiz_step_template,
-};
 
 export interface TailorWizardProps {
   /** Injectable for tests; default to the fetch-backed clients. */
@@ -182,7 +176,6 @@ export default function TailorWizard({
   const { state } = useLocation();
   const handoff = state as { sourceRunId?: string; jobText?: string } | null;
   const handedOff = useRef(false);
-  const [handoffText, setHandoffText] = useState<string | null>(null);
   useEffect(() => {
     const sourceRunId = handoff?.sourceRunId;
     const posting = handoff?.jobText;
@@ -198,7 +191,6 @@ export default function TailorWizard({
       /* An empty document falls through to the Resume step rather than
          quietly tailoring from the career record instead. */
       if (!text) return;
-      setHandoffText(text);
       await start({ resume_text: text }, posting);
     })();
   }, [handoff, tailorClient, start]);
@@ -230,7 +222,8 @@ export default function TailorWizard({
   const lastStep = useRef<WizardStep>('resume');
   if (derived) lastStep.current = derived;
   const step = derived ?? lastStep.current;
-  const index = STEPS.indexOf(step);
+  const index = ORDER.indexOf(step);
+  const shown = SHOWN[step];
 
   const previous = useRef(index);
   const direction = index >= previous.current ? 1 : -1;
@@ -262,9 +255,9 @@ export default function TailorWizard({
     }
   }
 
+  const inFlight =
+    run.runId !== null && run.phase !== 'review' && run.phase !== 'error';
   function requestLeave() {
-    const inFlight =
-      run.runId !== null && run.phase !== 'review' && run.phase !== 'error';
     if (inFlight) setConfirming(true);
     else setClosing(true);
   }
@@ -297,21 +290,6 @@ export default function TailorWizard({
     );
   }
 
-  /* What the analysis lays out while it reads: the text the run was given. */
-  const lines = useMemo(
-    () =>
-      resumeLines(
-        run.sourceText ??
-          handoffText ??
-          (source.kind === 'built' && source.built
-            ? resumeObjectToText(source.built)
-            : source.kind === 'record' && record
-              ? resumeObjectToText(record.resume)
-              : null),
-      ),
-    [run.sourceText, handoffText, source, record],
-  );
-
   return (
     <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">
@@ -322,10 +300,10 @@ export default function TailorWizard({
             <motion.div
               key="backdrop"
               aria-hidden="true"
-              className="fixed inset-0 z-50 bg-[rgb(15_23_42/0.28)] backdrop-blur-[2px]"
+              className="fixed inset-0 z-50 bg-[rgb(15_23_42/0.28)]"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1, transition: { duration: 0.24 } }}
-              exit={{ opacity: 0, transition: { duration: 0.22 } }}
+              exit={{ opacity: 0, transition: { duration: 0.2 } }}
               onClick={requestLeave}
             />,
             <motion.div
@@ -333,59 +311,40 @@ export default function TailorWizard({
               role="dialog"
               aria-modal="true"
               aria-label={m.nav_tailor()}
-              /* A page over the app: it travels the whole width, raised by a
-                 deep shadow on its leading edge and marked with a slim line
-                 of the brand's blue. */
-              className="fixed inset-y-0 right-0 left-0 z-50 flex flex-col overflow-hidden border-l-[3px] border-primary bg-ground shadow-[-24px_0_60px_-12px_rgb(15_23_42/0.35),-2px_0_8px_rgb(15_23_42/0.08)]"
-              initial={{ x: '100%' }}
-              animate={{ x: 0, transition: FRAME }}
-              exit={{ x: '100%', transition: FRAME_OUT }}
+              /* A page over the app: it fades up into place and settles. */
+              className="fixed inset-y-0 right-0 left-0 z-50 flex flex-col overflow-hidden bg-ground will-change-[opacity,transform]"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0, transition: FRAME }}
+              exit={{ opacity: 0, y: 12, transition: FRAME_OUT }}
             >
-              <header className="relative z-10 flex shrink-0 items-center gap-4 border-b bg-[color-mix(in_oklab,var(--color-bg)_72%,transparent)] px-[max(1rem,env(safe-area-inset-left))] py-3 backdrop-blur-md sm:px-6">
-                <span className="flex min-w-0 items-center gap-2.5 max-sm:hidden">
-                  <span className="size-8 shrink-0">
-                    <BrandMark />
-                  </span>
-                  <span className="truncate font-heading font-semibold max-sm:sr-only">
-                    {m.nav_tailor()}
+              <header className="relative z-10 grid h-19 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 px-[max(1rem,env(safe-area-inset-left))] sm:px-10">
+                <span className="flex min-w-0 items-center gap-[11px]">
+                  <DocumentMark />
+                  <span className="truncate font-heading text-(length:--text-lg) leading-(--leading-snug) font-semibold tracking-[-0.015em] max-sm:sr-only">
+                    {m.app_name()}
                   </span>
                 </span>
-                <Progress index={index} />
+                <Progress n={shown.n} name={shown.name()} />
                 <Button
                   variant="ghost"
-                  size="icon-lg"
-                  className="ms-auto shrink-0"
+                  className="justify-self-end font-semibold text-(--color-text-muted)"
                   aria-label={m.wiz_close()}
-                  title={m.wiz_close()}
                   onClick={requestLeave}
                 >
-                  <IconX />
+                  {inFlight ? m.wiz_save_exit() : m.wiz_close_short()}
                 </Button>
-                {/* How far along, as one line of colour pouring along the
-                    header's edge. */}
-                <motion.span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 -bottom-px h-0.5 origin-left bg-[linear-gradient(90deg,#3d6ef0,#7c5cf5,#22b8e0)]"
-                  initial={false}
-                  animate={{ scaleX: (index + 1) / STEPS.length }}
-                  transition={{ type: 'spring', stiffness: 90, damping: 20 }}
-                />
               </header>
 
               <p className="sr-only" aria-live="polite">
                 {m.wiz_step_of({
-                  index: index + 1,
-                  total: STEPS.length,
-                  name: STEP_NAMES[step](),
+                  index: shown.n,
+                  total: TOTAL,
+                  name: shown.name(),
                 })}
               </p>
 
-              <main className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[max(1rem,env(safe-area-inset-left))] py-8 sm:px-6 sm:py-10">
-                <AnimatePresence
-                  mode="popLayout"
-                  custom={direction}
-                  initial={false}
-                >
+              <main className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[max(1rem,env(safe-area-inset-left))] py-6 sm:px-6 sm:py-10 [@media(max-height:820px)]:py-5">
+                <AnimatePresence mode="wait" custom={direction} initial={false}>
                   <motion.div
                     key={run.phase === 'error' ? `error-${step}` : step}
                     custom={direction}
@@ -429,12 +388,12 @@ export default function TailorWizard({
                       ) : step === 'analysis' ? (
                         <AnalysisStep
                           analyzing={run.phase === 'analyzing'}
-                          lines={lines}
                           requirements={run.requirements}
                           questions={run.questions}
                           job={run.job}
                           matchScore={run.matchScore}
                           onContinue={() => setContinued(true)}
+                          onWriteNow={run.writeNow}
                         />
                       ) : step === 'coaching' ? (
                         <CoachingStep run={run} />
@@ -442,7 +401,6 @@ export default function TailorWizard({
                         <BuildingStep
                           progress={run.progress}
                           result={run.result ?? undefined}
-                          keywords={run.job?.keywords}
                           jobTitle={run.job?.title}
                           onAssembled={() => setAssembled(true)}
                         />
@@ -494,65 +452,49 @@ export default function TailorWizard({
   );
 }
 
-/** Where the candidate is: done, current and still to come, told apart. */
-function Progress({ index }: { index: number }) {
+/** Where the candidate is: the step's name, its number out of four, and a bar. */
+function Progress({ n, name }: { n: number; name: string }) {
   return (
-    <ol className="mx-auto flex items-center gap-1.5 max-sm:gap-1">
-      {STEPS.map((s, i) => {
-        const done = i < index;
-        const current = i === index;
-        return (
+    <div className="flex w-[min(15rem,40vw)] flex-col items-center gap-2">
+      <p className="text-[0.8125rem] leading-[1.125rem] font-semibold whitespace-nowrap text-(--color-text-muted)">
+        {name}
+        <span aria-hidden="true"> · </span>
+        {m.wiz_step_count({ index: n, total: TOTAL })}
+      </p>
+      <ol className="grid w-full grid-cols-4 gap-1" aria-hidden="true">
+        {Array.from({ length: TOTAL }, (_, i) => (
           <li
-            key={s}
-            className="flex items-center gap-1.5"
-            aria-current={current ? 'step' : undefined}
+            key={i}
+            className="relative h-1 overflow-hidden rounded-full bg-(--color-border)"
           >
             <motion.span
-              layout
-              className={cn(
-                'flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap',
-                done && 'bg-(--color-success-weak) text-(--color-success-ink)',
-                current && 'bg-primary text-primary-foreground',
-                !done && !current && 'text-(--color-text-muted)',
-                /* A phone shows the current step by name, the rest as dots. */
-                !current && 'max-sm:size-2 max-sm:p-0 max-sm:[&>*]:hidden',
-                !current && !done && 'max-sm:bg-(--color-surface-3)',
-                done && 'max-sm:bg-(--color-success-ink)',
-              )}
-              transition={{ type: 'spring', stiffness: 400, damping: 34 }}
-            >
-              {done ? (
-                <motion.span
-                  initial={{ scale: 0, rotate: -30 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ type: 'spring', stiffness: 520, damping: 18 }}
-                  className="grid"
-                >
-                  <IconCheck size={14} aria-hidden="true" />
-                </motion.span>
-              ) : (
-                <span aria-hidden="true" className="tabular-nums">
-                  {i + 1}
-                </span>
-              )}
-              <span className={cn(!current && 'max-lg:sr-only')}>
-                {STEP_NAMES[s]()}
-              </span>
-              {done && <span className="sr-only">✓</span>}
-            </motion.span>
-            {i < STEPS.length - 1 && (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'h-px w-4 bg-(--color-border) max-sm:hidden',
-                  done && 'bg-(--color-success-ink)',
-                )}
-              />
-            )}
+              className="absolute inset-0 origin-left rounded-full bg-(--color-accent)"
+              initial={false}
+              animate={{ scaleX: i < n ? 1 : 0 }}
+              transition={{ type: 'spring', stiffness: 120, damping: 22 }}
+            />
           </li>
-        );
-      })}
-    </ol>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** The product's mark as the wizard shows it: a page with three lines. */
+function DocumentMark() {
+  return (
+    <svg
+      width="38"
+      height="38"
+      viewBox="0 0 28 28"
+      aria-hidden="true"
+      className="shrink-0 text-(--color-accent)"
+    >
+      <rect x="5" y="3" width="18" height="22" rx="3" fill="currentColor" />
+      <rect x="9" y="9" width="10" height="2" rx="1" fill="#fff" />
+      <rect x="9" y="13" width="10" height="2" rx="1" fill="#fff" />
+      <rect x="9" y="17" width="6" height="2" rx="1" fill="#fff" />
+    </svg>
   );
 }
 

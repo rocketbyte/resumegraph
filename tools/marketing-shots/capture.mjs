@@ -159,10 +159,6 @@ async function shoot(browser, locale) {
   await shot('letter');
 
   await page.goto(`${WEB}/assessments`);
-  /* The site doesn't show the buddy, in its own pages or in a screen of the app. */
-  await page.addStyleTag({
-    content: 'svg[data-mood] { display: none !important; }',
-  });
   await shot('assessments');
   await context.close();
 }

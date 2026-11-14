@@ -2080,6 +2080,9 @@ search** (Applications · Calendar), above Workspace.
 | 148 | `assessment-question-pools`       | modifies `skills-assessments`                                                                                    | ✍️     |
 | 149 | `assessment-plan-allowance`       | modifies `usage-metering`, `skills-assessments`, `billing-plans`                                                 | ✍️     |
 | 150 | `marketing-site-refresh`          | modifies `marketing-site`, `design-system`                                                                       | ✍️     |
+| 151 | `web-professional-tone`           | modifies `design-system`                                                                                         | ✅     |
+| 152 | `tailor-wizard-simple`            | modifies `tailoring-ux`                                                                                          | ✅     |
+| 153 | `web-canvas-type`                 | modifies `design-system`                                                                                         | ✅     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
@@ -2138,6 +2141,19 @@ search** (Applications · Calendar), above Workspace.
   languages, each with its own pool. A **cursor per language** lives with the result, and grading
   moves it; two to four earlier questions mix in, and a spent pool is drawn at random. Lifetime and
   caps are Synapset's. **Positions only; nothing about the candidate leaves the app.**
+- `web-professional-tone`: the app looks and sounds like a **professional tool**. The buddy is
+  **removed** (Avo, the alternates, their props and keyframes); each screen shows its phase list,
+  score, question card, a spinner or a section icon instead. Copy loses its cheering ("Legendary!",
+  "You're on a roll") and the coach's first person, in English and Spanish. Supersedes the buddy
+  requirements of #131, #144 and #150. **No PII, data, API or model change.**
+- `tailor-wizard-simple`: the tailor wizard made **simple and calm**: four steps (Your resume, The
+  job, A few questions, Ready), one centred column per screen, one main button. The match is a score
+  and two lines with the details one click away; each question asks where it happened (no job
+  preselected) and can be **skipped** ("I don't have this experience"). No gradients, halo,
+  scanner or confetti. **No API, model or PII change.**
+- `web-canvas-type`: the app takes the approved canvas's **type and colour**: Plus Jakarta Sans in
+  place of Nunito, slate text and a deeper, calmer accent blue (light theme). The marketing site
+  keeps its own stack. **No API, data, model or PII change.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,

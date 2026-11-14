@@ -19,7 +19,6 @@ import { m } from '../../i18n/index.js';
 import type { AssessmentsClient } from '../../api/assessments.js';
 import { formatElapsed } from './take.js';
 import { EYEBROW, HEADING, STAGE, TILE, TRACK } from './stage.js';
-import { Buddy } from '@/components/buddy/Buddy';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { ScoreRing } from '@/components/ScoreRing';
@@ -86,13 +85,6 @@ export function AssessmentResults({
               label={m.asm_your_score()}
               className="[&>span]:text-[2.5rem]!"
             />
-            {graded.band === 'excellent' && (
-              <Buddy
-                mood="celebrate"
-                size={64}
-                className="absolute -right-12 -bottom-2 max-[520px]:hidden"
-              />
-            )}
           </div>
           <h1
             id="asm-verdict"

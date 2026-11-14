@@ -7,17 +7,18 @@ primitives (`web-redesign`, #123). The marketing site still uses `libs/ui-tokens
 
 The components are shadcn/ui's (preset `b3dQRyNXeb`: style Vega, Tabler icons), wearing the
 product's own design tokens from `libs/ui-tokens`. The look is **clean, calm and soft**
-(`web-clean-calm`, #138; `web-soft-look`, #143):
+(`web-clean-calm`, #138; `web-soft-look`, #143), with the type and colour of the approved wizard
+canvas (`web-canvas-type`, #153):
 
-| Setting | Value                                                                                                 |
-| ------- | ----------------------------------------------------------------------------------------------------- |
-| Fonts   | Nunito (interface), Source Serif 4 (documents)                                                        |
-| Colours | one soft neutral grey scale; the accent blue for actions, links and focus; violet `spark` for AI work |
-| Radius  | 6px small, 8px controls, 10px rows and buttons (`--radius: 10px`), 14px cards, 16px panels            |
-| Depth   | light hairline borders; no resting shadow on cards                                                    |
-| Motion  | one gentle curve (`--ease-out`), 160 / 240 / 360ms                                                    |
-| Layout  | every page centred at `--container-wide` (`PAGE`), Applications' width                                |
-| Icons   | Tabler (`@tabler/icons-react`)                                                                        |
+| Setting | Value                                                                                                                      |
+| ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Fonts   | Plus Jakarta Sans (interface), Source Serif 4 (documents)                                                                  |
+| Colours | slate text; one soft neutral grey scale; a deep, calm accent blue for actions, links and focus; violet `spark` for AI work |
+| Radius  | 6px small, 8px controls, 10px rows and buttons (`--radius: 10px`), 14px cards, 16px panels                                 |
+| Depth   | light hairline borders; no resting shadow on cards                                                                         |
+| Motion  | one gentle curve (`--ease-out`), 160 / 240 / 360ms                                                                         |
+| Layout  | every page centred at `--container-wide` (`PAGE`), Applications' width                                                     |
+| Icons   | Tabler (`@tabler/icons-react`)                                                                                             |
 
 The page ground is `bg-ground`: a faint accent light with a graph-paper dot grid and a soft accent
 glow, the product's own rather than a borrowed neutral. Paint a full-page screen with `bg-ground`,
@@ -68,36 +69,23 @@ collapse handle docked on the rail's edge. Style it with token utilities in `she
 
 **The marketing site is bolder than the app.** It adds strong colour bands on top of the brand blue: indigo, forest, teal, violet and coral, defined as `--m-*` values at the end of `site.css`. A band sets its own `--m-*` values, and white cards sit on it.
 
-## The buddy
+## Waits, guidance and empty screens
 
-`components/buddy/Buddy.tsx` is an animated character that shows what the app is doing. Three are
-drawn with the same moods: `Avo.tsx`, an avocado; `Ari.tsx`, a career coach drawn as a man (azure
-blazer, violet tie, round glasses); and `Mole.tsx`, a mole dressed like a person. `Buddy` renders
-the one in use — Avo (`web-coach-buddy`, #144). The laptop, desk, notepad and the other props are
-shared (`props.tsx`), drawn on the same 140×140 canvas so every body lines up with them.
+The app draws **no mascot or character** (`web-professional-tone`, #151). Where the candidate waits
+or is guided, show the work itself: the wizard's phase list, the analysis captions, the score, the
+question card. When a screen needs a visual anchor, use a Tabler icon in the section's style (the
+same icon as its sidebar row, on a surface disc or tile), or `Spinner` for a wait with nothing
+else to show.
 
-**The buddy only coaches**, and only in the app: the marketing site doesn't show it. It is on screen in the tailoring wizard and the interview coach, where
-it does the work with the candidate, and nowhere else: not on empty states, errors, money (plans,
-checkout), the resume editor, or anything small. One per screen. Pick the mood for the moment:
+`EmptyState` takes an `icon` (the section's Tabler icon, as in its sidebar row): the words say what
+to do, and the icon says where you are.
 
-| Mood        | Scene                                     | Where it is used                              |
-| ----------- | ----------------------------------------- | --------------------------------------------- |
-| `greeting`  | sways, smiling eyes, waves with a twinkle | the coach's welcome                           |
-| `thinking`  | thought bubble                            | the wizard analysing a posting                |
-| `idle`      | breathes and blinks                       | beside the coach's question, before an answer |
-| `writing`   | pencil on a notepad, tongue out           | while the candidate answers the coach         |
-| `hustle`    | headband, lifting a document box          | the coach and the wizard writing the resume   |
-| `celebrate` | jumps with sparks                         | the wizard's resume is ready                  |
+## Voice
 
-`wave`, `typing`, `working` and `office` are drawn and unused.
+Resume Graph handles people's resumes and job searches, so it speaks like a professional tool:
 
-`EmptyState` takes an `icon` (the section's Tabler icon, as in its sidebar row) rather than the
-buddy: the words say what to do, and the icon says where you are.
-
-The buddy is also the **interview coach** (`InterviewDialog`): it greets the candidate on the brief, asks
-each question from a speech bubble, takes notes (`working`) once an answer is under way, and types
-while the resume is written.
-
-It is inline SVG with CSS keyframes on `transform`/`opacity` — no library, no request — and holds
-still under reduced motion. It is decorative: put it beside the words that say what is happening, or
-pass `label` when it stands alone. Small inline spinners (in buttons, rows) stay `Loader`.
+- State the situation and the next step. "Tests completed: 3", not "You're on a roll: 3 done!".
+- No cheering exclamation marks, slang ("Legendary", "Nice") or a first-person coach ("I'll add…");
+  the product speaks as itself ("Your answers are added to your resume").
+- A real outcome can be acknowledged plainly ("Congratulations on the new role").
+- Spanish follows the same rules: no "¡…!" cheering, and "currículum" as elsewhere.

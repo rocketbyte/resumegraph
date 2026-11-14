@@ -11,8 +11,7 @@ import { cn } from '@/lib/utils';
 
 export interface EmptyStateProps {
   /**
-   * The section's own icon, quiet above the title. The buddy is not drawn
-   * here: it belongs to the coach and the waits, not to every empty list (#144).
+   * The section's own icon, quiet above the title.
    */
   icon?: TablerIcon;
   title: string;
