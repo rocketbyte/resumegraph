@@ -19,3 +19,10 @@ Contrast: the accent is darker than before, so white on it and it on white both 
 Muted text at L 0.5 measures about 5.9:1 on white and 5.4:1 on `--color-surface-2`, above 4.5:1.
 
 Plus Jakarta Sans is loaded with Google Fonts at weights 400–800, as Nunito was.
+
+## The product blue
+
+The canvas's accent is the product's one blue: the `--blue-*` scale is rebuilt at hue 256 around it
+(`--blue-500` is the accent, `--blue-600` its hover), and the accent gradient and the AI gradient
+start from it. Dark mode's accent stays `--blue-400`, now the same hue. The logo keeps its colours:
+it is the marketing site's canonical asset.

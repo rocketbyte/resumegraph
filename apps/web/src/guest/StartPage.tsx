@@ -39,7 +39,7 @@ export function StartPage() {
         <span className="font-heading font-semibold">{m.app_name()}</span>
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 -bottom-px h-0.5 bg-[linear-gradient(90deg,#3d6ef0,#7c5cf5,#22b8e0)]"
+          className="absolute inset-x-0 -bottom-px h-0.5 bg-(--color-accent)"
         />
       </header>
 

@@ -35,15 +35,16 @@
    * value would quietly fail AA everywhere it is set as a colour. The brighter
    * value lives on `--color-accent-alt`, which only ever fills.
    */
-  --blue-50: #ebf3ff;
-  --blue-100: #d7e8ff;
-  --blue-200: #add0ff;
-  --blue-300: #72afff;
-  --blue-400: #298aff;
-  --blue-500: #0071e3;
-  --blue-600: #0059b4;
-  --blue-700: #004896;
-  --blue-800: #002759;
+  /* The product blue (#153): one hue, built around the canvas's 500. */
+  --blue-50: oklch(0.97 0.016 256);
+  --blue-100: oklch(0.93 0.035 256);
+  --blue-200: oklch(0.86 0.07 256);
+  --blue-300: oklch(0.75 0.11 256);
+  --blue-400: oklch(0.65 0.13 256);
+  --blue-500: oklch(0.48 0.13 256);
+  --blue-600: oklch(0.42 0.12 256);
+  --blue-700: oklch(0.36 0.11 256);
+  --blue-800: oklch(0.26 0.08 256);
 
   /* Neutrals: the reference's surface-container ramp + on-surface pair. */
   /*
@@ -192,7 +193,7 @@
    * above. Darker means more contrast both ways — white on it and it on white
    * are about 7:1 — so the trade described above no longer binds.
    */
-  --color-accent: oklch(0.48 0.13 256);
+  --color-accent: var(--blue-500);
   /* Its FILL blue, a step lighter. Only ever a background. */
   --color-accent-alt: oklch(0.55 0.14 256);
   /*
@@ -200,7 +201,7 @@
    * value sat OUTSIDE sRGB at this hue, so it was silently clipped by the
    * browser and was not the colour it claimed to be. 7.01:1 under white.
    */
-  --color-accent-hover: oklch(0.4 0.12 256);
+  --color-accent-hover: var(--blue-600);
   --color-accent-weak: oklch(0.965 0.016 256);
   --color-accent-fixed: oklch(0.94 0.03 256);
   --color-on-accent-fixed: var(--blue-800);
@@ -256,8 +257,8 @@
    */
   --gradient-accent: linear-gradient(
     160deg,
-    oklch(0.66 0.17 258),
-    oklch(0.56 0.195 258)
+    oklch(0.55 0.13 256),
+    var(--blue-500)
   );
   /*
    * What the model does (#143): the accent running into the violet `spark`.
@@ -268,11 +269,7 @@
   --color-spark: oklch(0.55 0.2 292);
   --color-spark-weak: oklch(0.955 0.03 292);
   --color-spark-ink: oklch(0.47 0.18 292);
-  --gradient-ai: linear-gradient(
-    135deg,
-    oklch(0.55 0.2 258),
-    oklch(0.55 0.2 292)
-  );
+  --gradient-ai: linear-gradient(135deg, var(--blue-500), oklch(0.55 0.2 292));
 
   /*
    * --- Themed surfaces the reskin introduced ---

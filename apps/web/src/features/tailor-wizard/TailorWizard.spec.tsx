@@ -190,6 +190,7 @@ async function reachCoaching() {
       { timeout: 3000 },
     ),
   );
+  await screen.findByRole('textbox', { name: /your answer to question/i });
 }
 
 function answerWith(text: string) {

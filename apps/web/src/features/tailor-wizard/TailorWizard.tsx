@@ -300,10 +300,10 @@ export default function TailorWizard({
             <motion.div
               key="backdrop"
               aria-hidden="true"
-              className="fixed inset-0 z-50 bg-[rgb(15_23_42/0.28)] backdrop-blur-[2px]"
+              className="fixed inset-0 z-50 bg-[rgb(15_23_42/0.28)]"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1, transition: { duration: 0.24 } }}
-              exit={{ opacity: 0, transition: { duration: 0.22 } }}
+              exit={{ opacity: 0, transition: { duration: 0.2 } }}
               onClick={requestLeave}
             />,
             <motion.div
@@ -311,18 +311,16 @@ export default function TailorWizard({
               role="dialog"
               aria-modal="true"
               aria-label={m.nav_tailor()}
-              /* A page over the app: it travels the whole width, raised by a
-                 deep shadow on its leading edge and marked with a slim line
-                 of the brand's blue. */
-              className="fixed inset-y-0 right-0 left-0 z-50 flex flex-col overflow-hidden bg-ground shadow-[-24px_0_60px_-12px_rgb(15_23_42/0.35),-2px_0_8px_rgb(15_23_42/0.08)]"
-              initial={{ x: '100%' }}
-              animate={{ x: 0, transition: FRAME }}
-              exit={{ x: '100%', transition: FRAME_OUT }}
+              /* A page over the app: it fades up into place and settles. */
+              className="fixed inset-y-0 right-0 left-0 z-50 flex flex-col overflow-hidden bg-ground will-change-[opacity,transform]"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0, transition: FRAME }}
+              exit={{ opacity: 0, y: 12, transition: FRAME_OUT }}
             >
               <header className="relative z-10 grid h-19 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 px-[max(1rem,env(safe-area-inset-left))] sm:px-10">
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-[11px]">
                   <DocumentMark />
-                  <span className="truncate text-[0.9375rem] font-bold max-sm:sr-only">
+                  <span className="truncate font-heading text-(length:--text-lg) leading-(--leading-snug) font-semibold tracking-[-0.015em] max-sm:sr-only">
                     {m.app_name()}
                   </span>
                 </span>
@@ -346,11 +344,7 @@ export default function TailorWizard({
               </p>
 
               <main className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[max(1rem,env(safe-area-inset-left))] py-6 sm:px-6 sm:py-10 [@media(max-height:820px)]:py-5">
-                <AnimatePresence
-                  mode="popLayout"
-                  custom={direction}
-                  initial={false}
-                >
+                <AnimatePresence mode="wait" custom={direction} initial={false}>
                   <motion.div
                     key={run.phase === 'error' ? `error-${step}` : step}
                     custom={direction}
@@ -490,8 +484,8 @@ function Progress({ n, name }: { n: number; name: string }) {
 function DocumentMark() {
   return (
     <svg
-      width="28"
-      height="28"
+      width="38"
+      height="38"
       viewBox="0 0 28 28"
       aria-hidden="true"
       className="shrink-0 text-(--color-accent)"

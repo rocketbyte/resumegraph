@@ -2,32 +2,35 @@ import type { Transition, Variants } from 'motion/react';
 
 /*
  * The wizard's motion vocabulary (#139), in one place so every scene moves
- * alike: soft springs that settle without a bounce a reader would notice, and
- * nothing but transform, opacity and a little blur on a step changing hands. `MotionConfig reducedMotion="user"` on
+ * alike: short eased fades with a small movement, and nothing but transform
+ * and opacity. `MotionConfig reducedMotion="user"` on
  * the frame turns the movement off for readers who ask; fades remain.
  */
 
+/** One soft ease for everything that arrives: quick to start, long to settle. */
+export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
 /**
- * The wizard arriving over the app: fast, with one small rebound as it lands —
- * a sheet set down, not a panel dragged in. It leaves quicker still and without
- * the rebound, since nobody waits to watch something go.
+ * The wizard arriving over the app (#152): it fades up a short way and settles,
+ * with no overshoot. Only opacity and a small transform move, so it stays
+ * smooth however heavy the screen behind it is. It leaves quicker still.
  */
 export const FRAME: Transition = {
-  type: 'spring',
-  visualDuration: 0.42,
-  bounce: 0.24,
+  type: 'tween',
+  duration: 0.34,
+  ease: EASE_OUT,
 };
 export const FRAME_OUT: Transition = {
   type: 'tween',
-  duration: 0.26,
+  duration: 0.2,
   ease: [0.4, 0, 1, 1],
 };
 
-/** One step handing over to the next. */
+/** One step handing over to the next: the old one fades out, then the new one in. */
 export const STEP: Transition = {
-  type: 'spring',
-  stiffness: 340,
-  damping: 36,
+  type: 'tween',
+  duration: 0.3,
+  ease: EASE_OUT,
 };
 
 /** Small things arriving: lines, chips, parts of the resume. */
@@ -38,23 +41,17 @@ export const SETTLE: Transition = {
 };
 
 /**
- * Steps enter from the side they are travelling towards, coming into focus
- * as they settle — a hand-over, not a slide: the new step is a little soft and
- * a touch small until it lands, and the old one leaves the same way.
+ * Steps fade in from a short way along the direction of travel, after the
+ * previous step has faded out. No blur or scale: each would repaint the whole
+ * page on every frame.
  */
 export const stepVariants: Variants = {
-  enter: (direction: number) => ({
-    x: direction * 48,
-    opacity: 0,
-    scale: 0.985,
-    filter: 'blur(6px)',
-  }),
-  center: { x: 0, opacity: 1, scale: 1, filter: 'blur(0px)' },
+  enter: (direction: number) => ({ x: direction * 16, opacity: 0 }),
+  center: { x: 0, opacity: 1 },
   exit: (direction: number) => ({
-    x: direction * -48,
+    x: direction * -12,
     opacity: 0,
-    scale: 0.985,
-    filter: 'blur(6px)',
+    transition: { type: 'tween', duration: 0.16, ease: [0.4, 0, 1, 1] },
   }),
 };
 
