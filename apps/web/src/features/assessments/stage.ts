@@ -7,7 +7,7 @@ export const STAGE =
 
 /*
  * One colour family and one type scale across the assessment screens: a small
- * fact sits on the accent's tint in its ink, and every heading is Plus Jakarta Sans at the
+ * fact sits on the accent's tint in its ink, and every heading is Figtree at the
  * same weight.
  */
 export const TILE =

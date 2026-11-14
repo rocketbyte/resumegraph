@@ -12,7 +12,7 @@ canvas (`web-canvas-type`, #153):
 
 | Setting | Value                                                                                                                      |
 | ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Fonts   | Plus Jakarta Sans (interface), Source Serif 4 (documents)                                                                  |
+| Fonts   | Figtree (interface), Source Serif 4 (documents)                                                                            |
 | Colours | slate text; one soft neutral grey scale; a deep, calm accent blue for actions, links and focus; violet `spark` for AI work |
 | Radius  | 6px small, 8px controls, 10px rows and buttons (`--radius: 10px`), 14px cards, 16px panels                                 |
 | Depth   | light hairline borders; no resting shadow on cards                                                                         |

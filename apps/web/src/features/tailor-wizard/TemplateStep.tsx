@@ -34,6 +34,7 @@ import { m } from '../../i18n/index.js';
 import { ApplicationAction } from '../applications/ApplicationAction.js';
 import { savePdfBlob } from '../template/downloadResume.js';
 import { useOfferedTemplates } from '../template/TemplateRail.js';
+import { PREVIEW_SIZE, TEMPLATE_PREVIEWS } from '../template/previews.js';
 import { TEMPLATE_THUMBS } from '../template/thumbnails.js';
 import { SceneCard, SceneLinks } from './Scene.js';
 import { SETTLE, cascade, rise } from './motion.js';
@@ -73,6 +74,8 @@ export function TemplateStep({
   const [client] = useState(() => resumes ?? createResumeClient());
   const [details, setDetails] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  /* What the picker has selected; applied only when the candidate presses Done. */
+  const [draft, setDraft] = useState<TemplateId>(initialTemplate);
   const [downloading, setDownloading] = useState(false);
   /* The last template save, so a download waits for the page it should show. */
   const saved = useRef<Promise<unknown>>(Promise.resolve());
@@ -229,11 +232,7 @@ export function TemplateStep({
         )}
 
         <div className="flex flex-col gap-4">
-          <Button
-            size="lg"
-            className="h-13 w-full text-base"
-            onClick={onFinish}
-          >
+          <Button size="lg" className="h-11 w-full text-sm" onClick={onFinish}>
             {m.wiz_open()}
           </Button>
           <SceneLinks>
@@ -250,7 +249,10 @@ export function TemplateStep({
             <Button
               variant="link"
               className="h-auto p-0"
-              onClick={() => setChoosing(true)}
+              onClick={() => {
+                setDraft(template);
+                setChoosing(true);
+              }}
             >
               {m.wiz_change_template()}
             </Button>
@@ -274,10 +276,16 @@ export function TemplateStep({
             <DialogDescription>{m.wiz_template_lede()}</DialogDescription>
           </DialogHeader>
           <DialogBody className="-mx-6 border-y bg-(--color-surface-2) px-6 py-5">
-            <TemplateGrid selected={template} onSelect={choose} />
+            <TemplateGrid selected={draft} onSelect={setDraft} />
           </DialogBody>
           <DialogFooter>
-            <Button className="sm:min-w-28" onClick={() => setChoosing(false)}>
+            <Button
+              className="sm:min-w-28"
+              onClick={() => {
+                if (draft !== template) choose(draft);
+                setChoosing(false);
+              }}
+            >
               {m.common_done()}
             </Button>
           </DialogFooter>
@@ -289,7 +297,7 @@ export function TemplateStep({
   );
 }
 
-/** Every template as a page to pick, in a grid that scrolls inside the dialog. */
+/** Every template as a picture of its first page, in a grid that scrolls inside the dialog. */
 function TemplateGrid({
   selected,
   onSelect,
@@ -301,9 +309,10 @@ function TemplateGrid({
   return (
     <ul
       aria-label={m.tpl_section()}
-      className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4"
+      className="grid grid-cols-2 gap-4 sm:grid-cols-3"
     >
       {offered.map((template) => {
+        const preview = TEMPLATE_PREVIEWS[template.id];
         const Thumb = TEMPLATE_THUMBS[template.id];
         const on = template.id === selected;
         return (
@@ -318,8 +327,20 @@ function TemplateGrid({
                   'border-(--color-accent) ring-2 ring-(--color-accent) hover:border-(--color-accent)',
               )}
             >
-              <span className="block w-full overflow-hidden rounded-md border">
-                {Thumb && <Thumb />}
+              <span className="block w-full overflow-hidden rounded-md border bg-white">
+                {preview ? (
+                  <img
+                    src={preview}
+                    alt=""
+                    width={PREVIEW_SIZE.width}
+                    height={PREVIEW_SIZE.height}
+                    loading="lazy"
+                    decoding="async"
+                    className="block aspect-[8.5/11] h-auto w-full"
+                  />
+                ) : (
+                  Thumb && <Thumb />
+                )}
               </span>
               <span
                 className={cn(

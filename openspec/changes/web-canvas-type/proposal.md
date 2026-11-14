@@ -10,7 +10,7 @@ one screen.
 
 ## What Changes
 
-- **Interface face: Plus Jakarta Sans**, a crisp geometric sans, in place of Nunito, for `apps/web`
+- **Interface face: Figtree**, a soft, open sans, in place of Nunito, for `apps/web`
   (the app, the share page). Documents keep Source Serif 4.
 - **Colours from the canvas**: text `oklch(0.25 0.015 255)` (slate), muted text
   `oklch(0.5 0.015 255)`, accent `oklch(0.48 0.13 256)` with its hover, ink, fill and focus ring

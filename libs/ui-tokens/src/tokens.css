@@ -364,17 +364,17 @@
    * retuned to the "Resume editor design refresh" canvas. Both surfaces read
    * these tokens, so the two properties cannot drift into two typefaces.
    *
-   * Plus Jakarta Sans (#153), from the approved wizard canvas: a crisp,
-   * geometric face that reads as a professional tool, in place of #143's
-   * rounded Nunito. `--font-display` and `--font-sans` are the same family at
+   * Figtree (#153): soft, open and friendly like #143's Nunito, but cleaner
+   * and more even, so the interface stays calm and still reads as a
+   * professional tool. `--font-display` and `--font-sans` are the same family at
    * different weights. The marketing site sets its own stack in `site.css`.
    */
   --font-display:
-    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-    Roboto, Helvetica, Arial, sans-serif;
+    'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
   --font-sans:
-    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-    Roboto, Helvetica, Arial, sans-serif;
+    'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
   /*
    * For DOCUMENT typography — a resume's name block and section headings.
    * Deliberately separate from the interface family: a document that looks
