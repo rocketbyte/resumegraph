@@ -2168,7 +2168,9 @@ search** (Applications · Calendar), above Workspace.
   one `400 invalid_request` shape (`{ path, message }` issues), one usage log, one dev-runtime check,
   one allowance refund that reports its own failure, one upload decoder — and two silent failures
   (the cover letter's career-profile read, the template configuration read) now reach Sentry.
-  **No endpoint or success-body change; no PII change.**
+  `routes/runs.ts` splits by concern, hot paths read less and in parallel, and a lint rule keeps
+  observability SDKs out of routes and adapters. **No endpoint or success-body change; no PII
+  change.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,

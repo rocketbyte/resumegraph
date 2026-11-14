@@ -18,6 +18,24 @@
       retry, answers), `write.ts` (the writer stream, record enrichment), `read.ts`, `edit.ts`
 - [x] 3.2 Same router, same registration order, every handler moved unchanged (checked line by line)
 
-## 4. Checks
+## 4. Performance
 
-- [x] 4.1 `pnpm nx run-many -t test,typecheck,lint -p core agents api web`, `pnpm nx format:check`
+- [x] 4.1 `POST /runs` reads the career record only when it is the resume source
+- [x] 4.2 `GET /runs/:id` reads open questions and the failure record in parallel
+- [x] 4.3 Application scans (active, archived) in parallel; the document chips read active only
+- [x] 4.4 Linking, unlinking and run deletion's independent writes in parallel
+
+## 5. Boilerplate
+
+- [x] 5.1 `notFound`, `taggedJson`, `ifMatchVersion` in `routes/http.ts`
+- [x] 5.2 `RunsDeps` renamed `ApiDeps`
+
+## 6. Tests
+
+- [x] 6.1 Lint rule: routes and adapters never import `@sentry/*` or telemetry; the hollow
+      source-text test it replaces is removed
+- [x] 6.2 PayPal checkout tests assert the exact link (a `self` link present); duplicates removed
+
+## 7. Checks
+
+- [x] 7.1 `pnpm nx run-many -t test,typecheck,lint -p core agents api web`, `pnpm nx format:check`

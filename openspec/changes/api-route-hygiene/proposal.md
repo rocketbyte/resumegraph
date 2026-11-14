@@ -43,6 +43,14 @@ And two breaches of the rule that every failure reaches Sentry:
   `routes/runs/` — shared helpers, documents started blank or imported, the tailoring routes, the
   writer stream, reads, and edits — registered on the same router in the same order.
 
+- **Performance**: `POST /runs` no longer reads the career record when a resume was uploaded (it
+  was read twice per run); `GET /runs/:id` and the application scans read in parallel; the
+  library's document chips skip the archive; independent link and delete writes run in parallel.
+- `notFound`, `taggedJson` and `ifMatchVersion` replace copied 404 and `ETag`/`If-Match` blocks;
+  `RunsDeps` becomes `ApiDeps`, since every route takes it.
+- A lint rule keeps `@sentry/*` and telemetry out of routes and adapters, replacing a source-text
+  test the split made hollow; weak PayPal checkout tests assert the exact link.
+
 No endpoint, status or success body changes. The only visible difference is the `issues` array of a
 `400 invalid_request`, which now always lists `{ path, message }`. The web app and the extension do
 not read it.
