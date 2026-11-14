@@ -22,19 +22,31 @@ export async function allApplications(
   deps: Deps,
   owner: string,
 ): Promise<ApplicationRecord[]> {
+  /* The two scans are independent, so they run side by side; active first. */
+  const [active, archived] = await Promise.all([
+    applicationsIn(deps, owner, false),
+    applicationsIn(deps, owner, true),
+  ]);
+  return [...active, ...archived];
+}
+
+/** Every application on one side of the archive, page by page. */
+async function applicationsIn(
+  deps: Deps,
+  owner: string,
+  archived: boolean,
+): Promise<ApplicationRecord[]> {
   const out: ApplicationRecord[] = [];
-  for (const archived of [false, true]) {
-    let cursor: string | undefined;
-    do {
-      const page = await deps.applicationStore.list(owner, {
-        archived,
-        limit: 200,
-        cursor,
-      });
-      out.push(...page.items);
-      cursor = page.next_cursor;
-    } while (cursor);
-  }
+  let cursor: string | undefined;
+  do {
+    const page = await deps.applicationStore.list(owner, {
+      archived,
+      limit: 200,
+      cursor,
+    });
+    out.push(...page.items);
+    cursor = page.next_cursor;
+  } while (cursor);
   return out;
 }
 
@@ -113,9 +125,10 @@ export async function unlinkDocumentEverywhere(
   id: string,
 ): Promise<number> {
   const holding = await applicationsHolding(deps, owner, kind, id);
-  for (const app of holding) {
-    await unlinkDocumentFrom(deps, owner, app.id, kind, id);
-  }
+  /* One transaction per application, on different documents: side by side. */
+  await Promise.all(
+    holding.map((app) => unlinkDocumentFrom(deps, owner, app.id, kind, id)),
+  );
   return holding.length;
 }
 
@@ -128,8 +141,8 @@ export async function documentLinkIndex(
   owner: string,
 ): Promise<DocumentLinkIndexEntry[]> {
   const entries: DocumentLinkIndexEntry[] = [];
-  for (const app of await allApplications(deps, owner)) {
-    if (app.archived) continue;
+  /* The chips show active applications only, so the archive is never read. */
+  for (const app of await applicationsIn(deps, owner, false)) {
     for (const doc of app.documents ?? []) {
       entries.push({
         kind: doc.kind,

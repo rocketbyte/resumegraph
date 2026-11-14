@@ -100,11 +100,10 @@ export function registerReadRoutes(
      * `run.job_spec` does not survive into a closure and the alternative was
      * asserting it away.
      */
-    const openQuestions = await questionsStillOpen(run, () =>
-      runGrounding(owner, run),
-    );
-    const failure =
-      run.status === 'failed' ? await failureOf(owner, run) : undefined;
+    const [openQuestions, failure] = await Promise.all([
+      questionsStillOpen(run, () => runGrounding(owner, run)),
+      run.status === 'failed' ? failureOf(owner, run) : undefined,
+    ]);
     const view: RunView = {
       run_id: run.run_id,
       status: run.status,

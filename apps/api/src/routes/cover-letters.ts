@@ -42,9 +42,11 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
     letter_id: string,
   ) {
     const holding = await applicationsHolding(deps, owner, 'resume', run_id);
-    for (const app of holding) {
-      await linkDocumentTo(deps, owner, app.id, 'cover_letter', letter_id);
-    }
+    await Promise.all(
+      holding.map((app) =>
+        linkDocumentTo(deps, owner, app.id, 'cover_letter', letter_id),
+      ),
+    );
   }
 
   /*

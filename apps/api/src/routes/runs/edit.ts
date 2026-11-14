@@ -56,10 +56,13 @@ export function registerEditRoutes(
         deps.fileStore.deletePrefix(exportSubjectPrefix(owner, subject)),
       ),
     );
-    // Every language it was translated to is the same resume, and goes with it.
-    await deps.resumeVersionStore.removeByRun(id, owner);
-    // A shared link stops working with the resume it published (#142).
-    await deps.sharedResumeStore.removeByRun(owner, id);
+    /* Every language it was translated to is the same resume, and goes with
+       it; a shared link stops working with the resume it published (#142).
+       Independent of each other, and both before the run itself. */
+    await Promise.all([
+      deps.resumeVersionStore.removeByRun(id, owner),
+      deps.sharedResumeStore.removeByRun(owner, id),
+    ]);
     await deps.runStore.remove(id, owner);
     /* No application may still point at what was deleted (#125). */
     await Promise.all([

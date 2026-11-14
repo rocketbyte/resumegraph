@@ -132,10 +132,13 @@ export function registerTailorRoutes(
     const jobText = parsed.data.job_text ?? application?.posting_text;
     if (!jobText?.trim()) return c.json({ error: 'no_posting' }, 400);
 
-    const record = await grounding(owner);
-    const resumeText =
-      parsed.data.resume_text ??
-      (record ? resumeObjectToText(record) : undefined);
+    /* The record is read only when it is the source: a supplied document
+       never needed it, and analysis reads it again for the questions. */
+    let resumeText = parsed.data.resume_text;
+    if (resumeText === undefined) {
+      const record = await grounding(owner);
+      resumeText = record ? resumeObjectToText(record) : undefined;
+    }
     if (!resumeText) {
       return c.json({ error: 'no_resume_source' }, 400);
     }
